@@ -540,6 +540,8 @@ def main():
     ap.add_argument("kbs", nargs="+", choices=("hr", "psa"))
     ap.add_argument("--kb-dir", type=Path, help="conform this folder instead of the master (one KB only)")
     a = ap.parse_args()
+    if a.kb_dir and len(a.kbs) > 1:
+        ap.error("--kb-dir applies to one KB, not several")
     for kb in a.kbs:
         d = a.kb_dir or snapshot.MASTERS[kb]
         print(f"{kb}: {d}")
