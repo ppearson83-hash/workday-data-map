@@ -25,7 +25,7 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    the check's worst case (`maxCalls`: 1 or 2 calls for a `failing` check, else 1 per 200 rows up to `max_rows`, plus
    the join) would not fit the calls left, after 15 checks, or after 20 s; the rest come back in `remaining`, which the
    browser sends next. A check that still runs past 45 calls ends as `error` with detail `CallBudgetExceeded`, never a
-   crash; no Workday call is made after 40 s (`DeadlineExceeded`).
+   crash; no Workday call is made after 30 s; a batch also stops starting checks once 1,500 rows were read, to keep CPU per request low (`DeadlineExceeded`).
 3. `POST /health/score` with `{run, results: {id: {status}}, history}` returns `{meta, score, moved, checks}`. Statuses
    only (scoring reads nothing else), so the body stays small; no Workday call. `meta` is the snapshot header
    (`run_id, extracted_at, as_of, scoring_version, catalogue_version, packs`); the browser adds the results it collected

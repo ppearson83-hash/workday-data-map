@@ -30,8 +30,9 @@ export const READ_TOOLS = new Set(['tenant_wql_query', 'tenant_soap_get', 'tenan
 if (![...READ_TOOLS].every((t) => HEALTH_READ_TOOLS.includes(t))) throw new Error('health READ_TOOLS must be live read tools');
 /** One batch request: at most `calls` Workday calls (hard: the call past it fails the check with CallBudgetExceeded),
  *  at most `maxChecks` checks, no new check once the next one might not fit the calls left or after `softMs`,
- *  and no Workday call after `deadlineMs` (DeadlineExceeded). */
-export const BATCH = { calls: 45, maxChecks: 15, softMs: 20_000, deadlineMs: 40_000 };
+ *  or once `softRows` rows were read (keeps CPU per request low on the Workers free plan), and no Workday call after
+ *  `deadlineMs` (DeadlineExceeded; with the 25 s call timeout this stays inside a 60 s function limit). */
+export const BATCH = { calls: 45, maxChecks: 15, softMs: 20_000, deadlineMs: 30_000, softRows: 1_500 };
 /** Per session and window: runs started (plan calls), POSTs to run and score, and checks run (runs x runnable checks). */
 export const RUN_LIMIT = { runs: 4, requests: 40, windowMs: 10 * 60_000 };
 export const RUN_TTL_S = 600;
@@ -93,6 +94,7 @@ export function tenantCall(ctx, state) {
       throw e;
     }
     state.answered++;
+    state.rows = (state.rows || 0) + env.rows.length;
     const rows = env.rows.map((r) => (r.untrusted_record && typeof r.untrusted_record === 'object' ? r.untrusted_record : {}));
     let total = env.total;
     if (typeof total !== 'number') {
@@ -144,7 +146,7 @@ export function planRun(session, cfg, { packs = PACKS, now = new Date() } = {}) 
 
 /** Run the given checks in order until the next one might not fit this request; the rest come back in `remaining`. */
 export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogue = CATALOGUE, maxChecks = BATCH.maxChecks } = {}) {
-  const state = { deadline: Date.now() + BATCH.deadlineMs, budget: BATCH.calls, calls: 0, expired: false, unauthorized: 0, answered: 0 };
+  const state = { deadline: Date.now() + BATCH.deadlineMs, budget: BATCH.calls, calls: 0, rows: 0, expired: false, unauthorized: 0, answered: 0 };
   const call = tenantCall({ cfg, wdAccess: session.wa, session: session.sid }, state);
   const { byId } = planOf(packs);
   const titles = new Map(catalogue.checks.map((c) => [c.id, c.title]));
@@ -152,7 +154,7 @@ export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogu
   let i = 0;
   for (; i < ids.length; i++) {
     const { pack, chk } = byId.get(ids[i]);
-    if (i > 0 && (i >= maxChecks || state.calls + maxCalls(chk) > state.budget || Date.now() - t0 > BATCH.softMs)) break;
+    if (i > 0 && (i >= maxChecks || state.calls + maxCalls(chk) > state.budget || state.rows >= BATCH.softRows || Date.now() - t0 > BATCH.softMs)) break;
     const { id, ...rest } = await runCheck(chk, call, run.as_of); // a check over the budget ends as error, never a crash
     if (state.expired) return { expired: true };
     results[id] = { ...rest, pack: pack.pack, title: chk.title || titles.get(id) || id };
