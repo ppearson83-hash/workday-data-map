@@ -33,14 +33,14 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.8rem;font-weight:600;color:#fff}
 .s-green{background:var(--green)}.s-amber{background:var(--amber)}.s-red{background:var(--red)}.s-error,.s-skipped{background:var(--grey)}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}
-.stack>*+*{margin-top:16px}#status{min-height:1.5em}
+.stack>*+*{margin-top:16px}#status{min-height:1.5em}progress{display:block;width:100%;max-width:420px;accent-color:var(--accent)}progress[hidden]{display:none}
 ul.plain{margin:0;padding-left:18px}
 </style></head>
 <body><main class="stack">
 <header><div><h1>Tenant health</h1><div class="muted small">Private to your Workday sign-in. Read-only checks; snapshots stay in this browser.</div></div>
 <div class="actions"><button id="run" class="primary">Run checks</button><button id="dl" disabled>Download snapshot JSON</button><button id="clear">Clear history</button>
 <form method="post" action="/health/signout"><button type="submit">Sign out</button></form></div></header>
-<div id="status" class="muted" role="status"></div>
+<div id="status" class="muted" role="status"></div><progress id="prog" value="0" max="1" hidden aria-label="Checks done"></progress>
 <section class="grid" id="top" hidden>
  <div class="card"><svg class="dial" viewBox="0 0 220 150" role="img" aria-labelledby="dialt"><title id="dialt">Health score</title>
   <path id="dtrack" fill="none" stroke-width="16" stroke-linecap="round"></path><path id="dval" fill="none" stroke-width="16" stroke-linecap="round"></path>
@@ -140,24 +140,63 @@ ul.plain{margin:0;padding-left:18px}
     });
   }
 
-  function run() {
-    $('run').disabled = true; setStatus('Running the checks against your tenant. This can take up to a minute.');
-    var hist = loadHist();
-    fetch('/health/run', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ history: hist.map(statusOnly) }) })
+  // A run is chunked (health/server.mjs): plan, then batches of checks until none remain, then a light scoring call.
+  function fail(msg) { var e = new Error(msg); e.shown = true; return e; }
+  function post(path, body) {
+    return fetch(path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
-        if (r.status === 401) { setStatus('Your Workday sign-in has expired. Reload the page to sign in again.'); return null; }
-        if (r.status === 429) { setStatus('Too many runs in the last few minutes. Wait a little and try again.'); return null; }
-        if (!r.ok) { setStatus('The run failed (HTTP ' + r.status + ').'); return null; }
-        return r.json();
+        if (r.ok) return r.json();
+        throw fail(r.status === 401 ? 'Your Workday sign-in has expired. Reload the page to sign in again.'
+          : r.status === 429 ? 'Too many runs in the last few minutes. Wait a little and try again.'
+          : r.status === 409 ? 'The run took too long and expired. Press Run checks to start again.'
+          : 'The run failed (HTTP ' + r.status + ').');
+      }, function () { throw fail('The run failed: no answer from the server.'); });
+  }
+  function run() {
+    $('run').disabled = true; setStatus('Starting a run against your tenant.');
+    var hist = loadHist(), plan = null, results = {}, calls = 0, answered = 0, unauthorized = 0, packOf = {}, prog = $('prog');
+    function progress() { prog.hidden = false; prog.max = plan.checks.length || 1; prog.value = Object.keys(results).length; }
+    function step(ids) {
+      if (!ids.length) return null;
+      progress();
+      setStatus('Running checks: ' + Object.keys(results).length + ' of ' + plan.checks.length + ' done, now ' + (packOf[ids[0]] || 'checks') + '.');
+      return post('/health/run', { run: plan.run, checks: ids }).then(function (b) {
+        Object.keys(b.results).forEach(function (id) { results[id] = b.results[id]; });
+        calls += b.calls; answered += b.answered; unauthorized += b.unauthorized_calls;
+        if (!Array.isArray(b.remaining) || b.remaining.length >= ids.length) throw fail('The run failed: a batch made no progress.');
+        return step(b.remaining);
+      });
+    }
+    post('/health/run', {})
+      .then(function (p) {
+        plan = p;
+        p.packs.forEach(function (pk) { pk.checks.forEach(function (id) { if (!packOf[id]) packOf[id] = pk.title; }); });
+        return step(p.checks.slice());
       })
-      .then(function (data) {
-        if (!data) return;
-        last = data; hist.push(data.snapshot); saveHist(hist);
-        render(data); $('dl').disabled = false;
-        setStatus('Done: ' + Object.keys(data.snapshot.results).length + ' checks, ' + data.calls + ' read calls. ' + loadHist().length + ' snapshot(s) kept in this browser.');
+      .then(function () {
+        progress();
+        // Workday says 401 both for an expired sign-in and for a resource outside the client's scopes: if nothing at
+        // all answered in the whole run, treat it as an expired sign-in and clear the session.
+        if (unauthorized > 0 && answered === 0) {
+          fetch('/health/signout', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
+          throw fail('Your Workday sign-in has expired. Reload the page to sign in again.');
+        }
+        setStatus('Scoring ' + Object.keys(results).length + ' checks.');
+        var ordered = {};
+        plan.checks.forEach(function (id) { if (results[id]) ordered[id] = results[id]; });
+        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }).results, history: hist.map(statusOnly) })
+          .then(function (sc) {
+            var snap = {};
+            Object.keys(sc.meta).forEach(function (k) { snap[k] = sc.meta[k]; });
+            snap.results = ordered; // same snapshot shape as a one-request run: meta fields, then results
+            var data = { snapshot: snap, score: sc.score, moved: sc.moved, checks: sc.checks, calls: calls };
+            last = data; hist.push(snap); saveHist(hist);
+            render(data); $('dl').disabled = false;
+            setStatus('Done: ' + Object.keys(snap.results).length + ' checks, ' + calls + ' read calls. ' + loadHist().length + ' snapshot(s) kept in this browser.');
+          });
       })
-      .catch(function () { setStatus('The run failed: no answer from the server.'); })
-      .then(function () { $('run').disabled = false; });
+      .catch(function (e) { setStatus(e && e.shown ? e.message : 'The run failed.'); })
+      .then(function () { $('run').disabled = false; prog.hidden = true; });
   }
   $('run').addEventListener('click', run);
   $('dl').addEventListener('click', function () {

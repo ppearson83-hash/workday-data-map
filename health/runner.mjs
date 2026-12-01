@@ -194,7 +194,7 @@ export function pyJsonSorted(v) {
   return '{' + Object.keys(v).sort().map((k) => pyJsonSorted(k) + ': ' + pyJsonSorted(v[k])).join(', ') + '}';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && process.argv?.[1] && import.meta.url === `file://${process.argv[1]}`) { // CLI only: never runs when imported
   // usage: runner.mjs packs/x.json fixtures/x.json  -> results JSON (same as runner.py)
   const fs = await import('node:fs');
   const pack = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), fx = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
