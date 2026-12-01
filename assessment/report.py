@@ -14,6 +14,13 @@ def _fmt(v, pct=False):
     return f"{v:.4g}" if isinstance(v, float) else str(v)
 
 
+def _metric(r, c):
+    if r.get("signed_metric") is not None:  # gender gaps: say who is paid less
+        v = r["signed_metric"]
+        return f"{abs(v):.1%} " + ("women paid less" if v > 0 else "men paid less" if v < 0 else "no gap")
+    return _fmt(r["metric"], _is_share(c))
+
+
 def _is_share(c):
     return isinstance(c.get("amber_max"), float) and c["amber_max"] < 1
 
@@ -28,7 +35,7 @@ def render(res, pack=None):
            "| Check | Status | Metric | Population | Basis |", "|---|---|---|---|---|"]
     order = sorted(rs, key=lambda r: (["red", "amber", "green", "not_assessable"].index(r["status"]), r["id"]))
     for r in order:
-        out.append(f"| {r['id']} {r['title']} | {ICON[r['status']]} | {_fmt(r['metric'], _is_share(by_id.get(r['id'], {})))} | {r['population']} | "
+        out.append(f"| {r['id']} {r['title']} | {ICON[r['status']]} | {_metric(r, by_id.get(r['id'], {}))} | {r['population']} | "
                    f"{r['basis']['type']} |")
     for p in PACKS:
         sec = [r for r in order if r["pack"] == p and r["status"] in ("red", "amber")]
@@ -39,7 +46,7 @@ def render(res, pack=None):
             c = by_id.get(r["id"], {})
             sh = _is_share(c)
             out += ["", f"### {r['title']} ({ICON[r['status']]})",
-                    f"Metric {_fmt(r['metric'], sh)} of {r['population']}; green up to {_fmt(c.get('green_max'), sh)}, "
+                    f"Metric {_metric(r, c)} of {r['population']}; green up to {_fmt(c.get('green_max'), sh)}, "
                     f"amber up to {_fmt(c.get('amber_max'), sh)}. Basis: {r['basis']['source']}."]
             if c.get("fix_hint"):
                 out.append(f"What to do: {c['fix_hint']}")

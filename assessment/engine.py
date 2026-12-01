@@ -4,11 +4,18 @@
 Loads one extract (rows in the canonical schema, see SCHEMA) into an in-memory SQLite database, derives spans and
 layers, runs every check in a pack and returns findings. Stdlib only, so it runs anywhere the tests run.
 
-Privacy rules enforced here, not left to the pack author:
-- Every check declares an output level. `organisation` and `aggregate` detail rows are groups; any group with fewer
-  than MIN_COHORT people is suppressed. `restricted` checks return counts plus sha256-truncated ids only.
-- No pay amount for an individual ever leaves the engine; detail rows carry counts, ratios and medians of groups.
+Privacy. Packs are code: they are reviewed in a pull request like any other change, and a pack author who sets out
+to leak can (an aggregate over a cleverly chosen subgroup cannot be told apart from an honest one). The engine
+guards against accidental leaks and rejects the obvious shapes:
+- Every check declares an output level. Detail rows at any level must carry `n` (group size) or a `measure`/`field`
+  label, may not carry id, pay or rating columns, and may not contain a worker id as a value.
+- Groups with fewer than MIN_COHORT people are suppressed; when the suppressed groups together hold fewer than
+  MIN_COHORT people, the next smallest group is suppressed too, so the total minus the shown rows never isolates
+  a person (secondary suppression).
+- SQL that lists members (GROUP_CONCAT) or picks one person's pay (MIN/MAX over pay) is refused.
+- `restricted` checks add keyed, truncated hashes of worker ids; nothing else about a person.
 """
+import re
 import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
 
@@ -125,7 +132,7 @@ def adjusted_gap(db, params):
     y = [math.log(r["pay_fte"]) for r in rows]
     beta = _ols(X, y)
     gap = 1 - math.exp(beta[1])  # positive = women paid less, holding controls equal
-    return {"metric": round(abs(gap), 4), "population": len(rows),
+    return {"metric": round(abs(gap), 4), "signed_metric": round(gap, 4), "population": len(rows),
             "detail": [{"measure": "unexplained gap (women vs men)", "value": round(gap, 4),
                         "controls": ", ".join(controls), "n": len(rows)}]}
 
@@ -168,7 +175,8 @@ def headline_gap(db, params):
     for i, name in enumerate(["lower", "lower middle", "upper middle", "upper"]):
         band = srt[round(i * q): round((i + 1) * q)]
         detail.append({"measure": f"women in {name} quartile", "value": round(sum(r["gender"] == "F" for r in band) / len(band), 4)})
-    return {"metric": round(abs(median_gap), 4), "population": len(rows), "detail": detail}
+    return {"metric": round(abs(median_gap), 4), "signed_metric": round(median_gap, 4), "population": len(rows),
+            "detail": detail}
 
 
 def new_hire_premium(db, params):
@@ -202,8 +210,14 @@ def _status(metric, chk):
     return "green" if metric <= chk["green_max"] else "amber" if metric <= chk["amber_max"] else "red"
 
 
+RISKY_SQL = re.compile(r"group_concat|\b(min|max)\s*\(\s*[\w.]*(base_pay|pay_fte)", re.I)
+
+
 def run_check(db, chk, as_of, salt=None):
     salt = salt or secrets.token_hex(16)
+    for k in ("metric_sql", "detail_sql"):
+        if chk.get(k) and RISKY_SQL.search(chk[k]):
+            raise ValueError(f"{chk['id']}: {k} lists members or one person's pay")
     level = chk["output_level"]
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
@@ -223,21 +237,27 @@ def run_check(db, chk, as_of, salt=None):
         metric = round(metric, 4)
     detail = out.get("detail", [])
     evidence = sorted(_hash(i, salt) for i in out.get("evidence_ids", []))
-    if level != "restricted":  # fail closed: group rows with n, or population-wide measure rows, nothing else
-        for d in detail:
-            bad = FORBIDDEN_DETAIL & set(d)
-            if bad or not ({"n", "measure", "field"} & set(d)):
-                raise ValueError(f"{chk['id']}: {level} detail rows need an n (group size) or a measure/field "
-                                 f"label and may not carry {sorted(bad) or 'unlabelled columns'}")
-        small = [d for d in detail if "n" in d and (d["n"] or 0) < MIN_COHORT]
-        detail = [d for d in detail if d not in small]
-        if small or out.get("suppressed"):
-            res["suppressed_groups"] = len(small) + out.get("suppressed", 0)
+    ids = {r[0] for r in db.execute("SELECT id FROM worker")}
+    for d in detail:  # every level: group rows with n, or population-wide measure rows, nothing else
+        bad = FORBIDDEN_DETAIL & set(d)
+        if bad or not ({"n", "measure", "field"} & set(d)) or any(v in ids for v in d.values() if isinstance(v, str)):
+            raise ValueError(f"{chk['id']}: detail rows need an n (group size) or a measure/field label and may not "
+                             f"carry worker ids or {sorted(bad) or 'id, pay or rating columns'}")
+    grouped = sorted((d for d in detail if "n" in d), key=lambda d: d["n"] or 0)
+    small = [d for d in grouped if (d["n"] or 0) < MIN_COHORT]
+    rest = [d for d in grouped if d not in small]
+    while small and sum(d["n"] or 0 for d in small) < MIN_COHORT and rest:
+        small.append(rest.pop(0))  # secondary suppression
+    detail = [d for d in detail if not any(d is x for x in small)]
+    if small or out.get("suppressed"):
+        res["suppressed_groups"] = len(small) + out.get("suppressed", 0)
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
     if level == "restricted":
         res["evidence"] = evidence
     elif evidence:
         res["evidence_count"] = len(evidence)  # ids are never shown above restricted level
+    if out.get("signed_metric") is not None:
+        res["signed_metric"] = out["signed_metric"]
     if out.get("note"):
         res["note"] = out["note"]
     return res

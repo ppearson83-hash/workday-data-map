@@ -139,3 +139,36 @@ def test_evidence_hash_is_keyed():
     a = _run(salt="one")["ASM-ORG-02"]["evidence"]
     b = _run(salt="two")["ASM-ORG-02"]["evidence"]
     assert a and a != b
+
+
+def _check(sql, level="aggregate"):
+    db = engine.load(engine.derive(engine.normalise(synthetic.build()[0])))
+    chk = dict(PACK["checks"][0], detail_sql=sql, output_level=level)
+    return engine.run_check(db, chk, "2026-12-01")
+
+
+def test_obvious_leak_shapes_are_refused_at_every_level():
+    for level in engine.LEVELS:
+        for sql in ("SELECT id AS measure, pay_fte*1 AS value FROM worker",
+                    "SELECT id, base_pay FROM worker",
+                    "SELECT org, GROUP_CONCAT(id) AS members, COUNT(*) AS n FROM worker GROUP BY org",
+                    "SELECT org, MAX(base_pay) AS top, COUNT(*) AS n FROM worker GROUP BY org"):
+            try:
+                _check(sql, level)
+            except ValueError:
+                continue
+            raise AssertionError((level, sql))
+
+
+def test_secondary_suppression_hides_a_lone_suppressed_person():
+    rows = synthetic.build()[0]  # grade G6 holds only the CEO
+    res = _check("SELECT grade, COUNT(*) AS n, SUM(penetration > 1) AS above_max FROM worker GROUP BY grade")
+    shown = {d["grade"] for d in res["detail"]}
+    assert "G6" not in shown and res["suppressed_groups"] >= 2
+    hidden = len(rows) - sum(d["n"] for d in res["detail"])
+    assert hidden >= engine.MIN_COHORT
+
+
+def test_gap_direction_is_reported():
+    r = _run()["ASM-PE-01"]
+    assert r["signed_metric"] is not None and abs(r["signed_metric"]) == r["metric"]
