@@ -14,7 +14,13 @@
     ]
   },
   "functions": {
-    "api/mcp.js": "read-only map MCP server; serves mcp/data/map.json.gz",
-    "api/live.js": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data"
+    "api/mcp.js": {
+      "why": "read-only map MCP server; serves mcp/data/map.json.gz",
+      "includeFiles": "mcp/{server.js,data/map.json.gz}"
+    },
+    "api/live.js": {
+      "why": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data",
+      "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}"
+    }
   }
 }

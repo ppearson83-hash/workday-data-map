@@ -132,3 +132,11 @@ def test_documentation_urls_are_not_tenant_hosts(tmp_path):
     (out / 'doc.json').write_text('{"url": "https://doc.workday.com/en-us/reader/abc"}')
     s = scan(str(out))
     assert s.returncode == 0, s.stderr
+
+
+def test_function_bundle_change_fails(repo_copy):
+    v = json.load(open(repo_copy / 'vercel.json'))
+    v['functions']['api/mcp.js']['includeFiles'] = 'mcp/server.js,pipeline/source/kb/**'
+    (repo_copy / 'vercel.json').write_text(json.dumps(v))
+    r = publish(str(repo_copy))
+    assert r.returncode == 1 and 'bundles' in r.stderr

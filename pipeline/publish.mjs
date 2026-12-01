@@ -56,6 +56,11 @@ const fnAllowed = Object.keys(cfg.functions);
 const fnFiles = fs.existsSync(path.join(root, 'api')) ? fs.readdirSync(path.join(root, 'api')).filter((f) => !f.startsWith('.')).map((f) => `api/${f}`) : [];
 for (const f of fnFiles) if (!fnAllowed.includes(f)) errors.push(`${f} would be deployed as a serverless function but is not in the allow-list`);
 for (const f of Object.keys(vercel.functions || {})) if (!fnAllowed.includes(f)) errors.push(`vercel.json configures function ${f} that is not in the allow-list`);
+for (const [f, c] of Object.entries(vercel.functions || {})) {
+  const want = cfg.functions[f]?.includeFiles;
+  if (fnAllowed.includes(f) && (c.includeFiles || null) !== (want || null))
+    errors.push(`vercel.json bundles ${JSON.stringify(c.includeFiles)} into ${f}; the allow-list says ${JSON.stringify(want)}`);
+}
 
 console.log(`Static files served from ${cfg.output}/ (${served.length}):`);
 for (const f of served) console.log(`  /${f}`);
