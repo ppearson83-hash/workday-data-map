@@ -1,0 +1,54 @@
+name: leave-slice
+# HR-021: the first usable slice end to end. Starts Postgres, runs apps/leave/run.sh --no-serve (migrate, seed,
+# web role), then a Playwright test that signs in as an employee and their manager at phone width, requests leave,
+# approves it and checks the balance. The database tests for the slice run in blueprint-schemas (blueprint/core/tests).
+on:
+  pull_request:
+    paths: ['apps/leave/**', 'blueprint/core/**', 'package.json', 'package-lock.json', '.github/workflows/leave.yml']
+  push:
+    branches: [main]
+    paths: ['apps/leave/**', 'blueprint/core/**', 'package.json', 'package-lock.json', '.github/workflows/leave.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install dependencies and the pinned Playwright browser
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Prepare the database (the documented one command, without serving)
+        run: apps/leave/run.sh --no-serve
+      - name: Request and approve leave in the browser
+        env:
+          LEAVE_DATABASE_URL: postgres://leave_web:leave_web_local@localhost:5432/leave_demo
+        run: npx playwright test -c apps/leave/playwright.config.js --trace off
+      - name: Print the events of the request the browser made (committed query)
+        run: psql -X -d leave_demo -f apps/leave/queries/request_events.sql
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-leave
+          path: playwright-report-leave/
+          retention-days: 7

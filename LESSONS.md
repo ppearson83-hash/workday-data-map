@@ -147,3 +147,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## First leave slice (HR-021)
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Use `SET search_path FROM CURRENT`: it keeps the creation-time path wherever the migration runs, and a caller still cannot redirect it.
+- Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
+- `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
+- With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
+- Agree migration numbers between threads before writing: migrate.sh applies in file order and tolerates gaps, so leaving numbers free for a parallel thread costs nothing.
