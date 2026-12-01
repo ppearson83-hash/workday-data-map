@@ -28,7 +28,7 @@ export function config(env = process.env) {
   const ok = !!(m && /^[a-z0-9.-]+$/.test(host) && env.WORKDAY_CLIENT_ID && env.WORKDAY_CLIENT_SECRET);
   return {
     ok,
-    base: (env.PUBLIC_BASE_URL || 'https://workday-data-map.vercel.app').replace(/\/+$/, ''),
+    base: (env.PUBLIC_BASE_URL || 'https://workday-data-map.wdmap.workers.dev').replace(/\/+$/, ''),
     tenant: m ? m[2] : null,
     authorizeUrl: m ? `${tenantUrl}/authorize` : null,
     tokenUrl: ok ? `https://${host}/ccx/oauth2/${m[2]}/token` : null,

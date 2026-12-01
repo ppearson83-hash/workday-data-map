@@ -1,12 +1,10 @@
 name: e2e
 # Playwright smoke tests for the explorer and the public /mcp endpoint.
 # Pull requests: against a local copy of the site (e2e/serve.mjs).
-# Pushes to main: wait for the Vercel deployment of that commit, then test production.
+# Pushes to main: tested by the smoke job in deploy-cloudflare.yml right after the deploy.
 # Daily and on demand: test production (or any base_url given).
 on:
   pull_request:
-  push:
-    branches: [main]
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -14,14 +12,13 @@ on:
       base_url:
         description: 'Deployment to test (blank = local copy of this branch)'
         required: false
-        default: 'https://workday-data-map.vercel.app'
+        default: 'https://workday-data-map.wdmap.workers.dev'
 
 permissions:
   contents: read
-  statuses: read
 
 env:
-  PRODUCTION_URL: https://workday-data-map.vercel.app
+  PRODUCTION_URL: https://workday-data-map.wdmap.workers.dev
 
 jobs:
   smoke:
@@ -47,21 +44,6 @@ jobs:
           esac
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Testing: ${url:-local copy of this checkout}"
-      - name: Wait for the Vercel deployment of this commit
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in $(seq 1 40); do
-            state=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state // "missing"')
-            echo "Vercel status: $state"
-            case "$state" in
-              success) exit 0 ;;
-              failure|error) echo "::error::Vercel deployment failed"; exit 1 ;;
-            esac
-            sleep 15
-          done
-          echo "::error::Timed out waiting for the Vercel deployment"; exit 1
       - name: Build public/ (SEC-003), if this checkout has the publish step
         run: if [ -f pipeline/publish.mjs ]; then node pipeline/publish.mjs; fi
       - name: Run smoke tests
