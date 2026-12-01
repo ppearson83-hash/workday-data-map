@@ -1,0 +1,67 @@
+{
+ "generated": "2026-12-01",
+ "kb": "finance-kb",
+ "join_keys": {
+  "table_id": "catalog table",
+  "bp_id": "business_processes.csv",
+  "op_id": "Service.Operation (REST: api.METHOD path)",
+  "domain_id": "exact Workday domain name"
+ },
+ "files": {
+  "data_model": [
+   "columns.csv",
+   "data_model.md",
+   "entities.json",
+   "postgres_schema.sql",
+   "relationships.csv",
+   "tables.csv"
+  ],
+  "business_processes": [
+   "bp_object_map.csv",
+   "business_processes.csv",
+   "lifecycle.md"
+  ],
+  "apis": [
+   "apis.md",
+   "op_table_map.csv",
+   "operations.csv",
+   "operations_unresolved.csv"
+  ],
+  "security": [
+   "bp_security.csv",
+   "domains.csv",
+   "security_groups.csv",
+   "table_domain_map.csv"
+  ],
+  "tenant": [
+   "README_tenant.md",
+   "tenant_bp_policies.csv",
+   "tenant_bp_steps.csv",
+   "tenant_domain_permissions.csv",
+   "tenant_security_groups.csv",
+   "tenant_setup_summary.json"
+  ],
+  "root": [
+   "finance_chain.csv",
+   "bp_aliases.csv",
+   "README.md",
+   "README_FOR_AGENTS.md",
+   "ai_native_design.md"
+  ]
+ },
+ "counts": {
+  "tables": 684,
+  "tables_finance_core": 585,
+  "tables_stub": 515,
+  "columns": 14180,
+  "relationships": 11625,
+  "business_processes": 177,
+  "operations": 1603,
+  "operations_soap": 1347,
+  "operations_rest": 256,
+  "domains": 1008,
+  "chain_rows": 2225,
+  "chain_rows_with_bp": 362,
+  "chain_rows_with_op": 1577
+ }
+}

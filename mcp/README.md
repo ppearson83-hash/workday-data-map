@@ -43,7 +43,7 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
 
 ## Data
 
-`mcp/data/map.json.gz` (about 1.3 MB) is built by `mcp/build_bundle.py` from `data/*.parquet` and copies of the HR and PSA knowledge bases in `pipeline/source/kb/`. `pipeline/run.sh` rebuilds it. When the KB manifest and join-key contract (backlog MAP-002) lands, ids here move to that contract.
+`mcp/data/map.json.gz` (about 1.3 MB) is built by `mcp/build_bundle.py` from `data/*.parquet` and the HR and PSA knowledge bases in the pinned snapshot `kb/snapshot/` (read through `kb/snapshot.py`). `meta.kb_snapshots` records the snapshot hashes, the same values as `knowledge_bases` in `data/manifest.json`. `pipeline/run.sh` rebuilds it.
 
 ## Tests
 

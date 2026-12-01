@@ -74,11 +74,12 @@ def test_unlisted_file_in_a_published_folder_fails(repo_copy, rel):
 def test_published_files_hold_no_tenant_data():
     r = publish(ROOT)
     assert r.returncode == 0, r.stderr
-    s = scan('--kb', os.path.join(ROOT, 'pipeline', 'source', 'kb'))
+    s = scan('--kb', os.path.join(ROOT, 'kb', 'snapshot'))
     assert s.returncode == 0, s.stdout + s.stderr
     assert 'No uncleared hits' in s.stdout
-    # every tenant-sourced KB part is listed in the report
-    assert 'finance-kb/security/bp_security.csv: tenant columns' in s.stdout
+    # tenant_* columns are stripped from the snapshot by kb.refresh; source=tenant rows are still listed
+    assert 'tenant columns tenant_' not in s.stdout
+    assert 'finance/security/bp_security.csv: ' in s.stdout
 
 
 @pytest.mark.parametrize('fixture,rules', [
@@ -136,7 +137,7 @@ def test_documentation_urls_are_not_tenant_hosts(tmp_path):
 
 def test_function_bundle_change_fails(repo_copy):
     v = json.load(open(repo_copy / 'vercel.json'))
-    v['functions']['api/mcp.js']['includeFiles'] = 'mcp/server.js,pipeline/source/kb/**'
+    v['functions']['api/mcp.js']['includeFiles'] = 'mcp/server.js,kb/snapshot/**'
     (repo_copy / 'vercel.json').write_text(json.dumps(v))
     r = publish(str(repo_copy))
     assert r.returncode == 1 and 'bundles' in r.stderr

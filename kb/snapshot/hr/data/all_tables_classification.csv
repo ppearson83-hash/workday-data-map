@@ -1,0 +1,1251 @@
+table,business_object,hr_area,confidence,classified_by
+1099_adjustment,1099 Adjustment,non_hr,high,table_domains
+absence_input,Absence Input,absence_time_off,high,table_domains
+absence_table_tier_time_off_entry,Absence Table Tier Time Off Entry,absence_time_off,medium,table_domains
+abstract_customer_payment_application_rule,Abstract Customer Payment Application Rule,non_hr,high,table_domains
+abstract_review_rating,Abstract Review Rating,talent_performance_learning,high,table_domains
+abstract_spend_authorization_year_end_request,Abstract Spend Authorization Year End Request,non_hr,high,table_domains
+abstract_spend_data_name,Abstract Spend Data Name,non_hr,high,table_domains
+academic_calendar,Academic Calendar,non_hr,high,table_domains
+academic_level,Academic Level,non_hr,high,table_domains
+academic_level_configuration,Academic Level Configuration,non_hr,high,table_domains
+academic_organization_subtype,Academic Organization Subtype,non_hr,high,table_domains
+academic_period,Academic Period,non_hr,high,table_domains
+academic_period_classification,Academic Period Classification,non_hr,high,table_domains
+academic_period_record,Academic Period Record,non_hr,high,table_domains
+academic_period_record_override_event,Academic Period Record Override Event,non_hr,high,table_domains
+academic_period_type,Academic Period Type,non_hr,high,table_domains
+academic_period_usage,Academic Period Usage,non_hr,medium,name+fk_neighbourhood
+academic_period_weight,Academic Period Weight,non_hr,medium,name+fk_neighbourhood
+academic_plan,Academic Plan,non_hr,high,table_domains
+academic_record,Academic Record,non_hr,high,table_domains
+academic_requirement,Academic Requirement,non_hr,high,table_domains
+academic_requirement_assignment_override,Academic Requirement Assignment Override,non_hr,high,table_domains
+academic_requirement_for_student,Academic Requirement for Student,non_hr,high,table_domains
+academic_unit,Academic Unit,non_hr,high,table_domains
+academic_unit_hierarchy,Academic Unit Hierarchy,non_hr,high,table_domains
+academic_year,Academic Year,non_hr,medium,name+fk_neighbourhood
+account,Account,payroll,medium,table_domains
+account_control_rule_set,Account Control Rule Set,non_hr,high,table_domains
+account_posting_rule,Account Posting Rule,non_hr,medium,table_domains
+account_posting_rule_condition,Account Posting Rule Condition,non_hr,medium,table_domains
+account_posting_rule_dimension,Account Posting Rule Dimension,non_hr,medium,name+fk_neighbourhood
+account_posting_rule_set,Account Posting Rule Set,non_hr,medium,table_domains
+account_posting_rule_type_metadata,Account Posting Rule Type (Metadata),non_hr,medium,name+fk_neighbourhood
+account_set,Account Set,non_hr,medium,table_domains+manual_pin
+accounting_adjustment_line,Accounting Adjustment Line,non_hr,high,table_domains
+accounting_center_event,Accounting Center Event,non_hr,high,table_domains
+accounting_treatment,Accounting Treatment,non_hr,medium,name+fk_neighbourhood
+accounting_worktag_type,Accounting Worktag Type,non_hr,medium,name+fk_neighbourhood
+activity_offering_component,Activity Offering Component,non_hr,high,table_domains
+activity_offering_status,Activity Offering Status,non_hr,medium,name+fk_neighbourhood
+ad_hoc_bank_transaction,Ad Hoc Bank Transaction,non_hr,high,table_domains
+ad_hoc_bank_transaction_line,Ad Hoc Bank Transaction Line,non_hr,high,table_domains
+ad_hoc_bank_transaction_purpose,Ad Hoc Bank Transaction Purpose,non_hr,high,table_domains
+ad_hoc_bank_transaction_template,Ad Hoc Bank Transaction Template,non_hr,high,table_domains
+ad_hoc_payee,Ad Hoc Payee,non_hr,high,table_domains
+ad_hoc_payment,Ad Hoc Payment,non_hr,high,table_domains
+ad_hoc_payment_line,Ad Hoc Payment Line,non_hr,high,table_domains
+ad_hoc_project_transaction,Ad Hoc Project Transaction,non_hr,high,table_domains
+ad_hoc_project_transaction_header,Ad Hoc Project Transaction Header,non_hr,high,table_domains
+additional_name_type,Additional Name Type,core_person_worker,medium,name+fk_neighbourhood
+additional_reference_type,Additional Reference Type,non_hr,low,fk_neighbourhood
+address,Address,core_person_worker,high,table_domains
+address_tax_id,Address Tax ID,non_hr,high,table_domains
+admission_decision,Admission Decision,non_hr,medium,name+fk_neighbourhood
+admission_decision_reason,Admission Decision Reason,non_hr,high,table_domains
+admission_response_reason,Admission Response Reason,non_hr,high,table_domains
+admissions_assessment_evaluation,Admissions Assessment Evaluation,non_hr,high,table_domains
+admissions_counselor,Admissions Counselor,non_hr,high,table_domains
+admissions_decision_publication,Admissions Decision Publication,non_hr,high,table_domains
+advanced_pricing,Advanced Pricing,non_hr,high,table_domains
+advanced_ship_notice,Advanced Ship Notice,non_hr,high,table_domains
+aging_category,Aging Category,non_hr,high,table_domains
+allocation_pool,Allocation Pool,non_hr,medium,table_domains
+allocation_pool_hierarchy,Allocation Pool Hierarchy,non_hr,medium,table_domains
+allowed_action,Allowed Action,security_and_config,high,table_domains
+alternate_customer_contract,Alternate Customer Contract,non_hr,high,table_domains
+alternate_item_identifier,Alternate Item Identifier,non_hr,high,table_domains
+alternate_name_usage,Alternate Name Usage,core_person_worker,low,name
+alternate_supplier_contract,Alternate Supplier Contract,non_hr,high,table_domains
+anticipated_payment_display_rule,Anticipated Payment Display Rule,non_hr,high,table_domains
+applicant_score,Applicant Score,non_hr,high,table_domains
+application_action_item,Application Action Item,non_hr,high,table_domains
+application_action_item_assignment,Application Action Item Assignment,non_hr,high,table_domains
+application_additional_educational_interests,Application Additional Educational Interests,non_hr,high,table_domains
+application_fee_waiver_reason,Application Fee Waiver Reason,non_hr,high,table_domains
+application_grouping,Application Grouping,non_hr,high,table_domains
+application_pool,Application Pool,non_hr,high,table_domains
+application_review_status,Application Review Status,non_hr,high,table_domains
+application_verification_status,Application Verification Status,non_hr,high,table_domains
+apply_student_hold_event,Apply Student Hold Event,non_hr,high,table_domains
+appointment_type,Appointment Type,core_person_worker,high,table_domains
+appropriation,Appropriation,non_hr,high,table_domains
+appropriation_hierarchy,Appropriation Hierarchy,non_hr,high,table_domains
+approval_level,Approval Level,non_hr,high,table_domains
+arrco_agirc_rubric_value,ARRCO-AGIRC Rubric Value,payroll,high,table_domains
+asset_adjustment_reason,Asset Adjustment Reason,non_hr,high,table_domains
+asset_adjustment_type,Asset Adjustment Type,non_hr,high,table_domains
+asset_class,Asset Class,non_hr,high,table_domains
+asset_cost_adjustment_reason,Asset Cost Adjustment Reason,non_hr,high,table_domains
+asset_disposal_event,Asset Disposal Event,non_hr,high,table_domains
+asset_impairment_reason,Asset Impairment Reason,non_hr,high,table_domains
+asset_registration_event,Asset Registration Event,non_hr,high,table_domains
+asset_type,Asset Type,non_hr,high,table_domains
+assignable_role,Assignable Role,position_job_org,high,table_domains
+assignment_mechanism,Assignment Mechanism,talent_performance_learning,low,fk_neighbourhood
+assignment_status,Assignment Status,talent_performance_learning,low,fk_neighbourhood
+assignment_type,Assignment Type,core_person_worker,high,table_domains
+athletic_role,Athletic Role,non_hr,high,table_domains
+athletic_status,Athletic Status,non_hr,high,table_domains
+athletic_team,Athletic Team,non_hr,high,table_domains
+athletic_team_assignment_snapshot,Athletic Team Assignment Snapshot,non_hr,high,table_domains
+athletic_team_membership_event,Athletic Team Membership Event,non_hr,high,table_domains
+attachment_category,Attachment Category,non_hr,high,table_domains
+attendance_status,Attendance Status,non_hr,high,table_domains
+attendance_verification_entry,Attendance Verification Entry,non_hr,high,table_domains
+authority,Authority,core_person_worker,high,table_domains
+average_daily_balance_header,Average Daily Balance Header,non_hr,high,table_domains
+average_daily_balance_rule,Average Daily Balance Rule,non_hr,high,table_domains
+award,Award,non_hr,high,table_domains
+award_attachment_category,Award Attachment Category,non_hr,high,table_domains
+award_contract_line,Award Contract Line,non_hr,high,table_domains
+award_correction_event,Award Correction Event,non_hr,high,table_domains
+award_cost_reimbursable_source_type,Award Cost Reimbursable Source Type,non_hr,medium,name+fk_neighbourhood
+award_task,Award Task,non_hr,high,table_domains
+award_year,Award Year,non_hr,high,table_domains
+background_check,Background Check,recruiting,medium,table_domains
+background_check_event,Background Check Event,recruiting,medium,table_domains
+bank_account,Bank Account,non_hr,high,table_domains
+bank_account_transfer_for_settlement,Bank Account Transfer for Settlement,non_hr,high,table_domains
+bank_account_transfer_line_all,Bank Account Transfer Line (All),non_hr,high,table_domains
+bank_account_type,Bank Account Type,non_hr,medium,name+fk_neighbourhood
+bank_branch,Bank Branch,non_hr,high,table_domains
+bank_reconciliation_rule_set,Bank Reconciliation Rule Set,non_hr,high,table_domains
+bank_routing_rule,Bank Routing Rule,non_hr,high,table_domains
+bank_statement,Bank Statement,non_hr,high,table_domains
+bank_statement_format,Bank Statement Format,non_hr,medium,name+fk_neighbourhood
+bank_statement_line,Bank Statement Line,non_hr,high,table_domains
+bank_statement_transaction_type,Bank Statement Transaction Type,non_hr,high,table_domains
+banking_reconciliation_grouping_rule,Banking Reconciliation Grouping Rule,non_hr,high,table_domains
+batch_id,Batch ID,absence_time_off,high,table_domains
+beneficiary,Beneficiary,benefits,high,table_domains
+benefit_group,Benefit Group,benefits,high,table_domains
+billable_transaction_attachment_type,Billable Transaction Attachment Type,non_hr,low,fk_neighbourhood
+billing_cycle,Billing Cycle,non_hr,high,table_domains
+billing_installment,Billing Installment,non_hr,high,table_domains
+billing_installment_line,Billing Installment Line,non_hr,high,table_domains
+billing_line,Billing Line,non_hr,high,table_domains
+billing_period,Billing Period,non_hr,medium,name+fk_neighbourhood
+billing_rate_application,Billing Rate Application,non_hr,high,table_domains
+billing_schedule,Billing Schedule,non_hr,high,table_domains
+billing_schedule_event,Billing Schedule Event,non_hr,high,table_domains
+billing_schedule_template,Billing Schedule Template,non_hr,high,table_domains
+bonus_plan,Bonus Plan,compensation,high,table_domains
+book,Book,non_hr,high,table_domains
+booking_status,Booking Status,non_hr,medium,name+fk_neighbourhood
+budget_amendment,Budget Amendment,non_hr,high,table_domains
+budget_year_end_process_type,Budget Year End Process Type,non_hr,medium,name+fk_neighbourhood
+business_asset,Business Asset,non_hr,high,table_domains
+business_document_audited,Business Document Audited,non_hr,medium,name+fk_neighbourhood
+business_document_type,Business Document Type,non_hr,medium,name+fk_neighbourhood
+business_entity,Business Entity,non_hr,high,table_domains
+business_entity_contact,Business Entity Contact,non_hr,high,table_domains
+business_entity_status_value,Business Entity Status Value,non_hr,low,fk_neighbourhood
+business_process_definition,Business Process Definition,security_and_config,high,table_domains
+business_process_type,Business Process Type,security_and_config,high,table_domains
+business_purpose,Business Purpose,non_hr,high,table_domains
+business_unit,Business Unit,non_hr,high,table_domains
+business_unit_hierarchy,Business Unit Hierarchy,non_hr,high,table_domains
+calculated_date,Calculated Date,security_and_config,low,table_domains+manual_pin
+calendar_disbursement_schedule,Calendar Disbursement Schedule,non_hr,high,table_domains
+campaign,Campaign,talent_performance_learning,low,table_domains+manual_pin
+campaign_record,Campaign Record,talent_performance_learning,low,table_domains+manual_pin
+candidate,Candidate,recruiting,high,table_domains
+candidate_communication,Candidate Communication,recruiting,high,table_domains
+candidate_education,Candidate Education,recruiting,high,table_domains
+candidate_experience,Candidate Experience,recruiting,high,table_domains
+candidate_tag,Candidate Tag,recruiting,high,table_domains
+capital_project_cost_reclassification,Capital Project Cost Reclassification,non_hr,high,table_domains
+capital_project_transaction_type,Capital Project Transaction Type,non_hr,medium,name+fk_neighbourhood
+capital_project_wip_exclusion_rule,Capital Project WIP Exclusion Rule,non_hr,high,table_domains
+case,Case,core_person_worker,medium,table_domains+manual_pin
+cash_activity_category,Cash Activity Category,non_hr,medium,name+fk_neighbourhood
+cash_advance_payment,Cash Advance Payment,non_hr,high,table_domains
+cash_advance_repayment,Cash Advance Repayment,non_hr,high,table_domains
+cash_sale,Cash Sale,non_hr,high,table_domains
+cash_sale_line,Cash Sale Line,non_hr,high,table_domains
+catalog_item,Catalog Item,non_hr,high,table_domains
+catalog_item_data,Catalog Item Data,non_hr,high,table_domains
+catalog_load_item,Catalog Load Item,non_hr,high,table_domains
+certification,Certification,talent_performance_learning,medium,table_domains
+certification_issuer,Certification Issuer,talent_performance_learning,high,table_domains
+certification_qualification,Certification,talent_performance_learning,medium,table_domains
+change_job_template,Change Job Template,position_job_org,high,table_domains
+change_job_type,Change Job Type,position_job_org,high,table_domains
+change_purchase_item_spend_category_request,Change Purchase Item Spend Category Request,non_hr,high,table_domains
+charge_adjustment_schedule_group,Charge Adjustment Schedule Group,non_hr,high,table_domains
+charge_classification,Charge Classification,non_hr,high,table_domains
+charge_control,Charge Control,non_hr,high,table_domains
+charge_due_date_rule,Charge Due Date Rule,non_hr,high,table_domains
+charge_origination,Charge Origination,non_hr,high,table_domains
+charge_type,Charge Type,non_hr,high,table_domains
+check_in,Check-In,talent_performance_learning,high,table_domains
+check_in_topic,Check-In Topic,talent_performance_learning,high,table_domains
+check_print_layout_with_report_design,Check Print Layout with Report Design,non_hr,high,table_domains
+check_print_layout_xslt,Check Print Layout (XSLT),non_hr,high,table_domains
+checklist,Checklist,security_and_config,high,table_domains
+cip_code,CIP Code,non_hr,medium,name+fk_neighbourhood
+citizenship_status,Citizenship Status,core_person_worker,low,table_domains
+class_standing_definition_label,Class Standing Definition Label,non_hr,high,table_domains
+classification_type,Classification Type,non_hr,low,fk_neighbourhood
+collection_code,Collection Code,non_hr,high,table_domains
+collective_agreement,Collective Agreement,core_person_worker,high,table_domains
+collective_agreement_factor_option,Collective Agreement Factor Option,core_person_worker,high,table_domains
+combination_eligibility_rule_line,Combination Eligibility Rule Line,non_hr,high,table_domains
+comment,Comment,security_and_config,high,table_domains
+committee_definition,Committee Definition,non_hr,high,table_domains
+commodity_code,Commodity Code,non_hr,high,table_domains
+commodity_code_type,Commodity Code Type,non_hr,high,table_domains
+common_boolean_enumeration,Common Boolean Enumeration,security_and_config,low,name
+common_status,Common Status,security_and_config,low,name
+common_yes_no,Common Yes No,security_and_config,low,table_domains+manual_pin
+communication_usage_access,Communication Usage Access,core_person_worker,low,fk_neighbourhood
+communication_usage_behavior_tenanted,Communication Usage Behavior Tenanted,core_person_worker,low,fk_neighbourhood
+communication_usage_type,Communication Usage Type,core_person_worker,low,fk_neighbourhood
+company,Company,position_job_org,high,table_domains+manual_pin
+company_override_settings,Company Override Settings,non_hr,medium,name+fk_neighbourhood+manual_pin
+compensation_basis,Compensation Basis,compensation,high,table_domains
+compensation_package,Compensation Package,compensation,high,table_domains
+compensation_pay_range,Compensation Pay Range,compensation,high,table_domains
+compensation_review_participation_organization_details,Compensation Review Participation Organization Details,compensation,high,table_domains
+compensation_review_process,Compensation Review Process,compensation,high,table_domains
+compensation_step,Compensation Step,compensation,high,table_domains
+competency,Competency,talent_performance_learning,high,table_domains
+competency_qualification,Competency,talent_performance_learning,high,table_domains
+complete_action_item_event,Complete Action Item Event,non_hr,high,table_domains
+completion_statuses,Completion Statuses,talent_performance_learning,high,table_domains
+condition_rule,Condition Rule,security_and_config,high,table_domains
+connect_campaign_record_action,Connect Campaign Record Action (Framework),talent_performance_learning,low,table_domains+manual_pin
+connect_campaign_step,Connect Campaign Step,talent_performance_learning,low,table_domains+manual_pin
+consigned_reorder_initiation,Consigned Reorder Initiation,non_hr,medium,name+fk_neighbourhood
+consolidated_invoice,Consolidated Invoice,non_hr,high,table_domains
+consolidated_invoice_email_event,Consolidated Invoice Email Event,non_hr,high,table_domains
+contact_type,Contact Type,non_hr,medium,table_domains
+content_provider,Content Provider,talent_performance_learning,high,table_domains
+contract_amendment_type,Contract Amendment Type,non_hr,high,table_domains
+contract_discount_premium,Contract Discount/Premium,non_hr,high,table_domains
+contract_line_fee,Contract Line Fee,non_hr,high,table_domains
+contract_line_renewal,Contract Line Renewal,non_hr,high,table_domains
+contract_line_type,Contract Line Type,non_hr,medium,name+fk_neighbourhood
+contract_rate_sheet,Contract Rate Sheet,non_hr,high,table_domains
+corporate_credit_card_billing_account,Corporate Credit Card Billing Account,non_hr,high,table_domains
+corporate_payment_responsibility,Corporate Payment Responsibility,non_hr,medium,name+fk_neighbourhood
+correction_event,Correction Event,security_and_config,high,table_domains
+cost_center,Cost Center,position_job_org,high,table_domains+manual_pin
+cost_reimbursable_spend_line,Cost Reimbursable Spend Line,non_hr,high,table_domains
+cost_reimbursable_spend_line_reversal_status,Cost Reimbursable Spend Line Reversal Status,non_hr,medium,name+fk_neighbourhood
+country,Country,core_person_worker,high,table_domains
+country_region,Country Region,core_person_worker,medium,table_domains
+course,Course,non_hr,high,table_domains
+course_component,Course Component,non_hr,medium,name+fk_neighbourhood
+course_definition,Course Definition,non_hr,high,table_domains
+course_equivalency_group,Course Equivalency Group,non_hr,high,table_domains
+course_lesson,Course Lesson,talent_performance_learning,medium,table_domains
+course_material_course_assignment,Course Material Course Assignment,non_hr,high,table_domains
+course_overridable_field,Course Overridable Field,non_hr,high,table_domains
+course_ownership_allocation,Course Ownership Allocation,non_hr,high,table_domains
+course_section,Course Section,non_hr,medium,name+fk_neighbourhood
+course_section_definition,Course Section Definition,non_hr,high,table_domains
+course_subject,Course Subject,non_hr,high,table_domains
+course_tag,Course Tag,non_hr,high,table_domains
+course_tag_category,Course Tag Category,non_hr,high,table_domains
+credit_card,Credit Card,non_hr,high,table_domains
+credit_card_account_usage,Credit Card Account Usage,non_hr,medium,name+fk_neighbourhood
+credit_card_category,Credit Card Category,non_hr,medium,name+fk_neighbourhood
+credit_card_network,Credit Card Network,non_hr,medium,name+fk_neighbourhood
+credit_card_transaction,Credit Card Transaction,non_hr,high,table_domains
+credit_card_transaction_file,Credit Card Transaction File,non_hr,high,table_domains
+credit_card_transaction_line,Credit Card Transaction Line,non_hr,high,table_domains
+credit_card_transaction_tax_details,Credit Card Transaction Tax Details,non_hr,high,table_domains
+credit_card_transaction_type,Credit Card Transaction Type,non_hr,medium,name+fk_neighbourhood
+cumulative_gpa_override,Cumulative GPA Override,non_hr,high,table_domains
+currency,Currency,compensation,low,table_domains+manual_pin
+currency_rate_type,Currency Rate Type,compensation,medium,table_domains
+custom_account_posting_rule_type,Custom Account Posting Rule Type,non_hr,high,table_domains
+custom_field_type_1,Custom Field Type,security_and_config,high,table_domains
+custom_identifier,Custom Identifier,core_person_worker,high,table_domains
+custom_list_value,Custom List Value,security_and_config,high,table_domains
+custom_meeting_pattern,Custom Meeting Pattern,non_hr,medium,name+fk_neighbourhood
+custom_organization,Custom Organization,position_job_org,high,table_domains
+custom_validation_result,Custom Validation Result,security_and_config,low,name
+custom_worktag_01,Flow Code,non_hr,medium,table_domains
+custom_worktag_02,California Missed Meal Penalty Waiver,non_hr,medium,table_domains
+custom_worktag_03,Employee Loan,non_hr,medium,table_domains
+custom_worktag_04,Shift,non_hr,medium,table_domains
+custom_worktag_05,Projects (Example),non_hr,medium,table_domains
+custom_worktag_06,Excuse Tardy,non_hr,medium,table_domains
+custom_worktag_07,Worktag Custom 07,non_hr,medium,table_domains
+custom_worktag_08,Waived Meal/Break,non_hr,medium,table_domains
+custom_worktag_09,Charitable Causes,non_hr,medium,table_domains
+custom_worktag_10,Worktag Custom 10,non_hr,medium,table_domains
+custom_worktag_11,Worktag Custom 11,non_hr,medium,table_domains
+custom_worktag_12,Worktag Custom 12,non_hr,medium,table_domains
+custom_worktag_13,Custom Worktag 13,non_hr,medium,table_domains
+custom_worktag_14,Custom Worktag 14,non_hr,medium,table_domains
+custom_worktag_15,Custom Worktag 15,non_hr,medium,table_domains
+customer,Customer,non_hr,high,table_domains
+customer_business_connection,Customer Business Connection,non_hr,high,table_domains
+customer_category,Customer Category,non_hr,high,table_domains
+customer_contract,Customer Contract,non_hr,high,table_domains
+customer_contract_amendment,Customer Contract Amendment,non_hr,high,table_domains
+customer_contract_line,Customer Contract Line,non_hr,high,table_domains
+customer_contract_line_invoice_application,Customer Contract Line Invoice Application,non_hr,high,table_domains
+customer_contract_type,Customer Contract Type,non_hr,high,table_domains
+customer_credit_card_profile,Customer Credit Card Profile,non_hr,high,table_domains
+customer_deposit,Customer Deposit,non_hr,high,table_domains
+customer_document_email_recipient_option,Customer Document Email Recipient Option,non_hr,medium,name+fk_neighbourhood
+customer_electronic_payment,Customer Electronic Payment,non_hr,high,table_domains
+customer_group,Customer Group,non_hr,high,table_domains
+customer_invoice_adjustment_application,Customer Invoice Adjustment Application,non_hr,high,table_domains
+customer_invoice_document,Customer Invoice Document,non_hr,high,table_domains
+customer_invoice_document_attachment,Customer Invoice Document Attachment,non_hr,high,table_domains
+customer_invoice_line,Customer Invoice Line,non_hr,high,table_domains
+customer_invoice_maintenance,Customer Invoice Maintenance,non_hr,high,table_domains
+customer_invoice_narrative,Customer Invoice Narrative,non_hr,high,table_domains
+customer_invoice_printing_run,Customer Invoice Printing Run,non_hr,high,table_domains
+customer_invoice_proposal,Customer Invoice Proposal,non_hr,high,table_domains
+customer_invoice_summary_line,Customer Invoice Summary Line,non_hr,high,table_domains
+customer_payment_application,Customer Payment Application,non_hr,high,table_domains
+customer_payment_for_invoices,Customer Payment for Invoices,non_hr,high,table_domains
+customer_payment_overpayment,Customer Payment Overpayment,non_hr,high,table_domains
+customer_portal_payment_session,Customer Portal Payment Session,non_hr,high,table_domains
+customer_refund,Customer Refund,non_hr,high,table_domains
+customer_refund_detail,Customer Refund Detail,non_hr,high,table_domains
+customer_refund_payment,Customer Refund Payment,non_hr,high,table_domains
+customer_request,Customer Request,non_hr,high,table_domains
+customer_statement_print_layout,Customer Statement Print Layout,non_hr,high,table_domains
+customer_summary_change,Customer Summary Change,non_hr,high,table_domains
+customer_transaction_type,Customer Transaction Type,non_hr,medium,name+fk_neighbourhood
+date_milestone,Date Milestone,non_hr,high,table_domains
+day_of_the_week,Day of the Week,security_and_config,low,name
+debit_credit_type,Debit/Credit Type,non_hr,medium,name+fk_neighbourhood
+deduction,Deduction,payroll,high,table_domains
+deduction_recipient,Deduction Recipient,payroll,high,table_domains
+default_request_line_type,Default Request Line Type,non_hr,low,name
+deferred_billable_project_cost,Deferred Billable Project Cost,non_hr,high,table_domains
+degree,Degree,talent_performance_learning,medium,table_domains
+delivery_mode,Delivery Mode,non_hr,low,fk_neighbourhood
+dependent,Dependent,benefits,high,table_domains
+development_item,Development Item,talent_performance_learning,high,table_domains
+development_item_category,Development Item Category,talent_performance_learning,medium,name+fk_neighbourhood
+development_item_status,Development Item Status,talent_performance_learning,medium,name+fk_neighbourhood
+digital_account,Digital Account,non_hr,high,table_domains
+direct_debit_mandate,Direct Debit Mandate,non_hr,high,table_domains
+disbursement_schedule,Disbursement Schedule,non_hr,high,table_domains
+disposal_type,Disposal Type,non_hr,high,table_domains
+dispute_reason,Dispute Reason,non_hr,high,table_domains
+document_delivery_type,Document Delivery Type,non_hr,high,table_domains
+document_payment_status,Document Payment Status,non_hr,medium,name+fk_neighbourhood
+document_status,Document Status,non_hr,medium,name+fk_neighbourhood
+domain,Domain,security_and_config,high,table_domains
+donor,Donor,non_hr,high,table_domains
+donor_contribution,Donor Contribution,non_hr,high,table_domains
+dunning_letter_printing_run,Dunning Letter Printing Run,non_hr,high,table_domains
+dunning_level,Dunning Level,non_hr,high,table_domains
+duo_authentication_type,Duo Authentication Type,security_and_config,high,table_domains
+dynamic_resource_pool,Dynamic Resource Pool,non_hr,high,table_domains
+dynamic_supplier_payment_date,Dynamic Supplier Payment Date,non_hr,medium,name+fk_neighbourhood
+earned_credential,Earned Credential,non_hr,high,table_domains
+earning,Earning,payroll,high,table_domains
+edit_class_standing_for_student_event_lite,Edit Class Standing for Student Event Lite,non_hr,high,table_domains
+education,Education,talent_performance_learning,medium,table_domains
+education_test_all,Education Test (All),non_hr,medium,table_domains
+education_test_section_all,Education Test Section (All),non_hr,high,table_domains
+education_test_section_result,Education Test Section Result,non_hr,high,table_domains
+educational_credential,Educational Credential,talent_performance_learning,low,name
+educational_credential_type,Educational Credential Type,talent_performance_learning,medium,name+fk_neighbourhood
+educational_credential_usage,Educational Credential Usage,talent_performance_learning,medium,name+fk_neighbourhood
+educational_institution,Educational Institution,non_hr,medium,table_domains
+educational_institution_attendance,Educational Institution Attendance,non_hr,high,table_domains
+educational_taxonomy_code,Educational Taxonomy Code,non_hr,medium,name+fk_neighbourhood
+electronic_invoicing_acknowledgement,Electronic Invoicing Acknowledgement,non_hr,high,table_domains
+electronic_reporting_run,Electronic Reporting Run,non_hr,high,table_domains
+eligibility,Eligibility,security_and_config,low,name
+eligibility_override_event,Eligibility Override Event,non_hr,high,table_domains
+eligibility_rule_type,Eligibility Rule Type,security_and_config,low,name
+elimination_rule,Elimination Rule,non_hr,medium,table_domains
+emergency_contact,Emergency Contact,core_person_worker,high,table_domains
+employee_contract,Employee Contract,core_person_worker,high,table_domains
+employee_contract_reason,Employee Contract Reason,core_person_worker,high,table_domains
+employee_contract_status,Employee Contract Status,core_person_worker,high,table_domains
+employee_contract_type,Employee Contract Type,core_person_worker,high,table_domains
+employee_probation_period,Employee Probation Period,core_person_worker,high,table_domains
+employment_agreement,Employment Agreement,recruiting,medium,table_domains
+engagement_action_item_waiver_reason,Engagement Action Item Waiver Reason,non_hr,high,table_domains
+entity_activity_code,Entity Activity Code,non_hr,high,table_domains
+entry_type,Entry Type,non_hr,high,table_domains
+establishment,Establishment,position_job_org,high,table_domains
+ethnicity,Ethnicity,core_person_worker,medium,table_domains
+ethnicity_details,Ethnicity Details,core_person_worker,high,table_domains
+event_classification,Event Classification,security_and_config,high,table_domains
+event_classification_category,Event Classification Category,security_and_config,high,table_domains
+event_classification_subcategory,Event Classification Subcategory,security_and_config,high,table_domains
+event_record,Event Record,security_and_config,high,table_domains
+event_record_action,Event Record Action,security_and_config,high,table_domains
+event_service,Event Service,security_and_config,high,table_domains
+event_service_configuration,Event Service Configuration,security_and_config,high,table_domains
+expense_credit_card_authorization,Expense Credit Card Authorization,non_hr,high,table_domains
+expense_credit_card_payment,Expense Credit Card Payment,non_hr,high,table_domains
+expense_group,Expense Group,non_hr,medium,name+fk_neighbourhood
+expense_item,Expense Item,non_hr,high,table_domains
+expense_item_group,Expense Item Group,non_hr,high,table_domains
+expense_payment,Expense Payment,non_hr,high,table_domains
+expense_report,Expense Report,non_hr,medium,table_domains
+expense_report_line_status,Expense Report Line Status,non_hr,medium,name+fk_neighbourhood
+expense_report_lines_and_itemizations,Expense Report Lines and Itemizations,non_hr,medium,table_domains
+expense_status,Status,non_hr,medium,name+fk_neighbourhood
+extended_enterprise_learner,Extended Enterprise Learner,talent_performance_learning,high,table_domains
+external_committee_member,External Committee Member,non_hr,high,table_domains
+external_disability_self_identification_record,External Disability Self-Identification Record,core_person_worker,high,table_domains
+external_institution_grading_scheme_grade_point_value_all,External Institution Grading Scheme Grade Point Value (All),non_hr,high,table_domains
+external_learning_user,External Learning User,talent_performance_learning,medium,table_domains
+external_pay_group_do_not_use,External Pay Group (Do Not Use),payroll,high,table_domains
+external_skill,External Skill,talent_performance_learning,high,table_domains
+external_skill_match_type,External Skill Match Type,talent_performance_learning,medium,table_domains
+external_source_abstract,External Source Abstract,non_hr,high,table_domains
+external_transaction_source_all,External Transaction Source (All),non_hr,high,table_domains
+extracurricular_activity,Extracurricular Activity,non_hr,high,table_domains
+fair_value_price_list,Fair Value Price List,non_hr,high,table_domains
+federal_school_code,Federal School Code,non_hr,high,table_domains
+feedback_given,Feedback Given,talent_performance_learning,high,table_domains
+field_of_study,Field of Study,talent_performance_learning,medium,table_domains
+finance_charge_rule,Finance Charge Rule,non_hr,high,table_domains
+financial_aid_action_item,Financial Aid Action Item,non_hr,high,table_domains
+financial_aid_award_year,Financial Aid Award Year,non_hr,medium,name+fk_neighbourhood
+financial_aid_period_record,Financial Aid Period Record,non_hr,high,table_domains
+financial_aid_program_credential_level,Financial Aid Program Credential Level,non_hr,medium,name+fk_neighbourhood
+financial_aid_program_duration_unit,Financial Aid Program Duration Unit,non_hr,medium,name+fk_neighbourhood
+financial_aid_record,Financial  Aid Record,non_hr,high,table_domains
+financial_aid_special_program_indicator,Financial Aid Special Program Indicator,non_hr,medium,name+fk_neighbourhood
+financial_aid_term_type,Financial Aid Term Type,non_hr,medium,name+fk_neighbourhood
+financial_institution,Financial Institution,non_hr,high,table_domains
+fiscal_period,Fiscal Period,non_hr,high,table_domains
+fiscal_schedule,Fiscal Schedule,non_hr,medium,table_domains
+fiscal_year,Fiscal Year,non_hr,medium,table_domains
+flexible_work_arrangement,Flexible Work Arrangement,core_person_worker,high,table_domains
+form_i_9,Form I-9,core_person_worker,high,table_domains
+frequency,Frequency,compensation,low,table_domains+manual_pin
+friends_and_family,Friends and Family,non_hr,high,table_domains
+friends_and_family_details,Friends and Family Details,non_hr,high,table_domains
+fringe_basis,Fringe Basis,payroll,high,table_domains
+fte_dimension_abstract,FTE Dimension (Abstract),core_person_worker,high,table_domains
+full_service_equivalent_worker_category,Full-Service Equivalent Worker Category,position_job_org,low,table_domains+manual_pin
+functional_area,Functional Area,security_and_config,high,table_domains
+fund,Fund,non_hr,high,table_domains
+fund_hierarchy,Fund Hierarchy,non_hr,high,table_domains
+fund_type,Fund Type,non_hr,high,table_domains
+funding_source,Funding Source,non_hr,high,table_domains
+funds_availability,Funds Availability,non_hr,high,table_domains
+future_payment_plan_assignment,Future Payment Plan Assignment,compensation,high,table_domains
+gender,Gender,core_person_worker,high,table_domains
+gender_identity,Gender Identity,core_person_worker,medium,table_domains
+general_educational_interest,General Educational Interest,non_hr,medium,table_domains
+gift,Gift,non_hr,high,table_domains
+gift_classification,Gift Classification,non_hr,medium,name+fk_neighbourhood
+gift_hierarchy,Gift Hierarchy,non_hr,high,table_domains
+gift_purpose,Gift Purpose,non_hr,high,table_domains
+gift_type,Gift Type,non_hr,high,table_domains
+global_name_interface,Global Name Interface,core_person_worker,high,table_domains
+global_setup_data_mapping,Global Setup Data Mapping,core_person_worker,high,table_domains
+goal,Goal,talent_performance_learning,high,table_domains
+goal_category,Goal Category,talent_performance_learning,high,table_domains
+goods_delivery,Goods Delivery,non_hr,high,table_domains
+goods_delivery_group,Goods Delivery Group,non_hr,high,table_domains
+goods_delivery_run,Goods Delivery Run,non_hr,high,table_domains
+goods_delivery_run_line,Goods Delivery Run Line,non_hr,high,table_domains
+government_identifier,Government Identifier,core_person_worker,high,table_domains
+grade,Grade,non_hr,high,table_domains
+grading_basis,Grading Basis,non_hr,high,table_domains
+graduation_or_equivalency,Graduation or Equivalency,non_hr,high,table_domains
+grant,Grant,non_hr,high,table_domains
+grant_draw_component,Grant Draw Component,non_hr,high,table_domains
+grant_draw_detail,Grant Draw Detail,non_hr,high,table_domains
+grant_hierarchy,Grant Hierarchy,non_hr,high,table_domains
+grant_status,Grant Status,non_hr,medium,name+fk_neighbourhood
+guest_or_recipient_or_passenger,Guest,non_hr,medium,table_domains
+health_care_election,Health Care Election,benefits,high,table_domains
+health_savings_account_election,Health Savings Account Election,benefits,high,table_domains
+hiring_restrictions,Hiring Restrictions,position_job_org,high,table_domains
+historical_academic_record,Historical Academic Record,non_hr,high,table_domains
+historical_alternate_names,Historical Alternate Names,non_hr,high,table_domains
+historical_expiration_changes,Historical Expiration Changes,talent_performance_learning,high,table_domains
+historical_match_reconciliation,Historical Match Reconciliation,non_hr,high,table_domains
+historical_student,Historical Student,non_hr,high,table_domains
+historical_student_academic_period_record,Historical Student Academic Period Record,non_hr,high,table_domains
+holiday_calendar,Holiday Calendar,absence_time_off,medium,table_domains+manual_pin
+holiday_calendar_event,Holiday Calendar Event,absence_time_off,medium,table_domains+manual_pin
+honorarium_type,Honorarium Type,non_hr,high,table_domains
+hotel_details,Hotel Details,non_hr,high,table_domains
+identifier_type,Identifier Type,core_person_worker,medium,name+fk_neighbourhood
+in_line_edit_approval_event,In Line Edit Approval Event,non_hr,high,table_domains
+income_code_for_1042_s,Income Code for 1042-S,non_hr,medium,table_domains
+income_distribution_amount_rule,Income Distribution Amount Rule,non_hr,high,table_domains
+income_distribution_percent_rule,Income Distribution Percent Rule,non_hr,high,table_domains
+incomplete_time_block,Incomplete Time Block,time_tracking,high,table_domains
+inherent_permission,Inherent Permission,security_and_config,high,table_domains
+initiative,Initiative,non_hr,high,table_domains
+instructional_format,Instructional Format,non_hr,medium,name+fk_neighbourhood
+instructor_load,Instructor Load,non_hr,high,table_domains
+insurance_election,Insurance Election,benefits,high,table_domains
+integration_worktag_mapping,Integration Worktag Mapping,non_hr,high,table_domains
+integration_worktag_mapping_detail,Integration Worktag Mapping Detail,non_hr,high,table_domains
+intercompany_contract_1,Intercompany Contract,non_hr,high,table_domains
+intercompany_payment,Intercompany Payment,non_hr,high,table_domains
+intercompany_profile,Intercompany Profile,non_hr,high,table_domains
+intercompany_receipt,Intercompany Receipt,non_hr,high,table_domains
+intercompany_transaction,Intercompany Transaction,non_hr,high,table_domains
+interest_and_late_fee_calculation_run,Interest and Late Fee Calculation Run,non_hr,high,table_domains
+interest_and_late_fee_frequency,Interest and Late Fee Frequency,non_hr,medium,name+fk_neighbourhood
+interest_and_late_fee_rule_snapshot,Interest and Late Fee Rule Snapshot,non_hr,high,table_domains
+interest_and_late_fee_rule_type,Interest and Late Fee Rule Type,non_hr,medium,name+fk_neighbourhood
+intermediary_bank_account,Intermediary Bank Account,non_hr,medium,table_domains
+internal_articulated_registration,Internal Articulated Registration,non_hr,high,table_domains
+internal_catalog,Internal Catalog,non_hr,high,table_domains
+internal_service_provider,Internal Service Provider,non_hr,high,table_domains
+internet_email_address,Internet Email Address,core_person_worker,high,table_domains
+interview,Interview,recruiting,high,table_domains
+intraday_bank_statement,Intraday Bank Statement,non_hr,high,table_domains
+invalid_registration_reason,Invalid Registration Reason,non_hr,high,table_domains
+inventory_adjustment_reason,Inventory Adjustment Reason,non_hr,high,table_domains
+inventory_change_base_uom_request,Inventory Change Base UOM Request,non_hr,high,table_domains
+inventory_change_conversion_factor_request,Inventory Change Conversion Factor Request,non_hr,high,table_domains
+inventory_count_accounting_date_option,Inventory Count Accounting Date Option,non_hr,low,name
+inventory_count_sheet,Inventory Count Sheet,non_hr,high,table_domains
+inventory_count_sheet_line,Inventory Count Sheet Line,non_hr,high,table_domains
+inventory_count_sheet_line_detail,Inventory Count Sheet Line Detail,non_hr,high,table_domains
+inventory_event,Inventory Event,non_hr,high,table_domains
+inventory_intransit_goods_ownership_type,Inventory Intransit Goods Ownership Type,non_hr,medium,name+fk_neighbourhood
+inventory_location_quantity,Inventory Location Quantity,non_hr,high,table_domains
+inventory_par_location_line,Inventory Par Location Line,non_hr,high,table_domains
+inventory_par_removal,Inventory Par Removal,non_hr,high,table_domains
+inventory_picking_list_line,Inventory Picking List Line,non_hr,high,table_domains
+inventory_return_line,Inventory Return Line,non_hr,high,table_domains
+inventory_ship_list_line,Inventory Ship List Line,non_hr,high,table_domains
+inventory_shipment,Inventory Shipment,non_hr,high,table_domains
+inventory_site_summary,Inventory Site Summary,non_hr,high,table_domains
+inventory_stock_request,Inventory Stock Request,non_hr,medium,table_domains
+inventory_stock_request_line,Inventory Stock Request Line,non_hr,medium,table_domains
+inventory_stock_request_line_action_detail,Inventory Stock Request Line Action Detail,non_hr,high,table_domains
+inventory_stock_request_origin,Inventory Stock Request Origin,non_hr,medium,name+fk_neighbourhood
+inventory_stock_request_transaction_type,Inventory Stock Request Transaction Type,non_hr,medium,name+fk_neighbourhood
+inventory_stock_request_type,Inventory Stock Request Type,non_hr,high,table_domains
+inventory_storage_location,Inventory Storage Location,non_hr,high,table_domains
+inventory_transaction,Inventory Transaction,non_hr,high,table_domains
+inventory_transaction_type,Inventory Transaction Type,non_hr,low,name
+inventory_wave,Inventory Wave,non_hr,high,table_domains
+investment_pool,Investment Pool,non_hr,high,table_domains
+investment_profile,Investment Profile,non_hr,medium,name+fk_neighbourhood
+investor,Investor,non_hr,high,table_domains
+invoice_adjustment_reason,Invoice Adjustment Reason,non_hr,medium,name+fk_neighbourhood
+invoice_cancel_reason_all,Invoice Cancel Reason (All),non_hr,high,table_domains
+invoice_sequence_generator_rule_configuration,Invoice Sequence Generator Rule Configuration,non_hr,high,table_domains
+invoice_type,Invoice Type,non_hr,high,table_domains
+irs_1099_category,IRS 1099 Category,non_hr,medium,name+fk_neighbourhood
+is_manager,Is Manager,core_person_worker,high,table_domains
+is_people_manager,Is People Manager,core_person_worker,low,name
+is_sam_registered,Is SAM Registered,non_hr,medium,name+fk_neighbourhood
+isir_transaction,ISIR Transaction,non_hr,high,table_domains
+item_identifier_type,Item Identifier Type,non_hr,medium,table_domains
+item_inventory_attributes,Item Inventory Attributes,non_hr,high,table_domains
+item_lot,Item Lot,non_hr,high,table_domains
+item_substitute,Item Substitute,non_hr,high,table_domains
+item_tag,Item Tag,non_hr,medium,name+fk_neighbourhood
+job_application,Job Application,recruiting,high,table_domains
+job_application_event,Job Application Event,recruiting,high,table_domains
+job_category,Job Category,position_job_org,high,table_domains
+job_classification,Job Classification,position_job_org,medium,table_domains
+job_classification_group,Job Classification Group,position_job_org,high,table_domains+manual_pin
+job_family,Job Family,position_job_org,high,table_domains
+job_history,Job History,talent_performance_learning,medium,table_domains
+job_history_company,Job History Company,talent_performance_learning,medium,table_domains
+job_history_industry,Job History Industry,talent_performance_learning,medium,table_domains
+job_level,Job Level,position_job_org,high,table_domains+manual_pin
+job_posting_anchor,Job Posting Anchor,recruiting,high,table_domains
+job_posting_details,Job Posting Details,recruiting,high,table_domains
+job_posting_site,Job Posting Site,recruiting,high,table_domains
+job_profile,Job Profile,position_job_org,high,table_domains
+job_profile_exempt,Job Profile Exempt,position_job_org,high,table_domains
+job_profile_pay_rate,Job Profile Pay Rate,compensation,high,table_domains
+job_requisition,Job Requisition,recruiting,high,table_domains
+job_requisition_custom_data_snapshot,Job Requisition Custom Data Snapshot,recruiting,high,table_domains
+job_requisition_event,Job Requisition Event,recruiting,high,table_domains
+job_requisition_remote_type,Job Requisition Remote Type,recruiting,high,table_domains
+job_requisition_status,Job Requisition Status,recruiting,high,table_domains
+job_type,Job Type,position_job_org,high,table_domains
+journey,Journey,talent_performance_learning,high,table_domains
+journey_step,Journey Step,talent_performance_learning,high,table_domains
+journey_step_group,Journey Step Group,talent_performance_learning,high,table_domains
+journey_step_type,Journey Step Type,talent_performance_learning,high,table_domains
+language,Language,talent_performance_learning,medium,table_domains
+language_ability,Language Ability,talent_performance_learning,medium,name+fk_neighbourhood
+language_skill,Language Skill,talent_performance_learning,medium,table_domains
+learner_assignment,Learner Assignment,talent_performance_learning,high,table_domains
+learner_assignment_cycle,Learner Assignment Cycle,talent_performance_learning,high,table_domains
+learning_access_type,Learning Access Type,talent_performance_learning,medium,table_domains
+learning_assessor,Learning Assessor,talent_performance_learning,medium,table_domains
+learning_catalog,Learning Catalog,talent_performance_learning,high,table_domains
+learning_certification_rule,Learning Certification Rule,talent_performance_learning,high,table_domains
+learning_content,Learning Content,talent_performance_learning,medium,table_domains
+learning_content_type,Learning Content Type,talent_performance_learning,medium,table_domains
+learning_course_author,Learning Course Author,talent_performance_learning,medium,table_domains
+learning_course_publisher,Learning Course Publisher,talent_performance_learning,medium,table_domains
+learning_expiration_rule_abstract,Learning Expiration Rule Abstract,talent_performance_learning,medium,table_domains
+learning_grade,Learning Grade,talent_performance_learning,medium,table_domains
+learning_instructor,Learning Instructor,talent_performance_learning,high,table_domains
+learning_mode,Learning Mode,non_hr,high,table_domains
+learning_outcome,Learning Outcome,non_hr,high,table_domains
+learning_prerequisite_rule,Learning Prerequisite Rule,talent_performance_learning,high,table_domains
+learning_record,Learning Record,talent_performance_learning,high,table_domains
+learning_record_type,Learning Record Type,talent_performance_learning,medium,table_domains
+learning_registerable_status,Learning Registerable Status,talent_performance_learning,medium,table_domains
+learning_requirement_level,Learning Requirement Level,talent_performance_learning,medium,name+manual_pin
+learning_retrainable_completion_type,Learning Retrainable Completion Type,talent_performance_learning,medium,table_domains
+learning_time_unit,Learning Time Unit,talent_performance_learning,medium,table_domains
+learning_topic,Learning Topic,talent_performance_learning,high,table_domains
+learning_trainer_type,Learning Trainer Type,talent_performance_learning,medium,table_domains
+learning_unit_type,Learning Unit Type,talent_performance_learning,medium,table_domains
+lease_type,Lease Type,non_hr,medium,name+fk_neighbourhood
+leave_request_event,Leave Request Event,absence_time_off,high,table_domains
+leave_return_event,Leave Return Event,absence_time_off,high,table_domains
+leave_type_reason,Leave Type Reason,absence_time_off,high,table_domains
+ledger_account,Ledger Account,non_hr,low,table_domains
+ledger_account_summary,Ledger Account Summary,non_hr,medium,table_domains
+ledger_account_type,Ledger Account Type,non_hr,medium,table_domains
+ledger_period_status,Ledger Period Status,non_hr,medium,name+fk_neighbourhood
+ledger_period_status_activity,Ledger Period Status Activity,non_hr,high,table_domains
+letter_of_credit_draw_down_line,Letter of Credit Draw Down Line,non_hr,high,table_domains
+letter_of_credit_draw_id,Letter of Credit Draw ID,non_hr,high,table_domains
+license_identifier,License Identifier,talent_performance_learning,high,table_domains
+line_tax_rate_application,Line Tax Rate Application,non_hr,high,table_domains
+line_tax_rate_option_for_transaction,Line Tax Rate Option for Transaction,non_hr,high,table_domains
+load_status,Load Status,non_hr,medium,name+fk_neighbourhood
+loan,Loan,non_hr,high,table_domains
+local_termination_reason,Local Termination Reason,core_person_worker,high,table_domains
+locale,Locale,security_and_config,medium,name+fk_neighbourhood
+location,Location,position_job_org,high,table_domains+manual_pin
+location_hierarchy,Location Hierarchy,position_job_org,high,table_domains
+location_type,Location Type,position_job_org,high,table_domains
+location_usage,Location Usage,position_job_org,high,table_domains
+lockbox,Lockbox,non_hr,high,table_domains
+management_level,Management Level,position_job_org,high,table_domains
+manufacturer,Manufacturer,non_hr,high,table_domains
+marital_status,Marital Status,core_person_worker,medium,table_domains
+marketing_activity_definition,Marketing Activity Definition,non_hr,high,table_domains
+match_exception_reason,Match Exception Reason,non_hr,medium,name+fk_neighbourhood
+match_override_reason,Match Override Reason,non_hr,high,table_domains
+match_status,Match Status,non_hr,medium,name+fk_neighbourhood
+matrix_organization,Matrix Organization,position_job_org,high,table_domains
+meeting_day_pattern,Meeting Day Pattern,non_hr,low,fk_neighbourhood
+merchant_code,Merchant Code,non_hr,medium,name+fk_neighbourhood
+merit_plan,Merit Plan,compensation,high,table_domains
+milestone_source,Milestone Source,non_hr,medium,name+fk_neighbourhood
+military_service,Military Service,core_person_worker,high,table_domains
+miscellaneous_payee,Miscellaneous Payee,non_hr,high,table_domains
+miscellaneous_payee_category,Miscellaneous Payee Category,non_hr,high,table_domains
+miscellaneous_payment,Miscellaneous Payment,non_hr,high,table_domains
+miscellaneous_payment_request,Miscellaneous Payment Request,non_hr,high,table_domains
+miscellaneous_payment_request_category,Miscellaneous Payment Request Category,non_hr,high,table_domains
+miscellaneous_payment_request_event,Miscellaneous Payment Request Event,non_hr,high,table_domains
+multi_factor_authentication_type,Multi Factor Authentication Type,security_and_config,high,table_domains
+n_box_cell,N Box Cell,talent_performance_learning,high,table_domains
+national_id_type,National ID Type,core_person_worker,high,table_domains
+national_identifier_interface,National Identifier Interface,core_person_worker,high,table_domains
+netting_customer_invoice_application,Netting Customer Invoice Application,non_hr,high,table_domains
+netting_rule,Netting Rule,non_hr,high,table_domains
+new_skill,Skill Detail,talent_performance_learning,high,table_domains
+ni_category,NI Category,payroll,low,name
+note,Note,non_hr,high,table_domains
+notice_period,Notice Period,core_person_worker,high,table_domains
+numeric_rating,Numeric Rating,talent_performance_learning,high,table_domains
+object_class,Object Class,non_hr,medium,name+fk_neighbourhood
+ocr_supplier_invoice,OCR Supplier Invoice,non_hr,high,table_domains
+ocr_supplier_invoice_line,OCR Supplier Invoice Line,non_hr,high,table_domains
+offer_employment_agreement,Offer/Employment Agreement,recruiting,high,table_domains
+onboarding_business_process,Onboarding Business Process,core_person_worker,medium,table_domains
+onboarding_plan,Onboarding Plan,core_person_worker,high,table_domains
+onboarding_plan_assignment,Onboarding Plan Assignment,core_person_worker,high,table_domains
+operational_transaction_type,Operational Transaction Type,non_hr,medium,name+fk_neighbourhood
+opportunity,Opportunity,non_hr,high,table_domains
+opportunity_status_all,Opportunity Status (All),non_hr,high,table_domains
+order_from_connection,Order-From Connection,non_hr,high,table_domains
+order_from_connection_snapshot,Order-From Connection Snapshot,non_hr,high,table_domains
+organization_schedule,Organization Schedule,time_tracking,medium,table_domains
+organization_schedule_state,Organization Schedule State,time_tracking,medium,table_domains
+organization_subtype,Organization Subtype,position_job_org,high,table_domains
+organization_type,Organization Type,position_job_org,high,table_domains
+orientation_offering,Orientation Offering,non_hr,high,table_domains
+origination,Origination,non_hr,medium,table_domains
+other_course_unit_type,Other Unit Type,non_hr,medium,name+fk_neighbourhood
+other_unit_type,Other Unit Type,non_hr,medium,name+fk_neighbourhood
+other_unit_type_value,Other Unit Type Value,non_hr,medium,name+fk_neighbourhood
+outsourced_payment_group,Outsourced Payment Group,non_hr,medium,table_domains
+override_course_section_date_control,Override Course Section Date Control,non_hr,high,table_domains
+par_count_lines,Par Count Lines,non_hr,high,table_domains
+par_count_option,Par Count Option,non_hr,medium,name+fk_neighbourhood
+par_location,Par Location,non_hr,high,table_domains
+par_location_bin,Par Location Bin,non_hr,high,table_domains
+participant_state,Participant State,compensation,low,fk_neighbourhood
+passport_identifier,Passport Identifier,core_person_worker,high,table_domains
+patient_charge,Patient Charge,non_hr,medium,name+fk_neighbourhood
+patient_charge_information,Patient Charge Information,non_hr,high,table_domains
+pay_group,Pay Group,payroll,high,table_domains
+pay_rate_type,Pay Rate Type,compensation,medium,table_domains+manual_pin
+payable_document_writeoff,Payable Document Writeoff,non_hr,high,table_domains
+payee_type,Payee Type,non_hr,medium,name+fk_neighbourhood
+payment_acknowledgement,Payment Acknowledgement,non_hr,medium,table_domains
+payment_application_status,Payment Application Status,non_hr,medium,name+fk_neighbourhood
+payment_category,Payment Category,non_hr,medium,name+fk_neighbourhood
+payment_event,Payment Event,non_hr,high,table_domains
+payment_group,Payment Group,non_hr,medium,table_domains
+payment_handling_instruction,Payment Handling Instruction,non_hr,high,table_domains
+payment_method,Payment Method,non_hr,medium,name+fk_neighbourhood
+payment_purpose_code,Payment Purpose Code,non_hr,high,table_domains
+payment_return,Payment Return,non_hr,medium,table_domains
+payment_return_addenda,Payment Return Addenda,non_hr,high,table_domains
+payment_return_statement,Payment Return Statement,non_hr,high,table_domains
+payment_return_type,Payment Return Type,non_hr,low,name
+payment_source,Payment Source,non_hr,medium,name+fk_neighbourhood
+payment_status,Payment Status,non_hr,medium,name+fk_neighbourhood
+payment_tax_rate_application,Payment Tax Rate Application,non_hr,high,table_domains
+payment_terms,Payment Terms,non_hr,high,table_domains
+payment_type,Payment Type,non_hr,medium,name+fk_neighbourhood
+payroll_federal_authority,Payroll Federal Authority,payroll,low,name
+payroll_income_code,Payroll Income Code,payroll,low,name
+payroll_local_city_authority,Payroll Local City Authority,payroll,low,name
+payroll_local_county_authority,Payroll Local County Authority,payroll,low,name
+payroll_local_school_district_authority,Payroll Local School District Authority,payroll,low,name
+payroll_other_authority,Payroll Other Authority,payroll,low,name
+payroll_payment,Payroll Payment,payroll,medium,table_domains
+payroll_result,Payroll Result,payroll,high,table_domains
+payroll_state_authority,Payroll State Authority,payroll,low,name
+payroll_third_party_payment,Payroll Third-Party Payment,payroll,medium,table_domains
+pending_student_refund,Pending Student Refund,non_hr,high,table_domains
+percent_complete_line,Percent Complete Line,non_hr,high,table_domains
+performance_review,Performance Review,talent_performance_learning,high,table_domains
+period,Period,absence_time_off,high,table_domains
+period_close_activity_group_status,Period Close Activity Group Status,non_hr,medium,name+fk_neighbourhood
+person,Person,core_person_worker,high,table_domains+manual_pin
+person_skill_source_category,Person Skill Source Category,talent_performance_learning,medium,name+fk_neighbourhood
+petty_cash_bank_account,Petty Cash Bank Account,non_hr,high,table_domains
+phone_interface,Phone Interface,core_person_worker,high,table_domains
+phone_type,Phone Type,core_person_worker,high,table_domains
+picking_list,Picking List,non_hr,high,table_domains
+plan_entry_line,Plan Entry Line,non_hr,medium,table_domains
+plan_entry_line_type,Plan Entry Line Type,non_hr,medium,name+fk_neighbourhood
+plan_line_type,Plan Line Type,non_hr,medium,name+fk_neighbourhood
+plan_period,Plan Period,non_hr,high,table_domains
+plan_structure,Plan Structure,non_hr,medium,table_domains
+po_acknowledgement_line,PO Acknowledgement Line,non_hr,high,table_domains
+po_acknowledgement_status,PO Acknowledgement Status,non_hr,medium,name+fk_neighbourhood
+position,Position,position_job_org,high,table_domains
+position_budget,Position Budget,position_job_org,medium,table_domains
+position_restrictions,Position Restrictions,position_job_org,high,table_domains
+position_status,Position Status,position_job_org,low,name
+position_worker_type,Position Worker Type,position_job_org,high,table_domains+manual_pin
+positive_pay_file,Positive Pay File,non_hr,medium,table_domains
+post_job_event,Post Job Event,recruiting,high,table_domains
+posting_interval,Posting Interval,non_hr,high,table_domains
+potential,Potential,talent_performance_learning,high,table_domains
+practical_learning_offering,Practical Learning Offering,non_hr,medium,table_domains
+pre_evaluation_processor,Pre-Evaluation Processor,non_hr,high,table_domains
+pre_hire,Pre-Hire,recruiting,high,table_domains
+pre_hire_probation_period_unit,Pre-Hire Probation Period Unit,recruiting,high,table_domains
+predictive_scheduling_penalty,Predictive Scheduling Penalty,time_tracking,high,table_domains
+preliminary_admission_recommendation,Preliminary Admission Recommendation,non_hr,high,table_domains
+prepaid_amortization_type,Prepaid Amortization Type,non_hr,medium,name+fk_neighbourhood
+prepaid_installment_and_mapping,Prepaid Installment and Mapping,non_hr,high,table_domains
+prepaid_mapping,Prepaid Mapping,non_hr,high,table_domains
+prepaid_spend_amortization,Prepaid Spend Amortization,non_hr,high,table_domains
+prepaid_spend_amortization_installment_line,Prepaid Spend Amortization Installment Line,non_hr,high,table_domains
+prepaid_spend_amortization_schedule,Prepaid Spend Amortization Schedule,non_hr,high,table_domains
+print_run_type,Print Run Type,non_hr,medium,name+fk_neighbourhood
+privacy_preferences,Privacy Preferences,non_hr,high,table_domains
+procurement_card_payment,Procurement Card Payment,non_hr,high,table_domains
+procurement_card_transaction_verification_line,Procurement Card Transaction Verification Line,non_hr,high,table_domains
+procurement_card_transaction_verification_summary,Procurement Card Transaction Verification Summary,non_hr,high,table_domains
+procurement_date_option,Procurement Date Option,non_hr,medium,name+fk_neighbourhood
+procurement_item_type,Procurement Item Type,non_hr,medium,name+fk_neighbourhood
+procurement_supplier,Supplier,non_hr,high,table_domains
+program,Program,non_hr,high,table_domains
+program_area,Program Area,non_hr,high,table_domains
+program_completion_honor_or_award,Program Completion Honor or Award,non_hr,high,table_domains
+program_completion_honor_or_award_assignment,Program Completion Honor or Award Assignment,non_hr,high,table_domains
+program_completion_status,Program Completion Status,non_hr,low,fk_neighbourhood
+program_hierarchy,Program Hierarchy,non_hr,high,table_domains
+program_of_study,Program of Study,non_hr,high,table_domains
+program_of_study_honor_or_award_assignment,Program of Study Honor or Award Assignment,non_hr,high,table_domains
+program_of_study_record_status_assignment,Program of Study Record Status Assignment,non_hr,high,table_domains
+program_of_study_type,Program of Study Type,non_hr,medium,name+fk_neighbourhood
+project,Project,non_hr,high,table_domains
+project_asset_assignment_rule,Project Asset Assignment Rule,non_hr,high,table_domains
+project_booking_status,Project Booking Status,non_hr,high,table_domains
+project_budget_plan_line_attribute_cost_revenue,Project Budget Plan Line Attribute Cost Revenue,non_hr,medium,name+fk_neighbourhood
+project_budget_plan_line_attribute_labor_nonlabor,Project Budget Plan Line Attribute Labor Nonlabor,non_hr,medium,name+fk_neighbourhood
+project_budget_plan_line_attribute_plan_actual,Project Budget Plan Line Attribute Plan Actual,non_hr,medium,name+fk_neighbourhood
+project_group,Project Group,non_hr,high,table_domains
+project_hierarchy,Project Hierarchy,non_hr,high,table_domains
+project_phase,Project Phase,non_hr,high,table_domains
+project_plan_phase,Project Plan Phase,non_hr,high,table_domains
+project_plan_task,Project Plan Task,non_hr,high,table_domains
+project_portfolio,Project Portfolio,non_hr,high,table_domains
+project_resource_plan,Project Resource Plan,non_hr,high,table_domains
+project_resource_plan_detail,Project Resource Plan Detail,non_hr,high,table_domains
+project_role,Project Role,non_hr,high,table_domains
+project_role_category,Project Role Category,non_hr,high,table_domains
+project_task,Project Task,non_hr,high,table_domains
+project_task_resource,Project Task Resource,non_hr,high,table_domains
+project_transaction_source,Project Transaction Source,non_hr,medium,name+fk_neighbourhood
+pronoun,Pronoun,core_person_worker,medium,table_domains
+proposal_grant,Proposal Grant,non_hr,medium,name+fk_neighbourhood
+prospect,Prospect,recruiting,high,table_domains
+prospect_status,Prospect Status,recruiting,high,table_domains
+prospect_type,Prospect Type,recruiting,high,table_domains
+purchase_item,Purchase Item,non_hr,high,table_domains
+purchase_item_change,Purchase Item Change,non_hr,high,table_domains
+purchase_item_group,Purchase Item Group,non_hr,high,table_domains
+purchase_item_list,Purchase Item List,non_hr,high,table_domains
+purchase_item_request,Purchase Item Request,non_hr,high,table_domains
+purchase_item_unit_of_measure,Purchase Item Unit of Measure,non_hr,high,table_domains
+purchase_order,Purchase Order,non_hr,high,table_domains
+purchase_order_acknowledgement,Purchase Order Acknowledgement,non_hr,high,table_domains
+purchase_order_change_order,Purchase Order Change Order,non_hr,high,table_domains
+purchase_order_classification_type,Purchase Order Type,non_hr,medium,name+fk_neighbourhood
+purchase_order_history,Purchase Order History,non_hr,high,table_domains
+purchase_order_issue_event,Purchase Order Issue Event,non_hr,high,table_domains
+purchase_order_issue_option,Purchase Order Issue Option,non_hr,medium,name+fk_neighbourhood
+purchase_order_line,Purchase Order Line,non_hr,high,table_domains
+purchase_order_line_split,Purchase Order Line Split,non_hr,high,table_domains
+purchase_order_prepaid_amortization_schedule,Purchase Order Prepaid Amortization Schedule,non_hr,high,table_domains
+purchase_order_printing_run,Purchase Order Printing Run,non_hr,high,table_domains
+purchase_order_type,Purchase Order Type,non_hr,high,table_domains
+purchase_order_xml_issue_event,Purchase Order XML Issue Event,non_hr,high,table_domains
+question,Question,talent_performance_learning,low,name
+question_display_option,Question Display Option,talent_performance_learning,low,name
+question_item,Question Item,talent_performance_learning,low,name
+question_multiple_choice_answer,Question Multiple Choice Answer,talent_performance_learning,medium,name+fk_neighbourhood
+question_score,Question Score,talent_performance_learning,medium,name+fk_neighbourhood
+question_type,Question Type,talent_performance_learning,medium,name+fk_neighbourhood
+questionnaire,Questionnaire,talent_performance_learning,low,name
+questionnaire_answer,Questionnaire Answer,talent_performance_learning,low,name
+questionnaire_attachment,Questionnaire Attachment,talent_performance_learning,medium,name+fk_neighbourhood
+questionnaire_configuration_type,Questionnaire Configuration Type (Workday Owned),talent_performance_learning,medium,name+fk_neighbourhood
+questionnaire_response,Questionnaire Response,talent_performance_learning,medium,name+fk_neighbourhood
+questionnaire_response_status,Questionnaire Response Status,talent_performance_learning,medium,name+fk_neighbourhood
+quick_expense,Quick Expense,non_hr,high,table_domains
+quick_issue,Quick Issue,non_hr,high,table_domains
+quicklink_assignment,Quicklink Assignment,security_and_config,high,table_domains
+quicklink_group,Quicklink Group,security_and_config,high,table_domains
+quicklink_item,Quicklink Item,security_and_config,high,table_domains
+quote,Quote,non_hr,high,table_domains
+rank,Rank,core_person_worker,high,table_domains
+rating_scale,Rating Scale,talent_performance_learning,high,table_domains
+reason_code,Reason Code,non_hr,high,table_domains
+receipt,Receipt,non_hr,medium,table_domains
+receipt_accrual,Receipt Accrual,non_hr,high,table_domains
+receipt_accrual_for_supplier,Receipt Accrual for Supplier,non_hr,high,table_domains
+receipt_accrual_line,Receipt Accrual Line,non_hr,high,table_domains
+receipt_adjustment,Receipt Adjustment,non_hr,medium,table_domains
+receipt_line,Receipt Line,non_hr,high,table_domains
+receipt_line_split,Receipt Line Split,non_hr,high,table_domains
+receipt_line_type,Receipt Line Type,non_hr,medium,name+fk_neighbourhood
+receivable_writeoff_reason,Receivable Writeoff Reason,non_hr,high,table_domains
+receivables_overpayment_reason,Receivables Overpayment Reason,non_hr,high,table_domains
+receivables_reason,Receivables Reason,non_hr,high,table_domains
+reconciled_group,Reconciled Group,non_hr,high,table_domains
+reconciliation_state,Reconciliation State,non_hr,medium,name+fk_neighbourhood
+reconciliation_status,Reconciliation Status,non_hr,medium,name+fk_neighbourhood
+recruit_role_type,Recruit Role Type,recruiting,high,table_domains
+recruitable_language,Recruitable Language,non_hr,high,table_domains
+recruiting_assessment,Recruiting Assessment,recruiting,high,table_domains
+recruiting_assessment_event,Recruiting Assessment Event,recruiting,high,table_domains
+recruiting_assessment_test_result,Recruiting Assessment Test Result,recruiting,high,table_domains
+recruiting_disposition,Recruiting Disposition,recruiting,high,table_domains
+recruiting_source,Recruiting Source,recruiting,high,table_domains
+recruiting_stage,Recruiting Stage (Workday Owned),recruiting,high,table_domains
+recruiting_status,Recruiting Status,recruiting,high,table_domains
+recurring_supplier_invoice,Recurring Supplier Invoice,non_hr,high,table_domains
+reference_check,Reference Check,recruiting,high,table_domains
+referral_relationship,Referral Relationship,recruiting,high,table_domains
+region,Region,position_job_org,high,table_domains+manual_pin
+registration_appointment,Registration Appointment,non_hr,high,table_domains
+registration_change_record_for_grading_basis_or_units,Registration Change Record for Grading Basis or Units,non_hr,high,table_domains
+registration_record_status,Registration Record Status,non_hr,medium,name+fk_neighbourhood
+registration_waitlist_availability_event,Registration Waitlist Availability Event,non_hr,high,table_domains
+relational_operator,Relational Operator,security_and_config,low,name
+release_level,Release Level,non_hr,high,table_domains
+religion,Religion,core_person_worker,high,table_domains
+relocation_area,Relocation Area,talent_performance_learning,medium,name+fk_neighbourhood
+relocation_preferences,Relocation Preferences,talent_performance_learning,high,table_domains
+reminder,Reminder,talent_performance_learning,low,table_domains+manual_pin
+remit_to_connection_snapshot,Remit-To Connection Snapshot,non_hr,high,table_domains
+remit_to_supplier_connection,Remit-To Supplier Connection,non_hr,high,table_domains
+remittance_advice,Remittance Advice,non_hr,high,table_domains
+remittance_file,Remittance File,non_hr,medium,table_domains
+remove_student_hold_assignment_event,Remove Student Hold Assignment Event,non_hr,high,table_domains
+replenishment_option,Replenishment Option,non_hr,medium,name+fk_neighbourhood
+replenishment_type,Replenishment Type,non_hr,medium,name+fk_neighbourhood
+request,Request,non_hr,low,fk_neighbourhood
+request_for_quote_line,Request for Quote Line,non_hr,high,table_domains
+request_object,Request Object,non_hr,low,default
+request_resolution,Request Resolution (All),non_hr,low,fk_neighbourhood
+request_subtype,Request Subtype,non_hr,low,fk_neighbourhood
+request_type,Request Type,non_hr,low,fk_neighbourhood
+requesting_entity,Requesting Entity,non_hr,high,table_domains
+requirement_completion_status,Requirement Completion Status,non_hr,high,table_domains
+requisition,Requisition,non_hr,high,table_domains
+requisition_context,Requisition Context,non_hr,high,table_domains
+requisition_line_dds,Requisition Line,non_hr,high,table_domains
+requisition_line_split,Requisition Line Split,non_hr,high,table_domains
+requisition_source,Requisition Source,non_hr,medium,name+fk_neighbourhood
+requisition_type,Requisition Type,non_hr,high,table_domains
+reserved_capacity_line,Reserved Capacity Line,non_hr,medium,name+fk_neighbourhood
+residency_reason,Residency Reason,non_hr,high,table_domains
+resident_detail,Resident Detail,non_hr,high,table_domains
+resolution_details,Resolution Details,non_hr,low,fk_neighbourhood
+resource_forecast_line,Resource Forecast Line,non_hr,high,table_domains
+resource_forecast_line_allocation,Resource Forecast Line Allocation,non_hr,high,table_domains
+resource_pool,Resource Pool,non_hr,high,table_domains
+restricted_by_value,Restricted By Value,non_hr,high,table_domains
+retention,Retention,talent_performance_learning,high,table_domains
+retention_release_line,Retention Release Line,non_hr,high,table_domains
+retiree_organization,Retiree Organization,position_job_org,high,table_domains
+retirement_savings_election,Retirement Savings Election,benefits,high,table_domains
+return,Return,non_hr,high,table_domains
+return_line,Return Line,non_hr,high,table_domains
+return_reason,Return Reason,non_hr,high,table_domains
+return_to_supplier_line_split,Return to Supplier Line Split,non_hr,high,table_domains
+revenue_adjustment_reason,Revenue Adjustment Reason,non_hr,high,table_domains
+revenue_category,Revenue Category,non_hr,high,table_domains
+revenue_category_hierarchy,Revenue Category Hierarchy,non_hr,high,table_domains
+revenue_recognition_installment,Revenue Recognition Installment,non_hr,high,table_domains
+revenue_recognition_installment_line,Revenue Recognition Installment Line,non_hr,high,table_domains
+revenue_recognition_schedule,Revenue Recognition Schedule,non_hr,high,table_domains
+revenue_recognition_schedule_controlling_transaction,Revenue Recognition Schedule Controlling Transaction,non_hr,medium,name+fk_neighbourhood
+revenue_recognition_schedule_template,Revenue Recognition Schedule Template,non_hr,high,table_domains
+revenue_status,Revenue Status,non_hr,medium,name+fk_neighbourhood
+revenue_treatment,Revenue Treatment,non_hr,medium,name+fk_neighbourhood
+risk_evaluation,Risk Evaluation,non_hr,high,table_domains
+role_assignment,Role Assignment,position_job_org,high,table_domains
+run_category,Run Category,payroll,high,table_domains
+salary_over_the_cap_basis,Salary Over The Cap Basis,non_hr,medium,name+fk_neighbourhood
+salary_over_the_cap_type,Salary Over the Cap Type,non_hr,medium,name+fk_neighbourhood
+sales_item,Sales Item,non_hr,high,table_domains
+sales_item_group,Sales Item Group,non_hr,high,table_domains
+sales_item_price_list,Sales Item Price List,non_hr,high,table_domains
+saml_identity_provider,SAML Identity Provider,security_and_config,high,table_domains
+sanction_list_verification_status,Sanction List Verification Status,non_hr,medium,name+fk_neighbourhood
+schedule_customer_invoice_for_billing_installment_criteria,Schedule Customer Invoice for Billing Installment Criteria,non_hr,high,table_domains
+schedule_distribution_method,Schedule Distribution Method,non_hr,low,fk_neighbourhood
+schedule_shift,Schedule Shift,time_tracking,high,table_domains
+schedule_shift_meals_and_breaks,Schedule Shift Meals and Breaks,time_tracking,high,table_domains
+schedule_tag_value,Schedule Tag Value,time_tracking,high,table_domains
+schedule_type,Schedule Type,non_hr,high,table_domains
+scheduled_assessment,Scheduled Assessment,non_hr,medium,table_domains
+scheduling_productivity_entry,Scheduling Productivity Entry,time_tracking,high,table_domains
+school,School,talent_performance_learning,medium,table_domains
+school_type,School Type,talent_performance_learning,low,fk_neighbourhood
+search_service_definition,Search Service Definition,non_hr,high,table_domains
+security_group,Security Group,security_and_config,high,table_domains
+security_operation,Security Operation,security_and_config,high,table_domains
+security_policy_permission,Security Policy Permission,security_and_config,high,table_domains
+self_identification_of_disability_status,Self-Identification of Disability Status,core_person_worker,medium,table_domains+manual_pin
+serial_control_method,Serial Control Method,non_hr,medium,name+fk_neighbourhood
+serial_number,Serial Number,non_hr,high,table_domains
+service_team,Service Team,core_person_worker,high,table_domains
+settlement_account,Settlement Account,non_hr,high,table_domains
+settlement_run,Settlement Run,non_hr,medium,table_domains
+settlement_run_event,Settlement Run Event,non_hr,high,table_domains
+settlement_run_filter,Settlement Run Filter,non_hr,high,table_domains
+sexual_orientation,Sexual Orientation,core_person_worker,medium,table_domains
+shipping_method,Shipping Method,non_hr,high,table_domains
+shipping_terms,Shipping Terms,non_hr,high,table_domains
+skill,Skill,talent_performance_learning,high,table_domains
+skill_category,Skill Category,talent_performance_learning,high,table_domains
+skill_category_group,Skill Category Group,talent_performance_learning,high,table_domains
+skill_level,Skill Level,talent_performance_learning,high,table_domains
+skill_rating,Skill Rating,talent_performance_learning,high,table_domains
+skill_vendor,Skill Vendor,talent_performance_learning,high,table_domains
+smart_list,Smart List,security_and_config,medium,table_domains
+social_network,Social Network,core_person_worker,high,table_domains
+social_network_account,Social Network Account,core_person_worker,high,table_domains
+social_rating_detail,Social Rating Detail,talent_performance_learning,high,table_domains
+specialty,Specialty,talent_performance_learning,medium,table_domains
+specialty_achievement,Specialty Achievement,talent_performance_learning,low,fk_neighbourhood
+spend_authorization,Spend Authorization,non_hr,high,table_domains
+spend_authorization_line,Spend Authorization Line,non_hr,high,table_domains
+spend_category,Spend Category,non_hr,high,table_domains
+spend_category_hierarchy,Spend Category Hierarchy,non_hr,high,table_domains
+spend_category_or_hierarchy_display_option,Spend Category or Hierarchy Display Option,non_hr,low,name
+spend_category_usage,Spend Category Usage,non_hr,medium,name+fk_neighbourhood
+spend_item_status,Spend Item Status,non_hr,medium,name+fk_neighbourhood
+sponsor,Sponsor,non_hr,high,table_domains
+sponsor_type,Sponsor Type,non_hr,high,table_domains
+staffing_event,Staffing Event,core_person_worker,high,table_domains
+staffing_interface_status_for_crf,Staffing Interface Status for CRF,core_person_worker,medium,table_domains
+stage,Stage,non_hr,low,fk_neighbourhood
+staging_event_target_status,Staging Event Target Status,non_hr,medium,name+fk_neighbourhood
+standard_meeting_pattern,Standard Meeting Pattern,non_hr,medium,name+fk_neighbourhood
+status,Status,security_and_config,low,name
+stock_grant,Stock Grant,compensation,high,table_domains
+stock_plan,Stock Plan,compensation,high,table_domains
+stop_item,Stop Item,non_hr,medium,table_domains
+student,Student,non_hr,high,table_domains
+student_academic_standing_label,Student Academic Standing Label,non_hr,high,table_domains
+student_accomplishment,Student Accomplishment,non_hr,high,table_domains
+student_activity_registration_record,Student Activity Registration Record,non_hr,high,table_domains
+student_aging_group,Student Aging Group,non_hr,high,table_domains
+student_anticipated_disbursement,Student Anticipated Disbursement,non_hr,high,table_domains
+student_applicant_type,Student Applicant Type,non_hr,high,table_domains
+student_applicant_type_category,Student Applicant Type Category,non_hr,medium,name+fk_neighbourhood
+student_application,Student Application,non_hr,high,table_domains
+student_application_action_item_assignment_delay,Student Application Action Item Assignment Delay,non_hr,high,table_domains
+student_application_admission_recommendation,Student Application Admission Recommendation,non_hr,high,table_domains
+student_application_admission_response,Student Application Admission Response,non_hr,high,table_domains
+student_application_decision_published_status,Student Application Decision Published Status,non_hr,medium,name+fk_neighbourhood
+student_application_evaluation_information,Student Application Evaluation Information,non_hr,high,table_domains
+student_application_fee_payment,Student Application Fee Payment,non_hr,high,table_domains
+student_application_gpa_assignment,Student Application GPA Assignment,non_hr,high,table_domains
+student_application_inactive_status,Student Application Inactive Status,non_hr,high,table_domains
+student_application_original,Student Application Original,non_hr,high,table_domains
+student_application_payment_status,Student Application Payment Status,non_hr,high,table_domains
+student_application_recommendation_event,Student Application Recommendation Event,non_hr,high,table_domains
+student_application_requirement_assignment,Student Application Requirement Assignment,non_hr,high,table_domains
+student_application_requirement_status,Student Application Requirement Status,non_hr,high,table_domains
+student_application_source,Student Application Source,non_hr,high,table_domains
+student_application_withdrawal_reason,Student Application Withdrawal Reason,non_hr,high,table_domains
+student_appointment,Student Appointment,non_hr,high,table_domains
+student_award,Student Award,non_hr,high,table_domains
+student_award_item,Student Award Item,non_hr,high,table_domains
+student_charge,Student Charge,non_hr,high,table_domains
+student_charge_adjustment,Student Charge Adjustment,non_hr,high,table_domains
+student_charge_adjustment_reason,Student Charge Adjustment Reason,non_hr,high,table_domains
+student_charge_aggregate_rule,Student Charge Aggregate Rule,non_hr,high,table_domains
+student_charge_item,Student Charge Item,non_hr,high,table_domains
+student_charges_writeoff,Student Charges Writeoff,non_hr,high,table_domains
+student_cohort,Student Cohort,non_hr,high,table_domains
+student_cohort_collection,Student Cohort Collection,non_hr,high,table_domains
+student_cohort_type,Student Cohort Type,non_hr,high,table_domains
+student_collection_agency,Student Collection Agency,non_hr,high,table_domains
+student_collection_agreement,Student Collection Agreement,non_hr,high,table_domains
+student_collection_record,Student Collection Record,non_hr,high,table_domains
+student_collection_record_line,Student Collection Record Line,non_hr,high,table_domains
+student_course_event,Student Course Event,non_hr,high,table_domains
+student_course_fee_value,Student Course Fee Value,non_hr,medium,name+fk_neighbourhood
+student_course_registration,Student Course Registration,non_hr,high,table_domains
+student_course_registration_record,Student Course Registration Record,non_hr,high,table_domains
+student_course_repeat_record,Student Course Repeat Record,non_hr,high,table_domains
+student_course_section_cancel_event,Student Course Section Cancel Event,non_hr,high,table_domains
+student_course_section_cluster,Student Course Section Cluster,non_hr,high,table_domains
+student_course_section_event,Student Course Section Event,non_hr,high,table_domains
+student_course_special_topic,Student Course Special Topic,non_hr,high,table_domains
+student_credit_memo,Student Credit Memo,non_hr,high,table_domains
+student_deposit,Student Deposit,non_hr,high,table_domains
+student_document,Student Document,non_hr,high,table_domains
+student_document_type,Student Document Type,non_hr,high,table_domains
+student_educational_attendance_source,Student Educational Attendance Source,non_hr,high,table_domains
+student_electronic_payment,Student Electronic Payment,non_hr,high,table_domains
+student_eligibility_rule,Student Eligibility Rule,non_hr,high,table_domains
+student_eligibility_rule_limit_line,Student Eligibility Rule Limit Line,non_hr,high,table_domains
+student_eligibility_rule_qualifier,Student Eligibility Rule Qualifier,non_hr,medium,name+fk_neighbourhood
+student_eligibility_rule_selector,Student Eligibility Rule Selector,non_hr,medium,name+fk_neighbourhood
+student_external_transcript,Student External Transcript,non_hr,high,table_domains
+student_federal_aid_eligibility_code,Student Federal Aid Eligibility Code,non_hr,medium,name+fk_neighbourhood
+student_fee_group,Student Fee Group,non_hr,high,table_domains
+student_financial_transaction,Student Financial Transaction,non_hr,high,table_domains
+student_financials_period_record,Student Financials Period Record,non_hr,high,table_domains
+student_flex_plan,Student Flex Plan,non_hr,high,table_domains
+student_funding_line,Student Funding Line,non_hr,high,table_domains
+student_goal_measurement,Student Goal Measurement,non_hr,high,table_domains
+student_grade_element,Student Grade Element,non_hr,high,table_domains
+student_grade_update_event,Student Grade Update Event,non_hr,high,table_domains
+student_grading_scheme,Student Grading Scheme,non_hr,high,table_domains
+student_grouping_assignment,Student Grouping Assignment,non_hr,high,table_domains
+student_grouping_assignment_type,Student Grouping Assignment Type,non_hr,high,table_domains
+student_hold_assignment,Student Hold Assignment,non_hr,high,table_domains
+student_hold_assignment_override_event,Student Hold Assignment Override Event,non_hr,high,table_domains
+student_hold_reason_all,Student Hold Reason (All),non_hr,high,table_domains
+student_hold_workday_delivered,Student Hold (Workday Delivered),non_hr,medium,name+fk_neighbourhood
+student_housing_assignment,Student Housing Assignment,non_hr,high,table_domains
+student_housing_assignment_status,Student Housing Assignment Status,non_hr,high,table_domains
+student_immigration_data,Student Immigration Data,non_hr,high,table_domains
+student_immigration_status,Student Immigration Status,non_hr,high,table_domains
+student_institutional_financial_account,Student Institutional Financial Account,non_hr,high,table_domains
+student_interim_grade,Student Interim Grade,non_hr,high,table_domains
+student_location_assignment_snapshot,Student Location Assignment Snapshot,non_hr,high,table_domains
+student_membership,Student Membership,non_hr,high,table_domains
+student_note,Student Note,non_hr,high,table_domains
+student_note_topic,Student Note Topic,non_hr,high,table_domains
+student_note_type,Student Note Type,non_hr,high,table_domains
+student_payment,Student Payment,non_hr,high,table_domains
+student_payment_adjustment_reason,Student Payment Adjustment Reason,non_hr,high,table_domains
+student_payment_for_charges_adjustment,Student Payment for Charges Adjustment,non_hr,high,table_domains
+student_payment_for_charges_application,Student Payment for Charges Application,non_hr,high,table_domains
+student_payment_item,Student Payment Item,non_hr,high,table_domains
+student_payment_plan,Student Payment Plan,non_hr,high,table_domains
+student_payment_precedence_group,Student Payment Precedence Group,non_hr,high,table_domains
+student_plus_loan_application_parent_payee,Student PLUS Loan Application Parent Payee,non_hr,high,table_domains
+student_program_of_study_declaration,Student Program of Study Declaration,non_hr,high,table_domains
+student_program_of_study_record,Student Program of Study Record,non_hr,high,table_domains
+student_program_of_study_record_status,Student Program of Study Record Status,non_hr,medium,name+fk_neighbourhood
+student_program_of_study_record_status_reason_all,Student Program of Study Record Status Reason (All),non_hr,high,table_domains
+student_prospect_record,Student Prospect Record,non_hr,high,table_domains
+student_prospect_type,Student Prospect Type,non_hr,high,table_domains
+student_rating,Student Rating,non_hr,high,table_domains
+student_record_status,Student Record Status,non_hr,medium,name+fk_neighbourhood
+student_recruiting_campaign,Student Recruiting Campaign,non_hr,high,table_domains
+student_recruiting_event,Student Recruiting Event,non_hr,medium,table_domains
+student_recruiting_rating_assignment,Student Recruiting Rating Assignment,non_hr,high,table_domains
+student_recruiting_referral_source,Student Recruiting Referral Source,non_hr,high,table_domains
+student_recruitment,Student Recruitment,non_hr,high,table_domains
+student_refund_payment,Student Refund Payment,non_hr,high,table_domains
+student_registration_event_lite,Student Registration Event Lite,non_hr,high,table_domains
+student_registration_restriction,Student Registration Restriction,non_hr,high,table_domains
+student_registration_saved_schedule,Student Registration Saved Schedule,non_hr,high,table_domains
+student_registration_saved_schedule_course,Student Registration Saved Schedule Course,non_hr,high,table_domains
+student_residency_event,Student Residency Event,non_hr,high,table_domains
+student_residency_record,Student Residency Record,non_hr,high,table_domains
+student_residency_status,Student Residency Status,non_hr,high,table_domains
+student_revenue_recognition_schedule,Student Revenue Recognition Schedule,non_hr,high,table_domains
+student_sponsor_contract,Student Sponsor Contract,non_hr,high,table_domains
+student_sponsor_contract_amount_rule_line,Student Sponsor Contract Amount Rule Line,non_hr,high,table_domains
+student_sponsor_contract_line,Student Sponsor Contract Line,non_hr,high,table_domains
+student_sponsor_deposit,Student Sponsor Deposit,non_hr,high,table_domains
+student_sponsor_invoice_document,Student Sponsor Invoice Document,non_hr,high,table_domains
+student_sponsor_payment,Student Sponsor Payment,non_hr,high,table_domains
+student_sponsor_recalculation_schedule,Student Sponsor Recalculation Schedule,non_hr,high,table_domains
+student_sponsor_refund_payment,Student Sponsor Refund Payment,non_hr,high,table_domains
+student_tag,Student Tag,non_hr,high,table_domains
+student_waiver_item,Student Waiver Item,non_hr,high,table_domains
+student_waiver_payment,Student Waiver Payment,non_hr,high,table_domains
+study_abroad_offering,Study Abroad Offering,non_hr,medium,table_domains
+subject_to_ffata,Subject to FFATA,non_hr,medium,name+fk_neighbourhood
+succession_plan,Succession Plan,talent_performance_learning,high,table_domains
+succession_plan_candidate,Succession Plan Candidate,talent_performance_learning,medium,table_domains
+succession_pool,Succession Pool,talent_performance_learning,high,table_domains+manual_pin
+succession_readiness,Succession Readiness,talent_performance_learning,high,table_domains
+succession_strategy,Succession Strategy,talent_performance_learning,high,table_domains
+supervisory_organization,Supervisory Organization,position_job_org,high,table_domains
+supplier_accounts_match_process_event,Supplier Accounts Match Process Event,non_hr,high,table_domains
+supplier_accounts_match_status,Supplier Accounts Match Status,non_hr,medium,name+fk_neighbourhood
+supplier_catalog,Supplier Catalog,non_hr,high,table_domains
+supplier_category,Supplier Category,non_hr,medium,name+fk_neighbourhood
+supplier_contract,Supplier Contract,non_hr,high,table_domains
+supplier_contract_amendment,Supplier Contract Amendment,non_hr,high,table_domains
+supplier_contract_amendment_type,Supplier Contract Amendment Type,non_hr,medium,name+fk_neighbourhood
+supplier_contract_line,Supplier Contract Line,non_hr,high,table_domains
+supplier_contract_participant_list_entry,Supplier Contract Participant List Entry,non_hr,high,table_domains
+supplier_contract_print_layout,Supplier Contract Print Layout,non_hr,high,table_domains
+supplier_contract_state_line_type,Supplier Contract State Line Type,non_hr,medium,name+fk_neighbourhood
+supplier_contract_type,Supplier Contract Type,non_hr,high,table_domains
+supplier_group,Supplier Group,non_hr,medium,name+fk_neighbourhood
+supplier_invoice_attribute_template,Supplier Invoice Attribute Template,non_hr,high,table_domains
+supplier_invoice_document,Supplier Invoice Document,non_hr,high,table_domains
+supplier_invoice_document_allocation,Supplier Invoice Document Allocation,non_hr,high,table_domains
+supplier_invoice_line,Supplier Invoice Line,non_hr,high,table_domains
+supplier_invoice_line_split,Supplier Invoice Line Split,non_hr,high,table_domains
+supplier_invoice_purchase_type,Supplier Invoice Purchase Type,non_hr,medium,name+fk_neighbourhood
+supplier_invoice_request,Supplier Invoice Request,non_hr,high,table_domains
+supplier_invoice_request_line,Supplier Invoice Request Line,non_hr,high,table_domains
+supplier_invoice_source_meta_data,Supplier Invoice Source (META-DATA !!),non_hr,medium,name+fk_neighbourhood
+supplier_invoice_spend_type,Supplier Invoice Spend Type,non_hr,medium,name+fk_neighbourhood
+supplier_invoice_work_queue_tag,Supplier Invoice Work Queue Tag,non_hr,medium,name+fk_neighbourhood
+supplier_item_details,Supplier Item Details,non_hr,high,table_domains
+supplier_item_import_details,Supplier Item Import Details,non_hr,high,table_domains
+supplier_link_commodity_code_mapping,Supplier Link Commodity Code Mapping,non_hr,high,table_domains
+supplier_list_entry,Supplier List Entry,non_hr,high,table_domains
+supplier_payment,Supplier Payment,non_hr,high,table_domains
+supplier_payment_application,Supplier Payment Application,non_hr,high,table_domains
+supplier_request,Supplier Request,non_hr,high,table_domains
+survey,Survey,talent_performance_learning,medium,name+fk_neighbourhood
+system_account_signon,System Account Signon,security_and_config,high,table_domains
+tax_applicability,Tax Applicability,non_hr,high,table_domains
+tax_authority,Tax Authority,non_hr,high,table_domains
+tax_authority_form_type,Tax Authority Form Type,non_hr,high,table_domains
+tax_category,Tax Category,non_hr,high,table_domains
+tax_certificate_number,Tax Certificate Number,non_hr,high,table_domains
+tax_code,Tax Code,non_hr,high,table_domains
+tax_declaration_line,Tax Declaration Line,non_hr,high,table_domains
+tax_items_group,Tax Items Group,non_hr,high,table_domains
+tax_master,Tax Master,non_hr,high,table_domains
+tax_option,Tax Option,non_hr,medium,name+fk_neighbourhood
+tax_point_date_type,Tax Point Date Type,non_hr,medium,name+fk_neighbourhood
+tax_rate,Tax Rate,non_hr,high,table_domains
+tax_rate_application,Tax Rate Application,non_hr,high,table_domains
+tax_recoverability,Tax Recoverability,non_hr,high,table_domains
+tax_type,Tax Type,non_hr,medium,name+fk_neighbourhood
+test_result,Test Result,non_hr,high,table_domains
+third_party,Third Party,non_hr,high,table_domains
+third_party_tax_service,Third Party Tax Service,non_hr,high,table_domains
+ticket_details,Ticket Details,non_hr,high,table_domains
+time_block,Time Block,time_tracking,high,table_domains
+time_clock_event,Time Clock Event,time_tracking,medium,table_domains
+time_off_entry,Time Off Entry,absence_time_off,high,table_domains
+time_off_event,Time Off Event,absence_time_off,high,table_domains
+time_off_plan,Time Off Plan,absence_time_off,high,table_domains
+time_off_plan_balance,Time Off Plan Balance,absence_time_off,high,table_domains
+time_off_reason,Time Off Reason,absence_time_off,high,table_domains
+time_profile,Time Profile,time_tracking,medium,table_domains+manual_pin
+time_type,Time Type,time_tracking,medium,table_domains+manual_pin
+time_type_subtype,Time Type Subtype,time_tracking,medium,table_domains+manual_pin
+time_zone,Time Zone,security_and_config,medium,name+fk_neighbourhood
+to_do,To Do,security_and_config,high,table_domains
+tracking_number,Tracking Number,non_hr,high,table_domains
+transaction_origination_source_metadata,Transaction Origination Source (Metadata),non_hr,medium,name+fk_neighbourhood
+transaction_tax_status,Transaction Tax Status,non_hr,high,table_domains
+transaction_type,Transaction Type,non_hr,low,name
+transcript_note,Transcript Note,non_hr,high,table_domains
+transfer_credit_registration,Transfer Credit Registration,non_hr,high,table_domains
+travel_booking_record,Travel Booking Record,non_hr,high,table_domains
+travel_record_type,Travel Record Type,non_hr,medium,name+fk_neighbourhood
+unbillable_reason,Unbillable Reason,non_hr,medium,name+fk_neighbourhood
+underscore_1098_t,1098-T,non_hr,high,table_domains
+underscore_1098_t_legacy_data,1098-T Legacy Data,non_hr,high,table_domains
+union,Union,core_person_worker,high,table_domains
+union_member,Union Member,core_person_worker,high,table_domains
+unit_of_measure,Unit of Measure,non_hr,high,table_domains
+unit_of_time,Unit of Time,absence_time_off,high,table_domains
+unit_of_time_for_procurement,Unit of Time for Procurement,non_hr,medium,name+fk_neighbourhood
+unnamed_resource,Unnamed Resource,non_hr,medium,table_domains
+uom_usage,UOM Usage,non_hr,medium,name+fk_neighbourhood
+update_student_hold_event,Update Student Hold Event,non_hr,high,table_domains
+urssaf_rubric_value,URSSAF Rubric Value,payroll,high,table_domains
+us_protected_veteran_status_type,US Protected Veteran Status Type,core_person_worker,high,table_domains
+us_veteran_status,US Veteran Status,core_person_worker,high,table_domains
+us_veteran_status_tenanted,US Veteran Status (Tenanted),core_person_worker,high,table_domains
+usage_billing_rate,Usage Billing Rate,non_hr,high,table_domains
+user_language,User Language,security_and_config,medium,name+fk_neighbourhood
+version_schema,Version Schema,talent_performance_learning,high,table_domains
+veteran_benefits_eligibility,Veteran Benefits Eligibility,non_hr,high,table_domains
+visa_identifier,Visa Identifier,core_person_worker,high,table_domains
+web_address,Web Address,core_person_worker,high,table_domains
+withholding_order_worktag,Withholding Order Worktag,payroll,medium,table_domains
+withholding_tax_exemption,Withholding Tax Exemption,non_hr,high,table_domains
+work_experience,Work Experience,talent_performance_learning,medium,table_domains
+work_function,Work Function,position_job_org,high,table_domains
+work_relationship_type,Work Relationship Type,position_job_org,low,name
+work_schedule_calendar,Work Schedule Calendar,time_tracking,high,table_domains
+work_shift,Work Shift,time_tracking,high,table_domains
+workday_account,Workday Account,security_and_config,high,table_domains+manual_pin
+worker,Worker,core_person_worker,high,table_domains+manual_pin
+worker_aus_superannuation_choice,Worker AUS Superannuation Choice,payroll,high,table_domains
+worker_calibration_event,Worker Calibration Event,talent_performance_learning,medium,table_domains
+worker_type,Worker Type,position_job_org,medium,table_domains+manual_pin
+workers_compensation_code,Workers' Compensation Code,position_job_org,medium,table_domains
+workflow_notification,Workflow Notification,security_and_config,high,table_domains
+workflow_state,Workflow State,security_and_config,high,table_domains
+workflow_step,Workflow Step,security_and_config,high,table_domains
+workflow_step_help_text,Workflow Step Help Text,security_and_config,high,table_domains
+workflow_step_type,Workflow Step Type,security_and_config,high,table_domains
+worktag_split_template_version,Worktag Split Template Version,non_hr,high,table_domains
+year_end_close_rule,Year End Close Rule,non_hr,high,table_domains

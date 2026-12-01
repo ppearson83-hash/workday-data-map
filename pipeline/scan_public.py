@@ -1,6 +1,6 @@
 """SEC-003: scan everything the public site and the /mcp function serve for tenant data.
 
-Usage: python pipeline/scan_public.py [--kb pipeline/source/kb] [target ...]
+Usage: python pipeline/scan_public.py [--kb kb/snapshot] [target ...]
 Default targets: public/ (built by pipeline/publish.mjs) and mcp/data/map.json.gz.
 
 Checks every file name, every column/key name and every string value (Parquet and Arrow are read
@@ -177,9 +177,9 @@ def kb_report(kb):
             tcols = [c for c in rows[0] if c and c.lower().startswith('tenant_') or c == 'in_tenant']
             n_src = sum(1 for r in rows if re.search(r'(?i)^tenant\b|;\s*tenant\b', r.get('source') or ''))
             if tcols:
-                out.append((rel, f'tenant columns {", ".join(tcols)}', 'not published; pipeline/kb.py never reads the tenant group columns'))
+                out.append((rel, f'tenant columns {", ".join(tcols)}', 'not published; pipeline/processes.py never reads the tenant group columns'))
             if n_src:
-                out.append((rel, f'{n_src} rows with source=tenant', 'not published; their tenant group assignments are dropped by pipeline/kb.py, only the Workday-delivered BP type name is kept'))
+                out.append((rel, f'{n_src} rows with source=tenant', 'not published; their tenant group assignments are dropped by pipeline/processes.py, only the Workday-delivered BP type name is kept'))
     return out
 
 

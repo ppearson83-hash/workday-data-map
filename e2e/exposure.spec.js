@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLISH = fileURLToPath(new URL('../pipeline/publish.json', import.meta.url));
 
 const NOT_PUBLIC = [
-  '/pipeline/source/kb/finance-kb/security/bp_security.csv',
+  '/kb/snapshot/finance/security/bp_security.csv',
   '/pipeline/source/workday_core_catalog.xlsx',
   '/backlog/BACKLOG.md',
   '/kb/reports/hr.md',

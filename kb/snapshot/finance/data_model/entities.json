@@ -1,0 +1,7346 @@
+[
+ {
+  "id": "procurement_supplier",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier",
+  "inbound_finance_refs": 9,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 220,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id",
+   "external_sourceable_id",
+   "supplier_id",
+   "masked_tax_id"
+  ],
+  "referenced_by": [
+   "credit_card_transaction",
+   "inventory_location_quantity",
+   "purchase_item",
+   "expense_report",
+   "order_from_connection",
+   "remit_to_supplier_connection",
+   "supplier_contract",
+   "supplier_item_details"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "company",
+   "currency",
+   "document_status",
+   "payment_purpose_code",
+   "payment_type",
+   "settlement_account",
+   "tax_code",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "created_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_restrictions",
+    "to": "company",
+    "cardinality": "many"
+   },
+   {
+    "column": "supplier_change_version_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_of_related_worktag",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_code_for_payee",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_bank_accounts_for_supplier",
+    "to": "settlement_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "receiving_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_invoice_document",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Invoice Document",
+  "inbound_finance_refs": 6,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 165,
+  "pk": "id",
+  "key_columns": [
+   "external_sourceable_id",
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "supplier_invoice_line",
+   "customer_invoice_document",
+   "settlement_run",
+   "supplier_invoice_line_split",
+   "supplier_invoice_request",
+   "supplier_payment_application"
+  ],
+  "references": [
+   "credit_card",
+   "document_status",
+   "payment_handling_instruction",
+   "payment_purpose_code",
+   "payment_terms",
+   "payment_type",
+   "settlement_run",
+   "tax_code",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "invoice_created_by",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "invoice_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "override_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_tax_code",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "receiving_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_handling_instruction",
+    "to": "payment_handling_instruction",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_invoice_line",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Invoice Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 318,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "supplier_invoice_document",
+   "supplier_invoice_line_split"
+  ],
+  "references": [
+   "company",
+   "currency",
+   "customer",
+   "document_status",
+   "location",
+   "project",
+   "spend_category",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "customer_billing_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "contract_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_billing_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "deliver_to_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "base_unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "bill_to_customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_for_billable_transactions",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "billable_project",
+    "to": "project",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_contract",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Contract",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 37,
+  "is_stub": false,
+  "column_count": 138,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id",
+   "company_transaction_tax_id",
+   "clm_document_id",
+   "external_sourceable_id"
+  ],
+  "referenced_by": [
+   "purchase_order",
+   "requisition",
+   "supplier_invoice_line",
+   "supplier_item_details"
+  ],
+  "references": [
+   "credit_card",
+   "currency",
+   "document_status",
+   "location",
+   "payment_terms",
+   "payment_type",
+   "procurement_supplier",
+   "tax_code",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "buyer",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_calculation_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "locations",
+    "to": "location",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_tax_code",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   },
+   {
+    "column": "subrecipient_for_subaward",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_contract_line",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Contract Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 207,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "supplier_contract",
+   "requisition_line_dds"
+  ],
+  "references": [
+   "address",
+   "commodity_code",
+   "document_payment_status",
+   "line_tax_rate_option_for_transaction",
+   "location",
+   "purchase_item",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "ship_to_contact",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "location_on_business_document_line",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "base_unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "previous_related_purchase_item_for_document_line",
+    "to": "purchase_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "line_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "ship_to_address",
+    "to": "address",
+    "cardinality": "one"
+   },
+   {
+    "column": "commodity_code_for_spend_document_line",
+    "to": "commodity_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_rate_recoverability",
+    "to": "line_tax_rate_option_for_transaction",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_category",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Category",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "settlement_run",
+   "procurement_supplier"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "irs_1099_category",
+  "subdomain": "ap_suppliers",
+  "business_object": "IRS 1099 Category",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "spend_category"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "payment_terms",
+  "subdomain": "ap_suppliers",
+  "business_object": "Payment Terms",
+  "inbound_finance_refs": 12,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 8,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "billing_installment",
+   "billing_schedule",
+   "customer",
+   "customer_contract",
+   "customer_invoice_document",
+   "internal_service_provider",
+   "purchase_order",
+   "sponsor"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_group",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Group",
+  "inbound_finance_refs": 15,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment",
+   "customer_electronic_payment",
+   "customer_refund_payment",
+   "expense_credit_card_payment",
+   "expense_payment",
+   "intercompany_payment"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_item_details",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Item Details",
+  "inbound_finance_refs": 6,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 42,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id",
+   "manufacturer_part_id",
+   "external_seller_item_id"
+  ],
+  "referenced_by": [
+   "purchase_order_line",
+   "receipt_line",
+   "requisition_line_dds",
+   "supplier_contract",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "references": [
+   "advanced_pricing",
+   "catalog_item",
+   "currency",
+   "procurement_supplier",
+   "purchase_item",
+   "spend_category",
+   "supplier_contract",
+   "tax_applicability",
+   "tax_items_group",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "base_unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_for_hierarchical_search_facet",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "related_purchase_item",
+    "to": "purchase_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "supplier_for_item",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   },
+   {
+    "column": "supplier_contract_for_supplier_item",
+    "to": "supplier_contract",
+    "cardinality": "many"
+   },
+   {
+    "column": "withholding_tax_items_group",
+    "to": "tax_items_group",
+    "cardinality": "many"
+   },
+   {
+    "column": "advanced_pricing",
+    "to": "advanced_pricing",
+    "cardinality": "many"
+   },
+   {
+    "column": "replaces_catalog_item",
+    "to": "catalog_item",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_invoice_attribute_template",
+  "subdomain": "ap_suppliers",
+  "business_object": "Supplier Invoice Attribute Template",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "ocr_supplier_invoice",
+   "supplier_invoice_document",
+   "supplier_invoice_request"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "remit_to_supplier_connection",
+  "subdomain": "ap_suppliers",
+  "business_object": "Remit-To Supplier Connection",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 21,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "order_from_connection",
+   "supplier_contract",
+   "supplier_invoice_document",
+   "supplier_invoice_request"
+  ],
+  "references": [
+   "address",
+   "company",
+   "digital_account",
+   "internet_email_address",
+   "payment_type",
+   "procurement_supplier",
+   "remit_to_connection_snapshot",
+   "settlement_account"
+  ],
+  "reference_detail": [
+   {
+    "column": "company_restrictions",
+    "to": "company",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_accounts_for_payable_entity",
+    "to": "settlement_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "payee_address",
+    "to": "address",
+    "cardinality": "one"
+   },
+   {
+    "column": "remit_to_supplier",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   },
+   {
+    "column": "digital_accounts_for_payable_entity",
+    "to": "digital_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "remit_to_email",
+    "to": "internet_email_address",
+    "cardinality": "many"
+   },
+   {
+    "column": "history_snapshot",
+    "to": "remit_to_connection_snapshot",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer",
+  "subdomain": "ar_customers",
+  "business_object": "Customer",
+  "inbound_finance_refs": 20,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 225,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id",
+   "electronic_invoicing_intermediary_vendor_id",
+   "customer_id",
+   "electronic_invoicing_vendor_issued_customer_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_document",
+   "customer_contract",
+   "customer_contract_amendment",
+   "expense_report_lines_and_itemizations",
+   "intercompany_contract_1",
+   "billing_installment",
+   "billing_line",
+   "supplier_invoice_line"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "currency",
+   "document_status",
+   "payment_terms",
+   "payment_type",
+   "position",
+   "settlement_account",
+   "tax_code",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "credit_limit_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_approval_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "direct_debit_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_code_for_payee",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_accounts_for_payable_entity",
+    "to": "settlement_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_invoice_document",
+  "subdomain": "ar_customers",
+  "business_object": "Customer Invoice Document",
+  "inbound_finance_refs": 11,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 156,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "customer_transaction_tax_id",
+   "workday_id",
+   "company_transaction_tax_id",
+   "id"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "customer_invoice_adjustment_application",
+   "customer_invoice_printing_run",
+   "customer_payment_application",
+   "customer_refund_detail",
+   "deferred_billable_project_cost",
+   "expense_report_lines_and_itemizations",
+   "opportunity"
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "credit_card",
+   "currency",
+   "customer",
+   "document_status",
+   "location",
+   "payment_type",
+   "settlement_run",
+   "tax_code",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "employee_from_document_header_worktags",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "invoice_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "invoice_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "location_from_document_header_worktags",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_types_from_document_header",
+    "to": "accounting_worktag_type",
+    "cardinality": "many"
+   },
+   {
+    "column": "customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_code_at_the_header",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_invoice_line",
+  "subdomain": "ar_customers",
+  "business_object": "Customer Invoice Line",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 211,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "cost_reimbursable_spend_line",
+   "expense_report_lines_and_itemizations",
+   "ad_hoc_project_transaction",
+   "cash_sale",
+   "customer_invoice_document",
+   "revenue_recognition_schedule"
+  ],
+  "references": [
+   "company",
+   "customer",
+   "location",
+   "position",
+   "spend_category",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "worker_from_worktag",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "line_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "location_on_business_document_line",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure_2",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "ship_to_customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_for_customer_invoice_line",
+    "to": "spend_category",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_contract",
+  "subdomain": "ar_customers",
+  "business_object": "Customer Contract",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 34,
+  "is_stub": false,
+  "column_count": 116,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "revenue_recognition_installment_line"
+  ],
+  "references": [
+   "address",
+   "billing_schedule_template",
+   "contract_amendment_type",
+   "currency_rate_type",
+   "customer",
+   "document_status",
+   "payment_terms",
+   "payment_type",
+   "tax_code",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "salesperson",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "contract_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bill_to_customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_codes",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_ship_to_address",
+    "to": "address",
+    "cardinality": "one"
+   },
+   {
+    "column": "contract_currency_rate_type",
+    "to": "currency_rate_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "billing_schedule_templates",
+    "to": "billing_schedule_template",
+    "cardinality": "many"
+   },
+   {
+    "column": "contract_amendment_type",
+    "to": "contract_amendment_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_contract_line",
+  "subdomain": "ar_customers",
+  "business_object": "Customer Contract Line",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 166,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "address",
+   "billing_schedule",
+   "company",
+   "customer",
+   "document_status",
+   "project",
+   "project_hierarchy",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "line_company_for_common_financial_line",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "contract_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure_1",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "ship_to_customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "contract_line_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "billable_project",
+    "to": "project",
+    "cardinality": "many"
+   },
+   {
+    "column": "ship_to_address",
+    "to": "address",
+    "cardinality": "one"
+   },
+   {
+    "column": "billing_schedule",
+    "to": "billing_schedule",
+    "cardinality": "one"
+   },
+   {
+    "column": "project_hierarchy",
+    "to": "project_hierarchy",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_payment_for_invoices",
+  "subdomain": "ar_customers",
+  "business_object": "Customer Payment for Invoices",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 65,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "customer_payment_overpayment"
+  ],
+  "references": [
+   "bank_account",
+   "currency",
+   "customer",
+   "note",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "reconciliation_status",
+   "transaction_origination_source_metadata",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "payment_created_by",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "status",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_hierarchies",
+    "to": "customer",
+    "cardinality": "many"
+   },
+   {
+    "column": "notable_notes",
+    "to": "note",
+    "cardinality": "many"
+   },
+   {
+    "column": "reconciliation_status",
+    "to": "reconciliation_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "origin",
+    "to": "transaction_origination_source_metadata",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_category",
+  "subdomain": "ar_customers",
+  "business_object": "Revenue Category",
+  "inbound_finance_refs": 6,
+  "inbound_via_worktag_block": 35,
+  "is_stub": false,
+  "column_count": 11,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "customer_contract_line",
+   "internal_service_provider",
+   "revenue_recognition_installment_line",
+   "sales_item",
+   "spend_category"
+  ],
+  "references": [
+   "revenue_category_hierarchy",
+   "spend_category",
+   "tax_applicability"
+  ],
+  "reference_detail": [
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_mapping",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "included_in_revenue_category_hierarchies",
+    "to": "revenue_category_hierarchy",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "sales_item",
+  "subdomain": "ar_customers",
+  "business_object": "Sales Item",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 34,
+  "is_stub": false,
+  "column_count": 36,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer_contract_line",
+   "bank_statement_line",
+   "purchase_item"
+  ],
+  "references": [
+   "billing_schedule_template",
+   "contract_line_type",
+   "purchase_item",
+   "revenue_category",
+   "revenue_recognition_schedule_template",
+   "revenue_treatment",
+   "sales_item_group",
+   "tax_applicability",
+   "tax_items_group",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "purchase_item_mapping",
+    "to": "purchase_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_category_object",
+    "to": "revenue_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "billing_template_for_sales_item",
+    "to": "billing_schedule_template",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_recognition_schedule_template",
+    "to": "revenue_recognition_schedule_template",
+    "cardinality": "one"
+   },
+   {
+    "column": "transaction_tax_items_group",
+    "to": "tax_items_group",
+    "cardinality": "many"
+   },
+   {
+    "column": "contract_line_type",
+    "to": "contract_line_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_treatment",
+    "to": "revenue_treatment",
+    "cardinality": "one"
+   },
+   {
+    "column": "sales_item_group",
+    "to": "sales_item_group",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_schedule",
+  "subdomain": "ar_customers",
+  "business_object": "Billing Schedule",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 62,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "cost_reimbursable_spend_line",
+   "billing_line",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [
+   "abstract_spend_data_name",
+   "business_entity_contact",
+   "company",
+   "currency",
+   "customer",
+   "document_delivery_type",
+   "document_status",
+   "invoice_type",
+   "payment_terms",
+   "payment_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_for_schedule_or_installment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "schedule_status",
+    "to": "document_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   },
+   {
+    "column": "statutory_invoice_type",
+    "to": "abstract_spend_data_name",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_invoice_type",
+    "to": "invoice_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "invoice_delivery_type_override",
+    "to": "document_delivery_type",
+    "cardinality": "many"
+   },
+   {
+    "column": "bill_to_contact",
+    "to": "business_entity_contact",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_recognition_schedule",
+  "subdomain": "ar_customers",
+  "business_object": "Revenue Recognition Schedule",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 30,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer_contract_line",
+   "customer_invoice_line"
+  ],
+  "references": [
+   "billing_schedule_event",
+   "currency",
+   "customer",
+   "customer_invoice_line",
+   "document_status",
+   "revenue_recognition_installment",
+   "revenue_recognition_schedule_controlling_transaction",
+   "schedule_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "schedule_status",
+    "to": "document_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_invoice_lines_for_revenue_recognition_schedule",
+    "to": "customer_invoice_line",
+    "cardinality": "many"
+   },
+   {
+    "column": "schedule_type",
+    "to": "schedule_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_recognition_installment_for_schedule",
+    "to": "revenue_recognition_installment",
+    "cardinality": "many"
+   },
+   {
+    "column": "revenue_recognition_schedule_event",
+    "to": "billing_schedule_event",
+    "cardinality": "many"
+   },
+   {
+    "column": "revenue_recognition_schedule_controlled_by",
+    "to": "revenue_recognition_schedule_controlling_transaction",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "unbillable_reason",
+  "subdomain": "ar_customers",
+  "business_object": "Unbillable Reason",
+  "inbound_finance_refs": 5,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "cost_reimbursable_spend_line",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_rate_application",
+  "subdomain": "ar_customers",
+  "business_object": "Billing Rate Application",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "business_asset",
+  "subdomain": "assets",
+  "business_object": "Business Asset",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "asset_class",
+  "subdomain": "assets",
+  "business_object": "Asset Class",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "spend_category"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "asset_type",
+  "subdomain": "assets",
+  "business_object": "Asset Type",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "spend_category"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "asset_registration_event",
+  "subdomain": "assets",
+  "business_object": "Asset Registration Event",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "asset_disposal_event",
+  "subdomain": "assets",
+  "business_object": "Asset Disposal Event",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project_asset_assignment_rule",
+  "subdomain": "assets",
+  "business_object": "Project Asset Assignment Rule",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "bank_account",
+  "subdomain": "banking_settlement",
+  "business_object": "Bank Account",
+  "inbound_finance_refs": 25,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 64,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id",
+   "branch_id",
+   "bank_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment",
+   "customer_electronic_payment",
+   "customer_refund_payment",
+   "expense_credit_card_payment",
+   "expense_payment",
+   "expense_report"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "bank_branch",
+   "company",
+   "country",
+   "currency",
+   "document_status",
+   "financial_institution",
+   "payment_category",
+   "payment_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "accept_these_currencies",
+    "to": "currency",
+    "cardinality": "many"
+   },
+   {
+    "column": "legal_owning_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_approval_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "primary_account_usage",
+    "to": "payment_category",
+    "cardinality": "many"
+   },
+   {
+    "column": "financial_institution",
+    "to": "financial_institution",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "bank_branch",
+    "to": "bank_branch",
+    "cardinality": "one"
+   },
+   {
+    "column": "country",
+    "to": "country",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "financial_institution",
+  "subdomain": "banking_settlement",
+  "business_object": "Financial Institution",
+  "inbound_finance_refs": 16,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account",
+   "bank_account_transfer_for_settlement",
+   "bank_statement_line",
+   "cash_advance_payment",
+   "credit_card_transaction",
+   "customer_electronic_payment",
+   "customer_refund_payment"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "payment_type",
+  "subdomain": "banking_settlement",
+  "business_object": "Payment Type",
+  "inbound_finance_refs": 36,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 5,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "expense_report",
+   "bank_account",
+   "customer",
+   "purchase_order",
+   "remit_to_supplier_connection",
+   "settlement_account",
+   "spend_authorization",
+   "procurement_supplier"
+  ],
+  "references": [
+   "payment_method"
+  ],
+  "reference_detail": [
+   {
+    "column": "payment_method",
+    "to": "payment_method",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "settlement_run",
+  "subdomain": "banking_settlement",
+  "business_object": "Settlement Run",
+  "inbound_finance_refs": 19,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 67,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment",
+   "customer_electronic_payment",
+   "customer_invoice_document",
+   "customer_refund_payment",
+   "expense_credit_card_payment",
+   "expense_payment"
+  ],
+  "references": [
+   "bank_account",
+   "company",
+   "currency",
+   "customer_invoice_document",
+   "expense_report",
+   "payment_category",
+   "payment_type",
+   "petty_cash_bank_account",
+   "supplier_group",
+   "supplier_invoice_document"
+  ],
+  "reference_detail": [
+   {
+    "column": "company_currencies",
+    "to": "currency",
+    "cardinality": "many"
+   },
+   {
+    "column": "on_behalf_of_companies_that_have_payments_in_the_settlement_run",
+    "to": "company",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_types",
+    "to": "payment_type",
+    "cardinality": "many"
+   },
+   {
+    "column": "bank_accounts",
+    "to": "bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "bank_accounts",
+    "to": "petty_cash_bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_categories",
+    "to": "payment_category",
+    "cardinality": "many"
+   },
+   {
+    "column": "supplier_groups_within_settlement_run",
+    "to": "supplier_group",
+    "cardinality": "many"
+   },
+   {
+    "column": "customer_invoices",
+    "to": "customer_invoice_document",
+    "cardinality": "many"
+   },
+   {
+    "column": "supplier_invoices",
+    "to": "supplier_invoice_document",
+    "cardinality": "many"
+   },
+   {
+    "column": "expense_reports",
+    "to": "expense_report",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "bank_statement",
+  "subdomain": "banking_settlement",
+  "business_object": "Bank Statement",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "ad_hoc_bank_transaction",
+   "bank_account",
+   "customer_deposit"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "bank_statement_line",
+  "subdomain": "banking_settlement",
+  "business_object": "Bank Statement Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 232,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_bank_transaction",
+   "customer_deposit"
+  ],
+  "references": [
+   "bank_account",
+   "bank_statement",
+   "debit_credit_type",
+   "expense_item",
+   "financial_institution",
+   "position",
+   "reconciliation_status",
+   "revenue_category",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "worktag_contingent_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_accountfor_bank_statement_line_all",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_financial_institution",
+    "to": "financial_institution",
+    "cardinality": "one"
+   },
+   {
+    "column": "reconciliation_status_new",
+    "to": "reconciliation_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_revenue_category",
+    "to": "revenue_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_expense_item",
+    "to": "expense_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_statement",
+    "to": "bank_statement",
+    "cardinality": "one"
+   },
+   {
+    "column": "debit_or_credit",
+    "to": "debit_credit_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "ad_hoc_payment",
+  "subdomain": "banking_settlement",
+  "business_object": "Ad Hoc Payment",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 59,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "payment_reference_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "settlement_run",
+   "procurement_supplier"
+  ],
+  "references": [
+   "bank_account",
+   "company",
+   "payment_category",
+   "payment_purpose_code",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_account",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_receiving_payment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_1",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "pay_to_settlement_bank_account",
+    "to": "settlement_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "receiving_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_payment",
+  "subdomain": "banking_settlement",
+  "business_object": "Supplier Payment",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 59,
+  "pk": "id",
+  "key_columns": [
+   "payment_reference_id",
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "supplier_payment_application"
+  ],
+  "references": [
+   "bank_account",
+   "company",
+   "payment_category",
+   "payment_purpose_code",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_account",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_receiving_payment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "pay_to_settlement_bank_account",
+    "to": "settlement_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "originating_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "payment_group",
+  "subdomain": "banking_settlement",
+  "business_object": "Payment Group",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "settlement_run"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "miscellaneous_payment_request",
+  "subdomain": "banking_settlement",
+  "business_object": "Miscellaneous Payment Request",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 52,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "settlement_run"
+  ],
+  "references": [
+   "credit_card",
+   "document_payment_status",
+   "document_status",
+   "miscellaneous_payment_request_category",
+   "payment_category",
+   "payment_handling_instruction",
+   "payment_purpose_code",
+   "payment_type",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "requester",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "document_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "handling_code",
+    "to": "payment_handling_instruction",
+    "cardinality": "one"
+   },
+   {
+    "column": "originating_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "document_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "miscellaneous_payment_request_category_1",
+    "to": "miscellaneous_payment_request_category",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "payment_status",
+  "subdomain": "banking_settlement",
+  "business_object": "Payment Status",
+  "inbound_finance_refs": 24,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "cash_sale",
+   "customer_payment_for_invoices",
+   "customer_payment_overpayment",
+   "payment_return",
+   "ad_hoc_bank_transaction",
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "petty_cash_bank_account",
+  "subdomain": "banking_settlement",
+  "business_object": "Petty Cash Bank Account",
+  "inbound_finance_refs": 23,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment",
+   "customer_electronic_payment",
+   "customer_refund_payment",
+   "expense_credit_card_payment",
+   "expense_payment",
+   "expense_report"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "budget_amendment",
+  "subdomain": "budgets",
+  "business_object": "Budget Amendment",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "plan_structure",
+  "subdomain": "budgets",
+  "business_object": "Plan Structure",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "plan_period",
+  "subdomain": "budgets",
+  "business_object": "Plan Period",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "plan_entry_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "plan_entry_line",
+  "subdomain": "budgets",
+  "business_object": "Plan Entry Line",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 211,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "currency",
+   "custom_organization",
+   "fund_hierarchy",
+   "fund_type",
+   "ledger_account",
+   "ledger_account_summary",
+   "position",
+   "revenue_category_hierarchy",
+   "unit_of_measure",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "cost_of_workforce_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "ledger_account",
+    "to": "ledger_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "ledger_account_summary",
+    "to": "ledger_account_summary",
+    "cardinality": "one"
+   },
+   {
+    "column": "cost_center_hierarchy",
+    "to": "custom_organization",
+    "cardinality": "one"
+   },
+   {
+    "column": "fund_type",
+    "to": "fund_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "fund_hierarchy",
+    "to": "fund_hierarchy",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_category_hierarchy",
+    "to": "revenue_category_hierarchy",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "appropriation",
+  "subdomain": "budgets",
+  "business_object": "Appropriation",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "position_budget",
+  "subdomain": "budgets",
+  "business_object": "Position Budget",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "plan_entry_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "funds_availability",
+  "subdomain": "budgets",
+  "business_object": "Funds Availability",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "company",
+  "subdomain": "company_org",
+  "business_object": "Company",
+  "inbound_finance_refs": 49,
+  "inbound_via_worktag_block": 76,
+  "is_stub": false,
+  "column_count": 164,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id",
+   "name"
+  ],
+  "referenced_by": [
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "credit_card_transaction",
+   "billing_installment",
+   "billing_line",
+   "customer_contract_line",
+   "expense_report",
+   "intercompany_contract_1"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "bank_account",
+   "currency",
+   "location",
+   "petty_cash_bank_account",
+   "position",
+   "tax_applicability",
+   "tax_code",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "employees",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_ship_to_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "positions_filled",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "financial_account",
+    "to": "bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "financial_account",
+    "to": "petty_cash_bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_tax_code",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "cost_center",
+  "subdomain": "company_org",
+  "business_object": "Cost Center",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 43,
+  "is_stub": false,
+  "column_count": 209,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "credit_card_transaction",
+   "customer_invoice_document"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "bank_account",
+   "company",
+   "ledger_account",
+   "ledger_account_summary",
+   "petty_cash_bank_account",
+   "position",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "contingent_workers",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "company_restrictions",
+    "to": "company",
+    "cardinality": "many"
+   },
+   {
+    "column": "positions_filled",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "financial_account",
+    "to": "bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "financial_account",
+    "to": "petty_cash_bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "worktag_type_of_related_worktag",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "region",
+  "subdomain": "company_org",
+  "business_object": "Region",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 43,
+  "is_stub": false,
+  "column_count": 204,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "customer_invoice_document"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "bank_account",
+   "ledger_account",
+   "ledger_account_summary",
+   "person",
+   "petty_cash_bank_account",
+   "position",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "employees",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "financial_account",
+    "to": "bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "financial_account",
+    "to": "petty_cash_bank_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "person",
+    "to": "person",
+    "cardinality": "one"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "location",
+  "subdomain": "company_org",
+  "business_object": "Location",
+  "inbound_finance_refs": 31,
+  "inbound_via_worktag_block": 43,
+  "is_stub": false,
+  "column_count": 65,
+  "pk": "id",
+  "key_columns": [
+   "region_id",
+   "workday_id",
+   "id",
+   "display_id",
+   "worktag_reference_id"
+  ],
+  "referenced_by": [
+   "inventory_shipment",
+   "inventory_stock_request",
+   "item_inventory_attributes",
+   "picking_list",
+   "inventory_count_sheet",
+   "inventory_picking_list_line",
+   "inventory_ship_list_line",
+   "requisition"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "address",
+   "country",
+   "country_region",
+   "inventory_storage_location",
+   "ledger_account",
+   "ledger_account_summary",
+   "locale",
+   "request"
+  ],
+  "reference_detail": [
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "country",
+    "to": "country",
+    "cardinality": "one"
+   },
+   {
+    "column": "addresses",
+    "to": "address",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "inventory_location_subordinates",
+    "to": "inventory_storage_location",
+    "cardinality": "many"
+   },
+   {
+    "column": "requests_about_workday_object",
+    "to": "request",
+    "cardinality": "many"
+   },
+   {
+    "column": "country_region",
+    "to": "country_region",
+    "cardinality": "one"
+   },
+   {
+    "column": "locale",
+    "to": "locale",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supervisory_organization",
+  "subdomain": "company_org",
+  "business_object": "Supervisory Organization",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 37,
+  "is_stub": false,
+  "column_count": 36,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "position"
+  ],
+  "references": [
+   "organization_subtype",
+   "organization_type",
+   "position",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "supervisory_manager_s",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "positions_filled",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "organization_types_primary",
+    "to": "organization_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "subtype",
+    "to": "organization_subtype",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "business_entity",
+  "subdomain": "company_org",
+  "business_object": "Business Entity",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "business_entity_contact"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "organization_type",
+  "subdomain": "company_org",
+  "business_object": "Organization Type",
+  "inbound_finance_refs": 9,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "cost_center",
+   "custom_organization",
+   "location_hierarchy",
+   "matrix_organization",
+   "pay_group",
+   "region",
+   "retiree_organization"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "organization_subtype",
+  "subdomain": "company_org",
+  "business_object": "Organization Subtype",
+  "inbound_finance_refs": 9,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "company",
+   "cost_center",
+   "region",
+   "custom_organization",
+   "location_hierarchy",
+   "matrix_organization",
+   "pay_group",
+   "retiree_organization"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "business_entity_status_value",
+  "subdomain": "company_org",
+  "business_object": "Business Entity Status Value",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "customer",
+   "internal_service_provider",
+   "settlement_run"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "business_entity_contact",
+  "subdomain": "company_org",
+  "business_object": "Business Entity Contact",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 13,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id",
+   "external_sourceable_id"
+  ],
+  "referenced_by": [
+   "billing_schedule",
+   "customer_invoice_document",
+   "supplier_contract"
+  ],
+  "references": [
+   "business_entity",
+   "contact_type",
+   "country",
+   "external_transaction_source_all",
+   "person"
+  ],
+  "reference_detail": [
+   {
+    "column": "country_for_supplier_contact",
+    "to": "country",
+    "cardinality": "one"
+   },
+   {
+    "column": "person",
+    "to": "person",
+    "cardinality": "one"
+   },
+   {
+    "column": "external_system_id_reference",
+    "to": "external_transaction_source_all",
+    "cardinality": "one"
+   },
+   {
+    "column": "business_entity",
+    "to": "business_entity",
+    "cardinality": "one"
+   },
+   {
+    "column": "contact_type",
+    "to": "contact_type",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "expense_report",
+  "subdomain": "expenses",
+  "business_object": "Expense Report",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 143,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "credit_card_transaction",
+   "expense_report_lines_and_itemizations",
+   "settlement_run",
+   "spend_authorization"
+  ],
+  "references": [
+   "bank_account",
+   "company",
+   "currency",
+   "document_status",
+   "payment_category",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_run",
+   "tax_code",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "open_item_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "cash_forecast_expense_report_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "expense_report_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "cash_forecast_expense_report_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "cash_forecast_bank_account",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "forecast_bank_account",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_codes",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_category_for_item",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "expense_report_lines_and_itemizations",
+  "subdomain": "expenses",
+  "business_object": "Expense Report Lines and Itemizations",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 425,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "expense_report",
+   "tax_rate_application"
+  ],
+  "references": [
+   "company",
+   "credit_card",
+   "currency",
+   "customer",
+   "document_status",
+   "location",
+   "payment_category",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "expense_line_extended_amount_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_invoice_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "reclassified_expense_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "location_on_business_document_line",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "contract_line_unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "bill_to_customer",
+    "to": "customer",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_item",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_codes",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "credit_card_item",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "expense_item",
+  "subdomain": "expenses",
+  "business_object": "Expense Item",
+  "inbound_finance_refs": 5,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "credit_card_transaction",
+   "bank_statement_line",
+   "billing_line",
+   "expense_report",
+   "expense_report_lines_and_itemizations"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "credit_card_transaction",
+  "subdomain": "expenses",
+  "business_object": "Credit Card Transaction",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 251,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id",
+   "merchant_tax_id"
+  ],
+  "referenced_by": [
+   "expense_report_lines_and_itemizations"
+  ],
+  "references": [
+   "company",
+   "country",
+   "credit_card",
+   "currency",
+   "document_payment_status",
+   "document_status",
+   "financial_institution",
+   "procurement_supplier",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "employee",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "target_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "business_document_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "expense_report_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "credit_card_for_credit_card_transaction_secured",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "financial_institution",
+    "to": "financial_institution",
+    "cardinality": "one"
+   },
+   {
+    "column": "expense_report_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "country",
+    "to": "country",
+    "cardinality": "many"
+   },
+   {
+    "column": "procurement_card_transaction_verification_supplier",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "credit_card",
+  "subdomain": "expenses",
+  "business_object": "Credit Card",
+  "inbound_finance_refs": 18,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "purchase_order",
+   "credit_card_transaction",
+   "customer_invoice_document",
+   "expense_report",
+   "expense_report_lines_and_itemizations",
+   "goods_delivery_run",
+   "inventory_count_sheet",
+   "inventory_shipment"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "spend_authorization",
+  "subdomain": "expenses",
+  "business_object": "Spend Authorization",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 123,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "expense_report"
+  ],
+  "references": [
+   "business_process_type",
+   "credit_card",
+   "currency",
+   "payee_type",
+   "payment_category",
+   "payment_status",
+   "payment_type",
+   "person",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "transaction_targets_as_workers",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "open_item_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "reimbursement_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_item",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_authorization_expense_payee_type",
+    "to": "payee_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "initiating_person",
+    "to": "person",
+    "cardinality": "one"
+   },
+   {
+    "column": "business_process_name",
+    "to": "business_process_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "spend_authorization_line",
+  "subdomain": "expenses",
+  "business_object": "Spend Authorization Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "expense_report_lines_and_itemizations",
+   "spend_authorization"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "expense_payment",
+  "subdomain": "expenses",
+  "business_object": "Expense Payment",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 59,
+  "pk": "id",
+  "key_columns": [
+   "payment_reference_id",
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "bank_account",
+   "company",
+   "payment_category",
+   "payment_purpose_code",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_account",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_receiving_payment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_1",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "any_non_canceled_settlement_runs",
+    "to": "settlement_run",
+    "cardinality": "many"
+   },
+   {
+    "column": "settlement_instruction_for_payment",
+    "to": "settlement_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "receiving_payment_purpose",
+    "to": "payment_purpose_code",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "corporate_credit_card_billing_account",
+  "subdomain": "expenses",
+  "business_object": "Corporate Credit Card Billing Account",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "credit_card_transaction",
+   "expense_report"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "ledger_account",
+  "subdomain": "gl_accounting",
+  "business_object": "Ledger Account",
+  "inbound_finance_refs": 13,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 23,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id",
+   "reference_id"
+  ],
+  "referenced_by": [
+   "ledger_account_summary",
+   "plan_entry_line",
+   "account_posting_rule",
+   "account_posting_rule_condition",
+   "business_unit",
+   "cost_center",
+   "fund",
+   "gift"
+  ],
+  "references": [
+   "account_posting_rule",
+   "account_posting_rule_condition",
+   "account_set",
+   "company",
+   "elimination_rule",
+   "ledger_account_summary",
+   "ledger_account_type",
+   "year_end_close_rule"
+  ],
+  "reference_detail": [
+   {
+    "column": "company_restrictions",
+    "to": "company",
+    "cardinality": "many"
+   },
+   {
+    "column": "included_by_ledger_account_summary",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "account_set",
+    "to": "account_set",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_for_account_posting_rule",
+    "to": "account_posting_rule",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_type",
+    "to": "ledger_account_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "returned_by_account_posting_rule_condition",
+    "to": "account_posting_rule_condition",
+    "cardinality": "many"
+   },
+   {
+    "column": "used_by_elimination_rule",
+    "to": "elimination_rule",
+    "cardinality": "one"
+   },
+   {
+    "column": "source_for_year_end_closing_rule",
+    "to": "year_end_close_rule",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "account_set",
+  "subdomain": "gl_accounting",
+  "business_object": "Account Set",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "ledger_account",
+   "ledger_account_summary"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "book",
+  "subdomain": "gl_accounting",
+  "business_object": "Book",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "company"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "fiscal_schedule",
+  "subdomain": "gl_accounting",
+  "business_object": "Fiscal Schedule",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "company"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "fiscal_period",
+  "subdomain": "gl_accounting",
+  "business_object": "Fiscal Period",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 7,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "plan_entry_line"
+  ],
+  "references": [
+   "award_year",
+   "fiscal_year",
+   "posting_interval"
+  ],
+  "reference_detail": [
+   {
+    "column": "monetary_year",
+    "to": "award_year",
+    "cardinality": "one"
+   },
+   {
+    "column": "monetary_year",
+    "to": "fiscal_year",
+    "cardinality": "one"
+   },
+   {
+    "column": "fiscal_posting_interval",
+    "to": "posting_interval",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "fiscal_year",
+  "subdomain": "gl_accounting",
+  "business_object": "Fiscal Year",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "fiscal_period"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "currency",
+  "subdomain": "gl_accounting",
+  "business_object": "Currency",
+  "inbound_finance_refs": 50,
+  "inbound_via_worktag_block": 33,
+  "is_stub": false,
+  "column_count": 13,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id",
+   "currency_id"
+  ],
+  "referenced_by": [
+   "position",
+   "expense_report_lines_and_itemizations",
+   "cost_reimbursable_spend_line",
+   "expense_report",
+   "settlement_run",
+   "bank_account",
+   "credit_card_transaction",
+   "tax_rate_application"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "currency_rate_type",
+  "subdomain": "gl_accounting",
+  "business_object": "Currency Rate Type",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "customer_contract",
+   "customer_invoice_document",
+   "supplier_invoice_document"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "accounting_adjustment_line",
+  "subdomain": "gl_accounting",
+  "business_object": "Accounting Adjustment Line",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "account_posting_rule_set",
+  "subdomain": "gl_accounting",
+  "business_object": "Account Posting Rule Set",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "company"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "ledger_period_status",
+  "subdomain": "gl_accounting",
+  "business_object": "Ledger Period Status",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "ledger_period_status_activity"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "intercompany_profile",
+  "subdomain": "gl_accounting",
+  "business_object": "Intercompany Profile",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "company"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_transaction",
+  "subdomain": "inventory",
+  "business_object": "Inventory Transaction",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "receipt_line",
+   "receipt_line_split"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_location_quantity",
+  "subdomain": "inventory",
+  "business_object": "Inventory Location Quantity",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 22,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "inventory_site_summary",
+   "inventory_stock_request_line"
+  ],
+  "references": [
+   "currency",
+   "inventory_site_summary",
+   "inventory_storage_location",
+   "item_lot",
+   "location",
+   "procurement_supplier",
+   "purchase_item",
+   "purchase_item_unit_of_measure",
+   "serial_number"
+  ],
+  "reference_detail": [
+   {
+    "column": "consigned_currency",
+    "to": "currency",
+    "cardinality": "many"
+   },
+   {
+    "column": "inventory_location_enabled",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "consigned_purchase_item",
+    "to": "purchase_item",
+    "cardinality": "many"
+   },
+   {
+    "column": "supplier_for_supplier_contact",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   },
+   {
+    "column": "inventory_location_enabled",
+    "to": "inventory_storage_location",
+    "cardinality": "one"
+   },
+   {
+    "column": "serial_number",
+    "to": "serial_number",
+    "cardinality": "many"
+   },
+   {
+    "column": "item_lot",
+    "to": "item_lot",
+    "cardinality": "one"
+   },
+   {
+    "column": "inventory_site_summary",
+    "to": "inventory_site_summary",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure",
+    "to": "purchase_item_unit_of_measure",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_site_summary",
+  "subdomain": "inventory",
+  "business_object": "Inventory Site Summary",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 17,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "inventory_location_quantity"
+  ],
+  "references": [
+   "inventory_location_quantity",
+   "location",
+   "purchase_item",
+   "spend_category"
+  ],
+  "reference_detail": [
+   {
+    "column": "inventory_site_for_inventory_site_summary",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "item",
+    "to": "purchase_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "inventory_location_quantity",
+    "to": "inventory_location_quantity",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_stock_request",
+  "subdomain": "inventory",
+  "business_object": "Inventory Stock Request",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 46,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "inventory_stock_request_line",
+   "picking_list"
+  ],
+  "references": [
+   "company",
+   "credit_card",
+   "currency",
+   "document_status",
+   "inventory_stock_request_origin",
+   "inventory_stock_request_transaction_type",
+   "inventory_stock_request_type",
+   "location",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "requester",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_for_inventory_fulfillment_abstract_transaction",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "status",
+    "to": "document_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "deliver_to",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "origin",
+    "to": "inventory_stock_request_origin",
+    "cardinality": "one"
+   },
+   {
+    "column": "stock_request_type",
+    "to": "inventory_stock_request_type",
+    "cardinality": "many"
+   },
+   {
+    "column": "order_type",
+    "to": "inventory_stock_request_transaction_type",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_stock_request_line",
+  "subdomain": "inventory",
+  "business_object": "Inventory Stock Request Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 214,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "inventory_picking_list_line",
+   "inventory_stock_request"
+  ],
+  "references": [
+   "document_status",
+   "inventory_storage_location",
+   "location",
+   "position",
+   "purchase_item",
+   "spend_category",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "valid_document_statuses_of_inventory_stock_request_line",
+    "to": "document_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "stocking_inventory_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure_2",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_for_inventory",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "previous_related_purchase_item_for_document_line",
+    "to": "purchase_item",
+    "cardinality": "one"
+   },
+   {
+    "column": "stocking_inventory_location",
+    "to": "inventory_storage_location",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "par_location",
+  "subdomain": "inventory",
+  "business_object": "Par Location",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 165,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "inventory_par_location_line",
+   "location"
+  ],
+  "references": [
+   "company",
+   "document_status",
+   "inventory_par_location_line",
+   "inventory_stock_request_type",
+   "location",
+   "par_count_option",
+   "position",
+   "requisition_type",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "par_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "include_on_order",
+    "to": "document_status",
+    "cardinality": "many"
+   },
+   {
+    "column": "source_inventory_site",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "requisition_type_consigned",
+    "to": "requisition_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "inventory_stock_request_type",
+    "to": "inventory_stock_request_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "par_count_option",
+    "to": "par_count_option",
+    "cardinality": "one"
+   },
+   {
+    "column": "inventory_par_location_line",
+    "to": "inventory_par_location_line",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_storage_location",
+  "subdomain": "inventory",
+  "business_object": "Inventory Storage Location",
+  "inbound_finance_refs": 8,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "item_inventory_attributes",
+   "inventory_picking_list_line",
+   "location",
+   "inventory_count_sheet_line",
+   "inventory_location_quantity",
+   "inventory_ship_list_line",
+   "inventory_stock_request_line",
+   "picking_list"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "picking_list",
+  "subdomain": "inventory",
+  "business_object": "Picking List",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 52,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "inventory_picking_list_line"
+  ],
+  "references": [
+   "company",
+   "credit_card",
+   "currency",
+   "document_status",
+   "inventory_stock_request_origin",
+   "inventory_stock_request_type",
+   "inventory_storage_location",
+   "location",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "requester",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_for_inventory_fulfillment_abstract_transaction",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "deliver_to",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "inventory_stocking_zone",
+    "to": "inventory_storage_location",
+    "cardinality": "one"
+   },
+   {
+    "column": "stock_request_type",
+    "to": "inventory_stock_request_type",
+    "cardinality": "many"
+   },
+   {
+    "column": "origin",
+    "to": "inventory_stock_request_origin",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_stock_request_type",
+  "subdomain": "inventory",
+  "business_object": "Inventory Stock Request Type",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "inventory_shipment",
+   "inventory_stock_request",
+   "par_location",
+   "picking_list"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_stock_request_origin",
+  "subdomain": "inventory",
+  "business_object": "Inventory Stock Request Origin",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "goods_delivery_run",
+   "inventory_shipment",
+   "inventory_stock_request",
+   "picking_list"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "serial_number",
+  "subdomain": "inventory",
+  "business_object": "Serial Number",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "inventory_count_sheet_line_detail",
+   "inventory_location_quantity",
+   "inventory_picking_list_line",
+   "inventory_ship_list_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "inventory_stock_request_transaction_type",
+  "subdomain": "inventory",
+  "business_object": "Inventory Stock Request Transaction Type",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "inventory_shipment",
+   "inventory_stock_request",
+   "picking_list"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "payroll_payment",
+  "subdomain": "payroll_accounting",
+  "business_object": "Payroll Payment",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 59,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id",
+   "payment_reference_id"
+  ],
+  "referenced_by": [
+   "settlement_run"
+  ],
+  "references": [
+   "bank_account",
+   "company",
+   "payment_category",
+   "payment_handling_instruction",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_account",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_receiving_payment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "pay_to_settlement_bank_account",
+    "to": "settlement_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_run",
+    "to": "settlement_run",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_handling_instruction",
+    "to": "payment_handling_instruction",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "payroll_third_party_payment",
+  "subdomain": "payroll_accounting",
+  "business_object": "Payroll Third-Party Payment",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 59,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "payment_reference_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "bank_account",
+   "company",
+   "financial_institution",
+   "payment_category",
+   "payment_status",
+   "payment_type",
+   "petty_cash_bank_account",
+   "settlement_account",
+   "settlement_run",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_receiving_payment",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_for_reporting_transaction",
+    "to": "bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_status_for_reporting_transaction",
+    "to": "payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "bank_account_1",
+    "to": "petty_cash_bank_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_category_for_reporting_transaction",
+    "to": "payment_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "pay_to_settlement_bank_account",
+    "to": "settlement_account",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_run",
+    "to": "settlement_run",
+    "cardinality": "one"
+   },
+   {
+    "column": "pay_from_financial_institution",
+    "to": "financial_institution",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "pay_group",
+  "subdomain": "payroll_accounting",
+  "business_object": "Pay Group",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 36,
+  "is_stub": false,
+  "column_count": 34,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "settlement_run"
+  ],
+  "references": [
+   "organization_subtype",
+   "organization_type",
+   "position",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "employees",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "positions_filled",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "organization_types_primary",
+    "to": "organization_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "subtype",
+    "to": "organization_subtype",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "deduction_recipient",
+  "subdomain": "payroll_accounting",
+  "business_object": "Deduction Recipient",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 34,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "income_distribution_amount_rule",
+  "subdomain": "payroll_accounting",
+  "business_object": "Income Distribution Amount Rule",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "gift"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "income_distribution_percent_rule",
+  "subdomain": "payroll_accounting",
+  "business_object": "Income Distribution Percent Rule",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "gift"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "requisition",
+  "subdomain": "procurement",
+  "business_object": "Requisition",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 85,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id",
+   "physician_id",
+   "external_sourceable_id",
+   "patient_id"
+  ],
+  "referenced_by": [
+   "receipt",
+   "requisition_line_dds"
+  ],
+  "references": [
+   "credit_card",
+   "currency",
+   "document_status",
+   "external_transaction_source_all",
+   "location",
+   "person",
+   "purchase_order",
+   "requisition_type",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "last_updated_by_worker",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "requisition_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_calculation_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "requesting_inventory_site",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "requisition_submitted_by_person",
+    "to": "person",
+    "cardinality": "one"
+   },
+   {
+    "column": "purchase_orders",
+    "to": "purchase_order",
+    "cardinality": "many"
+   },
+   {
+    "column": "external_system_id_reference",
+    "to": "external_transaction_source_all",
+    "cardinality": "one"
+   },
+   {
+    "column": "requisition_type",
+    "to": "requisition_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "purchase_order",
+  "subdomain": "procurement",
+  "business_object": "Purchase Order",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 158,
+  "pk": "id",
+  "key_columns": [
+   "purchase_order_reference_id",
+   "patient_id",
+   "company_transaction_tax_id",
+   "physician_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "credit_card_transaction",
+   "ocr_supplier_invoice",
+   "purchase_order_line",
+   "purchase_order_line_split",
+   "receipt",
+   "requisition",
+   "supplier_invoice_document"
+  ],
+  "references": [
+   "company",
+   "credit_card",
+   "currency",
+   "document_payment_status",
+   "document_status",
+   "payment_terms",
+   "payment_type",
+   "tax_code",
+   "third_party_tax_service",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "buyer",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "bill_to_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "receiving_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "override_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "transaction_tax_code",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "third_party_tax_service_for_taxable_document",
+    "to": "third_party_tax_service",
+    "cardinality": "many"
+   },
+   {
+    "column": "payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "purchase_order_line",
+  "subdomain": "procurement",
+  "business_object": "Purchase Order Line",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 177,
+  "pk": "id",
+  "key_columns": [
+   "purchase_order_line_id",
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "purchase_order",
+   "purchase_order_line_split",
+   "receipt_accrual_line",
+   "return_line",
+   "supplier_contract",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [
+   "company",
+   "currency",
+   "document_payment_status",
+   "document_status",
+   "location",
+   "purchase_item",
+   "tax_applicability",
+   "tax_code",
+   "unit_of_measure",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "reason_code_user",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "distribution_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_for_purchase_order_line",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "status_for_purchase_order_line_distribution",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "deliver_to_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure_2",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_tax_code",
+    "to": "tax_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "tax_applicability_taxable_document_line",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "purchase_item_on_spend_transaction_line",
+    "to": "purchase_item",
+    "cardinality": "many"
+   },
+   {
+    "column": "line_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "receipt",
+  "subdomain": "procurement",
+  "business_object": "Receipt",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 79,
+  "pk": "id",
+  "key_columns": [
+   "carrier_tracking_id",
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "receipt_line",
+   "receipt_line_split",
+   "supplier_invoice_line"
+  ],
+  "references": [
+   "advanced_ship_notice",
+   "business_process_type",
+   "credit_card",
+   "currency",
+   "document_status",
+   "person",
+   "purchase_item",
+   "purchase_order",
+   "worker",
+   "workflow_state"
+  ],
+  "reference_detail": [
+   {
+    "column": "buyers_from_purchase_orders",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "receipt_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_credit_card",
+    "to": "credit_card",
+    "cardinality": "one"
+   },
+   {
+    "column": "item",
+    "to": "purchase_item",
+    "cardinality": "many"
+   },
+   {
+    "column": "receipt_created_by_person",
+    "to": "person",
+    "cardinality": "many"
+   },
+   {
+    "column": "purchase_orders",
+    "to": "purchase_order",
+    "cardinality": "one"
+   },
+   {
+    "column": "business_process_name",
+    "to": "business_process_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "transaction_status",
+    "to": "workflow_state",
+    "cardinality": "one"
+   },
+   {
+    "column": "asn_for_the_receipt",
+    "to": "advanced_ship_notice",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "receipt_line",
+  "subdomain": "procurement",
+  "business_object": "Receipt Line",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 90,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "purchase_order_line",
+   "receipt_line_split"
+  ],
+  "references": [
+   "commodity_code",
+   "document_payment_status",
+   "inventory_transaction",
+   "location",
+   "reason_code",
+   "receipt",
+   "receipt_line_type",
+   "supplier_item_details",
+   "unit_of_measure",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "reason_code_user",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "deliver_to_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure_2",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "line_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "commodity_code_for_spend_document_line",
+    "to": "commodity_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "supplier_item",
+    "to": "supplier_item_details",
+    "cardinality": "one"
+   },
+   {
+    "column": "receipt_adjustment_line_reason",
+    "to": "reason_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "receipt_for_receipt_line_distribution",
+    "to": "receipt",
+    "cardinality": "one"
+   },
+   {
+    "column": "put_away_for_a_receipt_line_distribution",
+    "to": "inventory_transaction",
+    "cardinality": "many"
+   },
+   {
+    "column": "receipt_line_type",
+    "to": "receipt_line_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "purchase_item",
+  "subdomain": "procurement",
+  "business_object": "Purchase Item",
+  "inbound_finance_refs": 13,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 221,
+  "pk": "id",
+  "key_columns": [
+   "manufacturer_part_id",
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "inventory_ship_list_line",
+   "inventory_stock_request_line",
+   "requisition_line_dds",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "supplier_item_details",
+   "inventory_location_quantity",
+   "inventory_picking_list_line"
+  ],
+  "references": [
+   "accounting_treatment",
+   "accounting_worktag_type",
+   "advanced_pricing",
+   "commodity_code",
+   "currency",
+   "location",
+   "procurement_supplier",
+   "spend_category",
+   "tax_applicability",
+   "unit_of_measure"
+  ],
+  "reference_detail": [
+   {
+    "column": "currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_stocking_location",
+    "to": "location",
+    "cardinality": "one"
+   },
+   {
+    "column": "unit_of_measure",
+    "to": "unit_of_measure",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "spend_category_for_hierarchical_search_facet",
+    "to": "spend_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "supplier_for_item",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   },
+   {
+    "column": "commodity_codes",
+    "to": "commodity_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "accounting_treatment",
+    "to": "accounting_treatment",
+    "cardinality": "one"
+   },
+   {
+    "column": "supplier_advanced_pricing",
+    "to": "advanced_pricing",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "spend_category",
+  "subdomain": "procurement",
+  "business_object": "Spend Category",
+  "inbound_finance_refs": 14,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 161,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id",
+   "worktag_reference_id"
+  ],
+  "referenced_by": [
+   "purchase_item",
+   "inventory_ship_list_line",
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "cost_reimbursable_spend_line",
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "inventory_picking_list_line"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_treatment",
+   "accounting_worktag_type",
+   "asset_type",
+   "commodity_code",
+   "ledger_account",
+   "ledger_account_summary",
+   "requisition_source",
+   "revenue_category",
+   "tax_applicability"
+  ],
+  "reference_detail": [
+   {
+    "column": "worktag_type_of_related_worktag",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_tax_applicability",
+    "to": "tax_applicability",
+    "cardinality": "one"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "commodity_codes",
+    "to": "commodity_code",
+    "cardinality": "many"
+   },
+   {
+    "column": "inventory_accounting_treatment",
+    "to": "accounting_treatment",
+    "cardinality": "one"
+   },
+   {
+    "column": "revenue_category_mapping",
+    "to": "revenue_category",
+    "cardinality": "one"
+   },
+   {
+    "column": "requisition_fulfillment_source",
+    "to": "requisition_source",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_asset_type",
+    "to": "asset_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "commodity_code",
+  "subdomain": "procurement",
+  "business_object": "Commodity Code",
+  "inbound_finance_refs": 8,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "purchase_item",
+   "purchase_order_line",
+   "receipt_line",
+   "requisition_line_dds",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "catalog_item",
+  "subdomain": "procurement",
+  "business_object": "Catalog Item",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "purchase_item",
+   "supplier_item_details"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "unit_of_measure",
+  "subdomain": "procurement",
+  "business_object": "Unit of Measure",
+  "inbound_finance_refs": 22,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 6,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "purchase_item",
+   "item_inventory_attributes",
+   "supplier_invoice_line",
+   "billing_line",
+   "expense_report_lines_and_itemizations",
+   "inventory_ship_list_line",
+   "supplier_contract_line",
+   "supplier_item_details"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "stop_item",
+  "subdomain": "procurement",
+  "business_object": "Stop Item",
+  "inbound_finance_refs": 13,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "ad_hoc_payment",
+   "bank_account_transfer_for_settlement",
+   "cash_advance_payment",
+   "customer_electronic_payment",
+   "customer_refund_payment",
+   "expense_credit_card_payment",
+   "expense_payment",
+   "intercompany_payment"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "abstract_spend_data_name",
+  "subdomain": "procurement",
+  "business_object": "Abstract Spend Data Name",
+  "inbound_finance_refs": 8,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "expense_report_lines_and_itemizations",
+   "credit_card_transaction",
+   "billing_schedule",
+   "customer_invoice_document",
+   "supplier_invoice_document",
+   "supplier_invoice_request",
+   "tax_rate_application",
+   "travel_booking_record"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project",
+  "subdomain": "projects_grants",
+  "business_object": "Project",
+  "inbound_finance_refs": 13,
+  "inbound_via_worktag_block": 42,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer_contract_line",
+   "project_resource_plan",
+   "supplier_invoice_line",
+   "billing_line",
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "project_plan_phase",
+   "project_plan_task"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project_task",
+  "subdomain": "projects_grants",
+  "business_object": "Project Task",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 7,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "project_plan_task"
+  ],
+  "references": [
+   "project_hierarchy"
+  ],
+  "reference_detail": [
+   {
+    "column": "restricted_to_project_hierarchies",
+    "to": "project_hierarchy",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_phase",
+  "subdomain": "projects_grants",
+  "business_object": "Project Phase",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 43,
+  "is_stub": false,
+  "column_count": 6,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "award",
+  "subdomain": "projects_grants",
+  "business_object": "Award",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "plan_entry_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "award_contract_line",
+  "subdomain": "projects_grants",
+  "business_object": "Award Contract Line",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "supplier_contract"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "grant",
+  "subdomain": "projects_grants",
+  "business_object": "Grant",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 41,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "gift",
+  "subdomain": "projects_grants",
+  "business_object": "Gift",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 43,
+  "is_stub": false,
+  "column_count": 203,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id",
+   "gift_id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "company",
+   "document_status",
+   "ledger_account",
+   "ledger_account_summary",
+   "position",
+   "role_assignment",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "workers_assigned_to_leadership_role",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "gift_company",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_of_related_worktag",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "role_assignments",
+    "to": "role_assignment",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "sponsor",
+  "subdomain": "projects_grants",
+  "business_object": "Sponsor",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 34,
+  "is_stub": false,
+  "column_count": 179,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id",
+   "sponsor_id"
+  ],
+  "referenced_by": [
+   "billing_installment",
+   "cost_reimbursable_spend_line",
+   "customer_invoice_document",
+   "customer_invoice_maintenance"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "currency",
+   "customer_invoice_document",
+   "ledger_account",
+   "payment_terms",
+   "payment_type",
+   "position",
+   "settlement_account",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "customer_default_currency_der",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "default_payment_type",
+    "to": "payment_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_of_related_worktag",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "settlement_accounts_for_payable_entity",
+    "to": "settlement_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_payment_terms",
+    "to": "payment_terms",
+    "cardinality": "one"
+   },
+   {
+    "column": "customer_invoice_documents_for_sponsor",
+    "to": "customer_invoice_document",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "funding_source",
+  "subdomain": "projects_grants",
+  "business_object": "Funding Source",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "integration_worktag_mapping_detail"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project_hierarchy",
+  "subdomain": "projects_grants",
+  "business_object": "Project Hierarchy",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 33,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "project_resource_plan",
+   "requisition_line_split",
+   "customer_contract_line",
+   "project_role",
+   "project_task"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project_plan_task",
+  "subdomain": "projects_grants",
+  "business_object": "Project Plan Task",
+  "inbound_finance_refs": 6,
+  "inbound_via_worktag_block": 44,
+  "is_stub": false,
+  "column_count": 20,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "project",
+   "project_task",
+   "project_task_resource"
+  ],
+  "reference_detail": [
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "project",
+    "to": "project",
+    "cardinality": "one"
+   },
+   {
+    "column": "task_resources",
+    "to": "project_task_resource",
+    "cardinality": "many"
+   },
+   {
+    "column": "project_task",
+    "to": "project_task",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_plan_phase",
+  "subdomain": "projects_grants",
+  "business_object": "Project Plan Phase",
+  "inbound_finance_refs": 6,
+  "inbound_via_worktag_block": 41,
+  "is_stub": false,
+  "column_count": 11,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split"
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "project"
+  ],
+  "reference_detail": [
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "project",
+    "to": "project",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "worker",
+  "subdomain": "shared",
+  "business_object": "Worker",
+  "inbound_finance_refs": 70,
+  "inbound_via_worktag_block": 37,
+  "is_stub": false,
+  "column_count": 380,
+  "pk": "id",
+  "key_columns": [
+   "external_pay_group_id",
+   "external_payroll_entity_id",
+   "candidate_id",
+   "employee_id",
+   "universal_id",
+   "government_id"
+  ],
+  "referenced_by": [
+   "position",
+   "spend_authorization",
+   "company",
+   "purchase_order",
+   "goods_delivery_run",
+   "procurement_supplier",
+   "cost_center",
+   "expense_report"
+  ],
+  "references": [
+   "address",
+   "country",
+   "country_region",
+   "currency",
+   "internet_email_address",
+   "location",
+   "position",
+   "procurement_supplier",
+   "project",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "total_base_pay_for_multi_job_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "all_locations",
+    "to": "location",
+    "cardinality": "many"
+   },
+   {
+    "column": "additional_jobs",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "candidate_worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_projects_directly_assigned",
+    "to": "project",
+    "cardinality": "many"
+   },
+   {
+    "column": "works_from_home_address",
+    "to": "address",
+    "cardinality": "many"
+   },
+   {
+    "column": "city_of_birth_instance_locale_sensitive",
+    "to": "country",
+    "cardinality": "one"
+   },
+   {
+    "column": "contingent_worker_supplier",
+    "to": "procurement_supplier",
+    "cardinality": "one"
+   },
+   {
+    "column": "primary_home_address_province",
+    "to": "country_region",
+    "cardinality": "one"
+   },
+   {
+    "column": "email_work",
+    "to": "internet_email_address",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "person",
+  "subdomain": "shared",
+  "business_object": "Person",
+  "inbound_finance_refs": 10,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "spend_authorization",
+   "ad_hoc_bank_transaction",
+   "goods_delivery_run",
+   "business_entity_contact",
+   "comment",
+   "company",
+   "cost_center",
+   "receipt"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "position",
+  "subdomain": "shared",
+  "business_object": "Position",
+  "inbound_finance_refs": 30,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 241,
+  "pk": "id",
+  "key_columns": [
+   "position_id",
+   "region_id",
+   "cost_center_id",
+   "manager_id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "worker",
+   "cost_center",
+   "region",
+   "bank_statement_line",
+   "company",
+   "cost_reimbursable_spend_line",
+   "custom_organization",
+   "customer"
+  ],
+  "references": [
+   "address",
+   "company",
+   "country",
+   "currency",
+   "custom_organization",
+   "frequency",
+   "internet_email_address",
+   "location",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "positions_manager",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "compensation_range_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_1",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "hiring_restrictions_location",
+    "to": "location",
+    "cardinality": "many"
+   },
+   {
+    "column": "hiring_restrictions_worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "valid_countries_for_job_profile",
+    "to": "country",
+    "cardinality": "many"
+   },
+   {
+    "column": "public_primary_work_address",
+    "to": "address",
+    "cardinality": "one"
+   },
+   {
+    "column": "custom_organization_assignments",
+    "to": "custom_organization",
+    "cardinality": "many"
+   },
+   {
+    "column": "public_email_addresses",
+    "to": "internet_email_address",
+    "cardinality": "many"
+   },
+   {
+    "column": "compensation_range_frequency",
+    "to": "frequency",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "business_process_definition",
+  "subdomain": "shared",
+  "business_object": "Business Process Definition",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 7,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "business_process_type",
+   "workflow_step"
+  ],
+  "references": [
+   "business_process_type",
+   "workflow_notification",
+   "workflow_step"
+  ],
+  "reference_detail": [
+   {
+    "column": "business_process_type",
+    "to": "business_process_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "business_process_steps",
+    "to": "workflow_step",
+    "cardinality": "many"
+   },
+   {
+    "column": "custom_notifications",
+    "to": "workflow_notification",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "business_process_type",
+  "subdomain": "shared",
+  "business_object": "Business Process Type",
+  "inbound_finance_refs": 5,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 38,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "business_process_definition",
+   "goods_delivery_run",
+   "inventory_ship_list_line",
+   "receipt",
+   "spend_authorization"
+  ],
+  "references": [
+   "business_process_definition",
+   "security_group"
+  ],
+  "reference_detail": [
+   {
+    "column": "cancelable_by",
+    "to": "security_group",
+    "cardinality": "many"
+   },
+   {
+    "column": "default_business_process_definition",
+    "to": "business_process_definition",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "country",
+  "subdomain": "shared",
+  "business_object": "Country",
+  "inbound_finance_refs": 11,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "credit_card_transaction",
+   "expense_report_lines_and_itemizations",
+   "settlement_account",
+   "worker",
+   "account",
+   "address",
+   "bank_account",
+   "business_entity_contact"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "address",
+  "subdomain": "shared",
+  "business_object": "Address",
+  "inbound_finance_refs": 11,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 49,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id",
+   "address_id"
+  ],
+  "referenced_by": [
+   "worker",
+   "location",
+   "remit_to_supplier_connection",
+   "supplier_invoice_line",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document"
+  ],
+  "references": [
+   "country",
+   "country_region"
+  ],
+  "reference_detail": [
+   {
+    "column": "country",
+    "to": "country",
+    "cardinality": "one"
+   },
+   {
+    "column": "country_region",
+    "to": "country_region",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "document_status",
+  "subdomain": "shared",
+  "business_object": "Document Status",
+  "inbound_finance_refs": 46,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "cost_reimbursable_spend_line",
+   "expense_report_lines_and_itemizations",
+   "purchase_order",
+   "supplier_contract",
+   "supplier_invoice_line",
+   "supplier_invoice_line_split",
+   "ad_hoc_bank_transaction",
+   "billing_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "attachment_category",
+  "subdomain": "shared",
+  "business_object": "Attachment Category",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "workflow_step",
+  "subdomain": "shared",
+  "business_object": "Workflow Step",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 30,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "goods_delivery_run",
+   "spend_authorization",
+   "business_process_definition"
+  ],
+  "references": [
+   "business_process_definition",
+   "calculated_date",
+   "condition_rule",
+   "security_group",
+   "to_do",
+   "workflow_step_help_text",
+   "workflow_step_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "security_groups",
+    "to": "security_group",
+    "cardinality": "many"
+   },
+   {
+    "column": "business_process_definition",
+    "to": "business_process_definition",
+    "cardinality": "one"
+   },
+   {
+    "column": "due_date",
+    "to": "calculated_date",
+    "cardinality": "one"
+   },
+   {
+    "column": "step_type",
+    "to": "workflow_step_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "help_text",
+    "to": "workflow_step_help_text",
+    "cardinality": "many"
+   },
+   {
+    "column": "entry_condition_rules",
+    "to": "condition_rule",
+    "cardinality": "many"
+   },
+   {
+    "column": "to_do",
+    "to": "to_do",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "worker_type",
+  "subdomain": "shared",
+  "business_object": "Worker Type",
+  "inbound_finance_refs": 24,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line",
+   "cost_center",
+   "cost_reimbursable_spend_line",
+   "customer",
+   "customer_invoice_line",
+   "customer_payment_overpayment",
+   "gift",
+   "goods_delivery_run_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "request",
+  "subdomain": "shared",
+  "business_object": "Request",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 11,
+  "pk": "id",
+  "key_columns": [
+   "request_id",
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "cost_center",
+   "customer_invoice_document",
+   "integration_worktag_mapping",
+   "location",
+   "region",
+   "supplier_invoice_document"
+  ],
+  "references": [
+   "request_resolution",
+   "request_subtype",
+   "request_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "request_resolution",
+    "to": "request_resolution",
+    "cardinality": "one"
+   },
+   {
+    "column": "request_type",
+    "to": "request_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "request_subtype",
+    "to": "request_subtype",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_code",
+  "subdomain": "tax",
+  "business_object": "Tax Code",
+  "inbound_finance_refs": 20,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer",
+   "customer_contract_line",
+   "expense_report_lines_and_itemizations",
+   "supplier_invoice_document",
+   "supplier_invoice_line",
+   "company",
+   "customer_contract",
+   "customer_invoice_document"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_rate",
+  "subdomain": "tax",
+  "business_object": "Tax Rate",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 35,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "cash_sale",
+   "expense_report",
+   "expense_report_lines_and_itemizations",
+   "purchase_order"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_authority",
+  "subdomain": "tax",
+  "business_object": "Tax Authority",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 34,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "bank_statement_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_applicability",
+  "subdomain": "tax",
+  "business_object": "Tax Applicability",
+  "inbound_finance_refs": 16,
+  "inbound_via_worktag_block": 35,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "supplier_invoice_line",
+   "company",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "inventory_picking_list_line",
+   "inventory_ship_list_line",
+   "inventory_stock_request_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_rate_application",
+  "subdomain": "tax",
+  "business_object": "Tax Rate Application",
+  "inbound_finance_refs": 5,
+  "inbound_via_worktag_block": 0,
+  "is_stub": false,
+  "column_count": 95,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id",
+   "company_transaction_tax_id"
+  ],
+  "referenced_by": [
+   "cash_sale",
+   "customer_invoice_document",
+   "expense_report_lines_and_itemizations",
+   "purchase_order",
+   "supplier_contract"
+  ],
+  "references": [
+   "abstract_spend_data_name",
+   "company",
+   "country",
+   "currency",
+   "document_payment_status",
+   "document_status",
+   "expense_report_lines_and_itemizations",
+   "line_tax_rate_application",
+   "operational_transaction_type",
+   "tax_code"
+  ],
+  "reference_detail": [
+   {
+    "column": "transaction_currency",
+    "to": "currency",
+    "cardinality": "one"
+   },
+   {
+    "column": "company_for_tax_rate_application",
+    "to": "company",
+    "cardinality": "one"
+   },
+   {
+    "column": "document_status",
+    "to": "document_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_code",
+    "to": "tax_code",
+    "cardinality": "one"
+   },
+   {
+    "column": "document_payment_status",
+    "to": "document_payment_status",
+    "cardinality": "one"
+   },
+   {
+    "column": "tax_country",
+    "to": "country",
+    "cardinality": "one"
+   },
+   {
+    "column": "invoice_type",
+    "to": "abstract_spend_data_name",
+    "cardinality": "one"
+   },
+   {
+    "column": "withholding_line_tax_rate_application",
+    "to": "line_tax_rate_application",
+    "cardinality": "many"
+   },
+   {
+    "column": "expense_report_line",
+    "to": "expense_report_lines_and_itemizations",
+    "cardinality": "one"
+   },
+   {
+    "column": "operational_transaction_type",
+    "to": "operational_transaction_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "line_tax_rate_application",
+  "subdomain": "tax",
+  "business_object": "Line Tax Rate Application",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "supplier_invoice_line",
+   "tax_rate_application",
+   "expense_report_lines_and_itemizations"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_category",
+  "subdomain": "tax",
+  "business_object": "Tax Category",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 33,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "bank_statement_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "third_party_tax_service",
+  "subdomain": "tax",
+  "business_object": "Third Party Tax Service",
+  "inbound_finance_refs": 13,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "ad_hoc_bank_transaction",
+   "cash_sale",
+   "company",
+   "customer_invoice_document",
+   "expense_report_lines_and_itemizations",
+   "inventory_shipment",
+   "inventory_stock_request",
+   "picking_list"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "line_tax_rate_option_for_transaction",
+  "subdomain": "tax",
+  "business_object": "Line Tax Rate Option for Transaction",
+  "inbound_finance_refs": 7,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "expense_report_lines_and_itemizations",
+   "inventory_picking_list_line",
+   "inventory_ship_list_line",
+   "inventory_stock_request_line",
+   "requisition_line_dds",
+   "supplier_contract_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_option",
+  "subdomain": "tax",
+  "business_object": "Tax Option",
+  "inbound_finance_refs": 4,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "company",
+   "purchase_order",
+   "supplier_invoice_document",
+   "supplier_invoice_line"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_authority_form_type",
+  "subdomain": "tax",
+  "business_object": "Tax Authority Form Type",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "display_id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "internal_service_provider",
+   "investor",
+   "miscellaneous_payee"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "tax_items_group",
+  "subdomain": "tax",
+  "business_object": "Tax Items Group",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "purchase_item",
+   "supplier_item_details",
+   "sales_item"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "custom_worktag_01",
+  "subdomain": "worktags",
+  "business_object": "Flow Code",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 40,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [
+   "customer_invoice_document"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "accounting_worktag_type",
+  "subdomain": "worktags",
+  "business_object": "Accounting Worktag Type",
+  "inbound_finance_refs": 22,
+  "inbound_via_worktag_block": 40,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [
+   "cost_center",
+   "customer",
+   "gift",
+   "program",
+   "purchase_item",
+   "region",
+   "spend_category",
+   "sponsor"
+  ],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "fund",
+  "subdomain": "worktags",
+  "business_object": "Fund",
+  "inbound_finance_refs": 2,
+  "inbound_via_worktag_block": 42,
+  "is_stub": false,
+  "column_count": 20,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "id",
+   "display_id"
+  ],
+  "referenced_by": [
+   "customer_invoice_document",
+   "worker"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "fund_hierarchy",
+   "fund_type",
+   "ledger_account",
+   "ledger_account_summary",
+   "role_assignment",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "workers_assigned_to_leadership_role",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "role_assignments",
+    "to": "role_assignment",
+    "cardinality": "many"
+   },
+   {
+    "column": "fund_type",
+    "to": "fund_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "included_in_fund_hierarchies",
+    "to": "fund_hierarchy",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "business_unit",
+  "subdomain": "worktags",
+  "business_object": "Business Unit",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 42,
+  "is_stub": false,
+  "column_count": 20,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "business_unit_hierarchy",
+   "ledger_account",
+   "ledger_account_summary",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "workers_1",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account",
+    "cardinality": "many"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "to": "ledger_account_summary",
+    "cardinality": "many"
+   },
+   {
+    "column": "included_in_business_unit_hierarchies",
+    "to": "business_unit_hierarchy",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "program",
+  "subdomain": "worktags",
+  "business_object": "Program",
+  "inbound_finance_refs": 1,
+  "inbound_via_worktag_block": 42,
+  "is_stub": false,
+  "column_count": 168,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "worker"
+  ],
+  "references": [
+   "account_posting_rule_dimension",
+   "accounting_worktag_type",
+   "position",
+   "role_assignment",
+   "worker",
+   "worker_type"
+  ],
+  "reference_detail": [
+   {
+    "column": "workers_1",
+    "to": "worker",
+    "cardinality": "many"
+   },
+   {
+    "column": "position",
+    "to": "position",
+    "cardinality": "one"
+   },
+   {
+    "column": "worker_type",
+    "to": "worker_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "worktag_type_1",
+    "to": "accounting_worktag_type",
+    "cardinality": "one"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "to": "account_posting_rule_dimension",
+    "cardinality": "many"
+   },
+   {
+    "column": "role_assignments",
+    "to": "role_assignment",
+    "cardinality": "many"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "allocation_pool",
+  "subdomain": "worktags",
+  "business_object": "Allocation Pool",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "id",
+   "workday_id",
+   "display_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "worktag_split_template_version",
+  "subdomain": "worktags",
+  "business_object": "Worktag Split Template Version",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 0,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "id",
+   "workday_id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ },
+ {
+  "id": "custom_organization",
+  "subdomain": "worktags",
+  "business_object": "Custom Organization",
+  "inbound_finance_refs": 3,
+  "inbound_via_worktag_block": 40,
+  "is_stub": false,
+  "column_count": 34,
+  "pk": "id",
+  "key_columns": [
+   "workday_id",
+   "display_id",
+   "id"
+  ],
+  "referenced_by": [
+   "plan_entry_line",
+   "position",
+   "worker"
+  ],
+  "references": [
+   "organization_subtype",
+   "organization_type",
+   "position",
+   "worker"
+  ],
+  "reference_detail": [
+   {
+    "column": "supervisory_manager",
+    "to": "worker",
+    "cardinality": "one"
+   },
+   {
+    "column": "positions_filled",
+    "to": "position",
+    "cardinality": "many"
+   },
+   {
+    "column": "subtype",
+    "to": "organization_subtype",
+    "cardinality": "one"
+   },
+   {
+    "column": "organization_types_primary",
+    "to": "organization_type",
+    "cardinality": "one"
+   }
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "initiative",
+  "subdomain": "worktags",
+  "business_object": "Initiative",
+  "inbound_finance_refs": 0,
+  "inbound_via_worktag_block": 35,
+  "is_stub": true,
+  "column_count": 3,
+  "pk": "id",
+  "key_columns": [
+   "display_id",
+   "workday_id",
+   "id"
+  ],
+  "referenced_by": [],
+  "references": [],
+  "reference_detail": [],
+  "source": "catalog"
+ }
+]

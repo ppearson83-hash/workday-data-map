@@ -1,0 +1,1009 @@
+domain_id,table_count,table_level_count,column_level_table_count,tables,domain_kind,functional_area,finance_relevant,source
+Access Ad Hoc Payment Bank Account (Segmented),,,,,Other,Banking and Settlement,True,catalog; tenant
+Access Ad Hoc Payment Spend Category (Segmented),,,,,Other,Banking and Settlement,True,catalog; tenant
+Access Create Unrestricted Budget Amendment (Segmented),,,,,Other,Budgets,True,catalog; tenant
+Access Customer (Segmented),6.0,1.0,5.0,customer | customer_business_connection | customer_contract | customer_contract_amendment | customer_contract_line | customer_invoice_document,Other,,True,catalog
+Access Expense Item (Segmented),1.0,1.0,0.0,expense_item,Other,Expenses,True,catalog; tenant
+Access Healthcare Information,2.0,0.0,2.0,purchase_order | requisition,Other,Inventory,True,catalog; tenant
+Access Investor (Segmented),1.0,0.0,1.0,investor,Other,Financial Accounting,True,catalog; tenant
+Access Matching Rule Set (Segmented),,,,,Other,Banking and Settlement,True,catalog; tenant
+Access Plan Type (Segmented),,,,,Other,Budgets,True,catalog; tenant
+Access Procurement Requesting Entity (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Purchase Item Request Type (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Requisition Spend Category (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Requisition Supplier (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Requisition Supplier Contract (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Requisition Supplier Link (Segmented),,,,,Other,Procurement,True,catalog; tenant
+Access Supplier (Segmented),1.0,1.0,1.0,procurement_supplier,Other,,True,catalog
+Administer Campaigns,1.0,1.0,0.0,reminder,Other,,True,catalog
+Affordable Care Act (ACA) Administration - USA,1.0,0.0,1.0,worker,Other,,True,catalog
+Appointee Data: Current Appointments,1.0,0.0,1.0,worker,Appointee Data,,True,catalog
+Appointee Data: HR Information for Academics,1.0,0.0,1.0,worker,Appointee Data,,True,catalog
+Appointee Data: Historical Appointments,1.0,0.0,1.0,worker,Appointee Data,,True,catalog
+Audits: Workday Support,13.0,9.0,4.0,anticipated_payment_display_rule | calendar_disbursement_schedule | charge_due_date_rule | charge_origination | complete_action_item_event | disbursement_schedule | goods_delivery_run | historical_match_reconciliation | position | search_service_definition | smart_list | spend_authorization | worker,Audits,,False,catalog
+Beacon Service,1.0,0.0,1.0,security_group,Other,,True,catalog
+Benefits Development,1.0,0.0,1.0,worker,Other,,True,catalog
+Budgets REST APIs,,,,,Other,Budgets,True,catalog; tenant
+Business Process Administration,11.0,9.0,4.0,allowed_action | business_process_type | comment | condition_rule | correction_event | goods_delivery_run | spend_authorization | to_do | workflow_notification | workflow_step | workflow_step_help_text,Other,,True,catalog
+Business Process Reporting,8.0,5.0,5.0,business_process_definition | goods_delivery_run | receipt | spend_authorization | to_do | workflow_state | workflow_step | workflow_step_type,Other,,True,catalog
+"Business Views: Banking, Settlements, and Payments",2.0,2.0,0.0,ad_hoc_payment | miscellaneous_payment,Business Views,,True,catalog
+Business Views: Supplier Invoices,1.0,0.0,1.0,supplier_invoice_document,Business Views,,True,catalog
+Candidate Data: Employee Referrals,1.0,0.0,1.0,worker,Candidate Data,,True,catalog
+Candidate Data: Job Application,1.0,0.0,1.0,worker,Candidate Data,,True,catalog
+Candidate Data: National and Government IDs,1.0,0.0,1.0,worker,Candidate Data,,True,catalog
+Candidate Data: Other Jobs,1.0,0.0,1.0,worker,Candidate Data,,True,catalog
+Candidate Data: Personal Information,1.0,0.0,1.0,worker,Candidate Data,,True,catalog
+Candidate Reporting,1.0,0.0,1.0,worker,Other,,True,catalog
+Candidate Tags,1.0,0.0,1.0,worker,Other,,True,catalog
+Candidates for My Jobs,1.0,0.0,1.0,worker,Other,,True,catalog
+Core Metadata,12.0,0.0,12.0,bank_account | miscellaneous_payee | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+Cosmos Reporting Domain,3.0,0.0,3.0,supplier_invoice_line | supplier_invoice_line_split | worker,Other,,True,catalog
+Custom Object Management,2.0,2.0,1.0,custom_field_type_1 | custom_list_value,Other,,True,catalog
+Customer Central Webservice,10.0,0.0,10.0,procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+Customer Collection,1.0,1.0,0.0,customer,Other,,True,catalog
+DaaS Data,3.0,0.0,3.0,customer_invoice_document | expense_report | purchase_order,Other,,True,catalog
+Development,27.0,1.0,26.0,ad_hoc_payment | bank_account_transfer_for_settlement | calculated_date | cash_advance_payment | credit_card_transaction | customer_electronic_payment | customer_refund_payment | domain | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_payment | worker,Other,,True,catalog
+Employee Referrals,1.0,0.0,1.0,worker,Other,,True,catalog
+Exit Interview,1.0,0.0,1.0,worker,Other,,True,catalog
+FUGU Service,1.0,0.0,1.0,workday_account,Other,,True,catalog
+Facilitate Calibration,1.0,0.0,1.0,worker,Other,,True,catalog
+Find Candidates: External,1.0,0.0,1.0,worker,Find Candidates,,True,catalog
+Find Candidates: Internal and External,1.0,0.0,1.0,worker,Find Candidates,,True,catalog
+Global Payroll System,1.0,0.0,1.0,worker,Other,,True,catalog
+Help Case Data,1.0,0.0,1.0,worker,Other,,True,catalog
+Internal Requests (public),684.0,0.0,684.0,1099_adjustment | abstract_customer_payment_application_rule | abstract_spend_authorization_year_end_request | abstract_spend_data_name | account | account_control_rule_set | account_posting_rule | account_posting_rule_condition | account_posting_rule_dimension | account_posting_rule_set | account_posting_rule_type_metadata | account_set | accounting_adjustment_line | accounting_center_event | accounting_treatment | accounting_worktag_type | ad_hoc_bank_transaction | ad_hoc_bank_transaction_line | ad_hoc_bank_transaction_purpose | ad_hoc_bank_transaction_template | ad_hoc_payee | ad_hoc_payment | ad_hoc_payment_line | ad_hoc_project_transaction | ad_hoc_project_transaction_header | additional_reference_type | address | address_tax_id | advanced_pricing | advanced_ship_notice | aging_category | allocation_pool | allocation_pool_hierarchy | allowed_action | alternate_customer_contract | alternate_item_identifier | alternate_supplier_contract | anticipated_payment_display_rule | appropriation | appropriation_hierarchy,Other,,False,catalog
+Job Profile: View,1.0,1.0,0.0,workers_compensation_code,Job Profile,,True,catalog
+Job Profile: Work-Study,1.0,0.0,1.0,position,Job Profile,,True,catalog
+Job Requisition Data,1.0,0.0,1.0,position,Other,,True,catalog
+Location: View,3.0,3.0,0.0,location | location_type | location_usage,Location,,True,catalog
+Lodestar Integrations,15.0,2.0,13.0,customer | customer_category | customer_contract_type | invoice_type | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | sponsor | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+Maintain: Org Designs,3.0,0.0,3.0,company | cost_center | region,Maintain,,True,catalog
+Manage Pre-Hire Process: Consider Pre-Hires,1.0,0.0,1.0,worker,Manage Pre-Hire Process,,True,catalog
+Manage: Ad Hoc Project Costing,2.0,1.0,1.0,ad_hoc_project_transaction | ad_hoc_project_transaction_header,Manage,,True,catalog
+Manage: Advanced Project Resource Management,1.0,1.0,0.0,project_resource_plan_detail,Manage,,True,catalog
+Manage: Billable Projects,1.0,1.0,0.0,percent_complete_line,Manage,,True,catalog
+Manage: Business Process Definitions,5.0,5.0,0.0,business_process_definition | condition_rule | to_do | workflow_step | workflow_step_help_text,Manage,,True,catalog
+Manage: Capital Projects,1.0,1.0,0.0,capital_project_cost_reclassification,Manage,,True,catalog
+Manage: Company,1.0,1.0,1.0,company,Manage,,True,catalog
+Manage: Cost Center,1.0,1.0,0.0,cost_center,Manage,,True,catalog
+Manage: Custom Organization,1.0,1.0,0.0,custom_organization,Manage,,True,catalog
+Manage: Customer Invoice,,,,,Manage,Customer Accounts,True,catalog; tenant
+Manage: Expense Advance Repayment,1.0,1.0,0.0,cash_advance_repayment,Manage,Expenses,True,catalog; tenant
+Manage: Expense Report for Pre-Hire,5.0,3.0,2.0,expense_report | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger | settlement_run | tax_rate_application,Manage,Expenses,True,catalog; tenant
+Manage: Flex Teams,1.0,0.0,1.0,worker,Manage,,True,catalog
+Manage: Fulfillment,,,,,Manage,Inventory,True,catalog; tenant
+Manage: Grant / Grant Hierarchies - Edit,1.0,1.0,0.0,grant_hierarchy,Manage,,True,catalog
+Manage: Grants - View,1.0,1.0,0.0,grant_hierarchy,Manage,,True,catalog
+Manage: Headcount Plan,1.0,0.0,1.0,position,Manage,,True,catalog
+Manage: Initiatives,1.0,1.0,0.0,initiative,Manage,,True,catalog
+Manage: Inventory,,,,,Manage,Inventory,True,catalog; tenant
+Manage: Item Inventory Site Attributes,,,,,Manage,Inventory,True,catalog; tenant
+Manage: Journey Builders,1.0,0.0,1.0,worker,Manage,,True,catalog
+Manage: Learning Content,1.0,1.0,0.0,reminder,Manage,,True,catalog
+Manage: Location,10.0,0.0,10.0,customer_invoice_line | expense_report_lines_and_itemizations | goods_delivery_run_line | inventory_count_sheet_line | inventory_picking_list_line | inventory_ship_list_line | purchase_order_line | requisition_line_dds | supplier_contract_line | supplier_invoice_line,Manage,,True,catalog
+Manage: Matrix Organizations,1.0,1.0,0.0,matrix_organization,Manage,,True,catalog
+Manage: Organization Roles,4.0,1.0,3.0,cost_center | fund | gift | role_assignment,Manage,,True,catalog
+Manage: Par Inventory,3.0,3.0,0.0,inventory_par_location_line | par_location | par_location_bin,Manage,Inventory,True,catalog; tenant
+Manage: Patient Charge Information,,,,,Manage,Procurement,True,catalog; tenant
+Manage: Payment Election,1.0,1.0,0.0,account,Manage,Expenses,True,catalog; tenant
+Manage: Project,1.0,1.0,0.0,project_phase,Manage,,True,catalog
+Manage: Project Budget,3.0,3.0,0.0,budget_amendment | plan_period | plan_structure,Manage,,True,catalog
+Manage: Project Details,3.0,1.0,2.0,project | resource_forecast_line | worker,Manage,,True,catalog
+Manage: Project Labor Cost Accounting,1.0,0.0,1.0,project_resource_plan_detail,Manage,,True,catalog
+Manage: Project Plan,5.0,4.0,3.0,project_phase | project_plan_phase | project_plan_task | project_task | project_task_resource,Manage,,True,catalog
+Manage: Project Portfolio Funding,1.0,1.0,0.0,project_portfolio,Manage,,True,catalog
+Manage: Project Portfolios,1.0,1.0,0.0,project_portfolio,Manage,,True,catalog
+Manage: Project Resource Forecast,2.0,2.0,0.0,resource_forecast_line | resource_forecast_line_allocation,Manage,,True,catalog
+Manage: Project Resource Requests,1.0,1.0,0.0,project_resource_plan,Manage,,True,catalog
+Manage: Project Resources,4.0,3.0,1.0,project_resource_plan | project_resource_plan_detail | project_task_resource | unnamed_resource,Manage,,True,catalog
+Manage: Project Task Resources,2.0,1.0,2.0,project_plan_task | project_task_resource,Manage,,True,catalog
+Manage: Region,1.0,1.0,0.0,region,Manage,,True,catalog
+Manage: Replenishment,,,,,Manage,Inventory,True,catalog; tenant
+Manage: Resource Pool,2.0,2.0,0.0,resource_forecast_line_allocation | resource_pool,Manage,,True,catalog
+Manage: Search Service Purchase,1.0,1.0,0.0,search_service_definition,Manage,,True,catalog
+Manage: Student Applicant,1.0,1.0,0.0,complete_action_item_event,Manage,,True,catalog
+Manage: Student Financial Accounts,1.0,1.0,0.0,charge_origination,Manage,,True,catalog
+Manage: Student Payment Elections,1.0,1.0,0.0,account,Manage,,True,catalog
+Manage: Student Sponsor Contract Invoicing,1.0,1.0,0.0,consolidated_invoice,Manage,,True,catalog
+Manage: Supervisory Organization,1.0,1.0,0.0,supervisory_organization,Manage,,True,catalog
+Manage: Supplier External Site Account,,,,,Manage,Supplier Accounts,True,catalog; tenant
+Manage: Supplier Invoice Work Queue,,,,,Manage,Supplier Accounts,True,catalog; tenant
+Manage: Team's Journeys,1.0,0.0,1.0,worker,Manage,,True,catalog
+Management Dashboard: Executive Workforce Scorecard (Do Not Use),1.0,0.0,1.0,worker,Management Dashboard,,True,catalog
+Management Dashboard: Settlement,,,,,Management Dashboard,Banking and Settlement,True,catalog; tenant
+Manager Reports: Award Lines,1.0,1.0,0.0,award_task,Manager Reports,,True,catalog
+Manager Reports: Endowments,2.0,2.0,1.0,donor_contribution | gift,Manager Reports,,True,catalog
+Manager Reports: Funding Sources,1.0,1.0,0.0,funding_source,Manager Reports,Financial Accounting,True,catalog; tenant
+Manager Reports: Grants,11.0,10.0,2.0,award | award_task | billing_schedule | charge_control | cost_reimbursable_spend_line | grant | letter_of_credit_draw_down_line | plan_entry_line | supplier_contract | supplier_invoice_document | supplier_list_entry,Manager Reports,,True,catalog
+My Candidates,1.0,0.0,1.0,worker,Other,,True,catalog
+OMS Development,1.0,1.0,0.0,user_language,Other,,True,catalog
+OX,12.0,0.0,12.0,bank_account | miscellaneous_payee | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+OX for Non-Implementers,12.0,0.0,12.0,bank_account | miscellaneous_payee | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+Org Designs: Reports,3.0,0.0,3.0,company | cost_center | region,Org Designs,,True,catalog
+Organization: Manage Central Travel Card Transactions,3.0,3.0,1.0,credit_card | credit_card_transaction | credit_card_transaction_tax_details,Organization,Expenses,True,catalog; tenant
+Participate: Org Designs,3.0,0.0,3.0,company | cost_center | region,Participate,,True,catalog
+Payee Data: Tax ID,,,,,Payee Data,Banking and Settlement,True,catalog; tenant
+Payroll Development,1.0,0.0,1.0,worker,Other,,True,catalog
+Payroll Interface,2.0,0.0,2.0,position | worker,Other,,True,catalog
+Person Data: Bank Account Masking,,,,,Person Data,Banking and Settlement,True,catalog; tenant
+Person Data: Birth Place,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Certifications,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Citizenship Status,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Date of Birth,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Education,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Emergency Contacts,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Ethnicity,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Ethnicity Visual Survey,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Gender,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Gender Identity,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Government IDs,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Home Address,2.0,1.0,1.0,address | worker,Person Data,,True,catalog
+Person Data: Home Contact Information,2.0,1.0,1.0,authority | worker,Person Data,,True,catalog
+Person Data: Home Email,2.0,1.0,1.0,internet_email_address | worker,Person Data,,True,catalog
+Person Data: Home Phone,3.0,2.0,1.0,phone_interface | phone_type | worker,Person Data,,True,catalog
+Person Data: Home Web Address,1.0,1.0,0.0,web_address,Person Data,,True,catalog
+Person Data: ID Information,3.0,2.0,2.0,authority | custom_identifier | worker,Person Data,,True,catalog
+Person Data: Job History,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Languages,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Learning,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Licenses,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Marital Status,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Military Status,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Name,1.0,0.0,1.0,business_entity_contact,Person Data,,True,catalog
+Person Data: Other IDs,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Passports and Visas,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Person Reports,5.0,1.0,4.0,business_entity_contact | company | cost_center | person | region,Person Data,,True,catalog
+Person Data: Personal Data,2.0,2.0,0.0,authority | global_setup_data_mapping,Person Data,,True,catalog
+Person Data: Preferred Communication Language,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Pronoun,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Relatives' Names,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Religion,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Reporting Gender,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Sexual Orientation,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Skills,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Talent Statements,1.0,0.0,1.0,worker,Person Data,,True,catalog
+Person Data: Work Address,2.0,1.0,1.0,address | worker,Person Data,,True,catalog
+Person Data: Work Contact Information,1.0,1.0,0.0,authority,Person Data,,True,catalog
+Person Data: Work Email,2.0,1.0,1.0,internet_email_address | worker,Person Data,,True,catalog
+Person Data: Work Phone,3.0,2.0,1.0,phone_interface | phone_type | worker,Person Data,,True,catalog
+Person Data: Work Web Address,1.0,1.0,0.0,web_address,Person Data,,True,catalog
+Process: ACA Tax Filing 1094-C/1095-C - USA,1.0,0.0,1.0,worker,Process,,True,catalog
+Process: Account Certification - Decertify,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certification - Decertify All,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certification – Cancel Auto Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certification – Create Auto Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Cancel,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Cancel All,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Cancel All Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Cancel Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Create,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Intercompany Cancel All Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Intercompany Cancel Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Intercompany Create Match,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Reporting,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - View,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Account Certifications - Worksheets,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - Add Attachment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - Add/Change Attachment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - Cancel,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - Edit,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - Reports,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Adjustment - View,1.0,1.0,0.0,accounting_adjustment_line,Process,Financial Accounting,True,catalog; tenant
+Process: Accounting Center,2.0,2.0,0.0,accounting_center_event | in_line_edit_approval_event,Process,,True,catalog
+Process: Ad Hoc Bank Transaction,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction (New),,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Add Attachment,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Add/Change Attachment,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Cancel,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Change,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Copy,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Core,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - Reporting,1.0,1.0,0.0,ad_hoc_bank_transaction,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Bank Transaction - View,2.0,2.0,0.0,ad_hoc_bank_transaction | ad_hoc_payee,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payee,1.0,1.0,0.0,ad_hoc_payee,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payee - Activate/Inactivate,1.0,1.0,0.0,ad_hoc_payee,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment (NEW),,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Access Workers,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Add Attachment,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Add/Change Attachment,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Cancel,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Change,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Core,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - Edit,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment - View,3.0,2.0,1.0,ad_hoc_payment | ad_hoc_payment_line | procurement_supplier,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment Reporting,23.0,2.0,22.0,ad_hoc_payee | ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | settlement_run | sponsor | supplier_invoice_line | supplier_invoice_line_split | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Ad Hoc Payment Settlement,35.0,9.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | settlement_run_event | settlement_run_filter | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Advanced Ship Notice,,,,,Process,Procurement,True,catalog; tenant
+Process: Advanced Ship Notice - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Advanced Ship Notice - Core,,,,,Process,Procurement,True,catalog; tenant
+Process: Advanced Ship Notice - Reporting,1.0,1.0,0.0,advanced_ship_notice,Process,Procurement,True,catalog; tenant
+Process: Advanced Ship Notice - View,1.0,1.0,0.0,advanced_ship_notice,Process,Procurement,True,catalog; tenant
+Process: Allocations,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Alternate Customer Contract,1.0,1.0,0.0,alternate_customer_contract,Process,,True,catalog
+Process: Audits and Corrections,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Average Daily Balance,1.0,1.0,0.0,average_daily_balance_header,Process,Financial Accounting,True,catalog; tenant
+Process: Award - View,9.0,9.0,0.0,award | award_attachment_category | award_contract_line | award_task | award_year | billing_schedule | cost_reimbursable_spend_line | letter_of_credit_draw_down_line | posting_interval,Process,,True,catalog
+Process: Award Attachments,1.0,1.0,0.0,award_attachment_category,Process,,True,catalog
+Process: Award Billing,1.0,1.0,0.0,letter_of_credit_draw_down_line,Process,,True,catalog
+Process: Award Tasks,1.0,1.0,0.0,award_task,Process,,True,catalog
+Process: Bank Account Transfer,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement - Cancel,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement - Change,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement - Create/Edit,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement - Reporting,22.0,2.0,21.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | payment_return | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | settlement_run | sponsor | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement - View,1.0,1.0,0.0,bank_account_transfer_for_settlement,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Account Transfer for Settlement/Settlement,33.0,7.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Reconciliation,6.0,3.0,3.0,ad_hoc_bank_transaction | bank_account | bank_statement | bank_statement_transaction_type | customer_deposit | reconciled_group,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - Cancel,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - Change,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - Edit,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - Edit Worktag,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - Reporting,2.0,2.0,1.0,bank_statement | bank_statement_line,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement - View,2.0,2.0,0.0,bank_statement | bank_statement_line,Process,Banking and Settlement,True,catalog; tenant
+Process: Bank Statement Parsing,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Banking,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Billing - Invoice Proposal,1.0,1.0,0.0,customer_invoice_proposal,Process,,True,catalog
+Process: Billing - Invoicing,1.0,1.0,0.0,schedule_customer_invoice_for_billing_installment_criteria,Process,,True,catalog
+Process: Billing - Rate Sheet,2.0,2.0,0.0,contract_rate_sheet | revenue_adjustment_reason,Process,,True,catalog
+Process: Billing Schedule - View,7.0,7.0,0.0,billing_installment | billing_installment_line | billing_schedule | contract_line_renewal | prepaid_installment_and_mapping | prepaid_mapping | schedule_type,Process,,True,catalog
+Process: Budget,4.0,4.0,0.0,budget_amendment | plan_entry_line | plan_period | plan_structure,Process,Budgets,True,catalog; tenant
+Process: Budget Date,,,,,Process,Budgets,True,catalog; tenant
+Process: Business Asset Accounting,5.0,4.0,1.0,asset_disposal_event | asset_impairment_reason | asset_registration_event | business_asset | supplier_invoice_line,Process,Business Asset Accounting,True,catalog; tenant
+Process: Business Assets,1.0,1.0,0.0,business_asset,Process,,True,catalog
+Process: Cancel Budget Amendment,,,,,Process,Budgets,True,catalog; tenant
+Process: Cancel Position Budget,,,,,Process,Budgets,True,catalog; tenant
+Process: Cancel Position Budget Amendment,,,,,Process,Budgets,True,catalog; tenant
+Process: Cash Forecast Data Automation,3.0,0.0,3.0,bank_statement_line | expense_report | supplier_invoice_document,Process,,True,catalog
+Process: Cash Forecast Reporting,3.0,3.0,0.0,ad_hoc_bank_transaction_line | bank_account_transfer_line_all | funds_availability,Process,,True,catalog
+Process: Cash Sale Payment (NEW),,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Cash Sale Payment - Cancel,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Cash Sale Payment - Change,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Cash Sale Payment - Core,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Cash Sale Payment - View,2.0,2.0,0.0,cash_sale | cash_sale_line,Process,Customer Accounts,True,catalog; tenant
+Process: Cash to Bank Reconciliation Initial Balance,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Credit Card,7.0,6.0,2.0,credit_card_transaction | credit_card_transaction_line | credit_card_transaction_tax_details | expense_credit_card_authorization | expense_report_lines_and_itemizations | hotel_details | ticket_details,Process,,True,catalog
+Process: Credit Card Files,1.0,1.0,0.0,credit_card_transaction_file,Process,,True,catalog
+Process: Customer Contract - View,8.0,8.0,2.0,contract_amendment_type | contract_discount_premium | contract_line_fee | customer_contract | customer_contract_amendment | customer_contract_line | customer_contract_type | usage_billing_rate,Process,,True,catalog
+Process: Customer Deposit,1.0,1.0,0.0,customer_deposit,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Deposit - Add/Change Attachment,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice (NEW),,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - Cancel,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - Change,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - Collections,4.0,4.0,0.0,consolidated_invoice_email_event | electronic_invoicing_acknowledgement | interest_and_late_fee_calculation_run | interest_and_late_fee_rule_snapshot,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - Core,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - Other,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice - View,14.0,12.0,3.0,consolidated_invoice | customer_contract_line_invoice_application | customer_invoice_document | customer_invoice_document_attachment | customer_invoice_line | customer_invoice_narrative | customer_invoice_summary_line | deferred_billable_project_cost | expense_report_lines_and_itemizations | note | revenue_recognition_installment | revenue_recognition_schedule | revenue_recognition_schedule_template | settlement_run,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice Payment,23.0,9.0,16.0,abstract_customer_payment_application_rule | ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | cash_sale | customer_electronic_payment | customer_invoice_adjustment_application | customer_invoice_maintenance | customer_payment_application | customer_payment_for_invoices | customer_portal_payment_session | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | note | payment_return | payroll_payment | payroll_third_party_payment | procurement_card_payment | remittance_advice | supplier_payment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Invoice Payment/Settlement,32.0,7.0,28.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | cash_sale | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_payment_for_invoices | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | supplier_invoice_document | supplier_payment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Overpayment,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Overpayment - Cancel,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Overpayment - Core,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Overpayment - View,1.0,1.0,0.0,customer_payment_overpayment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Payment,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Payment Auto-Application,1.0,0.0,1.0,customer_payment_for_invoices,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Refund Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Refund Settlement,34.0,9.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Refund/Payment,16.0,3.0,14.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund | customer_refund_detail | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | settlement_run | supplier_payment,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Request,1.0,1.0,0.0,customer_request,Process,,True,catalog
+Process: Customer Writeoff (NEW),,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Writeoff - Cancel,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Writeoff - Core,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Writeoff - Single Invoice,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Customer Writeoff - View,1.0,1.0,0.0,payable_document_writeoff,Process,Customer Accounts,True,catalog; tenant
+Process: Direct Debit Mandate,1.0,1.0,0.0,direct_debit_mandate,Process,Customer Accounts,True,catalog; tenant
+Process: Dock Logging,,,,,Process,Inventory,True,catalog; tenant
+Process: Dock Logging - View,,,,,Process,Inventory,True,catalog; tenant
+Process: Edit Purchase Item Change Event,,,,,Process,Inventory,True,catalog; tenant
+Process: Electronic Invoices,,,,,Process,Customer Accounts,True,catalog; tenant
+Process: Endowments,5.0,5.0,1.0,donor_contribution | gift | gift_purpose | income_distribution_amount_rule | income_distribution_percent_rule,Process,,True,catalog
+Process: Equity Pickup,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Expense Report - Attachments,,,,,Process,Expenses,True,catalog; tenant
+Process: Expense Report - Cancel,,,,,Process,Expenses,True,catalog; tenant
+Process: Expense Report - Change,,,,,Process,Expenses,True,catalog; tenant
+Process: Expense Report - Core,3.0,3.0,0.0,guest_or_recipient_or_passenger | quick_expense | travel_booking_record,Process,Expenses,True,catalog; tenant
+Process: Expense Report - Other,,,,,Process,Expenses,True,catalog; tenant
+Process: Expense Report - Reporting,6.0,4.0,4.0,credit_card_transaction | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger | settlement_run | tax_rate_application | travel_booking_record,Process,Expenses,True,catalog; tenant
+Process: Expense Report - View,3.0,3.0,0.0,expense_report | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger,Process,Expenses,True,catalog; tenant
+Process: Expense Report Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Expenses,True,catalog; tenant
+Process: Expense Report Payment/Settlement,33.0,10.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,Expenses,True,catalog; tenant
+Process: Expense Report Work Area,,,,,Process,Expenses,True,catalog; tenant
+Process: Expense Reports,,,,,Process,Expenses,True,catalog; tenant
+Process: Funding Sources,1.0,1.0,0.0,funding_source,Process,Financial Accounting,True,catalog; tenant
+Process: Goods Delivery,,,,,Process,Inventory,True,catalog; tenant
+Process: Goods Delivery - Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Goods Delivery - Close,,,,,Process,Inventory,True,catalog; tenant
+Process: Goods Delivery - Create/Edit,2.0,2.0,0.0,goods_delivery_run_line | tracking_number,Process,Inventory,True,catalog; tenant
+Process: Goods Delivery - View,4.0,4.0,0.0,goods_delivery | goods_delivery_group | goods_delivery_run | goods_delivery_run_line,Process,Inventory,True,catalog; tenant
+Process: Help Cases,1.0,0.0,1.0,worker,Process,,True,catalog
+Process: Intercompany,14.0,2.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | intercompany_receipt | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Financial Accounting,True,catalog; tenant
+Process: Intercompany Payment/Settlement,33.0,8.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | intercompany_transaction | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | supplier_invoice_document | supplier_payment,Process,Financial Accounting,True,catalog; tenant
+Process: Internal Catalogs,3.0,3.0,0.0,catalog_item | catalog_load_item | internal_catalog,Process,,True,catalog
+Process: Internal Service Delivery,2.0,2.0,0.0,catalog_item | internal_service_provider,Process,Procurement,True,catalog; tenant
+Process: Internal Service Delivery - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Intraday Bank Statements,1.0,1.0,0.0,intraday_bank_statement,Process,,True,catalog
+Process: Inventory,5.0,5.0,0.0,inventory_return_line | item_lot | quick_issue | serial_number | tracking_number,Process,Inventory,True,catalog; tenant
+Process: Inventory Accounting,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Count,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Count - Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Count - Create/Edit,1.0,1.0,0.0,inventory_count_sheet_line,Process,Inventory,True,catalog; tenant
+Process: Inventory Count - View,3.0,3.0,0.0,inventory_count_sheet | inventory_count_sheet_line | inventory_count_sheet_line_detail,Process,Inventory,True,catalog; tenant
+Process: Inventory Pick List,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Pick List - Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Pick List - Create/Edit,2.0,2.0,0.0,inventory_stock_request_line | picking_list,Process,Inventory,True,catalog; tenant
+Process: Inventory Pick List - View,3.0,3.0,0.0,inventory_picking_list_line | inventory_wave | picking_list,Process,Inventory,True,catalog; tenant
+Process: Inventory Shipment,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Shipment - Create/Edit,1.0,1.0,0.0,inventory_shipment,Process,Inventory,True,catalog; tenant
+Process: Inventory Shipment - View,2.0,2.0,0.0,inventory_ship_list_line | inventory_shipment,Process,Inventory,True,catalog; tenant
+Process: Inventory Stock Request,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Stock Request - Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Stock Request - Close,,,,,Process,Inventory,True,catalog; tenant
+Process: Inventory Stock Request - View,2.0,2.0,0.0,inventory_stock_request | inventory_stock_request_line,Process,Inventory,True,catalog; tenant
+Process: Journals (NEW),,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Add Attachment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Add/Change Attachment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Cancel,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Copy,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Core,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Inactivate/Activate Recurring Journal Template,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Reporting,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - Translation Adjustment,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Journals - View,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Label Printer,,,,,Process,Inventory,True,catalog; tenant
+Process: Manager Budget Amendments,1.0,1.0,0.0,budget_amendment,Process,Budgets,True,catalog; tenant
+Process: Manager Position Budgets,1.0,1.0,0.0,position_budget,Process,Budgets,True,catalog; tenant
+Process: Matching Rule Set,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Miscellaneous Payee - Edit,1.0,1.0,0.0,digital_account,Process,,True,catalog
+Process: Miscellaneous Payee - Reporting,1.0,0.0,1.0,miscellaneous_payee,Process,,True,catalog
+Process: Miscellaneous Payee - View,1.0,1.0,1.0,miscellaneous_payee,Process,,True,catalog
+Process: Miscellaneous Payment Request - Reporting,2.0,1.0,1.0,miscellaneous_payment_request | settlement_run,Process,,True,catalog
+Process: Miscellaneous Payment Request - View,2.0,2.0,0.0,miscellaneous_payment_request | miscellaneous_payment_request_event,Process,,True,catalog
+Process: Miscellaneous Payment Request Settlement,31.0,9.0,24.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,,True,catalog
+Process: Netting Transaction,1.0,1.0,0.0,netting_customer_invoice_application,Process,,True,catalog
+Process: Netting Transaction - Reporting,1.0,1.0,0.0,netting_customer_invoice_application,Process,,True,catalog
+Process: Non-Accounting Asset Books,,,,,Process,Business Asset Accounting,True,catalog; tenant
+Process: Noncontrolling Interest,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Noncontrolling Interest Opt-In,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Opportunity,3.0,3.0,1.0,external_source_abstract | opportunity | opportunity_status_all,Process,Customer Accounts,True,catalog; tenant
+Process: Order Fulfillment,1.0,1.0,0.0,ad_hoc_project_transaction,Process,,True,catalog
+Process: P45 (Reports) - UK,1.0,0.0,1.0,worker,Process,,True,catalog
+Process: Par Inventory,,,,,Process,Inventory,True,catalog; tenant
+Process: Par Inventory - Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Par Inventory - Create/Edit,1.0,1.0,0.0,par_location,Process,Inventory,True,catalog; tenant
+Process: Par Inventory - View,4.0,4.0,0.0,inventory_par_location_line | inventory_par_removal | par_count_lines | par_location_bin,Process,Inventory,True,catalog; tenant
+Process: Payables to Supplier Reconciliation Initial Balance,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Banking and Settlement,True,catalog; tenant
+Process: Payment Return,3.0,3.0,0.0,payment_return | payment_return_addenda | payment_return_statement,Process,Banking and Settlement,True,catalog; tenant
+Process: Payroll Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,,True,catalog
+Process: Payroll Settlement,35.0,10.0,28.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payment_return | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment | worker,Process,,True,catalog
+Process: Payroll Third-Party Payments Settlement,9.0,9.0,0.0,outsourced_payment_group | payment_acknowledgement | payment_group | payment_return | payroll_third_party_payment | positive_pay_file | remittance_file | settlement_run | stop_item,Process,,True,catalog
+Process: Pending Student Refund/Settlement,31.0,6.0,25.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,,True,catalog
+Process: Position Budget,1.0,1.0,0.0,plan_entry_line,Process,Budgets,True,catalog; tenant
+Process: Procurement Card Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Procurement,True,catalog; tenant
+Process: Procurement Card Payment/Settlement,33.0,9.0,26.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | procurement_card_transaction_verification_line | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,Procurement,True,catalog; tenant
+Process: Procurement Card Transaction Verification,3.0,3.0,1.0,credit_card_transaction | procurement_card_transaction_verification_line | procurement_card_transaction_verification_summary,Process,Procurement,True,catalog; tenant
+Process: Procurement Integrations Work Area - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Project Billing - Ad Hoc Project Transactions,2.0,1.0,1.0,ad_hoc_project_transaction | ad_hoc_project_transaction_header,Process,,True,catalog
+Process: Project Billing - Invoice Proposal,1.0,1.0,0.0,customer_invoice_proposal,Process,,True,catalog
+Process: Project Billing - Invoicing,5.0,5.0,0.0,billing_installment_line | customer_invoice_document | customer_invoice_line | note | schedule_customer_invoice_for_billing_installment_criteria,Process,,True,catalog
+Process: Project Billing - Usage,1.0,1.0,0.0,ad_hoc_project_transaction,Process,,True,catalog
+Process: Project Billing - View,18.0,18.0,0.0,billing_cycle | billing_installment | billing_installment_line | billing_line | billing_rate_application | billing_schedule | billing_schedule_event | contract_line_renewal | contract_rate_sheet | customer_invoice_document | customer_invoice_line | date_milestone | note | prepaid_installment_and_mapping | prepaid_mapping | revenue_adjustment_reason | schedule_type | usage_billing_rate,Process,,True,catalog
+Process: Purchase Item Request,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Item Request - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Item Request - Create/Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Item Request - Mass Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Item Request - Reporting,2.0,2.0,0.0,purchase_item_change | purchase_item_request,Process,Procurement,True,catalog; tenant
+Process: Purchase Item Request - View,1.0,1.0,0.0,purchase_item_change,Process,Procurement,True,catalog; tenant
+Process: Purchase Order,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Close,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Close for Receiving,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Create/Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Exclude from Mass Close,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Issue,1.0,1.0,0.0,purchase_order_printing_run,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Manage Attachments,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Mass Action,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - Reporting,27.0,3.0,27.0,credit_card_transaction | customer_invoice_document | expense_report | goods_delivery_run | internal_service_provider | inventory_count_sheet | inventory_shipment | inventory_stock_request | miscellaneous_payee | miscellaneous_payment_request | ocr_supplier_invoice | picking_list | procurement_supplier | purchase_order | purchase_order_line | purchase_order_line_split | receipt | receipt_line_split | remit_to_supplier_connection | requisition | requisition_line_split | spend_authorization | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_invoice_request,Process,Procurement,True,catalog; tenant
+Process: Purchase Order - View,8.0,7.0,1.0,po_acknowledgement_line | purchase_order | purchase_order_change_order | purchase_order_history | purchase_order_issue_event | purchase_order_prepaid_amortization_schedule | purchase_order_xml_issue_event | requisition,Process,Procurement,True,catalog; tenant
+Process: Purchase Order Acknowledgement,,,,,Process,Procurement,True,catalog; tenant
+Process: Purchase Order Acknowledgement - Manage,1.0,1.0,0.0,purchase_order_acknowledgement,Process,Procurement,True,catalog; tenant
+Process: Purchase Order Acknowledgement - Reporting,2.0,2.0,0.0,po_acknowledgement_line | purchase_order_acknowledgement,Process,Procurement,True,catalog; tenant
+Process: Purchase Order Acknowledgement - View,2.0,2.0,0.0,po_acknowledgement_line | purchase_order_acknowledgement,Process,Procurement,True,catalog; tenant
+Process: Quotes,2.0,2.0,1.0,opportunity | quote,Process,,True,catalog
+Process: Recall,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall - Close/Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall - View,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Reaction,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Reaction - Close/Cancel,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Reaction - View,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Response,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Response - Close,,,,,Process,Inventory,True,catalog; tenant
+Process: Recall Response - View,,,,,Process,Inventory,True,catalog; tenant
+Process: Receipt - Add Attachment,,,,,Process,Procurement,True,catalog; tenant
+Process: Receipt Accruals,7.0,7.0,0.0,procurement_card_transaction_verification_line | receipt_accrual | receipt_accrual_for_supplier | receipt_accrual_line | retention_release_line | supplier_invoice_line | supplier_invoice_line_split,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return (NEW),,,,,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return - Change,,,,,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return - Create/Edit,1.0,1.0,0.0,tracking_number,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return - Reports,11.0,7.0,7.0,purchase_order_line_split | receipt | receipt_adjustment | receipt_line | receipt_line_split | requisition_line_split | return | return_line | return_to_supplier_line_split | supplier_invoice_line | supplier_invoice_line_split,Process,Procurement,True,catalog; tenant
+Process: Receipt/Return - View,6.0,6.0,1.0,goods_delivery | goods_delivery_run | goods_delivery_run_line | receipt | receipt_adjustment | return_reason,Process,Procurement,True,catalog; tenant
+Process: Receivable Repayment,,,,,Process,Expenses,True,catalog; tenant
+Process: Receivable Repayment - Cancel,,,,,Process,Expenses,True,catalog; tenant
+Process: Receivable Repayment - Core,,,,,Process,Expenses,True,catalog; tenant
+Process: Receivable Repayment - Reporting,,,,,Process,Expenses,True,catalog; tenant
+Process: Receivable Repayment - View,,,,,Process,Expenses,True,catalog; tenant
+Process: Recurring Supplier Invoice,2.0,1.0,1.0,recurring_supplier_invoice | supplier_invoice_document,Process,Supplier Accounts,True,catalog; tenant
+Process: Request for Quotes,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Change,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Close,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Create/Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Post,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - Reporting,,,,,Process,Procurement,True,catalog; tenant
+Process: Request for Quotes - View,1.0,1.0,0.0,request_for_quote_line,Process,Procurement,True,catalog; tenant
+Process: Requisition,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Cancel,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Close,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Create/Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Manage Sourcing,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Mass Action,,,,,Process,Procurement,True,catalog; tenant
+Process: Requisition - Reporting,22.0,2.0,22.0,customer_invoice_document | expense_report | goods_delivery_run | inventory_count_sheet | inventory_shipment | inventory_stock_request | miscellaneous_payment_request | ocr_supplier_invoice | picking_list | purchase_order | purchase_order_line_split | receipt | receipt_line_split | requisition | requisition_line_dds | requisition_line_split | spend_authorization | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_invoice_request,Process,Procurement,True,catalog; tenant
+Process: Requisition - View,3.0,3.0,0.0,catalog_item | requisition | requisition_line_split,Process,Procurement,True,catalog; tenant
+Process: Requisition - View Inventory,6.0,6.0,0.0,inventory_picking_list_line | inventory_ship_list_line | inventory_shipment | inventory_stock_request | inventory_stock_request_line | picking_list,Process,Procurement,True,catalog; tenant
+Process: Revaluation,,,,,Process,Financial Accounting,True,catalog; tenant
+Process: Revenue Schedule - View,7.0,7.0,0.0,customer_contract_line_invoice_application | deferred_billable_project_cost | percent_complete_line | revenue_recognition_installment | revenue_recognition_installment_line | revenue_recognition_schedule | schedule_type,Process,,True,catalog
+Process: Schedule Settlement Run,,,,,Process,Banking and Settlement,True,catalog; tenant
+Process: Settlement,39.0,25.0,28.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | cash_sale | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_payment_for_invoices | customer_refund | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | intercompany_transaction | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment | supplier_payment_application | tax_certificate_number,Process,Banking and Settlement,True,catalog; tenant
+Process: Shared Requisition Template,,,,,Process,Procurement,True,catalog; tenant
+Process: Shared Requisition Template - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Shared Requisition Templates - Mass Action,,,,,Process,Procurement,True,catalog; tenant
+Process: Sourcing,,,,,Process,Procurement,True,catalog; tenant
+Process: Sourcing - Goods,,,,,Process,Procurement,True,catalog; tenant
+Process: Sourcing - Services,,,,,Process,Procurement,True,catalog; tenant
+Process: Spend Authorization,,,,,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - Cancel,,,,,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - Change,,,,,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - Close,,,,,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - Core,3.0,2.0,1.0,cash_advance_repayment | expense_report | guest_or_recipient_or_passenger,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - Reporting,2.0,1.0,1.0,cash_advance_payment | expense_report,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization - View,2.0,2.0,0.0,guest_or_recipient_or_passenger | spend_authorization,Process,Expenses,True,catalog; tenant
+Process: Spend Authorization Mass Close,1.0,1.0,0.0,abstract_spend_authorization_year_end_request,Process,Expenses,True,catalog; tenant
+Process: Spend Control and Analysis,,,,,Process,Procurement,True,catalog; tenant
+Process: Spend Control and Analysis (Expenses),,,,,Process,Expenses,True,catalog; tenant
+Process: Student Payment/Settlement,30.0,5.0,25.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | supplier_invoice_document | supplier_payment,Process,,True,catalog
+Process: Student Refund Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,,True,catalog
+Process: Student Sponsor Refund/Settlement,33.0,7.0,26.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment,Process,,True,catalog
+Process: Supplier Catalogs,5.0,5.0,0.0,catalog_item | catalog_load_item | supplier_catalog | supplier_item_details | supplier_item_import_details,Process,,True,catalog
+Process: Supplier Contract - Create/Edit,1.0,1.0,0.0,supplier_contract_amendment,Process,,True,catalog
+Process: Supplier Contract - Mass Action,1.0,1.0,0.0,note,Process,,True,catalog
+Process: Supplier Contract - Reporting,10.0,4.0,8.0,charge_control | internal_service_provider | purchase_item | purchase_order | requisition | requisition_line_dds | supplier_contract | supplier_contract_line | supplier_item_details | supplier_list_entry,Process,,True,catalog
+Process: Supplier Contract - View,10.0,9.0,1.0,alternate_supplier_contract | charge_control | note | recurring_supplier_invoice | supplier_contract | supplier_contract_amendment | supplier_contract_participant_list_entry | supplier_contract_type | supplier_invoice_document | supplier_list_entry,Process,,True,catalog
+Process: Supplier Invoice,1.0,1.0,0.0,supplier_invoice_document,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Cancel,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Change,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Core,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Hold from Payment,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Invoice Workbench,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Mass Action,1.0,1.0,0.0,supplier_invoice_document,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Prepayments,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Reporting,13.0,4.0,12.0,customer_invoice_document | prepaid_spend_amortization_installment_line | purchase_order_line | purchase_order_line_split | receipt | receipt_line_split | requisition | requisition_line_split | settlement_run | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_payment_application,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - Request,3.0,3.0,0.0,prepaid_spend_amortization_installment_line | supplier_invoice_request | supplier_invoice_request_line,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice - View,10.0,8.0,2.0,prepaid_spend_amortization | prepaid_spend_amortization_schedule | purchase_order | purchase_order_xml_issue_event | receipt | requisition | retention_release_line | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice Document - Add/Change Attachment,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice Payment Escheatment,13.0,0.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice Payment/Settlement,35.0,11.0,27.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer | customer_electronic_payment | customer_invoice_document | customer_refund_payment | expense_credit_card_payment | expense_payment | expense_report | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | miscellaneous_payment_request | outsourced_payment_group | payment_acknowledgement | payment_group | payroll_payment | payroll_third_party_payment | positive_pay_file | procurement_card_payment | remit_to_supplier_connection | remittance_file | settlement_run | spend_authorization | sponsor | stop_item | supplier_invoice_document | supplier_payment | supplier_payment_application | tax_certificate_number,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Invoice Work Queue,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Portal,5.0,5.0,0.0,inventory_location_quantity | inventory_transaction | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Attachments,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Catalogs,1.0,1.0,0.0,catalog_load_item,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Contact and Banking,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Invoice Request,1.0,1.0,0.0,supplier_invoice_request,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Invoices,6.0,3.0,3.0,purchase_order | purchase_order_xml_issue_event | receipt | requisition | retention_release_line | supplier_invoice_document,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Payments,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Printable Documents,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Purchase Orders,5.0,4.0,2.0,po_acknowledgement_line | purchase_order | purchase_order_history | purchase_order_xml_issue_event | requisition,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - RFQs,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Receipts,2.0,2.0,1.0,receipt | receipt_adjustment,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Requisitions,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal - Time and Tasks,2.0,2.0,1.0,receipt | receipt_adjustment,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Alternate Name,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Alternate Name - Create,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Alternate Name - Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Alternate Name - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Classifications,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Classifications - Create,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Classifications - Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Classifications - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Contact Information,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Contact Information - Create,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Contact Information - Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Contact Information - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Settlement Bank Account,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Settlement Bank Account - Create,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Settlement Bank Account - Edit,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Portal Settlement Bank Account - View,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Ratings,,,,,Process,Procurement,True,catalog; tenant
+Process: Supplier Refund,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Refund - Add Attachment,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Refund - Cancel,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Refund - Change,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Refund - Reporting,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Refund - View,,,,,Process,Supplier Accounts,True,catalog; tenant
+Process: Supplier Request,1.0,1.0,0.0,supplier_request,Process,,True,catalog
+Process: Tax Filing/W-2s (Run) - USA,1.0,0.0,1.0,company,Process,,True,catalog
+Process: Transfer Pricing,2.0,2.0,0.0,billing_schedule | intercompany_contract_1,Process,,True,catalog
+Process: Travel Booking,1.0,1.0,0.0,travel_booking_record,Process,Expenses,True,catalog; tenant
+Process: Usage,1.0,1.0,0.0,ad_hoc_project_transaction,Process,,True,catalog
+Process: Void Check,,,,,Process,Banking and Settlement,True,catalog; tenant
+Public Reporting Items,684.0,131.0,684.0,1099_adjustment | abstract_customer_payment_application_rule | abstract_spend_authorization_year_end_request | abstract_spend_data_name | account | account_control_rule_set | account_posting_rule | account_posting_rule_condition | account_posting_rule_dimension | account_posting_rule_set | account_posting_rule_type_metadata | account_set | accounting_adjustment_line | accounting_center_event | accounting_treatment | accounting_worktag_type | ad_hoc_bank_transaction | ad_hoc_bank_transaction_line | ad_hoc_bank_transaction_purpose | ad_hoc_bank_transaction_template | ad_hoc_payee | ad_hoc_payment | ad_hoc_payment_line | ad_hoc_project_transaction | ad_hoc_project_transaction_header | additional_reference_type | address | address_tax_id | advanced_pricing | advanced_ship_notice | aging_category | allocation_pool | allocation_pool_hierarchy | allowed_action | alternate_customer_contract | alternate_item_identifier | alternate_supplier_contract | anticipated_payment_display_rule | appropriation | appropriation_hierarchy,Other,,False,catalog
+Purge Person Data,1.0,0.0,1.0,worker,Other,,True,catalog
+Reports : Advanced EDI 810 Supplier Invoice,,,,,Reports ,Supplier Accounts,True,catalog; tenant
+Reports Organization: Bad Debt Writeoff,,,,,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Bad Debt Writeoff - Line,1.0,1.0,0.0,payable_document_writeoff,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Bad Debt Writeoff Reporting,,,,,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Cash Sale Document,2.0,2.0,0.0,cash_sale | cash_sale_line,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Cash Sale Line,1.0,1.0,0.0,cash_sale_line,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Cash Sale Reporting,,,,,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Customer Invoice Document,2.0,1.0,1.0,customer_invoice_document | customer_invoice_line,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Customer Invoice Line,1.0,1.0,0.0,customer_invoice_line,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports Organization: Customer Invoice Reporting,,,,,Reports Organization,Customer Accounts,True,catalog; tenant
+Reports: Accounting Cash and Accounting Cash Pool Reporting,20.0,0.0,20.0,bank_account | business_unit | company | cost_center | customer | customer_category | fund | gift | internal_service_provider | investor | location | miscellaneous_payee | opportunity | procurement_supplier | program | purchase_item | region | spend_category | sponsor | supplier_contract,Reports,,True,catalog
+Reports: Allocation Pools,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Alternate Customer Contract,3.0,3.0,0.0,customer_contract_line | revenue_recognition_installment | revenue_recognition_installment_line,Reports,,True,catalog
+Reports: Appropriation,1.0,1.0,0.0,appropriation,Reports,,True,catalog
+Reports: Average Daily Balance,1.0,1.0,0.0,average_daily_balance_header,Reports,Financial Accounting,True,catalog; tenant
+Reports: Award,7.0,7.0,0.0,award_contract_line | award_task | billing_schedule | cost_reimbursable_spend_line | grant | letter_of_credit_draw_down_line | plan_entry_line,Reports,,True,catalog
+Reports: Bad Debt Writeoff,1.0,1.0,0.0,payable_document_writeoff,Reports,Customer Accounts,True,catalog; tenant
+Reports: Banking,2.0,1.0,2.0,bank_account | bank_statement_line,Reports,Banking and Settlement,True,catalog; tenant
+Reports: Billing,5.0,5.0,1.0,billing_installment | billing_installment_line | billing_line | billing_schedule | customer_contract_line,Reports,,True,catalog
+Reports: Business Assets,1.0,1.0,0.0,business_asset,Reports,,True,catalog
+Reports: Cash Forecast Reporting,3.0,3.0,0.0,bank_account | bank_statement | bank_statement_line,Reports,,True,catalog
+Reports: Company Budgets,,,,,Reports,Budgets,True,catalog; tenant
+Reports: Company Financial Budgets,1.0,1.0,0.0,plan_entry_line,Reports,Budgets,True,catalog; tenant
+Reports: Company Position Budgets,,,,,Reports,Budgets,True,catalog; tenant
+Reports: Currency Rates,1.0,1.0,0.0,currency,Reports,,True,catalog
+Reports: Customer,3.0,2.0,1.0,customer | customer_summary_change | remit_to_supplier_connection,Reports,,True,catalog
+Reports: Customer Accounts,5.0,4.0,1.0,consolidated_invoice | customer_invoice_document | customer_invoice_line | customer_payment_for_invoices | customer_refund_payment,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Documents,11.0,4.0,7.0,consolidated_invoice | customer | customer_invoice_document | customer_invoice_printing_run | dunning_letter_printing_run | dunning_level | internal_service_provider | investor | miscellaneous_payee | remit_to_supplier_connection | sponsor,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Invoice,2.0,2.0,0.0,customer_invoice_printing_run | interest_and_late_fee_calculation_run,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Invoice Referenced Attachments,,,,,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Invoice Referenced Attachments - Expense,,,,,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Invoice Referenced Attachments - Supplier Invoice,,,,,Reports,Customer Accounts,True,catalog; tenant
+Reports: Customer Overpayment,,,,,Reports,Customer Accounts,True,catalog; tenant
+Reports: Direct Debit Mandate,1.0,1.0,0.0,direct_debit_mandate,Reports,Customer Accounts,True,catalog; tenant
+Reports: Dock Logging,,,,,Reports,Inventory,True,catalog; tenant
+Reports: Endowments,6.0,6.0,1.0,donor | donor_contribution | gift | gift_hierarchy | gift_purpose | investment_pool,Reports,,True,catalog
+Reports: Expense Report Payment,14.0,3.0,14.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | credit_card_transaction | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment,Reports,Expenses,True,catalog; tenant
+Reports: Financial Accounting,3.0,3.0,0.0,intercompany_transaction | ledger_account | ledger_account_summary,Reports,Financial Accounting,True,catalog; tenant
+Reports: Financial Aid Action Items,1.0,1.0,0.0,complete_action_item_event,Reports,,True,catalog
+Reports: Financial Compliance,6.0,3.0,3.0,ad_hoc_payment | internal_service_provider | netting_customer_invoice_application | procurement_supplier | supplier_invoice_document | supplier_payment_application,Reports,,True,catalog
+Reports: Financial Reports with Payroll Details,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Full-Service Equivalent,1.0,0.0,1.0,worker,Reports,,True,catalog
+Reports: Funding Sources,1.0,1.0,0.0,funding_source,Reports,Financial Accounting,True,catalog; tenant
+Reports: Goods Delivery,3.0,3.0,0.0,goods_delivery | goods_delivery_group | goods_delivery_run_line,Reports,Inventory,True,catalog; tenant
+Reports: Grant Draw,1.0,1.0,0.0,grant_draw_component,Reports,,True,catalog
+Reports: Headcount Plan,2.0,0.0,2.0,position | worker,Reports,,True,catalog
+Reports: Headcount Plan (Adaptive Planning),1.0,1.0,0.0,plan_entry_line,Reports,,True,catalog
+Reports: Headcount Plan (HCM),1.0,1.0,0.0,plan_entry_line,Reports,,True,catalog
+Reports: Headcount Planning,1.0,1.0,0.0,plan_entry_line,Reports,,True,catalog
+Reports: Help Case Management,2.0,1.0,1.0,service_team | worker,Reports,,True,catalog
+Reports: Historical Student Matching,1.0,1.0,0.0,historical_match_reconciliation,Reports,,True,catalog
+Reports: Internal Service Delivery,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Internal Service Provider,1.0,1.0,0.0,internal_service_provider,Reports,,True,catalog
+Reports: Inventory,14.0,13.0,1.0,change_purchase_item_spend_category_request | inventory_change_base_uom_request | inventory_change_conversion_factor_request | inventory_location_quantity | inventory_return_line | inventory_site_summary | inventory_stock_request_line | inventory_stock_request_line_action_detail | inventory_storage_location | inventory_transaction | item_inventory_attributes | item_lot | quick_issue | requisition_line_dds,Reports,Inventory,True,catalog; tenant
+Reports: Inventory Accounting,7.0,7.0,0.0,change_purchase_item_spend_category_request | inventory_return_line | inventory_shipment | inventory_site_summary | inventory_transaction | purchase_order_line | purchase_order_line_split,Reports,Inventory,True,catalog; tenant
+Reports: Inventory Count,3.0,3.0,0.0,inventory_count_sheet | inventory_count_sheet_line | inventory_count_sheet_line_detail,Reports,Inventory,True,catalog; tenant
+Reports: Inventory Pick List,3.0,3.0,0.0,inventory_stock_request_line | inventory_wave | picking_list,Reports,Inventory,True,catalog; tenant
+Reports: Inventory Shipment,2.0,2.0,0.0,inventory_ship_list_line | inventory_shipment,Reports,Inventory,True,catalog; tenant
+Reports: Inventory Stock Request,2.0,2.0,0.0,inventory_stock_request | inventory_stock_request_line,Reports,Inventory,True,catalog; tenant
+Reports: Learning Record,1.0,0.0,1.0,worker,Reports,,True,catalog
+Reports: Manager,2.0,2.0,0.0,resource_forecast_line | resource_forecast_line_allocation,Reports,,True,catalog
+Reports: Manager (Pre-Hire),1.0,0.0,1.0,position,Reports,,True,catalog
+Reports: Manager Budgets,2.0,2.0,0.0,plan_entry_line | plan_structure,Reports,Budgets,True,catalog; tenant
+Reports: Manager Financial Budgets,1.0,1.0,0.0,plan_entry_line,Reports,Budgets,True,catalog; tenant
+Reports: Manager Financial Reporting,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Manager Position Budgets,1.0,1.0,0.0,plan_entry_line,Reports,Budgets,True,catalog; tenant
+Reports: Miscellaneous Payment,22.0,3.0,20.0,ad_hoc_payment | bank_account | bank_account_transfer_for_settlement | cash_advance_payment | customer | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | internal_service_provider | investor | miscellaneous_payee | miscellaneous_payment | payment_acknowledgement | payment_return | payroll_payment | payroll_third_party_payment | procurement_card_payment | remit_to_supplier_connection | sponsor | supplier_payment,Reports,,True,catalog
+Reports: Navigate Organization,1.0,0.0,1.0,worker,Reports,,True,catalog
+Reports: OCR Supplier Invoice,2.0,2.0,0.0,ocr_supplier_invoice | ocr_supplier_invoice_line,Reports,,True,catalog
+Reports: Organization,5.0,5.0,0.0,custom_organization | location_hierarchy | organization_subtype | organization_type | retiree_organization,Reports,,True,catalog
+Reports: Organization Accounting Adjustment Lines,1.0,1.0,0.0,accounting_adjustment_line,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Accounting Adjustment Reporting,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Ad Hoc Payment Line,3.0,1.0,2.0,ad_hoc_payment_line | supplier_invoice_line | supplier_invoice_line_split,Reports,Banking and Settlement,True,catalog; tenant
+Reports: Organization Ad Hoc Payment Reporting,,,,,Reports,Banking and Settlement,True,catalog; tenant
+Reports: Organization Average Daily Balance Lines,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Customer Contract,5.0,5.0,0.0,contract_amendment_type | contract_discount_premium | customer_contract | customer_contract_amendment | customer_contract_type,Reports,,True,catalog
+Reports: Organization Expense Report Line Reporting,1.0,1.0,0.0,expense_report_lines_and_itemizations,Reports,Expenses,True,catalog; tenant
+Reports: Organization Expense Report Reporting,,,,,Reports,Expenses,True,catalog; tenant
+Reports: Organization Financial Reporting,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Internal Service Delivery Lines,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Internal Service Delivery Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Journal Lines,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Journals Reporting,,,,,Reports,Financial Accounting,True,catalog; tenant
+Reports: Organization Purchase Order Line Reporting,27.0,2.0,27.0,credit_card_transaction | customer_invoice_document | expense_report | goods_delivery_run | internal_service_provider | inventory_count_sheet | inventory_shipment | inventory_stock_request | miscellaneous_payee | miscellaneous_payment_request | ocr_supplier_invoice | picking_list | procurement_supplier | purchase_order | purchase_order_line | purchase_order_line_split | receipt | receipt_line_split | remit_to_supplier_connection | requisition | requisition_line_split | spend_authorization | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_invoice_request,Reports,Procurement,True,catalog; tenant
+Reports: Organization Purchase Order Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Receipt/Return Lines,7.0,2.0,7.0,purchase_order_line_split | receipt | receipt_line | receipt_line_split | requisition_line_split | supplier_invoice_line | supplier_invoice_line_split,Reports,Procurement,True,catalog; tenant
+Reports: Organization Receipt/Return Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Request for Quote Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Requisition Lines,7.0,2.0,7.0,purchase_order_line_split | receipt_line_split | requisition | requisition_line_dds | requisition_line_split | supplier_invoice_line | supplier_invoice_line_split,Reports,Procurement,True,catalog; tenant
+Reports: Organization Requisition Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Spend Authorization Line Reporting,1.0,1.0,0.0,spend_authorization_line,Reports,,True,catalog
+Reports: Organization Spend Authorization Reporting,,,,,Reports,Expenses,True,catalog; tenant
+Reports: Organization Supplier Contract Lines,8.0,0.0,8.0,internal_service_provider | purchase_item | purchase_order | requisition | requisition_line_dds | supplier_contract | supplier_contract_line | supplier_item_details,Reports,Procurement,True,catalog; tenant
+Reports: Organization Supplier Contract Reporting,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Organization Supplier Invoice Lines,12.0,3.0,11.0,prepaid_spend_amortization_installment_line | purchase_order_line | purchase_order_line_split | receipt | receipt_line_split | requisition | requisition_line_split | settlement_run | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split | supplier_payment_application,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Organization Supplier Invoice Reporting,,,,,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Organization Supplier Invoice Request,,,,,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Par Inventory,5.0,5.0,0.0,inventory_par_location_line | inventory_par_removal | par_count_lines | par_location | requisition,Reports,Inventory,True,catalog; tenant
+Reports: Pay Calculation Results for Pay Group (Results),3.0,0.0,3.0,goods_delivery_run | receipt | spend_authorization,Reports,,True,catalog
+Reports: Pay Calculation Results for Worker (Payslips),14.0,0.0,14.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment | worker,Reports,,True,catalog
+Reports: Pay Calculation Results for Worker (Results),14.0,0.0,14.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment | worker,Reports,,True,catalog
+Reports: Pay Calculation Results for Worker (Tax Filing/W-2s) - USA,1.0,0.0,1.0,company,Reports,,True,catalog
+Reports: Payroll (SSP) - UK,1.0,0.0,1.0,worker,Reports,,True,catalog
+Reports: Procurement Card Payments,14.0,2.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | procurement_card_transaction_verification_line | supplier_payment,Reports,Procurement,True,catalog; tenant
+Reports: Project Billing,10.0,4.0,8.0,ad_hoc_project_transaction | billing_installment | billing_line | billing_schedule | cost_reimbursable_spend_line | customer_contract_line | expense_report_lines_and_itemizations | project_resource_plan_detail | supplier_invoice_line | supplier_invoice_line_split,Reports,,True,catalog
+Reports: Projects,1.0,1.0,0.0,plan_entry_line,Reports,,True,catalog
+Reports: Recall,,,,,Reports,Inventory,True,catalog; tenant
+Reports: Recall Admin,,,,,Reports,Inventory,True,catalog; tenant
+Reports: Recall Alert,,,,,Reports,Inventory,True,catalog; tenant
+Reports: Recall Reaction,,,,,Reports,Inventory,True,catalog; tenant
+Reports: Requests,8.0,1.0,7.0,company | cost_center | customer_invoice_document | integration_worktag_mapping | location | region | request | supplier_invoice_document,Reports,,True,catalog
+Reports: Revenue,3.0,3.0,1.0,customer_contract_line | revenue_recognition_installment | revenue_recognition_installment_line,Reports,,True,catalog
+Reports: Schedule Shift Details,2.0,2.0,1.0,organization_schedule | organization_schedule_state,Reports,,True,catalog
+Reports: Sponsor,1.0,1.0,1.0,sponsor,Reports,,True,catalog
+Reports: Strategic Sourcing Savings,,,,,Reports,Procurement,True,catalog; tenant
+Reports: Student Financial Account,1.0,1.0,0.0,charge_origination,Reports,,True,catalog
+Reports: Student Sponsor Payments,1.0,1.0,0.0,payment_return,Reports,,True,catalog
+Reports: Student Sponsor Refunds,1.0,1.0,0.0,payment_return,Reports,,True,catalog
+Reports: Supplier,7.0,1.0,7.0,customer | internal_service_provider | investor | miscellaneous_payee | procurement_supplier | remit_to_supplier_connection | sponsor,Reports,,True,catalog
+Reports: Supplier Accounts,8.0,5.0,6.0,business_entity_contact | prepaid_spend_amortization_installment_line | purchase_order_line_split | receipt_line_split | requisition_line_split | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Supplier Accounts 1099 - USA,4.0,1.0,3.0,1099_adjustment | ad_hoc_bank_transaction | investor | procurement_supplier,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Supplier Invoice Request,1.0,1.0,0.0,supplier_invoice_request,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Supplier Payment,16.0,4.0,13.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payment_return | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment | supplier_payment_application | tax_certificate_number,Reports,Supplier Accounts,True,catalog; tenant
+Reports: Time Tracking,1.0,0.0,1.0,worker,Reports,,True,catalog
+Reports: Transaction Tax,13.0,7.0,6.0,customer | internal_service_provider | investor | line_tax_rate_application | line_tax_rate_option_for_transaction | miscellaneous_payee | payment_tax_rate_application | remit_to_supplier_connection | sponsor | tax_authority | tax_declaration_line | tax_rate_application | withholding_tax_exemption,Reports,Customer Accounts,True,catalog; tenant
+Reports: Usage,1.0,0.0,1.0,customer_contract_line,Reports,,True,catalog
+Reports: Workforce Action Plan,1.0,1.0,0.0,plan_entry_line,Reports,,True,catalog
+Retention Risk,1.0,0.0,1.0,worker,Other,,True,catalog
+Security Activation,4.0,0.0,4.0,domain | inherent_permission | security_group | security_policy_permission,Other,,True,catalog
+Security Administration,3.0,0.0,3.0,role_assignment | workday_account | worker,Other,,True,catalog
+Security Configuration,6.0,6.0,4.0,domain | functional_area | inherent_permission | security_group | security_operation | security_policy_permission,Other,,True,catalog
+Self-Service: Access Healthcare Information,2.0,0.0,2.0,purchase_order | requisition,Self-Service,,True,catalog
+Self-Service: Anytime Feedback,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Benefit Elections,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Birth Place,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Candidate,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Certifications,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Citizenship Status,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Credit Card,4.0,4.0,1.0,credit_card_transaction | credit_card_transaction_tax_details | expense_credit_card_authorization | ticket_details,Self-Service,,True,catalog
+Self-Service: Current Staffing Information,2.0,0.0,2.0,position | worker,Self-Service,,True,catalog
+Self-Service: Customer Contact Tasks,1.0,1.0,0.0,customer_portal_payment_session,Self-Service,Customer Accounts,True,catalog; tenant
+Self-Service: Date of Birth,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Education,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Employee Reviews,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Ethnicity,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Expense Report,5.0,4.0,1.0,expense_report | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger | quick_expense | tax_rate_application,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Expense Report Attachments,,,,,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Flexible Work Arrangements,2.0,0.0,2.0,position | worker,Self-Service,,True,catalog
+Self-Service: Gender,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Government IDs,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Home Address,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: I-9 Forms,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: ID Information,2.0,0.0,2.0,custom_identifier | worker,Self-Service,,True,catalog
+Self-Service: Interests,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Inventory,19.0,19.0,0.0,goods_delivery | goods_delivery_group | goods_delivery_run | goods_delivery_run_line | inventory_change_conversion_factor_request | inventory_par_location_line | inventory_par_removal | inventory_picking_list_line | inventory_return_line | inventory_ship_list_line | inventory_shipment | inventory_stock_request | inventory_stock_request_line | inventory_stock_request_type | inventory_wave | item_lot | par_count_lines | picking_list | serial_number,Self-Service,Inventory,True,catalog; tenant
+Self-Service: Job History,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Languages,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Learning,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Leave of Absence,2.0,0.0,2.0,position | worker,Self-Service,,True,catalog
+Self-Service: Licenses,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Management Chain,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Marital Status,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Miscellaneous Payee,2.0,2.0,0.0,digital_account | miscellaneous_payee,Self-Service,,True,catalog
+Self-Service: Miscellaneous Payment Request,1.0,1.0,0.0,miscellaneous_payment_request,Self-Service,,True,catalog
+Self-Service: Organizations,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Other IDs,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Passports and Visas,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Payment Election,3.0,1.0,3.0,account | bank_account | settlement_account,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Payroll (My Payment Elections),3.0,1.0,3.0,account | bank_account | settlement_account,Self-Service,,True,catalog
+Self-Service: Payroll (My Payslips),14.0,0.0,14.0,ad_hoc_payment | bank_account_transfer_for_settlement | cash_advance_payment | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payroll_payment | payroll_third_party_payment | procurement_card_payment | supplier_payment | worker,Self-Service,,True,catalog
+Self-Service: Payroll (My Withholding Elections) - CAN,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Payroll (My Withholding Elections) - USA,1.0,0.0,1.0,company,Self-Service,,True,catalog
+Self-Service: Payroll Interface (Payment Elections),3.0,1.0,3.0,account | bank_account | settlement_account,Self-Service,,True,catalog
+Self-Service: Procurement Card Transaction Verification,2.0,1.0,1.0,credit_card_transaction | procurement_card_transaction_verification_line,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Project,2.0,1.0,1.0,project_plan_task | worker,Self-Service,,True,catalog
+Self-Service: Purchase Item Request,2.0,2.0,0.0,purchase_item_change | purchase_item_request,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Purchase Order,8.0,6.0,3.0,credit_card_transaction | purchase_order | purchase_order_change_order | purchase_order_history | purchase_order_printing_run | purchase_order_xml_issue_event | requisition | tracking_number,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Receipt,6.0,5.0,2.0,receipt | receipt_adjustment | receipt_line | return | return_line | return_to_supplier_line_split,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Receipt Scanning,,,,,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Receivable Repayments,,,,,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Requests,2.0,2.0,0.0,request_subtype | request_type,Self-Service,,True,catalog
+Self-Service: Requisition,5.0,4.0,2.0,catalog_item | requisition | requisition_line_dds | requisition_line_split | tracking_number,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Requisition Template,,,,,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Requisitions and Templates,,,,,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Resource Forecast,1.0,1.0,0.0,resource_forecast_line_allocation,Self-Service,,True,catalog
+Self-Service: Resource Management,1.0,1.0,0.0,project_resource_plan_detail,Self-Service,,True,catalog
+Self-Service: Role Requested Feedback,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Self Requested Feedback,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Skill Ratings,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Skills,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Spend Authorization,2.0,2.0,0.0,cash_advance_repayment | spend_authorization,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Student Payment Elections,3.0,1.0,3.0,account | bank_account | settlement_account,Self-Service,,True,catalog
+Self-Service: Student Proxy,3.0,1.0,3.0,account | bank_account | settlement_account,Self-Service,,True,catalog
+Self-Service: Supplier External Site User Access,3.0,0.0,3.0,account | bank_account | settlement_account,Self-Service,Supplier Accounts,True,catalog; tenant
+Self-Service: Supplier Invoice Request,2.0,2.0,0.0,supplier_invoice_request | supplier_invoice_request_line,Self-Service,Supplier Accounts,True,catalog; tenant
+Self-Service: Supplier Request,1.0,1.0,0.0,supplier_request,Self-Service,,True,catalog
+Self-Service: Time and Tasks,2.0,2.0,1.0,receipt | receipt_adjustment,Self-Service,Procurement,True,catalog; tenant
+Self-Service: Travel Booking,1.0,1.0,0.0,travel_booking_record,Self-Service,Expenses,True,catalog; tenant
+Self-Service: Unions,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Self-Service: Work Experience,1.0,0.0,1.0,worker,Self-Service,,True,catalog
+Set Up: Account Certifications,1.0,1.0,0.0,ledger_account,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Account Reconciliation Template Definition,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Accounting Adjustment Change Reason Code,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Accounting Rules,5.0,5.0,0.0,account_control_rule_set | account_posting_rule | account_posting_rule_condition | account_posting_rule_set | average_daily_balance_rule,Set Up,,True,catalog
+Set Up: Accounts,4.0,4.0,0.0,account_set | ledger_account | ledger_account_summary | ledger_account_type,Set Up,,True,catalog
+Set Up: Ad Hoc Bank Transaction Template,1.0,1.0,0.0,ad_hoc_bank_transaction_template,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Ad Hoc Payment Template,,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Adaptive Planning,1.0,0.0,1.0,plan_entry_line,Set Up,,True,catalog
+Set Up: Advanced Project Resource Management,1.0,1.0,0.0,project_booking_status,Set Up,,True,catalog
+Set Up: Advanced Revenue Allocations,1.0,1.0,0.0,fair_value_price_list,Set Up,,True,catalog
+Set Up: Allocation Pool,1.0,1.0,0.0,allocation_pool,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Allocation Pool Hierarchy,1.0,1.0,0.0,allocation_pool_hierarchy,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Allocations,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Appropriation,2.0,2.0,0.0,appropriation | appropriation_hierarchy,Set Up,,True,catalog
+Set Up: Bank Account Configuration,,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Bank Account Transfer for Settlement - Template,,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Bank Entity,3.0,3.0,1.0,bank_account | bank_statement | petty_cash_bank_account,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Bank Institution Record,,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Bank Reconciliation,2.0,2.0,0.0,ad_hoc_bank_transaction_purpose | bank_reconciliation_rule_set,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Bank Statement Parsing,,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Basic Gift Definition,1.0,1.0,0.0,gift_purpose,Set Up,,True,catalog
+Set Up: Basic Grant Worktag,2.0,2.0,0.0,grant | grant_hierarchy,Set Up,,True,catalog
+Set Up: Basic Revenue Category Worktag,1.0,1.0,0.0,revenue_category_hierarchy,Set Up,,True,catalog
+Set Up: Budget,,,,,Set Up,Budgets,True,catalog; tenant
+Set Up: Budget General,2.0,2.0,0.0,entry_type | plan_structure,Set Up,Budgets,True,catalog; tenant
+Set Up: Business Asset Accounting,6.0,6.0,0.0,asset_adjustment_reason | asset_adjustment_type | asset_class | asset_cost_adjustment_reason | asset_impairment_reason | asset_type,Set Up,Business Asset Accounting,True,catalog; tenant
+Set Up: Business Asset Tracking,1.0,1.0,0.0,disposal_type,Set Up,,True,catalog
+Set Up: Capital Projects,2.0,2.0,0.0,capital_project_wip_exclusion_rule | project_asset_assignment_rule,Set Up,,True,catalog
+Set Up: Career Sites,1.0,0.0,1.0,worker,Set Up,,True,catalog
+Set Up: Commodity Codes,3.0,3.0,0.0,commodity_code | commodity_code_type | supplier_link_commodity_code_mapping,Set Up,,True,catalog
+Set Up: Company Accounting,1.0,1.0,0.0,intercompany_profile,Set Up,,True,catalog
+Set Up: Company Asset Books,,,,,Set Up,Business Asset Accounting,True,catalog; tenant
+Set Up: Company General,2.0,2.0,0.0,address_tax_id | invoice_sequence_generator_rule_configuration,Set Up,,True,catalog
+Set Up: Compensation General,1.0,1.0,0.0,frequency,Set Up,,True,catalog
+Set Up: Consolidation,3.0,3.0,0.0,elimination_rule | third_party | year_end_close_rule,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Consolidation Data Mapping Table,1.0,1.0,0.0,integration_worktag_mapping,Set Up,,True,catalog
+"Set Up: Contact Info, IDs, and Personal Data",2.0,2.0,0.0,country | country_region,Set Up,,True,catalog
+Set Up: Credit Card,3.0,2.0,1.0,corporate_credit_card_billing_account | credit_card | expense_report_lines_and_itemizations,Set Up,,True,catalog
+Set Up: Currencies,1.0,1.0,0.0,currency,Set Up,,True,catalog
+Set Up: Currency (Compensation functional area),2.0,2.0,0.0,currency | currency_rate_type,Set Up,,True,catalog
+Set Up: Currency Rates,1.0,1.0,0.0,currency_rate_type,Set Up,,True,catalog
+Set Up: Currency Translation,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Custom Account Posting Rule Types,1.0,1.0,0.0,custom_account_posting_rule_type,Set Up,,True,catalog
+Set Up: Custom Validations,1.0,1.0,0.0,condition_rule,Set Up,,True,catalog
+Set Up: Customer Accounts,9.0,9.0,0.0,collection_code | customer_statement_print_layout | dispute_reason | document_delivery_type | entity_activity_code | invoice_type | payment_terms | receivables_reason | revenue_recognition_schedule_template,Set Up,Customer Accounts,True,catalog; tenant
+Set Up: Customer Categories,1.0,1.0,0.0,customer_category,Set Up,,True,catalog
+Set Up: Customer Contracts - Contract Line Fees,1.0,1.0,0.0,contract_line_fee,Set Up,,True,catalog
+Set Up: Customer Contracts - Price Lists,2.0,2.0,0.0,fair_value_price_list | sales_item_price_list,Set Up,,True,catalog
+Set Up: Customer Contracts - Templates and Types,2.0,2.0,0.0,billing_schedule_template | revenue_recognition_schedule_template,Set Up,,True,catalog
+Set Up: Customer Maintenance,1.0,1.0,0.0,customer_group,Set Up,,True,catalog
+Set Up: Customer Milestones,1.0,1.0,0.0,date_milestone,Set Up,,True,catalog
+Set Up: Customer Settlement,3.0,3.0,0.0,customer_credit_card_profile | intermediary_bank_account | settlement_account,Set Up,,True,catalog
+Set Up: Disbursement,3.0,3.0,0.0,anticipated_payment_display_rule | calendar_disbursement_schedule | disbursement_schedule,Set Up,,True,catalog
+Set Up: Dock Logging,,,,,Set Up,Procurement,True,catalog; tenant
+Set Up: Dynamic Resource Pool,1.0,1.0,0.0,dynamic_resource_pool,Set Up,,True,catalog
+Set Up: Endowments,6.0,6.0,0.0,approval_level | gift_type | honorarium_type | origination | release_level | restricted_by_value,Set Up,,True,catalog
+Set Up: Expense Item,3.0,3.0,0.0,abstract_spend_data_name | expense_item | expense_item_group,Set Up,Expenses,True,catalog; tenant
+Set Up: Expense Protect,,,,,Set Up,Expenses,True,catalog; tenant
+Set Up: Expenses Processing,,,,,Set Up,Expenses,True,catalog; tenant
+Set Up: Fiscal Schedule,3.0,3.0,0.0,fiscal_period | fiscal_schedule | fiscal_year,Set Up,,True,catalog
+Set Up: Fund,3.0,3.0,1.0,fund | fund_hierarchy | fund_type,Set Up,,True,catalog
+Set Up: Funding Sources,1.0,1.0,0.0,funding_source,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Grant Draw,2.0,2.0,0.0,grant_draw_component | grant_draw_detail,Set Up,,True,catalog
+Set Up: Grants Management,5.0,5.0,0.0,award_correction_event | contact_type | cost_reimbursable_spend_line | grant | letter_of_credit_draw_id,Set Up,,True,catalog
+Set Up: Headcount Plan (HCM),1.0,1.0,0.0,plan_structure,Set Up,,True,catalog
+Set Up: Headcount Planning,1.0,1.0,0.0,plan_structure,Set Up,,True,catalog
+Set Up: Help Case Management,1.0,0.0,1.0,worker,Set Up,,True,catalog
+Set Up: Interest Rate and Late Fee Rule,1.0,1.0,0.0,finance_charge_rule,Set Up,,True,catalog
+Set Up: Inventory,6.0,6.0,0.0,inventory_adjustment_reason | inventory_change_base_uom_request | inventory_change_conversion_factor_request | inventory_stock_request_type | item_lot | serial_number,Set Up,Inventory,True,catalog; tenant
+Set Up: Inventory Accounting,,,,,Set Up,Inventory,True,catalog; tenant
+Set Up: Inventory Storage Location,1.0,1.0,0.0,inventory_storage_location,Set Up,Inventory,True,catalog; tenant
+Set Up: Investor,1.0,1.0,0.0,investor,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Job,1.0,1.0,0.0,work_function,Set Up,,True,catalog
+Set Up: Label Printer,,,,,Set Up,Inventory,True,catalog; tenant
+Set Up: Learning,1.0,1.0,0.0,version_schema,Set Up,,True,catalog
+Set Up: Learning Catalog,1.0,1.0,0.0,content_provider,Set Up,,True,catalog
+Set Up: Ledger and Book,2.0,2.0,0.0,book | ledger_period_status_activity,Set Up,,True,catalog
+Set Up: Loan,1.0,1.0,0.0,loan,Set Up,,True,catalog
+Set Up: Maintain Custom Worktags,15.0,15.0,0.0,custom_worktag_01 | custom_worktag_02 | custom_worktag_03 | custom_worktag_04 | custom_worktag_05 | custom_worktag_06 | custom_worktag_07 | custom_worktag_08 | custom_worktag_09 | custom_worktag_10 | custom_worktag_11 | custom_worktag_12 | custom_worktag_13 | custom_worktag_14 | custom_worktag_15,Set Up,,True,catalog
+Set Up: Map Worktags,2.0,1.0,1.0,bank_statement_line | integration_worktag_mapping,Set Up,,True,catalog
+Set Up: Mapping Tables,2.0,2.0,0.0,integration_worktag_mapping | integration_worktag_mapping_detail,Set Up,,True,catalog
+Set Up: Matching Rule Set,2.0,2.0,0.0,banking_reconciliation_grouping_rule | reconciled_group,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Migrate Payment Integration Systems to (Enhanced Performance),,,,,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Miscellaneous Payee Categories,1.0,1.0,0.0,miscellaneous_payee_category,Set Up,,True,catalog
+Set Up: Miscellaneous Payment Request Categories,1.0,1.0,0.0,miscellaneous_payment_request_category,Set Up,,True,catalog
+Set Up: Netting Rules,1.0,1.0,0.0,netting_rule,Set Up,,True,catalog
+Set Up: Payee Tax Authority Information,1.0,1.0,0.0,income_code_for_1042_s,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Payment Election,,,,,Set Up,Expenses,True,catalog; tenant
+Set Up: Payroll (Calculations - Payroll Specific),2.0,1.0,1.0,fringe_basis | position,Set Up,,True,catalog
+Set Up: Payroll (Payroll Third-Party Payments),1.0,1.0,0.0,deduction_recipient,Set Up,,True,catalog
+Set Up: Payroll (Tax Filing/W-2s) - USA,1.0,0.0,1.0,company,Set Up,,True,catalog
+Set Up: Payroll - Company Specific (Accounting),26.0,26.0,0.0,account_posting_rule | account_posting_rule_condition | account_posting_rule_set | account_set | currency | custom_worktag_01 | custom_worktag_02 | custom_worktag_03 | custom_worktag_04 | custom_worktag_05 | custom_worktag_06 | custom_worktag_07 | custom_worktag_08 | custom_worktag_09 | custom_worktag_10 | custom_worktag_11 | custom_worktag_12 | custom_worktag_13 | custom_worktag_14 | custom_worktag_15 | fiscal_schedule | fiscal_year | intermediary_bank_account | ledger_account | ledger_account_summary | ledger_account_type,Set Up,,True,catalog
+Set Up: Payroll - Pay Group Specific,1.0,1.0,0.0,pay_group,Set Up,,True,catalog
+Set Up: Plan Publishing,1.0,1.0,0.0,plan_structure,Set Up,,True,catalog
+Set Up: Procurement,9.0,8.0,1.0,item_identifier_type | purchase_order_type | reason_code | requesting_entity | requisition_context | requisition_line_dds | requisition_type | shipping_method | shipping_terms,Set Up,Procurement,True,catalog; tenant
+Set Up: Program,1.0,1.0,1.0,program,Set Up,,True,catalog
+Set Up: Project,1.0,1.0,0.0,project_task_resource,Set Up,,True,catalog
+Set Up: Project Billing - Invoicing,1.0,1.0,0.0,billing_cycle,Set Up,,True,catalog
+Set Up: Project Details,3.0,3.0,0.0,project_phase | project_role_category | project_task,Set Up,,True,catalog
+Set Up: Project Hierarchy,3.0,3.0,0.0,project_hierarchy | project_resource_plan | project_resource_plan_detail,Set Up,,True,catalog
+Set Up: Project Tracking,6.0,6.0,0.0,project_group | project_plan_phase | project_plan_task | project_resource_plan | project_resource_plan_detail | project_role,Set Up,,True,catalog
+Set Up: Purchase Item,15.0,15.0,0.0,advanced_pricing | alternate_item_identifier | catalog_item_data | change_purchase_item_spend_category_request | inventory_change_base_uom_request | inventory_change_conversion_factor_request | inventory_event | item_substitute | manufacturer | purchase_item | purchase_item_group | purchase_item_list | purchase_item_unit_of_measure | supplier_item_details | supplier_item_import_details,Set Up,Procurement,True,catalog; tenant
+Set Up: Purchase Item Request,1.0,1.0,0.0,purchase_item_request,Set Up,Procurement,True,catalog; tenant
+Set Up: Recall,,,,,Set Up,Inventory,True,catalog; tenant
+Set Up: Receivable Overpayment,1.0,1.0,0.0,receivables_overpayment_reason,Set Up,,True,catalog
+Set Up: Receivable Write-off Categories,1.0,1.0,0.0,receivable_writeoff_reason,Set Up,,True,catalog
+Set Up: Request for Quotes,,,,,Set Up,Procurement,True,catalog; tenant
+Set Up: Requests,3.0,3.0,1.0,request_object | request_resolution | request_type,Set Up,,True,catalog
+Set Up: Resource Pool,1.0,1.0,0.0,resource_pool,Set Up,,True,catalog
+Set Up: Revaluation,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Revenue - Allocations,1.0,1.0,0.0,fair_value_price_list,Set Up,,True,catalog
+Set Up: Revenue Categories,2.0,2.0,0.0,revenue_category | revenue_category_hierarchy,Set Up,,True,catalog
+Set Up: Revenue Driven Budgets,,,,,Set Up,Budgets,True,catalog; tenant
+Set Up: Sale Item,3.0,3.0,0.0,sales_item | sales_item_group | sales_item_price_list,Set Up,Customer Accounts,True,catalog; tenant
+Set Up: Settlement,22.0,6.0,16.0,ad_hoc_payment | bank_account_transfer_for_settlement | bank_routing_rule | cash_advance_payment | check_print_layout_with_report_design | check_print_layout_xslt | company | cost_center | customer_electronic_payment | customer_refund_payment | expense_credit_card_payment | expense_payment | intercompany_payment | miscellaneous_payment | payment_event | payment_handling_instruction | payment_purpose_code | payroll_payment | payroll_third_party_payment | procurement_card_payment | region | supplier_payment,Set Up,Banking and Settlement,True,catalog; tenant
+Set Up: Spend Attachment Categories,1.0,1.0,0.0,attachment_category,Set Up,,True,catalog
+Set Up: Spend Categories,2.0,2.0,0.0,spend_category | spend_category_hierarchy,Set Up,,True,catalog
+Set Up: Spend Restrictions,,,,,Set Up,Financial Accounting,True,catalog; tenant
+Set Up: Sponsor,1.0,1.0,0.0,sponsor_type,Set Up,,True,catalog
+Set Up: Sponsor Accounts,6.0,6.0,0.0,collection_code | customer_statement_print_layout | dispute_reason | document_delivery_type | invoice_type | payment_terms,Set Up,,True,catalog
+Set Up: Student Charges,4.0,4.0,0.0,charge_adjustment_schedule_group | charge_classification | charge_due_date_rule | charge_type,Set Up,,True,catalog
+Set Up: Student Eligibility Rules,1.0,1.0,0.0,smart_list,Set Up,,True,catalog
+Set Up: Student Payments,1.0,1.0,0.0,anticipated_payment_display_rule,Set Up,,True,catalog
+Set Up: Subaward,4.0,4.0,1.0,charge_control | risk_evaluation | supplier_contract | supplier_list_entry,Set Up,,True,catalog
+Set Up: Subrecipients,3.0,1.0,2.0,internal_service_provider | procurement_supplier | risk_evaluation,Set Up,,True,catalog
+Set Up: Supplier Accounts,7.0,7.0,0.0,aging_category | invoice_cancel_reason_all | match_override_reason | payment_terms | supplier_accounts_match_process_event | supplier_invoice_attribute_template | supplier_invoice_document_allocation,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Supplier Administration,2.0,0.0,2.0,internal_service_provider | procurement_supplier,Set Up,,True,catalog
+Set Up: Supplier Contacts,1.0,1.0,0.0,business_entity_contact,Set Up,,True,catalog
+Set Up: Supplier Contracts,2.0,2.0,0.0,supplier_contract_print_layout | supplier_contract_type,Set Up,,True,catalog
+Set Up: Supplier Invoice History,,,,,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Supplier Invoice Work Queue,1.0,1.0,0.0,external_transaction_source_all,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Supplier Maintenance,2.0,0.0,2.0,investor | procurement_supplier,Set Up,,True,catalog
+Set Up: Supplier Settlement Bank,2.0,2.0,0.0,intermediary_bank_account | settlement_account,Set Up,,True,catalog
+Set Up: Supplier Sites,3.0,0.0,3.0,account | bank_account | settlement_account,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Tax,21.0,15.0,6.0,address_tax_id | customer | electronic_reporting_run | internal_service_provider | investor | miscellaneous_payee | remit_to_supplier_connection | sponsor | tax_applicability | tax_authority | tax_authority_form_type | tax_category | tax_code | tax_items_group | tax_master | tax_rate | tax_rate_application | tax_recoverability | third_party_tax_service | transaction_tax_status | withholding_tax_exemption,Set Up,,True,catalog
+Set Up: Time Off (Calculations - Absence Specific),1.0,1.0,0.0,period,Set Up,,True,catalog
+Set Up: Time Off (Calculations - Generic),2.0,1.0,1.0,unit_of_time | worker,Set Up,,True,catalog
+Set Up: Unit of Measure,1.0,1.0,0.0,unit_of_measure,Set Up,,True,catalog
+Set Up: Usage,1.0,1.0,0.0,usage_billing_rate,Set Up,,True,catalog
+Set Up: Withholding Tax Exemptions,1.0,1.0,0.0,withholding_tax_exemption,Set Up,,True,catalog
+Set Up: Workday Supplier Account,1.0,1.0,0.0,business_entity_contact,Set Up,,True,catalog
+Set Up: Worktag Split Allocation Template,1.0,1.0,0.0,worktag_split_template_version,Set Up,Supplier Accounts,True,catalog; tenant
+Set Up: Worktags - Business Unit,2.0,2.0,1.0,business_unit | business_unit_hierarchy,Set Up,,True,catalog
+Sub Billing Service,11.0,0.0,11.0,customer | procurement_supplier | purchase_item | purchase_order | purchase_order_line | purchase_order_line_split | receipt | supplier_contract | supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,Other,,True,catalog
+Talent Pool: View and Edit,1.0,0.0,1.0,worker,Talent Pool,,True,catalog
+View: Ad Hoc Payee Tax Information,,,,,View,Banking and Settlement,True,catalog; tenant
+View: Ad Hoc Payment,2.0,1.0,1.0,ad_hoc_payment | procurement_supplier,View,Banking and Settlement,True,catalog; tenant
+View: Award Contract,3.0,3.0,0.0,award | award_contract_line | award_task,View,,True,catalog
+View: Bank Entity,5.0,5.0,0.0,bank_branch | business_entity | business_entity_contact | financial_institution | lockbox,View,Banking and Settlement,True,catalog; tenant
+View: Business Asset,1.0,1.0,0.0,business_asset,View,,True,catalog
+View: Buyer Hub,,,,,View,Procurement,True,catalog; tenant
+View: Cash Balance Check,,,,,View,Banking and Settlement,True,catalog; tenant
+View: Customer,6.0,5.0,1.0,business_entity | business_entity_contact | customer | customer_summary_change | note | remit_to_supplier_connection,View,,True,catalog
+View: Direct Debit Mandate,1.0,1.0,0.0,direct_debit_mandate,View,Customer Accounts,True,catalog; tenant
+View: Expense Item,3.0,3.0,0.0,abstract_spend_data_name | business_purpose | expense_item,View,Expenses,True,catalog; tenant
+View: Internal Service Provider,1.0,1.0,0.0,internal_service_provider,View,,True,catalog
+View: Investor,2.0,1.0,1.0,investor | remit_to_supplier_connection,View,Financial Accounting,True,catalog; tenant
+View: Maintain Payroll Interface,15.0,15.0,0.0,custom_worktag_01 | custom_worktag_02 | custom_worktag_03 | custom_worktag_04 | custom_worktag_05 | custom_worktag_06 | custom_worktag_07 | custom_worktag_08 | custom_worktag_09 | custom_worktag_10 | custom_worktag_11 | custom_worktag_12 | custom_worktag_13 | custom_worktag_14 | custom_worktag_15,View,,True,catalog
+View: Organization Accounting Adjustment,1.0,1.0,0.0,accounting_adjustment_line,View,Financial Accounting,True,catalog; tenant
+View: Organization Ad Hoc Payment,2.0,1.0,1.0,ad_hoc_payment | procurement_supplier,View,Banking and Settlement,True,catalog; tenant
+View: Organization Expense Report,3.0,3.0,0.0,expense_report | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger,View,Expenses,True,catalog; tenant
+View: Organization Internal Service Delivery,,,,,View,Procurement,True,catalog; tenant
+View: Organization Journals,,,,,View,Financial Accounting,True,catalog; tenant
+View: Organization Miscellaneous Payment Request,1.0,1.0,0.0,miscellaneous_payment_request,View,,True,catalog
+View: Organization Purchase Order,5.0,4.0,1.0,purchase_order | purchase_order_change_order | purchase_order_history | purchase_order_xml_issue_event | requisition,View,Procurement,True,catalog; tenant
+View: Organization Receipt/Return,9.0,9.0,1.0,goods_delivery | goods_delivery_run | goods_delivery_run_line | receipt | receipt_adjustment | return | return_line | return_reason | return_to_supplier_line_split,View,Procurement,True,catalog; tenant
+View: Organization Request for Quote,1.0,1.0,0.0,request_for_quote_line,View,,True,catalog
+View: Organization Requisition,3.0,3.0,0.0,catalog_item | requisition | requisition_line_split,View,Procurement,True,catalog; tenant
+View: Organization Spend Authorization,2.0,2.0,0.0,guest_or_recipient_or_passenger | spend_authorization,View,,True,catalog
+View: Organization Supplier Contract,4.0,4.0,0.0,charge_control | supplier_contract | supplier_contract_participant_list_entry | supplier_list_entry,View,Procurement,True,catalog; tenant
+View: Organization Supplier Invoice,3.0,3.0,0.0,supplier_invoice_document | supplier_invoice_line | supplier_invoice_line_split,View,Supplier Accounts,True,catalog; tenant
+View: Payee Bank Account for Settlement,3.0,0.0,3.0,account | bank_account | settlement_account,View,Banking and Settlement,True,catalog; tenant
+View: Project,4.0,4.0,0.0,project_group | project_phase | project_plan_task | project_task,View,,True,catalog
+View: Purchase Item,6.0,6.0,1.0,alternate_item_identifier | change_purchase_item_spend_category_request | patient_charge_information | purchase_item | purchase_item_unit_of_measure | supplier_item_details,View,Procurement,True,catalog; tenant
+View: Sale Item,,,,,View,Customer Accounts,True,catalog; tenant
+View: Smart Lists,1.0,1.0,0.0,smart_list,View,,True,catalog
+View: Supervisory Organization,1.0,1.0,0.0,supervisory_organization,View,,True,catalog
+View: Supplier,14.0,7.0,9.0,business_entity | business_entity_contact | customer | internal_service_provider | investor | miscellaneous_payee | note | order_from_connection | order_from_connection_snapshot | procurement_supplier | remit_to_connection_snapshot | remit_to_supplier_connection | spend_authorization | sponsor,View,,True,catalog
+View: Supplier Accounts Hub,,,,,View,Supplier Accounts,True,catalog; tenant
+View: Supplier Accounts Hub Manager Metrics,,,,,View,Supplier Accounts,True,catalog; tenant
+View: Supplier Invoice Request,2.0,2.0,0.0,supplier_invoice_request | supplier_invoice_request_line,View,Supplier Accounts,True,catalog; tenant
+View: Tax Authority,9.0,3.0,6.0,business_entity | business_entity_contact | customer | internal_service_provider | investor | miscellaneous_payee | remit_to_supplier_connection | sponsor | tax_authority,View,,True,catalog
+Workday Accounts,2.0,1.0,1.0,workday_account | worker,Other,,True,catalog
+Workday Strategic Sourcing,,,,,Other,Procurement,True,catalog; tenant
+Worker Data: Academic Pay,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Active and Terminated Workers,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: All Positions,2.0,1.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Anytime Feedback,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Assignments and Global Mobility,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Beneficiaries and Dependents,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Benefit Elections,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Benefit Eligibility,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Business Title on Worker Profile,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Calibration,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Collective Agreements,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Compensation Basis,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Compensation Basis Pay Range,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Compensation Grade,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Compensation Management by Organization,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Compensation Pay Range,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Compensation by Organization,3.0,1.0,2.0,future_payment_plan_assignment | position | worker,Worker Data,,True,catalog
+Worker Data: Contingent Worker Assignment Details,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Credit Card Transactions,3.0,1.0,3.0,credit_card_transaction | customer_invoice_document | expense_report_lines_and_itemizations,Worker Data,,True,catalog
+Worker Data: Current Job Profile Information,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Current Management Level Information,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Current Staffing Information,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Employee Contracts,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Employee Reviews,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Establishments,3.0,1.0,2.0,establishment | position | worker,Worker Data,,True,catalog
+Worker Data: Expense Report,3.0,3.0,0.0,expense_report | expense_report_lines_and_itemizations | guest_or_recipient_or_passenger,Worker Data,Expenses,True,catalog; tenant
+Worker Data: Flexible Work Arrangements,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Headcount Reports,10.0,0.0,10.0,company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | position | region | retiree_organization | supervisory_organization,Worker Data,,True,catalog
+Worker Data: Historical Staffing Information,5.0,3.0,2.0,assignment_type | position | worker | worker_type | workers_compensation_code,Worker Data,,True,catalog
+Worker Data: I-9 Forms,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Interests,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Leave of Absence,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Management Chain,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Notice Periods,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Onboarding,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Organizations,3.0,2.0,1.0,matrix_organization | supervisory_organization | worker,Worker Data,,True,catalog
+Worker Data: Payment Elections by Organization,,,,,Worker Data,Expenses,True,catalog; tenant
+Worker Data: Payroll (Company Specific) - CAN,2.0,0.0,2.0,company | worker,Worker Data,,True,catalog
+Worker Data: Payroll (Company Specific) - USA,1.0,0.0,1.0,company,Worker Data,,True,catalog
+Worker Data: Payroll (Income Withholding Orders),7.0,1.0,6.0,customer | deduction_recipient | internal_service_provider | investor | miscellaneous_payee | remit_to_supplier_connection | sponsor,Worker Data,,True,catalog
+Worker Data: Payroll (Payment Elections),1.0,1.0,0.0,account,Worker Data,,True,catalog
+Worker Data: Payroll Interface (Pay Group Specific),1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Payroll Interface (Payment Elections),1.0,1.0,0.0,account,Worker Data,,True,catalog
+Worker Data: Payroll Interface (Tax Elections),2.0,0.0,2.0,company | worker,Worker Data,,True,catalog
+Worker Data: Performance Reviews,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Probation Periods,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Project Tracking,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Public Worker Reports,2.0,2.0,0.0,common_yes_no | worker,Worker Data,,True,catalog
+Worker Data: Relocation Preferences,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Requisitions,7.0,1.0,7.0,purchase_order_line_split | receipt_line_split | requisition | requisition_line_dds | requisition_line_split | supplier_invoice_line | supplier_invoice_line_split,Worker Data,Procurement,True,catalog; tenant
+Worker Data: Retirees,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Retirement Savings,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Role Requested Feedback,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Self Requested Feedback,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Self-Identification of Disability - USA,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Skill Ratings,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Skills and Experience,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Spend Authorization,3.0,2.0,1.0,cash_advance_repayment | expense_report | spend_authorization,Worker Data,Expenses,True,catalog; tenant
+Worker Data: Staffing,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Staffing Reports with Compensation Data,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Standard Cost Rate Override,1.0,0.0,1.0,project_resource_plan_detail,Worker Data,,True,catalog
+Worker Data: Stock Grants,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Succession,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Succession Plan - Any,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Talent,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Terminations,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Time Off (Adjustments and Overrides),1.0,1.0,0.0,batch_id,Worker Data,,True,catalog
+Worker Data: Time Off (Time Off Balances),1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Time Off (Time Off),1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Time in Position,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Travel Profile,,,,,Worker Data,Expenses,True,catalog; tenant
+Worker Data: Unions,2.0,0.0,2.0,position | worker,Worker Data,,True,catalog
+Worker Data: Veteran Status Identification,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Wellness,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Work Experience,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Work Shifts,1.0,0.0,1.0,position,Worker Data,,True,catalog
+Worker Data: Worker Burden,1.0,0.0,1.0,worker,Worker Data,Procurement,True,catalog; tenant
+Worker Data: Worker ID,1.0,0.0,1.0,worker,Worker Data,,True,catalog
+Worker Data: Worker Summary Reports,1.0,0.0,1.0,location,Worker Data,,True,catalog
+hiredscore Service,1.0,0.0,1.0,worker,Other,,True,catalog
+iLoad,1.0,0.0,1.0,domain,Other,,True,catalog
+sana-agent Service,1.0,0.0,1.0,security_group,Other,,True,catalog
