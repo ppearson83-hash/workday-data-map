@@ -139,3 +139,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
+
+## Moving to Cloudflare Workers (free)
+- Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
+- Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
+- `wrangler dev` runs the real Workers runtime (workerd) in the cloud sandbox; installing wrangler from npm works there. Test OAuth routes with dummy `--var` values and a sealed token made in Node with the same secret.
+- Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
+- Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
+- The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
