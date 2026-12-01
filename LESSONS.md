@@ -64,11 +64,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - mcp/build_bundle.py used today's date as built_at, which would drift CI every day; it now uses the source export date from pipeline/source/SOURCES.json. CI also diffs mcp/data/ and runs the node tests.
 
 ## Live tenant endpoint
-- Extend development tenants get API clients from the developer.workday.com console, not the tenant's "Register API Client for Integrations" task. They are authorization-code clients (redirect URI and CORS domain required) and dev tenants are authorized automatically. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
+- On our Extend development tenant, an API client created in the developer.workday.com console was unknown to the tenant: its /authorize gave an auth gateway "Internal Server Error" while tenant-registered clients showed the consent page. Register the client in the tenant (task Register API Client, Authorization Code Grant). Test a new client by opening its authorize URL before wiring anything else. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
 - claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
 - The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
 - SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
-- Developer console extend tenants expire (ours about a week after creation); live tools stop when it does.
+- Developer console extend tenants expire (ours on 2026-12-08); live tools stop when it does.
+
 ## Knowledge base contract (kb/)
 - The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
 - MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
