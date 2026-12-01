@@ -1,0 +1,812 @@
+[
+ {
+  "id": "CISO-HC-01",
+  "persona": "ciso",
+  "title": "Privileged admin groups with key-person risk or too many members",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "If Security Administrator, Security Configurator, Integration Administrator or Business Process Administrator has one member, nobody can recover access when that person leaves; if it has many, privileged access is not controlled.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_user-based_security_group_assignments",
+   "fields": [
+    "security_group",
+    "workday_account",
+    "worker"
+   ],
+   "logic": "Count active, non-ISU members per admin group (name matches Security Administrator, Security Configurator, Integration Administrator, Business Process Administrator, Report Administrator). Flag groups with <2 or >5 members, and admins who also hold transactional groups.",
+   "confidence": "medium"
+  },
+  "metric": "count of privileged groups outside 2-5 members, plus count of admins with transactional access",
+  "threshold": {
+   "green": "0",
+   "amber": "1 group outside range, no transactional overlap",
+   "red": "any privileged group with 0-1 members or any admin also holding transactional access"
+  },
+  "severity": 4,
+  "evidence": "group reference_ids, member counts and account workday_ids per run, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.3",
+   "SOX 404 ITGC"
+  ],
+  "tables": [
+   "security_group",
+   "workday_account",
+   "worker"
+  ],
+  "existing_ref": "SEC-05",
+  "fix_hint": "Security lead keeps 2-5 named admins per group and splits admin from transactional roles; covered by SEC-05, listed here for the score."
+ },
+ {
+  "id": "CISO-HC-02",
+  "persona": "ciso",
+  "title": "Implementer accounts and the Implementers group in production",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "The demo tenant's Implementers group holds 750 domain rows with Modify on 527, including Worker Data: Compensation and Person Data: Personal Data; any live implementer account in production bypasses every least-privilege design.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (workday_account)",
+   "fields": [
+    "is_implementer",
+    "account_disabled",
+    "account_expiration_date",
+    "grantable_security_groups",
+    "created_on"
+   ],
+   "logic": "Count accounts where is_implementer = true AND account_disabled = false; plus Domain Security Policy Summary rows where security_group = 'Implementers' and modify = true.",
+   "confidence": "medium"
+  },
+  "metric": "count of enabled implementer accounts; count of Modify rows held by Implementers",
+  "threshold": {
+   "green": "0 enabled implementer accounts after go-live",
+   "amber": "1-2 with an account_expiration_date within 30 days",
+   "red": "any enabled implementer account without expiry, or Implementers retains Modify on sensitive domains"
+  },
+  "severity": 5,
+  "evidence": "account workday_ids, expiration dates, Implementers Modify row count from Domain Security Policy Summary, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.2",
+   "SOX 404 ITGC",
+   "ISO 27001 A.5.18"
+  ],
+  "tables": [
+   "workday_account",
+   "security_group",
+   "security_policy_permission"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "Workday lead disables implementer accounts at hypercare exit and strips Implementers from production domain policies."
+ },
+ {
+  "id": "CISO-HC-03",
+  "persona": "ciso",
+  "title": "Terminated workers with enabled Workday accounts",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A leaver who can still sign in can read pay and personal data or approve transactions after they have left.",
+  "query": {
+   "type": "WQL",
+   "source": "All Workers (worker) joined to workday_account",
+   "fields": [
+    "terminated",
+    "termination_date",
+    "has_workday_account",
+    "workday_account.account_disabled",
+    "workday_account.account_expiration_date"
+   ],
+   "logic": "worker.terminated = true AND termination_date < today - 1 AND workday_account.account_disabled = false AND (account_expiration_date is null OR > today).",
+   "confidence": "high"
+  },
+  "metric": "count of terminated workers with an enabled account",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 within 3 days of termination",
+   "red": "any older than 3 days"
+  },
+  "severity": 5,
+  "evidence": "worker and account workday_ids, termination date, days since termination, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.2",
+   "SOX 404 ITGC",
+   "ISO 27001 A.5.18"
+  ],
+  "tables": [
+   "worker",
+   "workday_account"
+  ],
+  "existing_ref": "SEC-016",
+  "fix_hint": "HR ops fixes the Terminate BP so it disables the account, or an IdP deprovisioning (SCIM) step does; SEC-016 builds this for the target system."
+ },
+ {
+  "id": "CISO-HC-04",
+  "persona": "ciso",
+  "title": "Terminated workers still holding roles or user-based groups",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Role-based approvals and user-based admin groups held by leavers keep routing approvals to them, or leave reactivated accounts with full access.",
+  "query": {
+   "type": "WQL",
+   "source": "Role Assignments (role_assignment) joined to worker",
+   "fields": [
+    "role_name",
+    "role_assigned_to",
+    "organization",
+    "effective_date",
+    "worker.terminated"
+   ],
+   "logic": "role_assignment where role_assigned_to is a worker with terminated = true; union with human_resources_get_user-based_security_group_assignments for the same workers.",
+   "confidence": "medium"
+  },
+  "metric": "count of role or group assignments held by terminated workers",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 within 7 days of termination",
+   "red": "any older than 7 days, or any on a privileged group"
+  },
+  "severity": 5,
+  "evidence": "role_assignment workday_ids, group reference_ids, worker workday_ids, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.2",
+   "SOX 404"
+  ],
+  "tables": [
+   "role_assignment",
+   "worker",
+   "security_group"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HR ops makes role reassignment a mandatory step in the Terminate BP; Security removes leftover user-based group assignments."
+ },
+ {
+  "id": "CISO-HC-05",
+  "persona": "ciso",
+  "title": "Interactive accounts not on SSO or exempt from MFA",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Accounts that can sign in with a Workday password and no second factor are open to credential stuffing and phishing.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Account Signons (system_account_signon) and workday_account",
+   "fields": [
+    "saml_identity_provider",
+    "multi_factor",
+    "required_multi_factor",
+    "multi_factor_type",
+    "one_time_passcode_authentication_exempt",
+    "one_time_passcode_authentication_grace_period_enabled",
+    "is_integration_user"
+   ],
+   "logic": "For non-ISU accounts: share of successful sign-ons in last 30 days where saml_identity_provider is empty AND multi_factor = false; plus count of accounts with one_time_passcode_authentication_exempt = true. Cross-check the authentication policy in Manage Authentication Policies.",
+   "confidence": "medium"
+  },
+  "metric": "% of human sign-ons without SSO or MFA; count of MFA-exempt accounts",
+  "threshold": {
+   "green": "0% and 0 exempt (break-glass accounts named and listed)",
+   "amber": "<2% or exempt accounts all documented break-glass",
+   "red": "any admin account without MFA, or >2% of sign-ons"
+  },
+  "severity": 5,
+  "evidence": "counts by identity provider and MFA type, exempt account workday_ids, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "SOX 404 ITGC",
+   "NIST 800-63B"
+  ],
+  "tables": [
+   "system_account_signon",
+   "workday_account",
+   "multi_factor_authentication_type"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "Identity team enforces SSO with MFA in the authentication policy for every group except named break-glass accounts; SEC-016 is the target-system equivalent."
+ },
+ {
+  "id": "CISO-HC-06",
+  "persona": "ciso",
+  "title": "Password and session timeout settings",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Long idle sessions and never-expiring passwords leave unattended or stolen sessions usable.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (workday_account)",
+   "fields": [
+    "session_timeout_minutes",
+    "days_since_last_password_change",
+    "password_expired",
+    "require_new_password_at_next_sign_in",
+    "is_integration_user"
+   ],
+   "logic": "Count human accounts with session_timeout_minutes > 30; for accounts not on SSO, count with days_since_last_password_change > 365. Tenant-wide password rules read from Maintain Password Rules (manual capture if not reportable).",
+   "confidence": "medium"
+  },
+  "metric": "count of accounts with timeout > 30 min; count of stale password accounts",
+  "threshold": {
+   "green": "0 and 0",
+   "amber": "1-10 non-admin accounts",
+   "red": "any admin account over limits, or tenant default timeout > 30 min"
+  },
+  "severity": 3,
+  "evidence": "distribution of session_timeout_minutes, stale password account ids, timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "ISO 27001 A.8.5"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security admin sets a 15-30 min default timeout and removes per-account overrides; password rules only matter for non-SSO accounts."
+ },
+ {
+  "id": "CISO-HC-07",
+  "persona": "ciso",
+  "title": "Proxy access enabled outside non-production",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Proxy lets a user act as any other worker; if it is on in production, anyone in the proxy group can approve pay or read records as someone else.",
+  "query": {
+   "type": "RaaS",
+   "source": "Proxy Access Policy (Manage Proxy Access Policies / View Proxy Access Policy) plus list_user_activity_logs for proxy sessions",
+   "fields": [
+    "proxy_policy_environment",
+    "proxy_groups",
+    "proxy_target_groups",
+    "activity_log_task",
+    "is_proxy_session"
+   ],
+   "logic": "Flag if a proxy access policy is active in the production tenant, or if any proxy session appears in the user activity log in the last 30 days.",
+   "confidence": "low"
+  },
+  "metric": "proxy policy active in production (yes/no); count of proxy sessions",
+  "threshold": {
+   "green": "no policy, 0 sessions",
+   "amber": "policy active but restricted to a test group with no sessions",
+   "red": "any proxy session in production"
+  },
+  "severity": 5,
+  "evidence": "policy name, groups listed, proxy session ids and timestamps",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "SOX 404 ITGC"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security admin removes production proxy policies; use non-production tenants for testing as another user."
+ },
+ {
+  "id": "CISO-HC-08",
+  "persona": "ciso",
+  "title": "Business process delegations open-ended or creating conflicts",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A delegation with no end date, or one to a person who already initiates the same process, lets one person initiate and approve.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_business_process_delegations",
+   "fields": [
+    "delegator",
+    "delegate",
+    "business_process_types",
+    "begin_date",
+    "end_date",
+    "created_on"
+   ],
+   "logic": "Flag delegations with no end date or longer than 30 days, delegates who are terminated, and delegate plus delegated approval that matches an SoD rule.",
+   "confidence": "medium"
+  },
+  "metric": "count of risky delegations",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 open-ended non-financial delegations",
+   "red": "any delegation that creates an SoD conflict or targets a terminated worker"
+  },
+  "severity": 4,
+  "evidence": "delegation ids, BP type names, begin and end dates, rule hit, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "SEC-01",
+  "fix_hint": "Process owners cap delegations at 30 days; SoD conflicts via delegation are covered by SEC-01 and SEC-009."
+ },
+ {
+  "id": "CISO-HC-09",
+  "persona": "ciso",
+  "title": "Empty, single-member and unused security groups",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Groups with no members or no permissions are noise that hides real access; single-member groups are people disguised as roles.",
+  "query": {
+   "type": "RaaS",
+   "source": "Domain Security Policy Summary plus human_resources_get_user-based_security_group_assignments",
+   "fields": [
+    "security_group",
+    "domains_count",
+    "member_count",
+    "workday_owned",
+    "inactive"
+   ],
+   "logic": "Count active custom groups with 0 or 1 members, or with no domain or BP policy rows. Demo baseline: 58 of 174 HR groups have 2 or fewer domain rows; 40 of 153 Finance groups have no domain rows; 122 HR domains have no group.",
+   "confidence": "high"
+  },
+  "metric": "count and % of custom groups empty, single-member or permission-less",
+  "threshold": {
+   "green": "<5%",
+   "amber": "5-15%",
+   "red": "> 15%"
+  },
+  "severity": 2,
+  "evidence": "group reference_ids with member and permission counts, timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "security_group",
+   "security_policy_permission"
+  ],
+  "existing_ref": "SEC-04",
+  "fix_hint": "Security lead retires or merges empty groups and converts person-shaped groups to role-based groups."
+ },
+ {
+  "id": "CISO-HC-10",
+  "persona": "ciso",
+  "title": "Unconstrained groups doing organisation-scoped work",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Granting an unconstrained group where a role-based (constrained) group would do gives a regional partner access to the whole company's data.",
+  "query": {
+   "type": "WQL",
+   "source": "Security Groups (security_group)",
+   "fields": [
+    "context_type",
+    "access_rights_to_organizations",
+    "assignable_role",
+    "workday_owned"
+   ],
+   "logic": "Flag unconstrained groups whose name or purpose is org-scoped (Partner, Manager, Country, Region) and that hold Modify on Worker Data domains.",
+   "confidence": "medium"
+  },
+  "metric": "count of unconstrained groups with org-scoped purpose",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 with a documented reason",
+   "red": "any with Modify on Worker Data: Compensation or Person Data"
+  },
+  "severity": 4,
+  "evidence": "group reference_ids, context_type, domain names, timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOC 2 CC6.3",
+   "GDPR Art 25"
+  ],
+  "tables": [
+   "security_group",
+   "assignable_role",
+   "role_assignment"
+  ],
+  "existing_ref": "SEC-06",
+  "fix_hint": "Security lead replaces with role-based constrained groups assigned on supervisory or company orgs."
+ },
+ {
+  "id": "CISO-HC-11",
+  "persona": "ciso",
+  "title": "Modify access on sensitive data domains",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Every extra group with Modify on compensation, personal or bank data is a path to change pay or redirect payments without detection.",
+  "query": {
+   "type": "RaaS",
+   "source": "Domain Security Policy Summary",
+   "fields": [
+    "functional_area",
+    "domain",
+    "security_group",
+    "view",
+    "modify",
+    "get",
+    "put"
+   ],
+   "logic": "Rows where modify or put = true on Worker Data: Compensation*, Person Data: Personal Data, Worker Data: Payroll*, Worker Data: Payment Elections and Finance Process: Ad Hoc Bank Transaction*. Demo baseline: 415 Modify rows on sensitive HR domains across 30 groups (incl. Manager on Worker Data: Compensation); bank and payment-election domains were not in the capture.",
+   "confidence": "high"
+  },
+  "metric": "count of groups with Modify/Put on sensitive domains, against an approved list",
+  "threshold": {
+   "green": "matches approved list",
+   "amber": "1-3 unapproved groups",
+   "red": "any unapproved group, Implementers, Manager or a broad group with Modify"
+  },
+  "severity": 5,
+  "evidence": "domain, group and permission flags per row, report name, run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 2 CC6.1",
+   "GDPR Art 32"
+  ],
+  "tables": [
+   "security_group",
+   "security_policy_permission",
+   "security_operation"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security lead keeps an approved-groups list per sensitive domain and removes extra Modify/Put, then activates changes."
+ },
+ {
+  "id": "CISO-HC-12",
+  "persona": "ciso",
+  "title": "Broad groups (All Users, All Employees) with Modify or sensitive View",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "A Modify or sensitive View grant to All Users or a self-service group reaches every account, including contractors and ISUs.",
+  "query": {
+   "type": "RaaS",
+   "source": "Domain Security Policy Summary",
+   "fields": [
+    "domain",
+    "security_group",
+    "view",
+    "modify"
+   ],
+   "logic": "Rows where security_group in (All Users, All Employees, Employee As Self, Contingent Worker As Self) AND (modify = true OR domain is sensitive and not self-scoped). Demo baseline: 7 HR domains Modify by All Users/All Employees, 1 Finance (Access Requisition Supplier Link (Segmented)).",
+   "confidence": "high"
+  },
+  "metric": "count of broad-group Modify or sensitive View rows",
+  "threshold": {
+   "green": "only Workday-delivered self-service rows",
+   "amber": "1-5 reviewed exceptions",
+   "red": "any unreviewed Modify for All Users"
+  },
+  "severity": 3,
+  "evidence": "domain and group per row, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "GDPR Art 5(1)(f)"
+  ],
+  "tables": [
+   "security_group",
+   "security_policy_permission"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security lead reviews each broad grant and narrows it to a role-based or self-service group."
+ },
+ {
+  "id": "CISO-HC-13",
+  "persona": "ciso",
+  "title": "Security policy changes pending activation or activated without a record",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Pending edits activate later in someone else's change, and activations without a comment or ticket break change-management evidence.",
+  "query": {
+   "type": "RaaS",
+   "source": "Activate Pending Security Policy Changes (pending list) and security policy activation history (View Security Timestamp / Security Policy Change History)",
+   "fields": [
+    "policy",
+    "changed_by",
+    "changed_on",
+    "activated_by",
+    "activation_comment"
+   ],
+   "logic": "Count pending policy edits older than 2 days; count activations in period with blank comment or made by an implementer or a person who also edited the policy without review.",
+   "confidence": "low"
+  },
+  "metric": "count of stale pending changes; % of activations without ticket comment",
+  "threshold": {
+   "green": "0 and 0%",
+   "amber": "1-2 pending < 7 days; <10% uncommented",
+   "red": "any pending > 7 days, or activation by an implementer in production"
+  },
+  "severity": 4,
+  "evidence": "policy names, change and activation timestamps, activator account ids, comment present flag",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC change management",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "security_group",
+   "workday_account"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "Security admin activates or rolls back pending edits and requires a ticket number in every activation comment."
+ },
+ {
+  "id": "CISO-HC-14",
+  "persona": "ciso",
+  "title": "User-based security group sprawl and roles per person",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "When access is granted by hand to individuals, nobody can say why a person holds it and reviews stop being meaningful.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_user-based_security_group_assignments",
+   "fields": [
+    "workday_account",
+    "security_group",
+    "assignment_count"
+   ],
+   "logic": "Count active custom user-based groups; % of human accounts with any custom user-based group; accounts holding >10 groups or roles.",
+   "confidence": "medium"
+  },
+  "metric": "% of accounts with custom user-based assignments; count of accounts with >10 groups/roles",
+  "threshold": {
+   "green": "<5% and 0",
+   "amber": "5-15% or 1-5 accounts",
+   "red": "> 15% or > 5 accounts"
+  },
+  "severity": 3,
+  "evidence": "group counts, assignment counts per account id, timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "security_group",
+   "role_assignment",
+   "workday_account"
+  ],
+  "existing_ref": "SEC-02",
+  "fix_hint": "Security lead moves person-level grants into role-based groups tied to positions; SEC-02 covers roles per worker."
+ },
+ {
+  "id": "CISO-HC-15",
+  "persona": "ciso",
+  "title": "Sign-on failures, unidentified sign-ons and locked accounts",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Bursts of failed or unidentified sign-ons show password spraying; accounts locked for long periods show unmanaged access.",
+  "query": {
+   "type": "SOAP",
+   "source": "identity_management_get_workday_account_signons; identity_management_get_unidentified_signons",
+   "fields": [
+    "failed_sign_on",
+    "invalid_credentials",
+    "account_locked_disabled_or_expired",
+    "sign_on_time",
+    "location",
+    "saml_identity_provider",
+    "workday_account.currently_locked_invalid_credentials"
+   ],
+   "logic": "Over last 30 days: failed sign-ons / all sign-ons; count of unidentified sign-on attempts; count of accounts currently_locked_invalid_credentials; any account with >20 failures in a day.",
+   "confidence": "high"
+  },
+  "metric": "failed sign-on rate; unidentified attempts; locked account count",
+  "threshold": {
+   "green": "<2% and no account >20 failures/day",
+   "amber": "2-5% or 1-3 accounts >20/day",
+   "red": "> 5% or a spray pattern across many accounts"
+  },
+  "severity": 3,
+  "evidence": "daily counts, top account ids by failures, source location counts, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC7.2",
+   "ISO 27001 A.8.16"
+  ],
+  "tables": [
+   "system_account_signon",
+   "workday_account"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "SOC team feeds sign-on data to the SIEM and alerts on spray patterns; service desk clears stale lockouts."
+ },
+ {
+  "id": "CISO-HC-16",
+  "persona": "ciso",
+  "title": "Quarterly access review evidence for privileged and sensitive groups",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Without a dated, signed-off recertification of who holds privileged and sensitive-domain access, the SOC 2 / SOX access control fails for the period.",
+  "query": {
+   "type": "RaaS",
+   "source": "Custom report snapshot of user-based and role-based group membership (Security Group Membership and Access) stored per quarter, plus review sign-off record",
+   "fields": [
+    "security_group",
+    "member",
+    "snapshot_date",
+    "reviewer",
+    "review_completed_on",
+    "removals_count"
+   ],
+   "logic": "Days since last completed review for each in-scope group (privileged groups from CISO-HC-01 and Modify groups from CISO-HC-11); % of removals actioned within 14 days of review.",
+   "confidence": "low"
+  },
+  "metric": "days since last completed review; % of review removals actioned",
+  "threshold": {
+   "green": "< 92 days and 100%",
+   "amber": "92-120 days or 90-99%",
+   "red": "> 120 days, missing sign-off, or removals not done"
+  },
+  "severity": 5,
+  "evidence": "snapshot file hash, reviewer id, sign-off date, removal list ids",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOC 2 CC6.2",
+   "SOC 2 CC6.3",
+   "SOX 404 ITGC"
+  ],
+  "tables": [
+   "security_group",
+   "role_assignment",
+   "workday_account"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security lead runs the quarterly recertification from a stored membership snapshot; group owners sign off and removals are tracked to closure."
+ },
+ {
+  "id": "CISO-HC-17",
+  "persona": "ciso",
+  "title": "Audit trail and user activity logging switched on",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "If user activity logging is off or not retained, you cannot show who viewed or changed pay and personal data during an incident or audit.",
+  "query": {
+   "type": "REST",
+   "source": "list_user_activity_logs (System) and Edit Tenant Setup - System (Enable User Activity Logging)",
+   "fields": [
+    "user_activity_logging_enabled",
+    "activity_log_task",
+    "activity_log_request_time",
+    "business_document_audited"
+   ],
+   "logic": "Flag if the tenant setting is off, or if list_user_activity_logs returns no rows for the last 7 days, or if logs are not exported to the SIEM.",
+   "confidence": "medium"
+  },
+  "metric": "logging enabled (yes/no); days of log data returned",
+  "threshold": {
+   "green": "enabled with >= 7 days of rows and exported",
+   "amber": "enabled, not exported",
+   "red": "disabled or no rows"
+  },
+  "severity": 4,
+  "evidence": "setting value, row count and date range returned, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC7.2",
+   "SOX 404 ITGC",
+   "GDPR Art 30"
+  ],
+  "tables": [
+   "business_document_audited"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Workday admin enables user activity logging and schedules a daily export to the SIEM."
+ },
+ {
+  "id": "CISO-HC-18",
+  "persona": "ciso",
+  "title": "Dormant accounts holding privileged or sensitive access",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "An unused privileged account is easy to take over without anyone noticing.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (workday_account) joined to system_account_signon",
+   "fields": [
+    "workday_account.account_disabled",
+    "system_account_signon.sign_on_time",
+    "workday_account.grantable_security_groups",
+    "is_integration_user"
+   ],
+   "logic": "Human accounts in privileged or sensitive-Modify groups with no successful sign-on in 90 days.",
+   "confidence": "medium"
+  },
+  "metric": "count of dormant privileged accounts",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 with a documented leave reason",
+   "red": "any other"
+  },
+  "severity": 4,
+  "evidence": "account workday_ids, last sign-on date, groups held, timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOC 2 CC6.2",
+   "ISO 27001 A.5.18"
+  ],
+  "tables": [
+   "workday_account",
+   "system_account_signon",
+   "security_group"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Security lead removes privileged groups from accounts dormant 90 days; owners request again if needed."
+ },
+ {
+  "id": "CISO-HC-19",
+  "persona": "ciso",
+  "title": "Integration system users with UI sign-in, no IP limit or broad domains",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "An ISU password that can sign in to the UI from anywhere with broad Put access is the easiest route to bulk data theft or change.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_system_users",
+   "fields": [
+    "integration_system_user",
+    "do_not_allow_ui_sessions",
+    "session_timeout_minutes",
+    "password_expiry",
+    "security_group",
+    "workday_account.is_integration_user"
+   ],
+   "logic": "Flag ISUs allowing UI sessions, without an IP range restriction in the authentication policy, or in groups with Put on sensitive domains (demo: each Integration Access group holds 7 domain rows).",
+   "confidence": "medium"
+  },
+  "metric": "count of ISUs failing any rule",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 non-sensitive",
+   "red": "any ISU with UI sign-in or sensitive Put without IP limit"
+  },
+  "severity": 4,
+  "evidence": "ISU account ids, rule hits, group names, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.6"
+  ],
+  "tables": [
+   "workday_account",
+   "security_group"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "Integration lead sets Do Not Allow UI Sessions, IP ranges and one ISSG per integration; existing check SEC-07."
+ },
+ {
+  "id": "CISO-HC-20",
+  "persona": "ciso",
+  "title": "Segregation of duties conflicts in security policies",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "One person able to create and pay, or change and approve their own pay, defeats the core financial control.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_business_process_delegations plus Business Process Security Policies for Functional Area (RaaS)",
+   "fields": [
+    "security_group",
+    "business_process_type",
+    "initiating_action",
+    "approval_step"
+   ],
+   "logic": "Apply the SoD rule set to groups and people holding both sides of a toxic pair; scored from SEC-01 results.",
+   "confidence": "medium"
+  },
+  "metric": "count of people with an unmitigated high-risk conflict",
+  "threshold": {
+   "green": "0",
+   "amber": "conflicts with a documented compensating control",
+   "red": "any unmitigated conflict"
+  },
+  "severity": 5,
+  "evidence": "rule id, group pair, account ids, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "security_group",
+   "role_assignment"
+  ],
+  "existing_ref": "SEC-01",
+  "fix_hint": "Covered by SEC-01 and backlog SEC-009; listed so the score includes it."
+ }
+]
