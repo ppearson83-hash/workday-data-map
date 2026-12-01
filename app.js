@@ -53,6 +53,9 @@ async function init() {
     }
   }
   window.HAS_API = true;
+  // Demo-tenant example rows live in kb/samples/ (private repo only). The public site never serves kb/,
+  // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
+  try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
   await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initSql(), renderBlueprint()]);
@@ -136,6 +139,7 @@ async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
   if (!m) { $('#tdetail').innerHTML = `<p>Unknown table ${esc(t)}</p>`; return; }
+  if (tabState === 'sample' && !window.SAMPLES?.tables?.[t]) tabState = 'columns';
   const procCount = (await q(`select count(distinct bp_id)::int n from proc_tbl where table_name = ?`, [t]))[0].n;
   const apiCount = window.HAS_API ? (await q(`select count(*) n from api where list_contains(tables, ?)`, [t]))[0].n : 0;
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
@@ -145,6 +149,7 @@ async function openTable(t) {
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
       <button data-k="out">Points to</button><button data-k="in">Referenced by</button>
       <button data-k="proc">Processes (${procCount})</button>
+      ${window.SAMPLES?.tables?.[t] ? `<button data-k="sample">Examples (${window.SAMPLES.tables[t].rows})</button>` : ''}
       ${window.HAS_API ? `<button data-k="api">APIs (${apiCount})</button>` : ''}
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
@@ -165,6 +170,12 @@ async function renderTab(t) {
       ? await q(`select to_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(to_area) area from rel where from_table = ? group by 1 order by 1`, [t])
       : await q(`select from_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(from_area) area from rel where to_table = ? group by 1 order by 1`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {table_name: tableLink})}</div>`;
+  } else if (tabState === 'sample') {
+    const meta = window.SAMPLES?.tables?.[t];
+    let d = null; try { d = await (await fetch(`kb/samples/${encodeURIComponent(t)}.json`)).json(); } catch {}
+    if (!d || !d.rows?.length) { el.innerHTML = '<p class="desc">No example rows.</p>'; return; }
+    const rows = d.rows.map(r => Object.fromEntries((d.fields || Object.keys(r)).map(f => [f, typeof r[f] === 'object' && r[f] !== null ? JSON.stringify(r[f]) : r[f]])));
+    el.innerHTML = `<p class="desc">${rows.length} example rows from the demo tenant (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
   } else if (tabState === 'proc') {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;

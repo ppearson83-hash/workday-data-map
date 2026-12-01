@@ -1,0 +1,127 @@
+{
+  "table": "worker",
+  "data_source": "allWorkers",
+  "fields": [
+    "employeeID",
+    "worker",
+    "businessTitle",
+    "jobProfile",
+    "supervisoryOrganization",
+    "location",
+    "hireDate",
+    "timeType",
+    "managementLevel"
+  ],
+  "rows": [
+    {
+      "employeeID": "21001",
+      "worker": "Logan McNeil",
+      "businessTitle": "Chief Human Resources Officer",
+      "jobProfile": "Chief Human Resources Officer",
+      "supervisoryOrganization": "Executive Management Group",
+      "location": "San Francisco",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "3 Executive Vice President"
+    },
+    {
+      "employeeID": "21002",
+      "worker": "Steve Morgan",
+      "businessTitle": "Chief Executive Officer",
+      "jobProfile": "Chief Executive Officer",
+      "supervisoryOrganization": "Next Level Enterprise",
+      "location": "San Francisco",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "2 Chief Executive Officer"
+    },
+    {
+      "employeeID": "21004",
+      "worker": "Maximilian Schneider",
+      "businessTitle": "Chief Operating Officer",
+      "jobProfile": "Chief Operating Officer",
+      "supervisoryOrganization": "Executive Management Group",
+      "location": "Chicago",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "3 Executive Vice President"
+    },
+    {
+      "employeeID": "21005",
+      "worker": "Teresa Serrano",
+      "businessTitle": "Chief Financial Officer",
+      "jobProfile": "Chief Financial Officer",
+      "supervisoryOrganization": "Executive Management Group",
+      "location": "New York",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "3 Executive Vice President"
+    },
+    {
+      "employeeID": "21008",
+      "worker": "Beth Liu",
+      "businessTitle": "Director, HR Operations",
+      "jobProfile": "Director, HR Operations",
+      "supervisoryOrganization": "Human Resources",
+      "location": "San Francisco",
+      "hireDate": "2018-01-01",
+      "timeType": "Full time",
+      "managementLevel": "5 Director"
+    },
+    {
+      "employeeID": "21021",
+      "worker": "Anthony Rizzo",
+      "businessTitle": "Director, Information Technology",
+      "jobProfile": "Director, Information Technology",
+      "supervisoryOrganization": "Finance & Administration",
+      "location": "Dallas",
+      "hireDate": "2018-01-01",
+      "timeType": "Full time",
+      "managementLevel": "5 Director"
+    },
+    {
+      "employeeID": "21027",
+      "worker": "Noah Pierce",
+      "businessTitle": "Director, Accountant",
+      "jobProfile": "Director, Accounting",
+      "supervisoryOrganization": "Finance & Administration",
+      "location": "San Francisco",
+      "hireDate": "2018-01-01",
+      "timeType": "Full time",
+      "managementLevel": "5 Director"
+    },
+    {
+      "employeeID": "21037",
+      "worker": "Yumiko Sato",
+      "businessTitle": "Vice President, Marketing",
+      "jobProfile": "Vice President, Marketing",
+      "supervisoryOrganization": "Sales & Marketing",
+      "location": "New York",
+      "hireDate": "2018-01-01",
+      "timeType": "Full time",
+      "managementLevel": "4 Vice President"
+    },
+    {
+      "employeeID": "21038",
+      "worker": "Angela Bianchi",
+      "businessTitle": "Director, Field Sales",
+      "jobProfile": "Director, Field Sales",
+      "supervisoryOrganization": "Sales & Marketing",
+      "location": "Chicago",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "5 Director"
+    },
+    {
+      "employeeID": "21040",
+      "worker": "James Brooks",
+      "businessTitle": "Vice President, Research & Development",
+      "jobProfile": "Vice President, Research & Development",
+      "supervisoryOrganization": "Operations",
+      "location": "San Francisco",
+      "hireDate": "2015-01-01",
+      "timeType": "Full time",
+      "managementLevel": "4 Vice President"
+    }
+  ]
+}

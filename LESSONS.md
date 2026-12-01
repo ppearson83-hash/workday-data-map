@@ -133,3 +133,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
+
+## Tenant samples (kb/samples/)
+- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
+- The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.

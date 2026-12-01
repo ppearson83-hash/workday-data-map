@@ -1,0 +1,49 @@
+{
+ "note": "Demo-tenant example rows. Private: kb/ is never published (SEC-003).",
+ "tables": {
+  "bank_account": {
+   "data_source": "bankAccounts",
+   "rows": 5
+  },
+  "company": {
+   "data_source": "companies",
+   "rows": 4
+  },
+  "cost_center": {
+   "data_source": "costCenters",
+   "rows": 10
+  },
+  "job_profile": {
+   "data_source": "allJobProfiles",
+   "rows": 10
+  },
+  "job_requisition": {
+   "data_source": "allJobRequisitions",
+   "rows": 10
+  },
+  "ledger_account": {
+   "data_source": "ledgerAccounts",
+   "rows": 10
+  },
+  "location": {
+   "data_source": "locationsUsedAsBusinessSite",
+   "rows": 10
+  },
+  "position": {
+   "data_source": "allPositions",
+   "rows": 10
+  },
+  "region": {
+   "data_source": "regions",
+   "rows": 10
+  },
+  "supervisory_organization": {
+   "data_source": "supervisoryOrganizations",
+   "rows": 10
+  },
+  "worker": {
+   "data_source": "allWorkers",
+   "rows": 10
+  }
+ }
+}
