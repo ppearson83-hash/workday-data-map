@@ -62,6 +62,8 @@ jobs:
             sleep 15
           done
           echo "::error::Timed out waiting for the Vercel deployment"; exit 1
+      - name: Build public/ (SEC-003), if this checkout has the publish step
+        run: if [ -f pipeline/publish.mjs ]; then node pipeline/publish.mjs; fi
       - name: Run smoke tests
         env:
           BASE_URL: ${{ steps.target.outputs.url }}

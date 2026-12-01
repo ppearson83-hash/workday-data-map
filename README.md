@@ -36,6 +36,7 @@ Headless browser checks that every explorer tab loads and queries through DuckDB
 ```
 npm ci && npx playwright install chromium
 npm run e2e                                              # local copy of the site (e2e/serve.mjs)
+# once pipeline/publish.mjs exists, run `node pipeline/publish.mjs` first so public/ is current
 BASE_URL=https://workday-data-map.vercel.app npm run e2e # a live deployment
 ```
 CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. In a sandbox that cannot reach cdn.jsdelivr.net, set `E2E_ALLOW_ARROW=1` and `E2E_CDN_DIR` to a folder with `node_modules/@duckdb/duckdb-wasm` and an esbuild bundle of it as `esm.js`.
