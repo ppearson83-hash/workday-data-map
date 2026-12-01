@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 IMAGE="${BLUEPRINT_PG_IMAGE:-pgvector/pgvector:0.8.0-pg16}"  # keep in step with .github/workflows/blueprint-schemas.yml
+command -v psql >/dev/null && command -v pg_isready >/dev/null || { echo "Needs the Postgres client tools (psql, pg_isready)." >&2; exit 2; }
 if [ -z "${PGHOST:-}" ]; then
   command -v docker >/dev/null || { echo "Docker not found. Install it, or set PGHOST/PGUSER/PGPASSWORD to an empty Postgres with pgvector." >&2; exit 2; }
   PORT="${BLUEPRINT_PG_PORT:-55432}"

@@ -74,13 +74,14 @@ SCHEMAS = "('hr','finance','psa')"
 Q_RELATIONS = f"""
 select n.nspname as area, c.relname as name,
   case c.relkind when 'r' then 'table' when 'p' then 'table' when 'v' then 'view' when 'm' then 'view'
-                 when 'i' then 'index' when 'I' then 'index' when 'S' then 'sequence' when 'f' then 'table' end as kind,
+                 when 'i' then 'index' when 'I' then 'index' when 'S' then 'sequence' when 'f' then 'table'
+                 when 'c' then 'type' end as kind,
   coalesce(it.relname, st.relname) as owner_table
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
 left join pg_index ix on ix.indexrelid = c.oid left join pg_class it on it.oid = ix.indrelid
 left join pg_depend sd on c.relkind = 'S' and sd.objid = c.oid and sd.deptype in ('a','i') and sd.refobjsubid > 0
 left join pg_class st on st.oid = sd.refobjid
-where n.nspname in {SCHEMAS} and c.relkind in ('r','p','v','m','i','I','S','f')
+where n.nspname in {SCHEMAS} and c.relkind in ('r','p','v','m','i','I','S','f','c')
   and {NOT_EXT.format(oid='c.oid')}"""
 
 Q_TYPES = f"""
@@ -97,7 +98,8 @@ Q_FUNCTIONS = f"""
 select n.nspname as area, p.proname as name, pg_get_function_identity_arguments(p.oid) as args,
   pg_get_function_result(p.oid) as result
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname in {SCHEMAS} and {NOT_EXT.format(oid='p.oid')}"""
+where n.nspname in {SCHEMAS} and {NOT_EXT.format(oid='p.oid')}
+order by 1, 2, 3"""
 
 Q_COLUMNS = f"""
 select n.nspname as area, c.relname as table_name, a.attnum as pos, a.attname as column_name,
@@ -134,8 +136,11 @@ def collect(db):
     clashing_tables = {n for n, g in rel_groups.items() if all(r['kind'] in ('table', 'view') for r in g)}
     for name, g in sorted(rel_groups.items()):
         kinds = sorted({r['kind'] for r in g})
-        if set(kinds) <= {'index', 'sequence'} and all(r['owner_table'] in clashing_tables for r in g):
-            continue  # implied by a clashing table (e.g. outbox_pkey, outbox_id_seq); goes away with it
+        owners = {r['owner_table'] for r in g}
+        if set(kinds) <= {'index', 'sequence'} and len(owners) == 1 and owners <= clashing_tables:
+            continue  # implied by one clashing table (e.g. outbox_pkey, outbox_id_seq); goes away with it
+        if 'type' in kinds and set(kinds) <= {'type', 'table', 'view'}:
+            continue  # composite type vs composite, table or view: reported by the type check below
         kind = kinds[0] if len(kinds) == 1 else 'relation'
         sides = {}
         for r in sorted(g, key=lambda r: AREAS.index(r['area'])):
@@ -159,7 +164,9 @@ def collect(db):
     for name, g in sorted(by_name(funcs).items()):
         if len({f['area'] for f in g}) > 1:
             collisions.append({'key': f'function:{name}', 'kind': 'function', 'name': name,
-                               'sides': {f['area']: {'signature': f"{name}({f['args']}) returns {f['result']}"} for f in g}})
+                               'sides': {a: {'signatures': '; '.join(sorted(f"{name}({f['args']}) returns {f['result']}"
+                                                                         for f in g if f['area'] == a))}
+                                         for a in {f['area'] for f in g}}})
     # Foreign key constraint names are unique per table in Postgres, not per schema, so they cannot clash.
     # The foreign keys that point at each clashing table are listed under it (referenced_by) instead.
     for c in collisions:
@@ -195,7 +202,7 @@ def read_baseline(path):
 
 # ---------- report ----------
 def md_escape(s):
-    return str(s).replace('|', '\\|')
+    return ' '.join(str(s).split()).replace('|', '\\|').replace('`', "'")
 
 
 def write_report(result, md_path, json_path):
