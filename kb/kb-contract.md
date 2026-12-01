@@ -7,7 +7,7 @@ The contract has four parts:
 1. **Join keys**: one canonical format for `table_id`, `bp_id`, `op_id`, `domain_id` (plus `group_id` and typed references).
 2. **Manifest**: every KB folder has a generated `kb_manifest.json` that lists each file, its row count, hash, primary key, provenance column and which columns carry which keys. Shape: [`schema/kb_manifest.schema.json`](schema/kb_manifest.schema.json).
 3. **Alias table**: [`bp_aliases.csv`](bp_aliases.csv) maps every BP name or id the KBs used to one canonical `bp_id`, and [`bp_registry.csv`](bp_registry.csv) is the canonical BP list.
-4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report. Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md).
+4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report. Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md) (Finance conforms: 0 errors).
 
 The executable form of the key rules is [`keys.py`](keys.py). If this file and `keys.py` disagree, `keys.py` is what the validator enforces; fix whichever is wrong in the same commit.
 
@@ -130,7 +130,7 @@ For a new KB, prefer these column names (`table_id`, `bp_id`, `op_id`, `domain_i
 | `canonical_bp_id` | The one canonical `bp_id` |
 | `source_file`, `note` | Where it was seen, and why it maps there |
 
-Rules, all checked by the tests: no `(source_kb, alias)` appears twice; every `canonical_bp_id` is in `bp_registry.csv`; an alias that is itself a canonical id maps to itself. Built by `python3 -m kb.build_bp_aliases <hr-kb> <psa-kb>`; manual merges are the dictionaries at the top of `kb/build_bp_aliases.py`, each with its reason.
+Rules, all checked by the tests: no `(source_kb, alias)` appears twice; every `canonical_bp_id` is in `bp_registry.csv`; an alias that is itself a canonical id maps to itself. Built by `python3 -m kb.build_bp_aliases <hr-kb> <psa-kb> [<finance-kb>]`; manual merges are the dictionaries at the top of `kb/build_bp_aliases.py`, each with its reason.
 
 One mapping was changed on the way in: psa-kb mapped `assign_roles` to `edit_project`, but Assign Roles is its own Workday business process type and HR uses it, so it is canonical `assign_roles` here.
 
