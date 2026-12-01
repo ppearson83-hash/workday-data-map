@@ -1,0 +1,15 @@
+{"pack": "example", "as_of": "2026-12-01",
+ "responses": [
+  {"tool": "tenant_wql_query", "match": "is empty", "total": 2, "rows": [{"workdayID": "a1"}, {"workdayID": "a2"}]},
+  {"tool": "tenant_wql_query", "match": "allActiveEmployees", "total": 79, "rows": [{"workdayID": "a0"}]},
+  {"tool": "tenant_rest_get", "match": "/example/events", "total": 4, "rows": [
+    {"id": "e1", "status": "Completed", "sent": "2026-11-30"},
+    {"id": "e2", "status": "Failed", "sent": "2026-11-30"},
+    {"id": "e3", "status": "Completed with Warnings", "sent": "2026-11-01"},
+    {"id": "e4", "status": "Completed with Warnings", "sent": "2026-11-29"}]},
+  {"tool": "tenant_run_report", "match": "", "unavailable": true},
+  {"tool": "tenant_soap_get", "match": "", "error": "HTTP 500"}
+ ],
+ "expected": {"HC-D-001": {"status": "amber", "failing": 2, "population": 79},
+              "HC-I-001": {"status": "red", "failing": 2, "population": 4},
+              "HC-C-001": {"status": "skipped"}, "HC-C-002": {"status": "error"}}}

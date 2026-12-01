@@ -1,0 +1,16 @@
+{"pack": "example", "title": "Runner self-test (synthetic)", "catalogue_version": "0.1",
+ "checks": [
+  {"id": "HC-D-001", "title": "count via failing query",
+   "population": {"tool": "tenant_wql_query", "args": {"query": "SELECT workdayID FROM allActiveEmployees"}},
+   "failing": {"tool": "tenant_wql_query", "args": {"query": "SELECT workdayID FROM allActiveEmployees WHERE costCenters is empty"}},
+   "metric": "rate", "green_max": 0, "amber_max": 0.05, "evidence_field": "workdayID"},
+  {"id": "HC-I-001", "title": "rule over rows",
+   "population": {"tool": "tenant_rest_get", "args": {"path": "/example/events"}},
+   "fail_when": {"any": [{"field": "status", "op": "in", "value": ["Failed", "Error"]},
+                         {"all": [{"field": "status", "op": "eq", "value": "Completed with Warnings"}, {"field": "sent", "op": "older_than_days", "value": 7}]}]},
+   "metric": "count", "green_max": 0, "amber_max": 1, "evidence_field": "id"},
+  {"id": "HC-C-001", "title": "tool unavailable", "failing": {"tool": "tenant_run_report", "args": {"report": "x"}},
+   "metric": "count", "green_max": 0, "amber_max": 0},
+  {"id": "HC-C-002", "title": "tool error", "failing": {"tool": "tenant_soap_get", "args": {"operation": "Get_X"}},
+   "metric": "count", "green_max": 0, "amber_max": 0}
+ ]}
