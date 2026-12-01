@@ -111,6 +111,6 @@ def render(spec, mapping, entries, params=None):
                     nxt = cur.find(k)
                     cur = nxt if nxt is not None else etree.SubElement(cur, k)
                 cur.text = v
-        body = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding=fmt.get('encoding', 'utf-8').upper()).decode()
+        body = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding=fmt.get('encoding', 'utf-8').upper()).decode(fmt.get('encoding', 'utf-8'))
         return body.replace('\n', nl)
     raise ValueError(f'format {t} not supported by runtime')
