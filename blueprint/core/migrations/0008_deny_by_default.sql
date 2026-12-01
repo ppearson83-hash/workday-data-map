@@ -29,3 +29,6 @@ end $$;
 
 -- A person is never deleted: leavers end their employment, and erasure (when it comes) is its own audited process.
 revoke delete on person, person_contact, person_identity, person_sensitive, person_relationship from core_app;
+
+-- Sequences: nextval would show roughly how many rows a table holds. Inserts are refused anyway until SEC-005.
+revoke usage on sequence event_log_id_seq, outbox_id_seq, assignment_id_seq, org_assignment_id_seq from core_app;

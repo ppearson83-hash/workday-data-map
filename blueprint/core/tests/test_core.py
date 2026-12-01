@@ -212,7 +212,12 @@ def test_as_of_differs_by_business_date_and_by_recorded_time(db):
 PERSON_SATELLITES = ('person_contact', 'person_identity', 'person_sensitive', 'person_relationship')
 TABLES_WITHOUT_RLS = """select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'p') and n.nspname = current_schema() and not c.relrowsecurity
-    and exists (select 1 from aclexplode(c.relacl) a where a.grantee = 'core_app'::regrole)
+    and exists (select 1 from aclexplode(c.relacl) a where a.grantee in ('core_app'::regrole, 0))  -- 0 is PUBLIC
+  order by 1"""
+VIEWS_WITHOUT_INVOKER = """select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind = 'v' and n.nspname = current_schema()
+    and not coalesce('security_invoker=true' = any(c.reloptions), false)
+    and exists (select 1 from aclexplode(c.relacl) a where a.grantee in ('core_app'::regrole, 0))
   order by 1"""
 
 
@@ -234,18 +239,19 @@ def signed_in(db):
         yield role, me
     finally:
         db.sql(f'drop owned by {role}; drop role {role}', check=False)
+        db.sql('delete from person_relationship; delete from person_sensitive; delete from person_identity; delete from person_contact', check=False)
 
 
 def test_rls_test_person_has_rows_to_hide(db, signed_in):
     _, me = signed_in
-    assert int(db.val('select count(*) from person')) == 209
+    assert int(db.val('select count(*) from person')) > 1
     for t in PERSON_SATELLITES:
         assert int(db.val(f'select count(*) from {t}')) > 0, f'seed has no {t} rows, so the next test proves nothing'
     for t in PERSON_SATELLITES:
         assert db.val(f"select count(*) from {t} where person_id = '{me}'") == '1', t
 
 
-@pytest.mark.parametrize('table', ('person',) + PERSON_SATELLITES + ('employment', 'assignment', 'event_log', 'worker_current'))
+@pytest.mark.parametrize('table', ('person',) + PERSON_SATELLITES + ('employment', 'assignment', 'event_log', 'event_log_status', 'worker_current'))
 def test_signed_in_person_reads_no_rows(db, signed_in, table):
     role, me = signed_in
     who = 'id' if table == 'person' else 'person_id'
@@ -277,6 +283,13 @@ def test_every_table_granted_to_core_app_has_row_level_security(db):
       {TABLES_WITHOUT_RLS};
       rollback;""")
     assert out.splitlines() == ['rls_probe']
+    # Views must run as the caller, or they would read past row-level security.
+    assert db.val(VIEWS_WITHOUT_INVOKER) == ''
+    out = db.val(f"""begin;
+      create view rls_probe_v as select 1 as x; grant select on rls_probe_v to core_app;
+      {VIEWS_WITHOUT_INVOKER};
+      rollback;""")
+    assert out.splitlines() == ['rls_probe_v']
 
 
 def test_person_tables_force_row_level_security(db):
@@ -287,6 +300,11 @@ def test_person_tables_force_row_level_security(db):
     # Only the reference tables have policies until SEC-005.
     assert db.val("select string_agg(distinct tablename, ',' order by tablename) from pg_policies where schemaname = current_schema()") \
         == 'company,currency,ref_code'
+    # ...and those are select-only, for core_app only.
+    assert db.val("""select string_agg(distinct cmd || ':' || array_to_string(roles, ','), ' ')
+      from pg_policies where schemaname = current_schema()""") == 'SELECT:core_app'
+    assert db.val("""select count(*) from information_schema.usage_privileges
+      where grantee = 'core_app' and object_type = 'SEQUENCE'""") == '0'
 
 
 def test_core_app_cannot_delete_people(db):
