@@ -55,3 +55,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The drift check really depends on the lock: running pipeline/run.sh with pandas 3.0.5 instead of 3.1.2 changes every Parquet sha256. Always rebuild in a venv from requirements.lock (run.sh uses .venv/bin/python if it exists).
 - requirements.lock is part of the pipeline code hash, so adding a package (even a test-only one) changes data/manifest.json; rebuild in the pinned env and commit both.
 - mcp/build_bundle.py used today's date as built_at, which would drift CI every day; it now uses the source export date from pipeline/source/SOURCES.json. CI also diffs mcp/data/ and runs the node tests.
+
+## Live tenant endpoint
+- Extend development tenants get API clients from the developer.workday.com console, not the tenant's "Register API Client for Integrations" task. They are authorization-code clients (redirect URI and CORS domain required) and dev tenants are authorized automatically. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
+- claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
+- The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
+- SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
+- Developer console extend tenants expire (this one on 2026-12-08); live tools stop when it does.
