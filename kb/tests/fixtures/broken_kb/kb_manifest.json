@@ -1,0 +1,166 @@
+{
+ "$schema": "https://github.com/ppearson83-hash/workday-data-map/blob/main/kb/schema/kb_manifest.schema.json",
+ "contract_version": "1.0",
+ "kb": {
+  "id": "fixture",
+  "name": "Validator test fixture",
+  "scope": "test",
+  "location": "kb/tests/fixtures/broken_kb/",
+  "excluded_dirs": []
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "description": "What the fixture is for.",
+   "bytes": 234,
+   "sha256": "bffa8ccce141b5acf49ae9a1e76b5c4240a05fd81a7ef3604df6deac340ccbfc",
+   "lines": 5,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/operations.csv",
+   "format": "csv",
+   "description": "Two operations.",
+   "bytes": 158,
+   "sha256": "2b1435a87bdecfacf30b0c934c6c3c961c26d830793832eefa74a69aa3a86070",
+   "lines": 3,
+   "rows": 2,
+   "records_path": null,
+   "columns": [
+    "op_id",
+    "related_bp_id",
+    "primary_table_ids",
+    "source"
+   ],
+   "primary_key": [
+    "op_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false
+    },
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "business_processes/business_processes.csv",
+   "format": "csv",
+   "description": "One BP.",
+   "bytes": 78,
+   "sha256": "3b2c8dce22e5ebc76771b10961e6b994c29a07aeed22c75fa24176abd4a44f5a",
+   "lines": 2,
+   "rows": 1,
+   "records_path": null,
+   "columns": [
+    "bp_id",
+    "bp_name",
+    "objects_created",
+    "source"
+   ],
+   "primary_key": [
+    "bp_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "data_model/tables.csv",
+   "format": "csv",
+   "description": "Three tables, one with a broken table_id.",
+   "bytes": 165,
+   "sha256": "f2871f2ce2a6faa3745db9f5e1cf828af866ee31bcf4126dad64005cef4aab7a",
+   "lines": 4,
+   "rows": 3,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "business_object",
+    "security_domains",
+    "source"
+   ],
+   "primary_key": [
+    "table_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "security_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "security/table_domain_map.csv",
+   "format": "csv",
+   "description": "One table-domain link.",
+   "bytes": 88,
+   "sha256": "f31bd7f5fdf63a6f3fd570854b9ebbcd376564c5b223a2657af4f2f892fbe898",
+   "lines": 2,
+   "rows": 1,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "domain_id",
+    "level",
+    "source"
+   ],
+   "primary_key": [
+    "table_id",
+    "domain_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  }
+ ]
+}

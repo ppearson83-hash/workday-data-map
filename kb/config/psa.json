@@ -1,0 +1,175 @@
+{
+ "kb": {
+  "id": "psa",
+  "name": "Workday PSA knowledge base",
+  "scope": "psa",
+  "owner_thread": "Build PSA knowledge base",
+  "location": "/mnt/project-files/psa-kb/"
+ },
+ "exclude": [
+  "source/",
+  "scripts/"
+ ],
+ "files": {
+  "README.md": {
+   "description": "Overview of the PSA knowledge base."
+  },
+  "README_FOR_AGENTS.md": {
+   "description": "Shared id conventions the PSA research agents followed."
+  },
+  "apis/api_design_ai_native.md": {
+   "description": "API design for an AI-native PSA."
+  },
+  "apis/apis.md": {
+   "description": "PSA APIs explained."
+  },
+  "apis/op_table_map.csv": {
+   "description": "Operation -> table with access (read/write).",
+   "primary_key": [
+    "op_id",
+    "table_id",
+    "access"
+   ]
+  },
+  "apis/operations.csv": {
+   "description": "223 PSA web service and REST operations with tables and related BP.",
+   "primary_key": [
+    "op_id"
+   ]
+  },
+  "bp_aliases.csv": {
+   "description": "PSA-local BP aliases (agent-invented ids -> PSA bp_id). Superseded by kb/bp_aliases.csv in the data-map repo.",
+   "primary_key": [
+    "alias_bp_id"
+   ],
+   "keys": {
+    "alias_bp_id": null
+   }
+  },
+  "business_processes/ai_native_notes.md": {
+   "description": "Notes on making PSA processes AI-native."
+  },
+  "business_processes/bp_object_map.csv": {
+   "description": "BP -> table with access (create/update/read).",
+   "primary_key": [
+    "bp_id",
+    "table_id",
+    "access"
+   ]
+  },
+  "business_processes/business_processes.csv": {
+   "description": "36 PSA business processes: purpose, initiators, steps, objects created/updated/read.",
+   "primary_key": [
+    "bp_id"
+   ],
+   "keys": {
+    "initiators": {
+     "kind": "group_id",
+     "multi": true
+    },
+    "objects_created": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "objects_updated": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "objects_read": {
+     "kind": "table_id",
+     "multi": true
+    }
+   }
+  },
+  "business_processes/lifecycle.md": {
+   "description": "PSA lifecycle from quote to cash."
+  },
+  "data_model/columns.csv": {
+   "description": "Columns of the PSA tables: type, key, FK reference tables, column-level domains.",
+   "primary_key": [
+    "table_id",
+    "column"
+   ]
+  },
+  "data_model/data_model.md": {
+   "description": "PSA data model explained."
+  },
+  "data_model/entities.json": {
+   "description": "Deep profiles of 57 core PSA entities (key fields, references).",
+   "primary_key": [
+    "id"
+   ],
+   "keys": {
+    "id": {
+     "kind": "table_id"
+    },
+    "references": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "referenced_by": {
+     "kind": "table_id",
+     "multi": true
+    }
+   }
+  },
+  "data_model/postgres_schema.sql": {
+   "description": "Postgres DDL for a free PSA system derived from the catalog."
+  },
+  "data_model/relationships.csv": {
+   "description": "FK edges between PSA tables.",
+   "primary_key": [
+    "from_table",
+    "from_column",
+    "to_table"
+   ]
+  },
+  "data_model/tables.csv": {
+   "description": "PSA core and shared-context tables with subdomain, importance and security domains.",
+   "primary_key": [
+    "table_id"
+   ]
+  },
+  "index.json": {
+   "description": "Legacy PSA index (join keys, file list, counts). Superseded by kb_manifest.json."
+  },
+  "psa_chain.csv": {
+   "description": "One row per table x BP x op: the PSA data -> BP -> API -> security chain.",
+   "primary_key": [
+    "table_id",
+    "bp_id",
+    "bp_access",
+    "op_id"
+   ]
+  },
+  "security/bp_security.csv": {
+   "description": "BP -> initiating, approving, viewing and cancel groups.",
+   "primary_key": [
+    "bp_id"
+   ]
+  },
+  "security/domains.csv": {
+   "description": "Security domains touching PSA tables, with typical groups.",
+   "primary_key": [
+    "domain_id"
+   ]
+  },
+  "security/security.md": {
+   "description": "PSA security model explained."
+  },
+  "security/security_groups.csv": {
+   "description": "PSA security groups with typical domains and BPs.",
+   "primary_key": [
+    "group_name"
+   ]
+  },
+  "security/table_domain_map.csv": {
+   "description": "Table -> security domain (table or column level).",
+   "primary_key": [
+    "table_id",
+    "domain_id",
+    "level"
+   ]
+  }
+ }
+}
