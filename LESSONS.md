@@ -63,3 +63,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Smoke tests (Playwright)
+- Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
+- Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
+- The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).

@@ -1,0 +1,37 @@
+// Local stand-in for the Vercel deployment, used by the Playwright smoke tests on pull requests:
+// serves the repo root as static files and routes /mcp and /api/mcp to the same handler Vercel runs.
+import http from 'node:http';
+import { createReadStream, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import handler from '../api/mcp.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.PORT || 4173);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
+  '.css': 'text/css', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.parquet': 'application/octet-stream',
+  '.arrow': 'application/vnd.apache.arrow.stream', '.gz': 'application/gzip', '.csv': 'text/csv' };
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/mcp' || url.pathname === '/api/mcp') return handler(req, res);
+  let rel = decodeURIComponent(url.pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const file = path.resolve(ROOT, '.' + rel);
+  const inside = file.startsWith(ROOT + path.sep);
+  const hidden = path.relative(ROOT, file).split(path.sep).some(p => p.startsWith('.') || p === 'node_modules');
+  let st; try { st = inside && !hidden && statSync(file); } catch { st = null; }
+  if (!st || !st.isFile()) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
+  // DuckDB-WASM reads Parquet with HTTP range requests.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  const headers = { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'accept-ranges': 'bytes' };
+  if (range) {
+    let start = range[1] === '' ? Math.max(0, st.size - Number(range[2])) : Number(range[1]);
+    let end = range[1] !== '' && range[2] !== '' ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+    if (start > end || start >= st.size) { res.writeHead(416, { 'content-range': `bytes */${st.size}` }); return res.end(); }
+    res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${st.size}`, 'content-length': end - start + 1 });
+    return req.method === 'HEAD' ? res.end() : createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, 'content-length': st.size });
+  return req.method === 'HEAD' ? res.end() : createReadStream(file).pipe(res);
+}).listen(PORT, '127.0.0.1', () => console.log(`serving ${ROOT} on http://127.0.0.1:${PORT}`));
