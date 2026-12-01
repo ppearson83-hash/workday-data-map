@@ -2,8 +2,8 @@
  {
   "title": "Create the Workday API client and add four Vercel environment variables",
   "note": "The live tenant connection for the map MCP is built and cannot be switched on until this is done.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/8",
-  "link_label": "Pull request #8"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/15",
+  "link_label": "Pull request #15"
  },
  {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
