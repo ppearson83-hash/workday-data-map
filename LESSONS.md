@@ -147,3 +147,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## Integration engine output validation and map pin (INT-003, INT-012)
+- The JSON validator found a bug the old CSV-only check could not: a Workday value with no SCIM code made the runtime send `"active": ""`, a string in a mandatory boolean. Validate every output format, not just the one with an XSLT twin.
+- Type checks must read the parsed JSON type (`true` vs `"true"`), not the string form, or a wrong type passes. Report blank as "mandatory field is blank", not as a type error, so the exception reads the same in CSV, JSON and XML.
+- Parse supplier XML with entity resolution, DTD loading and network access off.
+- Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
+- `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.

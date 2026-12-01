@@ -1,10 +1,10 @@
 """Orchestrates every stage for one integration folder:
    <dir>/spec.yaml (+ optional decisions.yaml)  ->  <dir>/out/{mapping.yaml, FDD.md, TDD.md, build/, test/}
 Nothing is deployed anywhere: the build is a set of artefacts a consultant configures (or an external job runs)."""
-import datetime, json, os, re, yaml
+import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
-from . import catalog, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import catalog, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -48,6 +48,26 @@ def security(mapping):
             'apis': catalog.read_apis_for(tables), 'tables': tables}
 
 
+def catalog_check(spec, concepts, decisions):
+    """Every catalog column the spec relies on (concept hints and decision sources) must still exist in data/.
+    concepts.yaml is verified against the map, so a missing column means the catalog renamed or dropped it (INT-012)."""
+    dec = (decisions or {}).get('fields') or {}
+    out = []
+    for rec in spec['records']:
+        for f in rec['fields']:
+            srcs = []
+            d = (dec.get(f['id']) or {}).get('source') or {}
+            if d.get('kind') == 'workday' and d.get('table'):
+                srcs.append(('decisions.yaml', d))
+            elif f.get('concept') in concepts:
+                srcs += [(f"concept {f['concept']}", s) for s in concepts[f['concept']].get('workday') or []]
+            for via, s in srcs:
+                if not catalog.column(s['table'], s['column']):
+                    out.append({'field': f['name'], 'column': f"{s['table']}.{s['column']}", 'via': via,
+                                'error': 'column not in data/columns.parquet (renamed or removed?)'})
+    return out
+
+
 def run(folder, n_rows=6):
     spec = load(os.path.join(folder, 'spec.yaml'))
     decisions = load(os.path.join(folder, 'decisions.yaml'), {})
@@ -59,6 +79,9 @@ def run(folder, n_rows=6):
     w = lambda rel, txt: open(os.path.join(out, rel), 'w', newline='').write(txt)
 
     mapping = resolve.resolve(spec, concepts, decisions)
+    pin = mapver.pin()
+    mapping = {'map': pin, **mapping}
+    missing = catalog_check(spec, concepts, decisions)
     summ = resolve.summary(mapping)
     pat = pattern.choose(spec, kb)
     name = report_name(spec)
@@ -85,10 +108,11 @@ def run(folder, n_rows=6):
     w('test/raas_sample.json', testdata.to_json(entries))
     xml = testdata.to_xml(entries, refs, name)
     w('test/raas_sample.xml', xml)
-    ext = {'csv': 'csv', 'fixed': 'txt', 'json': 'json'}[spec['format']['type']]
+    ext = {'csv': 'csv', 'fixed': 'txt', 'json': 'json', 'xml': 'xml'}[spec['format']['type']]
     rt = runtime.render(spec, mapping, entries, params)
     w(f'test/output_runtime.{ext}', rt)
-    test = {'rows': n_rows, 'runtime_vs_xslt': 'n/a (no XSLT for this format)'}
+    test = {'map_version': pin['map_version'], 'rows': n_rows, 'runtime_vs_xslt': 'n/a (no XSLT for this format)',
+            'catalog_check': missing}
     if xsl:
         tr = etree.XSLT(etree.fromstring(xsl.encode()))
         res = tr(etree.fromstring(xml.encode()), **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})
@@ -100,16 +124,16 @@ def run(folder, n_rows=6):
                 if a_ != b_:
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
-    test['validation'] = validate.validate_csv(spec, rt) if spec['format']['type'] == 'csv' else {'issues': [], 'records': n_rows}
+    test['validation'] = validate.validate(spec, rt)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
 
     # ---- documents
     env = Environment(loader=FileSystemLoader(os.path.join(ENGINE, 'templates')), trim_blocks=True, lstrip_blocks=True)
     env.filters['ops'] = lambda ops: '; '.join(o['op'] + ('(' + ', '.join(f"{k}={v}" for k, v in o.items() if k not in ('op', 'values')) + ')' if len(o) > 1 and o['op'] != 'map' else '') + (f"({len(o['values'])} values)" if o['op'] == 'map' else '') for o in ops) or 'none'
     ctx = dict(spec=spec, mapping=mapping, summ=summ, pat=pat, sec=sec, rdef=rdef, test=test, name=name,
-               decisions=decisions, today=datetime.date.today().isoformat(), has_xslt=bool(xsl), ext=ext,
+               decisions=decisions, pin=pin, has_xslt=bool(xsl), ext=ext,
                fields={(r['id'], f['id']): f for r in spec['records'] for f in r['fields']})
     w('FDD.md', env.get_template('fdd.md.j2').render(**ctx))
     w('TDD.md', env.get_template('tdd.md.j2').render(**ctx))
     return {'summary': summ, 'pattern': pat['primary'], 'add_ons': pat['add_ons'], 'test': {k: v for k, v in test.items() if k != 'validation'},
-            'validation_issues': len(test['validation']['issues']), 'out': out}
+            'validation_issues': len(test['validation']['issues']), 'catalog_check': missing, 'map_version': pin['map_version'], 'out': out}

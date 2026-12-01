@@ -52,3 +52,35 @@ jobs:
         run: python pipeline/scan_public.py --kb kb/snapshot
       - name: Test MCP server against the rebuilt bundle
         run: npm test
+
+  engine:
+    # Spec-to-integration engine (INT-012): rebuild the PAPDIS and SCIM examples against the committed data/ and
+    # mcp/data/ map, run their tests (spec validation for CSV/JSON/XML, catalog columns still present, map_version
+    # pinned), and fail if the committed example outputs are stale. Runs on every push and pull request, so any
+    # change under data/ or engine/ is covered.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: engine/requirements.lock
+      - name: Install pinned engine packages
+        run: pip install -r engine/requirements.lock
+      - name: Build the examples
+        working-directory: engine
+        run: python -m ie build examples/papdis examples/scim > /dev/null
+      - name: Test the examples
+        working-directory: engine
+        run: python -m pytest -q tests
+      - name: Fail on stale example outputs
+        run: |
+          if ! git diff --quiet -- engine/examples; then
+            echo "::error::Rebuilt engine/examples/*/out differs from what is committed (map version or catalog changed). Run 'cd engine && python -m ie build examples/papdis examples/scim' with engine/requirements.lock and commit the results."
+            git diff --stat -- engine/examples
+            exit 1
+          fi
+          untracked=$(git ls-files --others --exclude-standard -- engine/examples)
+          if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi
