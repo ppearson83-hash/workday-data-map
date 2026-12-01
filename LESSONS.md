@@ -105,6 +105,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
 - An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
 
+## Shared core schema (HR-001)
+- The core lives in `blueprint/core/migrations` and the collision check treats it as a fourth area: each area is loaded on top of it (side by side with `search_path=<area>,core,extensions`), so an area redefining a core table shows up as `table:x@core,<area>`.
+- The cloud sandbox can get pgvector after all: `apt-get install -y postgresql-16-pgvector`. Start a throwaway server with `initdb`/`pg_ctl` from `/usr/lib/postgresql/16/bin` as the `postgres` user on a spare port.
+- An append-only table cannot carry a mutable `status` column. `event_log` keeps none; `event_log_status` derives in effect, corrected or rescinded from later events, and a trigger (not only a revoke, and not a `do instead nothing` rule) refuses UPDATE, DELETE and TRUNCATE.
+- PSA's `set_updated_at` loop adds a trigger to every table with `updated_at` in its schema; core tables have no `updated_at` so the loop never touches them when everything shares `public`.
+- `pg_dump` 16.15 writes `\restrict <random token>` lines; strip them before comparing two schema dumps.
+- SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
@@ -114,6 +123,16 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Vercel deployment limit
 - The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
 - vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.
+
+## Finance and contract ids in the map MCP (AI-017)
+- A chain row count only matches its source file if the bundle keeps one row per source row. HR used to expand each process-to-operation link per table (1 link x 13 tables); it now keeps the link and lists `table_ids`.
+- The catalogue has tool names with spaces (`create_Prism Analytics_buckets`), so a contract op_id derived from them is malformed. Fold runs of non-id characters to `_` on both sides of the op key (build_bundle.py `opnorm`, server.js `opKey`) and assert every op id matches the contract regex.
+- The same contract bp_id appears in several knowledge bases (`create_project` is in PSA and Finance), so a business process row id must include the KB (`finance/create_project`), and trace_chain on a process returns every KB's rows unless `kb` is given.
+- A display name can equal an old id (`project_event` is PSA's old id and Finance's "Project Event"). Check the legacy id table before name matching when the input looks like an id, or the old id is answered without the notice.
+- The Finance snapshot has no approve or view groups at all: the master's approvers were tenant reads and kb.refresh drops them. Say so in the answer rather than returning an empty list that looks like "nobody approves".
+- Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
+- A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
 
 ## Moving to Cloudflare Workers (free)
 - Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
