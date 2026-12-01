@@ -1,6 +1,8 @@
 """Generate a contract manifest (kb_manifest.json) for a knowledge base folder.
 
-    python3 -m kb.gen_manifest kb/config/hr.json /mnt/project-files/hr-kb [--out kb/manifests/hr.json]
+    python3 -m kb.gen_manifest kb/config/hr.json kb/snapshot/hr [--out <path>]
+
+(python3 -m kb.refresh runs this for each snapshot after copying the masters.)
 
 Everything measurable (rows, lines, bytes, sha256, columns, separators) is read
 from the files. Only what cannot be measured (description, primary key, key

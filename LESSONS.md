@@ -63,3 +63,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Knowledge base snapshot (kb/snapshot/)
+- Three builds that each copy "just the files they need" drift apart silently: pipeline/source/kb/ held two partial copies of HR and PSA and a stale Finance copy (pre-contract). Keep one pinned copy and one loader (kb/snapshot.py); a test greps pipeline/, mcp/ and kb/ so no other file names a KB location.
+- `python pipeline/kb.py` puts pipeline/ first on sys.path, so a script named kb.py shadows the kb package. Renamed it pipeline/processes.py.
+- The snapshot leaves out tenant/ and every file with "tenant" in its name, but some KB files still carry tenant-derived columns (finance bp_security.csv tenant_* columns, README naming the demo tenant). File-name filters are not a tenant-data check; run SEC-003's pipeline/scan_public.py on the snapshot too.
+- HR and PSA still have content errors under the contract, so CI runs the validator with --fail-on integrity (hash, rows, unlisted files) and diffs the regenerated kb/reports/ instead. A change in error counts then shows up in the PR rather than blocking every build.
+- kb.build_bp_aliases reads finance-kb/tenant/tenant_bp_policies.csv for alias names, which is not in the snapshot; it still defaults to the masters (python3 -m kb.build_bp_aliases) so the committed alias table does not change.

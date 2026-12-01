@@ -1,7 +1,13 @@
 """Validate a knowledge base folder against the KB contract (kb/kb-contract.md).
 
-    python3 -m kb.validate /mnt/project-files/hr-kb [--manifest kb/manifests/hr.json]
-                           [--report-dir kb/reports] [--data-dir data]
+    python3 -m kb.validate hr [--report-dir kb/reports]      # a snapshot by id (kb/snapshot/hr)
+    python3 -m kb.validate --all --report-dir kb/reports      # hr, psa and finance (what CI runs)
+    python3 -m kb.validate <kb folder> [--manifest <kb_manifest.json>] [--data-dir data]
+
+--fail-on integrity exits 1 only for integrity errors (manifest schema, a file
+missing, added, or changed since kb_manifest.json was generated), not for the
+content errors a KB still carries (its report lists those). CI uses it so the
+known content errors are tracked in kb/reports/ instead of blocking every build.
 
 Checks, in order: the manifest against kb/schema/kb_manifest.schema.json; each
 file's bytes, sha256, line and row counts against the manifest; primary-key
@@ -20,12 +26,16 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from kb import snapshot
 from kb.keys import MULTI_SEP, REPO, Resolver, check_format
 from kb.gen_manifest import load_records, sha256
 
 csv.field_size_limit(sys.maxsize)
 SCHEMA = REPO / "kb" / "schema" / "kb_manifest.schema.json"
 EXAMPLES = 5
+# Issue codes that mean the files are not what the manifest describes.
+INTEGRITY = {"manifest_schema", "file_not_in_manifest", "missing_file", "sha256_mismatch",
+             "line_count_mismatch", "row_count_mismatch"}
 
 
 def split_values(v, sep):
@@ -229,34 +239,49 @@ def to_markdown(rep):
     return "\n".join(out) + "\n"
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("kb_dir")
-    ap.add_argument("--manifest", help="default: <kb_dir>/kb_manifest.json")
-    ap.add_argument("--report-dir", default=None, help="where to write <kb>.json and <kb>.md")
-    ap.add_argument("--data-dir", default=str(REPO / "data"))
-    ap.add_argument("--bp-registry", default=str(REPO / "kb" / "bp_registry.csv"))
-    a = ap.parse_args(argv)
-    kb_dir = Path(a.kb_dir)
-    mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
+def run_one(kb_dir: Path, mpath: Path, resolver, report_dir, fail_on):
     try:
         manifest = json.load(open(mpath))
     except (OSError, ValueError) as e:
         print(f"cannot read manifest {mpath}: {e}", file=sys.stderr)
         return 2
-    rep = validate(kb_dir, manifest, Resolver(a.data_dir, a.bp_registry))
-    if a.report_dir:
-        d = Path(a.report_dir)
+    rep = validate(kb_dir, manifest, resolver)
+    if report_dir:
+        d = Path(report_dir)
         d.mkdir(parents=True, exist_ok=True)
         (d / f"{rep['kb']}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n")
         (d / f"{rep['kb']}.md").write_text(to_markdown(rep))
     s = rep["summary"]
-    print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors, {s['warnings']} warnings, "
+    errors = [i for i in rep["issues"] if i["severity"] == "error"]
+    integrity = [i for i in errors if i["code"] in INTEGRITY]
+    print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors ({len(integrity)} integrity), {s['warnings']} warnings, "
           f"{s['key_rows_failing']} failing key-column rows")
-    for i in rep["issues"]:
-        if i["severity"] == "error":
-            print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
-    return 1 if s["errors"] else 0
+    for i in (integrity if fail_on == "integrity" else errors):
+        print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
+    return 1 if (integrity if fail_on == "integrity" else errors) else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kb_dir", nargs="?", help="a KB folder, or a snapshot id (hr, psa, finance)")
+    ap.add_argument("--all", action="store_true", help="validate every snapshot in kb/snapshot/")
+    ap.add_argument("--manifest", help="default: <kb_dir>/kb_manifest.json")
+    ap.add_argument("--report-dir", default=None, help="where to write <kb>.json and <kb>.md")
+    ap.add_argument("--data-dir", default=str(REPO / "data"))
+    ap.add_argument("--bp-registry", default=str(REPO / "kb" / "bp_registry.csv"))
+    ap.add_argument("--fail-on", choices=("any", "integrity"), default="any",
+                    help="exit 1 on any error (default) or only on integrity errors")
+    a = ap.parse_args(argv)
+    if a.all == bool(a.kb_dir):
+        ap.error("give one KB folder or snapshot id, or --all")
+    targets = list(snapshot.KBS) if a.all else [a.kb_dir]
+    resolver = Resolver(a.data_dir, a.bp_registry)
+    worst = 0
+    for t in targets:
+        kb_dir = snapshot.kb_dir(t) if t in snapshot.KBS and not Path(t).is_dir() else Path(t)
+        mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
+        worst = max(worst, run_one(kb_dir, mpath, resolver, a.report_dir, a.fail_on))
+    return worst
 
 
 if __name__ == "__main__":

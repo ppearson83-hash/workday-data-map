@@ -1,7 +1,7 @@
 """Build mcp/data/map.json.gz: the read-only bundle the MCP server answers from.
 
-Inputs: data/*.parquet (the map) and pipeline/source/kb/{hr,psa} (copies of the
-HR and PSA knowledge bases). Needs: pip install duckdb pandas
+Inputs: data/*.parquet (the map) and the HR and PSA knowledge bases from the
+pinned snapshot (kb/snapshot/, read through kb.snapshot). Needs: pip install duckdb pandas
 
 Every row in the bundle carries `source`, one of:
   catalog              Workday Data Cloud catalog export (tables, columns, FKs, domains)
@@ -14,7 +14,8 @@ import duckdb, pandas as pd, json, gzip, hashlib, re, sys, os, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'data')
-KB = os.path.join(ROOT, 'pipeline', 'source', 'kb')
+sys.path.insert(0, ROOT)
+from kb import snapshot  # noqa: E402  the one module that knows where the knowledge bases live
 OUT = os.path.join(ROOT, 'mcp', 'data', 'map.json.gz')
 RANK = {'catalog': 0, 'public_api_directory': 1, 'workday_docs': 2, 'inferred': 3}
 
@@ -87,16 +88,16 @@ def resolve_op(service_dot_op):
 
 # ---------- business processes ---------------------------------------------
 bps = []
-hr = json.load(open(os.path.join(KB, 'hr', 'business_processes_hr.json')))
+hr = json.load(open(snapshot.path('hr', 'data/business_processes_hr.json')))
 for b in hr:
     sec = b.get('security') or {}
     bps.append(dict(id='hr:' + snake(b['bp_type']), name=b['bp_type'], kb='hr', area=b.get('hr_area'),
                     purpose=b.get('purpose'), initiators=sec.get('initiate', []), approvers=sec.get('approve', []),
                     viewers=sec.get('view', []), aliases=[], source='workday_docs', groups_source='inferred',
                     confidence=b.get('confidence')))
-pbp = pd.read_csv(os.path.join(KB, 'psa', 'business_processes.csv'))
-psec = pd.read_csv(os.path.join(KB, 'psa', 'bp_security.csv')).set_index('bp_id')
-alias = pd.read_csv(os.path.join(KB, 'psa', 'bp_aliases.csv'))
+pbp = pd.read_csv(snapshot.path('psa', 'business_processes/business_processes.csv'))
+psec = pd.read_csv(snapshot.path('psa', 'security/bp_security.csv')).set_index('bp_id')
+alias = pd.read_csv(snapshot.path('psa', 'bp_aliases.csv'))
 for r in pbp.itertuples():
     s = psec.loc[r.bp_id] if r.bp_id in psec.index else None
     bps.append(dict(id='psa:' + r.bp_id, name=r.bp_name, kb='psa', area=r.subdomain, purpose=nn(r.purpose),
@@ -116,9 +117,9 @@ tdom = {t['id']: t['domains'] for t in B['tables']}
 chain = []
 
 # HR: bp->table from KB graph ('touches', inferred via business object), bp->op from bp_op_links.csv
-edges = pd.read_csv(os.path.join(KB, 'hr', 'kb_graph_edges.csv'))
+edges = pd.read_csv(snapshot.path('hr', 'data/kb_graph_edges.csv'))
 touches = edges[edges.rel == 'touches']
-links = pd.read_csv(os.path.join(KB, 'hr', 'bp_op_links.csv'))
+links = pd.read_csv(snapshot.path('hr', 'data/bp_op_links.csv'))
 links = links[links.op_id.notna() & ~links.status.isin(['no_op_named', 'not_found'])]
 LINK_SRC = {'bp_file': 'workday_docs', 'ws_catalog': 'public_api_directory'}
 for bp_type, g in links.groupby('bp_type', sort=True):
@@ -138,7 +139,7 @@ for bp_type, g in links.groupby('bp_type', sort=True):
                               source=weakest(*hops.values())))
 
 # PSA: psa_chain.csv as-is (one row per table x bp x op)
-pc = pd.read_csv(os.path.join(KB, 'psa', 'psa_chain.csv'))
+pc = pd.read_csv(snapshot.path('psa', 'psa_chain.csv'))
 for r in pc.itertuples():
     bpid = alias_map.get(nn(r.bp_id), nn(r.bp_id))
     op = nn(r.op_id)
@@ -159,11 +160,11 @@ B['chain'] = chain
 
 # ---------- security groups ------------------------------------------------
 dg = []
-for r in pd.read_csv(os.path.join(KB, 'hr', 'security_domains_hr.csv')).itertuples():
+for r in pd.read_csv(snapshot.path('hr', 'data/security_domains_hr.csv')).itertuples():
     for acc, col in (('view', r.typical_groups_view), ('modify', r.typical_groups_modify)):
         for g in split(col, '|'):
             dg.append(dict(domain=r.domain, group=g, access=acc, kb='hr'))
-for r in pd.read_csv(os.path.join(KB, 'psa', 'domains.csv')).itertuples():
+for r in pd.read_csv(snapshot.path('psa', 'security/domains.csv')).itertuples():
     for g in split(r.typical_security_groups, ';'):
         dg.append(dict(domain=r.domain_id, group=g, access=snake(r.access_type_typical or 'view')[:40], kb='psa'))
 for d in dg:
@@ -171,22 +172,22 @@ for d in dg:
     d['source'] = 'inferred'
 B['domain_groups'] = sorted({d['id']: d for d in dg}.values(), key=lambda d: d['id'])
 groups = []
-for r in pd.read_csv(os.path.join(KB, 'hr', 'security_groups_hr.csv')).itertuples():
+for r in pd.read_csv(snapshot.path('hr', 'data/security_groups_hr.csv')).itertuples():
     groups.append(dict(id='hr:' + r.group_name, name=r.group_name, kb='hr', group_type=r.group_type,
                        source='workday_docs' if 'doc.workday.com' in str(r.source) else 'inferred'))
-for r in pd.read_csv(os.path.join(KB, 'psa', 'security_groups.csv')).itertuples():
+for r in pd.read_csv(snapshot.path('psa', 'security/security_groups.csv')).itertuples():
     groups.append(dict(id='psa:' + r.group_name, name=r.group_name, kb='psa', group_type=r.group_type,
                        source='workday_docs' if 'workday_docs' in str(r.source) else 'inferred'))
 B['security_groups'] = groups
 
 # ---------- target schema --------------------------------------------------
 tg = []
-for r in pd.read_csv(os.path.join(KB, 'hr', 'target_schema_mapping.csv')).itertuples():
+for r in pd.read_csv(snapshot.path('hr', 'data/target_schema_mapping.csv')).itertuples():
     for wt in split(r.workday_table_or_object, '+'):
         wt = snake(wt.split('(')[0])
         tg.append(dict(kb='hr', workday_table=wt, target_table=r.target_table, notes=nn(r.target_columns_notes),
                        transform=nn(r.transform_rule), phase=nn(r.phase)))
-sql = open(os.path.join(KB, 'psa', 'postgres_schema.sql')).read()
+sql = open(snapshot.path('psa', 'data_model/postgres_schema.sql')).read()
 for m in re.finditer(r"COMMENT ON TABLE (\w+) IS '((?:[^']|'')*)'", sql):
     tgt, txt = m.group(1), m.group(2).replace("''", "'")
     w = re.search(r'Workday:\s*([^.]*)', txt)
@@ -206,6 +207,7 @@ digest = hashlib.sha256(body.encode()).hexdigest()[:10]
 B['meta'] = dict(map_version=f'map-{digest}', # Source export date, not today's date, so rebuilds are byte-identical (CI drift check).
                  built_at=max(v['export_date'] for v in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pipeline', 'source', 'SOURCES.json'))).values()),
                  counts={k: len(v) for k, v in B.items() if isinstance(v, list)},
+                 kb_snapshots=snapshot.hashes(),  # same values as data/manifest.json knowledge_bases.*.sha256
                  sources=dict(catalog='Workday Data Cloud Core Workday Catalog export (data/*.parquet)',
                               public_api_directory='Workday web service operation catalogue (data/apis.parquet)',
                               workday_docs='Stated in Workday documentation per the HR/PSA knowledge bases',

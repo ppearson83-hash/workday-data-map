@@ -1,0 +1,306 @@
+bp_id,table_id,object_id,access,business_object,source
+accounting_journal_event,,journal_entry,create,Journal Entry,workday_docs+inferred
+accounting_journal_event,ledger_account,,read,Ledger Account,workday_docs+inferred
+accounting_journal_event,company,,read,Company,workday_docs+inferred
+accounting_journal_event,cost_center,,read,Cost Center,workday_docs+inferred
+accounting_journal_event,ledger_period_status,,read,Ledger Period,workday_docs+inferred
+accounting_journal_event,,ledger,post,Ledger,workday_docs+inferred
+accounting_adjustment_event,,accounting_adjustment,create,Accounting Adjustment,workday_docs+inferred
+accounting_adjustment_event,,journal_entry,create,Journal Entry,workday_docs+inferred
+accounting_adjustment_event,,operational_journal,read,Operational Journal,workday_docs+inferred
+accounting_adjustment_event,accounting_worktag_type,,update,Worktag,workday_docs+inferred
+period_close_event,ledger_period_status,,update,Ledger Period,workday_docs+inferred
+period_close_event,company,,read,Company,workday_docs+inferred
+period_close_event,,ledger,read,Ledger,workday_docs+inferred
+record_intercompany_receipt_event,intercompany_receipt,,create,Intercompany Receipt,workday_docs+inferred
+record_intercompany_receipt_event,,intercompany_receivable,update,Intercompany Receivable,workday_docs+inferred
+record_intercompany_receipt_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+record_intercompany_receipt_event,company,,read,Company,workday_docs+inferred
+allocation_run,,allocation_definition,read,Allocation Definition,workday_docs+inferred
+allocation_run,ledger_account,,read,Ledger Account,workday_docs+inferred
+allocation_run,cost_center,,read,Cost Center,workday_docs+inferred
+allocation_run,,journal_entry,create,Journal Entry,workday_docs+inferred
+allocation_run,,ledger,post,Ledger,workday_docs+inferred
+consolidation,,ledger,read,Ledger,workday_docs+inferred
+consolidation,,company_hierarchy,read,Company Hierarchy,workday_docs+inferred
+consolidation,,journal_entry,create,Journal Entry,workday_docs+inferred
+consolidation,,currency_rate,read,Currency Rate,workday_docs+inferred
+ad_hoc_bank_transaction_event,ad_hoc_bank_transaction,,create,Ad Hoc Bank Transaction,workday_docs+inferred
+ad_hoc_bank_transaction_event,bank_account,,read,Bank Account,workday_docs+inferred
+ad_hoc_bank_transaction_event,ledger_account,,read,Ledger Account,workday_docs+inferred
+ad_hoc_bank_transaction_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+ledger_account_event,ledger_account,,create,Ledger Account,workday_docs+inferred
+ledger_account_event,account_set,,update,Account Set,workday_docs+inferred
+company_accounting_details_update,company,,update,Company,workday_docs+inferred
+company_accounting_details_update,,ledger,read,Ledger,workday_docs+inferred
+company_accounting_details_update,account_posting_rule_set,,read,Account Posting Rule Set,workday_docs+inferred
+recurring_journal_generation,,recurring_journal_template,read,Recurring Journal Template,workday_docs+inferred
+recurring_journal_generation,,journal_entry,create,Journal Entry,workday_docs+inferred
+supplier_request_event,supplier_request,,create,Supplier Request,workday_docs+inferred
+supplier_request_event,procurement_supplier,,create,Supplier,workday_docs+inferred
+supplier_request_event,supplier_category,,read,Supplier Category,workday_docs+inferred
+supplier_event,procurement_supplier,,create,Supplier,workday_docs+inferred
+supplier_event,supplier_category,,read,Supplier Category,workday_docs+inferred
+supplier_event,supplier_group,,read,Supplier Group,workday_docs+inferred
+supplier_event,bank_account,,create,Settlement Bank Account,workday_docs+inferred
+supplier_event,payment_terms,,read,Payment Terms,workday_docs+inferred
+supplier_change_event,procurement_supplier,,update,Supplier,workday_docs+inferred
+supplier_change_event,bank_account,,update,Settlement Bank Account,workday_docs+inferred
+supplier_invoice_event,supplier_invoice_document,,create,Supplier Invoice,workday_docs+inferred
+supplier_invoice_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+supplier_invoice_event,purchase_order,,read,Purchase Order,workday_docs+inferred
+supplier_invoice_event,receipt,,read,Receipt,workday_docs+inferred
+supplier_invoice_event,supplier_contract,,read,Supplier Contract,workday_docs+inferred
+supplier_invoice_event,spend_category,,read,Spend Category,workday_docs+inferred
+supplier_invoice_event,cost_center,,read,Cost Center,workday_docs+inferred
+supplier_invoice_event,company,,read,Company,workday_docs+inferred
+supplier_invoice_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+supplier_invoice_event,,commitment,update,Commitment,workday_docs+inferred
+supplier_invoice_adjustment_event,,supplier_invoice_adjustment,create,Supplier Invoice Adjustment,workday_docs+inferred
+supplier_invoice_adjustment_event,supplier_invoice_document,,read,Supplier Invoice,workday_docs+inferred
+supplier_invoice_adjustment_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+supplier_invoice_request_event,supplier_invoice_request,,create,Supplier Invoice Request,workday_docs+inferred
+supplier_invoice_request_event,supplier_invoice_document,,create,Supplier Invoice,workday_docs+inferred
+supplier_invoice_request_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+supplier_invoice_request_event,spend_category,,read,Spend Category,workday_docs+inferred
+supplier_accounts_match_event,supplier_invoice_document,,read,Supplier Invoice,workday_docs+inferred
+supplier_accounts_match_event,purchase_order,,read,Purchase Order,workday_docs+inferred
+supplier_accounts_match_event,receipt,,read,Receipt,workday_docs+inferred
+supplier_accounts_match_event,,match_exception,update,Match Exception,workday_docs+inferred
+supplier_contract_event,supplier_contract,,create,Supplier Contract,workday_docs+inferred
+supplier_contract_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+supplier_contract_event,spend_category,,read,Spend Category,workday_docs+inferred
+supplier_contract_event,,commitment,update,Commitment,workday_docs+inferred
+supplier_contract_amendment_event,supplier_contract,,update,Supplier Contract,workday_docs+inferred
+supplier_contract_amendment_event,,commitment,update,Commitment,workday_docs+inferred
+ad_hoc_payment_event,ad_hoc_payment,,create,Ad Hoc Payment,workday_docs+inferred
+ad_hoc_payment_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+ad_hoc_payment_event,bank_account,,read,Bank Account,workday_docs+inferred
+ad_hoc_payment_event,spend_category,,read,Spend Category,workday_docs+inferred
+ad_hoc_payment_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+miscellaneous_payment_request_event,miscellaneous_payment_request,,create,Miscellaneous Payment Request,workday_docs+inferred
+miscellaneous_payment_request_event,,payee,read,Payee,workday_docs+inferred
+miscellaneous_payment_request_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+supplier_invoice_hold_allow_payment,supplier_invoice_document,,update,Supplier Invoice,workday_docs+inferred
+customer_request_event,customer_request,,create,Customer Request,workday_docs+inferred
+customer_request_event,customer,,create,Customer,workday_docs+inferred
+customer_event,customer,,create,Customer,workday_docs+inferred
+customer_event,customer_category,,read,Customer Category,workday_docs+inferred
+customer_event,payment_terms,,read,Payment Terms,workday_docs+inferred
+customer_contract_event,customer_contract,,create,Customer Contract,workday_docs+inferred
+customer_contract_event,customer,,read,Customer,workday_docs+inferred
+customer_contract_event,sales_item,,read,Sales Item,workday_docs+inferred
+customer_contract_event,billing_schedule,,create,Billing Schedule,workday_docs+inferred
+customer_contract_event,revenue_recognition_schedule,,create,Revenue Recognition Schedule,workday_docs+inferred
+customer_contract_amendment_event,customer_contract,,update,Customer Contract,workday_docs+inferred
+customer_contract_amendment_event,billing_schedule,,update,Billing Schedule,workday_docs+inferred
+customer_contract_amendment_event,revenue_recognition_schedule,,update,Revenue Recognition Schedule,workday_docs+inferred
+billing_schedule_event,billing_schedule,,create,Billing Schedule,workday_docs+inferred
+billing_schedule_event,customer_contract,,read,Customer Contract,workday_docs+inferred
+billing_schedule_event,award,,read,Award,workday_docs+inferred
+billing_schedule_event,billing_installment,,create,Billing Installment,workday_docs+inferred
+billing_schedule_amendment_event,billing_schedule,,update,Billing Schedule,workday_docs+inferred
+revenue_recognition_schedule_event,revenue_recognition_schedule,,create,Revenue Recognition Schedule,workday_docs+inferred
+revenue_recognition_schedule_event,customer_contract,,read,Customer Contract,workday_docs+inferred
+revenue_recognition_schedule_event,,performance_obligation,read,Performance Obligation,workday_docs+inferred
+recognize_revenue,revenue_recognition_schedule,,read,Revenue Recognition Schedule,workday_docs+inferred
+recognize_revenue,,journal_entry,create,Journal Entry,workday_docs+inferred
+recognize_revenue,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_invoice_event,customer_invoice_document,,create,Customer Invoice,workday_docs+inferred
+customer_invoice_event,customer,,read,Customer,workday_docs+inferred
+customer_invoice_event,sales_item,,read,Sales Item,workday_docs+inferred
+customer_invoice_event,revenue_category,,read,Revenue Category,workday_docs+inferred
+customer_invoice_event,company,,read,Company,workday_docs+inferred
+customer_invoice_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_invoice_event,,customer_invoice_adjustment,create,Customer Invoice Adjustment,workday_docs+inferred
+customer_invoice_event,customer_invoice_document,,update,Customer Invoice,workday_docs+inferred
+customer_invoice_email_event,customer_invoice_document,,read,Customer Invoice,workday_docs+inferred
+customer_invoice_email_event,,customer_contact,read,Customer Contact,workday_docs+inferred
+consolidated_invoice_email_event,consolidated_invoice,,read,Consolidated Invoice,workday_docs+inferred
+customer_invoice_intercompany_event,customer_invoice_document,,read,Customer Invoice,workday_docs+inferred
+customer_invoice_intercompany_event,supplier_invoice_document,,create,Supplier Invoice,workday_docs+inferred
+customer_invoice_intercompany_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_invoice_maintenance_event,customer_invoice_document,,update,Customer Invoice,workday_docs+inferred
+customer_statement_event,,customer_statement,create,Customer Statement,workday_docs+inferred
+customer_statement_event,customer_invoice_document,,read,Customer Invoice,workday_docs+inferred
+customer_statement_event,customer_payment_for_invoices,,read,Customer Payment,workday_docs+inferred
+customer_payment_event,customer_payment_for_invoices,,create,Customer Payment,workday_docs+inferred
+customer_payment_event,customer,,read,Customer,workday_docs+inferred
+customer_payment_event,bank_account,,read,Bank Account,workday_docs+inferred
+customer_payment_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_payment_application_event,customer_payment_for_invoices,,update,Customer Payment,workday_docs+inferred
+customer_payment_application_event,customer_invoice_document,,update,Customer Invoice,workday_docs+inferred
+customer_payment_application_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_overpayment_event,,customer_overpayment,create,Customer Overpayment,workday_docs+inferred
+customer_overpayment_event,customer_payment_for_invoices,,read,Customer Payment,workday_docs+inferred
+customer_overpayment_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_deposit_event,customer_deposit,,create,Customer Deposit,workday_docs+inferred
+customer_deposit_event,bank_account,,read,Bank Account,workday_docs+inferred
+customer_deposit_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+cash_sale_event,cash_sale,,create,Cash Sale,workday_docs+inferred
+cash_sale_event,sales_item,,read,Sales Item,workday_docs+inferred
+cash_sale_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+cash_sale_intercompany_event,cash_sale,,read,Cash Sale,workday_docs+inferred
+cash_sale_intercompany_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_refund_event,customer_refund,,create,Customer Refund,workday_docs+inferred
+customer_refund_event,customer,,read,Customer,workday_docs+inferred
+customer_refund_event,,customer_overpayment,read,Customer Overpayment,workday_docs+inferred
+customer_refund_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+bad_debt_write_off_event,,receivable_write_off,create,Receivable Write-off,workday_docs+inferred
+bad_debt_write_off_event,customer_invoice_document,,update,Customer Invoice,workday_docs+inferred
+bad_debt_write_off_event,,receivable_write_off_reason,read,Receivable Write-off Reason,workday_docs+inferred
+bad_debt_write_off_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+customer_dispute_collection_case,customer_invoice_document,,update,Customer Invoice,workday_docs+inferred
+customer_dispute_collection_case,,dispute,create,Dispute,workday_docs+inferred
+settlement_run_event,settlement_run,,create,Settlement Run,workday_docs+inferred
+settlement_run_event,supplier_invoice_document,,read,Supplier Invoice,workday_docs+inferred
+settlement_run_event,expense_report,,read,Expense Report,workday_docs+inferred
+settlement_run_event,customer_refund,,read,Customer Refund,workday_docs+inferred
+settlement_run_event,ad_hoc_payment,,read,Ad Hoc Payment,workday_docs+inferred
+settlement_run_event,payment_event,,create,Payment,workday_docs+inferred
+settlement_run_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+settlement_run_event,bank_account,,read,Bank Account,workday_docs+inferred
+payment_release_event,payment_event,,update,Payment,workday_docs+inferred
+payment_printing_event,payment_event,,update,Payment,workday_docs+inferred
+payment_printing_event,,check_template,read,Check Template,workday_docs+inferred
+print_checks_task,payment_event,,update,Payment,workday_docs+inferred
+payment_stop_void,payment_event,,update,Payment,workday_docs+inferred
+payment_stop_void,,operational_journal,post,Operational Journal,workday_docs+inferred
+bank_account_transfer_event,,bank_account_transfer,create,Bank Account Transfer,workday_docs+inferred
+bank_account_transfer_event,bank_account,,read,Bank Account,workday_docs+inferred
+bank_account_transfer_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+bank_account_transfer_intercompany_event,,bank_account_transfer,create,Bank Account Transfer,workday_docs+inferred
+bank_account_transfer_intercompany_event,bank_account,,read,Bank Account,workday_docs+inferred
+bank_account_transfer_intercompany_event,company,,read,Company,workday_docs+inferred
+bank_account_transfer_intercompany_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+bank_account_transfer_for_settlement_event,bank_account_transfer_for_settlement,,create,Bank Account Transfer for Settlement,workday_docs+inferred
+bank_account_transfer_for_settlement_event,payment_event,,create,Payment,workday_docs+inferred
+bank_statement_load,bank_statement,,create,Bank Statement,workday_docs+inferred
+bank_statement_load,bank_statement_line,,create,Bank Statement Line,workday_docs+inferred
+bank_statement_load,bank_account,,read,Bank Account,workday_docs+inferred
+bank_reconciliation,bank_statement_line,,read,Bank Statement Line,workday_docs+inferred
+bank_reconciliation,payment_event,,update,Payment,workday_docs+inferred
+bank_reconciliation,ad_hoc_bank_transaction,,update,Ad Hoc Bank Transaction,workday_docs+inferred
+bank_reconciliation,,operational_journal,post,Operational Journal,workday_docs+inferred
+bank_account_event,bank_account,,create,Bank Account,workday_docs+inferred
+bank_account_event,financial_institution,,read,Financial Institution,workday_docs+inferred
+bank_account_event,company,,read,Company,workday_docs+inferred
+bank_account_event,ledger_account,,read,Ledger Account,workday_docs+inferred
+asset_registration_event,business_asset,,create,Business Asset,workday_docs+inferred
+asset_registration_event,receipt,,read,Receipt,workday_docs+inferred
+asset_registration_event,supplier_invoice_document,,read,Supplier Invoice,workday_docs+inferred
+asset_registration_event,spend_category,,read,Spend Category,workday_docs+inferred
+asset_registration_event,,asset_book,read,Asset Book,workday_docs+inferred
+asset_registration_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+asset_transfer_event,business_asset,,update,Business Asset,workday_docs+inferred
+asset_transfer_event,company,,read,Company,workday_docs+inferred
+asset_transfer_event,cost_center,,read,Cost Center,workday_docs+inferred
+asset_transfer_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+asset_disposal_event,business_asset,,update,Business Asset,workday_docs+inferred
+asset_disposal_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+asset_issue_event,business_asset,,update,Business Asset,workday_docs+inferred
+asset_issue_event,worker,,read,Worker,workday_docs+inferred
+asset_removal_retire,business_asset,,update,Business Asset,workday_docs+inferred
+asset_removal_retire,,operational_journal,post,Operational Journal,workday_docs+inferred
+depreciate_assets,business_asset,,read,Business Asset,workday_docs+inferred
+depreciate_assets,,asset_book,read,Asset Book,workday_docs+inferred
+depreciate_assets,,depreciation_profile,read,Depreciation Profile,workday_docs+inferred
+depreciate_assets,,journal_entry,create,Journal Entry,workday_docs+inferred
+depreciate_assets,,ledger,post,Ledger,workday_docs+inferred
+asset_cost_adjustment_impairment,business_asset,,update,Business Asset,workday_docs+inferred
+asset_cost_adjustment_impairment,,operational_journal,post,Operational Journal,workday_docs+inferred
+plan_event,,plan,create,Plan,workday_docs+inferred
+plan_event,,budget,create,Budget,workday_docs+inferred
+plan_event,plan_structure,,read,Plan Structure,workday_docs+inferred
+plan_event,ledger_account,,read,Ledger Account,workday_docs+inferred
+plan_event,cost_center,,read,Cost Center,workday_docs+inferred
+budget_amendment_event,budget_amendment,,create,Budget Amendment,workday_docs+inferred
+budget_amendment_event,,budget,update,Budget,workday_docs+inferred
+budget_amendment_event,ledger_account,,read,Ledger Account,workday_docs+inferred
+budget_amendment_event,accounting_worktag_type,,read,Worktag,workday_docs+inferred
+check_budget,,budget,read,Budget,workday_docs+inferred
+check_budget,,commitment,read,Commitment,workday_docs+inferred
+check_budget,,obligation,read,Obligation,workday_docs+inferred
+expense_report_event,expense_report,,create,Expense Report,workday_docs+inferred
+expense_report_event,expense_item,,read,Expense Item,workday_docs+inferred
+expense_report_event,credit_card_transaction,,read,Credit Card Transaction,workday_docs+inferred
+expense_report_event,spend_authorization,,read,Spend Authorization,workday_docs+inferred
+expense_report_event,cost_center,,read,Cost Center,workday_docs+inferred
+expense_report_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+spend_authorization_event,spend_authorization,,create,Spend Authorization,workday_docs+inferred
+spend_authorization_event,expense_item,,read,Expense Item,workday_docs+inferred
+spend_authorization_event,,commitment,update,Commitment,workday_docs+inferred
+receivable_repayment_event,,receivable_repayment,create,Receivable Repayment,workday_docs+inferred
+receivable_repayment_event,worker,,read,Worker,workday_docs+inferred
+receivable_repayment_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+credit_card_transaction_load,credit_card_transaction,,create,Credit Card Transaction,workday_docs+inferred
+credit_card_transaction_load,worker,,read,Worker,workday_docs+inferred
+credit_card_transaction_load,,corporate_credit_card_account,read,Corporate Credit Card Account,workday_docs+inferred
+requisition_event,requisition,,create,Requisition,workday_docs+inferred
+requisition_event,catalog_item,,read,Catalog Item,workday_docs+inferred
+requisition_event,spend_category,,read,Spend Category,workday_docs+inferred
+requisition_event,cost_center,,read,Cost Center,workday_docs+inferred
+requisition_event,,commitment,update,Commitment,workday_docs+inferred
+requisition_event,purchase_order,,create,Purchase Order,workday_docs+inferred
+requisition_change_event,requisition,,update,Requisition,workday_docs+inferred
+requisition_change_event,,commitment,update,Commitment,workday_docs+inferred
+purchase_order_event,purchase_order,,create,Purchase Order,workday_docs+inferred
+purchase_order_event,requisition,,read,Requisition,workday_docs+inferred
+purchase_order_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+purchase_order_event,supplier_contract,,read,Supplier Contract,workday_docs+inferred
+purchase_order_event,,commitment,update,Commitment,workday_docs+inferred
+purchase_order_event,,obligation,update,Obligation,workday_docs+inferred
+purchase_order_issue_event,purchase_order,,update,Purchase Order,workday_docs+inferred
+purchase_order_issue_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+purchase_order_xml_issue,purchase_order,,read,Purchase Order,workday_docs+inferred
+purchase_order_acknowledgment_event,purchase_order_acknowledgement,,create,Purchase Order Acknowledgement,workday_docs+inferred
+purchase_order_acknowledgment_event,purchase_order,,update,Purchase Order,workday_docs+inferred
+change_order,,change_order,create,Change Order,workday_docs+inferred
+change_order,purchase_order,,update,Purchase Order,workday_docs+inferred
+change_order,,obligation,update,Obligation,workday_docs+inferred
+backorder_event,purchase_order,,update,Purchase Order,workday_docs+inferred
+receipt,receipt,,create,Receipt,workday_docs+inferred
+receipt,purchase_order,,read,Purchase Order,workday_docs+inferred
+receipt,purchase_order,,update,Purchase Order,workday_docs+inferred
+receipt,,operational_journal,post,Operational Journal,workday_docs+inferred
+receipt,business_asset,,create,Business Asset,workday_docs+inferred
+return_to_supplier,,return_to_supplier,create,Return to Supplier,workday_docs+inferred
+return_to_supplier,receipt,,update,Receipt,workday_docs+inferred
+procurement_card_transaction_verification_event,procurement_card_transaction_verification_summary,,create,Procurement Card Transaction Verification,workday_docs+inferred
+procurement_card_transaction_verification_event,,procurement_card_transaction,read,Procurement Card Transaction,workday_docs+inferred
+procurement_card_transaction_verification_event,spend_category,,read,Spend Category,workday_docs+inferred
+procurement_card_transaction_verification_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+request_for_quote_event,,request_for_quote,create,Request for Quote,workday_docs+inferred
+request_for_quote_event,requisition,,read,Requisition,workday_docs+inferred
+request_for_quote_event,procurement_supplier,,read,Supplier,workday_docs+inferred
+internal_service_delivery_event,,internal_service_delivery,create,Internal Service Delivery,workday_docs+inferred
+internal_service_delivery_event,internal_service_provider,,read,Internal Service Provider,workday_docs+inferred
+internal_service_delivery_event,,operational_journal,post,Operational Journal,workday_docs+inferred
+create_project,project,,create,Project,workday_docs+inferred
+create_project,customer,,read,Customer,workday_docs+inferred
+create_project,company,,read,Company,workday_docs+inferred
+create_project,cost_center,,read,Cost Center,workday_docs+inferred
+create_project,,project_plan,create,Project Plan,workday_docs+inferred
+project_budget_event,,project_budget,create,Project Budget,workday_docs+inferred
+project_budget_event,project,,read,Project,workday_docs+inferred
+award_proposal_event,,award_proposal,create,Award Proposal,workday_docs+inferred
+award_proposal_event,sponsor,,read,Sponsor,workday_docs+inferred
+award_event,award,,create,Award,workday_docs+inferred
+award_event,,award_line,create,Award Line,workday_docs+inferred
+award_event,sponsor,,read,Sponsor,workday_docs+inferred
+award_event,grant,,read,Grant,workday_docs+inferred
+award_event,company,,read,Company,workday_docs+inferred
+award_event,billing_schedule,,create,Billing Schedule,workday_docs+inferred
+award_event,,budget,create,Budget,workday_docs+inferred
+award_amendment_event,award,,update,Award,workday_docs+inferred
+award_amendment_event,,award_line,update,Award Line,workday_docs+inferred
+award_amendment_event,,budget,update,Budget,workday_docs+inferred
+grant_event,grant,,create,Grant,workday_docs+inferred
+grant_event,award,,read,Award,workday_docs+inferred
+award_costing_indirect_cost_run,award,,read,Award,workday_docs+inferred
+award_costing_indirect_cost_run,,operational_journal,read,Operational Journal,workday_docs+inferred
+award_costing_indirect_cost_run,,journal_entry,create,Journal Entry,workday_docs+inferred
+award_billing,award,,read,Award,workday_docs+inferred
+award_billing,billing_schedule,,read,Billing Schedule,workday_docs+inferred
+award_billing,customer_invoice_document,,create,Customer Invoice,workday_docs+inferred
+award_closeout_event,award,,update,Award,workday_docs+inferred

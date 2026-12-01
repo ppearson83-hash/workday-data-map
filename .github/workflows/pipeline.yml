@@ -1,5 +1,5 @@
 name: pipeline
-# Checks the committed data/ against its manifest, then rebuilds data/ from pipeline/source/
+# Checks the committed data/ against its manifest and the KB snapshots against theirs, then rebuilds data/ from pipeline/source/ and kb/snapshot/
 # with the pinned packages and fails if anything differs (drift).
 on:
   push:
@@ -25,16 +25,20 @@ jobs:
         run: pip install -r requirements.lock
       - name: Test committed data
         run: python -m pytest -q
+      - name: Validate the knowledge base snapshots
+        # Fails if a snapshot file changed without its kb_manifest.json (integrity errors).
+        # Content errors are tracked in kb/reports/, checked for drift below.
+        run: python -m kb.validate --all --report-dir kb/reports --fail-on integrity
       - name: Rebuild data from sources
         run: pipeline/run.sh
       - name: Fail on drift between committed and rebuilt data
         run: |
-          if ! git diff --quiet -- data/ mcp/data/ mcp/test/expected_counts.json; then
-            echo "::error::Rebuilt data/ or mcp/data/ differs from what is committed. Run pipeline/run.sh with requirements.lock and commit the results (including data/manifest.json)."
-            git diff --stat -- data/ mcp/data/ mcp/test/expected_counts.json
+          if ! git diff --quiet -- data/ mcp/data/ mcp/test/expected_counts.json kb/reports/; then
+            echo "::error::Rebuilt data/, mcp/data/ or kb/reports/ differs from what is committed. Run pipeline/run.sh and python -m kb.validate --all --report-dir kb/reports with requirements.lock and commit the results (including data/manifest.json)."
+            git diff --stat -- data/ mcp/data/ mcp/test/expected_counts.json kb/reports/
             exit 1
           fi
-          untracked=$(git ls-files --others --exclude-standard -- data/ mcp/data/)
+          untracked=$(git ls-files --others --exclude-standard -- data/ mcp/data/ kb/reports/)
           if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi
       - name: Test rebuilt data
         run: python -m pytest -q

@@ -1,0 +1,642 @@
+{
+ "name": "Workday HR knowledge base",
+ "generated_by": "scripts/build_crosswalk.py",
+ "id_conventions": {
+  "table": "table:<catalog table>",
+  "business_object": "bo:<canonical object>",
+  "business_process": "bp:<bp_type>",
+  "web_service_op": "op:<Title_With_Underscores>",
+  "security_domain": "domain:<domain name>",
+  "security_group": "group:<group name>",
+  "hr_area": "area:<hr_area>"
+ },
+ "confidence_scale": [
+  "high",
+  "medium",
+  "low"
+ ],
+ "files": [
+  {
+   "file": "data/all_tables_classification.csv",
+   "description": "All 1,250 catalog tables classified into HR areas (non_hr for the rest).",
+   "bytes": 94941,
+   "primary_key": "table",
+   "joins": [
+    "hr_tables.table",
+    "business_object_map.table"
+   ],
+   "format": "csv",
+   "rows": 1250,
+   "columns": [
+    "table",
+    "business_object",
+    "hr_area",
+    "confidence",
+    "classified_by"
+   ]
+  },
+  {
+   "file": "data/bp_op_links.csv",
+   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose bp_type maps to the BP (link_origin=ws_catalog).",
+   "bytes": 22393,
+   "primary_key": "bp_type+link_origin+raw_entry+parsed_op+op_id",
+   "joins": [
+    "business_processes_hr.bp_type",
+    "web_services_hr.tool_name = matched_tool_name",
+    "kb_graph_nodes.id = op_id"
+   ],
+   "format": "csv",
+   "rows": 86,
+   "columns": [
+    "bp_type",
+    "link_origin",
+    "raw_entry",
+    "parsed_segment",
+    "parsed_op",
+    "verify_flag",
+    "status",
+    "op_id",
+    "matched_title",
+    "matched_tool_name",
+    "matched_segment",
+    "match_score",
+    "candidates",
+    "confidence",
+    "note"
+   ]
+  },
+  {
+   "file": "data/bp_steps_hr.csv",
+   "description": "Typical steps per BP with step type and typical security group.",
+   "bytes": 13226,
+   "primary_key": "bp_type+step_order",
+   "joins": [
+    "business_processes_hr.bp_type",
+    "security_groups_hr.group_name (after normalisation)"
+   ],
+   "format": "csv",
+   "rows": 166,
+   "columns": [
+    "bp_type",
+    "step_order",
+    "step_type",
+    "step_name",
+    "typical_security_group",
+    "optional"
+   ]
+  },
+  {
+   "file": "data/business_object_map.csv",
+   "description": "Business object labels used in BP/op files -> canonical object -> catalog table(s), with match method and confidence.",
+   "bytes": 48381,
+   "primary_key": "business_object_raw+business_object+table",
+   "joins": [
+    "hr_tables.table",
+    "all_tables_classification.table",
+    "kb_graph_nodes.id = bo_id"
+   ],
+   "format": "csv",
+   "rows": 315,
+   "columns": [
+    "business_object_raw",
+    "business_object",
+    "bo_id",
+    "table",
+    "in_hr_tables",
+    "table_business_object",
+    "match_method",
+    "confidence",
+    "source",
+    "note"
+   ]
+  },
+  {
+   "file": "data/business_processes_hr.csv",
+   "description": "Flat version of business_processes_hr.json (pipe-separated lists).",
+   "bytes": 17826,
+   "primary_key": "bp_type",
+   "joins": [
+    "bp_steps_hr.bp_type",
+    "crosswalk.bp_type"
+   ],
+   "format": "csv",
+   "rows": 40,
+   "columns": [
+    "bp_type",
+    "hr_area",
+    "purpose",
+    "subprocesses",
+    "objects_touched",
+    "web_service_ops",
+    "initiating_security_groups",
+    "approval_security_groups",
+    "functional_area",
+    "confidence"
+   ]
+  },
+  {
+   "file": "data/business_processes_hr.json",
+   "description": "40 HR business processes: purpose, subprocesses, objects read/written, security policy, groups per action, web service ops, steps, sources.",
+   "bytes": 105321,
+   "primary_key": "bp_type",
+   "joins": [
+    "bp_op_links.bp_type",
+    "crosswalk.bp_type",
+    "kb_graph_nodes.id = \"bp:\"||bp_type"
+   ],
+   "format": "json",
+   "rows": 40,
+   "columns": [
+    "bp_security_policy",
+    "bp_type",
+    "confidence",
+    "effective_dating",
+    "functional_area",
+    "hr_area",
+    "initiating_actions",
+    "lifecycle_stage",
+    "notes",
+    "objects_read",
+    "objects_written",
+    "purpose",
+    "security",
+    "sources",
+    "steps",
+    "subprocesses",
+    "web_service_ops"
+   ]
+  },
+  {
+   "file": "data/crosswalk.csv",
+   "description": "Long, faceted crosswalk: one row per (bp_type, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain. data_access rows carry perm_view/modify/get/put and source=tenant (real, high) or inferred (low).",
+   "bytes": 3043637,
+   "primary_key": "row_id",
+   "joins": [
+    "business_processes_hr.bp_type",
+    "hr_tables.table",
+    "web_services_hr.title",
+    "security_domains_hr.domain",
+    "security_groups_hr.group_name",
+    "kb_graph_nodes.id = op_id"
+   ],
+   "format": "csv",
+   "rows": 10512,
+   "columns": [
+    "row_id",
+    "facet",
+    "bp_type",
+    "functional_area",
+    "security_policy",
+    "business_object",
+    "table",
+    "web_service_op",
+    "op_id",
+    "security_domain",
+    "security_group",
+    "action",
+    "perm_view",
+    "perm_modify",
+    "perm_get",
+    "perm_put",
+    "source",
+    "confidence",
+    "note"
+   ]
+  },
+  {
+   "file": "data/hr_columns.csv",
+   "description": "Columns of the HR tables: type, key, FK reference tables, column-level security domains.",
+   "bytes": 873817,
+   "primary_key": "table+column",
+   "joins": [
+    "hr_tables.table",
+    "reference_tables -> hr_tables.table / all_tables_classification.table"
+   ],
+   "format": "csv",
+   "rows": 4632,
+   "columns": [
+    "table",
+    "column",
+    "field",
+    "data_type",
+    "key",
+    "reference_tables",
+    "column_domains",
+    "description"
+   ]
+  },
+  {
+   "file": "data/hr_core_entities.json",
+   "description": "Deep profiles of 56 core HR entities (key attributes, FKs, column domains).",
+   "bytes": 243651,
+   "primary_key": "entities[].table",
+   "joins": [
+    "hr_tables.table"
+   ],
+   "format": "json",
+   "top_level_keys": [
+    "source",
+    "entity_count",
+    "entities"
+   ],
+   "rows": 56,
+   "columns": [
+    "business_object",
+    "column_count",
+    "column_security_domain_count",
+    "confidence",
+    "fk_in_count",
+    "fk_out_count",
+    "hr_area",
+    "is_stub",
+    "key_attributes",
+    "key_relationships",
+    "pk_column",
+    "security_domains",
+    "table",
+    "top_column_security_domains"
+   ],
+   "rows_from": "entities"
+  },
+  {
+   "file": "data/hr_relationships.csv",
+   "description": "FK edges between catalog tables (from_table.from_column -> to_table).",
+   "bytes": 211107,
+   "primary_key": "from_table+from_column",
+   "joins": [
+    "hr_tables.table (both ends)"
+   ],
+   "format": "csv",
+   "rows": 2931,
+   "columns": [
+    "from_table",
+    "from_column",
+    "to_table",
+    "cardinality",
+    "both_hr"
+   ]
+  },
+  {
+   "file": "data/hr_tables.csv",
+   "description": "One row per HR table from the Workday Data Cloud catalog (380 of 1,250 tables) with business object, HR area, stats and table-level security domains.",
+   "bytes": 101230,
+   "primary_key": "table",
+   "joins": [
+    "hr_columns.table",
+    "hr_relationships.from_table/to_table",
+    "table_security_domains.table",
+    "business_object_map.table",
+    "crosswalk.table",
+    "kb_graph_nodes.id = \"table:\"||table"
+   ],
+   "format": "csv",
+   "rows": 380,
+   "columns": [
+    "table",
+    "business_object",
+    "hr_area",
+    "confidence",
+    "column_count",
+    "pk_column",
+    "fk_out_count",
+    "fk_in_count",
+    "security_domains",
+    "description",
+    "classified_by"
+   ]
+  },
+  {
+   "file": "data/kb_graph_edges.csv",
+   "description": "Graph edges (src, dst, rel, source, confidence, attributes JSON).",
+   "bytes": 2275690,
+   "primary_key": "src+dst+rel+source",
+   "joins": [
+    "kb_graph_nodes.id"
+   ],
+   "format": "csv",
+   "rows": 14144,
+   "columns": [
+    "src",
+    "dst",
+    "rel",
+    "source",
+    "confidence",
+    "attributes"
+   ]
+  },
+  {
+   "file": "data/kb_graph_nodes.csv",
+   "description": "Graph nodes. id prefixes: table:, bo:, bp:, op:, domain:, group:, area:. attributes is JSON.",
+   "bytes": 1306323,
+   "primary_key": "id",
+   "joins": [
+    "kb_graph_edges.src/dst"
+   ],
+   "format": "csv",
+   "rows": 3673,
+   "columns": [
+    "id",
+    "type",
+    "label",
+    "attributes"
+   ]
+  },
+  {
+   "file": "data/kb_sanity_report.json",
+   "description": "Output of the integration sanity checks (orphans, duplicates, match rates, gaps).",
+   "bytes": 8606,
+   "primary_key": "",
+   "joins": [],
+   "format": "json",
+   "top_level_keys": [
+    "nodes",
+    "edges",
+    "node_types",
+    "edge_rels",
+    "duplicate_node_ids",
+    "duplicate_edges",
+    "orphan_edges",
+    "orphan_edge_examples",
+    "isolated_nodes",
+    "isolated_nodes_by_type",
+    "crosswalk_rows",
+    "crosswalk_facets",
+    "crosswalk_duplicate_rows",
+    "bp_op_entries",
+    "bp_op_named_tokens",
+    "bp_op_status",
+    "bp_op_exact_match_rate",
+    "bp_op_exact_or_candidate_rate",
+    "bps_with_no_matched_op",
+    "bps_with_no_table",
+    "business_objects",
+    "business_objects_unmapped",
+    "groups_from_tenant",
+    "groups_inferred_not_in_tenant",
+    "tenant_domain_match",
+    "data_access_rows_by_source",
+    "data_rows_domain_in_tenant",
+    "tenant_domains_with_no_group",
+    "granted_to_edges_by_source",
+    "group_typical_domains_unmatched",
+    "tables_in_crosswalk",
+    "hr_tables_not_reached_by_any_bp"
+   ],
+   "rows": null,
+   "columns": null,
+   "rows_from": null
+  },
+  {
+   "file": "data/manifest.json",
+   "description": "This file.",
+   "bytes": 15968,
+   "primary_key": "",
+   "joins": [],
+   "format": "json"
+  },
+  {
+   "file": "data/security_domains_hr.csv",
+   "description": "439 HR security domains with functional area, sensitivity and typical view/modify groups (groups inferred).",
+   "bytes": 125306,
+   "primary_key": "domain",
+   "joins": [
+    "table_security_domains.security_domain",
+    "crosswalk.security_domain",
+    "kb_graph_nodes.id = \"domain:\"||domain"
+   ],
+   "format": "csv",
+   "rows": 438,
+   "columns": [
+    "domain",
+    "functional_area",
+    "table_count",
+    "column_count",
+    "sample_tables",
+    "sensitivity",
+    "typical_groups_view",
+    "typical_groups_modify",
+    "source"
+   ]
+  },
+  {
+   "file": "data/security_groups_hr.csv",
+   "description": "38 typical/delivered security groups with type, constraint, typical domains and BP actions.",
+   "bytes": 13256,
+   "primary_key": "group_name",
+   "joins": [
+    "crosswalk.security_group",
+    "kb_graph_nodes.id = \"group:\"||group_name"
+   ],
+   "format": "csv",
+   "rows": 38,
+   "columns": [
+    "group_name",
+    "group_type",
+    "constrained",
+    "scope",
+    "typical_domains",
+    "typical_bp_actions",
+    "source"
+   ]
+  },
+  {
+   "file": "data/security_tenant_snapshot.json",
+   "description": "Record that tenant security could not be read (consent required); lists read-only security ops to run later.",
+   "bytes": 4659,
+   "primary_key": "",
+   "joins": [],
+   "format": "json",
+   "top_level_keys": [
+    "captured",
+    "tenant_access",
+    "attempts",
+    "note_on_wql",
+    "read_only_security_operations_available_in_catalog",
+    "write_operations_seen_not_called",
+    "observed_security_group_types_from_operation_names",
+    "get_domain_security_policy_input_shape",
+    "next_steps_once_consented"
+   ],
+   "rows": 2,
+   "columns": [
+    "call",
+    "query",
+    "result",
+    "tool"
+   ],
+   "rows_from": "attempts"
+  },
+  {
+   "file": "data/table_security_domains.csv",
+   "description": "Table -> security domain (table-level, from the catalog).",
+   "bytes": 25647,
+   "primary_key": "table+security_domain",
+   "joins": [
+    "hr_tables.table",
+    "security_domains_hr.domain",
+    "crosswalk.security_domain"
+   ],
+   "format": "csv",
+   "rows": 536,
+   "columns": [
+    "table",
+    "security_domain"
+   ]
+  },
+  {
+   "file": "data/target_schema_mapping.csv",
+   "description": "Workday table/object -> target table in the proposed free, AI-native HR schema, with transform rule and phase (written by the AI-native design agent).",
+   "bytes": 7640,
+   "primary_key": "workday_table_or_object",
+   "joins": [
+    "hr_tables.table = workday_table_or_object"
+   ],
+   "format": "csv",
+   "rows": 52,
+   "columns": [
+    "workday_table_or_object",
+    "target_table",
+    "target_columns_notes",
+    "transform_rule",
+    "phase"
+   ]
+  },
+  {
+   "file": "data/tenant_domain_permissions.csv",
+   "description": "REAL tenant data: one row per (functional area, domain, security group) with view/modify (report/task) and get/put (integration) permissions.",
+   "bytes": 655416,
+   "primary_key": "functional_area+domain+security_group",
+   "joins": [
+    "tenant_domain_policies.functional_area+domain",
+    "tenant_security_groups.security_group",
+    "crosswalk.security_domain+security_group (facet=data_access, source=tenant)"
+   ],
+   "format": "csv",
+   "rows": 7151,
+   "columns": [
+    "functional_area",
+    "domain",
+    "security_group",
+    "view",
+    "modify",
+    "get",
+    "put"
+   ]
+  },
+  {
+   "file": "data/tenant_domain_policies.csv",
+   "description": "REAL tenant data: one row per (functional area, domain) from the demo tenant's Domain Security Policy Summary report (10 functional areas).",
+   "bytes": 180663,
+   "primary_key": "functional_area+domain",
+   "joins": [
+    "security_domains_hr.domain = domain",
+    "table_security_domains.security_domain = domain",
+    "kb_graph_nodes.id = \"domain:\"||domain"
+   ],
+   "format": "csv",
+   "rows": 1048,
+   "columns": [
+    "functional_area",
+    "domain",
+    "allowed_group_types",
+    "disallowed_group_types",
+    "securable_actions",
+    "securable_reporting_items",
+    "securable_actions_integration",
+    "securable_reporting_items_integration",
+    "securable_integrations"
+   ]
+  },
+  {
+   "file": "data/tenant_security_README.md",
+   "description": "Provenance and notes for the tenant_* security extract.",
+   "bytes": 1712,
+   "primary_key": "",
+   "joins": [],
+   "format": "markdown"
+  },
+  {
+   "file": "data/tenant_security_groups.csv",
+   "description": "REAL tenant data: 174 security groups with permission counts and functional areas.",
+   "bytes": 15399,
+   "primary_key": "security_group",
+   "joins": [
+    "tenant_domain_permissions.security_group",
+    "kb_graph_nodes.id = \"group:\"||security_group"
+   ],
+   "format": "csv",
+   "rows": 174,
+   "columns": [
+    "security_group",
+    "domains_count",
+    "view_count",
+    "modify_count",
+    "get_count",
+    "put_count",
+    "functional_areas"
+   ]
+  },
+  {
+   "file": "data/web_services_hr.csv",
+   "description": "1,670 HR web service operations from Workday's operation catalogue (segment, tool_name, title, type, primary object, BP launched).",
+   "bytes": 367465,
+   "primary_key": "tool_name",
+   "joins": [
+    "bp_op_links.matched_tool_name",
+    "kb_graph_nodes.id = \"op:\"||replace(title,\" \",\"_\")",
+    "crosswalk.web_service_op = title"
+   ],
+   "format": "csv",
+   "rows": 1670,
+   "columns": [
+    "segment",
+    "tool_name",
+    "title",
+    "api_style",
+    "operation_type",
+    "primary_object",
+    "launches_bp",
+    "bp_type",
+    "read_only",
+    "key_op",
+    "required_inputs",
+    "same_title_in_other_segments",
+    "description"
+   ]
+  },
+  {
+   "file": "data/web_services_key_ops.json",
+   "description": "24 key operations with request/response section outlines.",
+   "bytes": 47200,
+   "primary_key": "operations[].tool_name",
+   "joins": [
+    "web_services_hr.tool_name"
+   ],
+   "format": "json",
+   "top_level_keys": [
+    "source",
+    "generated",
+    "count",
+    "conventions",
+    "operations"
+   ],
+   "rows": 24,
+   "columns": [
+    "also_in_segments",
+    "bp_type",
+    "name",
+    "notes",
+    "objects_touched",
+    "operation_type",
+    "purpose",
+    "reference_id_types",
+    "request_sections",
+    "required_fields",
+    "schema_view",
+    "segment",
+    "tool_name"
+   ],
+   "rows_from": "operations"
+  }
+ ]
+}

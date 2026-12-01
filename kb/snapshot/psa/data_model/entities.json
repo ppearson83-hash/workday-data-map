@@ -1,0 +1,3971 @@
+[
+ {
+  "id": "ad_hoc_project_transaction",
+  "business_object": "Ad Hoc Project Transaction",
+  "subdomain": "project_costing",
+  "importance": "core",
+  "description": "Ad hoc project cost/revenue transaction (manual project actual) with project/task/role/worker worktags.",
+  "key_fields": [
+   {
+    "column": "ad_hoc_project_transaction_header",
+    "type": "BIGINT",
+    "ref": "ad_hoc_project_transaction_header"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "hours",
+    "type": "DECIMAL(8,2)"
+   },
+   {
+    "column": "quantity",
+    "type": "DECIMAL(22,2)"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "all_customer_invoice_lines",
+    "type": "ARRAY(BIGINT)",
+    "ref": "customer_invoice_line"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "spend_category_for_billable_transactions",
+    "type": "BIGINT",
+    "ref": "spend_category"
+   },
+   {
+    "column": "cost_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "business_unit",
+    "type": "BIGINT",
+    "ref": "business_unit"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "ad_hoc_project_transaction_header",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer_invoice_line",
+   "location",
+   "opportunity",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "spend_category",
+   "worker"
+  ],
+  "referenced_by": [
+   "billing_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_installment",
+  "business_object": "Billing Installment",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Scheduled billing installment (date, amount, milestone, status) that becomes customer invoice lines.",
+  "key_fields": [
+   {
+    "column": "customer_for_installment",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "customer_for_milestone",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "billing_installment_lines_for_billing_installment",
+    "type": "ARRAY(BIGINT)",
+    "ref": "billing_installment_line"
+   },
+   {
+    "column": "installment_company",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company"
+   },
+   {
+    "column": "total_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "used_by_company",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company"
+   },
+   {
+    "column": "milestone_completed_on",
+    "type": "DATE"
+   },
+   {
+    "column": "milestone_estimated_completion_date",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "first_used_by_schedules_installments_date",
+    "type": "DATE"
+   },
+   {
+    "column": "due_date",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_start_date",
+    "type": "DATE"
+   }
+  ],
+  "references": [
+   "billing_installment_line",
+   "company",
+   "customer",
+   "customer_invoice_proposal",
+   "document_status",
+   "milestone_source",
+   "payment_terms",
+   "schedule_customer_invoice_for_billing_installment_criteria"
+  ],
+  "referenced_by": [
+   "billing_schedule"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_installment_line",
+  "business_object": "Billing Installment Line",
+  "subdomain": "billing",
+  "importance": "supporting",
+  "description": "Billing Installment Line (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "billing_installment",
+   "customer_contract_line",
+   "customer_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_line",
+  "business_object": "Billing Line",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Billable transaction line (time, expense, ad hoc) priced via rate application, linked to project/task/worker and invoice line.",
+  "key_fields": [
+   {
+    "column": "billable_project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "project_role",
+    "type": "BIGINT",
+    "ref": "project_role"
+   },
+   {
+    "column": "worker_for_billable_transactions",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "time_blocks_for_worker",
+    "type": "BIGINT",
+    "ref": "time_block"
+   },
+   {
+    "column": "billable_hours",
+    "type": "DECIMAL(14,2)"
+   },
+   {
+    "column": "hours_to_bill",
+    "type": "DECIMAL(14,2)"
+   },
+   {
+    "column": "billable_rate",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "standard_rate",
+    "type": "DECIMAL(21,6)"
+   },
+   {
+    "column": "billable_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "revenue_amount",
+    "type": "DECIMAL(30,10)"
+   },
+   {
+    "column": "customer_billing_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "customer_contract_line",
+    "type": "ARRAY(BIGINT)",
+    "ref": "award_contract_line | customer_contract_line | student_sponsor_contract_line"
+   }
+  ],
+  "references": [
+   "ad_hoc_project_transaction",
+   "billing_rate_application",
+   "billing_schedule",
+   "company",
+   "currency",
+   "customer",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "document_status",
+   "expense_item",
+   "project",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "project_transaction_source",
+   "revenue_recognition_installment_line",
+   "revenue_status",
+   "spend_category",
+   "time_block",
+   "unbillable_reason",
+   "unit_of_measure",
+   "worker"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "billing_schedule",
+  "business_object": "Billing Schedule",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Billing schedule for contract lines: recurrence, installments, retention, prepaid balance, invoice options.",
+  "key_fields": [
+   {
+    "column": "currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "customer_contract_lines_for_schedule",
+    "type": "ARRAY(BIGINT)",
+    "ref": "award_contract_line | customer_contract_line | student_sponsor_contract_line"
+   },
+   {
+    "column": "milestones",
+    "type": "ARRAY(BIGINT)",
+    "ref": "award_task | billing_installment | date_milestone | project_plan_task"
+   },
+   {
+    "column": "company_for_schedule_or_installment",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "billing_installments_for_schedule",
+    "type": "ARRAY(BIGINT)",
+    "ref": "billing_installment"
+   },
+   {
+    "column": "retention_amount",
+    "type": "DECIMAL(30,10)"
+   },
+   {
+    "column": "percent_to_retain",
+    "type": "DECIMAL(12,6)"
+   },
+   {
+    "column": "company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "schedule_to_date",
+    "type": "DATE"
+   },
+   {
+    "column": "prepaid_consumption_status_on_billing_schedule",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "installment_billing_status_on_billing_schedule",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "billable_transaction_attachment_type",
+   "billing_cycle",
+   "billing_installment",
+   "billing_period",
+   "billing_schedule_event",
+   "company",
+   "currency",
+   "customer",
+   "customer_contract_line",
+   "date_milestone",
+   "document_status",
+   "payment_terms",
+   "prepaid_installment_and_mapping",
+   "project_plan_task",
+   "schedule_type"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "business_unit",
+  "business_object": "Business Unit",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Business Unit (20 fields); links to accounting_worktag_type, ledger_account, worker.",
+  "key_fields": [
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "workers_1",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "all_employees",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "include_business_unit_id_in_name",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "business_unit_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "inactive",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "total_headcount",
+    "type": "BIGINT"
+   },
+   {
+    "column": "dimension_reference_id_for_adaptive_planning_integration",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "reference_id_3",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "overage_option",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "reference_id_2",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "account_posting_rule_condition_dimension",
+    "type": "ARRAY(BIGINT)",
+    "ref": "account_posting_rule_dimension"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "ledger_account",
+   "worker"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "company",
+  "business_object": "Company",
+  "subdomain": "shared",
+  "importance": "core",
+  "description": "Company (164 fields); links to accounting_worktag_type, cost_center, currency, custom_organization, location, position.",
+  "key_fields": [
+   {
+    "column": "name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "ledger_name",
+    "type": "ARRAY(BIGINT)"
+   },
+   {
+    "column": "employers_federal_id_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "superior_organization_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "company_remit_to_payee_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "translation_currency",
+    "type": "ARRAY(BIGINT)",
+    "ref": "currency"
+   },
+   {
+    "column": "all_contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "all_active_and_terminated_workers_including_subordinate_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "employees",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "supervisory_manager_s",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "location",
+   "position",
+   "region",
+   "supervisory_organization",
+   "tax_code",
+   "worker"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_installment",
+   "billing_line",
+   "billing_schedule",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "deferred_billable_project_cost",
+   "expense_report",
+   "ledger_account",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "region",
+   "revenue_recognition_installment",
+   "revenue_recognition_installment_line",
+   "revenue_recognition_schedule",
+   "spend_category",
+   "staffing_event",
+   "supervisory_organization",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "contract_rate_sheet",
+  "business_object": "Contract Rate Sheet",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Rate sheet applied to contract lines for time & materials pricing.",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "customer_contract_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "cost_center",
+  "business_object": "Cost Center",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Cost Center (209 fields); links to accounting_worktag_type, alternate_customer_contract, business_unit, company, corporate_credit_card_billing_account, custom_organization.",
+  "key_fields": [
+   {
+    "column": "contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "time_type",
+    "type": "BIGINT",
+    "ref": "time_type"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "workers_assigned_to_leadership_role",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "organization_and_superiors",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "positions_filled",
+    "type": "ARRAY(BIGINT)",
+    "ref": "position"
+   },
+   {
+    "column": "subordinate_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "organization_and_subordinates",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "ledger_account",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "position",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "company",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "project_resource_plan_detail",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "staffing_event",
+   "supervisory_organization",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "currency",
+  "business_object": "Currency",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Currency (13 fields).",
+  "key_fields": [
+   {
+    "column": "currency_symbol",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "delivered_currency_precision",
+    "type": "BIGINT"
+   },
+   {
+    "column": "currency_symbol_in_unicode",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "currency_minor_unit",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "currency_id",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "override_currency_precision",
+    "type": "BIGINT"
+   },
+   {
+    "column": "retired",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "numeric_code",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "precision",
+    "type": "BIGINT"
+   }
+  ],
+  "references": [],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "billing_schedule",
+   "company",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_invoice_document",
+   "deferred_billable_project_cost",
+   "expense_report",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "project_resource_plan_detail",
+   "revenue_recognition_schedule",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "custom_organization",
+  "business_object": "Custom Organization",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Custom Organization (34 fields); links to company, cost_center, position, region, supervisory_organization, worker.",
+  "key_fields": [
+   {
+    "column": "contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "supervisory_manager",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "subordinate_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "organization_and_subordinates",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "positions",
+    "type": "ARRAY(BIGINT)",
+    "ref": "hiring_restrictions | position | position_restrictions"
+   },
+   {
+    "column": "superior_organization",
+    "type": "BIGINT",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "organization_and_superiors",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "positions_filled",
+    "type": "ARRAY(BIGINT)",
+    "ref": "position"
+   },
+   {
+    "column": "included_by_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "included_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "supervisory_manager_s",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "employees",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   }
+  ],
+  "references": [
+   "company",
+   "cost_center",
+   "position",
+   "region",
+   "supervisory_organization",
+   "worker"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "company",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "staffing_event",
+   "supervisory_organization",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer",
+  "business_object": "Customer",
+  "subdomain": "customer_contracts",
+  "importance": "core",
+  "description": "Customer (225 fields); links to accounting_worktag_type, alternate_customer_contract, business_unit, company, corporate_credit_card_billing_account, cost_center.",
+  "key_fields": [
+   {
+    "column": "customer_status",
+    "type": "BIGINT",
+    "ref": "business_entity_status_value"
+   },
+   {
+    "column": "duns_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "credit_limit_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "customer_default_currency_der",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "location",
+    "type": "BIGINT",
+    "ref": "location"
+   },
+   {
+    "column": "cost_center",
+    "type": "BIGINT",
+    "ref": "cost_center"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "statement_notification_email_recipients",
+    "type": "ARRAY(BIGINT)",
+    "ref": "customer_document_email_recipient_option"
+   },
+   {
+    "column": "customer_approval_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer_category",
+   "customer_contract",
+   "date_milestone",
+   "document_status",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "location",
+   "note",
+   "opportunity",
+   "pay_rate_type",
+   "payment_terms",
+   "position",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "billing_installment",
+   "billing_line",
+   "billing_schedule",
+   "cost_center",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "revenue_recognition_installment",
+   "revenue_recognition_schedule",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_contract",
+  "business_object": "Customer Contract",
+  "subdomain": "customer_contracts",
+  "importance": "core",
+  "description": "Customer contract header: customer, amounts, currency, dates, status, payment terms, salesperson, lines, billing/revenue totals.",
+  "key_fields": [
+   {
+    "column": "contract_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "contract_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "sold_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "bill_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "contract_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "contract_type",
+    "type": "BIGINT",
+    "ref": "customer_contract_type"
+   },
+   {
+    "column": "effective_date",
+    "type": "DATE"
+   },
+   {
+    "column": "contract_signed_date",
+    "type": "DATE"
+   },
+   {
+    "column": "current_contract_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "contract_amount_billed_to_date",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "revenue_recognized_to_date_for_contract_in_base_currency",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "foreign_currency",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "billing_schedule_template",
+   "business_unit",
+   "company",
+   "contract_amendment_type",
+   "contract_discount_premium",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_contract_type",
+   "document_status",
+   "fair_value_price_list",
+   "location",
+   "opportunity",
+   "payment_terms",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "spend_category",
+   "tax_code",
+   "worker"
+  ],
+  "referenced_by": [
+   "cost_center",
+   "customer",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_contract_amendment",
+  "business_object": "Customer Contract Amendment",
+  "subdomain": "customer_contracts",
+  "importance": "core",
+  "description": "Versioned amendment of a customer contract with change amount, effective/signed dates and amendment type.",
+  "key_fields": [
+   {
+    "column": "original_contract_for_customer_contract_amendment",
+    "type": "BIGINT",
+    "ref": "customer_contract"
+   },
+   {
+    "column": "amendment_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "contract_amendment_type",
+    "type": "BIGINT",
+    "ref": "contract_amendment_type"
+   },
+   {
+    "column": "amendment_effective_date",
+    "type": "DATE"
+   },
+   {
+    "column": "amendment_signed_date",
+    "type": "DATE"
+   },
+   {
+    "column": "amendment_change_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "current_contract_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "contract_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "sold_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "contract_lines",
+    "type": "ARRAY(BIGINT)",
+    "ref": "award_contract_line | customer_contract_line | student_sponsor_contract_line"
+   },
+   {
+    "column": "default_ship_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "master_linked_customer_contracts",
+    "type": "ARRAY(BIGINT)",
+    "ref": "customer_contract"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "billing_schedule_template",
+   "business_unit",
+   "company",
+   "contract_amendment_type",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_line",
+   "customer_contract_type",
+   "document_status",
+   "fair_value_price_list",
+   "location",
+   "opportunity",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "spend_category",
+   "worker"
+  ],
+  "referenced_by": [
+   "customer_contract"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_contract_line",
+  "business_object": "Customer Contract Line",
+  "subdomain": "customer_contracts",
+  "importance": "core",
+  "description": "Contract line: sales item/project, line type, amounts, rate sheet, billing schedule and revenue schedule links, dates, revenue category.",
+  "key_fields": [
+   {
+    "column": "line_number",
+    "type": "BIGINT"
+   },
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "contract_line_type",
+    "type": "BIGINT",
+    "ref": "contract_line_type"
+   },
+   {
+    "column": "billable_project",
+    "type": "ARRAY(BIGINT)",
+    "ref": "project"
+   },
+   {
+    "column": "contract_line_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "from_date",
+    "type": "DATE"
+   },
+   {
+    "column": "to_date",
+    "type": "DATE"
+   },
+   {
+    "column": "quantity",
+    "type": "DECIMAL(22,2)"
+   },
+   {
+    "column": "unit_cost",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "extended_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "line_revenue_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "billing_installment_line",
+   "billing_schedule",
+   "billing_schedule_template",
+   "business_unit",
+   "company",
+   "contract_amendment_type",
+   "contract_discount_premium",
+   "contract_line_fee",
+   "contract_line_renewal",
+   "contract_line_type",
+   "contract_rate_sheet",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_line_invoice_application",
+   "customer_contract_type",
+   "document_status",
+   "location",
+   "opportunity",
+   "prepaid_mapping",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "project_transaction_source",
+   "region",
+   "revenue_category",
+   "revenue_recognition_installment_line",
+   "revenue_recognition_schedule",
+   "revenue_recognition_schedule_template",
+   "revenue_treatment",
+   "sales_item",
+   "spend_category",
+   "tax_code",
+   "unit_of_measure",
+   "usage_billing_rate"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "billing_schedule",
+   "customer_contract",
+   "customer_contract_amendment"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_invoice_document",
+  "business_object": "Customer Invoice Document",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Customer invoice header: customer, dates, amounts, tax, status, payment status, lines.",
+  "key_fields": [
+   {
+    "column": "invoice_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "invoice_date",
+    "type": "DATE"
+   },
+   {
+    "column": "due_date",
+    "type": "DATE"
+   },
+   {
+    "column": "customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "sold_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "invoice_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "total_invoice_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "tax_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "amount_due_with_sign",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "invoice_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "document_payment_status",
+    "type": "BIGINT",
+    "ref": "document_payment_status"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "billing_schedule",
+   "company",
+   "cost_center",
+   "currency",
+   "customer",
+   "customer_invoice_line",
+   "document_status",
+   "location",
+   "note",
+   "opportunity",
+   "payment_terms",
+   "region",
+   "tax_code",
+   "worker"
+  ],
+  "referenced_by": [
+   "customer_invoice_line",
+   "deferred_billable_project_cost",
+   "opportunity"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "customer_invoice_line",
+  "business_object": "Customer Invoice Line",
+  "subdomain": "billing",
+  "importance": "core",
+  "description": "Customer invoice line with sales item, quantity, amounts, revenue category, contract line and worktags.",
+  "key_fields": [
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "customer_invoice_line_item_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "quantity",
+    "type": "DECIMAL(22,2)"
+   },
+   {
+    "column": "unit_cost",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "extended_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "billable_project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "revenue_recognition_schedule",
+    "type": "BIGINT",
+    "ref": "revenue_recognition_schedule"
+   },
+   {
+    "column": "from_date",
+    "type": "DATE"
+   },
+   {
+    "column": "to_date",
+    "type": "DATE"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "billing_installment_line",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_invoice_document",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "position",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "revenue_recognition_schedule",
+   "revenue_recognition_schedule_template",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "unit_of_measure",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "customer_invoice_document",
+   "revenue_recognition_schedule"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "deferred_billable_project_cost",
+  "business_object": "Deferred Billable Project Cost",
+  "subdomain": "project_costing",
+  "importance": "supporting",
+  "description": "Billable project cost deferred until revenue recognition / invoicing.",
+  "key_fields": [
+   {
+    "column": "customer_invoice",
+    "type": "BIGINT",
+    "ref": "customer_invoice_document"
+   },
+   {
+    "column": "deferred_billable_project_cost_company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "revenue_recognition_installment",
+    "type": "BIGINT",
+    "ref": "revenue_recognition_installment"
+   },
+   {
+    "column": "accounting_date",
+    "type": "DATE"
+   },
+   {
+    "column": "status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   }
+  ],
+  "references": [
+   "company",
+   "currency",
+   "customer_invoice_document",
+   "document_status",
+   "revenue_recognition_installment"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "expense_report",
+  "business_object": "Expense Report",
+  "subdomain": "project_expenses",
+  "importance": "supporting",
+  "description": "Expense Report (143 fields); links to company, corporate_credit_card_billing_account, currency, document_status, expense_item, job_profile.",
+  "key_fields": [
+   {
+    "column": "expense_report_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "expense_report_date",
+    "type": "DATE"
+   },
+   {
+    "column": "expense_report_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "expense_report_total_amount",
+    "type": "DECIMAL(18,3)"
+   },
+   {
+    "column": "open_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "approval_date",
+    "type": "DATE"
+   },
+   {
+    "column": "paid_date",
+    "type": "DATE"
+   },
+   {
+    "column": "reimbursement_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "last_updated_by_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "currency_for_supplier_contract",
+    "type": "BIGINT",
+    "ref": "currency"
+   }
+  ],
+  "references": [
+   "company",
+   "currency",
+   "document_status",
+   "expense_item",
+   "job_profile",
+   "tax_code",
+   "worker"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "incomplete_time_block",
+  "business_object": "Incomplete Time Block",
+  "subdomain": "time_tracking",
+  "importance": "supporting",
+  "description": "Time block not yet complete/submitted for a worker with originally reported quantity.",
+  "key_fields": [
+   {
+    "column": "worker_2",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "original_reported_quantity",
+    "type": "DECIMAL(18,6)"
+   }
+  ],
+  "references": [
+   "worker"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "job_profile",
+  "business_object": "Job Profile",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Job Profile (44 fields); links to job_classification, job_family, job_level, pay_rate_type, workers_compensation_code.",
+  "key_fields": [
+   {
+    "column": "job_profile_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "job_profile_status",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "job_profile_pay_rate",
+    "type": "ARRAY(BIGINT)",
+    "ref": "job_profile_pay_rate"
+   },
+   {
+    "column": "created_effective_date",
+    "type": "DATE"
+   },
+   {
+    "column": "edited_effective_date",
+    "type": "DATE"
+   },
+   {
+    "column": "job_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "additional_job_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "workers_compensation_code",
+    "type": "ARRAY(BIGINT)",
+    "ref": "workers_compensation_code"
+   },
+   {
+    "column": "pay_rate_type",
+    "type": "ARRAY(BIGINT)",
+    "ref": "pay_rate_type"
+   },
+   {
+    "column": "is_job_public",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "pay_rate_type_country",
+    "type": "ARRAY(BIGINT)",
+    "ref": "country"
+   },
+   {
+    "column": "work_shift_required",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "job_family",
+   "job_level",
+   "pay_rate_type"
+  ],
+  "referenced_by": [
+   "cost_center",
+   "customer",
+   "customer_invoice_line",
+   "expense_report",
+   "job_family",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "project_resource_plan_detail",
+   "region",
+   "spend_category",
+   "staffing_event",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "ledger_account",
+  "business_object": "Ledger Account",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Ledger Account (23 fields); links to company.",
+  "key_fields": [
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "company_restrictions",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company"
+   },
+   {
+    "column": "account_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "ledger_account_type",
+    "type": "BIGINT",
+    "ref": "ledger_account_type"
+   },
+   {
+    "column": "retired",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "ledger_account_dimension_type",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account_type"
+   },
+   {
+    "column": "identifier",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "dimension_reference_id_for_adaptive_planning_integration",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "reference_id",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "used_by_account_translation_rule",
+    "type": "ARRAY(BIGINT)"
+   },
+   {
+    "column": "ledger_account_normal_credit_or_debit_balance",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "reference_id_3",
+    "type": "VARCHAR"
+   }
+  ],
+  "references": [
+   "company"
+  ],
+  "referenced_by": [
+   "business_unit",
+   "cost_center",
+   "location",
+   "plan_entry_line",
+   "region",
+   "spend_category"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "location",
+  "business_object": "Location",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Location (65 fields); links to accounting_worktag_type, ledger_account, time_profile.",
+  "key_fields": [
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "subordinate_location",
+    "type": "ARRAY(BIGINT)",
+    "ref": "location"
+   },
+   {
+    "column": "deliver_to_location",
+    "type": "ARRAY(BIGINT)",
+    "ref": "location"
+   },
+   {
+    "column": "ship_to_location",
+    "type": "BIGINT",
+    "ref": "location"
+   },
+   {
+    "column": "locations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "location"
+   },
+   {
+    "column": "superior_location",
+    "type": "BIGINT",
+    "ref": "location"
+   },
+   {
+    "column": "job_posting_location",
+    "type": "ARRAY(BIGINT)",
+    "ref": "location"
+   },
+   {
+    "column": "default_job_posting_location",
+    "type": "BIGINT",
+    "ref": "location"
+   },
+   {
+    "column": "inventory_location_subordinates",
+    "type": "ARRAY(BIGINT)",
+    "ref": "inventory_storage_location | location"
+   },
+   {
+    "column": "inventory_location_superior",
+    "type": "BIGINT",
+    "ref": "inventory_storage_location | location"
+   },
+   {
+    "column": "date_of_last_change",
+    "type": "DATE"
+   },
+   {
+    "column": "location_worker_count",
+    "type": "BIGINT"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "ledger_account",
+   "time_profile"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "company",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "note",
+  "business_object": "Note",
+  "subdomain": "projects",
+  "importance": "supporting",
+  "description": "Note (6 fields).",
+  "key_fields": [
+   {
+    "column": "last_updated",
+    "type": "TIMESTAMP"
+   },
+   {
+    "column": "created_on",
+    "type": "TIMESTAMP"
+   },
+   {
+    "column": "note_content",
+    "type": "VARCHAR"
+   }
+  ],
+  "references": [],
+  "referenced_by": [
+   "customer",
+   "customer_invoice_document"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "opportunity",
+  "business_object": "Opportunity",
+  "subdomain": "customer_contracts",
+  "importance": "supporting",
+  "description": "Opportunity (170 fields); links to accounting_worktag_type, alternate_customer_contract, business_unit, company, corporate_credit_card_billing_account, cost_center.",
+  "key_fields": [
+   {
+    "column": "name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "opportunity_status",
+    "type": "BIGINT",
+    "ref": "opportunity_status_all"
+   },
+   {
+    "column": "close_date",
+    "type": "DATE"
+   },
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "opportunity_approval_status",
+    "type": "BIGINT",
+    "ref": "document_status"
+   },
+   {
+    "column": "time_type",
+    "type": "BIGINT",
+    "ref": "time_type"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_invoice_document",
+   "document_status",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "location",
+   "pay_rate_type",
+   "position",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "plan_entry_line",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "percent_complete_line",
+  "business_object": "Percent Complete Line",
+  "subdomain": "project_planning",
+  "importance": "supporting",
+  "description": "Percent Complete Line (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "revenue_recognition_installment_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "plan_entry_line",
+  "business_object": "Plan Entry Line",
+  "subdomain": "project_planning",
+  "importance": "core",
+  "description": "Budget/plan entry line (incl. project budgets) with amounts by period and worktags.",
+  "key_fields": [
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "fiscal_period",
+    "type": "BIGINT",
+    "ref": "fiscal_period"
+   },
+   {
+    "column": "fiscal_period_start_date",
+    "type": "DATE"
+   },
+   {
+    "column": "fiscal_period_end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "ledger_account",
+    "type": "BIGINT",
+    "ref": "ledger_account"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "quantity",
+    "type": "DECIMAL(18,6)"
+   },
+   {
+    "column": "transaction_debit_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "transaction_credit_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "budget_balance_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "company",
+    "type": "BIGINT",
+    "ref": "company"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "expense_item",
+   "fiscal_period",
+   "job_level",
+   "job_profile",
+   "ledger_account",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "plan_period",
+   "position",
+   "project",
+   "project_budget_plan_line_attribute_cost_revenue",
+   "project_budget_plan_line_attribute_labor_nonlabor",
+   "project_budget_plan_line_attribute_plan_actual",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "revenue_category_hierarchy",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "unit_of_measure",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "position",
+  "business_object": "Position",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Position (241 fields); links to assignment_type, business_unit, company, cost_center, currency, custom_organization.",
+  "key_fields": [
+   {
+    "column": "hiring_restrictions_time_type",
+    "type": "BIGINT",
+    "ref": "time_type"
+   },
+   {
+    "column": "target_commission_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "hourly_rate_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "manager_integrated_organization",
+    "type": "BIGINT",
+    "ref": "supervisory_organization"
+   },
+   {
+    "column": "last_bonus_payment_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "time_type",
+    "type": "BIGINT",
+    "ref": "time_type"
+   },
+   {
+    "column": "target_bonus_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "total_base_pay_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "compensation_range_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "future_position_fill_worker",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "primary_compensation_basis_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   }
+  ],
+  "references": [
+   "assignment_type",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "job_family",
+   "job_level",
+   "job_profile",
+   "location",
+   "pay_rate_type",
+   "region",
+   "staffing_interface_status_for_crf",
+   "supervisory_organization",
+   "time_type",
+   "time_type_subtype",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "staffing_event",
+   "supervisory_organization",
+   "time_off_entry",
+   "time_off_plan_balance",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project",
+  "business_object": "Project",
+  "subdomain": "projects",
+  "importance": "core",
+  "description": "Project: the engagement/work container (catalog exposes only identity columns; details live in Workday web services).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_resource_plan",
+   "project_task_resource",
+   "region",
+   "resource_forecast_line",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_hierarchy",
+  "business_object": "Project Hierarchy",
+  "subdomain": "projects",
+  "importance": "supporting",
+  "description": "Project Hierarchy (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_resource_plan",
+   "project_role",
+   "project_task",
+   "region",
+   "revenue_recognition_installment_line",
+   "supplier_contract_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_phase",
+  "business_object": "Project Phase",
+  "subdomain": "projects",
+  "importance": "core",
+  "description": "Reusable phase definition (name/description) that project plans instantiate.",
+  "key_fields": [
+   {
+    "column": "project_phase_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "project_phase_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "inactive",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_plan_phase",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_plan_phase",
+  "business_object": "Project Plan Phase",
+  "subdomain": "project_planning",
+  "importance": "core",
+  "description": "A phase within a specific project plan; hierarchical via parent phase; links project to project_phase.",
+  "key_fields": [
+   {
+    "column": "project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "parent_project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "level_number",
+    "type": "BIGINT"
+   },
+   {
+    "column": "phase_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "from_quote_phase",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "order_1",
+    "type": "VARCHAR"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "project",
+   "project_phase"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_plan_task",
+   "region",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_plan_task",
+  "business_object": "Project Plan Task",
+  "subdomain": "project_planning",
+  "importance": "core",
+  "description": "A scheduled task within a project plan phase: dates, % complete, hours worked, billable/milestone flags, assigned task resources.",
+  "key_fields": [
+   {
+    "column": "project_task",
+    "type": "BIGINT",
+    "ref": "project_task"
+   },
+   {
+    "column": "project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "percent_complete",
+    "type": "DECIMAL(7,4)"
+   },
+   {
+    "column": "total_hours_worked",
+    "type": "DECIMAL(14,2)"
+   },
+   {
+    "column": "task_resources",
+    "type": "ARRAY(BIGINT)",
+    "ref": "project_task_resource"
+   },
+   {
+    "column": "project_plan_task_is_a_milestone",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "start_date",
+    "type": "DATE"
+   },
+   {
+    "column": "end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "project_plan_task_is_billable",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "custom_task_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "from_quote_task",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "project",
+   "project_plan_phase",
+   "project_task",
+   "project_task_resource"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "billing_schedule",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_task_resource",
+   "region",
+   "resource_forecast_line",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_portfolio",
+  "business_object": "Project Portfolio",
+  "subdomain": "projects",
+  "importance": "supporting",
+  "description": "Project Portfolio (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "project_resource_plan",
+  "business_object": "Project Resource Plan",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Resource plan (staffing demand) owned by a project or project hierarchy.",
+  "key_fields": [
+   {
+    "column": "used_by_projects",
+    "type": "ARRAY(BIGINT)",
+    "ref": "project"
+   },
+   {
+    "column": "project_explicitly_defined_for_resource_plan",
+    "type": "BIGINT",
+    "ref": "project"
+   }
+  ],
+  "references": [
+   "project",
+   "project_hierarchy"
+  ],
+  "referenced_by": [
+   "project_resource_plan_detail"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_resource_plan_detail",
+  "business_object": "Project Resource Plan Detail",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Resource plan line: role/resource demand with dates, hours, % allocation, booking status, cost and bill rates, assigned workers.",
+  "key_fields": [
+   {
+    "column": "contract_billing_rate_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "project_member_resource",
+    "type": "BIGINT",
+    "ref": "cost_center | dynamic_resource_pool | job_profile | project_role | supervisory_organization"
+   },
+   {
+    "column": "project_resource_plan",
+    "type": "BIGINT",
+    "ref": "project_resource_plan"
+   },
+   {
+    "column": "standard_cost_rate_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "excluded_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "unnamed_resource",
+    "type": "ARRAY(BIGINT)",
+    "ref": "unnamed_resource"
+   },
+   {
+    "column": "project_role",
+    "type": "BIGINT",
+    "ref": "project_role"
+   },
+   {
+    "column": "pct_allocation",
+    "type": "DECIMAL(7,4)"
+   },
+   {
+    "column": "standard_cost_rate",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "contract_billing_rate",
+    "type": "DECIMAL(21,6)"
+   },
+   {
+    "column": "estimated_hours",
+    "type": "DECIMAL(14,2)"
+   }
+  ],
+  "references": [
+   "cost_center",
+   "currency",
+   "dynamic_resource_pool",
+   "job_profile",
+   "project_booking_status",
+   "project_resource_plan",
+   "project_role",
+   "project_role_category",
+   "supervisory_organization",
+   "unnamed_resource",
+   "worker"
+  ],
+  "referenced_by": [
+   "project_task_resource",
+   "resource_forecast_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_role",
+  "business_object": "Project Role",
+  "subdomain": "projects",
+  "importance": "core",
+  "description": "Project role (e.g. consultant, PM) used for staffing, rates and worktags.",
+  "key_fields": [
+   {
+    "column": "description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "project_role_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "inactive",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "project_hierarchy"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "project_resource_plan_detail",
+   "region",
+   "resource_forecast_line",
+   "revenue_recognition_installment_line",
+   "supplier_contract_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_task",
+  "business_object": "Project Task",
+  "subdomain": "projects",
+  "importance": "core",
+  "description": "Reusable task definition (name/description) that project plans instantiate.",
+  "key_fields": [
+   {
+    "column": "project_task_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "project_task_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "inactive",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "project_hierarchy"
+  ],
+  "referenced_by": [
+   "project_plan_task"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "project_task_resource",
+  "business_object": "Project Task Resource",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Assignment of workers/unnamed resources to a plan task with estimated hours, dates and % allocation; links to resource plan line.",
+  "key_fields": [
+   {
+    "column": "project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "unnamed_resources",
+    "type": "ARRAY(BIGINT)",
+    "ref": "unnamed_resource"
+   },
+   {
+    "column": "workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "project_resources",
+    "type": "ARRAY(BIGINT)",
+    "ref": "unnamed_resource | worker"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "estimated_hours",
+    "type": "DECIMAL(14,2)"
+   },
+   {
+    "column": "resource_plan_line",
+    "type": "BIGINT",
+    "ref": "project_resource_plan_detail"
+   },
+   {
+    "column": "pct_allocation",
+    "type": "DECIMAL(7,4)"
+   },
+   {
+    "column": "resource_start_date",
+    "type": "DATE"
+   },
+   {
+    "column": "resource_end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "resource_type",
+    "type": "BIGINT",
+    "ref": "work_relationship_type"
+   },
+   {
+    "column": "from_quote_task_resource",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "project",
+   "project_plan_task",
+   "project_resource_plan_detail",
+   "unnamed_resource",
+   "worker"
+  ],
+  "referenced_by": [
+   "project_plan_task"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "region",
+  "business_object": "Region",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Region (204 fields); links to accounting_worktag_type, alternate_customer_contract, business_unit, company, corporate_credit_card_billing_account, cost_center.",
+  "key_fields": [
+   {
+    "column": "contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "time_type",
+    "type": "BIGINT",
+    "ref": "time_type"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "employees",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "supervisory_manager_s",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "subordinate_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "supervisory_manager",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "positions",
+    "type": "ARRAY(BIGINT)",
+    "ref": "hiring_restrictions | position | position_restrictions"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "ledger_account",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "position",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "revenue_category",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "time_type",
+   "worker",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "revenue_recognition_installment_line",
+   "spend_category",
+   "staffing_event",
+   "supervisory_organization",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "resource_forecast_line",
+  "business_object": "Resource Forecast Line",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Forecast line for a worker/unnamed resource on a project (optionally by task/role), derived from resource plan lines.",
+  "key_fields": [
+   {
+    "column": "project_role",
+    "type": "BIGINT",
+    "ref": "project_role"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "project_resource",
+    "type": "BIGINT",
+    "ref": "unnamed_resource | worker"
+   },
+   {
+    "column": "resource_plan_line",
+    "type": "BIGINT",
+    "ref": "project_resource_plan_detail"
+   },
+   {
+    "column": "resource_forecast_line_workday_generated",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "project",
+   "project_plan_task",
+   "project_resource_plan_detail",
+   "project_role",
+   "unnamed_resource",
+   "worker"
+  ],
+  "referenced_by": [
+   "resource_forecast_line_allocation"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "resource_forecast_line_allocation",
+  "business_object": "Resource Forecast Line Allocation",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Dated forecast hours for a resource forecast line (time-phased allocation).",
+  "key_fields": [
+   {
+    "column": "resource_forecast_line",
+    "type": "BIGINT",
+    "ref": "resource_forecast_line"
+   },
+   {
+    "column": "forecasted_hours",
+    "type": "DECIMAL(14,2)"
+   },
+   {
+    "column": "date",
+    "type": "DATE"
+   }
+  ],
+  "references": [
+   "resource_forecast_line"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "resource_pool",
+  "business_object": "Resource Pool",
+  "subdomain": "resource_management",
+  "importance": "core",
+  "description": "Pool of workers used to group and staff resources.",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_category",
+  "business_object": "Revenue Category",
+  "subdomain": "revenue_recognition",
+  "importance": "supporting",
+  "description": "Revenue Category (11 fields); links to revenue_category_hierarchy, spend_category.",
+  "key_fields": [
+   {
+    "column": "spend_category_mapping",
+    "type": "BIGINT",
+    "ref": "spend_category"
+   },
+   {
+    "column": "revenue_category_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "usage_count",
+    "type": "DECIMAL(20,0)"
+   },
+   {
+    "column": "classification_type",
+    "type": "BIGINT",
+    "ref": "classification_type"
+   },
+   {
+    "column": "inactive",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "revenue_category_in_use",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "default_tax_applicability",
+    "type": "BIGINT",
+    "ref": "tax_applicability"
+   }
+  ],
+  "references": [
+   "revenue_category_hierarchy",
+   "spend_category"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "cost_center",
+   "customer",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "revenue_recognition_installment_line",
+   "sales_item",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_recognition_installment",
+  "business_object": "Revenue Recognition Installment",
+  "subdomain": "revenue_recognition",
+  "importance": "core",
+  "description": "Dated revenue recognition installment within a schedule.",
+  "key_fields": [
+   {
+    "column": "customer_for_installment",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "installment_company",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company"
+   },
+   {
+    "column": "revenue_installment_lines_for_revenue_installment",
+    "type": "ARRAY(BIGINT)",
+    "ref": "revenue_recognition_installment_line"
+   },
+   {
+    "column": "date_of_schedule_or_installment_that_has_a_milestone",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_date",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_start_date",
+    "type": "DATE"
+   },
+   {
+    "column": "installment_status",
+    "type": "ARRAY(BIGINT)",
+    "ref": "document_status"
+   },
+   {
+    "column": "installment_journals_auto_reversed",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "installment_canceled",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "on_hold",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "company",
+   "customer",
+   "document_status",
+   "revenue_recognition_installment_line"
+  ],
+  "referenced_by": [
+   "deferred_billable_project_cost",
+   "revenue_recognition_schedule"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_recognition_installment_line",
+  "business_object": "Revenue Recognition Installment Line",
+  "subdomain": "revenue_recognition",
+  "importance": "core",
+  "description": "Revenue installment line amount by contract line, revenue category and project worktags.",
+  "key_fields": [
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "billable_project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "percent_complete_line",
+    "type": "ARRAY(BIGINT)",
+    "ref": "percent_complete_line"
+   },
+   {
+    "column": "contract_for_installment_line",
+    "type": "BIGINT",
+    "ref": "customer_contract"
+   },
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "installment_line_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "installment_line_amount_for_deferred_revenue_balance",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "revenue_recognition_installment_line_company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "cost_center",
+    "type": "BIGINT",
+    "ref": "cost_center"
+   },
+   {
+    "column": "opportunity",
+    "type": "BIGINT",
+    "ref": "opportunity"
+   },
+   {
+    "column": "currency_conversion_rate_for_revenue_accounting",
+    "type": "DECIMAL(32,12)"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer_contract",
+   "location",
+   "opportunity",
+   "percent_complete_line",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "spend_category"
+  ],
+  "referenced_by": [
+   "billing_line",
+   "customer_contract_line",
+   "revenue_recognition_installment"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "revenue_recognition_schedule",
+  "business_object": "Revenue Recognition Schedule",
+  "subdomain": "revenue_recognition",
+  "importance": "core",
+  "description": "Revenue schedule for contract lines: period, installments, distribution method, status, controlling transaction.",
+  "key_fields": [
+   {
+    "column": "currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "customer_invoice_lines_for_revenue_recognition_schedule",
+    "type": "ARRAY(BIGINT)",
+    "ref": "customer_invoice_line"
+   },
+   {
+    "column": "customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "revenue_recognition_installment_for_schedule",
+    "type": "ARRAY(BIGINT)",
+    "ref": "revenue_recognition_installment"
+   },
+   {
+    "column": "company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "created_date",
+    "type": "DATE"
+   },
+   {
+    "column": "from_date",
+    "type": "DATE"
+   },
+   {
+    "column": "generate_cumulative_catch_up_installments",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "is_for_alternate_contract",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "date_of_schedule_or_installment_that_has_a_milestone",
+    "type": "DATE"
+   },
+   {
+    "column": "automatically_regenerate_installments",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "has_contract_lines_with_earlier_end_date_than_schedule_end_date",
+    "type": "BOOLEAN"
+   }
+  ],
+  "references": [
+   "billing_schedule_event",
+   "company",
+   "currency",
+   "customer",
+   "customer_invoice_line",
+   "document_status",
+   "revenue_recognition_installment",
+   "revenue_recognition_schedule_controlling_transaction",
+   "schedule_type"
+  ],
+  "referenced_by": [
+   "customer_contract_line",
+   "customer_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "sales_item",
+  "business_object": "Sales Item",
+  "subdomain": "customer_contracts",
+  "importance": "supporting",
+  "description": "Sales Item (36 fields); links to billing_schedule_template, contract_line_type, revenue_category, revenue_recognition_schedule_template, revenue_treatment, sales_item_group.",
+  "key_fields": [
+   {
+    "column": "item_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "contract_line_type",
+    "type": "BIGINT",
+    "ref": "contract_line_type"
+   },
+   {
+    "column": "unit_price",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "unit_cost",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "revenue_category_object",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "sales_items_in_the_bundle",
+    "type": "ARRAY(BIGINT)",
+    "ref": "sales_item"
+   },
+   {
+    "column": "sales_item_bundled_by",
+    "type": "ARRAY(BIGINT)",
+    "ref": "sales_item"
+   },
+   {
+    "column": "item_description",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "alternate_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "third_party_evidence",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "estimated_selling_price",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "vsoe_price",
+    "type": "DECIMAL(26,6)"
+   }
+  ],
+  "references": [
+   "billing_schedule_template",
+   "contract_line_type",
+   "revenue_category",
+   "revenue_recognition_schedule_template",
+   "revenue_treatment",
+   "sales_item_group",
+   "sales_item_price_list",
+   "unit_of_measure"
+  ],
+  "referenced_by": [
+   "cost_center",
+   "customer",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "spend_category",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "spend_category",
+  "business_object": "Spend Category",
+  "subdomain": "project_expenses",
+  "importance": "supporting",
+  "description": "Spend Category (161 fields); links to accounting_worktag_type, alternate_customer_contract, business_unit, company, corporate_credit_card_billing_account, cost_center.",
+  "key_fields": [
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "ledger_account_or_ledger_account_summary_by_name",
+    "type": "ARRAY(BIGINT)",
+    "ref": "ledger_account | ledger_account_summary"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "supervisory_organization",
+    "type": "BIGINT",
+    "ref": "supervisory_organization"
+   },
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "cost_center",
+    "type": "BIGINT",
+    "ref": "cost_center"
+   },
+   {
+    "column": "region",
+    "type": "BIGINT",
+    "ref": "region"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "business_unit",
+    "type": "BIGINT",
+    "ref": "business_unit"
+   },
+   {
+    "column": "opportunity",
+    "type": "BIGINT",
+    "ref": "opportunity"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "ledger_account",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "project",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "region",
+   "revenue_category",
+   "sales_item",
+   "supervisory_organization",
+   "tax_code",
+   "worker"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "cost_center",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_contract_line",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "region",
+   "revenue_category",
+   "revenue_recognition_installment_line",
+   "supplier_contract_line",
+   "supplier_invoice_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supervisory_organization",
+  "business_object": "Supervisory Organization",
+  "subdomain": "shared",
+  "importance": "supporting",
+  "description": "Supervisory Organization (36 fields); links to company, cost_center, custom_organization, position, region, worker.",
+  "key_fields": [
+   {
+    "column": "contingent_workers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "supervisory_manager_s",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "employees",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "positions",
+    "type": "ARRAY(BIGINT)",
+    "ref": "hiring_restrictions | position | position_restrictions"
+   },
+   {
+    "column": "organization_and_subordinates",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "subordinate_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "supervisory_manager",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "positions_filled",
+    "type": "ARRAY(BIGINT)",
+    "ref": "position"
+   },
+   {
+    "column": "superior_organization",
+    "type": "BIGINT",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "organization_and_superiors",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   },
+   {
+    "column": "supervisory_organization_and_subordinates",
+    "type": "ARRAY(BIGINT)",
+    "ref": "supervisory_organization"
+   },
+   {
+    "column": "included_by_organizations",
+    "type": "ARRAY(BIGINT)",
+    "ref": "company | cost_center | custom_organization | location_hierarchy | matrix_organization | pay_group | region | retiree_organization | supervisory_organization"
+   }
+  ],
+  "references": [
+   "company",
+   "cost_center",
+   "custom_organization",
+   "position",
+   "region",
+   "worker"
+  ],
+  "referenced_by": [
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "project_resource_plan_detail",
+   "region",
+   "spend_category",
+   "staffing_event",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_contract_line",
+  "business_object": "Supplier Contract Line",
+  "subdomain": "project_costing",
+  "importance": "supporting",
+  "description": "Supplier (subcontractor) contract line; cost side of project delivery.",
+  "key_fields": [
+   {
+    "column": "line_number",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "sales_item",
+    "type": "BIGINT",
+    "ref": "sales_item"
+   },
+   {
+    "column": "quantity",
+    "type": "DECIMAL(22,2)"
+   },
+   {
+    "column": "unit_cost",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "line_start_date",
+    "type": "DATE"
+   },
+   {
+    "column": "line_end_date",
+    "type": "DATE"
+   },
+   {
+    "column": "obligation_amount",
+    "type": "DECIMAL(26,6)"
+   },
+   {
+    "column": "line_payment_status",
+    "type": "BIGINT",
+    "ref": "document_payment_status"
+   },
+   {
+    "column": "revenue_category",
+    "type": "BIGINT",
+    "ref": "revenue_category"
+   },
+   {
+    "column": "cost_center",
+    "type": "BIGINT",
+    "ref": "cost_center"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "original_contract_line_for_supplier_contract_amendment_line",
+    "type": "BIGINT",
+    "ref": "supplier_contract_line"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "project",
+   "project_hierarchy",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_role",
+   "region",
+   "revenue_category",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "unit_of_measure",
+   "worker"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "supplier_invoice_line",
+  "business_object": "Supplier Invoice Line",
+  "subdomain": "project_costing",
+  "importance": "supporting",
+  "description": "Supplier Invoice Line (318 fields); links to accounting_worktag_type, alternate_customer_contract, billing_rate_application, billing_schedule, business_unit, capital_project_cost_reclassification.",
+  "key_fields": [
+   {
+    "column": "project_phase",
+    "type": "BIGINT",
+    "ref": "project_phase"
+   },
+   {
+    "column": "project_plan_task",
+    "type": "BIGINT",
+    "ref": "project_plan_task"
+   },
+   {
+    "column": "contract_company",
+    "type": "BIGINT",
+    "ref": "company"
+   },
+   {
+    "column": "customer_billing_schedule",
+    "type": "BIGINT",
+    "ref": "billing_schedule"
+   },
+   {
+    "column": "bill_to_customer",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "original_project",
+    "type": "BIGINT",
+    "ref": "project"
+   },
+   {
+    "column": "contingent_worker",
+    "type": "BIGINT",
+    "ref": "worker"
+   },
+   {
+    "column": "project_plan_phase",
+    "type": "BIGINT",
+    "ref": "project_plan_phase"
+   },
+   {
+    "column": "customer_billing_currency",
+    "type": "BIGINT",
+    "ref": "currency"
+   },
+   {
+    "column": "spend_category_for_billable_transactions",
+    "type": "BIGINT",
+    "ref": "spend_category"
+   },
+   {
+    "column": "sold_to_customer_from_customer_contract_line",
+    "type": "BIGINT",
+    "ref": "customer"
+   },
+   {
+    "column": "billable_project",
+    "type": "BIGINT",
+    "ref": "project"
+   }
+  ],
+  "references": [
+   "accounting_worktag_type",
+   "alternate_customer_contract",
+   "billing_rate_application",
+   "billing_schedule",
+   "business_unit",
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "document_status",
+   "expense_item",
+   "job_level",
+   "job_profile",
+   "location",
+   "opportunity",
+   "pay_rate_type",
+   "project",
+   "project_phase",
+   "project_plan_phase",
+   "project_plan_task",
+   "project_transaction_source",
+   "region",
+   "revenue_category",
+   "revenue_status",
+   "sales_item",
+   "spend_category",
+   "supervisory_organization",
+   "tax_code",
+   "unbillable_reason",
+   "unit_of_measure",
+   "worker"
+  ],
+  "referenced_by": [],
+  "source": "catalog"
+ },
+ {
+  "id": "time_block",
+  "business_object": "Time Block",
+  "subdomain": "time_tracking",
+  "importance": "core",
+  "description": "Reported time unit (quantity, comment, adjusted flag); catalog omits worker/project/task links, which arrive via billing_line.",
+  "key_fields": [
+   {
+    "column": "calculated_quantity",
+    "type": "DECIMAL(18,6)"
+   },
+   {
+    "column": "adjusted",
+    "type": "BOOLEAN"
+   },
+   {
+    "column": "comment",
+    "type": "VARCHAR"
+   }
+  ],
+  "references": [],
+  "referenced_by": [
+   "billing_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "time_clock_event",
+  "business_object": "Time Clock Event",
+  "subdomain": "time_tracking",
+  "importance": "supporting",
+  "description": "Time Clock Event (lookup/setup value).",
+  "key_fields": [
+   {
+    "column": "comment",
+    "type": "VARCHAR"
+   }
+  ],
+  "references": [],
+  "referenced_by": [
+   "worker"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "time_type",
+  "business_object": "Time Type",
+  "subdomain": "time_tracking",
+  "importance": "supporting",
+  "description": "Time Type (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "cost_center",
+   "customer",
+   "customer_invoice_line",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "region"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "unnamed_resource",
+  "business_object": "Unnamed Resource",
+  "subdomain": "resource_management",
+  "importance": "supporting",
+  "description": "Unnamed Resource (lookup/setup value).",
+  "key_fields": [],
+  "references": [],
+  "referenced_by": [
+   "project_resource_plan_detail",
+   "project_task_resource",
+   "resource_forecast_line"
+  ],
+  "source": "catalog"
+ },
+ {
+  "id": "worker",
+  "business_object": "Worker",
+  "subdomain": "shared",
+  "importance": "core",
+  "description": "Worker (380 fields); links to company, cost_center, currency, custom_organization, job_family, job_profile.",
+  "key_fields": [
+   {
+    "column": "full_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "preferred_name",
+    "type": "BIGINT",
+    "ref": "global_name_interface"
+   },
+   {
+    "column": "email_work",
+    "type": "ARRAY(BIGINT)",
+    "ref": "internet_email_address"
+   },
+   {
+    "column": "job_title",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "workers_manager",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "position",
+    "type": "BIGINT",
+    "ref": "position"
+   },
+   {
+    "column": "original_hire_date",
+    "type": "DATE"
+   },
+   {
+    "column": "termination_date_greater_than_processing_date",
+    "type": "DATE"
+   },
+   {
+    "column": "worker_projects_directly_assigned",
+    "type": "ARRAY(BIGINT)",
+    "ref": "project"
+   },
+   {
+    "column": "user_name",
+    "type": "VARCHAR"
+   },
+   {
+    "column": "all_workers_managers",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   },
+   {
+    "column": "all_active_workers_for_person",
+    "type": "ARRAY(BIGINT)",
+    "ref": "worker"
+   }
+  ],
+  "references": [
+   "company",
+   "cost_center",
+   "currency",
+   "custom_organization",
+   "job_family",
+   "job_profile",
+   "location",
+   "position",
+   "project",
+   "region",
+   "supervisory_organization",
+   "time_clock_event",
+   "work_schedule_calendar",
+   "worker_type"
+  ],
+  "referenced_by": [
+   "ad_hoc_project_transaction",
+   "billing_line",
+   "business_unit",
+   "company",
+   "cost_center",
+   "custom_organization",
+   "customer",
+   "customer_contract",
+   "customer_contract_amendment",
+   "customer_invoice_document",
+   "customer_invoice_line",
+   "expense_report",
+   "incomplete_time_block",
+   "opportunity",
+   "plan_entry_line",
+   "position",
+   "project_resource_plan_detail",
+   "project_task_resource",
+   "region",
+   "resource_forecast_line",
+   "spend_category",
+   "supervisory_organization",
+   "supplier_contract_line",
+   "supplier_invoice_line",
+   "time_off_entry",
+   "time_off_event",
+   "time_off_plan_balance"
+  ],
+  "source": "catalog"
+ }
+]

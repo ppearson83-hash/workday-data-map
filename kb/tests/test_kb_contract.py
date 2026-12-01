@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from kb import gen_manifest, validate
+from kb import gen_manifest, snapshot, validate
 from kb.keys import REPO, Resolver, bp_id_from_name, check_format
 
 FIXTURE = REPO / "kb" / "tests" / "fixtures" / "broken_kb"
 FIXTURE_CFG = REPO / "kb" / "tests" / "fixtures" / "broken_kb.config.json"
 SCHEMA = json.load(open(REPO / "kb" / "schema" / "kb_manifest.schema.json"))
-HR_KB = Path("/mnt/project-files/hr-kb")
-PSA_KB = Path("/mnt/project-files/psa-kb")
+HR_KB = snapshot.kb_dir("hr")
+PSA_KB = snapshot.kb_dir("psa")
 
 
 @pytest.fixture(scope="module")
@@ -127,10 +127,10 @@ def test_resolution(resolver):
 
 # --- contract artefacts ---------------------------------------------------
 
-@pytest.mark.parametrize("name", ["hr", "psa"])
+@pytest.mark.parametrize("name", snapshot.KBS)
 def test_committed_manifests_match_schema(name):
     jsonschema = pytest.importorskip("jsonschema")
-    m = json.load(open(REPO / "kb" / "manifests" / f"{name}.json"))
+    m = snapshot.manifest(name)
     jsonschema.Draft202012Validator(SCHEMA).validate(m)
 
 
@@ -155,7 +155,6 @@ def test_alias_table_has_no_duplicates_and_resolves():
     assert all(check_format("bp_id", b) is None for b in registry)
 
 
-@pytest.mark.skipif(not (HR_KB.exists() and PSA_KB.exists()), reason="KB folders not mounted (CI)")
 def test_alias_table_covers_hr_and_psa():
     aliases = {(r["source_kb"], r["alias"]) for r in read_csv(REPO / "kb" / "bp_aliases.csv")}
     psa = {r["alias_bp_id"] for r in read_csv(PSA_KB / "bp_aliases.csv")}

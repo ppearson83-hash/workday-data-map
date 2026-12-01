@@ -1,0 +1,1024 @@
+table_id,domain_id,level,column_count,table_scope,source
+absence_table_tier_time_off_entry,Worker Data: Reports,table,,psa_core,catalog
+absence_table_tier_time_off_entry,Worker Data: Time Off (Time Off Manager View),table,,psa_core,catalog
+absence_table_tier_time_off_entry,Worker Data: Time Off (Time Off),table,,psa_core,catalog
+absence_table_tier_time_off_entry,Internal Requests (public),column,2,psa_core,catalog
+absence_table_tier_time_off_entry,Public Reporting Items,column,5,psa_core,catalog
+absence_table_tier_time_off_entry,Self-Service: Time Calendar,column,1,psa_core,catalog
+absence_table_tier_time_off_entry,Worker Data: Time Calendar,column,1,psa_core,catalog
+accounting_worktag_type,Public Reporting Items,table,,shared_context,catalog
+accounting_worktag_type,Internal Requests (public),column,2,shared_context,catalog
+accounting_worktag_type,Public Reporting Items,column,1,shared_context,catalog
+ad_hoc_project_transaction,Process: Order Fulfillment,table,,psa_core,catalog
+ad_hoc_project_transaction,Process: Project Billing - Usage,table,,psa_core,catalog
+ad_hoc_project_transaction,Process: Usage,table,,psa_core,catalog
+ad_hoc_project_transaction,Internal Requests (public),column,2,psa_core,catalog
+ad_hoc_project_transaction,Manage: Ad Hoc Project Costing,column,1,psa_core,catalog
+ad_hoc_project_transaction,Process: Project Billing - Ad Hoc Project Transactions,column,1,psa_core,catalog
+ad_hoc_project_transaction,Public Reporting Items,column,80,psa_core,catalog
+ad_hoc_project_transaction,Reports: Project Billing,column,1,psa_core,catalog
+ad_hoc_project_transaction_header,Manage: Ad Hoc Project Costing,table,,psa_core,catalog
+ad_hoc_project_transaction_header,Process: Project Billing - Ad Hoc Project Transactions,table,,psa_core,catalog
+ad_hoc_project_transaction_header,Internal Requests (public),column,2,psa_core,catalog
+ad_hoc_project_transaction_header,Public Reporting Items,column,1,psa_core,catalog
+alternate_customer_contract,Process: Alternate Customer Contract,table,,psa_core,catalog
+alternate_customer_contract,Internal Requests (public),column,2,psa_core,catalog
+alternate_customer_contract,Public Reporting Items,column,1,psa_core,catalog
+assignment_type,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+assignment_type,Internal Requests (public),column,2,psa_core,catalog
+assignment_type,Public Reporting Items,column,1,psa_core,catalog
+billable_transaction_attachment_type,Public Reporting Items,table,,psa_core,catalog
+billable_transaction_attachment_type,Internal Requests (public),column,2,psa_core,catalog
+billable_transaction_attachment_type,Public Reporting Items,column,1,psa_core,catalog
+billing_cycle,Process: Project Billing - View,table,,psa_core,catalog
+billing_cycle,Set Up: Project Billing - Invoicing,table,,psa_core,catalog
+billing_cycle,Internal Requests (public),column,2,psa_core,catalog
+billing_cycle,Public Reporting Items,column,1,psa_core,catalog
+billing_installment,Process: Billing Schedule - View,table,,psa_core,catalog
+billing_installment,Process: Project Billing - View,table,,psa_core,catalog
+billing_installment,Reports: Billing,table,,psa_core,catalog
+billing_installment,Reports: Project Billing,table,,psa_core,catalog
+billing_installment,Internal Requests (public),column,2,psa_core,catalog
+billing_installment,Public Reporting Items,column,39,psa_core,catalog
+billing_installment_line,Process: Billing Schedule - View,table,,psa_core,catalog
+billing_installment_line,Process: Project Billing - Invoicing,table,,psa_core,catalog
+billing_installment_line,Process: Project Billing - View,table,,psa_core,catalog
+billing_installment_line,Reports: Billing,table,,psa_core,catalog
+billing_installment_line,Internal Requests (public),column,2,psa_core,catalog
+billing_installment_line,Public Reporting Items,column,1,psa_core,catalog
+billing_line,Process: Project Billing - View,table,,psa_core,catalog
+billing_line,Reports: Billing,table,,psa_core,catalog
+billing_line,Reports: Project Billing,table,,psa_core,catalog
+billing_line,Internal Requests (public),column,2,psa_core,catalog
+billing_line,Public Reporting Items,column,73,psa_core,catalog
+billing_line,Reports: Project Billing,column,4,psa_core,catalog
+billing_period,Public Reporting Items,table,,psa_core,catalog
+billing_period,Internal Requests (public),column,2,psa_core,catalog
+billing_period,Public Reporting Items,column,1,psa_core,catalog
+billing_rate_application,Process: Project Billing - View,table,,psa_core,catalog
+billing_rate_application,Internal Requests (public),column,2,psa_core,catalog
+billing_rate_application,Public Reporting Items,column,1,psa_core,catalog
+billing_schedule,Manager Reports: Grants,table,,psa_core,catalog
+billing_schedule,Process: Award - View,table,,psa_core,catalog
+billing_schedule,Process: Billing Schedule - View,table,,psa_core,catalog
+billing_schedule,Process: Project Billing - View,table,,psa_core,catalog
+billing_schedule,Process: Transfer Pricing,table,,psa_core,catalog
+billing_schedule,Reports: Award,table,,psa_core,catalog
+billing_schedule,Reports: Billing,table,,psa_core,catalog
+billing_schedule,Reports: Project Billing,table,,psa_core,catalog
+billing_schedule,Internal Requests (public),column,2,psa_core,catalog
+billing_schedule,Public Reporting Items,column,60,psa_core,catalog
+billing_schedule_event,Process: Project Billing - View,table,,psa_core,catalog
+billing_schedule_event,Internal Requests (public),column,2,psa_core,catalog
+billing_schedule_event,Public Reporting Items,column,1,psa_core,catalog
+billing_schedule_template,Set Up: Customer Contracts - Templates and Types,table,,psa_core,catalog
+billing_schedule_template,Internal Requests (public),column,2,psa_core,catalog
+billing_schedule_template,Public Reporting Items,column,1,psa_core,catalog
+budget_amendment,Manage: Project Budget,table,,psa_core,catalog
+budget_amendment,Process: Budget,table,,psa_core,catalog
+budget_amendment,Process: Manager Budget Amendments,table,,psa_core,catalog
+budget_amendment,Internal Requests (public),column,2,psa_core,catalog
+budget_amendment,Public Reporting Items,column,1,psa_core,catalog
+business_unit,Set Up: Worktags - Business Unit,table,,shared_context,catalog
+business_unit,Internal Requests (public),column,2,shared_context,catalog
+business_unit,Public Reporting Items,column,15,shared_context,catalog
+business_unit,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+business_unit,Set Up: Worktags - Business Unit,column,2,shared_context,catalog
+capital_project_cost_reclassification,Manage: Capital Projects,table,,psa_core,catalog
+capital_project_cost_reclassification,Internal Requests (public),column,2,psa_core,catalog
+capital_project_cost_reclassification,Public Reporting Items,column,1,psa_core,catalog
+capital_project_transaction_type,Public Reporting Items,table,,psa_core,catalog
+capital_project_transaction_type,Internal Requests (public),column,2,psa_core,catalog
+capital_project_transaction_type,Public Reporting Items,column,1,psa_core,catalog
+capital_project_wip_exclusion_rule,Set Up: Capital Projects,table,,psa_core,catalog
+capital_project_wip_exclusion_rule,Internal Requests (public),column,2,psa_core,catalog
+capital_project_wip_exclusion_rule,Public Reporting Items,column,1,psa_core,catalog
+change_job_template,Staffing Actions: Change Job Date and Reason,table,,psa_core,catalog
+change_job_template,Internal Requests (public),column,2,psa_core,catalog
+change_job_template,Public Reporting Items,column,1,psa_core,catalog
+change_job_type,Staffing Actions: Change Job Date and Reason,table,,psa_core,catalog
+change_job_type,Internal Requests (public),column,2,psa_core,catalog
+change_job_type,Public Reporting Items,column,1,psa_core,catalog
+company,Manage: Company,table,,shared_context,catalog
+company,Internal Requests (public),column,2,shared_context,catalog
+company,Maintain: Org Designs,column,5,shared_context,catalog
+company,Manage: Company,column,1,shared_context,catalog
+company,Org Designs: Reports,column,3,shared_context,catalog
+company,Participate: Org Designs,column,2,shared_context,catalog
+company,Person Data: Person Reports,column,1,shared_context,catalog
+company,Process: Tax Filing/W-2s (Run) - USA,column,1,shared_context,catalog
+company,Public Reporting Items,column,140,shared_context,catalog
+company,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+company,Reports: Pay Calculation Results for Worker (Tax Filing/W-2s) - USA,column,1,shared_context,catalog
+company,Reports: Requests,column,1,shared_context,catalog
+company,Self-Service: Payroll (My Withholding Elections) - USA,column,1,shared_context,catalog
+company,Set Up: Payroll (Tax Filing/W-2s) - USA,column,1,shared_context,catalog
+company,Set Up: Settlement,column,2,shared_context,catalog
+company,Worker Data: Headcount Reports,column,9,shared_context,catalog
+company,Worker Data: Payroll (Company Specific) - CAN,column,1,shared_context,catalog
+company,Worker Data: Payroll (Company Specific) - USA,column,1,shared_context,catalog
+company,Worker Data: Payroll Interface (Tax Elections),column,2,shared_context,catalog
+competency,Person Data: Competencies,table,,shared_context,catalog
+competency,Internal Requests (public),column,2,shared_context,catalog
+competency,Public Reporting Items,column,1,shared_context,catalog
+contract_amendment_type,Process: Customer Contract - View,table,,psa_core,catalog
+contract_amendment_type,Reports: Organization Customer Contract,table,,psa_core,catalog
+contract_amendment_type,Internal Requests (public),column,2,psa_core,catalog
+contract_amendment_type,Public Reporting Items,column,1,psa_core,catalog
+contract_discount_premium,Process: Customer Contract - View,table,,psa_core,catalog
+contract_discount_premium,Reports: Organization Customer Contract,table,,psa_core,catalog
+contract_discount_premium,Internal Requests (public),column,2,psa_core,catalog
+contract_discount_premium,Public Reporting Items,column,1,psa_core,catalog
+contract_line_fee,Process: Customer Contract - View,table,,psa_core,catalog
+contract_line_fee,Set Up: Customer Contracts - Contract Line Fees,table,,psa_core,catalog
+contract_line_fee,Internal Requests (public),column,2,psa_core,catalog
+contract_line_fee,Public Reporting Items,column,1,psa_core,catalog
+contract_line_renewal,Process: Billing Schedule - View,table,,psa_core,catalog
+contract_line_renewal,Process: Project Billing - View,table,,psa_core,catalog
+contract_line_renewal,Internal Requests (public),column,2,psa_core,catalog
+contract_line_renewal,Public Reporting Items,column,1,psa_core,catalog
+contract_line_type,Public Reporting Items,table,,psa_core,catalog
+contract_line_type,Internal Requests (public),column,2,psa_core,catalog
+contract_line_type,Public Reporting Items,column,1,psa_core,catalog
+contract_rate_sheet,Process: Billing - Rate Sheet,table,,psa_core,catalog
+contract_rate_sheet,Process: Project Billing - View,table,,psa_core,catalog
+contract_rate_sheet,Internal Requests (public),column,2,psa_core,catalog
+contract_rate_sheet,Public Reporting Items,column,1,psa_core,catalog
+corporate_credit_card_billing_account,Set Up: Credit Card,table,,psa_core,catalog
+corporate_credit_card_billing_account,Internal Requests (public),column,2,psa_core,catalog
+corporate_credit_card_billing_account,Public Reporting Items,column,1,psa_core,catalog
+cost_center,Manage: Cost Center,table,,shared_context,catalog
+cost_center,Internal Requests (public),column,2,shared_context,catalog
+cost_center,Maintain: Org Designs,column,5,shared_context,catalog
+cost_center,Manage: Organization Roles,column,1,shared_context,catalog
+cost_center,Org Designs: Reports,column,3,shared_context,catalog
+cost_center,Participate: Org Designs,column,2,shared_context,catalog
+cost_center,Person Data: Person Reports,column,1,shared_context,catalog
+cost_center,Public Reporting Items,column,189,shared_context,catalog
+cost_center,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+cost_center,Reports: Requests,column,1,shared_context,catalog
+cost_center,Set Up: Settlement,column,1,shared_context,catalog
+cost_center,Worker Data: Headcount Reports,column,8,shared_context,catalog
+currency,Reports: Currency Rates,table,,shared_context,catalog
+currency,Set Up: Currencies,table,,shared_context,catalog
+currency,Set Up: Currency (Compensation functional area),table,,shared_context,catalog
+currency,Set Up: Payroll - Company Specific (Accounting),table,,shared_context,catalog
+currency,Internal Requests (public),column,2,shared_context,catalog
+currency,Public Reporting Items,column,11,shared_context,catalog
+custom_organization,Manage: Custom Organization,table,,shared_context,catalog
+custom_organization,Reports: Organization,table,,shared_context,catalog
+custom_organization,Internal Requests (public),column,2,shared_context,catalog
+custom_organization,Public Reporting Items,column,24,shared_context,catalog
+custom_organization,Worker Data: Headcount Reports,column,8,shared_context,catalog
+customer,Customer Collection,table,,shared_context,catalog
+customer,Reports: Customer,table,,shared_context,catalog
+customer,View: Customer,table,,shared_context,catalog
+customer,Access Customer (Segmented),column,41,shared_context,catalog
+customer,Internal Requests (public),column,2,shared_context,catalog
+customer,Lodestar Integrations,column,2,shared_context,catalog
+customer,Process: Ad Hoc Payment Reporting,column,2,shared_context,catalog
+customer,Process: Ad Hoc Payment Settlement,column,2,shared_context,catalog
+customer,Process: Bank Account Transfer for Settlement - Reporting,column,2,shared_context,catalog
+customer,Process: Bank Account Transfer for Settlement/Settlement,column,2,shared_context,catalog
+customer,Process: Customer Invoice Payment/Settlement,column,2,shared_context,catalog
+customer,Process: Customer Refund Settlement,column,2,shared_context,catalog
+customer,Process: Expense Report Payment/Settlement,column,2,shared_context,catalog
+customer,Process: Intercompany Payment/Settlement,column,2,shared_context,catalog
+customer,Process: Miscellaneous Payment Request Settlement,column,2,shared_context,catalog
+customer,Process: Payroll Settlement,column,2,shared_context,catalog
+customer,Process: Pending Student Refund/Settlement,column,2,shared_context,catalog
+customer,Process: Procurement Card Payment/Settlement,column,2,shared_context,catalog
+customer,Process: Settlement,column,2,shared_context,catalog
+customer,Process: Student Payment/Settlement,column,2,shared_context,catalog
+customer,Process: Student Sponsor Refund/Settlement,column,2,shared_context,catalog
+customer,Process: Supplier Invoice Payment/Settlement,column,2,shared_context,catalog
+customer,Public Reporting Items,column,178,shared_context,catalog
+customer,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+customer,Reports: Customer Documents,column,2,shared_context,catalog
+customer,Reports: Miscellaneous Payment,column,2,shared_context,catalog
+customer,Reports: Supplier,column,2,shared_context,catalog
+customer,Reports: Transaction Tax,column,1,shared_context,catalog
+customer,Set Up: Tax,column,1,shared_context,catalog
+customer,Sub Billing Service,column,1,shared_context,catalog
+customer,View: Supplier,column,2,shared_context,catalog
+customer,View: Tax Authority,column,1,shared_context,catalog
+customer,Worker Data: Payroll (Income Withholding Orders),column,2,shared_context,catalog
+customer_category,Set Up: Customer Categories,table,,shared_context,catalog
+customer_category,Internal Requests (public),column,2,shared_context,catalog
+customer_category,Lodestar Integrations,column,1,shared_context,catalog
+customer_category,Public Reporting Items,column,3,shared_context,catalog
+customer_category,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+customer_contract,Process: Customer Contract - View,table,,psa_core,catalog
+customer_contract,Reports: Organization Customer Contract,table,,psa_core,catalog
+customer_contract,Access Customer (Segmented),column,1,psa_core,catalog
+customer_contract,Internal Requests (public),column,2,psa_core,catalog
+customer_contract,Process: Customer Contract - View,column,1,psa_core,catalog
+customer_contract,Public Reporting Items,column,112,psa_core,catalog
+customer_contract_amendment,Process: Customer Contract - View,table,,psa_core,catalog
+customer_contract_amendment,Reports: Organization Customer Contract,table,,psa_core,catalog
+customer_contract_amendment,Access Customer (Segmented),column,1,psa_core,catalog
+customer_contract_amendment,Internal Requests (public),column,2,psa_core,catalog
+customer_contract_amendment,Process: Customer Contract - View,column,1,psa_core,catalog
+customer_contract_amendment,Public Reporting Items,column,107,psa_core,catalog
+customer_contract_line,Process: Customer Contract - View,table,,psa_core,catalog
+customer_contract_line,Reports: Alternate Customer Contract,table,,psa_core,catalog
+customer_contract_line,Reports: Billing,table,,psa_core,catalog
+customer_contract_line,Reports: Project Billing,table,,psa_core,catalog
+customer_contract_line,Reports: Revenue,table,,psa_core,catalog
+customer_contract_line,Access Customer (Segmented),column,1,psa_core,catalog
+customer_contract_line,Internal Requests (public),column,2,psa_core,catalog
+customer_contract_line,Public Reporting Items,column,157,psa_core,catalog
+customer_contract_line,Reports: Billing,column,2,psa_core,catalog
+customer_contract_line,Reports: Project Billing,column,4,psa_core,catalog
+customer_contract_line,Reports: Revenue,column,2,psa_core,catalog
+customer_contract_line,Reports: Usage,column,2,psa_core,catalog
+customer_contract_line_invoice_application,Process: Customer Invoice - View,table,,psa_core,catalog
+customer_contract_line_invoice_application,Process: Revenue Schedule - View,table,,psa_core,catalog
+customer_contract_line_invoice_application,Internal Requests (public),column,2,psa_core,catalog
+customer_contract_line_invoice_application,Public Reporting Items,column,1,psa_core,catalog
+customer_contract_type,Lodestar Integrations,table,,psa_core,catalog
+customer_contract_type,Process: Customer Contract - View,table,,psa_core,catalog
+customer_contract_type,Reports: Organization Customer Contract,table,,psa_core,catalog
+customer_contract_type,Internal Requests (public),column,2,psa_core,catalog
+customer_contract_type,Public Reporting Items,column,1,psa_core,catalog
+customer_invoice_document,Process: Customer Invoice - View,table,,psa_core,catalog
+customer_invoice_document,Process: Project Billing - Invoicing,table,,psa_core,catalog
+customer_invoice_document,Process: Project Billing - View,table,,psa_core,catalog
+customer_invoice_document,Reports Organization: Customer Invoice Document,table,,psa_core,catalog
+customer_invoice_document,Access Customer (Segmented),column,4,psa_core,catalog
+customer_invoice_document,DaaS Data,column,2,psa_core,catalog
+customer_invoice_document,Internal Requests (public),column,2,psa_core,catalog
+customer_invoice_document,Process: Ad Hoc Payment Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Bank Account Transfer for Settlement - Reporting,column,1,psa_core,catalog
+customer_invoice_document,Process: Bank Account Transfer for Settlement/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Customer Invoice Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Customer Refund Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Expense Report Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Intercompany Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Miscellaneous Payment Request Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Payroll Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Pending Student Refund/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Procurement Card Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Purchase Order - Reporting,column,1,psa_core,catalog
+customer_invoice_document,Process: Requisition - Reporting,column,1,psa_core,catalog
+customer_invoice_document,Process: Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Student Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Student Sponsor Refund/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Process: Supplier Invoice - Reporting,column,1,psa_core,catalog
+customer_invoice_document,Process: Supplier Invoice Payment/Settlement,column,2,psa_core,catalog
+customer_invoice_document,Public Reporting Items,column,140,psa_core,catalog
+customer_invoice_document,Reports: Customer Accounts,column,3,psa_core,catalog
+customer_invoice_document,Reports: Customer Documents,column,2,psa_core,catalog
+customer_invoice_document,Reports: Organization Purchase Order Line Reporting,column,1,psa_core,catalog
+customer_invoice_document,Reports: Requests,column,1,psa_core,catalog
+customer_invoice_document,Worker Data: Credit Card Transactions,column,1,psa_core,catalog
+customer_invoice_line,Process: Customer Invoice - View,table,,psa_core,catalog
+customer_invoice_line,Process: Project Billing - Invoicing,table,,psa_core,catalog
+customer_invoice_line,Process: Project Billing - View,table,,psa_core,catalog
+customer_invoice_line,Reports Organization: Customer Invoice Line,table,,psa_core,catalog
+customer_invoice_line,Reports: Customer Accounts,table,,psa_core,catalog
+customer_invoice_line,Internal Requests (public),column,2,psa_core,catalog
+customer_invoice_line,Manage: Location,column,1,psa_core,catalog
+customer_invoice_line,Process: Customer Invoice - View,column,1,psa_core,catalog
+customer_invoice_line,Public Reporting Items,column,207,psa_core,catalog
+customer_invoice_line,Reports Organization: Customer Invoice Document,column,1,psa_core,catalog
+customer_invoice_proposal,Process: Billing - Invoice Proposal,table,,psa_core,catalog
+customer_invoice_proposal,Process: Project Billing - Invoice Proposal,table,,psa_core,catalog
+customer_invoice_proposal,Internal Requests (public),column,2,psa_core,catalog
+customer_invoice_proposal,Public Reporting Items,column,1,psa_core,catalog
+date_milestone,Process: Project Billing - View,table,,psa_core,catalog
+date_milestone,Set Up: Customer Milestones,table,,psa_core,catalog
+date_milestone,Internal Requests (public),column,2,psa_core,catalog
+date_milestone,Public Reporting Items,column,1,psa_core,catalog
+deferred_billable_project_cost,Process: Customer Invoice - View,table,,psa_core,catalog
+deferred_billable_project_cost,Process: Revenue Schedule - View,table,,psa_core,catalog
+deferred_billable_project_cost,Internal Requests (public),column,2,psa_core,catalog
+deferred_billable_project_cost,Public Reporting Items,column,7,psa_core,catalog
+document_status,Public Reporting Items,table,,shared_context,catalog
+document_status,Internal Requests (public),column,2,shared_context,catalog
+document_status,Public Reporting Items,column,1,shared_context,catalog
+dynamic_resource_pool,Set Up: Dynamic Resource Pool,table,,psa_core,catalog
+dynamic_resource_pool,Internal Requests (public),column,2,psa_core,catalog
+dynamic_resource_pool,Public Reporting Items,column,1,psa_core,catalog
+engagement_action_item_waiver_reason,Audits: Workday Support,table,,psa_core,catalog
+engagement_action_item_waiver_reason,Manage: Advanced Application Actions,table,,psa_core,catalog
+engagement_action_item_waiver_reason,Manage: Student Applicant,table,,psa_core,catalog
+engagement_action_item_waiver_reason,Internal Requests (public),column,2,psa_core,catalog
+engagement_action_item_waiver_reason,Public Reporting Items,column,1,psa_core,catalog
+expense_item,Access Expense Item (Segmented),table,,shared_context,catalog
+expense_item,Set Up: Expense Item,table,,shared_context,catalog
+expense_item,View: Expense Item,table,,shared_context,catalog
+expense_item,Internal Requests (public),column,2,shared_context,catalog
+expense_item,Public Reporting Items,column,1,shared_context,catalog
+expense_report,Manage: Expense Report for Pre-Hire,table,,shared_context,catalog
+expense_report,Process: Expense Report - View,table,,shared_context,catalog
+expense_report,Self-Service: Expense Report,table,,shared_context,catalog
+expense_report,View: Organization Expense Report,table,,shared_context,catalog
+expense_report,Worker Data: Expense Report,table,,shared_context,catalog
+expense_report,DaaS Data,column,1,shared_context,catalog
+expense_report,Internal Requests (public),column,2,shared_context,catalog
+expense_report,Process: Ad Hoc Payment Settlement,column,1,shared_context,catalog
+expense_report,Process: Bank Account Transfer for Settlement/Settlement,column,1,shared_context,catalog
+expense_report,Process: Cash Forecast Data Automation,column,13,shared_context,catalog
+expense_report,Process: Customer Invoice Payment/Settlement,column,1,shared_context,catalog
+expense_report,Process: Customer Refund Settlement,column,1,shared_context,catalog
+expense_report,Process: Expense Report Payment/Settlement,column,1,shared_context,catalog
+expense_report,Process: Intercompany Payment/Settlement,column,1,shared_context,catalog
+expense_report,Process: Miscellaneous Payment Request Settlement,column,1,shared_context,catalog
+expense_report,Process: Payroll Settlement,column,1,shared_context,catalog
+expense_report,Process: Pending Student Refund/Settlement,column,1,shared_context,catalog
+expense_report,Process: Procurement Card Payment/Settlement,column,1,shared_context,catalog
+expense_report,Process: Purchase Order - Reporting,column,1,shared_context,catalog
+expense_report,Process: Requisition - Reporting,column,1,shared_context,catalog
+expense_report,Process: Settlement,column,1,shared_context,catalog
+expense_report,Process: Spend Authorization - Core,column,1,shared_context,catalog
+expense_report,Process: Spend Authorization - Reporting,column,1,shared_context,catalog
+expense_report,Process: Student Payment/Settlement,column,1,shared_context,catalog
+expense_report,Process: Student Sponsor Refund/Settlement,column,1,shared_context,catalog
+expense_report,Process: Supplier Invoice Payment/Settlement,column,1,shared_context,catalog
+expense_report,Public Reporting Items,column,125,shared_context,catalog
+expense_report,Reports: Organization Purchase Order Line Reporting,column,1,shared_context,catalog
+expense_report,Worker Data: Spend Authorization,column,1,shared_context,catalog
+fair_value_price_list,Set Up: Advanced Revenue Allocations,table,,psa_core,catalog
+fair_value_price_list,Set Up: Customer Contracts - Price Lists,table,,psa_core,catalog
+fair_value_price_list,Set Up: Revenue - Allocations,table,,psa_core,catalog
+fair_value_price_list,Internal Requests (public),column,2,psa_core,catalog
+fair_value_price_list,Public Reporting Items,column,1,psa_core,catalog
+fiscal_period,Set Up: Fiscal Schedule,table,,shared_context,catalog
+fiscal_period,Internal Requests (public),column,2,shared_context,catalog
+fiscal_period,Public Reporting Items,column,5,shared_context,catalog
+fiscal_year,Set Up: Fiscal Schedule,table,,shared_context,catalog
+fiscal_year,Set Up: Payroll - Company Specific (Accounting),table,,shared_context,catalog
+fiscal_year,Internal Requests (public),column,2,shared_context,catalog
+fiscal_year,Public Reporting Items,column,1,shared_context,catalog
+fte_dimension_abstract,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+fte_dimension_abstract,Internal Requests (public),column,2,psa_core,catalog
+fte_dimension_abstract,Public Reporting Items,column,1,psa_core,catalog
+incomplete_time_block,Reports: Time Tracking,table,,psa_core,catalog
+incomplete_time_block,Worker Data: Time Calendar,table,,psa_core,catalog
+incomplete_time_block,Worker Data: Time Tracking High Volume Enter Time,table,,psa_core,catalog
+incomplete_time_block,Internal Requests (public),column,2,psa_core,catalog
+incomplete_time_block,Public Reporting Items,column,1,psa_core,catalog
+incomplete_time_block,Reports: Time Tracking,column,2,psa_core,catalog
+incomplete_time_block,Self-Service: Time Calendar,column,1,psa_core,catalog
+incomplete_time_block,Worker Data: Time Calendar,column,1,psa_core,catalog
+is_manager,Worker Data: Staffing,table,,psa_core,catalog
+is_manager,Internal Requests (public),column,2,psa_core,catalog
+is_manager,Public Reporting Items,column,1,psa_core,catalog
+job_classification,Staffing Actions: Additional Job Classifications,table,,psa_core,catalog
+job_classification,Worker Data: Current Staffing Information,table,,psa_core,catalog
+job_classification,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+job_classification,Internal Requests (public),column,2,psa_core,catalog
+job_classification,Public Reporting Items,column,5,psa_core,catalog
+job_classification_group,Worker Data: Current Staffing Information,table,,psa_core,catalog
+job_classification_group,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+job_classification_group,Internal Requests (public),column,2,psa_core,catalog
+job_classification_group,Public Reporting Items,column,1,psa_core,catalog
+job_family,Job Information,table,,shared_context,catalog
+job_family,Internal Requests (public),column,2,shared_context,catalog
+job_family,Public Reporting Items,column,6,shared_context,catalog
+job_level,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+job_level,Internal Requests (public),column,2,psa_core,catalog
+job_level,Public Reporting Items,column,1,psa_core,catalog
+job_level,View: Job Level (Unconstrained),column,1,psa_core,catalog
+job_profile,Job Profile: View,table,,shared_context,catalog
+job_profile,Internal Requests (public),column,2,shared_context,catalog
+job_profile,Job Information,column,1,shared_context,catalog
+job_profile,Job Profile: View,column,1,shared_context,catalog
+job_profile,Non-Worker Data: Compensation Grade,column,2,shared_context,catalog
+job_profile,Public Reporting Items,column,38,shared_context,catalog
+job_profile,Set Up: Compensation Packages,column,2,shared_context,catalog
+job_profile,Worker Data: Compensation Grade,column,2,shared_context,catalog
+ledger_account,Reports: Financial Accounting,table,,shared_context,catalog
+ledger_account,Set Up: Account Certifications,table,,shared_context,catalog
+ledger_account,Set Up: Accounts,table,,shared_context,catalog
+ledger_account,Set Up: Payroll - Company Specific (Accounting),table,,shared_context,catalog
+ledger_account,Internal Requests (public),column,2,shared_context,catalog
+ledger_account,Public Reporting Items,column,21,shared_context,catalog
+letter_of_credit_draw_down_line,Manager Reports: Grants,table,,psa_core,catalog
+letter_of_credit_draw_down_line,Process: Award - View,table,,psa_core,catalog
+letter_of_credit_draw_down_line,Process: Award Billing,table,,psa_core,catalog
+letter_of_credit_draw_down_line,Reports: Award,table,,psa_core,catalog
+letter_of_credit_draw_down_line,Internal Requests (public),column,2,psa_core,catalog
+letter_of_credit_draw_down_line,Public Reporting Items,column,1,psa_core,catalog
+location,Location: View,table,,shared_context,catalog
+location,Internal Requests (public),column,2,shared_context,catalog
+location,Public Reporting Items,column,60,shared_context,catalog
+location,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+location,Reports: Requests,column,1,shared_context,catalog
+location,Worker Data: Worker Summary Reports,column,1,shared_context,catalog
+milestone_source,Public Reporting Items,table,,psa_core,catalog
+milestone_source,Internal Requests (public),column,2,psa_core,catalog
+milestone_source,Public Reporting Items,column,1,psa_core,catalog
+note,Process: Customer Invoice - View,table,,psa_core,catalog
+note,Process: Customer Invoice Payment,table,,psa_core,catalog
+note,Process: Project Billing - Invoicing,table,,psa_core,catalog
+note,Process: Project Billing - View,table,,psa_core,catalog
+note,Process: Supplier Contract - Mass Action,table,,psa_core,catalog
+note,Process: Supplier Contract - View,table,,psa_core,catalog
+note,View: Customer,table,,psa_core,catalog
+note,View: Supplier,table,,psa_core,catalog
+note,Internal Requests (public),column,2,psa_core,catalog
+note,Public Reporting Items,column,4,psa_core,catalog
+opportunity,Process: Opportunity,table,,shared_context,catalog
+opportunity,Process: Quotes,table,,shared_context,catalog
+opportunity,Internal Requests (public),column,2,shared_context,catalog
+opportunity,Process: Opportunity,column,8,shared_context,catalog
+opportunity,Process: Quotes,column,1,shared_context,catalog
+opportunity,Public Reporting Items,column,158,shared_context,catalog
+opportunity,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+pay_rate_type,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+pay_rate_type,Internal Requests (public),column,2,psa_core,catalog
+pay_rate_type,Public Reporting Items,column,1,psa_core,catalog
+pay_rate_type,Worker Data: Historical Staffing Information,column,3,psa_core,catalog
+payment_terms,Set Up: Customer Accounts,table,,shared_context,catalog
+payment_terms,Set Up: Sponsor Accounts,table,,shared_context,catalog
+payment_terms,Set Up: Supplier Accounts,table,,shared_context,catalog
+payment_terms,Internal Requests (public),column,2,shared_context,catalog
+payment_terms,Public Reporting Items,column,6,shared_context,catalog
+percent_complete_line,Manage: Billable Projects,table,,psa_core,catalog
+percent_complete_line,Process: Revenue Schedule - View,table,,psa_core,catalog
+percent_complete_line,Internal Requests (public),column,2,psa_core,catalog
+percent_complete_line,Public Reporting Items,column,1,psa_core,catalog
+period,Set Up: Time Off (Calculations - Absence Specific),table,,shared_context,catalog
+period,Internal Requests (public),column,2,shared_context,catalog
+period,Public Reporting Items,column,1,shared_context,catalog
+plan_entry_line,Manager Reports: Grants,table,,psa_core,catalog
+plan_entry_line,Process: Budget,table,,psa_core,catalog
+plan_entry_line,Process: Position Budget,table,,psa_core,catalog
+plan_entry_line,Reports: Award,table,,psa_core,catalog
+plan_entry_line,Reports: Company Financial Budgets,table,,psa_core,catalog
+plan_entry_line,Reports: Headcount Plan (Adaptive Planning),table,,psa_core,catalog
+plan_entry_line,Reports: Headcount Plan (HCM),table,,psa_core,catalog
+plan_entry_line,Reports: Headcount Planning,table,,psa_core,catalog
+plan_entry_line,Reports: Manager Budgets,table,,psa_core,catalog
+plan_entry_line,Reports: Manager Financial Budgets,table,,psa_core,catalog
+plan_entry_line,Reports: Manager Position Budgets,table,,psa_core,catalog
+plan_entry_line,Reports: Projects,table,,psa_core,catalog
+plan_entry_line,Reports: Workforce Action Plan,table,,psa_core,catalog
+plan_entry_line,Internal Requests (public),column,2,psa_core,catalog
+plan_entry_line,Public Reporting Items,column,206,psa_core,catalog
+plan_entry_line,Set Up: Adaptive Planning,column,3,psa_core,catalog
+plan_period,Manage: Project Budget,table,,psa_core,catalog
+plan_period,Process: Budget,table,,psa_core,catalog
+plan_period,Internal Requests (public),column,2,psa_core,catalog
+plan_period,Public Reporting Items,column,1,psa_core,catalog
+plan_structure,Manage: Project Budget,table,,psa_core,catalog
+plan_structure,Process: Budget,table,,psa_core,catalog
+plan_structure,Reports: Manager Budgets,table,,psa_core,catalog
+plan_structure,Set Up: Budget General,table,,psa_core,catalog
+plan_structure,Set Up: Headcount Plan (HCM),table,,psa_core,catalog
+plan_structure,Set Up: Headcount Planning,table,,psa_core,catalog
+plan_structure,Set Up: Plan Publishing,table,,psa_core,catalog
+plan_structure,Internal Requests (public),column,2,psa_core,catalog
+plan_structure,Public Reporting Items,column,1,psa_core,catalog
+position,Worker Data: All Positions,table,,shared_context,catalog
+position,Audits: Workday Support,column,14,shared_context,catalog
+position,Internal Requests (public),column,2,shared_context,catalog
+position,Job Profile: Work-Study,column,1,shared_context,catalog
+position,Job Requisition Data,column,1,shared_context,catalog
+position,Manage: Headcount Plan,column,5,shared_context,catalog
+position,Payroll Interface,column,2,shared_context,catalog
+position,Public Reporting Items,column,95,shared_context,catalog
+position,Reports: Headcount Plan,column,1,shared_context,catalog
+position,Reports: Manager (Pre-Hire),column,1,shared_context,catalog
+position,Self-Service: Current Staffing Information,column,4,shared_context,catalog
+position,Self-Service: Flexible Work Arrangements,column,1,shared_context,catalog
+position,Self-Service: Leave of Absence,column,2,shared_context,catalog
+position,Set Up: Payroll (Calculations - Payroll Specific),column,2,shared_context,catalog
+position,Worker Data: Academic Pay,column,3,shared_context,catalog
+position,Worker Data: All Positions,column,19,shared_context,catalog
+position,Worker Data: Assignments and Global Mobility,column,4,shared_context,catalog
+position,Worker Data: Business Title on Worker Profile,column,1,shared_context,catalog
+position,Worker Data: Collective Agreements,column,5,shared_context,catalog
+position,Worker Data: Compensation Basis,column,6,shared_context,catalog
+position,Worker Data: Compensation Basis Pay Range,column,1,shared_context,catalog
+position,Worker Data: Compensation Grade,column,11,shared_context,catalog
+position,Worker Data: Compensation Management by Organization,column,11,shared_context,catalog
+position,Worker Data: Compensation Pay Range,column,10,shared_context,catalog
+position,Worker Data: Compensation by Organization,column,31,shared_context,catalog
+position,Worker Data: Contingent Worker Assignment Details,column,1,shared_context,catalog
+position,Worker Data: Current Management Level Information,column,2,shared_context,catalog
+position,Worker Data: Current Staffing Information,column,23,shared_context,catalog
+position,Worker Data: Employee Contracts,column,1,shared_context,catalog
+position,Worker Data: Establishments,column,1,shared_context,catalog
+position,Worker Data: Flexible Work Arrangements,column,1,shared_context,catalog
+position,Worker Data: Headcount Reports,column,5,shared_context,catalog
+position,Worker Data: Historical Staffing Information,column,1,shared_context,catalog
+position,Worker Data: Leave of Absence,column,2,shared_context,catalog
+position,Worker Data: Probation Periods,column,3,shared_context,catalog
+position,Worker Data: Staffing,column,1,shared_context,catalog
+position,Worker Data: Staffing Reports with Compensation Data,column,5,shared_context,catalog
+position,Worker Data: Stock Grants,column,1,shared_context,catalog
+position,Worker Data: Succession,column,1,shared_context,catalog
+position,Worker Data: Time in Position,column,1,shared_context,catalog
+position,Worker Data: Unions,column,1,shared_context,catalog
+position,Worker Data: Work Shifts,column,1,shared_context,catalog
+position_worker_type,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+position_worker_type,Internal Requests (public),column,2,psa_core,catalog
+position_worker_type,Public Reporting Items,column,1,psa_core,catalog
+prepaid_installment_and_mapping,Process: Billing Schedule - View,table,,psa_core,catalog
+prepaid_installment_and_mapping,Process: Project Billing - View,table,,psa_core,catalog
+prepaid_installment_and_mapping,Internal Requests (public),column,2,psa_core,catalog
+prepaid_installment_and_mapping,Public Reporting Items,column,1,psa_core,catalog
+prepaid_mapping,Process: Billing Schedule - View,table,,psa_core,catalog
+prepaid_mapping,Process: Project Billing - View,table,,psa_core,catalog
+prepaid_mapping,Internal Requests (public),column,2,psa_core,catalog
+prepaid_mapping,Public Reporting Items,column,1,psa_core,catalog
+project,Manage: Project Details,table,,psa_core,catalog
+project,Internal Requests (public),column,2,psa_core,catalog
+project,Public Reporting Items,column,1,psa_core,catalog
+project_asset_assignment_rule,Set Up: Capital Projects,table,,psa_core,catalog
+project_asset_assignment_rule,Internal Requests (public),column,2,psa_core,catalog
+project_asset_assignment_rule,Public Reporting Items,column,1,psa_core,catalog
+project_booking_status,Set Up: Advanced Project Resource Management,table,,psa_core,catalog
+project_booking_status,Internal Requests (public),column,2,psa_core,catalog
+project_booking_status,Public Reporting Items,column,1,psa_core,catalog
+project_budget_plan_line_attribute_cost_revenue,Public Reporting Items,table,,psa_core,catalog
+project_budget_plan_line_attribute_cost_revenue,Internal Requests (public),column,2,psa_core,catalog
+project_budget_plan_line_attribute_cost_revenue,Public Reporting Items,column,1,psa_core,catalog
+project_budget_plan_line_attribute_labor_nonlabor,Public Reporting Items,table,,psa_core,catalog
+project_budget_plan_line_attribute_labor_nonlabor,Internal Requests (public),column,2,psa_core,catalog
+project_budget_plan_line_attribute_labor_nonlabor,Public Reporting Items,column,1,psa_core,catalog
+project_budget_plan_line_attribute_plan_actual,Public Reporting Items,table,,psa_core,catalog
+project_budget_plan_line_attribute_plan_actual,Internal Requests (public),column,2,psa_core,catalog
+project_budget_plan_line_attribute_plan_actual,Public Reporting Items,column,1,psa_core,catalog
+project_group,Set Up: Project Tracking,table,,psa_core,catalog
+project_group,View: Project,table,,psa_core,catalog
+project_group,Internal Requests (public),column,2,psa_core,catalog
+project_group,Public Reporting Items,column,1,psa_core,catalog
+project_hierarchy,Set Up: Project Hierarchy,table,,psa_core,catalog
+project_hierarchy,Internal Requests (public),column,2,psa_core,catalog
+project_hierarchy,Public Reporting Items,column,1,psa_core,catalog
+project_phase,Manage: Project,table,,psa_core,catalog
+project_phase,Manage: Project Plan,table,,psa_core,catalog
+project_phase,Set Up: Project Details,table,,psa_core,catalog
+project_phase,View: Project,table,,psa_core,catalog
+project_phase,Internal Requests (public),column,2,psa_core,catalog
+project_phase,Public Reporting Items,column,4,psa_core,catalog
+project_plan_phase,Manage: Project Plan,table,,psa_core,catalog
+project_plan_phase,Set Up: Project Tracking,table,,psa_core,catalog
+project_plan_phase,Internal Requests (public),column,2,psa_core,catalog
+project_plan_phase,Manage: Project Plan,column,1,psa_core,catalog
+project_plan_phase,Public Reporting Items,column,8,psa_core,catalog
+project_plan_task,Manage: Project Plan,table,,psa_core,catalog
+project_plan_task,Self-Service: Project,table,,psa_core,catalog
+project_plan_task,Set Up: Project Tracking,table,,psa_core,catalog
+project_plan_task,View: Project,table,,psa_core,catalog
+project_plan_task,Internal Requests (public),column,2,psa_core,catalog
+project_plan_task,Manage: Project Plan,column,2,psa_core,catalog
+project_plan_task,Manage: Project Task Resources,column,1,psa_core,catalog
+project_plan_task,Public Reporting Items,column,15,psa_core,catalog
+project_portfolio,Manage: Project Portfolio Funding,table,,psa_core,catalog
+project_portfolio,Manage: Project Portfolios,table,,psa_core,catalog
+project_portfolio,Internal Requests (public),column,2,psa_core,catalog
+project_portfolio,Public Reporting Items,column,1,psa_core,catalog
+project_resource_plan,Manage: Project Resource Requests,table,,psa_core,catalog
+project_resource_plan,Manage: Project Resources,table,,psa_core,catalog
+project_resource_plan,Set Up: Project Hierarchy,table,,psa_core,catalog
+project_resource_plan,Set Up: Project Tracking,table,,psa_core,catalog
+project_resource_plan,Internal Requests (public),column,2,psa_core,catalog
+project_resource_plan,Public Reporting Items,column,5,psa_core,catalog
+project_resource_plan_detail,Manage: Advanced Project Resource Management,table,,psa_core,catalog
+project_resource_plan_detail,Manage: Project Resources,table,,psa_core,catalog
+project_resource_plan_detail,Self-Service: Resource Management,table,,psa_core,catalog
+project_resource_plan_detail,Set Up: Project Hierarchy,table,,psa_core,catalog
+project_resource_plan_detail,Set Up: Project Tracking,table,,psa_core,catalog
+project_resource_plan_detail,Internal Requests (public),column,2,psa_core,catalog
+project_resource_plan_detail,Manage: Project Labor Cost Accounting,column,2,psa_core,catalog
+project_resource_plan_detail,Public Reporting Items,column,17,psa_core,catalog
+project_resource_plan_detail,Reports: Project Billing,column,2,psa_core,catalog
+project_resource_plan_detail,Worker Data: Standard Cost Rate Override,column,2,psa_core,catalog
+project_role,Set Up: Project Tracking,table,,psa_core,catalog
+project_role,Internal Requests (public),column,2,psa_core,catalog
+project_role,Public Reporting Items,column,7,psa_core,catalog
+project_role_category,Set Up: Project Details,table,,psa_core,catalog
+project_role_category,Internal Requests (public),column,2,psa_core,catalog
+project_role_category,Public Reporting Items,column,1,psa_core,catalog
+project_task,Manage: Project Plan,table,,psa_core,catalog
+project_task,Set Up: Project Details,table,,psa_core,catalog
+project_task,View: Project,table,,psa_core,catalog
+project_task,Internal Requests (public),column,2,psa_core,catalog
+project_task,Public Reporting Items,column,5,psa_core,catalog
+project_task_resource,Manage: Project Task Resources,table,,psa_core,catalog
+project_task_resource,Set Up: Project,table,,psa_core,catalog
+project_task_resource,Internal Requests (public),column,2,psa_core,catalog
+project_task_resource,Manage: Project Plan,column,2,psa_core,catalog
+project_task_resource,Manage: Project Resources,column,1,psa_core,catalog
+project_task_resource,Manage: Project Task Resources,column,1,psa_core,catalog
+project_task_resource,Public Reporting Items,column,10,psa_core,catalog
+project_transaction_source,Public Reporting Items,table,,psa_core,catalog
+project_transaction_source,Internal Requests (public),column,2,psa_core,catalog
+project_transaction_source,Public Reporting Items,column,1,psa_core,catalog
+region,Manage: Region,table,,shared_context,catalog
+region,Internal Requests (public),column,2,shared_context,catalog
+region,Maintain: Org Designs,column,5,shared_context,catalog
+region,Org Designs: Reports,column,3,shared_context,catalog
+region,Participate: Org Designs,column,2,shared_context,catalog
+region,Person Data: Person Reports,column,1,shared_context,catalog
+region,Public Reporting Items,column,185,shared_context,catalog
+region,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+region,Reports: Requests,column,1,shared_context,catalog
+region,Set Up: Settlement,column,1,shared_context,catalog
+region,Worker Data: Headcount Reports,column,8,shared_context,catalog
+resource_forecast_line,Manage: Project Resource Forecast,table,,psa_core,catalog
+resource_forecast_line,Reports: Manager,table,,psa_core,catalog
+resource_forecast_line,Internal Requests (public),column,2,psa_core,catalog
+resource_forecast_line,Manage: Project Details,column,1,psa_core,catalog
+resource_forecast_line,Public Reporting Items,column,7,psa_core,catalog
+resource_forecast_line_allocation,Manage: Project Resource Forecast,table,,psa_core,catalog
+resource_forecast_line_allocation,Manage: Resource Pool,table,,psa_core,catalog
+resource_forecast_line_allocation,Reports: Manager,table,,psa_core,catalog
+resource_forecast_line_allocation,Self-Service: Resource Forecast,table,,psa_core,catalog
+resource_forecast_line_allocation,Internal Requests (public),column,2,psa_core,catalog
+resource_forecast_line_allocation,Public Reporting Items,column,4,psa_core,catalog
+resource_pool,Manage: Resource Pool,table,,psa_core,catalog
+resource_pool,Set Up: Resource Pool,table,,psa_core,catalog
+resource_pool,Internal Requests (public),column,2,psa_core,catalog
+resource_pool,Public Reporting Items,column,1,psa_core,catalog
+revenue_adjustment_reason,Process: Billing - Rate Sheet,table,,psa_core,catalog
+revenue_adjustment_reason,Process: Project Billing - View,table,,psa_core,catalog
+revenue_adjustment_reason,Internal Requests (public),column,2,psa_core,catalog
+revenue_adjustment_reason,Public Reporting Items,column,1,psa_core,catalog
+revenue_category,Set Up: Revenue Categories,table,,psa_core,catalog
+revenue_category,Internal Requests (public),column,2,psa_core,catalog
+revenue_category,Public Reporting Items,column,9,psa_core,catalog
+revenue_category_hierarchy,Set Up: Basic Revenue Category Worktag,table,,psa_core,catalog
+revenue_category_hierarchy,Set Up: Revenue Categories,table,,psa_core,catalog
+revenue_category_hierarchy,Internal Requests (public),column,2,psa_core,catalog
+revenue_category_hierarchy,Public Reporting Items,column,1,psa_core,catalog
+revenue_recognition_installment,Process: Customer Invoice - View,table,,psa_core,catalog
+revenue_recognition_installment,Process: Revenue Schedule - View,table,,psa_core,catalog
+revenue_recognition_installment,Reports: Alternate Customer Contract,table,,psa_core,catalog
+revenue_recognition_installment,Reports: Revenue,table,,psa_core,catalog
+revenue_recognition_installment,Internal Requests (public),column,2,psa_core,catalog
+revenue_recognition_installment,Public Reporting Items,column,12,psa_core,catalog
+revenue_recognition_installment_line,Process: Revenue Schedule - View,table,,psa_core,catalog
+revenue_recognition_installment_line,Reports: Alternate Customer Contract,table,,psa_core,catalog
+revenue_recognition_installment_line,Reports: Revenue,table,,psa_core,catalog
+revenue_recognition_installment_line,Internal Requests (public),column,2,psa_core,catalog
+revenue_recognition_installment_line,Public Reporting Items,column,81,psa_core,catalog
+revenue_recognition_schedule,Process: Customer Invoice - View,table,,psa_core,catalog
+revenue_recognition_schedule,Process: Revenue Schedule - View,table,,psa_core,catalog
+revenue_recognition_schedule,Internal Requests (public),column,2,psa_core,catalog
+revenue_recognition_schedule,Public Reporting Items,column,28,psa_core,catalog
+revenue_recognition_schedule_controlling_transaction,Public Reporting Items,table,,psa_core,catalog
+revenue_recognition_schedule_controlling_transaction,Internal Requests (public),column,2,psa_core,catalog
+revenue_recognition_schedule_controlling_transaction,Public Reporting Items,column,1,psa_core,catalog
+revenue_recognition_schedule_template,Process: Customer Invoice - View,table,,psa_core,catalog
+revenue_recognition_schedule_template,Set Up: Customer Accounts,table,,psa_core,catalog
+revenue_recognition_schedule_template,Set Up: Customer Contracts - Templates and Types,table,,psa_core,catalog
+revenue_recognition_schedule_template,Internal Requests (public),column,2,psa_core,catalog
+revenue_recognition_schedule_template,Public Reporting Items,column,1,psa_core,catalog
+revenue_status,Public Reporting Items,table,,psa_core,catalog
+revenue_status,Internal Requests (public),column,2,psa_core,catalog
+revenue_status,Public Reporting Items,column,1,psa_core,catalog
+revenue_treatment,Public Reporting Items,table,,psa_core,catalog
+revenue_treatment,Internal Requests (public),column,2,psa_core,catalog
+revenue_treatment,Public Reporting Items,column,1,psa_core,catalog
+sales_item,Set Up: Sale Item,table,,shared_context,catalog
+sales_item,Internal Requests (public),column,2,shared_context,catalog
+sales_item,Public Reporting Items,column,34,shared_context,catalog
+sales_item_group,Set Up: Sale Item,table,,shared_context,catalog
+sales_item_group,Internal Requests (public),column,2,shared_context,catalog
+sales_item_group,Public Reporting Items,column,1,shared_context,catalog
+sales_item_price_list,Set Up: Customer Contracts - Price Lists,table,,psa_core,catalog
+sales_item_price_list,Set Up: Sale Item,table,,psa_core,catalog
+sales_item_price_list,Internal Requests (public),column,2,psa_core,catalog
+sales_item_price_list,Public Reporting Items,column,1,psa_core,catalog
+schedule_customer_invoice_for_billing_installment_criteria,Process: Billing - Invoicing,table,,psa_core,catalog
+schedule_customer_invoice_for_billing_installment_criteria,Process: Project Billing - Invoicing,table,,psa_core,catalog
+schedule_customer_invoice_for_billing_installment_criteria,Internal Requests (public),column,2,psa_core,catalog
+schedule_customer_invoice_for_billing_installment_criteria,Public Reporting Items,column,1,psa_core,catalog
+schedule_type,Process: Billing Schedule - View,table,,psa_core,catalog
+schedule_type,Process: Project Billing - View,table,,psa_core,catalog
+schedule_type,Process: Revenue Schedule - View,table,,psa_core,catalog
+schedule_type,Internal Requests (public),column,2,psa_core,catalog
+schedule_type,Public Reporting Items,column,1,psa_core,catalog
+spend_category,Set Up: Spend Categories,table,,shared_context,catalog
+spend_category,Internal Requests (public),column,2,shared_context,catalog
+spend_category,Public Reporting Items,column,158,shared_context,catalog
+spend_category,Reports: Accounting Cash and Accounting Cash Pool Reporting,column,1,shared_context,catalog
+staffing_event,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+staffing_event,Compensation Change: Guidelines,column,1,psa_core,catalog
+staffing_event,Internal Requests (public),column,2,psa_core,catalog
+staffing_event,Job Profile: Work-Study,column,2,psa_core,catalog
+staffing_event,Management Dashboard: Executive Workforce Scorecard (Do Not Use),column,2,psa_core,catalog
+staffing_event,Public Reporting Items,column,59,psa_core,catalog
+staffing_event,Reports: Severance Worksheets,column,2,psa_core,catalog
+staffing_event,Request: One-Time Payment,column,1,psa_core,catalog
+staffing_event,Worker Data: Collective Agreements,column,1,psa_core,catalog
+staffing_event,Worker Data: Compensation Grade,column,1,psa_core,catalog
+staffing_event,Worker Data: Compensation Management by Organization,column,2,psa_core,catalog
+staffing_event,Worker Data: Current Staffing Information,column,1,psa_core,catalog
+staffing_event,Worker Data: Employee Contracts,column,1,psa_core,catalog
+staffing_event,Worker Data: Historical Staffing Information,column,1,psa_core,catalog
+staffing_event,Worker Data: Rehire Eligibility,column,1,psa_core,catalog
+staffing_interface_status_for_crf,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+staffing_interface_status_for_crf,Internal Requests (public),column,2,psa_core,catalog
+staffing_interface_status_for_crf,Public Reporting Items,column,1,psa_core,catalog
+supervisory_organization,Manage: Supervisory Organization,table,,shared_context,catalog
+supervisory_organization,View: Supervisory Organization,table,,shared_context,catalog
+supervisory_organization,Worker Data: Organizations,table,,shared_context,catalog
+supervisory_organization,Internal Requests (public),column,2,shared_context,catalog
+supervisory_organization,Public Reporting Items,column,26,shared_context,catalog
+supervisory_organization,Worker Data: Headcount Reports,column,8,shared_context,catalog
+supplier_contract_line,Process: Supplier Contract - Reporting,table,,psa_core,catalog
+supplier_contract_line,Internal Requests (public),column,2,psa_core,catalog
+supplier_contract_line,Manage: Location,column,1,psa_core,catalog
+supplier_contract_line,Process: Supplier Contract - Reporting,column,5,psa_core,catalog
+supplier_contract_line,Public Reporting Items,column,199,psa_core,catalog
+supplier_contract_line,Reports: Organization Supplier Contract Lines,column,5,psa_core,catalog
+supplier_invoice_line,Process: Receipt Accruals,table,,shared_context,catalog
+supplier_invoice_line,Process: Supplier Invoice - Reporting,table,,shared_context,catalog
+supplier_invoice_line,Process: Supplier Invoice - View,table,,shared_context,catalog
+supplier_invoice_line,Process: Supplier Portal,table,,shared_context,catalog
+supplier_invoice_line,Reports: Organization Supplier Invoice Lines,table,,shared_context,catalog
+supplier_invoice_line,Reports: Supplier Accounts,table,,shared_context,catalog
+supplier_invoice_line,View: Organization Supplier Invoice,table,,shared_context,catalog
+supplier_invoice_line,Core Metadata,column,4,shared_context,catalog
+supplier_invoice_line,Cosmos Reporting Domain,column,1,shared_context,catalog
+supplier_invoice_line,Customer Central Webservice,column,1,shared_context,catalog
+supplier_invoice_line,Development,column,1,shared_context,catalog
+supplier_invoice_line,Internal Requests (public),column,2,shared_context,catalog
+supplier_invoice_line,Lodestar Integrations,column,1,shared_context,catalog
+supplier_invoice_line,Manage: Location,column,1,shared_context,catalog
+supplier_invoice_line,OX,column,4,shared_context,catalog
+supplier_invoice_line,OX for Non-Implementers,column,4,shared_context,catalog
+supplier_invoice_line,Process: Ad Hoc Payment Reporting,column,11,shared_context,catalog
+supplier_invoice_line,Process: Business Asset Accounting,column,6,shared_context,catalog
+supplier_invoice_line,Process: Purchase Order - Reporting,column,4,shared_context,catalog
+supplier_invoice_line,Process: Receipt/Return - Reports,column,4,shared_context,catalog
+supplier_invoice_line,Process: Requisition - Reporting,column,3,shared_context,catalog
+supplier_invoice_line,Process: Supplier Invoice - Reporting,column,24,shared_context,catalog
+supplier_invoice_line,Public Reporting Items,column,281,shared_context,catalog
+supplier_invoice_line,Reports: Organization Ad Hoc Payment Line,column,11,shared_context,catalog
+supplier_invoice_line,Reports: Organization Purchase Order Line Reporting,column,4,shared_context,catalog
+supplier_invoice_line,Reports: Organization Receipt/Return Lines,column,4,shared_context,catalog
+supplier_invoice_line,Reports: Organization Requisition Lines,column,3,shared_context,catalog
+supplier_invoice_line,Reports: Organization Supplier Invoice Lines,column,24,shared_context,catalog
+supplier_invoice_line,Reports: Project Billing,column,1,shared_context,catalog
+supplier_invoice_line,Reports: Supplier Accounts,column,17,shared_context,catalog
+supplier_invoice_line,Sub Billing Service,column,1,shared_context,catalog
+supplier_invoice_line,Worker Data: Requisitions,column,3,shared_context,catalog
+tax_code,Set Up: Tax,table,,shared_context,catalog
+tax_code,Internal Requests (public),column,2,shared_context,catalog
+tax_code,Public Reporting Items,column,1,shared_context,catalog
+time_block,Reports: Time Tracking,table,,psa_core,catalog
+time_block,Worker Data: Time Calendar,table,,psa_core,catalog
+time_block,Worker Data: Time Tracking High Volume Enter Time,table,,psa_core,catalog
+time_block,Cosmos Reporting Domain,column,1,psa_core,catalog
+time_block,Internal Requests (public),column,2,psa_core,catalog
+time_block,Public Reporting Items,column,1,psa_core,catalog
+time_block,Reports: Time Tracking,column,3,psa_core,catalog
+time_block,Self-Service: Time Calendar,column,3,psa_core,catalog
+time_block,Self-Service: Time Tracking High Volume Review Time by Week,column,2,psa_core,catalog
+time_block,Worker Data: Time Calendar,column,3,psa_core,catalog
+time_block,Worker Data: Time Tracking High Volume Review Time by Week,column,2,psa_core,catalog
+time_clock_event,Reports: Time Tracking,table,,psa_core,catalog
+time_clock_event,Worker Data: Reports,table,,psa_core,catalog
+time_clock_event,Internal Requests (public),column,2,psa_core,catalog
+time_clock_event,Public Reporting Items,column,1,psa_core,catalog
+time_clock_event,Reports: Time Tracking,column,1,psa_core,catalog
+time_clock_event,Self-Service: Time Calendar,column,1,psa_core,catalog
+time_clock_event,Worker Data: Time Calendar,column,1,psa_core,catalog
+time_off_entry,Self-Service: Time Off,table,,psa_core,catalog
+time_off_entry,Worker Data: Time Off (Time Off Manager View),table,,psa_core,catalog
+time_off_entry,Worker Data: Time Off (Time Off),table,,psa_core,catalog
+time_off_entry,Internal Requests (public),column,2,psa_core,catalog
+time_off_entry,Public Reporting Items,column,8,psa_core,catalog
+time_off_event,Self-Service: Time Off,table,,psa_core,catalog
+time_off_event,Worker Data: Time Off (Time Off Manager View),table,,psa_core,catalog
+time_off_event,Worker Data: Time Off (Time Off),table,,psa_core,catalog
+time_off_event,Business Process Reporting,column,1,psa_core,catalog
+time_off_event,Internal Requests (public),column,2,psa_core,catalog
+time_off_event,Public Reporting Items,column,12,psa_core,catalog
+time_off_plan,Set Up: Time Off (Calculations - Absence Specific),table,,psa_core,catalog
+time_off_plan,Internal Requests (public),column,2,psa_core,catalog
+time_off_plan,Public Reporting Items,column,1,psa_core,catalog
+time_off_plan_balance,Worker Data: Time Off (Time Off Balances),table,,psa_core,catalog
+time_off_plan_balance,Internal Requests (public),column,2,psa_core,catalog
+time_off_plan_balance,Public Reporting Items,column,5,psa_core,catalog
+time_off_plan_balance,Worker Data: Time Off (Time Off Balances),column,2,psa_core,catalog
+time_off_reason,Self-Service: Time Off,table,,psa_core,catalog
+time_off_reason,Worker Data: Time Off (Time Off Manager View),table,,psa_core,catalog
+time_off_reason,Worker Data: Time Off (Time Off),table,,psa_core,catalog
+time_off_reason,Internal Requests (public),column,2,psa_core,catalog
+time_off_reason,Public Reporting Items,column,1,psa_core,catalog
+time_profile,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+time_profile,Internal Requests (public),column,2,psa_core,catalog
+time_profile,Public Reporting Items,column,1,psa_core,catalog
+time_type,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+time_type,Internal Requests (public),column,2,psa_core,catalog
+time_type,Public Reporting Items,column,1,psa_core,catalog
+time_type_subtype,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+time_type_subtype,Internal Requests (public),column,2,psa_core,catalog
+time_type_subtype,Public Reporting Items,column,1,psa_core,catalog
+unbillable_reason,Public Reporting Items,table,,psa_core,catalog
+unbillable_reason,Internal Requests (public),column,2,psa_core,catalog
+unbillable_reason,Public Reporting Items,column,1,psa_core,catalog
+unit_of_measure,Set Up: Unit of Measure,table,,shared_context,catalog
+unit_of_measure,Internal Requests (public),column,2,shared_context,catalog
+unit_of_measure,Public Reporting Items,column,4,shared_context,catalog
+unnamed_resource,Manage: Project Resources,table,,psa_core,catalog
+unnamed_resource,Internal Requests (public),column,2,psa_core,catalog
+unnamed_resource,Public Reporting Items,column,1,psa_core,catalog
+usage_billing_rate,Process: Customer Contract - View,table,,psa_core,catalog
+usage_billing_rate,Process: Project Billing - View,table,,psa_core,catalog
+usage_billing_rate,Set Up: Usage,table,,psa_core,catalog
+usage_billing_rate,Internal Requests (public),column,2,psa_core,catalog
+usage_billing_rate,Public Reporting Items,column,1,psa_core,catalog
+work_schedule_calendar,Set Up: Time Tracking,table,,psa_core,catalog
+work_schedule_calendar,Internal Requests (public),column,2,psa_core,catalog
+work_schedule_calendar,Public Reporting Items,column,1,psa_core,catalog
+worker,Worker Data: Public Worker Reports,table,,shared_context,catalog
+worker,Affordable Care Act (ACA) Administration - USA,column,4,shared_context,catalog
+worker,Appointee Data: Current Appointments,column,6,shared_context,catalog
+worker,Appointee Data: HR Information for Academics,column,7,shared_context,catalog
+worker,Appointee Data: Historical Appointments,column,1,shared_context,catalog
+worker,Audits: Workday Support,column,4,shared_context,catalog
+worker,Benefits Development,column,7,shared_context,catalog
+worker,Candidate Data: Employee Referrals,column,2,shared_context,catalog
+worker,Candidate Data: Job Application,column,10,shared_context,catalog
+worker,Candidate Data: National and Government IDs,column,1,shared_context,catalog
+worker,Candidate Data: Other Jobs,column,1,shared_context,catalog
+worker,Candidate Data: Personal Information,column,8,shared_context,catalog
+worker,Candidate Reporting,column,2,shared_context,catalog
+worker,Candidate Tags,column,1,shared_context,catalog
+worker,Candidates for My Jobs,column,12,shared_context,catalog
+worker,Cosmos Reporting Domain,column,1,shared_context,catalog
+worker,Development,column,3,shared_context,catalog
+worker,Employee Referrals,column,1,shared_context,catalog
+worker,Exit Interview,column,3,shared_context,catalog
+worker,Facilitate Calibration,column,4,shared_context,catalog
+worker,Find Candidates: External,column,22,shared_context,catalog
+worker,Find Candidates: Internal and External,column,22,shared_context,catalog
+worker,Global Payroll System,column,2,shared_context,catalog
+worker,Help Case Data,column,1,shared_context,catalog
+worker,Internal Requests (public),column,2,shared_context,catalog
+worker,Manage Pre-Hire Process: Consider Pre-Hires,column,1,shared_context,catalog
+worker,Manage: Flex Teams,column,1,shared_context,catalog
+worker,Manage: Journey Builders,column,1,shared_context,catalog
+worker,Manage: Project Details,column,1,shared_context,catalog
+worker,Manage: Team's Journeys,column,1,shared_context,catalog
+worker,Management Dashboard: Executive Workforce Scorecard (Do Not Use),column,1,shared_context,catalog
+worker,My Candidates,column,8,shared_context,catalog
+worker,Payroll Development,column,3,shared_context,catalog
+worker,Payroll Interface,column,1,shared_context,catalog
+worker,Person Data: Birth Place,column,2,shared_context,catalog
+worker,Person Data: Certifications,column,1,shared_context,catalog
+worker,Person Data: Citizenship Status,column,4,shared_context,catalog
+worker,Person Data: Date of Birth,column,3,shared_context,catalog
+worker,Person Data: Education,column,3,shared_context,catalog
+worker,Person Data: Emergency Contacts,column,1,shared_context,catalog
+worker,Person Data: Ethnicity,column,8,shared_context,catalog
+worker,Person Data: Ethnicity Visual Survey,column,6,shared_context,catalog
+worker,Person Data: Gender,column,1,shared_context,catalog
+worker,Person Data: Gender Identity,column,2,shared_context,catalog
+worker,Person Data: Government IDs,column,6,shared_context,catalog
+worker,Person Data: Home Address,column,12,shared_context,catalog
+worker,Person Data: Home Contact Information,column,1,shared_context,catalog
+worker,Person Data: Home Email,column,2,shared_context,catalog
+worker,Person Data: Home Phone,column,3,shared_context,catalog
+worker,Person Data: ID Information,column,12,shared_context,catalog
+worker,Person Data: Job History,column,1,shared_context,catalog
+worker,Person Data: Languages,column,1,shared_context,catalog
+worker,Person Data: Learning,column,1,shared_context,catalog
+worker,Person Data: Licenses,column,1,shared_context,catalog
+worker,Person Data: Marital Status,column,3,shared_context,catalog
+worker,Person Data: Military Status,column,1,shared_context,catalog
+worker,Person Data: Other IDs,column,1,shared_context,catalog
+worker,Person Data: Passports and Visas,column,4,shared_context,catalog
+worker,Person Data: Preferred Communication Language,column,1,shared_context,catalog
+worker,Person Data: Pronoun,column,1,shared_context,catalog
+worker,Person Data: Relatives' Names,column,1,shared_context,catalog
+worker,Person Data: Religion,column,2,shared_context,catalog
+worker,Person Data: Reporting Gender,column,1,shared_context,catalog
+worker,Person Data: Sexual Orientation,column,2,shared_context,catalog
+worker,Person Data: Skills,column,4,shared_context,catalog
+worker,Person Data: Talent Statements,column,1,shared_context,catalog
+worker,Person Data: Work Address,column,9,shared_context,catalog
+worker,Person Data: Work Email,column,1,shared_context,catalog
+worker,Person Data: Work Phone,column,3,shared_context,catalog
+worker,Process: ACA Tax Filing 1094-C/1095-C - USA,column,1,shared_context,catalog
+worker,Process: Help Cases,column,1,shared_context,catalog
+worker,Process: P45 (Reports) - UK,column,1,shared_context,catalog
+worker,Process: Payroll Settlement,column,7,shared_context,catalog
+worker,Public Reporting Items,column,60,shared_context,catalog
+worker,Purge Person Data,column,1,shared_context,catalog
+worker,Reports: Full-Service Equivalent,column,2,shared_context,catalog
+worker,Reports: Headcount Plan,column,2,shared_context,catalog
+worker,Reports: Help Case Management,column,1,shared_context,catalog
+worker,Reports: Learning Record,column,2,shared_context,catalog
+worker,Reports: Navigate Organization,column,1,shared_context,catalog
+worker,Reports: Pay Calculation Results for Worker (Payslips),column,8,shared_context,catalog
+worker,Reports: Pay Calculation Results for Worker (Results),column,1,shared_context,catalog
+worker,Reports: Payroll (SSP) - UK,column,1,shared_context,catalog
+worker,Reports: Time Tracking,column,1,shared_context,catalog
+worker,Retention Risk,column,2,shared_context,catalog
+worker,Security Administration,column,2,shared_context,catalog
+worker,Self-Service: Anytime Feedback,column,1,shared_context,catalog
+worker,Self-Service: Benefit Elections,column,1,shared_context,catalog
+worker,Self-Service: Birth Place,column,2,shared_context,catalog
+worker,Self-Service: Candidate,column,2,shared_context,catalog
+worker,Self-Service: Certifications,column,1,shared_context,catalog
+worker,Self-Service: Citizenship Status,column,1,shared_context,catalog
+worker,Self-Service: Current Staffing Information,column,7,shared_context,catalog
+worker,Self-Service: Date of Birth,column,1,shared_context,catalog
+worker,Self-Service: Education,column,3,shared_context,catalog
+worker,Self-Service: Employee Reviews,column,1,shared_context,catalog
+worker,Self-Service: Ethnicity,column,3,shared_context,catalog
+worker,Self-Service: Flexible Work Arrangements,column,1,shared_context,catalog
+worker,Self-Service: Gender,column,1,shared_context,catalog
+worker,Self-Service: Government IDs,column,6,shared_context,catalog
+worker,Self-Service: Home Address,column,1,shared_context,catalog
+worker,Self-Service: I-9 Forms,column,1,shared_context,catalog
+worker,Self-Service: ID Information,column,12,shared_context,catalog
+worker,Self-Service: Interests,column,6,shared_context,catalog
+worker,Self-Service: Job History,column,1,shared_context,catalog
+worker,Self-Service: Languages,column,1,shared_context,catalog
+worker,Self-Service: Learning,column,1,shared_context,catalog
+worker,Self-Service: Leave of Absence,column,9,shared_context,catalog
+worker,Self-Service: Licenses,column,1,shared_context,catalog
+worker,Self-Service: Management Chain,column,1,shared_context,catalog
+worker,Self-Service: Marital Status,column,2,shared_context,catalog
+worker,Self-Service: Organizations,column,1,shared_context,catalog
+worker,Self-Service: Other IDs,column,1,shared_context,catalog
+worker,Self-Service: Passports and Visas,column,4,shared_context,catalog
+worker,Self-Service: Payroll (My Payslips),column,3,shared_context,catalog
+worker,Self-Service: Payroll (My Withholding Elections) - CAN,column,3,shared_context,catalog
+worker,Self-Service: Project,column,1,shared_context,catalog
+worker,Self-Service: Role Requested Feedback,column,1,shared_context,catalog
+worker,Self-Service: Self Requested Feedback,column,1,shared_context,catalog
+worker,Self-Service: Skill Ratings,column,1,shared_context,catalog
+worker,Self-Service: Skills,column,2,shared_context,catalog
+worker,Self-Service: Unions,column,5,shared_context,catalog
+worker,Self-Service: Work Experience,column,1,shared_context,catalog
+worker,Set Up: Career Sites,column,1,shared_context,catalog
+worker,Set Up: Help Case Management,column,1,shared_context,catalog
+worker,Set Up: Time Off (Calculations - Generic),column,4,shared_context,catalog
+worker,Talent Pool: View and Edit,column,3,shared_context,catalog
+worker,Workday Accounts,column,2,shared_context,catalog
+worker,Worker Data: Academic Pay,column,1,shared_context,catalog
+worker,Worker Data: Active and Terminated Workers,column,5,shared_context,catalog
+worker,Worker Data: All Positions,column,6,shared_context,catalog
+worker,Worker Data: Anytime Feedback,column,1,shared_context,catalog
+worker,Worker Data: Assignments and Global Mobility,column,1,shared_context,catalog
+worker,Worker Data: Beneficiaries and Dependents,column,1,shared_context,catalog
+worker,Worker Data: Benefit Elections,column,5,shared_context,catalog
+worker,Worker Data: Benefit Eligibility,column,1,shared_context,catalog
+worker,Worker Data: Calibration,column,4,shared_context,catalog
+worker,Worker Data: Collective Agreements,column,4,shared_context,catalog
+worker,Worker Data: Compensation Basis,column,1,shared_context,catalog
+worker,Worker Data: Compensation Grade,column,1,shared_context,catalog
+worker,Worker Data: Compensation Pay Range,column,2,shared_context,catalog
+worker,Worker Data: Compensation by Organization,column,8,shared_context,catalog
+worker,Worker Data: Contingent Worker Assignment Details,column,5,shared_context,catalog
+worker,Worker Data: Current Job Profile Information,column,2,shared_context,catalog
+worker,Worker Data: Current Staffing Information,column,35,shared_context,catalog
+worker,Worker Data: Employee Contracts,column,1,shared_context,catalog
+worker,Worker Data: Employee Reviews,column,3,shared_context,catalog
+worker,Worker Data: Establishments,column,1,shared_context,catalog
+worker,Worker Data: Flexible Work Arrangements,column,1,shared_context,catalog
+worker,Worker Data: Historical Staffing Information,column,7,shared_context,catalog
+worker,Worker Data: I-9 Forms,column,3,shared_context,catalog
+worker,Worker Data: Interests,column,6,shared_context,catalog
+worker,Worker Data: Leave of Absence,column,11,shared_context,catalog
+worker,Worker Data: Management Chain,column,1,shared_context,catalog
+worker,Worker Data: Notice Periods,column,2,shared_context,catalog
+worker,Worker Data: Onboarding,column,2,shared_context,catalog
+worker,Worker Data: Organizations,column,1,shared_context,catalog
+worker,Worker Data: Payroll (Company Specific) - CAN,column,3,shared_context,catalog
+worker,Worker Data: Payroll Interface (Pay Group Specific),column,1,shared_context,catalog
+worker,Worker Data: Payroll Interface (Tax Elections),column,2,shared_context,catalog
+worker,Worker Data: Performance Reviews,column,5,shared_context,catalog
+worker,Worker Data: Probation Periods,column,1,shared_context,catalog
+worker,Worker Data: Project Tracking,column,1,shared_context,catalog
+worker,Worker Data: Relocation Preferences,column,6,shared_context,catalog
+worker,Worker Data: Retirees,column,5,shared_context,catalog
+worker,Worker Data: Retirement Savings,column,1,shared_context,catalog
+worker,Worker Data: Role Requested Feedback,column,1,shared_context,catalog
+worker,Worker Data: Self Requested Feedback,column,1,shared_context,catalog
+worker,Worker Data: Self-Identification of Disability - USA,column,2,shared_context,catalog
+worker,Worker Data: Skill Ratings,column,1,shared_context,catalog
+worker,Worker Data: Skills and Experience,column,1,shared_context,catalog
+worker,Worker Data: Succession,column,1,shared_context,catalog
+worker,Worker Data: Succession Plan - Any,column,1,shared_context,catalog
+worker,Worker Data: Talent,column,1,shared_context,catalog
+worker,Worker Data: Terminations,column,1,shared_context,catalog
+worker,Worker Data: Time Off (Time Off Balances),column,1,shared_context,catalog
+worker,Worker Data: Time Off (Time Off),column,2,shared_context,catalog
+worker,Worker Data: Unions,column,5,shared_context,catalog
+worker,Worker Data: Veteran Status Identification,column,6,shared_context,catalog
+worker,Worker Data: Wellness,column,1,shared_context,catalog
+worker,Worker Data: Work Experience,column,1,shared_context,catalog
+worker,Worker Data: Worker Burden,column,1,shared_context,catalog
+worker,Worker Data: Worker ID,column,1,shared_context,catalog
+worker,hiredscore Service,column,16,shared_context,catalog
+worker_type,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+worker_type,Internal Requests (public),column,2,psa_core,catalog
+worker_type,Public Reporting Items,column,1,psa_core,catalog
+workers_compensation_code,Job Profile: View,table,,psa_core,catalog
+workers_compensation_code,Worker Data: Historical Staffing Information,table,,psa_core,catalog
+workers_compensation_code,Internal Requests (public),column,2,psa_core,catalog
+workers_compensation_code,Public Reporting Items,column,1,psa_core,catalog

@@ -1,0 +1,118 @@
+"""The pinned knowledge base snapshot (MAP-011). Run: python -m pytest kb/tests"""
+import gzip
+import json
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from kb import gen_manifest, refresh, snapshot, validate
+from kb.keys import REPO
+
+MASTERS_MOUNTED = all(p.is_dir() for p in snapshot.MASTERS.values())
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_snapshot_matches_its_manifest(kb):
+    assert snapshot.problems(kb) == []
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_manifest_is_regenerated_from_the_snapshot(kb):
+    """kb_manifest.json is exactly what gen_manifest makes from the snapshot and its config."""
+    assert gen_manifest.generate(snapshot.config_path(kb), snapshot.kb_dir(kb)) == snapshot.manifest(kb)
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_hash_list_matches_snapshot(kb):
+    entry = snapshot.hash_list()[kb]
+    d = snapshot.kb_dir(kb)
+    assert entry["files"] == {p: snapshot.sha256(d / p) for p in snapshot.files_on_disk(d) if p != "kb_manifest.json"}
+    assert entry["snapshot_sha256"] == snapshot.snapshot_sha(kb)
+    assert entry["manifest_sha256"] == snapshot.sha256(snapshot.manifest_path(kb))
+
+
+def test_snapshot_has_one_folder_per_kb_and_nothing_else():
+    dirs = sorted(p.name for p in snapshot.ROOT.iterdir() if p.is_dir() and p.name != "__pycache__")
+    assert dirs == sorted(snapshot.KBS)
+    assert sorted(snapshot.hash_list()) == sorted(snapshot.KBS)
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_no_tenant_files_in_snapshot(kb):
+    files = snapshot.files_on_disk(snapshot.kb_dir(kb))
+    assert [p for p in files if snapshot.excluded(p)] == []
+    assert not any("tenant" in p.lower() for p in files)
+
+
+@pytest.mark.skipif(not MASTERS_MOUNTED, reason="KB masters not mounted (CI); kb.refresh --check covers this locally")
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_hash_list_equals_masters(kb):
+    """The committed hash list equals the masters. Fails when a master has moved on: run kb.refresh."""
+    assert refresh.check_hash_list(kb) == []
+
+
+def test_path_refuses_files_outside_the_manifest():
+    with pytest.raises(FileNotFoundError):
+        snapshot.path("hr", "source/catalog_columns.csv")
+    with pytest.raises(KeyError):
+        snapshot.path("hr-kb", "README.md")
+    assert snapshot.path("psa", "psa_chain.csv").is_file()
+
+
+def test_edited_snapshot_file_fails_integrity(tmp_path):
+    """A pull request that changes a snapshot file without regenerating its manifest fails CI."""
+    d = tmp_path / "psa"
+    shutil.copytree(snapshot.kb_dir("psa"), d)
+    p = d / "security" / "security_groups.csv"
+    p.write_text(p.read_text() + "x\n")
+    assert validate.main([str(d), "--fail-on", "integrity"]) == 1
+    (d / "extra.csv").write_text("a\n1\n")
+    p.write_text(p.read_text()[:-2])
+    assert validate.main([str(d), "--fail-on", "integrity"]) == 1
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_snapshot_passes_integrity(kb):
+    assert validate.main([kb, "--fail-on", "integrity"]) == 0
+
+
+# Only kb/snapshot.py may name where the knowledge bases live.
+PATH_REF = re.compile("source/" + "kb|project" + "-files")  # split so this file does not match itself
+
+
+def test_only_the_loader_names_kb_locations():
+    hits = []
+    for top in ("pipeline", "mcp", "kb"):
+        for p in sorted((REPO / top).rglob("*")):
+            rel = p.relative_to(REPO).as_posix()
+            if (not p.is_file() or rel == "kb/snapshot.py" or rel.startswith("kb/snapshot/")
+                    or "__pycache__" in rel or p.suffix in (".gz", ".parquet", ".arrow", ".xlsx", ".pyc")):
+                continue
+            for n, line in enumerate(p.read_text(errors="replace").splitlines(), 1):
+                if PATH_REF.search(line):
+                    hits.append(f"{rel}:{n}: {line.strip()[:120]}")
+    assert hits == []
+
+
+def test_manifest_and_bundle_record_the_same_snapshot_hashes():
+    hashes = snapshot.hashes()
+    dm = json.load(open(REPO / "data" / "manifest.json"))["knowledge_bases"]
+    assert {k: v["sha256"] for k, v in dm.items()} == hashes
+    with gzip.open(REPO / "mcp" / "data" / "map.json.gz") as f:
+        assert json.load(f)["meta"]["kb_snapshots"] == hashes
+
+
+def test_pipeline_does_not_read_the_masters(tmp_path):
+    """processes.py runs from the snapshot alone: point the masters somewhere empty and rebuild into a temp dir."""
+    out = tmp_path / "data"
+    out.mkdir()
+    shutil.copy(REPO / "data" / "tables.parquet", out)
+    code = ("import sys, runpy; from pathlib import Path; from kb import snapshot; "
+            "snapshot.MASTERS = {k: Path('/nonexistent') for k in snapshot.MASTERS}; "
+            f"sys.argv = ['processes.py', {str(out)!r}]; runpy.run_path('pipeline/processes.py', run_name='__main__')")
+    subprocess.run([sys.executable, "-c", code], cwd=REPO, check=True, capture_output=True)
+    for n in ("processes", "process_tables", "process_apis", "security_groups", "process_steps"):
+        assert (out / f"{n}.parquet").read_bytes() == (REPO / "data" / f"{n}.parquet").read_bytes()
