@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Bulk read-only capture of the demo tenant from GitHub Actions (TH-018). Stdlib only.
+
+The live MCP pages at 48 KB, which is fine for the health packs but not for 150,000 journal lines, so bulk sources
+are read here with the same refresh-token client the migration pipeline uses (repository secrets). Only two kinds of
+request are possible: the OAuth token call and HTTP GET on /ccx/api/wql/v1 (WQL data, data sources, fields) and
+/ccx/service/customreport2 (RaaS JSON). Output goes to a folder that the workflow uploads as a short-lived private
+artifact; the owner's session copies it to the private project store. Nothing is committed.
+
+usage: bulk.py <request.json> <out_dir>
+request: {"items": [{"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
+                     {"name", "report": "owner/Report_Name", "params"?: {}}]}
+"""
+import base64, datetime, gzip, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+PAGE = 10000
+
+
+def settings():
+    env = dict(os.environ)
+    if env.get("MIGRATE_SETTINGS"):
+        env = {**json.loads(env["MIGRATE_SETTINGS"]), **{k: v for k, v in env.items() if k != "MIGRATE_SETTINGS"}}
+    tenant_url = env["WORKDAY_TENANT_URL"].rstrip("/")
+    return {"host": env["WORKDAY_SERVICES_HOST"], "tenant": tenant_url.split("/")[-1],
+            "client_id": env.get("WORKDAY_MIGRATE_CLIENT_ID") or env["WORKDAY_CLIENT_ID"],
+            "secret": env["WORKDAY_MIGRATE_CLIENT_SECRET"], "refresh": env["WORKDAY_REFRESH_TOKEN"]}
+
+
+class Client:
+    def __init__(self, s):
+        self.s, self.token, self.exp, self.calls = s, None, 0, 0
+
+    def auth(self):
+        if self.token and self.exp > time.time() + 60:
+            return self.token
+        s = self.s
+        req = urllib.request.Request(f"https://{s['host']}/ccx/oauth2/{s['tenant']}/token", method="POST",
+                                     data=urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": s["refresh"]}).encode(),
+                                     headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " +
+                                              base64.b64encode(f"{s['client_id']}:{s['secret']}".encode()).decode()})
+        j = json.load(urllib.request.urlopen(req, timeout=60))
+        self.token, self.exp = j["access_token"], time.time() + int(j.get("expires_in", 3600))
+        return self.token
+
+    def get(self, path, params):
+        url = f"https://{self.s['host']}/ccx/{path}?" + urllib.parse.urlencode(params)
+        for attempt in range(5):
+            self.calls += 1
+            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + self.auth(), "Accept": "application/json"})
+            try:
+                return json.load(urllib.request.urlopen(req, timeout=300))
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 502, 503, 504) and attempt < 4:
+                    time.sleep(2 ** attempt * 2); continue
+                raise RuntimeError(f"HTTP {e.code}: {e.read()[:400].decode('utf-8', 'replace')}")
+
+    def wql(self, query):
+        t = self.s["tenant"]
+        rows, total, offset = [], None, 0
+        while True:
+            j = self.get(f"api/wql/v1/{t}/data", {"query": query, "limit": PAGE, "offset": offset})
+            data = j.get("data") or []
+            total = j.get("total", total)
+            rows += data
+            offset += PAGE
+            if len(data) < PAGE or (total is not None and len(rows) >= total):
+                return total, rows
+
+    def fields(self, alias):
+        t = self.s["tenant"]
+        ds = self.get(f"api/wql/v1/{t}/dataSources", {"alias": alias, "limit": 10}).get("data") or []
+        ds = [d for d in ds if d.get("alias") == alias] or ds
+        if not ds:
+            raise RuntimeError(f"no data source {alias}")
+        out, off = [], 0
+        while True:
+            j = self.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}/fields", {"limit": 100, "offset": off})
+            data = j.get("data") or []
+            out += data
+            off += 100
+            if len(data) < 100:
+                return out
+
+    def report(self, path, params):
+        owner, name = path.split("/", 1)
+        j = self.get(f"service/customreport2/{self.s['tenant']}/{owner}/{name}", {**params, "format": "json"})
+        rows = j.get("Report_Entry") or []
+        return len(rows), rows
+
+
+def run(req, out):
+    c = Client(settings())
+    os.makedirs(out, exist_ok=True)
+    manifest = []
+    for it in req["items"]:
+        started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rec = {"name": it["name"], "captured_at": started}
+        try:
+            if "report" in it:
+                rec["kind"], rec["report"], rec["params"] = "raas", it["report"], it.get("params", {})
+                total, rows = c.report(it["report"], it.get("params", {}))
+                parts = [(None, total, rows)]
+            elif "query" in it:
+                rec["kind"], rec["query"] = "wql", it["query"]
+                total, rows = c.wql(it["query"])
+                parts = [(it["query"], total, rows)]
+            else:
+                fl = [f for f in c.fields(it["source"]) if f.get("alias")]
+                rec["kind"], rec["source"], rec["field_count"] = "wql_all_fields", it["source"], len(fl)
+                (open(os.path.join(out, it["name"] + ".fields.json"), "w")).write(json.dumps(fl, indent=1))
+                aliases = [f["alias"] for f in fl if f["alias"] != "workdayID"]
+                src = it["source"] + (f"({it['filter']})" if it.get("filter") else "")
+                where = f" WHERE {it['where']}" if it.get("where") else ""
+                parts = []
+                for i in range(0, max(len(aliases), 1), it.get("chunk", 40)):
+                    q = f"SELECT workdayID{''.join(', ' + a for a in aliases[i:i + it.get('chunk', 40)])} FROM {src}{where}"
+                    try:
+                        total, rows = c.wql(q)
+                        parts.append((q, total, rows))
+                    except RuntimeError as e:  # one bad field must not lose the rest: retry field by field
+                        for a in aliases[i:i + it.get("chunk", 40)]:
+                            q1 = f"SELECT workdayID, {a} FROM {src}{where}"
+                            try:
+                                total, rows = c.wql(q1); parts.append((q1, total, rows))
+                            except RuntimeError as e1:
+                                rec.setdefault("field_errors", {})[a] = str(e1)[:200]
+            rec["parts"] = []
+            for n, (q, total, rows) in enumerate(parts):
+                fn = f"{it['name']}.{n}.jsonl.gz"
+                blob = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows).encode()
+                with gzip.open(os.path.join(out, fn), "wb", mtime=0) as f:
+                    f.write(blob)
+                rec["parts"].append({"file": fn, "query": q, "total": total, "row_count": len(rows),
+                                     "query_hash": hashlib.sha256((q or json.dumps(it)).encode()).hexdigest()[:16],
+                                     "sha256": hashlib.sha256(blob).hexdigest()})
+            rec["status"] = "ok"
+        except Exception as e:  # noqa: BLE001 - record and continue with the next item
+            rec["status"], rec["error"] = "error", str(e)[:500]
+        manifest.append(rec)
+        print(json.dumps({k: rec.get(k) for k in ("name", "status", "error")} | {"rows": sum(p["row_count"] for p in rec.get("parts", []))}), flush=True)
+    json.dump({"calls": c.calls, "read_only": "token + GET only", "items": manifest}, open(os.path.join(out, "manifest.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    run(json.load(open(sys.argv[1])), sys.argv[2])

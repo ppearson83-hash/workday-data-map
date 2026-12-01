@@ -1,0 +1,37 @@
+name: capture
+# TH-018: read-only bulk capture of the demo tenant before it expires. Runs capture/bulk.py on the newest request
+# file added by a push and uploads the result as a short-lived private artifact (copied to the private project
+# store, never committed or published). Push-only, so a fork's pull request can never reach the secrets.
+on:
+  push:
+    paths: ['capture/requests/*.json']
+permissions:
+  contents: read
+concurrency:
+  group: capture-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: req
+        run: |
+          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'capture/requests/*.json' | sort | tail -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: $file"
+      - name: Capture
+        if: steps.req.outputs.file != ''
+        env:
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: python3 capture/bulk.py "${{ steps.req.outputs.file }}" out
+      - uses: actions/upload-artifact@v4
+        if: steps.req.outputs.file != ''
+        with:
+          name: capture-${{ github.run_id }}
+          path: out
+          retention-days: 7
