@@ -21,9 +21,10 @@ def files_under(d):
         out += [os.path.relpath(os.path.join(base, f), d).replace(os.sep, '/') for f in files]
     return sorted(out)
 
-def tree_sha(d):
+def tree_sha(d, skip=()):
     h = hashlib.sha256()
     for f in files_under(d):
+        if f.startswith(skip): continue
         h.update(f.encode() + b'\0' + sha(os.path.join(d, f)).encode() + b'\0')
     return h.hexdigest()
 
@@ -65,7 +66,7 @@ manifest = dict(
     manifest_version=1,
     export_date=max(s['export_date'] for s in sources.values()),
     sources=sources,
-    inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint')), note='Markdown and SQL rendered into data/blueprint.json')},
+    inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
                   note='Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock'),
     outputs=outputs,

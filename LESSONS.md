@@ -33,7 +33,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
-- Vercel: the connector account (ppearson-impl) can't see ppearson83-hash repos. The site is deployed from Phill's personal Vercel ("Phill", Hobby) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
+- Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
 
 ## Backlog loop (personas and product managers)
@@ -61,7 +61,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
 - The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
 - SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
-- Developer console extend tenants expire (this one on 2026-12-08); live tools stop when it does.
+- Developer console extend tenants expire (ours about a week after creation); live tools stop when it does.
 ## Knowledge base contract (kb/)
 - The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
 - MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
@@ -76,6 +76,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
 - Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
 - The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
+
+## Blueprint schemas (HR-020)
+- The three blueprint `schema.sql` files had never been executed. HR's had example queries with `$1` that stop psql; they are now comments. `blueprint/check/run.sh` loads all three and must stay green.
+- Load each area into its own Postgres schema (`PGOPTIONS='-c search_path=hr,extensions'`) with the extensions pre-created in a shared `extensions` schema; then one catalog query finds every clash, where loading into `public` stops at the first.
+- Strip `--` comments before scanning SQL for `create extension`: PSA mentions `vector` only in a comment.
+- HR needs pgvector, which plain `postgres:16` lacks; `pgvector/pgvector:<ver>-pg16` is plain Postgres plus that one extension. The cloud sandbox has Postgres 16 but no Docker and no pgvector, so test locally with `vector(1536)` swapped for `real[]` via `--schema-dir` and let CI run the real file.
+- `data/manifest.json` hashes `blueprint/` except `blueprint/check/`. Editing `blueprint/{hr,finance,psa}` changes `data/blueprint.json` and that hash; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
+- Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
+- An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
 
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
