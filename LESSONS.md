@@ -27,9 +27,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Knowledge bases (research threads)
 - Each thread chose its own business-process ids; PSA and Finance ship `bp_aliases.csv` to map variants to canonical ids. Apply it before joining, and drop aliases whose canonical id is empty.
-- HR uses BP display names (`bp_type`), Finance/PSA use snake_case `bp_id`; snake_case the HR names to join.
-- HR `web_service_ops` is free text with notes ("verify)", "None direct"); use `bp_op_links.csv` matched ops instead.
+- HR used BP display names (`bp_type`); since MAP-017 every HR file has `bp_name` plus a canonical `bp_id`, so join on `bp_id` in every KB.
+- HR `web_service_ops` was free text with notes ("verify)", "None direct"); it now holds only exact matches from `bp_op_links.csv`, and the text as written is in `web_service_ops_raw`.
 - More DuckDB reserved words to avoid as aliases: `access`, `group` (quote as "group").
+
+- Conforming a KB (MAP-017): fix the masters with an idempotent script (`python3 -m kb.conform hr psa`), never the snapshot, or the next `kb.refresh` undoes it. Back the masters up first; they are shared project files with no history.
+- REST catalog tool names don't follow one pattern (`find_project`, `create_timeTracking_workers_workerTimeBlock`, `update_timeTracking_workers_worker_time_block`), so method+path to op_id needs a checked hand map on top of the `<verb>_<api>_<path>` guess.
+- Renaming an op to its current name can make two chain rows identical (old `Put_Customer_Contract` row vs existing `Submit_Customer_Contract` row); dedupe keeping the higher confidence.
+- A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
+- The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
@@ -53,7 +59,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A stateless Streamable HTTP MCP server is just JSON-RPC over POST: answer `initialize`, `tools/list`, `tools/call`, `ping`; return 202 with no body for notifications and 405 for GET (no SSE). The official SDK client connects to that fine, so no SDK dependency is needed server-side.
 - Ship the map to the function as one gzipped JSON bundle (about 1.3 MB, loads in about 0.1 s, about 50 MB heap) and list it in `vercel.json` `functions.includeFiles`; no DuckDB in the function.
 - Page by bytes as well as by row count: a 380-column table fits about 45 rows in 20 KB.
-- psa_chain.csv op ids that are REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) don't resolve to the operation catalogue; they keep `op_id` null and an `inferred` op hop.
+- psa_chain.csv op ids that were REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) are now catalog op_ids (`Projects.create_projects_projects`, `Revenue_Management.Submit_Customer_Contract`); the 8 the catalog lacks keep `op_id` empty and the text in `op_candidate`.
 - DuckDB 2.0 Python relations have no `fetchone()`; use `.fetchall()[0][0]`.
 
 ## Reproducibility

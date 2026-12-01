@@ -109,16 +109,15 @@ test('paging to the end matches a direct DuckDB count over the Parquet', () => {
   }
 });
 
-const service = seg => seg.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const manifestRows = (kb, file) => JSON.parse(readFileSync(path.join(ROOT, `kb/snapshot/${kb}/kb_manifest.json`), 'utf8')).files.find(f => f.path === file).rows;
 
 test('trace_chain Hire matches hr-kb bp_op_links.csv, with contract op ids', () => {
-  const links = csv('kb/snapshot/hr/data/bp_op_links.csv').filter(r => r.bp_type === 'Hire');
-  const want = links.filter(r => r.op_id && !['no_op_named', 'not_found'].includes(r.status)).map(r => `${service(r.matched_segment || r.parsed_segment)}.${r.op_id.slice(3)}`);
+  const links = csv('kb/snapshot/hr/data/bp_op_links.csv').filter(r => r.bp_name === 'Hire');
+  const want = links.filter(r => r.op_id && !['no_op_named', 'not_found'].includes(r.status)).map(r => r.op_id);
   const rows = pageAll('trace_chain', { start: 'Hire', kb: 'hr' });
   assert.equal(rows.length, links.length);
   assert.deepEqual([...new Set(rows.map(r => r.op_id).filter(Boolean))].sort(), [...new Set(want)].sort());
-  for (const r of rows) { assert.equal(r.bp_name, 'Hire'); assert.equal(r.bp_id, 'hire'); assert.equal(r.source, 'inferred'); assert.equal(r.kb_conformant, false); }
+  for (const r of rows) { assert.equal(r.bp_name, 'Hire'); assert.equal(r.bp_id, 'hire'); assert.equal(r.source, 'inferred'); assert.equal(r.kb_conformant, true); }
 });
 
 test('trace_chain Submit_Project matches psa-kb psa_chain.csv row for row', () => {
@@ -176,7 +175,7 @@ test('Finance and PSA ids appear character for character in their contract files
   for (const c of m.B.chain.filter(c => c.kb === 'psa')) {
     if (c.op_id) assert.ok(po.has(c.op_id), c.op_id);
     assert.ok(pt.has(c.table_id), c.table_id);
-    assert.equal(c.kb_conformant, false); // PSA keeps the validator-error flag until MAP-017
+    assert.equal(c.kb_conformant, true); // PSA conforms since MAP-017
   }
   // every bp_id the server returns is in the contract registry
   const reg = new Set(csv('kb/bp_registry.csv').map(r => r.bp_id));

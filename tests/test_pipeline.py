@@ -187,3 +187,12 @@ def test_lock_file_pins_exact_versions():
     lines = [l.strip() for l in open(os.path.join(ROOT, 'requirements.lock')) if l.strip() and not l.startswith('#')]
     loose = [l for l in lines if '==' not in l or any(c in l for c in '<>~*')]
     assert lines and not loose, f'requirements.lock has unpinned entries: {loose}'
+
+
+def test_bundle_domain_groups_are_single_groups():
+    """MAP-017: PSA multi-value cells moved from '; ' to ' | '; a reader splitting on the
+    old separator would turn a list of groups into one fake group name."""
+    import gzip, json
+    from pathlib import Path
+    b = json.load(gzip.open(Path(__file__).resolve().parent.parent / "mcp" / "data" / "map.json.gz"))
+    assert not [d["group"] for d in b["domain_groups"] if "|" in d["group"] or ";" in d["group"]]
