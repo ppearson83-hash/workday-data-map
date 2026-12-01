@@ -69,5 +69,5 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Load each area into its own Postgres schema (`PGOPTIONS='-c search_path=hr,extensions'`) with the extensions pre-created in a shared `extensions` schema; then one catalog query finds every clash, where loading into `public` stops at the first.
 - Strip `--` comments before scanning SQL for `create extension`: PSA mentions `vector` only in a comment.
 - HR needs pgvector, which plain `postgres:16` lacks; `pgvector/pgvector:<ver>-pg16` is plain Postgres plus that one extension. The cloud sandbox has Postgres 16 but no Docker and no pgvector, so test locally with `vector(1536)` swapped for `real[]` via `--schema-dir` and let CI run the real file.
-- Editing anything under `blueprint/{hr,finance,psa}` changes `data/blueprint.json`; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
+- `data/manifest.json` hashes all of `blueprint/` (including `blueprint/check/`), so any change there, even a README, needs `pipeline/manifest.py` (or `pipeline/run.sh`) and a commit of `data/`. Editing `blueprint/{hr,finance,psa}` also changes `data/blueprint.json`; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
 
