@@ -107,7 +107,7 @@ test('paging to the end matches a direct DuckDB count over the Parquet', () => {
 });
 
 test('trace_chain Hire matches hr-kb bp_op_links.csv', () => {
-  const links = csv('pipeline/source/kb/hr/bp_op_links.csv').filter(r => r.bp_type === 'Hire' && r.op_id && !['no_op_named', 'not_found'].includes(r.status));
+  const links = csv('kb/snapshot/hr/data/bp_op_links.csv').filter(r => r.bp_type === 'Hire' && r.op_id && !['no_op_named', 'not_found'].includes(r.status));
   const want = new Set(links.map(r => r.matched_tool_name));
   const rows = pageAll('trace_chain', { start: 'Hire' });
   const got = new Set(rows.map(r => r.op_id));
@@ -116,7 +116,7 @@ test('trace_chain Hire matches hr-kb bp_op_links.csv', () => {
 });
 
 test('trace_chain Submit_Project matches psa-kb psa_chain.csv row for row', () => {
-  const src = csv('pipeline/source/kb/psa/psa_chain.csv').filter(r => r.op_id.endsWith('.Submit_Project'));
+  const src = csv('kb/snapshot/psa/psa_chain.csv').filter(r => r.op_id.endsWith('.Submit_Project'));
   const rows = pageAll('trace_chain', { start: 'Submit_Project' });
   const key = (t, op, d) => `${t}|${op}|${d}`;
   assert.deepEqual(rows.map(r => key(r.table, r.op_wws, r.domains.join(' | '))).sort(),

@@ -7,7 +7,8 @@
   },
   "scripts": {
     "test": "node --test mcp/test/server.test.js mcp/test/live.test.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "local": "node local/serve.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"

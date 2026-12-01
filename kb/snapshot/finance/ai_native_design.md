@@ -1,0 +1,35 @@
+# Finance, redesigned AI-native (what to keep from Workday, what to drop)
+
+This is the opinionated summary. Evidence is in the KB files; detail in `business_processes/lifecycle.md` (BP mechanics) and `apis/apis.md` (API notes).
+
+## What Workday teaches us (keep)
+1. **One ledger, many sub-ledgers.** Operational documents (supplier invoice, customer invoice, payment, receipt, asset event) never write the GL directly. They create *operational journals* through *account posting rules* (e.g. spend category -> ledger account). Only the Accounting Journal Event writes accounting journals directly. Keep this: it is what makes drill-down and audit work.
+2. **Worktags = dimensions.** Every line carries cost center, fund, project, grant, region, custom worktags 01-15, etc. In the catalog this is a 137-column "worktag block" repeated on 90 tables (4,023 FK edges). The concept is right; the physical shape is not.
+3. **Header -> line -> split.** Requisition, PO, receipt, supplier invoice and customer invoice all follow document -> line -> split (split = spread a line across dimensions).
+4. **Routing to roles on organizations, not to people.** Approvals go to "Cost Center Manager of the line's cost center", so org changes don't break workflow.
+5. **Effective vs entry time.** Workday keeps both; a free system should too (bitemporal).
+
+## What to drop or replace
+| Workday mechanism | AI-native replacement |
+|---|---|
+| 76+ configurable BP definitions with steps/conditions in the tenant | One generic state machine per document type (`draft -> submitted -> approved -> posted -> paid/closed`, `canceled`, `reversed`), transitions and approval rules as **policy-as-code** in the repo (versioned, testable) |
+| Domain security policies x BP security policies x ~1,000 domains | ~10 roles + attribute rules (company, cost center, amount) enforced by Postgres **row-level security**; segregation of duties checked at each transition; `actor_type = human / agent` on every audit row |
+| 137 worktag FK columns per line | `line_dimension(line_id, dimension_type, value_id)` or a `dimensions jsonb` column, validated by a `dimension_rule` table (which worktags are required/allowed per account/spend category) |
+| 1,347 SOAP verbs (Get/Put/Submit/Import/Cancel per object) | ~40 REST resources + `:submit / :approve / :post / :reverse` actions, an event outbox (CloudEvents), and a handful of task-shaped **MCP tools** for agents (`draft_transaction`, `validate`, `explain_balance`, `submit_for_approval`, `run_sql_view`) with `dry_run` that returns the journal impact |
+| EIB / Import_ ops | `POST /imports` (NDJSON) -> job with per-row errors |
+| RaaS / WQL custom reports | Read-only SQL views (`v_trial_balance`, `v_ap_aging`, `v_cash_position`) over Postgres, or Parquet + DuckDB for the static explorer |
+| Humans keying invoices, coding lines, matching bank lines | Agents propose (OCR -> draft invoice, suggest spend category + dimensions from history, 3-way match, bank-line matching, accrual suggestions); humans review **exceptions only**, above thresholds or where policy says so |
+
+## Minimal free stack
+Postgres (Supabase free tier or self-hosted) + PostgREST/RLS for the API, a small worker for posting rules and the event outbox, DuckDB/Parquet for analytics and the Vercel explorer. Ledger entries are append-only; corrections are reversing entries; balances are views or materialized snapshots per period.
+
+## Posting as a pure function
+`post(document, posting_rules, period_status) -> [journal_line]` with no side effects. Agents and humans can call it in dry-run, tests can snapshot it, and audit can recompute any balance from documents + rules. This single design choice replaces most of Workday's accounting configuration surface.
+
+## Core tables to build first (see `data_model/postgres_schema.sql`)
+company, currency, fiscal_period, ledger_account (+ account_set hierarchy), dimension_type / dimension_value / dimension_rule, party (supplier, customer, worker-as-payee, one table with roles), journal + journal_line (+ line_dimension), posting_rule, document + document_line (typed: requisition, purchase_order, receipt, supplier_invoice, customer_invoice, expense_report), payment, bank_account, bank_statement_line, reconciliation_match, asset + asset_event, budget + budget_line, approval_policy, workflow_event (append-only), audit_log.
+
+## Known blind spots in the Workday evidence
+- The catalog has **no journal, ledger or balance tables**; they exist only as API objects (`Financial_Management.Get_Journals`, `Submit_Accounting_Journal`). The GL design above is therefore from docs + APIs, not the data catalog.
+- 75% of Finance tables are attribute-less stubs (business_asset, project, award, fiscal_schedule, every tax table).
+- Billing, revenue recognition, customer contracts and projects are marked `scope = psa_owned` and are designed in the PSA KB.

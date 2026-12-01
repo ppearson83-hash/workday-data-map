@@ -1,0 +1,1172 @@
+{
+  "source": "Workday MCP connector catalog (search_tools + get_tool metadata only; no operations executed)",
+  "generated": "2026-12-01",
+  "count": 24,
+  "conventions": {
+    "reference_format": "Every *_reference accepts a WID string or {type:<id type>, value:<id>}",
+    "business_process_parameters": "auto_complete, run_now, discard_on_exit_validation_error, comment (+worker), business_process_attachment_data - common to every BP-launching SOAP op"
+  },
+  "operations": [
+    {
+      "name": "Get_Workers",
+      "tool_name": "human_resources_get_workers",
+      "segment": "Human Resources",
+      "also_in_segments": [
+        "Staffing"
+      ],
+      "purpose": "Read workers (employees and contingent workers) with selectable data groups: personal, employment, compensation, organizations, roles, management chain, benefits, qualifications, reviews, goals, skills, photo, documents, transaction log, contracts, user account.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "full (small enough to return whole)",
+      "request_sections": [
+        "Request_References (worker_reference)",
+        "Request_Criteria: transaction_log_criteria_data (updated_from/through, effective_from/through, transaction_type_reference, subscriber_reference), organization_reference + include_subordinate_organizations, country_reference, position_reference, event_reference, benefit_plan_reference, national_id_criteria_data, eligibility_criteria_data, universal_id_reference, exclude_inactive_workers/employees/contingent_workers",
+        "Response_Filter (_page, _count up to 999; As_Of dates)",
+        "Response_Group: ~60 include_*/exclude_* booleans (include_personal_information, include_employment_information, include_compensation, include_organizations, include_roles, include_management_chain_data, include_benefit_enrollments, include_related_persons, include_qualifications, include_employee_review, include_goals, include_skills, include_photo, include_worker_documents, include_transaction_log_data, include_employee_contract_data, include_user_account, ...)"
+      ],
+      "required_fields": [],
+      "reference_id_types": {
+        "worker_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID"
+        ],
+        "organization_reference": [
+          "WID",
+          "Organization_Reference_ID",
+          "Company_Reference_ID",
+          "Cost_Center_Reference_ID",
+          "Region_Reference_ID",
+          "Custom_Organization_Reference_ID"
+        ],
+        "position_reference": [
+          "WID",
+          "Position_ID"
+        ],
+        "country_reference": [
+          "WID",
+          "ISO_3166-1_Alpha-2_Code",
+          "ISO_3166-1_Alpha-3_Code",
+          "ISO_3166-1_Numeric-3_Code"
+        ],
+        "transaction_type_reference": [
+          "WID",
+          "Business_Process_Type",
+          "Event_Lite_Type_ID"
+        ],
+        "event_reference": [
+          "WID",
+          "Event_ID",
+          "Request_Leave_of_Absence_ID",
+          "Employee_Review_ID",
+          "... ~65 event id types"
+        ],
+        "benefit_plan_reference": [
+          "WID",
+          "Benefit_Plan_ID",
+          "Health_Care_Coverage_Plan_ID",
+          "Insurance_Coverage_Plan_ID",
+          "Defined_Contribution_Plan_ID",
+          "Spending_Account_Plan_ID",
+          "Health_Savings_Account_Plan_ID",
+          "Additional_Benefits_Plan_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker",
+        "Person",
+        "Position",
+        "Organization",
+        "Compensation",
+        "Benefit Election",
+        "Role Assignment",
+        "Business Process Event (transaction log)"
+      ],
+      "notes": "Transaction-log criteria (updated_from/updated_through + transaction_type) is Workday's change-data-capture mechanism for delta integrations."
+    },
+    {
+      "name": "Hire_Employee",
+      "tool_name": "staffing_hire_employee",
+      "segment": "Staffing",
+      "purpose": "Hire a pre-hire (applicant), former worker, student or academic affiliate into a position, headcount or job.",
+      "operation_type": "business_process",
+      "bp_type": "Hire",
+      "schema_view": "outline (860,839 chars of input schema)",
+      "request_sections": [
+        "Business_Process_Parameters (11 fields)",
+        "Hire_Employee_Data (top level: applicant/former_worker/student/academic_affiliate reference, organization_reference, position_reference, job_requisition_reference, hire_date)",
+        "Hire_Employee_Data/Applicant_Data (340, create the pre-hire inline)",
+        "Hire_Employee_Data/Hire_Employee_Event_Data (55, mandatory)",
+        "Sub-processes (optional, each a nested BP): Propose_Compensation_for_Hire (108), Update_ID_Information (77), Edit_Government_IDs (34), Edit_Passports_and_Visas (32), Edit_License (26), Edit_Custom_IDs (21), Edit_Assign_Organization (21), Assign_Pay_Group (13), Transmit_Data_to_Third_Party_Payroll (12), Request_One_Time_Payment (26), Request_One_Time_Payment_for_Referral (13), Request_Stock_Grant (29), Create_Workday_Account (42), Assign_Matrix_Organization (12), Change_Personal_Information (135), Create_Provisioning_Event (11), Create_Benefit_Life_Event (14), Maintain_Employee_Contracts (29), Edit_Creditable_Service (17), Edit_Service_Dates (26), Remove_Retiree_Status (13), Check_Position_Budget (3), Assign_Costing_Allocation (38), Edit_Background_Check (14), Add_Academic_Appointment (490), Assign_Employee_Collective_Agreement (23), Manage_Employee_Probation_Period (25), Emergency_Contacts (163), Onboarding_Setup (12), Student_Employment_Eligibility (11), Manage_Union_Membership (20), Edit_Notice_Periods (19), Add_Flexible_Work_Arrangement (18), Assign_Establishment (12), Personnel_Action_Request (59)"
+      ],
+      "required_fields": [
+        "Hire_Employee_Event_Data section (mandatory): hire reason, employee type, first day of work, position/job details",
+        "one of applicant_reference / former_worker_reference / student_reference / Applicant_Data",
+        "organization_reference or position_reference or job_requisition_reference",
+        "hire_date"
+      ],
+      "reference_id_types": {
+        "applicant_reference": [
+          "WID",
+          "Applicant_ID"
+        ],
+        "former_worker_reference": [
+          "WID",
+          "Former_Worker_ID"
+        ],
+        "student_reference": [
+          "WID",
+          "Student_ID",
+          "Academic_Person_ID",
+          "Universal_Identifier_ID"
+        ],
+        "organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "position_reference": [
+          "WID",
+          "Position_ID"
+        ],
+        "job_requisition_reference": [
+          "WID",
+          "Job_Requisition_ID"
+        ]
+      },
+      "objects_touched": [
+        "Pre-Hire (Applicant)",
+        "Worker/Employee",
+        "Position",
+        "Supervisory Organization",
+        "Job Requisition",
+        "Compensation",
+        "Pay Group",
+        "Workday Account",
+        "Benefit Event",
+        "Onboarding"
+      ],
+      "notes": "The hire request bundles ~35 optional sub-business-processes; a replacement system should model these as separate, chainable workflow steps triggered by a Hired event.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Change_Job",
+      "tool_name": "staffing_change_job",
+      "segment": "Staffing",
+      "purpose": "Transfer, promotion, demotion, lateral move or any change of job data for an employee or contingent worker.",
+      "operation_type": "business_process",
+      "bp_type": "Change Job",
+      "schema_view": "outline (404,237 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Change_Job_Data top level: worker_reference, position_reference, effective_date, change_job_template_reference",
+        "Change_Job_Data/Change_Job_Detail_Data (60, mandatory; requires reason_reference)",
+        "Sub-processes: Propose_Compensation (110), Request_One_Time_Payment (26), Request_Stock_Grant (29), Change_Organization (21), Assign_Pay_Group (13), Assign_Matrix_Organization (12), Change_Personal_Information (135), Maintain_Employee_Contracts (29), Assign_Organization_Roles (19), Assign_Roles (21), Assign_Superior_Organization (13), Create_Job_Requisition (114), Check_Position_Budget (3), Switch_Primary_Job (13), Update_Academic_Appointment (36), Assign_Costing_Allocation (38), Assign_Employee_Collective_Agreement (23), Create_Subordinate (22), Student_Employment_Eligibility (11), Onboarding_Setup (12), Manage_Union_Membership (20), Manage_Employee_Probation_Period (25), Edit_Notice_Periods (19), Edit_Service_Dates (26), Assign_Establishment (12), Personnel_Action_Request (59)"
+      ],
+      "required_fields": [
+        "worker_reference",
+        "effective_date",
+        "Change_Job_Detail_Data.reason_reference"
+      ],
+      "reference_id_types": {
+        "worker_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID"
+        ],
+        "position_reference": [
+          "WID",
+          "Position_ID"
+        ],
+        "change_job_template_reference": [
+          "WID",
+          "Change_Job_Template_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker",
+        "Position",
+        "Job Profile",
+        "Supervisory Organization",
+        "Location",
+        "Compensation",
+        "Job Requisition (backfill)"
+      ],
+      "notes": "Correct_Change_Job and Import_Change_Job are its correction and high-volume variants.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Terminate_Employee",
+      "tool_name": "staffing_terminate_employee",
+      "segment": "Staffing",
+      "purpose": "Terminate an employee.",
+      "operation_type": "business_process",
+      "bp_type": "Termination",
+      "schema_view": "outline (235,981 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Terminate_Employee_Data top level: employee_reference, termination_date",
+        "Terminate_Employee_Data/Terminate_Event_Data (24, mandatory; requires primary_reason_reference)",
+        "Sub-processes: Request_One_Time_Payment (26), Review_COBRA_Eligibility (19), Review_Payroll_Interface_Event (11), Edit_Service_Dates (26), Add_Retiree_Status (14), Maintain_Employee_Contracts (29), Check_Position_Budget (3), Assign_Organization_Roles (19), Create_Job_Requisition (114), End_Academic_Appointment (15), Assign_Costing_Allocation (38), Manage_Union_Membership (20), End_Collective_Agreement_Assignment (12), End_Payroll_Inputs (11), End_Additional_Job (21, repeating), Assign_Roles (21), Manage_Employee_Probation_Period (25), Personnel_Action_Request (59)"
+      ],
+      "required_fields": [
+        "employee_reference",
+        "termination_date",
+        "Terminate_Event_Data.primary_reason_reference"
+      ],
+      "reference_id_types": {
+        "employee_reference": [
+          "WID",
+          "Employee_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker/Employee",
+        "Position (vacated)",
+        "Role Assignment",
+        "Job Requisition (backfill)",
+        "Benefits (COBRA)",
+        "Payroll inputs"
+      ],
+      "notes": "Contingent workers use End_Contingent_Worker_Contract instead.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Create_Position",
+      "tool_name": "staffing_create_position",
+      "segment": "Staffing",
+      "also_in_segments": [
+        "Recruiting"
+      ],
+      "purpose": "Create/open a position in a supervisory organization (position management staffing model).",
+      "operation_type": "business_process",
+      "bp_type": "Create Position",
+      "schema_view": "outline (108,368 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Create_Position_Data top level: supervisory_organization_reference, position_request_reason_reference",
+        "Create_Position_Data/Position_Data (7, mandatory: position id, job posting title, availability/earliest hire date, job overlap)",
+        "Qualification_Replacement_Data (39)",
+        "Position_Group_Restrictions_Data (19: job family/profile, location, worker type, time type)",
+        "Position_Restriction_Working_Hours_Details_Data (2)",
+        "Sub-processes: Edit_Assign_Organization (21), Request_Default_Compensation (105), Assign_Pay_Group (12), Assign_Costing_Allocation (38)"
+      ],
+      "required_fields": [
+        "supervisory_organization_reference",
+        "Position_Data section"
+      ],
+      "reference_id_types": {
+        "supervisory_organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "position_request_reason_reference": [
+          "WID",
+          "Event_Classification_Subcategory_ID",
+          "General_Event_Subcategory_ID"
+        ]
+      },
+      "objects_touched": [
+        "Position",
+        "Supervisory Organization",
+        "Job Profile",
+        "Location",
+        "Compensation (default)",
+        "Cost Center"
+      ],
+      "notes": "Existing positions cannot be re-loaded; changes go through Edit_Position_Restrictions / Edit_Position."
+    },
+    {
+      "name": "Request_Compensation_Change",
+      "tool_name": "compensation_request_compensation_change",
+      "segment": "Compensation",
+      "purpose": "Request a compensation change (salary/hourly, allowance, bonus/merit plan assignment) for an employee.",
+      "operation_type": "business_process",
+      "bp_type": "Request Compensation Change",
+      "schema_view": "outline (58,425 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Request_Compensation_Change_Data top level: employee_reference, position_reference, compensation_change_date, compensation_change_on_next_pay_period, employee_visibility_date",
+        "Compensation_Change_Data (105, mandatory; requires reason_reference): grade/profile, pay plans, allowance, bonus, merit, commission, stock plan assignments",
+        "Check_Position_Budget_Sub_Process (3)",
+        "Personnel_Action_Request_Sub_Process (59)"
+      ],
+      "required_fields": [
+        "employee_reference",
+        "Compensation_Change_Data.reason_reference"
+      ],
+      "reference_id_types": {
+        "employee_reference": [
+          "WID",
+          "Employee_ID"
+        ],
+        "position_reference": [
+          "WID",
+          "Position_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker/Employee",
+        "Position",
+        "Compensation Plan Assignment",
+        "Compensation Grade/Grade Profile"
+      ],
+      "also_in_segments": []
+    },
+    {
+      "name": "Enter_Time_Off",
+      "tool_name": "absence_management_enter_time_off",
+      "segment": "Absence Management",
+      "purpose": "Add time off entries for a worker (runs the Request Time Off business process).",
+      "operation_type": "business_process",
+      "bp_type": "Request Time Off",
+      "schema_view": "outline (48,582 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Enter_Time_Off_Data top level: worker_reference, run_time_off_validations, turn_off_run_time_calculations_with_time_off_approval",
+        "Enter_Time_Off_Entry_Data (50, repeating, mandatory; requires date): time off type, quantity/unit, reason, comment",
+        "Personnel_Action_Request_Sub_Process (59)"
+      ],
+      "required_fields": [
+        "worker_reference",
+        "Enter_Time_Off_Entry_Data[].date"
+      ],
+      "reference_id_types": {
+        "worker_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker",
+        "Time Off Entry",
+        "Time Off Plan balance"
+      ],
+      "notes": "REST equivalent: create_absence(Management)_workers_requestTimeOff; Adjust_Time_Off uses the Correct Time Off BP.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Request_Leave_of_Absence",
+      "tool_name": "absence_management_request_leave_of_absence",
+      "segment": "Absence Management",
+      "purpose": "Place a worker on leave of absence (and run its sub-processes).",
+      "operation_type": "business_process",
+      "bp_type": "Request Leave of Absence",
+      "schema_view": "outline (150,382 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Request_Leave_of_Absence_Data top level: worker_reference",
+        "Leave_Request_Data (52, mandatory)",
+        "Sub-processes: Review_COBRA_Eligibility (19), Review_Payroll_Interface_Event (11), Propose_Compensation_for_Leave_of_Absence (113), Assign_Organization_Roles (19), Assign_Costing_Allocation (38), Assign_Roles (21), Personnel_Action_Request (59)"
+      ],
+      "required_fields": [
+        "worker_reference",
+        "Leave_Request_Data.leave_of_absence_type_reference",
+        "Leave_Request_Data.first_day_of_leave",
+        "Leave_Request_Data.estimated_last_day_of_leave"
+      ],
+      "reference_id_types": {
+        "worker_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID"
+        ],
+        "leave_of_absence_type_reference": [
+          "WID",
+          "Leave_of_Absence_Type_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker",
+        "Leave of Absence",
+        "Benefits (COBRA)",
+        "Compensation",
+        "Payroll"
+      ],
+      "notes": "Paired with Request_Return_from_Leave_of_Absence.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Change_Benefits",
+      "tool_name": "benefits_administration_change_benefits",
+      "segment": "Benefits Administration",
+      "purpose": "Change an employee's benefit elections via the Change Benefits for Life Event business process (no incremental updates/defaults - send full elections).",
+      "operation_type": "business_process",
+      "bp_type": "Change Benefits for Life Event",
+      "schema_view": "outline (40,241 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Change_Benefits_Data (119): employee_reference, benefit_event_type_reference, event_date, health care / insurance / spending account / retirement / additional benefit elections, dependents & beneficiaries coverage"
+      ],
+      "required_fields": [
+        "employee_reference",
+        "benefit_event_type_reference",
+        "event_date"
+      ],
+      "reference_id_types": {
+        "employee_reference": [
+          "WID",
+          "Employee_ID"
+        ],
+        "benefit_event_type_reference": [
+          "WID",
+          "Benefit_Event_Type_ID"
+        ],
+        "benefit_plan_reference": [
+          "WID",
+          "Health_Care_Coverage_Plan_ID",
+          "Insurance_Coverage_Plan_ID",
+          "Spending_Account_Plan_ID",
+          "Defined_Contribution_Plan_ID",
+          "Benefit_Plan_ID"
+        ]
+      },
+      "objects_touched": [
+        "Worker/Employee",
+        "Benefit Event",
+        "Benefit Election",
+        "Dependent",
+        "Beneficiary",
+        "Benefit Plan"
+      ],
+      "notes": "Related: Add_Dependent, Change_Beneficiary, Enroll_in_Retirement_Savings_Plans, Bulk_Import_Change_Benefits.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Change_Personal_Information",
+      "tool_name": "human_resources_change_personal_information",
+      "segment": "Human Resources",
+      "also_in_segments": [
+        "Staffing"
+      ],
+      "purpose": "Update a person's personal information (date of birth, gender, marital status, ethnicity, citizenship, disability, military, etc.).",
+      "operation_type": "business_process",
+      "bp_type": "Personal Information Change",
+      "schema_view": "outline (82,648 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Change_Personal_Information_Data top level: person_reference, universal_id_reference, country_reference",
+        "Personal_Information_Data (124, mandatory)",
+        "Personnel_Action_Request_Sub_Process (59)"
+      ],
+      "required_fields": [
+        "person_reference (or universal_id_reference)",
+        "Personal_Information_Data"
+      ],
+      "reference_id_types": {
+        "person_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID",
+          "Applicant_ID",
+          "Candidate_ID",
+          "Former_Worker_ID",
+          "Dependent_ID",
+          "Beneficiary_ID",
+          "Emergency_Contact_ID",
+          "Student_ID",
+          "Universal_Identifier_ID",
+          "WorkdayUserName",
+          "... 44 role id types"
+        ],
+        "country_reference": [
+          "WID",
+          "ISO_3166-1_Alpha-2_Code",
+          "ISO_3166-1_Alpha-3_Code"
+        ]
+      },
+      "objects_touched": [
+        "Person",
+        "Personal Data"
+      ],
+      "notes": "Person is polymorphic: one Person can play many roles (employee, pre-hire, candidate, dependent, student) - the 44 accepted id types show it."
+    },
+    {
+      "name": "Change_Home_Contact_Information",
+      "tool_name": "human_resources_change_home_contact_information",
+      "segment": "Human Resources",
+      "purpose": "Create/update home addresses, phones, emails, web addresses and instant messengers for a person; routed through Home Contact Change BP for approvals.",
+      "operation_type": "business_process",
+      "bp_type": "Home Contact Change",
+      "schema_view": "full",
+      "request_sections": [
+        "Business_Process_Parameters: auto_complete, run_now, discard_on_exit_validation_error, comment, business_process_attachment_data",
+        "person_reference / universal_id_reference, event_effective_date",
+        "address_information_data[] (address_data: country, region, address_line_data[Type], postal_code, municipality; usage_data: type_reference HOME/WORK, use_for; address_reference/address_id)",
+        "phone_information_data[] (device_type_reference, country_code_reference, complete_phone_number, extension, usage_data)",
+        "email_information_data[] (email_address, usage_data)",
+        "person_instant_messenger_data[]",
+        "person_web_address_data[]"
+      ],
+      "required_fields": [
+        "person_reference",
+        "phone_data: device_type_reference + complete_phone_number (when sent)",
+        "email_data: email_address (when sent)",
+        "usage_data.type_data.type_reference (when sent)"
+      ],
+      "reference_id_types": {
+        "person_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID",
+          "Applicant_ID",
+          "... 44 role id types"
+        ],
+        "address_reference": [
+          "WID",
+          "Address_ID"
+        ],
+        "phone_reference": [
+          "WID",
+          "Phone_ID"
+        ],
+        "email_reference": [
+          "WID",
+          "Email_ID"
+        ],
+        "type_reference": [
+          "WID",
+          "Communication_Usage_Type_ID"
+        ],
+        "country_region_reference": [
+          "WID",
+          "Country_Region_ID",
+          "ISO_3166-2_Code"
+        ]
+      },
+      "objects_touched": [
+        "Person",
+        "Address",
+        "Phone",
+        "Email",
+        "Instant Messenger",
+        "Web Address"
+      ],
+      "notes": "Work-contact twin: Change_Work_Contact_Information; high-volume: Import_Change_Home_Contact_Information; REST: create_worker_home_contact_change + staged child resources + submit.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Add_Update_Organization",
+      "tool_name": "human_resources_add_update_organization",
+      "segment": "Human Resources",
+      "purpose": "Add or update any organization (supervisory, cost center, company, region, custom, ...) including hierarchy placement. No BP - secured only by Manage: Organization Update Integration domain.",
+      "operation_type": "create_update",
+      "bp_type": null,
+      "schema_view": "full",
+      "request_sections": [
+        "Organization_Data: organization_reference_id, id (Integration_ID_Data), organization_name, organization_code, include_*_in_name flags, availability_date, frozen_status, job_management_enabled, position_management_enabled, superior_organization_reference, organization_type_reference, organization_subtype_reference, organization_visibility_reference, primary_business_site_reference, add/remove_container_organization_reference"
+      ],
+      "required_fields": [
+        "organization_reference_id or id",
+        "organization_name",
+        "organization_type_reference (for new orgs)"
+      ],
+      "reference_id_types": {
+        "superior_organization_reference": [
+          "WID",
+          "Organization_Reference_ID",
+          "Company_Reference_ID",
+          "Cost_Center_Reference_ID",
+          "Region_Reference_ID",
+          "Custom_Organization_Reference_ID"
+        ],
+        "primary_business_site_reference": [
+          "WID",
+          "Location_ID"
+        ],
+        "organization_type_reference": [
+          "WID only"
+        ]
+      },
+      "objects_touched": [
+        "Organization",
+        "Supervisory Organization",
+        "Location"
+      ],
+      "notes": "Staffing model (job vs position management) is a property of the supervisory org.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Submit_Job_Profile",
+      "tool_name": "human_resources_submit_job_profile",
+      "segment": "Human Resources",
+      "purpose": "Create/update job profiles via the Manage Job Profile business process. Replaces Put_Job_Profile.",
+      "operation_type": "business_process",
+      "bp_type": "Manage Job Profile",
+      "schema_view": "full",
+      "request_sections": [
+        "Business_Process_Parameters (auto_complete, run_now, comment, attachments)",
+        "job_profile_reference, job_code, effective_date",
+        "job_profile_basic_data: job_title, private title, summary, description, management_level, job_category, job_level, job_family_data[], critical_job, difficulty_to_fill, restrict_to_country/organization, public_job, inactive",
+        "job_classification_data[]",
+        "job_profile_pay_rate_data[] (country + pay_rate_type)",
+        "job_profile_exempt_data[] (location_context + job_exempt)",
+        "workers_compensation_code_replacement_data[]",
+        "qualification replacements: responsibility, work_experience, education, language, competency, certification, training, skill",
+        "job_profile_compensation_data[] (compensation_grade, grade_profile)",
+        "unions_data[], work-study_data[]"
+      ],
+      "required_fields": [
+        "job_code (new) or job_profile_reference",
+        "effective_date",
+        "job_title"
+      ],
+      "reference_id_types": {
+        "job_family_reference": [
+          "WID",
+          "Job_Family_ID",
+          "Job_Family_Group_ID"
+        ],
+        "management_level_reference": [
+          "WID",
+          "Management_Level_ID"
+        ],
+        "job_category_reference": [
+          "WID",
+          "Job_Category_ID"
+        ],
+        "job_level_reference": [
+          "WID",
+          "Job_Level_ID"
+        ],
+        "compensation_grade_reference": [
+          "WID",
+          "Compensation_Grade_ID"
+        ],
+        "skill_reference": [
+          "WID",
+          "Skill_ID",
+          "Remote_Skill_ID"
+        ],
+        "competency_reference": [
+          "WID",
+          "Competency_ID"
+        ]
+      },
+      "objects_touched": [
+        "Job Profile",
+        "Job Family",
+        "Job Classification",
+        "Compensation Grade",
+        "Skill/Competency/Certification"
+      ],
+      "also_in_segments": []
+    },
+    {
+      "name": "Put_Applicant (Pre-Hire)",
+      "tool_name": "recruiting_put_applicant",
+      "segment": "Recruiting",
+      "also_in_segments": [
+        "Staffing"
+      ],
+      "purpose": "Create/update a pre-hire (formerly 'applicant') - the person record that Hire_Employee / Contract_Contingent_Worker consume.",
+      "operation_type": "create_update",
+      "bp_type": null,
+      "schema_view": "outline (233,763 chars)",
+      "request_sections": [
+        "applicant_reference, Applicant_Data/applicant_id",
+        "Personal_Data (338: name, contact, IDs, personal info)",
+        "Qualification_Data (195)",
+        "Recruiting_Data (8)",
+        "Resume_Data (6)",
+        "Background_Check_Data (repeating; status_date, status_reference)",
+        "External_Integration_ID_Data (id)",
+        "Document_Field_Result_Data (repeating)"
+      ],
+      "required_fields": [
+        "Personal_Data name (legal name) for a new pre-hire"
+      ],
+      "reference_id_types": {
+        "applicant_reference": [
+          "WID",
+          "Applicant_ID"
+        ]
+      },
+      "objects_touched": [
+        "Pre-Hire (Applicant)",
+        "Person",
+        "Contact Information",
+        "Qualifications"
+      ],
+      "notes": "Naming gotcha: Workday renamed Applicant -> Pre-Hire in UI but kept Applicant in the API."
+    },
+    {
+      "name": "Create_Job_Requisition",
+      "tool_name": "recruiting_create_job_requisition",
+      "segment": "Recruiting",
+      "purpose": "Create a job requisition for a position (position management) or headcount; cannot be reloaded.",
+      "operation_type": "business_process",
+      "bp_type": "Create Job Requisition",
+      "schema_view": "outline (125,158 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "Create_Job_Requisition_Data top level: position_restriction_reference, additional_positions_reference, supervisory_organization_reference, create_job_requisition_reason_reference, number_of_openings",
+        "Job_Requisition_Data (98, mandatory: job profile, title, description, location, worker/time type, dates)",
+        "Sub-processes: Check_Position_Budget (3), Post_Job (20), Assign_Organization_Roles (19), Request_Requisition_Compensation (105), Pre-Hire_Collective_Agreement (23)"
+      ],
+      "required_fields": [
+        "create_job_requisition_reason_reference",
+        "Job_Requisition_Data"
+      ],
+      "reference_id_types": {
+        "position_restriction_reference": [
+          "WID",
+          "Position_ID",
+          "Headcount_Restrictions_ID"
+        ],
+        "supervisory_organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "create_job_requisition_reason_reference": [
+          "WID",
+          "General_Event_Subcategory_ID",
+          "Event_Classification_Subcategory_ID",
+          "..."
+        ]
+      },
+      "objects_touched": [
+        "Job Requisition",
+        "Position",
+        "Supervisory Organization",
+        "Job Profile",
+        "Job Posting"
+      ],
+      "notes": "The catalog description does not say 'business process', but the schema carries Business_Process_Parameters - BP detection from descriptions alone undercounts.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Get_Organizations",
+      "tool_name": "human_resources_get_organizations",
+      "segment": "Human Resources",
+      "also_in_segments": [
+        "Staffing",
+        "Recruiting"
+      ],
+      "purpose": "Read organizations of all types: Company, Cost Center, Custom, Matrix, Pay Group, Region, Retiree, Supervisory, and the hierarchies.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "rows (18 fields)",
+      "request_sections": [
+        "Request_References: organization_reference[]",
+        "Request_Criteria: organization_type_reference[], include_inactive, enable_transaction_log_lite, Transaction_Log_Criteria (updated/effective from-through, transaction_type_reference, subscriber_reference), Field_And_Parameter_Criteria_Data",
+        "Response_Filter: _page, _count",
+        "Response_Group: include_roles_data, include_hierarchy_data, include_supervisory_data, include_staffing_restrictions_data"
+      ],
+      "required_fields": [],
+      "reference_id_types": {
+        "organization_reference": [
+          "WID",
+          "Organization_Reference_ID",
+          "Company_Reference_ID",
+          "Cost_Center_Reference_ID",
+          "Region_Reference_ID",
+          "Custom_Organization_Reference_ID"
+        ],
+        "organization_type_reference": [
+          "WID",
+          "Organization_Type_ID"
+        ]
+      },
+      "objects_touched": [
+        "Organization",
+        "Supervisory Organization",
+        "Role Assignment",
+        "Organization Hierarchy"
+      ],
+      "notes": "Transaction log does NOT capture org name/code changes - leave Transaction_Log_Criteria empty to detect them."
+    },
+    {
+      "name": "Get_Job_Profiles",
+      "tool_name": "human_resources_get_job_profiles",
+      "segment": "Human Resources",
+      "purpose": "Read job profiles filtered by family, management level, job level, category, classification, comp code, work hours profile.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "rows (37 fields)",
+      "request_sections": [
+        "Request_References: job_profile_reference[]",
+        "Request_Criteria: transaction log, event_reference, job_family, management_level, job_level, job_category, company_insider_type, job_classification(+group), workers_compensation_code, work_hours_profile",
+        "Response_Filter: _page, _count",
+        "Response_Group: basic data, classifications, pay rate, exempt, workers comp, qualifications (responsibility, experience, education, language, competency, certification, training, skill), compensation data"
+      ],
+      "required_fields": [],
+      "reference_id_types": {
+        "job_profile_reference": [
+          "WID",
+          "Job_Profile_ID"
+        ],
+        "job_family_reference": [
+          "WID",
+          "Job_Family_ID",
+          "Job_Family_Group_ID"
+        ],
+        "management_level_reference": [
+          "WID",
+          "Management_Level_ID"
+        ],
+        "job_level_reference": [
+          "WID",
+          "Job_Level_ID"
+        ],
+        "job_category_reference": [
+          "WID",
+          "Job_Category_ID"
+        ]
+      },
+      "objects_touched": [
+        "Job Profile",
+        "Job Family",
+        "Job Classification",
+        "Qualifications",
+        "Compensation Grade"
+      ],
+      "also_in_segments": []
+    },
+    {
+      "name": "Get_Positions",
+      "tool_name": "staffing_get_positions",
+      "segment": "Staffing",
+      "also_in_segments": [
+        "Recruiting"
+      ],
+      "purpose": "Read position-management positions, including the worker filling each filled position.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "rows (31 fields)",
+      "request_sections": [
+        "Request_References: positions_reference[]",
+        "Request_Criteria: transaction log, supervisory_organization_reference, job_requisition_reference, exclude_filled_positions, exclude_non-recruitable_positions, ignore_future_positions, include_closed_positions, show_only_closed_positions, event_reference, location_reference, additional_locations_reference",
+        "Response_Filter: _page, _count",
+        "Response_Group: position definition, restrictions, working hours, default compensation, default org assignments, worker for filled positions, qualifications, job requisition data/attachments"
+      ],
+      "required_fields": [],
+      "reference_id_types": {
+        "positions_reference": [
+          "WID",
+          "Position_ID"
+        ],
+        "supervisory_organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "job_requisition_reference": [
+          "WID",
+          "Job_Requisition_ID"
+        ],
+        "location_reference": [
+          "WID",
+          "Location_ID"
+        ]
+      },
+      "objects_touched": [
+        "Position",
+        "Supervisory Organization",
+        "Worker",
+        "Job Requisition",
+        "Location"
+      ]
+    },
+    {
+      "name": "Get_Job_Requisitions",
+      "tool_name": "recruiting_get_job_requisitions",
+      "segment": "Recruiting",
+      "purpose": "Read job requisitions and the related position.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "rows (22 fields)",
+      "request_sections": [
+        "Request_References: job_requisition_reference[]",
+        "Request_Criteria: transaction log, job_requisition_status_reference, supervisory_organization_reference, primary_location_reference, additional_locations_reference",
+        "Response_Filter: _page, _count",
+        "Response_Group: definition, restrictions, qualifications, attachments, organizations, roles"
+      ],
+      "required_fields": [],
+      "reference_id_types": {
+        "job_requisition_reference": [
+          "WID",
+          "Job_Requisition_ID"
+        ],
+        "job_requisition_status_reference": [
+          "WID",
+          "Job_Requisition_Status_ID"
+        ],
+        "supervisory_organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "primary_location_reference": [
+          "WID",
+          "Location_ID"
+        ]
+      },
+      "objects_touched": [
+        "Job Requisition",
+        "Position",
+        "Supervisory Organization",
+        "Location",
+        "Role Assignment (recruiter/hiring manager)"
+      ],
+      "also_in_segments": []
+    },
+    {
+      "name": "Get_Payroll_Results",
+      "tool_name": "payroll_get_payroll_results",
+      "segment": "Payroll",
+      "purpose": "Read payroll results for workers/companies/pay calculations over a date range.",
+      "operation_type": "read",
+      "bp_type": null,
+      "schema_view": "rows (22 fields)",
+      "request_sections": [
+        "Request_References: payroll_result_reference[]",
+        "Request_Criteria: start_date, end_date, period_selection_date_reference, employee_reference, company_reference, Pay_Calculation_Criteria (earning, deduction, pay_accumulation), run_category, pay_group, period, settlement_id",
+        "Response_Filter: _page, _count",
+        "Response_Group: name, national id, related calculation results, withholding orders, worktags, QTD, YTD"
+      ],
+      "required_fields": [
+        "start_date + end_date + period_selection_date_reference (when Request_Criteria is sent)"
+      ],
+      "reference_id_types": {
+        "payroll_result_reference": [
+          "WID",
+          "IID"
+        ],
+        "employee_reference": [
+          "WID",
+          "Employee_ID"
+        ],
+        "company_reference": [
+          "WID",
+          "Company_Reference_ID",
+          "Organization_Reference_ID"
+        ],
+        "earning_reference": [
+          "WID",
+          "Earning_Code",
+          "Workday_Earning_Code",
+          "Deduction_Code"
+        ],
+        "deduction_reference": [
+          "WID",
+          "Deduction_Code",
+          "Workday_Deduction_Code"
+        ],
+        "pay_group_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "period_reference": [
+          "WID",
+          "Period_ID"
+        ],
+        "run_category_reference": [
+          "WID",
+          "Run_Category_ID"
+        ]
+      },
+      "objects_touched": [
+        "Payroll Result",
+        "Employee",
+        "Company",
+        "Pay Group",
+        "Earning",
+        "Deduction",
+        "Period"
+      ],
+      "notes": "Pay Group is modelled as an Organization (Organization_Reference_ID).",
+      "also_in_segments": []
+    },
+    {
+      "name": "Put_Candidate",
+      "tool_name": "recruiting_put_candidate",
+      "segment": "Recruiting",
+      "purpose": "Add or update a recruiting candidate and their job applications (requisition + stage).",
+      "operation_type": "create_update",
+      "bp_type": "Job Application (when a job application/stage is supplied)",
+      "schema_view": "rows (347 fields, paged 100 per cursor)",
+      "request_sections": [
+        "candidate_reference / Candidate_Data.candidate_id, pre-hire_reference, worker_reference (internal candidate)",
+        "Name_Data: Legal_Name + Preferred_Name (Name_Detail_Data, local-script names)",
+        "Contact_Data: phone, email, website, Location_Data (address)",
+        "Social_Media_Account_Data[]",
+        "Status_Data: do_not_hire, withdrawn",
+        "Job_Application_Data[]: job_application_reference, Job_Applied_To_Data (job_requisition_reference, stage_reference, workflow_step, disposition, source, referred_by_worker, criteria match score, career-site signals)",
+        "... further sections (resume, experience, education, skills, languages, attachments, questionnaires) beyond first 100 rows"
+      ],
+      "required_fields": [
+        "Job_Applied_To_Data.job_requisition_reference + stage_reference (when a job application is sent)",
+        "legal name for a new candidate"
+      ],
+      "reference_id_types": {
+        "candidate_reference": [
+          "WID",
+          "Candidate_ID"
+        ],
+        "pre-hire_reference": [
+          "WID",
+          "Applicant_ID"
+        ],
+        "worker_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID"
+        ],
+        "job_application_reference": [
+          "WID",
+          "Job_Application_ID"
+        ],
+        "job_requisition_reference": [
+          "WID",
+          "Job_Requisition_ID"
+        ],
+        "stage_reference": [
+          "WID",
+          "Recruiting_Stage_ID"
+        ],
+        "disposition_reference": [
+          "WID",
+          "Recruiting_Disposition_ID"
+        ],
+        "source_reference": [
+          "WID",
+          "Applicant_Source_ID"
+        ]
+      },
+      "objects_touched": [
+        "Candidate",
+        "Job Application",
+        "Job Requisition",
+        "Person",
+        "Pre-Hire"
+      ],
+      "notes": "Candidate -> Pre-Hire (Applicant) -> Employee is a three-object lifecycle; each has its own id type.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Contract_Contingent_Worker",
+      "tool_name": "staffing_contract_contingent_worker",
+      "segment": "Staffing",
+      "purpose": "Contract a pre-hire/former worker/student into a contingent worker position or job.",
+      "operation_type": "business_process",
+      "bp_type": "Contract Contingent Worker",
+      "schema_view": "outline (385,328 chars)",
+      "request_sections": [
+        "Business_Process_Parameters (11)",
+        "top level: applicant_reference, former_worker_reference, student_reference, organization_reference, position_reference, job_requisition_reference, contract_start_date",
+        "Applicant_Data (340)",
+        "Contract_Contingent_Worker_Event_Data (62, mandatory)",
+        "Sub-processes: Update_ID_Information (77), Edit_Government_IDs (34), Edit_Passports_and_Visas (32), Edit_License (26), Edit_Custom_IDs (21), Edit_Assign_Organization (21), Create_Workday_Account (42), Assign_Matrix_Organization (12), Change_Personal_Information (135), Edit_Service_Dates (26), Remove_Retiree_Status (13), Onboarding_Setup (12), Add_Flexible_Work_Arrangement (18), Assign_Establishment (12)"
+      ],
+      "required_fields": [
+        "contract_start_date",
+        "Contract_Contingent_Worker_Event_Data",
+        "one of applicant/former_worker/student reference or Applicant_Data"
+      ],
+      "reference_id_types": {
+        "applicant_reference": [
+          "WID",
+          "Applicant_ID"
+        ],
+        "former_worker_reference": [
+          "WID",
+          "Former_Worker_ID"
+        ],
+        "organization_reference": [
+          "WID",
+          "Organization_Reference_ID"
+        ],
+        "position_reference": [
+          "WID",
+          "Position_ID"
+        ],
+        "job_requisition_reference": [
+          "WID",
+          "Job_Requisition_ID"
+        ]
+      },
+      "objects_touched": [
+        "Pre-Hire",
+        "Contingent Worker",
+        "Position",
+        "Supervisory Organization",
+        "Supplier/Contract"
+      ],
+      "notes": "Contingent-worker twin of Hire_Employee; ended with End_Contingent_Worker_Contract.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Assign_Roles",
+      "tool_name": "staffing_assign_roles",
+      "segment": "Staffing",
+      "purpose": "Assign/remove role assignees (e.g., Manager, HR Partner) on a role assigner (supervisory org, company, cost center, ...). Not rescindable.",
+      "operation_type": "business_process",
+      "bp_type": "Assign Roles",
+      "schema_view": "rows (24 fields)",
+      "request_sections": [
+        "Business_Process_Parameters: auto_complete, run_now, discard_on_exit_validation_error, comment, attachments",
+        "Assign_Roles_Event_Data: effective_date, effective_timezone_reference, event_target_assignee_reference, remove_all_role_assignments_for_event_target_assignee",
+        "Assign_Roles_Role_Assignment_Data[]: role_assigner_reference, assignable_role_reference, remove_existing_assignees..., update_later_dated_assignments, assignees_to_add_reference[], assignees_to_remove_reference[], supervisory_organization_single_assignment_manager_reference"
+      ],
+      "required_fields": [
+        "event_target_assignee_reference",
+        "role_assigner_reference + assignable_role_reference (per assignment block)"
+      ],
+      "reference_id_types": {
+        "event_target_assignee_reference": [
+          "WID",
+          "Employee_ID",
+          "Contingent_Worker_ID",
+          "Position_ID",
+          "System_User_ID",
+          "WorkdayUserName",
+          "Tenant_Security_Group_ID",
+          "..."
+        ],
+        "role_assigner_reference": [
+          "WID",
+          "Organization_Reference_ID",
+          "Company_Reference_ID",
+          "Cost_Center_Reference_ID",
+          "... 78 types"
+        ],
+        "assignable_role_reference": [
+          "WID",
+          "Organization_Role_ID"
+        ]
+      },
+      "objects_touched": [
+        "Role Assignment",
+        "Organization",
+        "Worker/Position"
+      ],
+      "notes": "Role assignments are the bridge to security: role-based security groups derive membership from these assignments. Assignees can be positions, not just people.",
+      "also_in_segments": []
+    },
+    {
+      "name": "Cancel_Business_Process_Event (REST)",
+      "tool_name": "cancel_business_process_event",
+      "segment": "Benefits",
+      "purpose": "Cancel an in-progress business process event (generic, works for any BP). Rescind equivalent: remove_business_process_event.",
+      "operation_type": "cancel_correct_rescind",
+      "bp_type": "any (cancel)",
+      "schema_view": "full (REST)",
+      "request_sections": [
+        "path: ID (event WID)",
+        "body: comment, status, descriptor, id"
+      ],
+      "required_fields": [
+        "ID"
+      ],
+      "reference_id_types": {
+        "ID": [
+          "WID (REST APIs use WIDs or Reference IDs in path)"
+        ]
+      },
+      "objects_touched": [
+        "Business Process Event"
+      ],
+      "notes": "REST business-process API (/businessProcess/v1/events) also offers find events, steps, remaining steps, comments, attachments - the generic workflow surface.",
+      "also_in_segments": []
+    }
+  ]
+}

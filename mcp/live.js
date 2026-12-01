@@ -254,8 +254,9 @@ async function liveCall(name, a, ctx) {
 
   if (name === 'tenant_wql_fields') {
     if (!seg.test(a.data_source)) throw new ToolError('data_source must be a WQL alias (letters, digits, _ . ~ -).');
-    const s = JSON.parse(await wd(ctx, `${S}/ccx/api/wql/v1/${T}/dataSources?${new URLSearchParams({ alias: a.data_source, limit: '1' })}`));
-    const ds = (s.data || [])[0];
+    // Workday matches `alias` loosely (e.g. "payments" also finds "bonusPayments"): take only an exact alias hit.
+    const s = JSON.parse(await wd(ctx, `${S}/ccx/api/wql/v1/${T}/dataSources?${new URLSearchParams({ alias: a.data_source, limit: '100' })}`));
+    const ds = (s.data || []).find(d => d.alias === a.data_source) || (s.data || []).find(d => String(d.alias).toLowerCase() === a.data_source.toLowerCase());
     if (!ds) throw new ToolError(`No WQL data source with alias "${a.data_source}". Use tenant_wql_data_sources to search.`);
     const q = new URLSearchParams({ limit: String(limit), offset: String(offset) }); if (a.search) q.set('searchString', a.search);
     const j = JSON.parse(await wd(ctx, `${S}/ccx/api/wql/v1/${T}/dataSources/${encodeURIComponent(ds.id)}/fields?${q}`));

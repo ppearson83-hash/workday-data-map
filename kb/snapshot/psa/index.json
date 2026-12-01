@@ -1,0 +1,50 @@
+{
+ "generated": "2026-12-01",
+ "join_keys": {
+  "table_id": "catalog table",
+  "bp_id": "business_processes.csv (aliases in bp_aliases.csv)",
+  "op_id": "Service.Operation",
+  "domain_id": "exact Workday domain name"
+ },
+ "files": {
+  "data_model": [
+   "tables.csv",
+   "columns.csv",
+   "relationships.csv",
+   "entities.json",
+   "data_model.md",
+   "postgres_schema.sql"
+  ],
+  "business_processes": [
+   "business_processes.csv",
+   "bp_object_map.csv",
+   "lifecycle.md",
+   "ai_native_notes.md"
+  ],
+  "apis": [
+   "operations.csv",
+   "op_table_map.csv",
+   "apis.md",
+   "api_design_ai_native.md"
+  ],
+  "security": [
+   "domains.csv",
+   "table_domain_map.csv",
+   "bp_security.csv",
+   "security_groups.csv",
+   "security.md"
+  ],
+  "root": [
+   "psa_chain.csv",
+   "bp_aliases.csv",
+   "README.md"
+  ]
+ },
+ "counts": {
+  "tables": 143,
+  "business_processes": 36,
+  "operations": 223,
+  "chain_rows": 349,
+  "chain_rows_with_op": 126
+ }
+}

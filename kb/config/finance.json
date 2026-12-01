@@ -4,11 +4,12 @@
   "name": "Workday Finance knowledge base",
   "scope": "finance",
   "owner_thread": "Build Finance knowledge base",
-  "location": "/mnt/project-files/finance-kb/"
+  "location": "kb/snapshot/finance/"
  },
  "exclude": [
   "source/",
-  "scripts/"
+  "scripts/",
+  "tenant/"
  ],
  "files": {
   "README.md": {
