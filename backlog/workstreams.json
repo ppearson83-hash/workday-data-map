@@ -46,7 +46,7 @@
  },
  {
   "title": "Browser smoke tests for the explorer and the MCP endpoint",
-  "status": "in_progress",
-  "note": "Draft pull request #10. Tests all six explorer tabs, the public MCP endpoint and a check that nothing outside the allow-list is published, which switches on when SEC-003 lands. Runs on pull requests, after each deploy and daily."
+  "status": "done",
+  "note": "Merged in pull request #10. Tests all six explorer tabs, the public MCP endpoint and a check that nothing outside the allow-list is published, which switches on when SEC-003 lands. Runs on pull requests, after each deploy and daily."
  }
 ]
