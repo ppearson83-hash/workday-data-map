@@ -26,7 +26,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio | proposed |
 | HR-002 | Ship Hire and Change Job as events with a dry-run diff | HR system | 5 | M | chro, manager, ceo | proposed |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
-| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | picked |
+| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | in_progress |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | picked |
 | MAP-003 | Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | Data map and explorer | 5 | M | ceo, cfo, chro, cio | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
@@ -63,7 +63,7 @@ The data map is the single governed, versioned source of truth for Workday table
 
 ### MAP-001 Make the pipeline reproducible: lock file, data manifest, assertion tests, CI
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** pipeline/run.sh names three unpinned packages in a comment, build.py renames 15 columns by position, and the invariants in LESSONS.md (header on row 3, one PK per table, 1,250 tables, 4,571 operations) are untested prose. A rebuild after the next Workday release cannot be checked by anyone but its author.
 
@@ -73,7 +73,7 @@ P0 · value 5 · effort M · build · status picked
 
 - [ ] In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.
 - [ ] data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.
-- [ ] The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 4,571 operations, every relationships.from_table exists in tables, Parquet and Arrow row counts equal.
+- [ ] The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.
 - [ ] Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.
 - [ ] A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red.
 
@@ -195,7 +195,7 @@ P1 · value 4 · effort M · build · status proposed
 
 **Acceptance criteria**
 
-- [ ] Every one of the 4,571 operations appears either in op_table_map.parquet or in the unmapped worklist, and the two sets do not overlap (reviewer checks with an anti-join).
+- [ ] Every one of the 3,362 in-scope operations appears either in op_table_map.parquet or in the unmapped worklist, and the two sets do not overlap (reviewer checks with an anti-join).
 - [ ] All links present in psa-kb/apis/op_table_map.csv and hr-kb/data/bp_op_links.csv with status exact appear with source other than inferred and their original access value.
 - [ ] A committed sample of 50 randomly chosen inferred links has a hand-checked correct/incorrect column and the measured precision is stated in the README.
 - [ ] The explorer lists unmapped operations grouped by segment with counts that sum to the worklist total.

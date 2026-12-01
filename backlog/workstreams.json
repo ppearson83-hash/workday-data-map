@@ -2,7 +2,7 @@
  {
   "title": "Data map explorer live on Vercel",
   "status": "done",
-  "note": "1,250 tables, about 19,300 columns, relationships, security domains and 4,571 API operations, queryable in the browser at workday-data-map.vercel.app."
+  "note": "1,250 tables, about 19,300 columns, relationships, security domains and 3,362 in-scope API operations (4,571 in Workday's full catalogue), queryable in the browser at workday-data-map.vercel.app."
  },
  {
   "title": "PSA knowledge base",

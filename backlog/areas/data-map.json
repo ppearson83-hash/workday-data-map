@@ -27,13 +27,13 @@
    "acceptance_criteria": [
     "In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.",
     "data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.",
-    "The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 4,571 operations, every relationships.from_table exists in tables, Parquet and Arrow row counts equal.",
+    "The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.",
     "Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.",
     "A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red."
    ],
    "depends_on": [],
    "evidence": "pipeline/run.sh, pipeline/build.py (positional column rename, RULES/OVERRIDES), LESSONS.md invariants; repo has one commit, no tests, no CI",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "MAP-002",
@@ -152,7 +152,7 @@
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "Every one of the 4,571 operations appears either in op_table_map.parquet or in the unmapped worklist, and the two sets do not overlap (reviewer checks with an anti-join).",
+    "Every one of the 3,362 in-scope operations appears either in op_table_map.parquet or in the unmapped worklist, and the two sets do not overlap (reviewer checks with an anti-join).",
     "All links present in psa-kb/apis/op_table_map.csv and hr-kb/data/bp_op_links.csv with status exact appear with source other than inferred and their original access value.",
     "A committed sample of 50 randomly chosen inferred links has a hand-checked correct/incorrect column and the measured precision is stated in the README.",
     "The explorer lists unmapped operations grouped by segment with counts that sum to the worklist total."
