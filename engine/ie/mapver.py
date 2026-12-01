@@ -24,6 +24,8 @@ def pin():
     manifest = json.load(open(manifest_path))
     with gzip.open(BUNDLE) as f:
         meta = json.load(f)['meta']
+    # Only the entries for the files the engine reads: hashing the whole manifest would mark the examples stale on
+    # every unrelated data/ change (for example a new tenant-health output).
     files, stale = {}, []
     for name in READS:
         want = manifest['outputs'][name]['sha256']
@@ -33,7 +35,6 @@ def pin():
     return {
         'map_version': meta['map_version'],
         'built_at': meta['built_at'],
-        'data_manifest_sha256': sha256(manifest_path),
         'data_files_sha256': files,
         # Files on disk that differ from data/manifest.json. Must be empty; tests/test_examples.py fails otherwise.
         'data_files_not_matching_manifest': stale,

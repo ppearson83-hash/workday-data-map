@@ -1,7 +1,6 @@
 map:
   map_version: map-4483e601a0
   built_at: '2026-12-01'
-  data_manifest_sha256: 8b1b37467b3061aa4d8ef89122ff449d41cfe424ec1007577fcb30b07349d45d
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
     tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
