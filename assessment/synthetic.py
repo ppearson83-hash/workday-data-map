@@ -71,15 +71,15 @@ def build(seed=7):
     for j in range(3):
         add(manager=heads[4], org="Dept5", mlevel=8, profile="Analyst Operations", grade="G3", compa=1.0, gender="F",
             hire="2019-01-01", loc="London", rating=3, is_mgr=1)
-    # Seeded: a category gap. In G4 'Specialist' grade profile: 4 women at 0.88, 4 men at 1.0 (12% gap)
-    for j in range(8):
-        f = j < 4
+    # Seeded: a category gap. In G4 'Specialist' grade profile: 5 women at 0.88, 5 men at 1.0 (12% gap)
+    for j in range(10):
+        f = j < 5
         add(manager=heads[5], org="Dept6", mlevel=7, profile="Specialist Engineering", grade="G4",
             compa=0.88 if f else 1.0, gender="F" if f else "M", hire="2019-01-01", loc="London", rating=3,
             gp="G4-Specialist")
     # Seeded: missing data (DQ-01): 2 without gender, 2 without rating
     for j in range(4):
-        add(manager=heads[5], org="Dept6", mlevel=8, profile="Analyst Operations", grade="G2", compa=1.0,
+        add(manager=heads[4], org="Dept5", mlevel=8, profile="Analyst Operations", grade="G2", compa=1.0,
             gender=None if j < 2 else "M", hire="2019-01-01", loc="London", rating=None if j >= 2 else 3)
     expected = {
         "ASM-ORG-02": "red",       # 3 managers of one

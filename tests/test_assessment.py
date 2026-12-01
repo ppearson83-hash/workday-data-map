@@ -7,9 +7,17 @@ import engine, synthetic  # noqa: E402
 PACK = json.loads((ROOT / "assessment/packs/people.json").read_text())
 
 
-def _run(rows=None):
+def _run(rows=None, salt="test-salt"):
     rows = rows if rows is not None else synthetic.build()[0]
-    return {r["id"]: r for r in engine.run_pack(PACK, rows, "2026-12-01")["results"]}
+    return {r["id"]: r for r in engine.run_pack(PACK, rows, "2026-12-01", salt)["results"]}
+
+
+def _row(i, **k):
+    base = dict(id=f"X{i}", manager=None, org="O", mlevel=8, profile="P", family="F", is_manager=0, grade="G1",
+                grade_profile="GP", compa_ratio=1.0, penetration=0.5, base_pay=50000, fte=1, gender="M",
+                hire_date="2019-01-01", location="L", rating=3)
+    base.update(k)
+    return base
 
 
 def test_pack_is_well_formed():
@@ -83,3 +91,51 @@ def test_bad_output_level_is_refused():
     except ValueError:
         return
     raise AssertionError("expected ValueError")
+
+
+def test_adjusted_gap_needs_five_of_each_gender():
+    rows = [_row(i) for i in range(29)] + [_row(99, gender="F", base_pay=43210)]
+    assert _run(rows)["ASM-PE-03"]["status"] == "not_assessable"
+
+
+def test_category_gap_needs_five_of_each_gender():
+    rows = [_row(i) for i in range(3)] + [_row(10, gender="F", base_pay=40000), _row(11, gender="F", base_pay=44000)]
+    res = _run(rows)["ASM-PE-02"]
+    assert res["detail"] == [] and res["suppressed_groups"] == 1 and res["status"] == "not_assessable"
+
+
+def test_detail_without_group_size_or_with_pay_is_refused():
+    db = engine.load(engine.derive(engine.normalise(synthetic.build()[0])))
+    for sql in ("SELECT id, base_pay FROM worker", "SELECT org, COUNT(*) AS c FROM worker GROUP BY org"):
+        chk = dict(PACK["checks"][0], detail_sql=sql)
+        try:
+            engine.run_check(db, chk, "2026-12-01")
+        except ValueError:
+            continue
+        raise AssertionError(sql)
+
+
+def test_new_hire_premium_ignores_blank_profiles_and_future_hires():
+    rows = [_row(i, profile=None, grade_profile=None, base_pay=30000, hire_date="2015-01-01") for i in range(3)]
+    rows += [_row(9, profile=None, grade_profile=None, base_pay=90000, hire_date="2026-06-01")]
+    rows += [_row(20 + i, profile="Q", base_pay=30000, hire_date="2015-01-01") for i in range(3)]
+    rows += [_row(29, profile="Q", base_pay=90000, hire_date="2027-06-01")]
+    assert _run(rows)["ASM-RW-04"]["metric"] == 0
+
+
+def test_deep_chain_and_cycle():
+    rows = [_row(0)] + [_row(i, manager=f"X{i - 1}") for i in range(1, 1500)]
+    assert max(r["layer"] for r in engine.derive(engine.normalise(rows))) == 1500
+    cyc = engine.derive(engine.normalise([_row(1, manager="X2"), _row(2, manager="X1")]))
+    assert sorted(r["layer"] for r in cyc) == [1, 2]
+
+
+def test_gender_words_are_normalised():
+    rows = engine.normalise([_row(1, gender="Female"), _row(2, gender="male")])
+    assert [r["gender"] for r in rows] == ["F", "M"]
+
+
+def test_evidence_hash_is_keyed():
+    a = _run(salt="one")["ASM-ORG-02"]["evidence"]
+    b = _run(salt="two")["ASM-ORG-02"]["evidence"]
+    assert a and a != b

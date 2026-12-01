@@ -28,7 +28,9 @@ A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in th
 ## Privacy (enforced in the engine)
 
 - `organisation` and `aggregate` results show group rows only; groups under 5 people are dropped and counted in `suppressed_groups`.
-- `restricted` results add sha256-truncated worker ids, never names or pay.
+- `restricted` results add keyed (HMAC-SHA256, per-run random salt unless one is passed) truncated worker ids, never names or pay.
+- Non-restricted detail rows must carry `n` (group size) or a `measure`/`field` label, and may not carry id, pay or rating columns; otherwise the check is refused.
+- Gender gaps need at least 5 women and 5 men in the group (category) or population (adjusted gap).
 - No individual pay amount leaves the engine at any level.
 
 ## The synthetic tenant

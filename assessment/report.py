@@ -6,8 +6,16 @@ ICON = {"red": "RED", "amber": "AMBER", "green": "green", "not_assessable": "n/a
 PACKS = ["org_design", "job_architecture", "reward", "pay_equity", "data_quality"]
 
 
-def _fmt(v):
-    return f"{v:.1%}" if isinstance(v, float) and abs(v) < 1.5 else ("" if v is None else str(v))
+def _fmt(v, pct=False):
+    if v is None:
+        return ""
+    if pct and isinstance(v, (int, float)):
+        return f"{v:.1%}"
+    return f"{v:.4g}" if isinstance(v, float) else str(v)
+
+
+def _is_share(c):
+    return isinstance(c.get("amber_max"), float) and c["amber_max"] < 1
 
 
 def render(res, pack=None):
@@ -20,7 +28,7 @@ def render(res, pack=None):
            "| Check | Status | Metric | Population | Basis |", "|---|---|---|---|---|"]
     order = sorted(rs, key=lambda r: (["red", "amber", "green", "not_assessable"].index(r["status"]), r["id"]))
     for r in order:
-        out.append(f"| {r['id']} {r['title']} | {ICON[r['status']]} | {_fmt(r['metric'])} | {r['population']} | "
+        out.append(f"| {r['id']} {r['title']} | {ICON[r['status']]} | {_fmt(r['metric'], _is_share(by_id.get(r['id'], {})))} | {r['population']} | "
                    f"{r['basis']['type']} |")
     for p in PACKS:
         sec = [r for r in order if r["pack"] == p and r["status"] in ("red", "amber")]
@@ -29,9 +37,10 @@ def render(res, pack=None):
         out += ["", f"## {p.replace('_', ' ').capitalize()}"]
         for r in sec:
             c = by_id.get(r["id"], {})
+            sh = _is_share(c)
             out += ["", f"### {r['title']} ({ICON[r['status']]})",
-                    f"Metric {_fmt(r['metric'])} of {r['population']}; green up to {_fmt(c.get('green_max'))}, "
-                    f"amber up to {_fmt(c.get('amber_max'))}. Basis: {r['basis']['source']}."]
+                    f"Metric {_fmt(r['metric'], sh)} of {r['population']}; green up to {_fmt(c.get('green_max'), sh)}, "
+                    f"amber up to {_fmt(c.get('amber_max'), sh)}. Basis: {r['basis']['source']}."]
             if c.get("fix_hint"):
                 out.append(f"What to do: {c['fix_hint']}")
             if r.get("detail"):
@@ -39,7 +48,7 @@ def render(res, pack=None):
                 out += ["", "| " + " | ".join(keys) + " |", "|" + "---|" * len(keys)]
                 out += ["| " + " | ".join(_fmt(d.get(k)) for k in keys) + " |" for d in r["detail"]]
             if r.get("suppressed_groups"):
-                out.append(f"\n{r['suppressed_groups']} group(s) under 5 people not shown.")
+                out.append(f"\n{r['suppressed_groups']} group(s) too small to show.")
             if r.get("evidence"):
                 out.append(f"\nRestricted: {len(r['evidence'])} hashed worker ids in the results file.")
     return "\n".join(out) + "\n"

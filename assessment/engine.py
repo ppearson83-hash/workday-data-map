@@ -9,7 +9,7 @@ Privacy rules enforced here, not left to the pack author:
   than MIN_COHORT people is suppressed. `restricted` checks return counts plus sha256-truncated ids only.
 - No pay amount for an individual ever leaves the engine; detail rows carry counts, ratios and medians of groups.
 """
-import hashlib, json, math, sqlite3, statistics, sys
+import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
 
 MIN_COHORT = 5
@@ -17,6 +17,8 @@ SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "
           "compa_ratio", "penetration", "base_pay", "fte", "gender", "hire_date", "location", "rating"]
 NUMERIC = {"mlevel", "is_manager", "compa_ratio", "penetration", "base_pay", "fte", "rating"}
 LEVELS = ("organisation", "aggregate", "restricted")
+FORBIDDEN_DETAIL = {"id", "manager", "base_pay", "pay_fte", "compa_ratio", "penetration", "hire_date", "rating"}
+GENDER = {"f": "F", "female": "F", "woman": "F", "w": "F", "m": "M", "male": "M", "man": "M"}
 
 
 def _num(v):
@@ -35,6 +37,8 @@ def normalise(rows):
         x = {k: (_num(r.get(k)) if k in NUMERIC else (r.get(k) or None)) for k in SCHEMA}
         if x["id"] is None:
             raise ValueError("every row needs an id")
+        if x["gender"]:
+            x["gender"] = GENDER.get(str(x["gender"]).strip().lower(), x["gender"])
         out.append(x)
     return out
 
@@ -48,11 +52,23 @@ def derive(rows):
         if r["manager"] and r["manager"] != r["id"] and r["manager"] in by_id:
             reports[r["manager"]] += 1
 
-    def layer(r, seen=()):
-        m = r["manager"]
-        if not m or m == r["id"] or m not in by_id or m in seen:
-            return 1
-        return 1 + layer(by_id[m], seen + (r["id"],))
+    memo = {}
+
+    def layer(r):  # iterative, so deep chains do not hit the recursion limit; a cycle is cut where it repeats
+        chain, seen, cur = [], set(), r
+        while cur["id"] not in memo:
+            m = cur["manager"]
+            chain.append(cur["id"])
+            seen.add(cur["id"])
+            if not m or m == cur["id"] or m not in by_id or m in seen:
+                memo[cur["id"]] = 1
+                chain.pop()
+                break
+            cur = by_id[m]
+        base = memo[cur["id"]]
+        for i, cid in enumerate(reversed(chain), 1):
+            memo[cid] = base + i
+        return memo[r["id"]]
 
     for r in rows:
         r["span"] = reports.get(r["id"], 0)
@@ -72,8 +88,9 @@ def load(rows):
     return db
 
 
-def _hash(v):
-    return hashlib.sha256(str(v).encode()).hexdigest()[:16]
+def _hash(v, salt):
+    """Keyed hash: without the run's salt an id cannot be recovered by hashing every possible id."""
+    return hmac.new(salt.encode(), str(v).encode(), hashlib.sha256).hexdigest()[:16]
 
 
 # ---------- builtins: checks that need more than one SQL statement ----------
@@ -100,8 +117,9 @@ def adjusted_gap(db, params):
     """Unexplained gender gap: ln(pay per FTE) ~ female + controls (one-hot). Metric = |gap| as a share."""
     controls = params.get("controls", ["grade", "mlevel", "location"])
     rows = [dict(r) for r in db.execute("SELECT * FROM worker WHERE female IS NOT NULL AND pay_fte > 0")]
-    if len(rows) < params.get("min_n", 30) or len({r["female"] for r in rows}) < 2:
-        return {"metric": None, "population": len(rows), "detail": [], "note": "too few people to model"}
+    women = sum(r["female"] for r in rows)
+    if len(rows) < params.get("min_n", 30) or min(women, len(rows) - women) < MIN_COHORT:
+        return {"metric": None, "population": len(rows), "detail": [], "note": "too few people of each gender to model"}
     levels = {c: sorted({str(r[c]) for r in rows})[1:] for c in controls}  # drop first level as baseline
     X = [[1.0, float(r["female"])] + [1.0 if str(r[c]) == lv else 0.0 for c in controls for lv in levels[c]] for r in rows]
     y = [math.log(r["pay_fte"]) for r in rows]
@@ -119,18 +137,20 @@ def category_gaps(db, params):
     groups = defaultdict(lambda: {"F": [], "M": []})
     for r in db.execute(f"SELECT {', '.join(by)}, gender, pay_fte FROM worker WHERE gender IN ('F','M') AND pay_fte > 0"):
         groups[tuple(str(r[c]) for c in by)][r["gender"]].append(r["pay_fte"])
-    detail, flagged, assessable = [], 0, 0
+    detail, flagged, assessable, suppressed = [], 0, 0, 0
     for key, g in sorted(groups.items()):
         n = len(g["F"]) + len(g["M"])
-        if n < MIN_COHORT or min(len(g["F"]), len(g["M"])) < 2:
-            continue  # suppressed: too small to report or to compare
+        if min(len(g["F"]), len(g["M"])) < MIN_COHORT:
+            suppressed += 1  # each gender's median is a group statistic, so each needs MIN_COHORT people
+            continue
         assessable += 1
         gap = 1 - statistics.median(g["F"]) / statistics.median(g["M"])
         hit = abs(gap) >= trigger
         flagged += hit
         detail.append({"category": " / ".join(key), "n": n, "women": len(g["F"]), "men": len(g["M"]),
                        "median_gap": round(gap, 4), "at_or_over_trigger": hit})
-    return {"metric": flagged, "population": assessable, "detail": detail}
+    return {"metric": flagged if assessable else None, "population": assessable, "detail": detail,
+            "suppressed": suppressed}
 
 
 def headline_gap(db, params):
@@ -156,7 +176,8 @@ def new_hire_premium(db, params):
     as_of, years = params["as_of"], params.get("recent_years", 2)
     cut = f"{int(as_of[:4]) - years}{as_of[4:]}"
     groups = defaultdict(list)
-    for r in db.execute("SELECT id, profile, grade_profile, hire_date, pay_fte FROM worker WHERE pay_fte > 0"):
+    for r in db.execute("SELECT id, profile, grade_profile, hire_date, pay_fte FROM worker WHERE pay_fte > 0 "
+                        "AND profile IS NOT NULL AND grade_profile IS NOT NULL AND hire_date <= ?", (as_of,)):
         groups[(r["profile"], r["grade_profile"])].append(dict(r))
     bad, pop = [], 0
     for g in groups.values():
@@ -167,7 +188,7 @@ def new_hire_premium(db, params):
         med = statistics.median(old)
         pop += len(new)
         bad += [r for r in new if r["pay_fte"] > med]
-    return {"metric": len(bad), "population": pop, "evidence": sorted(_hash(r["id"]) for r in bad)}
+    return {"metric": len(bad), "population": pop, "evidence_ids": [r["id"] for r in bad]}
 
 
 BUILTINS = {f.__name__: f for f in (adjusted_gap, category_gaps, headline_gap, new_hire_premium)}
@@ -181,7 +202,8 @@ def _status(metric, chk):
     return "green" if metric <= chk["green_max"] else "amber" if metric <= chk["amber_max"] else "red"
 
 
-def run_check(db, chk, as_of):
+def run_check(db, chk, as_of, salt=None):
+    salt = salt or secrets.token_hex(16)
     level = chk["output_level"]
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
@@ -195,30 +217,39 @@ def run_check(db, chk, as_of):
         if chk.get("detail_sql"):
             out["detail"] = [dict(r) for r in db.execute(chk["detail_sql"])]
         if chk.get("evidence_sql"):
-            out["evidence"] = sorted(_hash(r[0]) for r in db.execute(chk["evidence_sql"]))
+            out["evidence_ids"] = [r[0] for r in db.execute(chk["evidence_sql"])]
     metric = out.get("metric")
     if isinstance(metric, float):
         metric = round(metric, 4)
     detail = out.get("detail", [])
-    if level != "restricted":  # group rows only, small groups suppressed
-        suppressed = [d for d in detail if "n" in d and d["n"] < MIN_COHORT]
-        detail = [d for d in detail if not ("n" in d and d["n"] < MIN_COHORT)]
-        if suppressed:
-            res["suppressed_groups"] = len(suppressed)
+    evidence = sorted(_hash(i, salt) for i in out.get("evidence_ids", []))
+    if level != "restricted":  # fail closed: group rows with n, or population-wide measure rows, nothing else
+        for d in detail:
+            bad = FORBIDDEN_DETAIL & set(d)
+            if bad or not ({"n", "measure", "field"} & set(d)):
+                raise ValueError(f"{chk['id']}: {level} detail rows need an n (group size) or a measure/field "
+                                 f"label and may not carry {sorted(bad) or 'unlabelled columns'}")
+        small = [d for d in detail if "n" in d and (d["n"] or 0) < MIN_COHORT]
+        detail = [d for d in detail if d not in small]
+        if small or out.get("suppressed"):
+            res["suppressed_groups"] = len(small) + out.get("suppressed", 0)
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
     if level == "restricted":
-        res["evidence"] = out.get("evidence", [])
-    elif out.get("evidence"):
-        res["evidence_count"] = len(out["evidence"])  # ids are never shown above restricted level
+        res["evidence"] = evidence
+    elif evidence:
+        res["evidence_count"] = len(evidence)  # ids are never shown above restricted level
     if out.get("note"):
         res["note"] = out["note"]
     return res
 
 
-def run_pack(pack, rows, as_of):
+def run_pack(pack, rows, as_of, salt=None):
+    """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
+    only); keep it privately if restricted evidence must be traced back to workers later."""
     db = load(derive(normalise(rows)))
+    salt = salt or secrets.token_hex(16)
     return {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
-            "results": [run_check(db, c, as_of) for c in pack["checks"]]}
+            "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
 
 
 def read_tsv(path):
