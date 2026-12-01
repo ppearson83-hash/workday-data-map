@@ -8,11 +8,5 @@
  {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection and the assessment work both stop when it expires."
- },
- {
-  "title": "Say whether the demo tenant's health score may be shown outside the project",
-  "note": "The tenant would not be named. The score weights and the handling of Workday's own audits went ahead as proposed.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/16",
-  "link_label": "Pull request #16"
  }
 ]

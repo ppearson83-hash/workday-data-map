@@ -2785,7 +2785,7 @@ Personas: cio, cfo, ciso, auditor. From wishes: HC-C-001, HC-D-001, HC-I-001. De
 
 ### TH-005 Ship the SOX/ITGC access and change pack
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Auditors, the CISO and the CFO all asked for leaver access, privileged access, SoD, access reviews and change management checks, which are the checks that cap the score.
 
@@ -2819,7 +2819,7 @@ Personas: auditor, cfo, ciso. From wishes: HC-C-005, HC-C-010, HC-C-017. Depends
 
 ### TH-012 Explain what moved the score, with reason codes
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** A number that changes without reasons invites argument; owners need to see which checks gained or cost points and why a cap was set or lifted.
 
@@ -2853,7 +2853,7 @@ Personas: cio, auditor, caio. From wishes: HC-C-023. Depends on: ASM-007, TH-001
 
 ### TH-006 Ship the finance close and controls pack
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Close, reconciliation, journal, supplier and payment checks exist in the CFO and auditor lists but overlap ASM-016 and ASM-017 and have no shared runnable form.
 
@@ -2870,7 +2870,7 @@ Personas: cfo, auditor. From wishes: HC-D-001, HC-D-002, HC-D-003, HC-D-004, HC-
 
 ### TH-007 Ship the integration health pack
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Integration failures, stale schedules, ISU and API client hygiene and expiring certificates are the most frequently changing part of tenant health and the one we already hold real data for.
 
@@ -2971,7 +2971,7 @@ Personas: cio, chro. From wishes: HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-0
 
 ### TH-014 Show the score and trend in the private explorer view and on Project status
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** The owner looks at the explorer and the Project status page, but tenant results must never reach the public site.
 
