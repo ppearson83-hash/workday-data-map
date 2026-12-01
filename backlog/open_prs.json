@@ -10,11 +10,5 @@
   "title": "Tenant health: check packs, public checks tab and private score page",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
- },
- {
-  "number": 25,
-  "title": "HR and PSA knowledge bases conform to the KB contract (MAP-017)",
-  "state": "Ready, waiting on you",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25"
  }
 ]

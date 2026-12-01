@@ -41,7 +41,7 @@ The orchestrator's pick across all areas: .
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
-| MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | picked |
+| MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
 
 ## Decisions needed from the owner
 
@@ -150,7 +150,7 @@ Personas: cio, caio. From wishes: CIO-06, CAIO-03, CAIO-11, CIO-16. Depends on: 
 
 ### MAP-017 Make the HR and PSA knowledge bases conform to the contract
 
-P0 · value 4 · effort S · build · status picked
+P0 · value 4 · effort S · build · status done
 
 **Problem.** The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms. The MCP bundle meanwhile serves its own id forms ('hr:create_job_requisition', 'staffing_add_additional_job'), so an agent cannot pass an id from the server into a KB file.
 

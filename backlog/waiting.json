@@ -1,11 +1,5 @@
 [
  {
-  "title": "Approve the merge of the knowledge base conformance pull request (MAP-017)",
-  "note": "It has passed a fresh review, its checks are green and it merges cleanly. The merge card is in the thread doing that work.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25",
-  "link_label": "Pull request #25"
- },
- {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection, the health checks and the migration all stop when it expires."
  },
