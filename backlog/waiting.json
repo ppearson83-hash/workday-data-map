@@ -1,5 +1,11 @@
 [
  {
+  "title": "Approve the merge of the Finance map MCP pull request (AI-017)",
+  "note": "It has passed a fresh review and its checks are green. The decision card is in the thread \"Serve Finance from the map MCP\".",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/26",
+  "link_label": "Pull request #26"
+ },
+ {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection, the health checks and the migration all stop when it expires."
  }

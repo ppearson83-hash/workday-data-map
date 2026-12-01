@@ -22,5 +22,11 @@
   "title": "HR and PSA knowledge bases conform to the KB contract (MAP-017)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25"
+ },
+ {
+  "number": 26,
+  "title": "Serve Finance and contract ids from the map MCP (AI-017)",
+  "state": "Ready, waiting on you",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/26"
  }
 ]
