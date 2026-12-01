@@ -1,0 +1,96 @@
+# Functional Design: {{ spec.supplier.name }} interface
+
+| | |
+|---|---|
+| Integration | `{{ name }}` |
+| Supplier / standard | {{ spec.supplier.standard }} {{ spec.supplier.version }} ({{ spec.supplier.source_url }}) |
+| Direction | {{ spec.direction }} ({{ 'Workday to supplier' if spec.direction == 'outbound' else 'supplier to Workday' }}) |
+| Status | DRAFT, generated {{ today }} by the spec-to-integration engine. Needs functional sign-off. |
+
+## 1. Purpose
+{{ spec.business_purpose }}
+
+## 2. Scope and frequency
+- **Frequency:** {{ spec.transport.frequency }}
+- **Delivery:** {{ spec.transport.method }}{% if spec.transport.file_name_pattern %}, file name `{{ spec.transport.file_name_pattern }}`{% endif %}
+
+- **Mode:** {{ spec.mode }} {% if spec.mode == 'full' %}(every run sends the full population for the period){% else %}(changes only){% endif %}
+
+## 3. Population
+{{ spec.population.description }}
+
+{% for r in spec.population.rules %}
+- {{ r }}
+{% endfor %}
+
+## 4. Field mapping
+{{ summ.fields }} supplier fields. Sources: {% for k, v in summ.by_kind.items() %}{{ v }} {{ k }}{{ ', ' if not loop.last }}{% endfor %}. **{{ summ.needs_review }} need a functional decision or confirmation** (marked ⚠).
+
+| # | Supplier field | Req | Meaning | Workday source | Rule |
+|---|---|---|---|---|---|
+{% for r in mapping.fields %}
+{% set f = fields[(r.record, r.field_id)] %}
+| {{ r.seq }} | {{ r.name }} | {{ r.required }} | {{ (f.description or '')[:110] | replace('|','/') | replace('\n',' ') }} | {% if r.source.kind == 'workday' %}{{ r.source.raas_field }}{% elif r.source.kind == 'parameter' %}Run parameter *{{ r.source.name }}*{% elif r.source.kind == 'constant' %}Constant "{{ r.source.value }}"{% elif r.source.kind == 'blank' %}Always blank{% else %}⚠ **not mapped**{% endif %} | {{ r.transform | ops }}{% if r.review %} ⚠{% endif %} |
+{% endfor %}
+
+## 5. Value mappings
+{% for r in mapping.fields if r.transform | selectattr('op', 'equalto', 'map') | list %}
+**{{ r.name }}** ({{ r.source.raas_field or r.source.kind }})
+
+| Workday value | Supplier code |
+|---|---|
+{% for k, v in (r.transform | selectattr('op', 'equalto', 'map') | first)['values'].items() if k != v %}
+| {{ k }} | {{ v }} |
+{% endfor %}
+| *anything else* | "{{ (r.transform | selectattr('op', 'equalto', 'map') | first).get('else', '(passed through)') }}" |
+
+{% else %}
+No coded values.
+{% endfor %}
+
+## 6. Decisions and open questions
+{% for r in mapping.fields if r.review %}
+- **{{ r.name }}** ({{ r.required }}): {{ r.review | join('; ') }}
+{% else %}
+- None outstanding.
+{% endfor %}
+{% if decisions and decisions.fields %}
+
+Decisions already taken (from `decisions.yaml`):
+{% for fid, d in decisions.fields.items() %}
+- `{{ fid }}`: {{ d.note or d.source }}
+{% endfor %}
+{% endif %}
+
+## 7. Data protection
+The file carries personal data to a third party. Fields and the Workday security domains that guard them:
+{% for d in sec.domains %}
+- **{{ d.domain }}**: {{ d.fields | join(', ') }}
+{% endfor %}
+
+Agree lawful basis, retention and the supplier's data processing terms before go-live. Transport must be encrypted ({{ spec.transport.method }}).
+
+## 8. Error handling (functional)
+- Workers missing a mandatory value are reported on the integration event with the field name; the file is still sent for everyone else unless the supplier rejects partial files.
+- Unmapped coded values are sent as the supplier's default and listed in the run's messages for HR to correct.
+- The supplier's acknowledgement / rejection report is owned by the payroll/benefits team and checked each run.
+
+## 9. Assumptions
+{{ spec.supplier.source_notes }}
+
+## 10. Test scenarios
+1. Joiner in period, all mandatory fields present.
+2. Leaver in period (termination date set, still included for the final period).
+3. Names with apostrophes, accents and hyphens; addresses containing commas and quotes.
+4. Optional fields blank.
+5. A coded value with no mapping (falls back to default and is reported).
+6. Over-long values truncated to the supplier maximum.
+
+Automated run on synthetic data: {{ test.validation.records }} rows, {{ test.validation.issues | length }} spec violations, runtime and in-Workday transform outputs {{ test.runtime_vs_xslt }}.
+
+## 11. Sign-off
+| Role | Name | Date |
+|---|---|---|
+| Business owner | | |
+| Functional lead | | |
+| Supplier | | |

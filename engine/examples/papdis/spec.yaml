@@ -1,0 +1,622 @@
+spec_id: papdis-1.1
+supplier:
+  name: "PAPDIS (UK workplace pension providers)"
+  standard: "Payroll and Pension Data Interface Standard (PAPDIS)"
+  version: "1.1"
+  source_url: "https://pensionsync.zendesk.com/hc/en-us/article_attachments/360020133078/PAPDIS_Version_1.1_FINAL__1_.pdf"
+  source_notes: >-
+    Source: official PAPDIS Version 1.1 FINAL (Pensions BIB / BCS-IReeN-BASDA, dated 29 June 2015,
+    PAPDISVersion value PAP11), read from a public copy hosted by pensionsync because papdis.org and
+    plsa.co.uk could not be reached from this environment. No later public version (1.2 / PAP12) was found.
+    Cross-checked against Smart Pension's "CSV Specification - PAPDIS 1.0 - PAP01" (Oct 2025) and its
+    valid-papdis.csv template. Smart Pension uses only fields 1-43 (PAPDIS 1.0); the header spellings in
+    that template match the 1.1 names used here.
+    Assumptions and ambiguities:
+    (1) M/C/O status is taken from Appendix D for MessageFunctionCode 0 (Enrol/ReceiveContributions),
+    the normal per-pay-period file. Other message functions (1-4) change some statuses, for example
+    TotalGrossQualifyingEarningsAmount and IsIndividualAlreadyMemberOfQPS are mandatory for 2 (assessment request).
+    (2) The standard says CSV files have a title row of column names and "no header row and no trailer
+    row", so this spec has one record type with header_row true.
+    (3) Encoding and line ending are not specified. We assume utf-8 restricted to the HMRC character set,
+    and CRLF line endings. File naming is "not specified, check with the recipient".
+    (4) Quoting: text values (especially addresses) should be quoted, blank columns are left unquoted,
+    and embedded quotes are not supported, so strip " from text values.
+    (5) Every column must be present even when blank, because some recipients read by position.
+    (6) Providers differ from the standard. Smart Pension marks AssessmentCode mandatory (the standard
+    has O), uses Postcode length 12 (the standard has 10), treats PensionProviderId as rejected if
+    wrong, and its sample CSV uses DD/MM/YYYY dates while every spec says YYYY-MM-DD. We follow the
+    standard: YYYY-MM-DD, Postcode 10, AssessmentCode O. Override per provider.
+    (7) Appendix D makes AEOptOutDate "C (28)", conditional on ExitReasonCode, although the notes say
+    it is required whenever a member opts out. The condition text records both.
+    (8) Gender allows only M/F (current legal gender). Workday values outside M/F need a client mapping decision.
+    (9) Negative amounts are allowed with a leading minus but may be treated as zero, and must not be
+    used for amendments.
+    (10) TaxPeriod: monthly 01-12; weekly-based 01-56, never 55. Two digits, assumed zero-padded.
+    (11) Defined contribution schemes only.
+direction: outbound
+business_purpose: >-
+  Each pay period, send per-worker pension data from Workday payroll to a UK workplace pension provider
+  (or middleware) in the PAPDIS CSV format: worker identity and address, employment dates, automatic
+  enrolment assessment and events, opt-outs and exits, pensionable or qualifying earnings, and the
+  employer, employee and AVC contributions deducted, so the provider can enrol members and reconcile
+  contributions.
+domain: payroll
+format:
+  type: csv
+  delimiter: ","
+  quote: '"'
+  header_row: true
+  encoding: utf-8
+  line_ending: crlf
+transport:
+  method: sftp
+  frequency: "per pay period (one file per recipient per pay period; aggregate multiple pay runs in a tax period)"
+  file_name_pattern: "PAPDIS_{employer_id}_{date:YYYYMMDD}_{seq}.csv"
+  # Alternative method: portal_upload (most providers accept a manual upload to the employer portal).
+  # The standard does not define file naming; the pattern above is our assumption and must be agreed with the recipient.
+mode: full
+population:
+  description: "Workers paid in the pay period who are in scope of automatic enrolment or in the pension scheme, for the employer(s) the recipient accepts."
+  rules:
+    - "Workers paid in the pay period whose pay is assessed for automatic enrolment, including excluded workers when the recipient wants them (AssessmentCode 0)"
+    - "Active pension scheme members with contributions deducted in the period"
+    - "Leavers and members who ceased membership or opted out in the period (ExitDate / AEOptOutDate set)"
+    - "Full data in every submission, including unchanged address data"
+    - "Defined contribution schemes only"
+    - "Multiple employers in one file only if the recipient accepts it"
+records:
+  - id: detail
+    name: "Worker contribution / assessment record"
+    occurs: per_worker_per_period
+    fields:
+      - id: papdis_version
+        name: "PAPDISVersion"
+        seq: 1
+        type: string
+        max_length: 5
+        required: M
+        allowed:
+          - {code: "PAP11", meaning: "PAPDIS 1.1"}
+        default: "PAP11"
+        description: "Version of PAPDIS being used, 'PAP' + 2 digits; current version PAP11. File is rejected if missing or incorrect."
+        concept: interface.standard_version
+      - id: pension_provider_id
+        name: "PensionProviderId"
+        seq: 2
+        type: string
+        max_length: 35
+        required: O
+        description: "Code or name identifying the pension provider (or middleware) that receives the file, so the recipient can check that the file is meant for it. Value is set by the provider."
+        concept: pension.provider_id
+      - id: employer_id
+        name: "EmployerId"
+        seq: 3
+        type: string
+        max_length: 40
+        required: M
+        description: "Employer identifier issued by the pension provider."
+        concept: pension.employer_id
+      - id: group
+        name: "Group"
+        seq: 4
+        type: string
+        max_length: 40
+        required: M
+        description: "Employer/pension sub-identifier (group or scheme) the worker belongs to. Mandatory for MessageFunctionCode 0, optional for other functions."
+        concept: pension.scheme_group
+      - id: sub_group
+        name: "SubGroup"
+        seq: 5
+        type: string
+        max_length: 40
+        required: O
+        description: "Second sub-identifier, defined by the recipient."
+        concept: pension.scheme_subgroup
+      - id: pay_period_start_date
+        name: "PayPeriodStartDate"
+        seq: 6
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: M
+        description: "Start date of the pay period containing the contribution deduction (pay) date. May differ from the pay reference period start."
+        concept: payroll.pay_period_start
+      - id: pay_period_end_date
+        name: "PayPeriodEndDate"
+        seq: 7
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: M
+        description: "End date of the pay period containing the contribution deduction (pay) date. May differ from the pay reference period end."
+        concept: payroll.pay_period_end
+      - id: contribution_deduction_date
+        name: "ContributionDeductionDate"
+        seq: 8
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: M
+        description: "Pay date on which contributions were deducted. Used to detect duplicate submissions."
+        concept: payroll.payment_date
+      - id: frequency_code
+        name: "FrequencyCode"
+        seq: 9
+        type: enum
+        max_length: 2
+        required: M
+        allowed:
+          - {code: "W1", meaning: "Weekly"}
+          - {code: "W2", meaning: "Fortnightly"}
+          - {code: "W4", meaning: "4-weekly / lunar"}
+          - {code: "M1", meaning: "Monthly"}
+          - {code: "M3", meaning: "Quarterly"}
+          - {code: "M6", meaning: "Bi-annually"}
+          - {code: "MA", meaning: "Annually"}
+        description: "Frequency of the payroll period."
+        concept: payroll.pay_frequency
+      - id: tax_period
+        name: "TaxPeriod"
+        seq: 10
+        type: integer
+        max_length: 2
+        format: "00"
+        required: M
+        description: "Tax period of the contribution deduction. Monthly 01-12; weekly-based 01-56 (never 55). Used to detect duplicates."
+        concept: payroll.tax_period
+      - id: title
+        name: "Title"
+        seq: 11
+        type: string
+        max_length: 35
+        required: O
+        description: "Employee's title, used in communications. Free text in the standard; individual recipients may restrict values (e.g. Mr, Mrs, Ms, Miss, Dr)."
+        concept: person.title
+      - id: forename1
+        name: "Forename1"
+        seq: 12
+        type: string
+        max_length: 35
+        required: M
+        description: "Employee's first forename. A-Z, a-z, space, apostrophe, hyphen; first character must be alphabetic."
+        concept: person.legal_first_name
+      - id: forename2
+        name: "Forename2"
+        seq: 13
+        type: string
+        max_length: 35
+        required: O
+        description: "Employee's second forename, useful as a secondary identifier. Same character rules as Forename1."
+        concept: person.legal_middle_name
+      - id: surname
+        name: "Surname"
+        seq: 14
+        type: string
+        max_length: 35
+        required: M
+        description: "Employee's surname. Same character rules as Forename1."
+        concept: person.legal_last_name
+      - id: employee_id
+        name: "EmployeeId"
+        seq: 15
+        type: string
+        max_length: 35
+        required: M
+        description: "Primary identifier of the employee, unique within the employer's payroll (payroll, HR or RTI number). Must not be reused."
+        concept: worker.employee_id
+      - id: birth_date
+        name: "BirthDate"
+        seq: 16
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: M
+        description: "Employee's date of birth. Not in the future and not more than 130 years ago."
+        concept: person.date_of_birth
+      - id: gender
+        name: "Gender"
+        seq: 17
+        type: enum
+        max_length: 1
+        required: M
+        allowed:
+          - {code: "M", meaning: "Male"}
+          - {code: "F", meaning: "Female"}
+        description: "Employee's current legal gender."
+        concept: person.gender
+      - id: national_insurance_number
+        name: "NationalInsuranceNumber"
+        seq: 18
+        type: string
+        max_length: 9
+        required: O
+        description: "National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporary numbers are not accepted. Provide if known and update if it changes."
+        concept: person.national_insurance_number
+      - id: address1
+        name: "Address1"
+        seq: 19
+        type: string
+        max_length: 35
+        required: M
+        description: "Address line 1. Send the full address every time."
+        concept: address.line1
+      - id: address2
+        name: "Address2"
+        seq: 20
+        type: string
+        max_length: 35
+        required: M
+        description: "Address line 2."
+        concept: address.line2
+      - id: address3
+        name: "Address3"
+        seq: 21
+        type: string
+        max_length: 35
+        required: O
+        description: "Address line 3."
+        concept: address.line3
+      - id: address4
+        name: "Address4"
+        seq: 22
+        type: string
+        max_length: 35
+        required: O
+        description: "Address line 4."
+        concept: address.line4
+      - id: postcode
+        name: "Postcode"
+        seq: 23
+        type: string
+        max_length: 10
+        required: O
+        description: "Employee's UK postcode. Must be provided if known, otherwise blank. (Some providers allow 12 characters for non-UK formats.)"
+        concept: address.postcode
+      - id: country
+        name: "Country"
+        seq: 24
+        type: string
+        max_length: 35
+        required: O
+        description: "Country of residence for address purposes."
+        concept: address.country
+      - id: email_address
+        name: "EmailAddress"
+        seq: 25
+        type: string
+        max_length: 75
+        required: O
+        description: "Primary email address. Pensions BIB recommends the individual's work email address."
+        concept: contact.email_work
+      - id: employment_start_date
+        name: "EmploymentStartDate"
+        seq: 26
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: M
+        description: "Date the employee started employment with the employer (original start date, including TUPE/payroll transfers). Used for preservation."
+        concept: worker.hire_date
+      - id: exit_date
+        name: "ExitDate"
+        seq: 27
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than PayPeriodEndDate. Used with ExitReasonCode. For leavers (code 1) this is the termination date."
+        concept: pension.scheme_exit_date
+      - id: exit_reason_code
+        name: "ExitReasonCode"
+        seq: 28
+        type: enum
+        max_length: 1
+        required: C
+        condition: "Required when ExitDate (27) is completed; otherwise blank."
+        allowed:
+          - {code: "1", meaning: "Employee left employment"}
+          - {code: "2", meaning: "Ceased active membership but still employed (not for AE opt-outs)"}
+          - {code: "3", meaning: "Deceased"}
+        description: "Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2."
+        concept: pension.exit_reason_code
+      - id: assessment_code
+        name: "AssessmentCode"
+        seq: 29
+        type: enum
+        max_length: 1
+        required: O
+        allowed:
+          - {code: "0", meaning: "Excluded"}
+          - {code: "1", meaning: "Eligible Jobholder"}
+          - {code: "2", meaning: "Non-Eligible Jobholder"}
+          - {code: "3", meaning: "Entitled Worker"}
+          - {code: "", meaning: "Not provided / unknown"}
+        description: "Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). Optional in the standard; some providers (e.g. Smart Pension) make it mandatory."
+        concept: pension.assessment_category
+      - id: event_code
+        name: "EventCode"
+        seq: 30
+        type: enum
+        max_length: 1
+        required: M
+        allowed:
+          - {code: "0", meaning: "Not an enrolment event"}
+          - {code: "1", meaning: "Automatic enrolment"}
+          - {code: "2", meaning: "Opt-in"}
+          - {code: "3", meaning: "Voluntary joiner / joiner"}
+          - {code: "4", meaning: "Contractual enrolment"}
+          - {code: "5", meaning: "Opt-in / join request"}
+          - {code: "6", meaning: "Cyclical re-enrolment"}
+          - {code: "7", meaning: "Immediate re-enrolment"}
+        description: "Enrolment event that occurred in the period. Codes 1-4 must be used when the worker was enrolled, otherwise 0."
+        concept: pension.enrolment_event_code
+      - id: event_date
+        name: "EventDate"
+        seq: 31
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: C
+        condition: "Required when EventCode (30) is not 0."
+        description: "Date of the enrolment event. Not later than PayPeriodEndDate."
+        concept: pension.enrolment_event_date
+      - id: deferral_date
+        name: "DeferralDate"
+        seq: 32
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: C
+        condition: "Required when postponement is used; suppress if earlier than PayPeriodStartDate."
+        description: "Deferred (next) assessment date after postponement: the day after the postponement period ends."
+        concept: pension.postponement_end_date
+      - id: ae_opt_out_date
+        name: "AEOptOutDate"
+        seq: 33
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: C
+        condition: "Appendix D: C (28). Notes: must be provided if the member opts out, whoever received the notification. Not used for ceased membership while still in service."
+        description: "Date a valid automatic enrolment opt-out notice was received."
+        concept: pension.opt_out_date
+      - id: ae_opt_out_reference
+        name: "AEOptOutReference"
+        seq: 34
+        type: string
+        max_length: 35
+        required: O
+        description: "Opt-out reference issued by the pension provider, if used. Automatic enrolment opt-outs only."
+        concept: pension.opt_out_reference
+      - id: enrolment_communications_issued_date
+        name: "EnrolmentCommunicationsIssuedDate"
+        seq: 35
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Date enrolment communications were issued to the worker (not the postponement notice date)."
+        concept: pension.enrolment_communications_date
+      - id: employer_contributions_amount
+        name: "EmployerContributionsAmount"
+        seq: 36
+        type: decimal
+        max_length: 13
+        format: "0.00 (stop separator, no commas, no currency symbol, leading zero below 1)"
+        required: M
+        default: "0.00"
+        description: "Employer pension contribution for the period, including sacrificed amounts under salary sacrifice. Negatives allowed with leading minus but may be treated as zero."
+        concept: pension.employer_contribution_amount
+      - id: employee_contributions_amount
+        name: "EmployeeContributionsAmount"
+        seq: 37
+        type: decimal
+        max_length: 13
+        format: "0.00"
+        required: M
+        default: "0.00"
+        description: "Employee pension contribution for the period (core, excluding AVCs); 0.00 under salary sacrifice. Negatives may be treated as zero."
+        concept: pension.employee_contribution_amount
+      - id: additional_voluntary_contributions_amount
+        name: "AdditionalVoluntaryContributionsAmount"
+        seq: 38
+        type: decimal
+        max_length: 13
+        format: "0.00"
+        required: O
+        description: "Employee AVC amount, reported separately from core contributions. Should be 0.00 under salary sacrifice."
+        concept: pension.avc_amount
+      - id: additional_voluntary_contributions_percent
+        name: "AdditionalVoluntaryContributionsPercent"
+        seq: 39
+        type: decimal
+        max_length: 7
+        format: "up to 3 decimal places, no % sign (e.g. 13.125)"
+        required: O
+        description: "AVC percentage."
+        concept: pension.avc_percent
+      - id: pensionable_earnings_amount
+        name: "PensionableEarningsAmount"
+        seq: 40
+        type: decimal
+        max_length: 13
+        format: "0.00"
+        required: O
+        description: "Pensionable pay used to calculate contributions (banded amount if band earnings; pre-sacrifice amount under salary sacrifice). Optional but provide if available."
+        concept: pension.pensionable_earnings
+      - id: employer_contributions_percent
+        name: "EmployerContributionsPercent"
+        seq: 41
+        type: decimal
+        max_length: 7
+        format: "up to 3 decimal places, no % sign"
+        required: O
+        description: "Employer contribution percentage; under salary sacrifice, the pre-sacrifice combined rate."
+        concept: pension.employer_contribution_percent
+      - id: employee_contributions_percent
+        name: "EmployeeContributionsPercent"
+        seq: 42
+        type: decimal
+        max_length: 7
+        format: "up to 3 decimal places, no % sign"
+        required: O
+        description: "Core employee contribution percentage, excluding AVCs. Expected to be 0 under salary sacrifice."
+        concept: pension.employee_contribution_percent
+      - id: salary_sacrifice_indicator
+        name: "SalarySacrificeIndicator"
+        seq: 43
+        type: enum
+        max_length: 1
+        required: C
+        condition: "Complete if the payroll holds a salary sacrifice indicator; otherwise blank."
+        allowed:
+          - {code: "Y", meaning: "Salary sacrifice used (EmployeeContributionsPercent expected 0)"}
+          - {code: "N", meaning: "Salary sacrifice not used"}
+          - {code: "", meaning: "Not provided"}
+        description: "Whether salary sacrifice applies to this worker's contributions."
+        concept: pension.salary_sacrifice_flag
+      - id: total_gross_qualifying_earnings_amount
+        name: "TotalGrossQualifyingEarningsAmount"
+        seq: 44
+        type: decimal
+        max_length: 13
+        format: "0.00"
+        required: O
+        description: "Total gross (unbanded) qualifying earnings used to assess the worker, not banded qualifying earnings. Mandatory when the recipient does the assessment (MessageFunctionCode 2) unless excluded."
+        concept: pension.gross_qualifying_earnings
+      - id: worker_exclusion_code
+        name: "WorkerExclusionCode"
+        seq: 45
+        type: enum
+        max_length: 2
+        required: O
+        allowed:
+          - {code: "0", meaning: "Other / not known (default)"}
+          - {code: "1", meaning: "Not a worker"}
+          - {code: "2", meaning: "Not working in the UK"}
+          - {code: "3", meaning: "Working in the UK but not ordinarily"}
+          - {code: "4", meaning: "Outside the age range"}
+          - {code: "5", meaning: "Single employee / director"}
+          - {code: "6", meaning: "Ceased QPS membership in previous 12 months (AE exception)"}
+          - {code: "7", meaning: "Ceased QPS membership more than 12 months ago (AE exception)"}
+          - {code: "8", meaning: "Received winding-up lump sum in previous 12 months (AE exception)"}
+          - {code: "9", meaning: "Received winding-up lump sum more than 12 months ago (AE exception)"}
+          - {code: "10", meaning: "In a notice period (AE exception)"}
+          - {code: "11", meaning: "Has HMRC tax protection (AE exception)"}
+        description: "Reason the worker is excluded from assessment. Recommended when AssessmentCode is 0."
+        concept: pension.worker_exclusion_code
+      - id: statutory_letter_code
+        name: "StatutoryLetterCode"
+        seq: 46
+        type: enum
+        max_length: 3
+        required: O
+        allowed:
+          - {code: "A1", meaning: "Eligible Jobholder, no postponement (pre-April 2015 letter)"}
+          - {code: "A1P", meaning: "Eligible Jobholder, with postponement"}
+          - {code: "A1T", meaning: "Eligible Jobholder, transitional period (DB/hybrid)"}
+          - {code: "A2", meaning: "Non-Eligible Jobholder, no postponement"}
+          - {code: "A2P", meaning: "Non-Eligible Jobholder, with postponement"}
+          - {code: "A3", meaning: "Entitled Worker, no postponement"}
+          - {code: "A3P", meaning: "Entitled Worker, with postponement"}
+          - {code: "A4", meaning: "Already in a qualifying scheme"}
+          - {code: "A5", meaning: "Postponement, all except existing members"}
+          - {code: "A6", meaning: "Postponement, all workers"}
+          - {code: "A7", meaning: "Reminder following A1P"}
+          - {code: "B1", meaning: "Being automatically enrolled (April 2015 onward)"}
+          - {code: "B2", meaning: "Not being automatically enrolled"}
+          - {code: "B3", meaning: "Being postponed"}
+        description: "Statutory letter template to use for worker communications."
+        concept: pension.statutory_letter_code
+      - id: is_individual_already_member_of_qps
+        name: "IsIndividualAlreadyMemberOfQPS"
+        seq: 47
+        type: enum
+        max_length: 1
+        required: O
+        allowed:
+          - {code: "Y", meaning: "Already an active member of a qualifying pension scheme"}
+          - {code: "N", meaning: "Not already a member"}
+          - {code: "", meaning: "Not provided (treated as N)"}
+        description: "Whether the worker is already an active member of a qualifying pension scheme. Mandatory for MessageFunctionCode 2."
+        concept: pension.existing_qps_member_flag
+      - id: reenrolment_indicator
+        name: "ReenrolmentIndicator"
+        seq: 48
+        type: enum
+        max_length: 1
+        required: O
+        allowed:
+          - {code: "Y", meaning: "No assessment needed; worker waits for cyclical re-enrolment"}
+          - {code: "N", meaning: "Normal assessment"}
+          - {code: "", meaning: "Not provided (treated as N)"}
+        description: "Re-enrolment indicator (e.g. previously opted out / ceased; assess only at cyclical re-enrolment)."
+        concept: pension.reenrolment_indicator
+      - id: secondary_email_address
+        name: "SecondaryEmailAddress"
+        seq: 49
+        type: string
+        max_length: 75
+        required: O
+        description: "Alternative email address, e.g. used if the primary address fails (typically personal email)."
+        concept: contact.email_secondary
+      - id: staging_date
+        name: "StagingDate"
+        seq: 50
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Employer's automatic enrolment staging (duties start) date. Recommended if known; blank is treated as post-staging."
+        concept: employer.ae_staging_date
+      - id: cyclical_reenrolment_date
+        name: "CyclicalReenrolmentDate"
+        seq: 51
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Employer's cyclical re-enrolment date on which all workers must be reassessed. If blank may be derived as staging date + 3 years."
+        concept: employer.cyclical_reenrolment_date
+      - id: message_function_code
+        name: "MessageFunctionCode"
+        seq: 52
+        type: enum
+        max_length: 3
+        required: O
+        allowed:
+          - {code: "0", meaning: "Enrol / ReceiveContributions (default if blank; PAPDIS 1.0 behaviour)"}
+          - {code: "1", meaning: "Information only"}
+          - {code: "2", meaning: "Assessment request"}
+          - {code: "3", meaning: "Assessment response"}
+          - {code: "4", meaning: "Worker instruction (e.g. opt-out, opt-in/join request)"}
+        default: "0"
+        description: "Business purpose of the record/file. 5-99 reserved for PAPDIS; 100+ user-defined. This spec assumes 0."
+        concept: interface.message_function_code
+      - id: pay_reference_start_date
+        name: "PayReferenceStartDate"
+        seq: 53
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Explicit start of the AE pay reference period. Mandatory for calendar-based pay reference periods; blank means tax-period based."
+        concept: payroll.pay_reference_period_start
+      - id: pay_reference_end_date
+        name: "PayReferenceEndDate"
+        seq: 54
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Explicit end of the AE pay reference period. Mandatory for calendar-based pay reference periods; blank means tax-period based."
+        concept: payroll.pay_reference_period_end
+      - id: opt_out_window_end_date
+        name: "OptOutWindowEndDate"
+        seq: 55
+        type: date
+        max_length: 10
+        format: "YYYY-MM-DD"
+        required: O
+        description: "Last day of the one-calendar-month statutory opt-out window."
+        concept: pension.opt_out_window_end_date
