@@ -1,0 +1,88 @@
+# Shared core schema (HR-001)
+
+The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
+
+Version 1 is migrations `0001` to `0007`. It runs on plain Postgres 14 or later (tested on 16) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+
+## Tables, views and functions
+
+The owner area decides changes to a table. Any area may read it and add rows through its own processes.
+
+| Object | Kind | Owner | Used by | Replaces in Workday or the earlier blueprints |
+|---|---|---|---|---|
+| `ref_code` | table | core | all | Hundreds of lookup tables with an id and a name |
+| `currency` | table | Finance | all | Currency; Finance's own `currency` table |
+| `company` | table | Finance | all | Company; Finance's and PSA's `company` tables (merged) |
+| `external_ref` | table | core | all | Workday WIDs and reference ids; `external_ids` jsonb columns |
+| `person` | table | HR | all | Worker, pre-hire, candidate and contact as separate objects; HR `person` |
+| `person_contact` | table | HR | HR | Home address, personal email, phone (sensitivity class contact) |
+| `person_identity` | table | HR | HR, Finance (tax ids of worker payees) | National and government ids (class gov_id) |
+| `person_sensitive` | table | HR | HR | Date of birth, gender, ethnicity, disability (class special_category) |
+| `person_relationship` | table | HR | HR | Dependents, beneficiaries, emergency contacts |
+| `org_unit` | table | HR | all | Nine Workday organisation types; HR's and PSA's `org_unit` (merged) |
+| `org_closure` | table | HR | all | Organisation hierarchy lookups; maintained by trigger |
+| `job_profile` | table | HR | HR, PSA | Job profile; PSA `job_title` text |
+| `position` | table | HR | HR | Position |
+| `employment` | table | HR | HR, PSA, Finance | Worker as an employment, one per person per job |
+| `assignment` | table | HR | HR, PSA | Worker `*_current` columns and job history (bitemporal) |
+| `org_assignment` | table | HR | HR, Finance, PSA | Company, cost center, region and pay group assignments (bitemporal) |
+| `bp_definition` | table | core | all | Business process definitions; Finance `approval_policy` |
+| `bp_instance` | table | core | all | Business process events in progress |
+| `bp_task` | table | core | all | Inbox steps; PSA `approval_task` |
+| `event_log` | table | core | all | Business process event history; HR's and PSA's `event_log` (merged), Finance `workflow_event` |
+| `outbox` | table | core | all | Integration events; HR's and Finance's `outbox` (merged) |
+| `event_log_status` | view | core | all | Event status, derived (in effect, corrected, rescinded) |
+| `worker_current` | view | HR | all | Current worker |
+| `assignment_as_of(employment_id, on_date, known_at)` | function | HR | all | Effective-dated and "as of entry moment" reporting |
+| `worker_as_of(on_date, known_at)` | function | HR | all | The same for every employment |
+| `core_app` | role | core | all | Application role: grants below |
+| `core_schema_migration` | table | core | tooling | Created by `migrate.sh`; one row per applied migration |
+
+"core" means the table is shared infrastructure: a change needs a review from all three areas.
+
+## Rules
+
+- **Change by migration only.** Add `0008_...sql`; never edit an applied migration. `migrate.sh` refuses to run when an applied file's checksum changed.
+- **No redefinitions.** An area schema that creates a core object fails `blueprint/check` in CI (for example `table:org_unit@core,psa`).
+- **One event log.** Every area writes its business events to `event_log` (`subject_type`, `subject_id`, `event_type`), and its integrations to `outbox` in the same transaction.
+- **Append-only, enforced.** `event_log` has triggers that raise on `UPDATE`, `DELETE` and `TRUNCATE` for every role, and `core_app` holds only `SELECT` and `INSERT` on it. A correction is a new event with `corrects_event_id`; a rescind is a new event with `rescinds_event_id`. `event_log_status` derives the status, so nothing in the log is ever updated.
+- **The signed-in person acts (SEC-001).** `actor_person_id` is the person, also when an agent acted for them; `via_agent` names the agent; `rationale` holds the agent's explanation. `actor_service` names a service account for unattended jobs, which SEC-001 leaves open: every event has a person or a service account.
+
+## Effective dating
+
+`assignment` and `org_assignment` carry two ranges: `valid_during` (business time) and `recorded_during` (when the database believed it). Two current versions of one employment may not overlap; an exclusion constraint rejects them. A correction closes `recorded_during` on the old version and inserts a new one, so both questions have answers:
+
+```sql
+-- Jane's job on 2024-06-01, as we know it today
+select * from assignment_as_of(:employment_id, date '2024-06-01');
+-- ...as we believed it on 2024-02-01, before a later correction
+select * from assignment_as_of(:employment_id, date '2024-06-01', timestamptz '2024-02-01');
+```
+
+## Organisation
+
+`org_unit.org_type` covers supervisory, company, cost_center, region, location, pay_group, business_unit, practice, team, matrix and custom. `org_closure` holds every ancestor and descendant pair and is rebuilt by trigger on any insert, delete or parent change; a parent change that would make a cycle is refused. A legal entity is a `company` row plus, where it sits in a tree, an `org_unit` with `org_type = company` and `company_id` set.
+
+## What each area does next
+
+| Item | Change |
+|---|---|
+| PSA-001 | Point `worker` at `person` and `employment`; write PSA events and approvals to `event_log` and `bp_task`; use `org_type` values team, practice and business_unit |
+| FIN-005 | Map cost center `dimension_value` rows to `org_unit`; write `approval_policy` as `bp_definition`; decide whether worker payees use HR `person_bank_account` or `party_bank_account` |
+| AI-002 | Build the write contract on `event_log`, `bp_instance` and `bp_task`, with `via_agent` and `rationale` set by the tool layer |
+| HR-003 | Build the inbox on `bp_task` |
+| SEC-004, SEC-005 | Add the sensitivity-class register and deny-by-default row-level security on these tables |
+
+## Demo data
+
+`seed.sh` loads a fictional organisation: 3 companies (a group and two subsidiaries), 3 locations, 8 cost centers, a supervisory tree four levels deep (1 executive office, 4 divisions, 12 departments, 24 teams) and 209 people, each with a position, employment, assignment, company and cost center membership and a `worker.hired` event. Ids are md5 hashes of a label and a number, so every run produces the same rows. `seed/expected_counts.csv` holds the expected counts and `seed.sh` fails if they differ.
+
+## Running it
+
+```
+blueprint/core/migrate.sh -d mydb     # apply migrations; again = no-op
+blueprint/core/seed.sh -d mydb        # demo organisation, prints and checks row counts
+PGHOST=... python -m pytest blueprint/core/tests -q
+```
+
+Both scripts take any `psql` connection arguments and read `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. On Supabase, run `grant core_app to authenticated;` after migrating.

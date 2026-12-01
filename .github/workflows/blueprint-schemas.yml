@@ -1,5 +1,6 @@
 name: blueprint-schemas
-# HR-020: apply blueprint/{hr,finance,psa}/schema.sql to an empty Postgres, alone and together,
+# HR-020 and HR-001: apply the shared core (blueprint/core) and blueprint/{hr,finance,psa}/schema.sql on top of it
+# to an empty Postgres, alone and together,
 # and fail on a load error, a collision missing from the baseline, a stale baseline entry,
 # or a committed collision report that is out of date.
 on:
@@ -33,6 +34,18 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Shared core (HR-001) - migrate twice, seed, and run its tests
+        run: |
+          createdb core_ci
+          blueprint/core/migrate.sh -d core_ci
+          blueprint/core/migrate.sh -d core_ci | tee "$RUNNER_TEMP/rerun.log"
+          grep -q 'core migrations: 0 applied' "$RUNNER_TEMP/rerun.log"
+          blueprint/core/seed.sh -d core_ci
+          pip install "$(grep -E '^pytest==' requirements.lock)"
+          python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: Fail if the committed collision report is out of date

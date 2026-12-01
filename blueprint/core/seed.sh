@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Load the demo organisation into a migrated core database and check the row counts (HR-001).
+#   blueprint/core/seed.sh [psql args]      e.g. blueprint/core/seed.sh -d mydb
+# Skips loading if the database already has people. Prints one "name count" line per row of
+# seed/expected_counts.csv and exits 1 if any count differs from the committed value.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+PSQL=(psql -X -q -v ON_ERROR_STOP=1 "$@")
+people="$("${PSQL[@]}" -A -t -c 'select count(*) from person')"
+if [ "$people" = "0" ]; then
+  "${PSQL[@]}" -f "$DIR/seed/seed.sql"
+else
+  echo "person already has rows: not loading the seed again"
+fi
+fail=0
+while IFS=, read -r name expected; do
+  case "$name" in ''|name|'#'*) continue ;; esac
+  case "$name" in
+    supervisory_levels)
+      sql="select max(c.depth) + 1 from org_closure c join org_unit a on a.id = c.ancestor_id and a.org_type = 'supervisory' and a.parent_id is null" ;;
+    *) sql="select count(*) from $name" ;;
+  esac
+  got="$("${PSQL[@]}" -A -t -c "$sql")"
+  if [ "$got" = "$expected" ]; then echo "$name $got"; else echo "$name $got (expected $expected)"; fail=1; fi
+done < "$DIR/seed/expected_counts.csv"
+[ "$fail" = 0 ] && echo "seed counts match seed/expected_counts.csv" || { echo "seed counts differ from seed/expected_counts.csv" >&2; exit 1; }
