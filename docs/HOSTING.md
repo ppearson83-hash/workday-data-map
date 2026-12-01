@@ -12,6 +12,7 @@ cut-over steps below are done.
 | `/`, `/app.js`, `/data/*` | Workers static assets (free, unlimited, never invoke the Worker) | `public/`, built by `pipeline/publish.mjs` (SEC-003 allow-list) |
 | `/mcp` | Worker | `worker/index.js` → `mcp/server.js` |
 | `/live/mcp`, `/oauth/*`, `/.well-known/*` | Worker | `worker/index.js` → `mcp/live.js` |
+| `/health`, `/health/run`, `/health/score`, `/health/signout` | Worker | `worker/index.js` → `health/server.mjs` (private, signed in; runs are chunked by the browser, at most 45 Workday calls per request; the Workday sign-in returns on `/oauth/workday/callback` and goes to `health/auth.mjs`) |
 | anything else | 404 | `not_found_handling: none`, nothing outside `public/` is uploaded |
 
 `wrangler.jsonc` lists the Worker paths in `assets.run_worker_first`. `pipeline/publish.mjs` checks that the

@@ -193,6 +193,12 @@ def main(argv=None):
     # public/ (required) plus everything the functions bundle (mcp/ and api/, see vercel.json includeFiles)
     targets = a.targets or [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'),
                             os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'mcp', 'live.js'), os.path.join(ROOT, 'api')]
+    # the private /health function bundle: code and the trimmed catalogue (catalogue.mjs, the module the function
+    # imports, and catalogue.json it is generated from). health/packs/index.mjs (generated from health/packs/*.json) is
+    # bundled too but holds tenant-observed ids until packs get a per-tenant mapping file (tenant-health follow-up);
+    # it is never served: the page gets check ids, titles and results only, never a pack's queries.
+    targets += [os.path.join(ROOT, 'health', f) for f in sorted(os.listdir(os.path.join(ROOT, 'health')))
+                if f.endswith('.mjs') or f == 'catalogue.json'] if os.path.isdir(os.path.join(ROOT, 'health')) else []
     if not a.targets and not os.path.exists(os.path.join(ROOT, 'mcp', 'live.js')):
         targets.remove(os.path.join(ROOT, 'mcp', 'live.js'))
     for t in targets:
