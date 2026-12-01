@@ -197,7 +197,7 @@
     "ASM-016"
    ],
    "evidence": "persona checks AUD-HC-01..11, CISO-HC-01..20, CIO-HC-16..18; check_catalogue SEC-01..07, PLT-06",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-006",
@@ -240,7 +240,7 @@
     "TH-001"
    ],
    "evidence": "persona checks CFO-HC-01..20, AUD-HC-09, 12, 13, 15, 17; check_catalogue FIN-01..05",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-007",
@@ -282,7 +282,7 @@
     "SEC-023"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; persona checks CIO-HC-01..13, CISO-HC-19, PAY-HC-19..20",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-008",
@@ -463,7 +463,7 @@
     "TH-011"
    ],
    "evidence": "score.py explain(); SCORE.md 'What moved the score' and 'Reason codes'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-013",
@@ -528,7 +528,7 @@
     "ASM-005"
    ],
    "evidence": "backlog/status/status.json and index.html; SEC-003",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-015",
