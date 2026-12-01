@@ -2,7 +2,6 @@
  "area": "security",
  "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
  "open_questions_for_owner": [
-  "Autonomy: do you accept the proposed line that deterministic rules (never a model) may auto-complete in-policy time entries and expenses with sampling and a kill switch, while pay, employment changes, bank details, customer invoices, revenue recognition, journals and payments are always decided by a named human? This overrules the PSA KB's auto-approved invoices and revenue.",
   "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
   "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
  ],
@@ -42,9 +41,9 @@
   },
   {
    "id": "SEC-002",
-   "title": "Decide the single autonomy policy: draft, rule-completed or human-only per command",
+   "title": "Write up the autonomy policy: draft, rule-completed or human-only per command",
    "type": "research",
-   "problem": "The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding.",
+   "problem": "Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding.",
    "outcome": "A one-page decision record and a seed autonomy_policy table with one row per known command. Proposed: three tiers. draft_only (agent may only draft); rule_completed (a named deterministic rule with a threshold may complete it, no model in the decision, logged with the rule id, sampled for human review, kill switch per process) for in-policy time entries, in-policy expenses, reminders and prefill; human_only for anything touching pay, hire or termination, bank details, role assignment, journals, payments, invoices sent to customers and revenue recognition. PSA auto-approval of invoices and revenue is rejected.",
    "personas": [
     "caio",
@@ -110,8 +109,8 @@
     "The review is done by reading the repository and the build output; nobody probes the live site to find out what is exposed, and anything found already public is reported to the owner with the date it is removed"
    ],
    "depends_on": [],
-   "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md",
-   "status": "picked"
+   "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md; delivered in PR #12: only an allow-listed folder is published, exposure tests run in CI, and the build thread reported the known tenant and source paths returning 404 in production on 2026-12-01.",
+   "status": "done"
   },
   {
    "id": "SEC-004",

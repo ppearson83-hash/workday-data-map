@@ -1,0 +1,821 @@
+[
+ {
+  "id": "CHRO-HC-01",
+  "persona": "chro",
+  "title": "US workers without a completed Form I-9",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Employees working in the US without a completed I-9 Section 2 inside three business days of hire expose the company to per-form civil penalties and ICE audit findings.",
+  "query": {
+   "type": "WQL",
+   "source": "allWorkers (worker), joined to latest Form I-9",
+   "fields": [
+    "employee_id",
+    "hire_date",
+    "work_address_country",
+    "has_form_i_9",
+    "latest_form_i_9",
+    "form_i_9_s",
+    "currently_active"
+   ],
+   "logic": "currently_active = true AND work_address_country = 'US' AND (has_form_i_9 = false OR latest_form_i_9 is empty) AND hire_date <= today - 3 business days",
+   "confidence": "medium"
+  },
+  "metric": "count of active US employees without a completed I-9 (and % of US headcount)",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2, all hired in the last 10 days",
+   "red": ">2, or any older than 10 days"
+  },
+  "severity": 5,
+  "evidence": "employee_id list (restricted output), count, US headcount, extract timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "I-9 (8 CFR 274a.2)",
+   "IRCA"
+  ],
+  "tables": [
+   "worker",
+   "form_i_9"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HR Operations completes Section 2 via the Onboarding I-9 step; add an I-9 overdue alert to Hire."
+ },
+ {
+  "id": "CHRO-HC-02",
+  "persona": "chro",
+  "title": "Expired or expiring work authorisation (visas, permits, I-9 reverification)",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "A worker whose visa, work permit or I-9 Section 3 document expires without reverification is working illegally, with sponsor-licence and penalty exposure.",
+  "query": {
+   "type": "SOAP",
+   "source": "staffing_get_change_passports_and_visas; human_resources_get_external_form_i-9_section_3",
+   "fields": [
+    "worker",
+    "visas",
+    "passports",
+    "custom_identifier.expiration_date",
+    "national_identifier_interface.expiration_date",
+    "citizenship_status_locale_sensitive"
+   ],
+   "logic": "Active non-citizen workers whose visa / work-permit / RTW custom ID expiration_date < today (expired) or <= today + 90 days (expiring) with no newer document",
+   "confidence": "medium"
+  },
+  "metric": "count of active workers with expired authorisation; count expiring in 90 days",
+  "threshold": {
+   "green": "0 expired; expiring all have a renewal case",
+   "amber": "0 expired; >5 expiring with no renewal action",
+   "red": ">=1 expired"
+  },
+  "severity": 5,
+  "evidence": "worker ids, document type, expiry bucket (expired/30/60/90), counts per country",
+  "frequency": "per extract",
+  "frameworks": [
+   "I-9 reverification",
+   "UK Immigration, Asylum and Nationality Act 2006 s15",
+   "EU Employer Sanctions Directive 2009/52/EC"
+  ],
+  "tables": [
+   "worker",
+   "visa_identifier",
+   "passport_identifier",
+   "custom_identifier",
+   "national_identifier_interface"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry."
+ },
+ {
+  "id": "CHRO-HC-03",
+  "persona": "chro",
+  "title": "Active workers missing right-to-work evidence (non-US)",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Without an RTW document or share-code check on file the employer loses its statutory excuse against illegal-working penalties (UK up to GBP 60k per worker).",
+  "query": {
+   "type": "SOAP",
+   "source": "staffing_get_worker_documents",
+   "fields": [
+    "worker",
+    "document_category",
+    "document_date",
+    "work_address_country",
+    "hire_date"
+   ],
+   "logic": "Active workers in countries flagged RTW-required (UK, IE, NL, ...) with no worker document in category 'Right to Work' dated on/before hire_date",
+   "confidence": "low"
+  },
+  "metric": "count of active workers in RTW countries without an RTW document",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 recent hires",
+   "red": "> 3 or any hired > 30 days ago"
+  },
+  "severity": 5,
+  "evidence": "worker ids, country, hire month, document category searched",
+  "frequency": "monthly",
+  "frameworks": [
+   "UK Immigration, Asylum and Nationality Act 2006",
+   "EU Employer Sanctions Directive 2009/52/EC"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HR Operations collects RTW evidence in the Onboarding Review Documents step; make it a hard prerequisite of Hire for those countries."
+ },
+ {
+  "id": "CHRO-HC-04",
+  "persona": "chro",
+  "title": "Terminated workers past retention not purged",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Holding former-worker personal data past the documented retention period breaches GDPR storage limitation and inflates breach impact.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_former_workers",
+   "fields": [
+    "employee_id",
+    "termination_date",
+    "work_address_country",
+    "person_purged",
+    "terminated"
+   ],
+   "logic": "terminated = true AND person_purged = false AND termination_date < today - retention_years(country) (e.g. 6y UK, 7y US federal, policy table)",
+   "confidence": "medium"
+  },
+  "metric": "count of former workers past retention not purged, by country and years overdue",
+  "threshold": {
+   "green": "0",
+   "amber": "1-50, under 1 year overdue",
+   "red": ">50 or any > 1 year overdue"
+  },
+  "severity": 4,
+  "evidence": "count by country and overdue bucket, retention policy version, sample ids (restricted)",
+  "frequency": "quarterly",
+  "frameworks": [
+   "GDPR Art 5(1)(e)",
+   "GDPR Art 17",
+   "UK GDPR"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "DPO approves the purge list; HRIS runs Workday's Purge Worker Data task per retention plan."
+ },
+ {
+  "id": "CHRO-HC-05",
+  "persona": "chro",
+  "title": "Candidates past retention not purged",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Unsuccessful-candidate data kept beyond the notice period (often 6-12 months) breaches GDPR and the candidate privacy notice.",
+  "query": {
+   "type": "WQL",
+   "source": "allCandidates (candidate) with job_application",
+   "fields": [
+    "candidate_id",
+    "candidate_job_applications",
+    "job_application.last_functionally_updated",
+    "job_application.disposition_reason",
+    "candidate_withdrawn",
+    "candidate_location"
+   ],
+   "logic": "Candidates not hired whose latest application last_functionally_updated < today - retention_months(country) and not purged / no active consent to retain",
+   "confidence": "medium"
+  },
+  "metric": "count of candidates past retention",
+  "threshold": {
+   "green": "0",
+   "amber": "< 2% of candidate pool",
+   "red": ">= 2% or any > 24 months"
+  },
+  "severity": 4,
+  "evidence": "count by country and age bucket, candidate ids (restricted)",
+  "frequency": "monthly",
+  "frameworks": [
+   "GDPR Art 5(1)(e)",
+   "GDPR Art 17"
+  ],
+  "tables": [
+   "candidate",
+   "job_application"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Talent Acquisition ops runs candidate purge on a schedule; set retention per country in recruiting config."
+ },
+ {
+  "id": "CHRO-HC-06",
+  "persona": "chro",
+  "title": "Data subject requests overdue",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Access or erasure requests answered after one month (extendable to three) are a direct GDPR breach and complaint risk.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report 'Data Subject Requests - Open' over the DSR case or request object (find_request / find_request_type)",
+   "fields": [
+    "request_id",
+    "request_type",
+    "created_on",
+    "status",
+    "due_date",
+    "completed_on"
+   ],
+   "logic": "Open requests of type Access/Erasure/Rectification where today - created_on > 30 days (or > extended due_date)",
+   "confidence": "low"
+  },
+  "metric": "count of open DSRs past 30 days; median days to close",
+  "threshold": {
+   "green": "0 overdue",
+   "amber": "1 overdue < 60 days",
+   "red": "any > 60 days or any erasure overdue"
+  },
+  "severity": 5,
+  "evidence": "request ids, type, age in days, report run timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "GDPR Art 12(3)",
+   "GDPR Art 15",
+   "GDPR Art 17",
+   "UK GDPR"
+  ],
+  "tables": [],
+  "existing_ref": "none (related SEC-011)",
+  "fix_hint": "DPO owns the case queue; if DSRs are tracked outside Workday, record the source and mark the check manual."
+ },
+ {
+  "id": "CHRO-HC-07",
+  "persona": "chro",
+  "title": "Consent and processing purposes missing for EU/UK countries in use",
+  "pillar": "config",
+  "domain": "hr_compliance",
+  "risk": "Countries with workers but no configured consent or processing purposes leave special-category and optional data without a lawful basis record.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_active_consent_by_country; human_resources_get_active_consent_processing_purposes",
+   "fields": [
+    "country",
+    "consent_type",
+    "processing_purpose",
+    "active"
+   ],
+   "logic": "Distinct work_address_country of active workers in EU/EEA/UK minus countries that have at least one active consent processing purpose",
+   "confidence": "medium"
+  },
+  "metric": "count of EU/UK countries in use without consent configuration",
+  "threshold": {
+   "green": "0",
+   "amber": "1 country with < 20 workers",
+   "red": "any country with >= 20 workers"
+  },
+  "severity": 3,
+  "evidence": "country list, consent config ids, timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "GDPR Art 6",
+   "GDPR Art 9",
+   "GDPR Art 30"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HRIS with DPO configures consent processing purposes per country."
+ },
+ {
+  "id": "CHRO-HC-08",
+  "persona": "chro",
+  "title": "Pay transparency dataset completeness",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Missing gender, grade or pay elements make the UK gender pay gap or EU pay transparency report wrong or unpublishable by the deadline.",
+  "query": {
+   "type": "WQL",
+   "source": "allActiveEmployees (worker, position)",
+   "fields": [
+    "reporting_gender",
+    "gender",
+    "job_profile",
+    "position.compensation_grade",
+    "total_base_pay_annualized_amount",
+    "work_address_country",
+    "company"
+   ],
+   "logic": "% of in-scope employees (UK 250+ entities, EU entities) missing gender, compensation grade or annualised base pay; categories of equal value not formable",
+   "confidence": "high"
+  },
+  "metric": "% of in-scope employees with incomplete pay transparency attributes",
+  "threshold": {
+   "green": "< 1%",
+   "amber": "1-3%",
+   "red": "> 3% or any entity unable to form worker categories"
+  },
+  "severity": 4,
+  "evidence": "count by entity and missing attribute, snapshot id frozen for the reporting year",
+  "frequency": "monthly",
+  "frameworks": [
+   "UK Equality Act 2010 (Gender Pay Gap Information) Regulations 2017",
+   "EU Pay Transparency Directive 2023/970"
+  ],
+  "tables": [
+   "worker",
+   "position",
+   "job_profile"
+  ],
+  "existing_ref": "PE-01 / PE-03 / ASM-018",
+  "fix_hint": "Reward team fixes grades; HR Ops back-fills gender via Change Personal Information."
+ },
+ {
+  "id": "CHRO-HC-09",
+  "persona": "chro",
+  "title": "Workers missing required HR attributes",
+  "pillar": "data",
+  "domain": "data_quality",
+  "risk": "Missing gender, cost centre, location, job profile or manager breaks payroll costing, statutory reporting and BP routing.",
+  "query": {
+   "type": "WQL",
+   "source": "allActiveEmployees (worker)",
+   "fields": [
+    "gender",
+    "cost_center",
+    "location",
+    "job_profile",
+    "workers_manager",
+    "supervisory_organization"
+   ],
+   "logic": "Active workers where any required attribute is null; report per attribute",
+   "confidence": "high"
+  },
+  "metric": "% of active workers missing at least one required attribute",
+  "threshold": {
+   "green": "< 0.5%",
+   "amber": "0.5-2%",
+   "red": "> 2%"
+  },
+  "severity": 3,
+  "evidence": "counts per attribute, worker ids (restricted)",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 (payroll costing)",
+   "Workday DQ taxonomy"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "DQ-02",
+  "fix_hint": "HRIS fixes via Change Job / Change Organization Assignments; make fields required in BP condition rules."
+ },
+ {
+  "id": "CHRO-HC-10",
+  "persona": "chro",
+  "title": "Duplicate workers and illogical dates",
+  "pillar": "data",
+  "domain": "data_quality",
+  "risk": "Duplicate persons and impossible dates (termination before hire, future hire active) cause double pay, wrong headcount and failed audits.",
+  "query": {
+   "type": "WQL",
+   "source": "allWorkers (worker)",
+   "fields": [
+    "employee_id",
+    "legal_name",
+    "date_of_birth",
+    "national_identifiers",
+    "hire_date",
+    "original_hire_date",
+    "termination_date",
+    "continuous_service_date"
+   ],
+   "logic": "Duplicate on (legal_name + date_of_birth) or same national identifier across employee_ids; termination_date < hire_date; hire_date < original_hire_date; age at hire < 16",
+   "confidence": "high"
+  },
+  "metric": "count of duplicate person pairs + count of illogical date records",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5",
+   "red": "> 5 or any duplicate both active"
+  },
+  "severity": 4,
+  "evidence": "pair ids, rule hit, counts",
+  "frequency": "per extract",
+  "frameworks": [
+   "Workday DQ taxonomy",
+   "SOX 404"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "DQ-01",
+  "fix_hint": "HRIS merges duplicates / corrects hire via Correct Hire; review Pre-Hire duplicate check settings."
+ },
+ {
+  "id": "CHRO-HC-11",
+  "persona": "chro",
+  "title": "Workers and positions in inactive organisations",
+  "pillar": "data",
+  "domain": "data_quality",
+  "risk": "Workers assigned to inactive supervisory orgs, cost centres or locations misroute approvals, mis-cost payroll and drop out of reports.",
+  "query": {
+   "type": "WQL",
+   "source": "allActiveEmployees (worker, position) joined to supervisory_organization, cost_center, location",
+   "fields": [
+    "supervisory_organization",
+    "supervisory_organization.inactive",
+    "cost_center.inactive",
+    "location.inactive"
+   ],
+   "logic": "Active worker or filled position whose sup org, cost centre or location has inactive = true",
+   "confidence": "high"
+  },
+  "metric": "count of active workers on an inactive organisation",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5",
+   "red": "> 5"
+  },
+  "severity": 3,
+  "evidence": "worker/position ids, org id, org type",
+  "frequency": "per extract",
+  "frameworks": [
+   "Workday DQ taxonomy"
+  ],
+  "tables": [
+   "worker",
+   "position",
+   "supervisory_organization",
+   "cost_center",
+   "location"
+  ],
+  "existing_ref": "DQ-04 (cost centre/location); sup org new",
+  "fix_hint": "HRIS moves workers via Move Workers (Supervisory) before inactivating orgs."
+ },
+ {
+  "id": "CHRO-HC-12",
+  "persona": "chro",
+  "title": "Positions without a job profile or on an inactive job profile",
+  "pillar": "data",
+  "domain": "data_quality",
+  "risk": "Positions with no or inactive job profile lose grade, FLSA/exempt status and EEO/pay transparency categorisation.",
+  "query": {
+   "type": "WQL",
+   "source": "allPositions (position) joined to job_profile",
+   "fields": [
+    "position",
+    "job_profile",
+    "job_profile.inactive",
+    "job_profile.compensation_grade",
+    "staffing_status"
+   ],
+   "logic": "Positions (open or filled) where job_profile is null OR job_profile.inactive = true",
+   "confidence": "high"
+  },
+  "metric": "count of positions without a valid job profile",
+  "threshold": {
+   "green": "0",
+   "amber": "1-10 open positions",
+   "red": "any filled position or > 10"
+  },
+  "severity": 3,
+  "evidence": "position ids, staffing status, profile id",
+  "frequency": "per extract",
+  "frameworks": [
+   "FLSA (exempt status)",
+   "EU Pay Transparency Directive 2023/970"
+  ],
+  "tables": [
+   "position",
+   "job_profile"
+  ],
+  "existing_ref": "none (related JA-01)",
+  "fix_hint": "Reward/HRIS assigns a valid profile via Edit Position Restrictions or Change Job."
+ },
+ {
+  "id": "CHRO-HC-13",
+  "persona": "chro",
+  "title": "HR business process events aged in inboxes",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Hires, terminations and comp changes stuck awaiting action mean people unpaid, ex-workers still with access, or late statutory notices.",
+  "query": {
+   "type": "WQL",
+   "source": "Business Process Events (event_record)",
+   "fields": [
+    "business_process_name",
+    "step",
+    "status",
+    "created_on",
+    "due_date",
+    "delayed"
+   ],
+   "logic": "status = In Progress AND today - created_on > 5 business days, split by BP (Hire, Termination, Propose Compensation, Change Job)",
+   "confidence": "high"
+  },
+  "metric": "count of HR BP events awaiting action > 5 days; oldest age",
+  "threshold": {
+   "green": "< 10 and none > 30 days",
+   "amber": "10-50 or any > 30 days",
+   "red": "> 50 or any Termination > 10 days"
+  },
+  "severity": 3,
+  "evidence": "event ids, BP name, step, age bucket",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 (timely approvals)",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "event_record",
+   "staffing_event",
+   "business_process_type"
+  ],
+  "existing_ref": "BP-02",
+  "fix_hint": "HR Ops chases approvers; add escalation/delegation on the step."
+ },
+ {
+  "id": "CHRO-HC-14",
+  "persona": "chro",
+  "title": "Probation and fixed-term contract end dates passed without outcome",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "A missed probation review or expired fixed-term contract can convert to permanent employment and unfair-dismissal rights by default.",
+  "query": {
+   "type": "SOAP",
+   "source": "staffing_get_probation_periods_for_workers; staffing_get_probation_period_outcomes; human_resources_get_contingent_worker_contract_info",
+   "fields": [
+    "position.probation_end_date",
+    "employee_contract.contract_end_date",
+    "employee_contract.contract_status",
+    "worker.contingent_worker_contract_end_date"
+   ],
+   "logic": "Active workers where probation_end_date < today with no outcome, OR contract_end_date < today with worker still active and no extension",
+   "confidence": "medium"
+  },
+  "metric": "count of workers with passed probation or contract end dates and no action",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 passed by < 14 days",
+   "red": "> 5 or any > 30 days"
+  },
+  "severity": 4,
+  "evidence": "worker ids, date type, days overdue",
+  "frequency": "per extract",
+  "frameworks": [
+   "EU Fixed-Term Work Directive 1999/70/EC",
+   "EU Transparent and Predictable Working Conditions Directive 2019/1152",
+   "IR35 (contingent)"
+  ],
+  "tables": [
+   "position",
+   "employee_contract",
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Managers record probation outcome; HR Ops extends or ends contracts via Change Contract / End Contingent Worker Contract."
+ },
+ {
+  "id": "CHRO-HC-15",
+  "persona": "chro",
+  "title": "Mandatory certifications and training expired",
+  "pillar": "data",
+  "domain": "hr_compliance",
+  "risk": "Workers in regulated roles performing work with lapsed licences or mandatory training creates regulatory, safety and insurance exposure.",
+  "query": {
+   "type": "WQL",
+   "source": "Certifications / Learning Records (certification_qualification, learning_record)",
+   "fields": [
+    "worker",
+    "certification_name",
+    "required",
+    "expiration_date",
+    "learning_record_expiration_date",
+    "lifecycle_status"
+   ],
+   "logic": "Active workers where required = true AND expiration_date < today, or required learning record expired / not completed by due",
+   "confidence": "medium"
+  },
+  "metric": "% of workers in roles requiring a certification with an expired one",
+  "threshold": {
+   "green": "0%",
+   "amber": "< 2% and < 30 days lapsed",
+   "red": ">= 2% or any > 30 days"
+  },
+  "severity": 4,
+  "evidence": "worker ids, certification id, days lapsed",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC1.4",
+   "OSHA / sector regulators",
+   "ISO 27001 A.6.3"
+  ],
+  "tables": [
+   "certification_qualification",
+   "learning_record",
+   "certification",
+   "job_profile"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Managers book renewal; Learning admin sets expiration rules and retraining windows."
+ },
+ {
+  "id": "CHRO-HC-16",
+  "persona": "chro",
+  "title": "Compensation outside grade range",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Pay below range minimum or above maximum signals errors, equal-pay risk and unapproved exceptions.",
+  "query": {
+   "type": "WQL",
+   "source": "allPositions (position)",
+   "fields": [
+    "position",
+    "compensation_grade",
+    "pay_range_penetration",
+    "total_base_pay_compa_ratio",
+    "compa_ratio"
+   ],
+   "logic": "Filled positions where pay_range_penetration < 0 or > 1 (below min / above max), excluding approved red-circle reasons",
+   "confidence": "high"
+  },
+  "metric": "% of filled positions paid outside their range",
+  "threshold": {
+   "green": "< 2%",
+   "amber": "2-5%",
+   "red": "> 5% or any below minimum wage"
+  },
+  "severity": 4,
+  "evidence": "position ids, grade, penetration bucket",
+  "frequency": "per extract",
+  "frameworks": [
+   "EU Pay Transparency Directive 2023/970",
+   "Equal Pay Act"
+  ],
+  "tables": [
+   "position",
+   "compensation_pay_range"
+  ],
+  "existing_ref": "RW-03",
+  "fix_hint": "Reward approves exceptions or corrects pay via Request Compensation Change."
+ },
+ {
+  "id": "CHRO-HC-17",
+  "persona": "chro",
+  "title": "Sensitive HR business processes without an approval step",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Hire, Termination, Propose Compensation or Edit Government IDs definitions that auto-complete let one person change pay or identity unchecked.",
+  "query": {
+   "type": "RaaS",
+   "source": "Business Process Definitions report (business_process_definition, business_process_type); list_business_process_types",
+   "fields": [
+    "business_process_type",
+    "business_process_steps",
+    "default_definition",
+    "allow_autocomplete",
+    "approvable_by"
+   ],
+   "logic": "For HR BP types in a sensitive list, flag any definition (default or org-specific) with no Approval step by a group other than the initiator",
+   "confidence": "medium"
+  },
+  "metric": "count of sensitive HR BP definitions lacking independent approval",
+  "threshold": {
+   "green": "0",
+   "amber": "-",
+   "red": "any"
+  },
+  "severity": 5,
+  "evidence": "BP type, definition id, step list hash, timestamp",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "SOX 404",
+   "SOC 2 CC6.1",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "business_process_definition",
+   "business_process_type"
+  ],
+  "existing_ref": "BP-04 (money events)",
+  "fix_hint": "HRIS adds an HR Partner / Compensation Partner approval step; changes via change control."
+ },
+ {
+  "id": "CHRO-HC-18",
+  "persona": "chro",
+  "title": "Probation, notice and contract eligibility rules missing for countries in use",
+  "pillar": "config",
+  "domain": "hr_compliance",
+  "risk": "Without country rules new hires get no probation or notice period, so statutory terms are wrong in contracts and terminations.",
+  "query": {
+   "type": "SOAP",
+   "source": "staffing_get_probation_period_eligibility_rules; staffing_get_notice_period_eligibility_rules; staffing_get_maintain_employee_contract_rules_for_country",
+   "fields": [
+    "country",
+    "eligibility_rule",
+    "probation_period",
+    "notice_period"
+   ],
+   "logic": "Distinct work_address_country of active employees minus countries with a probation and notice period rule configured",
+   "confidence": "medium"
+  },
+  "metric": "count of countries with employees but no probation/notice rules",
+  "threshold": {
+   "green": "0",
+   "amber": "1 small country (< 20 workers)",
+   "red": "any country >= 20 workers"
+  },
+  "severity": 3,
+  "evidence": "country list, rule ids",
+  "frequency": "quarterly",
+  "frameworks": [
+   "EU Directive 2019/1152 Art 8",
+   "local labour law"
+  ],
+  "tables": [
+   "worker",
+   "employee_contract"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "HRIS configures country rules via Maintain Probation Periods / Notice Periods for Country."
+ },
+ {
+  "id": "CHRO-HC-19",
+  "persona": "chro",
+  "title": "Hires completed without a cleared background check",
+  "pillar": "integration",
+  "domain": "hr_compliance",
+  "risk": "If the background check vendor feed fails or is bypassed, people start work unscreened in roles that require screening.",
+  "query": {
+   "type": "SOAP",
+   "source": "recruiting_get_background_check; integrations_get_integration_events",
+   "fields": [
+    "job_application.background_check_event",
+    "job_application.pre_hire",
+    "staffing_event.is_hire_transaction",
+    "background check status",
+    "integration event status"
+   ],
+   "logic": "Hires in the period where job requisition/profile requires screening and background_check_event is missing or not Completed/Cleared; plus failed vendor integration events in 7 days",
+   "confidence": "medium"
+  },
+  "metric": "count of hires without cleared check; count of failed background-check integration runs",
+  "threshold": {
+   "green": "0",
+   "amber": "0 hires, 1-2 failed runs",
+   "red": "any hire without check"
+  },
+  "severity": 5,
+  "evidence": "hire event ids, application ids, integration event ids, timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC1.4",
+   "FCRA",
+   "BS 7858 / sector vetting rules"
+  ],
+  "tables": [
+   "job_application",
+   "background_check_event",
+   "staffing_event"
+  ],
+  "existing_ref": "PLT-03 (integration failures)",
+  "fix_hint": "Talent Acquisition holds Ready for Hire until the check clears; Integrations team fixes vendor feed."
+ },
+ {
+  "id": "CHRO-HC-20",
+  "persona": "chro",
+  "title": "Benefits provider feed failures and stale runs",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "A failed or stale carrier feed leaves new hires uninsured and leavers still covered, creating claims and cost exposure.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_events; integrations_get_integration_systems; benefits_administration_get_benefit_providers",
+   "fields": [
+    "integration_system",
+    "event status",
+    "initiated",
+    "completed",
+    "messages"
+   ],
+   "logic": "For integration systems linked to benefit providers: last successful run age > scheduled interval + 1 day, or any Failed/Completed with Errors in 7 days",
+   "confidence": "medium"
+  },
+  "metric": "count of benefit feeds failed or stale",
+  "threshold": {
+   "green": "0",
+   "amber": "1 feed stale < 3 days",
+   "red": "any failure unresolved > 3 days or feed stale > 7 days"
+  },
+  "severity": 4,
+  "evidence": "integration event ids, system ids, status, last success timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "HIPAA (US)",
+   "ACA",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03",
+  "fix_hint": "Benefits/Integrations team reruns the feed and reconciles enrolments with the carrier."
+ }
+]

@@ -42,6 +42,16 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 - Where two personas or two knowledge bases disagree, the product manager writes the disagreement up as a decision for Phill instead of choosing silently.
 - Lessons go into `LESSONS.md` and project memory in the same turn they are learned.
 
+## Pushing and deploying
+
+Decided by the owner on 2026-12-01 after the free hosting plan's daily deployment limit was reached.
+
+- Hosting stays on the free Vercel plan. Only `main` deploys. Working branches (`claude/*`) make no preview deployments (`git.deploymentEnabled` in `vercel.json`).
+- Test locally or in GitHub Actions, never by pushing to see a preview. Run `node pipeline/publish.mjs` and the tests for what you changed before pushing.
+- Batch pushes: push when a piece of work is ready for CI, not per commit.
+- Merge to `main` in small batches. Each merge is one production deployment, and the plan allows about 100 deployments a day across everything.
+- Every new build thread is given these rules in its brief.
+
 ## Rerunning an iteration
 
 ```
@@ -50,4 +60,7 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 # 3. bump backlog/iteration.json, then:
 python3 backlog/build_backlog.py
 # 4. republish backlog/status/index.html with status.json to the Project status page
+# 5. append an "Iteration N" section to docs/BUILD_LOG.md using the template at its top (asked, decided, built with PR numbers,
+#    outcome, lessons, next). Roles not names, and no secrets, client ids, tenant URLs, emails or account names.
+#    Then regenerate and republish the shareable build log page.
 ```

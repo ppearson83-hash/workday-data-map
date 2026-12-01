@@ -1,4 +1,7 @@
 {
+  "buildCommand": "node pipeline/publish.mjs",
+  "outputDirectory": "public",
+  "framework": null,
   "functions": {
     "api/mcp.js": {
       "includeFiles": "mcp/{server.js,data/map.json.gz}",
@@ -76,5 +79,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false
+    }
+  }
 }

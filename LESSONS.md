@@ -36,6 +36,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
 
+## Integration engine (engine/)
+- Core catalog has no pay result lines, UK auto-enrolment status or benefit election detail: tables like `payroll_result`, `retirement_savings_election` hold only id + name. A lookup table with only id/name means "not modelled"; flag a gap, don't map to something that sounds right.
+- Several worker FKs can point at the same table (e.g. `address` from candidate and home address). Walk home/primary/current first, and take the security domain from the FK on Worker, not the target column (which is often just Public Reporting Items).
+- Look-alike worker columns are wrong data: `legal_first_name`/`email_address` are candidate fields, `ssn` is masked; use `legal_name_*`, `email_primary_work`, `social_security_number`. Most job data lives on `position` via `worker.position`.
+- Delta is what separates cheap patterns from the rest: EIB/RaaS have no real change detection; Core Connectors and PECI do. Delivered connectors emit Workday XML, so almost every supplier layout also needs an XSLT step.
+- Keep the transform vocabulary tiny and twinned (Python + XSLT 1.0) and test them byte for byte; libxslt (lxml) runs here, Workday's Saxon runs 1.0 stylesheets too.
+- papdis.org / plsa.co.uk and provider CDNs refuse the cloud proxy; a public copy of the PAPDIS 1.1 PDF is on pensionsync's help centre. Provider PDFs describe their own deviations, not the standard.
 ## Backlog loop (personas and product managers)
 - Give every persona and PM agent one shared brief file plus a two-line role prompt; outputs then share a schema and merge with a script (`backlog/build_backlog.py`).
 - Tell each PM what it owns and what neighbours own, or the same item appears in several areas (shared core schema and approvals inbox were each claimed twice in iteration 1).
@@ -57,11 +64,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - mcp/build_bundle.py used today's date as built_at, which would drift CI every day; it now uses the source export date from pipeline/source/SOURCES.json. CI also diffs mcp/data/ and runs the node tests.
 
 ## Live tenant endpoint
-- Extend development tenants get API clients from the developer.workday.com console, not the tenant's "Register API Client for Integrations" task. They are authorization-code clients (redirect URI and CORS domain required) and dev tenants are authorized automatically. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
+- On our Extend development tenant, an API client created in the developer.workday.com console was unknown to the tenant: its /authorize gave an auth gateway "Internal Server Error" while tenant-registered clients showed the consent page. Register the client in the tenant (task Register API Client, Authorization Code Grant). Test a new client by opening its authorize URL before wiring anything else. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
 - claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
 - The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
 - SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
-- Developer console extend tenants expire (ours about a week after creation); live tools stop when it does.
+- Developer console extend tenants expire (ours on 2026-12-08); live tools stop when it does.
+
 ## Knowledge base contract (kb/)
 - The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
 - MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
@@ -69,6 +77,18 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Publish boundary (SEC-003)
+- Without `outputDirectory` Vercel serves the whole repo root, so every source copy, backlog file and test fixture was public. Serve one built folder from an allow-list and fail the build on any file the list does not name; a deny-list (.vercelignore) misses the next new folder.
+- Tenant data leaked through the build, not just the source copies: pipeline/kb.py preferred `tenant_initiating_groups`/`tenant_approval_groups` over the docs columns, so data/processes.parquet published the demo tenant's BP security policy groups. Check what the pipeline reads, not just which files are served.
+- Under pandas 3 text columns are `str` dtype, not `object`, so a scan that filters on `dtype == object` silently skips them. Scan by Arrow type instead.
+- Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
+## Smoke tests (Playwright)
+- Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
+- Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
+- Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
+- The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
 
 ## Blueprint schemas (HR-020)
 - The three blueprint `schema.sql` files had never been executed. HR's had example queries with `$1` that stop psql; they are now comments. `blueprint/check/run.sh` loads all three and must stay green.
@@ -84,3 +104,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
 - Product managers cannot see each other's new items, so the orchestrator has to merge cross-area duplicates afterwards (MAP-020 into SEC-019, AI-021 into MAP-022).
 - The repo root is the published site (no outputDirectory in vercel.json), so anything committed is public, including backlog/, pipeline/source/ and tests/. SEC-003 fixes this.
+
+## Vercel deployment limit
+- The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
+- vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.

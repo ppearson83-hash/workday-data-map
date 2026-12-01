@@ -35,5 +35,5 @@ ONE JSON file at backlog/areas/<key>.json:
     "acceptance_criteria": ["..."], "depends_on": ["..."], "evidence": "KB file/object", "status": "proposed"
   }]
 }
-Id prefixes: data-map MAP, hr HR, finance FIN, psa PSA, ai-platform AI, security SEC.
+Id prefixes: data-map MAP, hr HR, finance FIN, psa PSA, ai-platform AI, security SEC, assessment ASM, integration INT, tenant-health TH.
 Validate the JSON with python -m json.tool. Reply with your three P0 items and open questions only.

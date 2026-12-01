@@ -137,3 +137,7 @@ Paste and adapt. Replace the angle-bracket parts.
 - `BUILD_LOG.md` gets a new section every iteration (template at its top). The backlog orchestrator owns that; other threads append when they merge outside the backlog.
 - This playbook changes when the method changes: a new role, a new rule, a new architectural piece, or a pitfall worth warning about.
 - Keep both shareable: no secrets, client ids, tenant URLs or records, personal emails or account names.
+
+## Pushing and deploying
+
+Only the main branch deploys. Working branches make no previews. Test locally or in CI, batch pushes, and merge to main in small batches, because a free hosting plan caps deployments per day and every push to every branch used to count against it. Details: `backlog/OPERATING_MODEL.md`.

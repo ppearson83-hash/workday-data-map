@@ -1,0 +1,615 @@
+{
+ "area": "tenant-health",
+ "vision": "Give every Workday tenant owner one honest, evidenced number (the Tenant Health Score, 300 to 850) built from read-only checks across data, configuration and integrations, so they can watch health improve extract by extract and show an auditor why it moved. Reuse the assessment engine, Workday's own delivered audits and the map, and keep every snapshot private, hash-chained and free of personal data.",
+ "open_questions_for_owner": [
+  "May the demo tenant's health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday's native audits from day one, were taken as proposed on 2026-12-01 under the owner's standing approval.)"
+ ],
+ "items": [
+  {
+   "id": "TH-001",
+   "title": "Productionise the Tenant Health Score engine: versioned scoring, restatement on catalogue change",
+   "type": "build",
+   "problem": "score.py is a reference implementation with no packaging, no stored versions and no way to re-score history when checks.json or the rules change, so a new check would look like a fall in health.",
+   "outcome": "A tested scoring module that reads backlog/health/checks.json, stamps every score with catalogue_version and scoring_version, applies severity weights, repeat-finding weight, caps and the thin-file rule from SCORE.md, and can restate any earlier run from its stored results under a new version.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ciso",
+    "auditor",
+    "ceo"
+   ],
+   "source_wishes": [
+    "HC-C-001",
+    "HC-C-003",
+    "HC-D-001"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Scoring all 87 checks green returns 850 'Exceptional' with coverage 1.0, and tests/test_health_score.py runs green in CI",
+    "One open severity-5 red caps the score at 669 and three cap it at 579, shown by fixture snapshots checked into tests",
+    "Every score record carries catalogue_version and scoring_version; re-scoring a stored run under a changed catalogue writes a new row marked restated=true and leaves the original row untouched",
+    "A snapshot where less than 60% of the weighted catalogue ran returns 'Not scored' with its coverage, never a number",
+    "Pillar weights, severity weights, caps and the amber credit are read from one versioned config file, and changing it changes the score without editing code"
+   ],
+   "depends_on": [],
+   "evidence": "backlog/health/SCORE.md; backlog/health/score.py; backlog/health/checks.json (catalogue 0.1, 87 checks)",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-002",
+   "title": "Import Workday's native exception audits as findings with one generic rule type",
+   "type": "build",
+   "problem": "Workday already ships Tenant Analyzer Validations, Security Health Checkup and 20+ exception audits whose rows carry severity, problem and solution text, but nothing turns them into scored findings.",
+   "outcome": "One NativeAudit rule type in the ASM-016/ASM-002 rule format: given a delivered report's rows (from a read-only export or the Workday MCP run_report path), it maps Critical/Warning/Information to findings, keeps Workday's solution as the first fix line, and returns green/amber/red against the threshold in checks.json. Covers the 10 NativeAudit checks (HC-C-025 to HC-C-030, HC-D-013, HC-D-037, HC-I-019, HC-I-020).",
+   "personas": [
+    "cio",
+    "ciso",
+    "auditor",
+    "cfo",
+    "payroll"
+   ],
+   "source_wishes": [
+    "HC-C-025",
+    "HC-C-026",
+    "HC-C-027",
+    "HC-C-028",
+    "HC-C-029",
+    "HC-C-030",
+    "HC-D-013",
+    "HC-I-019",
+    "HC-I-020"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Feeding the stored Security Exception Audit result from the private capture returns HC-C-025 with Critical, Warning and Information counts matching that capture, and one finding per row carrying object id, severity and a hash of the problem text",
+    "The same rule type, with only a config entry per audit, handles at least 5 different delivered audits (Security, Business Process, Integration, Journal Entry, Payroll Audit Exceptions) from sample exports",
+    "Stored evidence holds report name, row counts by severity, object ids and hashes only; a test fails the build if a name, bank number or amount column is written",
+    "The importer issues no write, and a report that cannot be read returns status error (not red) with the reason"
+   ],
+   "depends_on": [
+    "ASM-016",
+    "TH-001"
+   ],
+   "evidence": "/mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-003",
+   "title": "First proof run on the demo tenant: one scored snapshot from the captures we already hold",
+   "type": "explore",
+   "problem": "The score has never been computed on real tenant data, and the demo tenant expires on 2026-12-08.",
+   "outcome": "Snapshot run 0001 for the demo tenant built from the prototype integration events capture, the Finance BP policy and domain capture and the Security Exception Audit result, scored by TH-001, with every check marked green/amber/red/error/skipped and the coverage shown honestly, stored privately.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ciso",
+    "auditor",
+    "ceo"
+   ],
+   "source_wishes": [
+    "HC-I-001",
+    "HC-I-011",
+    "HC-I-018",
+    "HC-C-003",
+    "HC-C-004",
+    "HC-C-025"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A results file lists all 87 check ids with a status; checks with no captured source are 'skipped' with the reason, never guessed",
+    "Integration checks reproduce the private prototype check_results in /mnt/project-files/tenant-health/prototype/ (failure rate, repeated warnings per integration system, events launched by implementer accounts)",
+    "HC-C-003 and HC-C-004 are evaluated from finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv, with the overlapping BP type ids listed as evidence",
+    "The output states score or 'Not scored', coverage per pillar, cap and the four reason codes, and is written only to a private folder that the SEC-003 allow-list test proves is not published",
+    "No Workday write was made and no worker personal data is in the snapshot (grep test on the output for names and bank patterns)"
+   ],
+   "depends_on": [
+    "TH-001",
+    "TH-002"
+   ],
+   "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-004",
+   "title": "Run checks.json through the ASM-002 check engine",
+   "type": "build",
+   "problem": "The 87 health checks are a catalogue; the ASM-002 engine runs assessment rules but does not read checks.json, emit the five statuses or the evidence fields the score and ledger need.",
+   "outcome": "An adapter that loads checks.json into the ASM-002 engine (no second engine), runs each check against an extract, and writes one results row per check (status, metric, population, evidence_hash, query_hash) in the SCORE.md snapshot shape.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ciso",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-C-001",
+    "HC-D-001",
+    "HC-I-001"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "One command runs every check whose source is available against the synthetic extract (ASM-001) and writes a results row for all 87 ids",
+    "A query failure yields status 'error' and a missing source or missing consent yields 'skipped', each with a reason; neither is ever reported as red",
+    "Every planted health finding in the synthetic manifest is reported, and query_hash is identical across two runs of the same catalogue version",
+    "The adapter adds no SQL engine of its own: the check rules are ASM-002 rules, shown by the same rule file running in both"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-001",
+    "ASM-004",
+    "TH-002"
+   ],
+   "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-005",
+   "title": "Ship the SOX/ITGC access and change pack",
+   "type": "build",
+   "problem": "Auditors, the CISO and the CFO all asked for leaver access, privileged access, SoD, access reviews and change management checks, which are the checks that cap the score.",
+   "outcome": "A runnable pack of the access and change checks (HC-C-001 to HC-C-011, HC-C-013, HC-C-014, HC-C-017, HC-C-025) with a mapping to SOX 404 ITGC and SOC 2 CC6/CC8 and a per-check evidence package an auditor can reperform.",
+   "personas": [
+    "auditor",
+    "ciso",
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [
+    "HC-C-001",
+    "HC-C-002",
+    "HC-C-003",
+    "HC-C-004",
+    "HC-C-005",
+    "HC-C-007",
+    "HC-C-008",
+    "HC-C-009",
+    "HC-C-017"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each check in the pack runs on the synthetic extract and on the Finance tenant capture where its source exists, with planted leaver, implementer and SoD findings all detected",
+    "A framework index lists every SOX 404 ITGC and SOC 2 criterion the pack touches and the check ids that cover it",
+    "Each finding stores population count, failing ids, query hash and extract timestamp, enough for an auditor to rerun the query and get the same ids",
+    "SoD results agree with the SEC-009 conflict lens for the same policy capture (same conflicting BP type ids)"
+   ],
+   "depends_on": [
+    "TH-004",
+    "SEC-009",
+    "ASM-016"
+   ],
+   "evidence": "persona checks AUD-HC-01..11, CISO-HC-01..20, CIO-HC-16..18; check_catalogue SEC-01..07, PLT-06",
+   "status": "in_progress"
+  },
+  {
+   "id": "TH-006",
+   "title": "Ship the finance close and controls pack",
+   "type": "build",
+   "problem": "Close, reconciliation, journal, supplier and payment checks exist in the CFO and auditor lists but overlap ASM-016 and ASM-017 and have no shared runnable form.",
+   "outcome": "The finance pack (HC-D-001 to HC-D-013, HC-C-018, HC-C-019, HC-I-003, HC-I-004, HC-I-016) written once in the ASM-017 controls pack format so the assessment and the health score run the same rules.",
+   "personas": [
+    "cfo",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-D-001",
+    "HC-D-002",
+    "HC-D-003",
+    "HC-D-004",
+    "HC-D-005",
+    "HC-D-006",
+    "HC-D-008",
+    "HC-D-013",
+    "HC-I-003",
+    "HC-I-004"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every finance health check is either the same rule id as an ASM-017 rule or listed as a new rule in that pack; no rule is written twice",
+    "Duplicate invoice, duplicate payment and supplier bank change checks detect the planted cases in the synthetic extract and store hashed keys only",
+    "Checks that need transaction history the extract lacks report 'skipped' with the missing source named, until ASM-011 supplies it",
+    "Amounts appear only as bands relative to a configurable materiality figure, never as values"
+   ],
+   "depends_on": [
+    "TH-004",
+    "ASM-017",
+    "ASM-016"
+   ],
+   "evidence": "persona checks CFO-HC-01..20, AUD-HC-09, 12, 13, 15, 17; check_catalogue FIN-01..05",
+   "status": "in_progress"
+  },
+  {
+   "id": "TH-007",
+   "title": "Ship the integration health pack",
+   "type": "build",
+   "problem": "Integration failures, stale schedules, ISU and API client hygiene and expiring certificates are the most frequently changing part of tenant health and the one we already hold real data for.",
+   "outcome": "The integration pack (all 20 HC-I checks) running from Get_ integration operations and delivered reports, with the prototype events file as its first fixture.",
+   "personas": [
+    "cio",
+    "ciso",
+    "payroll",
+    "cfo"
+   ],
+   "source_wishes": [
+    "HC-I-001",
+    "HC-I-006",
+    "HC-I-007",
+    "HC-I-008",
+    "HC-I-010",
+    "HC-I-011",
+    "HC-I-012",
+    "HC-I-018",
+    "HC-I-019",
+    "HC-I-020"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Run against the private prototype integration events capture, the pack reproduces its check_results exactly",
+    "ISU, API client and certificate checks store account and client ids only, never secrets or passwords, shown by a test",
+    "Every query in the pack uses an operation marked read-only in pipeline/source/workday_api_operations.csv, checked by a CI test",
+    "Payroll and bank interfaces are tagged so their failures use the stricter red thresholds in checks.json"
+   ],
+   "depends_on": [
+    "TH-004",
+    "ASM-004",
+    "SEC-020",
+    "SEC-023"
+   ],
+   "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; persona checks CIO-HC-01..13, CISO-HC-19, PAY-HC-19..20",
+   "status": "in_progress"
+  },
+  {
+   "id": "TH-008",
+   "title": "Ship the HR compliance pack (right to work, retention, DSRs, pay transparency)",
+   "type": "build",
+   "problem": "Right-to-work, retention, data subject request and pay transparency checks carry legal exposure but need person-level reads that must stay restricted.",
+   "outcome": "The HR compliance pack (HC-D-014 to HC-D-024, HC-C-020, HC-I-005) running with person-level outputs restricted by ASM-019 and pay data handled under ASM-003.",
+   "personas": [
+    "chro",
+    "auditor",
+    "ciso"
+   ],
+   "source_wishes": [
+    "HC-D-014",
+    "HC-D-015",
+    "HC-D-016",
+    "HC-D-017",
+    "HC-D-018",
+    "HC-C-020",
+    "HC-I-005"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each check returns counts by country or legal entity at summary level; worker ids appear only in the restricted output level",
+    "HC-D-018 reuses the ASM-018 frozen pay transparency dataset rather than a second extract",
+    "Retention and DSR checks name the policy version they tested against in the evidence",
+    "The pack stays disabled until ASM-003 and ASM-019 acceptance tests pass, enforced by config"
+   ],
+   "depends_on": [
+    "TH-004",
+    "ASM-003",
+    "ASM-019",
+    "ASM-018"
+   ],
+   "evidence": "persona checks CHRO-HC-01..20; check_catalogue PE-01, PE-03, DQ-01..04",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-009",
+   "title": "Ship the payroll pack",
+   "type": "build",
+   "problem": "Negative net pay, late settlement, minimum wage, payment election changes and shared bank accounts are money and legal exposure, and read the most sensitive data in the tenant.",
+   "outcome": "The payroll pack (HC-D-025 to HC-D-037, HC-C-021, HC-C-022, HC-I-002, HC-I-015) with bank keys salted and hashed before they leave the extract and pay values reduced to ratios and bands.",
+   "personas": [
+    "payroll",
+    "cfo",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-D-025",
+    "HC-D-026",
+    "HC-D-027",
+    "HC-D-028",
+    "HC-D-032",
+    "HC-D-037",
+    "HC-I-002"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Shared bank account and payment election checks detect planted cases using salted hashes only; a test fails if an account number or IBAN reaches storage",
+    "Minimum wage and net pay checks store ratios or signs, never amounts per person",
+    "Payroll Audit Exceptions import (HC-D-037) runs through the TH-002 rule type, not custom code",
+    "The pack runs under the SEC-010 wall for bank and pay data and is off by default until it passes"
+   ],
+   "depends_on": [
+    "TH-004",
+    "TH-002",
+    "SEC-010",
+    "ASM-003",
+    "ASM-019"
+   ],
+   "evidence": "persona checks PAY-HC-01..20, AUD-HC-16",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-010",
+   "title": "Ship the data quality and configuration integrity pack",
+   "type": "build",
+   "problem": "Duplicate workers, missing attributes and broken configuration objects degrade every other check, and Workday's own configuration audits already list them.",
+   "outcome": "A pack of the data quality and config integrity checks (HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-027 to HC-C-030) reusing the ASM-002 DQ rules and the TH-002 importer, feeding the ASM-006 setup layer.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [
+    "HC-D-019",
+    "HC-D-020",
+    "HC-C-023",
+    "HC-C-024",
+    "HC-C-028",
+    "HC-C-029",
+    "HC-C-030"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "HC-D-019 and HC-D-020 are the existing DQ-01, DQ-02 and DQ-04 rules from ASM-002, not copies",
+    "Tenant Analyzer Validations and the Calculated Field, Condition Rule and Organization audits import through TH-002 with no audit-specific code",
+    "Each configuration finding links to the setup object id that ASM-006 maps, where one exists"
+   ],
+   "depends_on": [
+    "TH-004",
+    "TH-002",
+    "ASM-006"
+   ],
+   "evidence": "tenant-native-audits.md (configuration exception audits list); check_catalogue DQ-01..04, PLT-01, PLT-02",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-011",
+   "title": "Store snapshots as a time series in an append-only, hash-chained evidence ledger",
+   "type": "safeguard",
+   "problem": "A score is only credible to an auditor if each run's results and evidence cannot be altered afterwards and the history can be re-scored like for like.",
+   "outcome": "runs, results and scores tables (SCORE.md shape) in the private snapshot store, where each run row carries the hash of its results and of the previous run, plus a read-only auditor export that verifies the chain.",
+   "personas": [
+    "auditor",
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "HC-C-005",
+    "HC-C-010",
+    "HC-C-017"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Changing any stored result or evidence hash breaks the chain, and the verify command reports the first broken run id",
+    "Rows can only be inserted; an update or delete attempt on runs, results or scores is refused by the database",
+    "An auditor export for a date range contains runs, results, evidence hashes and the chain proof, and verifies on a clean machine with a stdlib script",
+    "The store lives off the public site; the SEC-003 allow-list test proves no snapshot file is published"
+   ],
+   "depends_on": [
+    "ASM-005",
+    "SEC-007",
+    "SEC-003",
+    "TH-001"
+   ],
+   "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-012",
+   "title": "Explain what moved the score, with reason codes",
+   "type": "build",
+   "problem": "A number that changes without reasons invites argument; owners need to see which checks gained or cost points and why a cap was set or lifted.",
+   "outcome": "An explain output for any two runs (per-check points, cap and coverage notes, restatement marker) and the four reason codes per run, worded in plain language from checks.json titles and fix hints.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "cio",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-C-001",
+    "HC-D-001"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For two fixture runs, the per-check points in explain sum to the uncapped score change within 1 point",
+    "When a severity-5 check goes red to green, the explanation names it and states the cap lifted",
+    "If the catalogue changed between runs, the earlier run is restated first and the output says so",
+    "Each reason code shows check title, points lost, status and the fix hint"
+   ],
+   "depends_on": [
+    "TH-001",
+    "TH-011"
+   ],
+   "evidence": "score.py explain(); SCORE.md 'What moved the score' and 'Reason codes'",
+   "status": "in_progress"
+  },
+  {
+   "id": "TH-013",
+   "title": "Trend view and board one-pager",
+   "type": "build",
+   "problem": "Boards and audit committees want the score over time on one page, not a findings list.",
+   "outcome": "A trend chart of overall and pillar scores with band shading, restatement markers and coverage, plus a printable one-page summary (score, band, cap, movement, top four reasons, open severity-5 findings by title only).",
+   "personas": [
+    "ceo",
+    "cfo",
+    "cio",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-C-002",
+    "HC-C-003"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The chart reads only the scores table and draws a visible marker on restated runs and on runs with coverage below 60%",
+    "The one-pager fits one A4 page and contains no worker ids or person-level data",
+    "Numbers on the one-pager match the scores table for the same run id, checked by a test",
+    "The same page layout is reusable by the ASM-010 board pack"
+   ],
+   "depends_on": [
+    "TH-011",
+    "TH-012"
+   ],
+   "evidence": "SCORE.md bands table; ASM-010 board pack",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-014",
+   "title": "Show the score and trend in the private explorer view and on Project status",
+   "type": "build",
+   "problem": "The owner looks at the explorer and the Project status page, but tenant results must never reach the public site.",
+   "outcome": "A signed-in, private explorer panel showing score, pillars, trend and reason codes linked to the tables each check reads, and a Project status line showing the latest score and catalogue version for the demo tenant, both built from the private store.",
+   "personas": [
+    "cio",
+    "ceo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "HC-C-001"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The public Vercel build contains no score, snapshot or tenant identifier, proven by the SEC-003 allow-list test on the build output",
+    "The private panel links each check to the tables in its tables field on the map",
+    "Project status (backlog/status) shows the latest score, band, coverage and catalogue version, and only in the private copy unless the owner approves the tenant-unnamed number",
+    "Opening the panel without being signed in returns no tenant data"
+   ],
+   "depends_on": [
+    "TH-013",
+    "SEC-003",
+    "ASM-005"
+   ],
+   "evidence": "backlog/status/status.json and index.html; SEC-003",
+   "status": "in_progress"
+  },
+  {
+   "id": "TH-015",
+   "title": "Run the health checks continuously and at each Workday release",
+   "type": "build",
+   "problem": "Tenant health changes with every release, config change and failed integration, so a one-off run goes stale.",
+   "outcome": "A schedule that runs the catalogue per extract and on each Workday release (preview and production), diffs the results with the ASM-012 release diff, and posts the explanation.",
+   "personas": [
+    "cio",
+    "ciso",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-C-023",
+    "HC-C-030",
+    "HC-I-017"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A release run is tagged with the Workday release id and appears as its own point on the trend",
+    "Checks marked 'at each Workday release' (deprecated fields, Tenant Analyzer, version drift) run on the release trigger only",
+    "A failed run leaves the previous score in place and records the run as error, never as a lower score",
+    "The release diff lists checks that changed status between the last pre-release and first post-release run"
+   ],
+   "depends_on": [
+    "ASM-012",
+    "TH-004",
+    "TH-011",
+    "TH-012"
+   ],
+   "evidence": "ASM-012; tenant-native-audits.md (Tenant Analyzer re-run at each release)",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-016",
+   "title": "Govern the catalogue: versioning, map validation and calibrated severities",
+   "type": "safeguard",
+   "problem": "If checks reference tables or operations that do not exist, or severities drift, the score stops being comparable and trustworthy.",
+   "outcome": "A CI check on backlog/health/checks.json: ids stable, every persona check merged or dropped, tables exist in the map, query operations are read-only, severity 5 at most 15% of checks, each pillar at least 20%, and a catalogue version bump triggers restatement.",
+   "personas": [
+    "cio",
+    "auditor",
+    "caio"
+   ],
+   "source_wishes": [
+    "HC-C-023"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "CI fails if a check names a table not in data/tables or an operation not marked read-only in workday_api_operations.csv",
+    "CI fails if severity-5 checks exceed 15% or any pillar falls under 20% of the catalogue",
+    "CI fails if a check id is removed or renumbered instead of retired, or a catalogue change lands without a version bump",
+    "Thresholds carry a source tag in the ASM-007 benchmark library format"
+   ],
+   "depends_on": [
+    "ASM-007",
+    "TH-001"
+   ],
+   "evidence": "backlog/health/checks.json notes and dropped list; HEALTH_BRIEF.md grounding rules",
+   "status": "proposed"
+  },
+  {
+   "id": "TH-017",
+   "title": "Keep evidence to ids, counts and hashes, and restrict person-level findings",
+   "type": "safeguard",
+   "problem": "Health checks touch leavers, right to work, bank details and pay; evidence that copies those values would make the ledger itself a data breach.",
+   "outcome": "An evidence writer that only accepts Workday ids, counts, bands and salted hashes, with person-level id lists stored at the restricted output level and purged on the retention schedule.",
+   "personas": [
+    "ciso",
+    "chro",
+    "payroll",
+    "auditor"
+   ],
+   "source_wishes": [
+    "HC-D-014",
+    "HC-D-027",
+    "HC-D-032"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The evidence writer rejects any field not on an allow-list (ids, counts, bands, hashes, timestamps), shown by a failing test with a name and an IBAN",
+    "Bank and tax keys are salted per tenant before hashing, and the salt is not stored with the ledger",
+    "Worker id lists are readable only by the restricted role from ASM-019; the board one-pager and explorer panel show counts only",
+    "Person-level id lists are purged after the retention period while the counts and hashes in the chain remain verifiable"
+   ],
+   "depends_on": [
+    "ASM-019",
+    "SEC-010",
+    "SEC-003",
+    "TH-011"
+   ],
+   "evidence": "checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice",
+   "status": "proposed"
+  }
+ ]
+}

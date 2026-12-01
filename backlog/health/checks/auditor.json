@@ -1,0 +1,982 @@
+[
+ {
+  "id": "AUD-HC-01",
+  "persona": "auditor",
+  "title": "Terminated workers whose Workday account stayed enabled or was used",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A leaver keeps a working login after termination, so a deprovisioning ITGC fails and any sign-on afterwards is an unauthorised access exception.",
+  "query": {
+   "type": "WQL",
+   "source": "Workers (worker) joined to Workday Accounts (workday_account) and System Account Signons (system_account_signon); SOAP fallback human_resources_get_workday_account and identity_management_get_workday_account_signons",
+   "fields": [
+    "worker.workday_id",
+    "worker.termination_date",
+    "worker.currently_active",
+    "workday_account.workday_id",
+    "workday_account.account_disabled",
+    "workday_account.account_disabled_or_expired",
+    "workday_account.account_expiration_date",
+    "system_account_signon.sign_on_time",
+    "system_account_signon.signon_worker"
+   ],
+   "logic": "Workers terminated in the period where account_disabled_or_expired is false more than 1 business day after termination_date. Second count: sign_on_time later than termination_date. Exclude only accounts with a documented retiree or rehire exemption.",
+   "confidence": "high"
+  },
+  "metric": "count of terminated workers with an enabled account after 1 business day; separate count with a sign-on after termination",
+  "threshold": {
+   "green": "0 enabled and 0 sign-ons",
+   "amber": "1-2 enabled, all disabled within 5 days, no sign-ons",
+   "red": "any sign-on after termination, or any account enabled after 5 days"
+  },
+  "severity": 5,
+  "evidence": "Worker and account Workday IDs, termination date, disable timestamp and day lag, signon IDs and timestamps for exceptions. Population count of terminations in the period. Query hash and extract timestamp. No names.",
+  "evidence_package": {
+   "population": "all worker terminations with an effective date in the period (count stored)",
+   "sample": "none: run on 100% of the population, so the auditor reperforms rather than samples",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC logical access",
+   "SOC 1 ITGC",
+   "SOC 2 CC6.2",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "worker",
+   "workday_account",
+   "system_account_signon"
+  ],
+  "existing_ref": "none (SEC-016 covers the target system's leaver events, not the tenant)",
+  "fix_hint": "HRIS security admin disables accounts through the termination BP subprocess and adds an account-disable step with a 1-day SLA."
+ },
+ {
+  "id": "AUD-HC-02",
+  "persona": "auditor",
+  "title": "Security group assignments made outside an approved request",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Access is granted without a recorded request and approval, so provisioning cannot be evidenced and an auditor treats every grant in the period as untested.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_user-based_security_group_assignments and staffing_get_role_assignments_for_role_assigners, with role_assignment via WQL",
+   "fields": [
+    "security_group.workday_id",
+    "security_group.context_type",
+    "role_assignment.role_name",
+    "role_assignment.role_assigned_to",
+    "role_assignment.created_on",
+    "role_assignment.effective_date",
+    "business process event id of Assign User-Based Security Group or Assign Roles"
+   ],
+   "logic": "New grants to finance- or HR-significant groups created in the period. Flag grants with no completed assignment BP event, or with an event approved by the same person who initiated it. Also flag grants backdated more than 30 days (effective_date earlier than created_on).",
+   "confidence": "medium"
+  },
+  "metric": "% of new privileged or SOX-relevant group grants without an approved request",
+  "threshold": {
+   "green": "0%",
+   "amber": ">0% and <=2%, each with a ticket attached afterwards",
+   "red": ">2%, or any grant to an admin group"
+  },
+  "severity": 4,
+  "evidence": "Group and assignee Workday IDs, grant timestamp, BP event ID or a 'none' marker, initiator and approver Workday IDs. Population count of grants in the period. Query hash.",
+  "evidence_package": {
+   "population": "all user-based and role-based grants created in the period to groups tagged SOX-relevant",
+   "sample": "25 grants, or 100% if fewer than 25, selected by a seeded random draw with the seed stored",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC logical access",
+   "SOC 2 CC6.2",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "security_group",
+   "role_assignment"
+  ],
+  "existing_ref": "SEC-02 / SEC-05 (holdings); this check tests the grant process",
+  "fix_hint": "Security admin routes all grants through the assignment BP with a non-initiator approval step and turns off direct assignment for admins."
+ },
+ {
+  "id": "AUD-HC-03",
+  "persona": "auditor",
+  "title": "Periodic user access review incomplete or not evidenced",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "The quarterly access review does not cover every in-scope group, or has no reviewer sign-off, so the access control is ineffective for the whole quarter.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report on Security Groups (security_group) with members and last-change date; reconciled to the review attestation register held outside Workday",
+   "fields": [
+    "security_group.workday_id",
+    "security_group.context_type",
+    "security_group.inactive",
+    "security_group.workday_owned",
+    "member count",
+    "review_id",
+    "reviewer Workday ID",
+    "review_completed_at",
+    "removals_actioned_at"
+   ],
+   "logic": "In-scope groups are those holding Modify or Put on a finance domain or approve rights on a SOX BP type. The finance capture has 153 groups and 975 View+Modify domain rows. Coverage = groups reviewed in the quarter divided by in-scope groups. Also check that removals were actioned within 10 days of review.",
+   "confidence": "low"
+  },
+  "metric": "% of in-scope security groups with a completed, signed review this quarter",
+  "threshold": {
+   "green": "100% reviewed and all removals actioned",
+   "amber": ">=95% reviewed, or removals late",
+   "red": "<95% reviewed, or the member list given to reviewers does not reconcile to the extract"
+  },
+  "severity": 5,
+  "evidence": "Snapshot of the group-to-member list given to reviewers (group and member Workday IDs) with its sha256 hash, review IDs, reviewer IDs, timestamps, and the removal list with action timestamps. The completeness tie-out between the snapshot count and the extract count is stored.",
+  "evidence_package": {
+   "population": "all in-scope groups at quarter end (count stored, list hashed)",
+   "sample": "none for coverage; 10 removals sampled to check they were actioned",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404 ITGC logical access",
+   "SOC 2 CC6.2",
+   "SOC 2 CC6.3",
+   "SOC 2 CC4.1"
+  ],
+  "tables": [
+   "security_group",
+   "role_assignment"
+  ],
+  "existing_ref": "ASM-016 (finance tenant control checks)",
+  "fix_hint": "The control owner runs the review from the hashed extract that this check produces, so the auditor gets completeness and accuracy evidence for the review population."
+ },
+ {
+  "id": "AUD-HC-04",
+  "persona": "auditor",
+  "title": "Privileged and implementer access in production",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Implementer or admin accounts that can change configuration and transact break segregation between building and using the system, with no compensating monitoring.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (workday_account) joined to security group membership; tenant capture tenant_domain_permissions.csv and tenant_bp_policies.csv for group rights",
+   "fields": [
+    "workday_account.workday_id",
+    "workday_account.is_implementer",
+    "workday_account.one_time_passcode_authentication_exempt",
+    "workday_account.account_disabled",
+    "system_account_signon.multi_factor",
+    "security_group.workday_id",
+    "security_group.administered_by_security_groups"
+   ],
+   "logic": "Count active accounts in Implementers, Security Administrator or any group with Modify on security or BP-administration domains. The finance capture shows Implementers on 349 Modify rows and 214 Put rows, and as initiator on 81 of 121 BP types. Flag accounts that are MFA-exempt or have no sign-on in 90 days.",
+   "confidence": "medium"
+  },
+  "metric": "count of active privileged accounts outside the approved list, plus count that are MFA-exempt",
+  "threshold": {
+   "green": "all on the approved list, at least 2 per admin group, MFA enforced, none dormant",
+   "amber": "dormant or over-list accounts that a signed firecall log explains",
+   "red": "any implementer account active in production without a firecall ticket, or any MFA-exempt admin"
+  },
+  "severity": 5,
+  "evidence": "Account Workday IDs, group IDs, flags, last sign-on timestamp, and the approved-list version hash. Query hash.",
+  "evidence_package": {
+   "population": "all active accounts in privileged groups (100%)",
+   "sample": "none: full population",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC privileged access",
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "workday_account",
+   "security_group",
+   "system_account_signon"
+  ],
+  "existing_ref": "SEC-05 / SEC-07 / ASM-016",
+  "fix_hint": "The security lead removes Implementers from production after go-live, uses time-boxed firecall accounts, and enforces MFA in the authentication policy."
+ },
+ {
+  "id": "AUD-HC-05",
+  "persona": "auditor",
+  "title": "Security policy changes activated without independent approval",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Domain or BP security policy changes go live without an approved change, or the person who edits a policy also activates it, so an auditor cannot rely on access configuration at any point in the period.",
+  "query": {
+   "type": "RaaS",
+   "source": "delegated audit reports on security policy history (Activate Pending Security Policy Changes timestamps; Security History for Security Policy), plus security_policy_permission and security_operation snapshots diffed between extracts",
+   "fields": [
+    "security_policy_permission.workday_id",
+    "security_policy_permission.security_group",
+    "security_policy_permission.security_operation",
+    "activation timestamp",
+    "activated_by Workday ID",
+    "edited_by Workday ID",
+    "activation comment / change ticket"
+   ],
+   "logic": "List every security policy activation in the period. Flag activations where activated_by equals edited_by, where the comment has no change ticket reference, or that fall outside an approved change window. Also diff permission rows against the previous extract to find changes the history report missed.",
+   "confidence": "medium"
+  },
+  "metric": "count of activations without a ticket or with editor = activator; count of unexplained permission diffs",
+  "threshold": {
+   "green": "0",
+   "amber": "activations with a ticket raised afterwards, approved within 5 days",
+   "red": "any activation without a ticket, or any unexplained diff on a finance or payroll domain"
+  },
+  "severity": 5,
+  "evidence": "Activation IDs and timestamps, editor and activator Workday IDs, ticket references, and the permission diff (domain, group, action added or removed) with hashes of both snapshots.",
+  "evidence_package": {
+   "population": "all security policy activations in the period, plus a full permission snapshot diff",
+   "sample": "25 activations traced to an approved ticket",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC change management",
+   "SOC 2 CC8.1",
+   "SOC 2 CC6.1"
+  ],
+  "tables": [
+   "security_policy_permission",
+   "security_operation",
+   "security_group"
+  ],
+  "existing_ref": "PLT-06 / SEC-007",
+  "fix_hint": "Security admin separates the editor and activator roles, requires a ticket ID in the activation comment, and moves changes through Object Transporter from sandbox."
+ },
+ {
+  "id": "AUD-HC-06",
+  "persona": "auditor",
+  "title": "Business process definition changes on in-scope processes",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Approval steps or condition rules on key processes (journals, supplier invoices, bank transactions, compensation) are edited without an approved change, which silently removes a control.",
+  "query": {
+   "type": "WQL",
+   "source": "Business Process Definitions (business_process_definition, business_process_type) snapshotted and diffed per extract; SOAP Get_Business_Process_Definitions if granted (not in the operations file, so it needs confirmation); RaaS BP definition history",
+   "fields": [
+    "business_process_definition.workday_id",
+    "business_process_definition.business_process_type",
+    "business_process_definition.business_process_steps",
+    "business_process_type.approvable_by",
+    "business_process_type.initiated_by",
+    "last changed timestamp",
+    "changed_by Workday ID"
+   ],
+   "logic": "Hash each in-scope definition (steps, step order, groups, condition rules). Any hash change since the last extract must match an approved change ticket, and the person who changed it must not be its only approver.",
+   "confidence": "medium"
+  },
+  "metric": "count of in-scope BP definitions changed without a matching approved change",
+  "threshold": {
+   "green": "0",
+   "amber": "changed with a ticket raised afterwards",
+   "red": "any unapproved change, or an approval step removed"
+  },
+  "severity": 5,
+  "evidence": "BP type and definition Workday IDs, old and new definition hash, step-level diff, change timestamp, changer ID, and ticket reference.",
+  "evidence_package": {
+   "population": "all definitions for BP types tagged SOX-relevant (types and definitions counted)",
+   "sample": "none: every hash is compared; changed items are traced to tickets",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC change management",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "business_process_definition",
+   "business_process_type"
+  ],
+  "existing_ref": "PLT-06 (gap noted in finance-kb/tenant README: definitions not captured yet)",
+  "fix_hint": "The BP owner approves changes in a change ticket, and the Workday admin migrates them from sandbox. This check's baseline hash then becomes the approved version."
+ },
+ {
+  "id": "AUD-HC-07",
+  "persona": "auditor",
+  "title": "Configuration changed directly in production by implementer or admin accounts",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Configuration is changed in production outside the controlled migration path, by accounts that are not separate from approvers, so change management has no population to test.",
+  "query": {
+   "type": "SOAP",
+   "source": "list_user_activity_logs (System, read-only), filtered to accounts where workday_account.is_implementer or admin-group membership is true",
+   "fields": [
+    "user activity log entry id",
+    "task name",
+    "target instance id",
+    "request time",
+    "account Workday ID",
+    "workday_account.is_implementer"
+   ],
+   "logic": "Configuration tasks (Edit/Create on BP definitions, security policies, condition rules, account posting rules, report definitions) run in production in the period by privileged accounts, outside approved change windows or with no ticket.",
+   "confidence": "medium"
+  },
+  "metric": "count of production configuration tasks with no approved change",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5, all within a documented emergency change",
+   "red": ">5, or any emergency change not reviewed within 5 days"
+  },
+  "severity": 4,
+  "evidence": "Activity log entry IDs, task names, target IDs, timestamps, account IDs, and the change-window calendar hash. No request payload content.",
+  "evidence_package": {
+   "population": "all user activity log entries for privileged accounts in the period (row count stored)",
+   "sample": "25 configuration tasks traced to tickets",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC change management",
+   "SOC 2 CC8.1",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "The Workday admin lead locks production configuration to a migration ISU and reviews this report weekly."
+ },
+ {
+  "id": "AUD-HC-08",
+  "persona": "auditor",
+  "title": "Process designs that let the initiator approve their own transaction",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "The same security group can initiate and approve a key process, so one person can create and approve a journal, invoice or payment.",
+  "query": {
+   "type": "RaaS",
+   "source": "Business Process Security Policies for Functional Area (captured in finance-kb/tenant/tenant_bp_policies.csv); WQL business_process_type.initiated_by vs approvable_by",
+   "fields": [
+    "bp_id",
+    "initiating_groups",
+    "approve_groups",
+    "business_process_type.initiated_by",
+    "business_process_type.approvable_by",
+    "business_process_type.allow_autocomplete"
+   ],
+   "logic": "Intersect initiating groups with approval groups per BP type. In the capture, 68 of 121 BP types overlap. Examples: Accounting Journal Event (Accountant initiates and approves), Accounting Adjustment Event, Accounting Journal Unpost-Reverse Event, Customer Invoice Event. Keep only overlaps where the definition has no rule that blocks initiator approval.",
+   "confidence": "high"
+  },
+  "metric": "count of SOX-relevant BP types where an initiating group also approves",
+  "threshold": {
+   "green": "0 on financial reporting BPs",
+   "amber": "overlaps covered by a documented detective control (check AUD-HC-09)",
+   "red": "any overlap on journals, supplier invoices, ad hoc bank transactions, payment elections or compensation without a detective control"
+  },
+  "severity": 5,
+  "evidence": "BP type IDs, overlapping group names (configuration, not people), policy capture timestamp, and hash of the policy extract.",
+  "evidence_package": {
+   "population": "all BP security policies in the captured functional areas (121 types in the 2026-12-01 capture)",
+   "sample": "none: full population",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 1 CO segregation of duties",
+   "SOC 2 CC6.1"
+  ],
+  "tables": [
+   "business_process_type",
+   "business_process_definition",
+   "security_group"
+  ],
+  "existing_ref": "SEC-01 / SEC-03 / SEC-009 / ASM-016",
+  "fix_hint": "The BP owner removes the initiating group from the approve step, or adds a condition that routes to another approver when the initiator is in the approval group."
+ },
+ {
+  "id": "AUD-HC-09",
+  "persona": "auditor",
+  "title": "Completed transactions approved by their own initiator",
+  "pillar": "data",
+  "domain": "sox_controls",
+  "risk": "A design overlap was actually used: a person approved their own key transaction, which is a control deviation that must be reported.",
+  "query": {
+   "type": "SOAP",
+   "source": "find_business_process_event and list_business_process_completed_steps (read-only), with event_record via WQL",
+   "fields": [
+    "event_record.workday_id",
+    "event_record.business_process_name",
+    "event_record.step_type",
+    "event_record.completed_by",
+    "event_record.completed_on",
+    "event_record.status",
+    "initiator Workday ID"
+   ],
+   "logic": "Completed events of SOX-relevant types in the period. Flag events where an Approval step's completed_by equals the initiator, or where an approval step completed automatically because the initiator was in the approval group.",
+   "confidence": "medium"
+  },
+  "metric": "count and % of in-scope completed events approved by their initiator",
+  "threshold": {
+   "green": "0",
+   "amber": "<=0.5% of events, all below the materiality amount and reviewed afterwards",
+   "red": ">0.5%, or any above the materiality amount"
+  },
+  "severity": 5,
+  "evidence": "Event IDs, BP type, step ID, initiator and approver Workday IDs, completion timestamp, and transaction amount band (not the amount). Population counts by BP type.",
+  "evidence_package": {
+   "population": "all completed events of in-scope BP types in the period (count by type stored)",
+   "sample": "none: full population; the auditor reperforms by re-running the hashed query",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 1 CO segregation of duties"
+  ],
+  "tables": [
+   "event_record",
+   "business_process_type"
+  ],
+  "existing_ref": "SEC-009 (conflict lens) / SEC-01",
+  "fix_hint": "The finance controller reviews each flagged event and fixes the design in AUD-HC-08. This check then serves as the detective control."
+ },
+ {
+  "id": "AUD-HC-10",
+  "persona": "auditor",
+  "title": "Key processes with no approval step, or approvals skipped by condition or auto-complete",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A key process posts or pays with no human approval, because the policy has no approve group, the definition auto-completes, or a condition rule lets transactions route around approval.",
+  "query": {
+   "type": "RaaS",
+   "source": "tenant_bp_policies.csv approve_groups, plus BP definitions (business_process_definition.business_process_steps) for condition rules; event_record for steps that were skipped",
+   "fields": [
+    "bp_id",
+    "approve_groups",
+    "business_process_type.allow_autocomplete",
+    "business_process_type.advanceable",
+    "business_process_type.manually_advanceable_by",
+    "step condition rule",
+    "event_record.step_type",
+    "event_record.status"
+   ],
+   "logic": "Design: in-scope BP types with no approve group. The capture has 37 of 121, including Ad Hoc Bank Transaction Event, Recurring Journal Template Event and Supplier Accounts Match Event. Operation: events in the period where the approval step was skipped by its condition, or was manually advanced. Flag a cluster of amounts just below a condition threshold as possible bypass by splitting.",
+   "confidence": "medium"
+  },
+  "metric": "count of in-scope BP types without approval; count of events skipped or manually advanced; count of amounts within 5% below an approval threshold",
+  "threshold": {
+   "green": "0 design gaps, and skips explained by rule",
+   "amber": "design gaps with a documented compensating review",
+   "red": "any payment or journal BP without approval, or evidence of threshold splitting"
+  },
+  "severity": 5,
+  "evidence": "BP type IDs, rule IDs and threshold values, event IDs with step status, advanced_by IDs, and amount-band histogram counts.",
+  "evidence_package": {
+   "population": "all in-scope BP types (design) and all their completed events in the period (operation)",
+   "sample": "25 skipped-approval events traced to the condition rule logic",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 1 CO authorisation"
+  ],
+  "tables": [
+   "business_process_definition",
+   "business_process_type",
+   "event_record"
+  ],
+  "existing_ref": "ASM-017 / SEC-03",
+  "fix_hint": "The BP owner adds approval steps to payment and journal BPs, and the controller signs off threshold values each year."
+ },
+ {
+  "id": "AUD-HC-11",
+  "persona": "auditor",
+  "title": "Delegations that create self-approval or have no end date",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A delegation hands approval rights to the initiator or to someone holding a conflicting role, which bypasses segregation of duties without any security change.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_business_process_delegations (read-only)",
+   "fields": [
+    "delegation id",
+    "delegator Workday ID",
+    "delegate Workday ID",
+    "business process types delegated",
+    "start date",
+    "end date"
+   ],
+   "logic": "Active delegations covering in-scope BP types where the delegate holds an initiating group for the same type, or where the delegation is open-ended or longer than 30 days.",
+   "confidence": "high"
+  },
+  "metric": "count of active conflicting or open-ended delegations on in-scope BPs",
+  "threshold": {
+   "green": "0",
+   "amber": "open-ended delegations without conflict",
+   "red": "any delegation that gives a delegate both initiate and approve on an in-scope BP"
+  },
+  "severity": 4,
+  "evidence": "Delegation IDs, delegator and delegate Workday IDs, BP types, and dates.",
+  "evidence_package": {
+   "population": "all active delegations at extract time",
+   "sample": "none: full population",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 2 CC6.1"
+  ],
+  "tables": [
+   "business_process_type"
+  ],
+  "existing_ref": "SEC-01 (includes delegations)",
+  "fix_hint": "The HRIS admin limits delegation to non-conflicting groups and sets a maximum 30-day duration in the delegation setup."
+ },
+ {
+  "id": "AUD-HC-12",
+  "persona": "auditor",
+  "title": "Overridden warnings and critical exceptions on key transactions",
+  "pillar": "data",
+  "domain": "sox_controls",
+  "risk": "Users click through validation warnings (duplicate invoice, budget exceeded, compensation outside range) on key transactions, so the edit checks the auditor relies on were not effective.",
+  "query": {
+   "type": "RaaS",
+   "source": "Workday delivered Exceptions Audit style report (warnings and critical validations overridden on submitted business processes), filtered to in-scope BP types",
+   "fields": [
+    "event id",
+    "business process type",
+    "validation / condition rule id",
+    "message severity",
+    "overridden_by Workday ID",
+    "override timestamp"
+   ],
+   "logic": "Count warnings overridden on in-scope events in the period, grouped by rule. Flag rules overridden on more than 5% of their firings, and overrides where the person who overrode it also approved the event.",
+   "confidence": "low"
+  },
+  "metric": "count of overridden warnings per 1,000 in-scope events, by validation rule",
+  "threshold": {
+   "green": "<5 per 1,000 and every override has a reason",
+   "amber": "5-20 per 1,000",
+   "red": ">20 per 1,000, or a payment or bank rule overridden without a second approver"
+  },
+  "severity": 4,
+  "evidence": "Event IDs, rule IDs, overriding user IDs, timestamps, and counts by rule. Report name and version.",
+  "evidence_package": {
+   "population": "all in-scope events in the period, with the count of those that hit a validation",
+   "sample": "25 overrides traced to a reason",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 1 CO validity"
+  ],
+  "tables": [
+   "event_record",
+   "business_process_type"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "The process owner turns repeatedly overridden warnings into critical errors, or adds an approval step that triggers when the warning fires."
+ },
+ {
+  "id": "AUD-HC-13",
+  "persona": "auditor",
+  "title": "Supplier invoice match exceptions overridden",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Three-way match failures (price, quantity, receipt) are overridden instead of resolved, so invoices are paid that do not match the PO or the receipt.",
+  "query": {
+   "type": "WQL",
+   "source": "Supplier Accounts Match Exception Override Event (BP in finance-kb/tenant capture), supplier_accounts_match_status, match_exception_reason; SOAP resource_management_get_supplier_invoices",
+   "fields": [
+    "supplier_accounts_match_process_event.workday_id",
+    "supplier_accounts_match_status.workday_id",
+    "match_exception_reason.workday_id",
+    "override event initiator Workday ID",
+    "supplier_invoice_document id",
+    "completed timestamp"
+   ],
+   "logic": "Match exception override events in the period, compared with invoices that had a match exception. Flag overrides where the initiator also entered the invoice, and overrides above tolerance.",
+   "confidence": "medium"
+  },
+  "metric": "% of match-exception invoices resolved by override; count overridden by the invoice's own entry user",
+  "threshold": {
+   "green": "<10% overridden and 0 by the entry user",
+   "amber": "10-25%",
+   "red": ">25%, or any override by the entry user"
+  },
+  "severity": 4,
+  "evidence": "Invoice and override event IDs, exception reason IDs, initiator IDs, amount bands, and population counts.",
+  "evidence_package": {
+   "population": "all supplier invoices with a match exception in the period",
+   "sample": "25 overrides traced to support",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 business process controls (P2P)",
+   "SOC 1 CO accuracy"
+  ],
+  "tables": [
+   "supplier_accounts_match_process_event",
+   "supplier_accounts_match_status",
+   "match_exception_reason",
+   "supplier_invoice_document"
+  ],
+  "existing_ref": "ASM-017",
+  "fix_hint": "The AP operations lead restricts the override to a group separate from AP data entry and reviews the overrides each month."
+ },
+ {
+  "id": "AUD-HC-14",
+  "persona": "auditor",
+  "title": "Rescinded and corrected transactions volume",
+  "pillar": "data",
+  "domain": "sox_controls",
+  "risk": "Completed key transactions are rescinded or corrected after approval, which can undo or alter an approved record outside the normal approval chain.",
+  "query": {
+   "type": "WQL",
+   "source": "correction_event, event_record (status rescinded/corrected), business_process_type.rescindable_by / correctable_by",
+   "fields": [
+    "correction_event.workday_id",
+    "correction_event.corrected_date",
+    "event_record.workday_id",
+    "event_record.business_process_name",
+    "event_record.status",
+    "event_record.completed_by",
+    "business_process_type.rescindable_by",
+    "business_process_type.correctable_by"
+   ],
+   "logic": "Rescinds and corrections per 1,000 completed in-scope events in the period, by BP type. Flag those done by the original initiator, those with no re-approval, and those after period close.",
+   "confidence": "medium"
+  },
+  "metric": "rescinds plus corrections per 1,000 completed in-scope events; count after period close",
+  "threshold": {
+   "green": "<5 per 1,000, none after close",
+   "amber": "5-15 per 1,000, or after close with controller approval",
+   "red": ">15 per 1,000, or any after close without approval"
+  },
+  "severity": 4,
+  "evidence": "Event IDs, BP type, rescind or correct timestamp, actor IDs, period status at that time, and counts by type.",
+  "evidence_package": {
+   "population": "all completed in-scope events in the period, plus all rescind and correct actions",
+   "sample": "25 rescinds or corrections traced to a reason",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "correction_event",
+   "event_record",
+   "business_process_type",
+   "ledger_period_status_activity"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "The BP owner limits rescindable_by and correctable_by to an admin group, and requires approval on the rescind subprocess for financial BPs."
+ },
+ {
+  "id": "AUD-HC-15",
+  "persona": "auditor",
+  "title": "Supplier bank account changes without independent approval",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "A supplier's settlement bank details are changed without independent verification and approval, which is the classic payment-diversion fraud path.",
+  "query": {
+   "type": "WQL",
+   "source": "Suppliers (procurement_supplier) change history; SOAP resource_management_get_suppliers; supplier_payment for payments after the change",
+   "fields": [
+    "procurement_supplier.workday_id",
+    "procurement_supplier.changes_to_settlement_bank_account",
+    "procurement_supplier.changes_to_payment_details",
+    "procurement_supplier.supplier_change_created_by_1",
+    "procurement_supplier.supplier_change_created_on",
+    "procurement_supplier.supplier_change_version_status",
+    "procurement_supplier.last_updated_by_worker",
+    "supplier_payment.payment_date",
+    "supplier_payment.bank_account_1"
+   ],
+   "logic": "Bank or payment-detail changes in the period. Flag changes with no approved change version, changes approved by the person who requested them, and changes followed by a payment within 7 days without a recorded call-back.",
+   "confidence": "medium"
+  },
+  "metric": "count of bank detail changes without independent approval; count paid within 7 days of the change",
+  "threshold": {
+   "green": "0",
+   "amber": "changes paid within 7 days but with a call-back recorded",
+   "red": "any unapproved or self-approved bank change"
+  },
+  "severity": 5,
+  "evidence": "Supplier IDs, change version IDs, requester and approver IDs, change timestamp, first payment ID and date. Masked bank fields only (last 4 digits or a hash), never full account numbers.",
+  "evidence_package": {
+   "population": "all supplier bank or payment-detail changes in the period",
+   "sample": "none: full population; call-back evidence is sampled for 25",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls (vendor master)",
+   "SOC 1 CO validity"
+  ],
+  "tables": [
+   "procurement_supplier",
+   "supplier_payment",
+   "bank_account"
+  ],
+  "existing_ref": "ASM-017",
+  "fix_hint": "The AP operations lead puts the supplier change BP behind an approval by someone other than the requester, with a mandatory call-back step on bank changes."
+ },
+ {
+  "id": "AUD-HC-16",
+  "persona": "auditor",
+  "title": "Compensation and payment election changes missing an approved event",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "A pay rate or a worker's bank payment election changes with no approved event, or is approved by the person who benefits or by someone in payroll, which affects payroll expense and enables ghost-pay fraud.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_worker_event_history and payroll_get_payroll_results (read-only); Payment Election Enrollment Event (BP in tenant capture); staffing_event via WQL",
+   "fields": [
+    "worker.workday_id",
+    "event id",
+    "business process type",
+    "effective date",
+    "completed_by Workday ID",
+    "initiator Workday ID",
+    "payroll_result.workday_id"
+   ],
+   "logic": "Compare compensation and payment-election values between extracts. Every change must map to a completed Request Compensation Change, Propose Compensation, Change Job, hire or Payment Election event. Flag unmapped changes, changes approved by the subject worker, and election changes in the 10 days before a pay date.",
+   "confidence": "medium"
+  },
+  "metric": "count of compensation or election changes with no approved event, or self-approved",
+  "threshold": {
+   "green": "0",
+   "amber": "election changes near pay date with a verification step",
+   "red": "any unmapped or self-approved compensation change"
+  },
+  "severity": 5,
+  "evidence": "Worker Workday IDs, event IDs, effective dates, actor IDs, and a hash of the before and after value pair. No amounts or bank numbers are stored in plain text.",
+  "evidence_package": {
+   "population": "all workers whose compensation or payment election changed between extracts",
+   "sample": "25 changes traced to approved events",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls (payroll)",
+   "SOC 1 CO authorisation"
+  ],
+  "tables": [
+   "worker",
+   "staffing_event",
+   "payroll_result",
+   "compensation_package"
+  ],
+  "existing_ref": "SEC-01 (example conflict: Maintain Payment Elections plus comp change)",
+  "fix_hint": "The payroll manager adds a verification step on payment election changes, and the HR ops lead removes self-service compensation edit rights."
+ },
+ {
+  "id": "AUD-HC-17",
+  "persona": "auditor",
+  "title": "Manual journals approved by their preparer or posted without review",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Manual or recurring journals are prepared and approved by the same person, or are posted by an integration with no human review, which is the main route to management override in financial statements.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_journals and financial_management_get_recurring_journal_templates (read-only); event_record for Accounting Journal Event steps",
+   "fields": [
+    "journal id",
+    "journal source",
+    "company",
+    "accounting date",
+    "created_by Workday ID",
+    "event_record.completed_by",
+    "event_record.step_type",
+    "ledger_period_status_activity.ledger_period"
+   ],
+   "logic": "Manual-source journals in the period. In the capture, Accountant both initiates and approves Accounting Journal Event, Recurring Journal Template Event has no approve group, and ISSG Automation Integrations can initiate it. Flag preparer = approver, journals with no review step, journals posted after period close, and integration-posted journals above threshold.",
+   "confidence": "medium"
+  },
+  "metric": "count of manual journals with preparer = approver or no review; count after close",
+  "threshold": {
+   "green": "0",
+   "amber": "below materiality and reviewed afterwards",
+   "red": "any above materiality, or any posted after close without controller approval"
+  },
+  "severity": 5,
+  "evidence": "Journal IDs, source, company ID, accounting date, preparer and approver IDs, line count and amount band, and a hash of the journal lines.",
+  "evidence_package": {
+   "population": "all manual and recurring-template journals in the period (count and total amount band stored)",
+   "sample": "25 journals above threshold traced to support",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 business process controls (financial close)",
+   "PCAOB AS 2201 management override"
+  ],
+  "tables": [
+   "ledger_account",
+   "ledger_period_status_activity",
+   "event_record"
+  ],
+  "existing_ref": "ASM-017 / ASM-016",
+  "fix_hint": "The controller adds a non-preparer approval to journal BPs and a review step to recurring templates and integration-initiated journals."
+ },
+ {
+  "id": "AUD-HC-18",
+  "persona": "auditor",
+  "title": "Key reports changed since validation (IPE integrity)",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "A custom report used as a key report in a control (aged items, access lists, journal listings) is edited, re-sourced or re-filtered after it was validated, so its output is no longer complete and accurate evidence.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report definitions inventory (All Custom Reports style delegated report) plus integrations_get_hide_workday_delivered_report; key report register held with the health catalogue",
+   "fields": [
+    "report definition id",
+    "data source",
+    "filters and prompts",
+    "fields",
+    "owner Workday ID",
+    "last updated timestamp",
+    "last updated by Workday ID",
+    "sharing groups"
+   ],
+   "logic": "For each registered key report, hash the definition (data source, fields, filters, prompts, calculated fields) and compare it with the validated baseline hash. Flag hash changes with no re-validation, owners who are terminated or inactive, and deprecated data sources.",
+   "confidence": "low"
+  },
+  "metric": "count of key reports whose definition hash differs from the validated baseline",
+  "threshold": {
+   "green": "0",
+   "amber": "changed and re-validated, but late",
+   "red": "any key report changed without re-validation"
+  },
+  "severity": 5,
+  "evidence": "Report definition IDs, baseline and current hash, changer ID and timestamp, and row count plus control total tie-out for each run used in a control.",
+  "evidence_package": {
+   "population": "all reports on the key report register",
+   "sample": "none: full population; completeness and accuracy evidence is the row count and control-total reconciliation to the source op, stored per run",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 IPE (PCAOB AS 1105)",
+   "SOC 1 CO completeness and accuracy"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-01 / PLT-02",
+  "fix_hint": "The report owner locks key reports to a controlled owner group and re-validates after any change. This check records the new baseline hash once it is approved."
+ },
+ {
+  "id": "AUD-HC-19",
+  "persona": "auditor",
+  "title": "Failed or missed runs of SOX-relevant integrations and jobs",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Integrations and scheduled jobs that feed the ledger, payroll or banks fail or skip a run unnoticed, so the data is incomplete and the operations ITGC fails.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_events, integrations_get_event_detail and integrations_get_integration_systems (read-only)",
+   "fields": [
+    "integration system id",
+    "event id",
+    "status",
+    "initiated/completed timestamps",
+    "messages count by severity",
+    "owner Workday ID"
+   ],
+   "logic": "For in-scope integrations (bank files, journal imports, payroll interfaces), count failed or partial events in the period, scheduled runs with no event, and failures with no recorded resolution within 2 business days.",
+   "confidence": "high"
+  },
+  "metric": "count of failed or missed in-scope runs without a recorded resolution in 2 business days",
+  "threshold": {
+   "green": "0",
+   "amber": "failures resolved within 2-5 days",
+   "red": "any unresolved failure over 5 days, or 2 or more consecutive failures"
+  },
+  "severity": 4,
+  "evidence": "Integration system IDs, event IDs, status, timestamps, resolution ticket refs. No file contents.",
+  "evidence_package": {
+   "population": "all scheduled and completed events for in-scope integration systems in the period",
+   "sample": "10 failures traced to resolution",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC computer operations",
+   "SOC 2 CC7.2",
+   "SOC 2 CC7.3"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03",
+  "fix_hint": "The integration owner sets failure notifications to a monitored queue and logs a ticket for each failure."
+ },
+ {
+  "id": "AUD-HC-20",
+  "persona": "auditor",
+  "title": "Integration system users with excess rights or UI sign-on",
+  "pillar": "integration",
+  "domain": "security",
+  "risk": "Machine accounts can sign on through the UI, are shared, or initiate financial BPs without human approval, so actions cannot be tied to an accountable person.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_system_users; workday_account (is_integration_user); tenant_domain_permissions.csv Get/Put rows for ISSG groups",
+   "fields": [
+    "workday_account.workday_id",
+    "workday_account.is_integration_user",
+    "workday_account.days_since_last_password_change",
+    "system_account_signon.sign_on_time",
+    "integration group name",
+    "domain_id",
+    "put"
+   ],
+   "logic": "ISUs with UI sign-on, password age over policy, no recent use, or Put on payment/journal domains. In the capture, ISSG Automation Integrations initiates Supplier Invoice Event and Recurring Journal Template Event.",
+   "confidence": "medium"
+  },
+  "metric": "count of ISUs breaching any rule",
+  "threshold": {
+   "green": "0",
+   "amber": "dormant ISUs only",
+   "red": "any ISU with UI sign-on, or initiating payment BPs with no human approval"
+  },
+  "severity": 4,
+  "evidence": "ISU account IDs, group names, domain IDs, last sign-on time, and password age in days.",
+  "evidence_package": {
+   "population": "all ISUs",
+   "sample": "none: full population",
+   "as_of": "extract timestamp (UTC) and as-of/effective date passed to the query",
+   "query_hash": "sha256 of the canonical query text plus parameters plus check version, stored with the run"
+  },
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC privileged access",
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.6"
+  ],
+  "tables": [
+   "workday_account",
+   "system_account_signon"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "The integration lead gives each integration its own ISU with Get-only rights where possible, disables UI sign-on, and rotates credentials."
+ }
+]
