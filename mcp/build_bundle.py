@@ -203,7 +203,8 @@ B['target_schema'] = tg
 # ---------- version + write ------------------------------------------------
 body = json.dumps(B, sort_keys=True, separators=(',', ':'), default=str)
 digest = hashlib.sha256(body.encode()).hexdigest()[:10]
-B['meta'] = dict(map_version=f'map-{digest}', built_at=datetime.date.today().isoformat(),
+B['meta'] = dict(map_version=f'map-{digest}', # Source export date, not today's date, so rebuilds are byte-identical (CI drift check).
+                 built_at=max(v['export_date'] for v in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pipeline', 'source', 'SOURCES.json'))).values()),
                  counts={k: len(v) for k, v in B.items() if isinstance(v, list)},
                  sources=dict(catalog='Workday Data Cloud Core Workday Catalog export (data/*.parquet)',
                               public_api_directory='Workday web service operation catalogue (data/apis.parquet)',
