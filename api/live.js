@@ -20,7 +20,8 @@ export default async function handler(req, res) {
   const route = String(req.query?.route || query.route || byPath(url.pathname));
   delete query.route;
   let body;
-  if (req.method === 'POST') {
+  try { body = req.body; } catch { body = '\u0000invalid'; } // Vercel parses JSON/form bodies lazily and throws on bad JSON
+  if (body === undefined && req.method === 'POST') {
     const chunks = []; let n = 0;
     for await (const c of req) { n += c.length; if (n > 64_000) break; chunks.push(c); }
     body = n > 64_000 ? 'x'.repeat(64_001) : Buffer.concat(chunks).toString('utf8');

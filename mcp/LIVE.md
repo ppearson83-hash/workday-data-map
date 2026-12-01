@@ -15,6 +15,8 @@ Claude ──OAuth 2.1 (DCR + PKCE)──► this server ──OAuth auth code�
 
 Nothing is stored server-side. Client ids, codes and tokens are AES-256-GCM sealed blobs; the Workday tokens live only inside them. The sealing key is derived (HKDF) from `WORKDAY_CLIENT_SECRET`, so **rotating the client secret signs everyone out**.
 
+The Workday round trip is bound to the browser that started it (a short-lived `HttpOnly` cookie whose hash is sealed in the Workday `state`), so a sign-in link forwarded to someone else fails. Refresh tokens only work with the client id they were issued to. Rate limits: per IP on the OAuth routes, per signed-in token on `/live/mcp` (claude.ai calls from shared IPs).
+
 Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) and loopback URLs (`http://localhost:*`, for Claude Code) can register. Live tools see exactly what the signed-in Workday account can see.
 
 ## Tools

@@ -40,7 +40,7 @@ function mockWorkday(url, opts = {}) {
     assert.equal(method, 'POST');
     return ok(`<?xml version="1.0"?><env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Get_Workers_Response xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0"><wd:Response_Results><wd:Total_Results>2</wd:Total_Results><wd:Total_Pages>2</wd:Total_Pages><wd:Page>1</wd:Page></wd:Response_Results><wd:Response_Data><wd:Worker><wd:Worker_Reference><wd:ID wd:type="WID">abc123</wd:ID><wd:ID wd:type="Employee_ID">21001</wd:ID></wd:Worker_Reference><wd:Worker_Descriptor>Logan &amp; Co</wd:Worker_Descriptor></wd:Worker></wd:Response_Data></wd:Get_Workers_Response></env:Body></env:Envelope>`, 'text/xml');
   }
-  if (u.pathname === '/ccx/service/customreport2/acme_dev/lmcneil/Active_Workers') return ok({ Report_Entry: [{ Worker: 'A' }, { Worker: 'B' }] });
+  if (u.pathname === '/ccx/service/customreport2/acme_dev/jdoe/Active_Workers') return ok({ Report_Entry: [{ Worker: 'A' }, { Worker: 'B' }] });
   return { ok: false, status: 404, text: async () => '{"error":"not found"}' };
 }
 
@@ -59,7 +59,11 @@ async function connect() {
   assert.equal(wdUrl.origin + wdUrl.pathname, 'https://impl.example.myworkday.com/acme_dev/authorize');
   assert.equal(wdUrl.searchParams.get('client_id'), 'wd-client');
   assert.equal(wdUrl.searchParams.get('redirect_uri'), 'https://map.test/oauth/workday/callback');
-  const cb = await H('callback', { query: { code: 'wdcode', state: wdUrl.searchParams.get('state') } });
+  const ck = a.headers['Set-Cookie'];
+  assert.match(ck, /^wdmap_bind=[A-Za-z0-9_-]+; Path=\/oauth; Max-Age=\d+; HttpOnly; Secure; SameSite=Lax$/);
+  const forwarded = await H('callback', { query: { code: 'wdcode', state: wdUrl.searchParams.get('state') } });
+  assert.equal(forwarded.status, 400, 'a sign-in link finished in another browser (no cookie) is refused');
+  const cb = await H('callback', { query: { code: 'wdcode', state: wdUrl.searchParams.get('state') }, headers: { cookie: 'other=1; ' + ck.split(';')[0] } });
   assert.equal(cb.status, 302);
   const back = new URL(cb.headers.Location);
   assert.equal(back.origin + back.pathname, CB);
@@ -114,6 +118,8 @@ test('full sign-in: register, Workday sign-in, PKCE token, then tools; refresh w
   const r = await H('token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: t.client_id }).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   assert.equal(r.status, 200);
   const t2 = JSON.parse(r.body);
+  const noClient = await H('token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token }).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  assert.equal(noClient.status, 400, 'refresh needs the client_id it was issued to');
   await call(t2.access_token, 'tenant_info', {});
   assert.equal(calls.at(-1).auth, 'Bearer WDA2');
   assert.equal(unseal(CFG, 'refresh', t2.refresh_token).wr, 'WDR1'); // kept when Workday does not rotate
@@ -127,7 +133,7 @@ test('token endpoint refuses wrong verifier, wrong client, wrong redirect and co
   const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB] }) })).body);
   const v = randomBytes(32).toString('base64url');
   const a = await H('authorize', { query: { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: createHash('sha256').update(v).digest('base64url'), code_challenge_method: 'S256' } });
-  const cb = await H('callback', { query: { code: 'wdcode', state: new URL(a.headers.Location).searchParams.get('state') } });
+  const cb = await H('callback', { query: { code: 'wdcode', state: new URL(a.headers.Location).searchParams.get('state') }, headers: { cookie: a.headers['Set-Cookie'].split(';')[0] } });
   const code = new URL(cb.headers.Location).searchParams.get('code');
   assert.equal((await post({ grant_type: 'authorization_code', code, client_id: reg.client_id, redirect_uri: CB, code_verifier: 'x'.repeat(43) })).status, 400);
   assert.equal((await post({ grant_type: 'authorization_code', code, client_id: t.client_id, redirect_uri: CB, code_verifier: v })).status, 400);
@@ -188,6 +194,9 @@ test('read-only guards: non-SELECT WQL, non-Get SOAP, write ops, XML injection a
     ['tenant_rest_get', { service: 'common', version: 'v1', resource: 'workers?x=1' }],
     ['tenant_rest_get', { service: 'common/../x', version: 'v1', resource: 'workers' }],
     ['tenant_run_report', { owner: '../x', report: 'r' }],
+    ['tenant_run_report', { owner: '..', report: '..' }],
+    ['tenant_run_report', { owner: '..', report: 'otherTenant' }],
+    ['tenant_run_report', { owner: 'jdoe', report: '.' }],
     ['tenant_rest_get', { service: 'common', version: 'v1', resource: 'workers', method: 'POST' }],
   ];
   for (const [name, args] of refused) { const r = await call(tk, name, args); assert.equal(r.isError, true, `${name} ${JSON.stringify(args)}`); }
@@ -202,7 +211,7 @@ test('every Workday request is a GET, except the token exchange and SOAP Get_ re
   assert.equal(s.rows[0].untrusted_record.Worker_Descriptor, 'Logan & Co');
   assert.equal(s.subject.map_operation_id, 'human_resources_get_workers');
   assert.ok(s.next_cursor);
-  const r = env(await call(tk, 'tenant_run_report', { owner: 'lmcneil', report: 'Active_Workers' }));
+  const r = env(await call(tk, 'tenant_run_report', { owner: 'jdoe', report: 'Active_Workers' }));
   assert.equal(r.total, 2);
   for (const c of calls) {
     if (c.url.pathname.endsWith('/token')) continue;
@@ -214,11 +223,24 @@ test('every Workday request is a GET, except the token exchange and SOAP Get_ re
   }
 });
 
-test('an expired Workday token turns into a 401 challenge so Claude refreshes', async () => {
+test('a Workday 401 becomes a tool error, not a refresh loop; our own expired token gets the 401 challenge', async () => {
   const tk = seal(CFG, 'access', { c: 'x', wa: 'EXPIRED', we: 9e9 }, 600);
-  const r = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_info', arguments: {} } });
-  assert.equal(r.status, 401);
-  assert.match(r.headers['WWW-Authenticate'], /invalid_token/);
+  const r = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_wql_query', arguments: { query: 'SELECT a FROM b' } } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.result.isError, true);
+  assert.match(r.json.result.content[0].text, /401/);
+});
+
+test('registration tolerates odd client_name values', async () => {
+  const r = await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB], client_name: { toString: 1 } }) });
+  assert.equal(r.status, 201);
+  assert.equal(JSON.parse(r.body).client_name, 'MCP client');
+});
+
+test('MCP calls are limited per token, not per IP, so shared claude.ai egress IPs are not throttled together', async () => {
+  const a = seal(CFG, 'access', { c: 'a', wa: 'WDA1', we: 9e9 }, 600), b = seal(CFG, 'access', { c: 'b', wa: 'WDA1', we: 9e9 }, 600);
+  for (let i = 0; i < 60; i++) assert.equal((await mcp(i % 2 ? a : b, { method: 'ping' }, { ip: 'shared' })).status, 200);
+  for (let i = 0; i < 25; i++) assert.equal((await mcp(a, { method: 'ping' }, { ip: 'shared' })).status, 200);
 });
 
 test('map tools still work on the live endpoint and responses stay under the live size limit', async () => {

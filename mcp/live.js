@@ -87,7 +87,7 @@ async function workdayToken(cfg, params) {
 async function wd(ctx, url, { method = 'GET', body, headers = {} } = {}) {
   const r = await _fetch(url, { method, body, headers: { Authorization: `Bearer ${ctx.wdAccess}`, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(25000) });
   const text = await r.text();
-  if (r.status === 401) throw new TenantError('Workday rejected the access token (sign-in expired).', 401);
+  if (r.status === 401) throw new ToolError('Workday answered 401 Unauthorized. The resource may be outside the API client\'s scopes; if every live tool fails this way, disconnect and reconnect the connector to sign in again.');
   if (!r.ok) {
     let msg = text.slice(0, 600);
     try { const j = JSON.parse(text); msg = j.error || j.errors?.map(e => e.error).join('; ') || msg; } catch {}
@@ -152,7 +152,7 @@ export const LIVE_TOOLS = [
     inputSchema: { type: 'object', properties: { service: { type: 'string', maxLength: 60, description: 'e.g. Human_Resources, Staffing, Resource_Management, Financial_Management.' }, operation: { type: 'string', maxLength: 100, description: 'e.g. Get_Workers, Get_Projects.' }, request_xml: { type: 'string', maxLength: 6000, description: 'Optional children of the request element, using the wd: prefix.' }, version: { type: 'string', maxLength: 10, description: `Web service version (default ${SOAP_VERSION}).` }, count: { type: 'integer', minimum: 1, maximum: 100, description: 'Records per Workday page (default 25).' }, cursor: pageProps.cursor }, required: ['service', 'operation'], additionalProperties: false }, annotations: { title: 'SOAP Get_', ...liveAnn } },
   { name: 'tenant_run_report', title: 'Run a custom report',
     description: 'Run an existing web-service-enabled custom report (RaaS) in the live tenant as JSON. Give the report owner\'s user name and the report name exactly as in the report URL, plus any prompt values.',
-    inputSchema: { type: 'object', properties: { owner: { type: 'string', maxLength: 100, description: 'Report owner user name, e.g. lmcneil.' }, report: { type: 'string', maxLength: 150, description: 'Report name as in the URL, e.g. Active_Workers.' }, params: strMap, ...pageProps }, required: ['owner', 'report'], additionalProperties: false }, annotations: { title: 'Run report', ...liveAnn } },
+    inputSchema: { type: 'object', properties: { owner: { type: 'string', maxLength: 100, description: 'Report owner user name, e.g. jdoe.' }, report: { type: 'string', maxLength: 150, description: 'Report name as in the URL, e.g. Active_Workers.' }, params: strMap, ...pageProps }, required: ['owner', 'report'], additionalProperties: false }, annotations: { title: 'Run report', ...liveAnn } },
 ];
 const LIVE_NAMES = new Set(LIVE_TOOLS.map(t => t.name));
 
@@ -302,7 +302,7 @@ async function liveCall(name, a, ctx) {
   }
 
   if (name === 'tenant_run_report') {
-    if (!seg.test(a.owner) || !/^[A-Za-z0-9_.~-]+$/.test(a.report)) throw new ToolError('owner and report must be as they appear in the report URL (letters, digits, _ . ~ -).');
+    if (!seg.test(a.owner) || !seg.test(a.report) || ['.', '..'].includes(a.owner) || ['.', '..'].includes(a.report)) throw new ToolError('owner and report must be as they appear in the report URL (letters, digits, _ . ~ -).');
     const q = new URLSearchParams({ ...(a.params || {}), format: 'json' });
     const j = JSON.parse(await wd(ctx, `${S}/ccx/service/customreport2/${T}/${encodeURIComponent(a.owner)}/${encodeURIComponent(a.report)}?${q}`));
     const all = j.Report_Entry || [];
@@ -365,6 +365,11 @@ const NOSTORE = { 'Cache-Control': 'no-store', Pragma: 'no-cache' };
 const json = (status, obj, extra = {}) => ({ status, headers: { ...CORS, ...NOSTORE, 'Content-Type': 'application/json', ...extra }, body: obj === undefined ? '' : JSON.stringify(obj) });
 const redirect = (url) => ({ status: 302, headers: { ...NOSTORE, Location: url }, body: '' });
 const html = (status, title, msg) => ({ status, headers: { ...NOSTORE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }, body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><body style="font:16px system-ui;max-width:36rem;margin:3rem auto;padding:0 1rem"><h1 style="font-size:1.3rem">${title}</h1><p>${msg.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</p></body>` });
+const BIND_COOKIE = 'wdmap_bind';
+function cookie(headers = {}, name) {
+  for (const part of String(headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); }
+  return null;
+}
 const oauthErr = (status, error, description) => json(status, { error, error_description: description });
 
 export function metadata(cfg) {
@@ -391,7 +396,7 @@ export async function handleLive(req, env = process.env) {
     if (route === 'mcp') return json(503, { jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Live tenant tools are not configured yet (WORKDAY_* environment variables missing). The catalog-only server is at /mcp.' } });
     return oauthErr(503, 'temporarily_unavailable', 'Live tenant access is not configured on this server yet.');
   }
-  if (rateLimited('live:' + (req.ip || 'unknown'))) return json(429, { error: 'rate_limited', error_description: `Over ${RATE_LIMIT.requests} requests a minute.` }, { 'Retry-After': '60' });
+  if (route !== 'mcp' && rateLimited('live:' + (req.ip || 'unknown'))) return json(429, { error: 'rate_limited', error_description: `Over ${RATE_LIMIT.requests} requests a minute.` }, { 'Retry-After': '60' });
   const body = parseBody(req.body, req.headers);
 
   // Dynamic client registration (RFC 7591), stateless: client_id is a sealed list of redirect URIs.
@@ -400,7 +405,7 @@ export async function handleLive(req, env = process.env) {
     const uris = body?.redirect_uris;
     if (!Array.isArray(uris) || !uris.length || uris.length > 5 || !uris.every(u => typeof u === 'string' && redirectAllowed(u)))
       return oauthErr(400, 'invalid_redirect_uri', 'redirect_uris must be Claude callback URLs (https://claude.ai/api/mcp/auth_callback, https://claude.com/api/mcp/auth_callback) or http://localhost loopback URLs.');
-    const name = String(body.client_name || 'MCP client').slice(0, 80);
+    const name = (typeof body.client_name === 'string' && body.client_name) ? body.client_name.slice(0, 80) : 'MCP client';
     const client_id = seal(cfg, 'client', { r: uris, n: name }, 10 * 365 * 86400);
     return json(201, { client_id, client_id_issued_at: Math.floor(Date.now() / 1000), client_name: name, redirect_uris: uris, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' });
   }
@@ -414,14 +419,20 @@ export async function handleLive(req, env = process.env) {
     if (q.response_type !== 'code') return back('unsupported_response_type', 'Only response_type=code.');
     if (!q.code_challenge || q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(q.code_challenge)) return back('invalid_request', 'PKCE with S256 is required.');
     if (q.resource && q.resource !== meta.pr.resource) return back('invalid_target', `resource must be ${meta.pr.resource}.`);
-    const st = seal(cfg, 'wdstate', { c: q.client_id, r: q.redirect_uri, s: q.state ?? null, cc: q.code_challenge }, STATE_TTL);
-    return redirect(`${cfg.authorizeUrl}?${new URLSearchParams({ response_type: 'code', client_id: cfg.clientId, redirect_uri: `${cfg.base}/oauth/workday/callback`, state: st })}`);
+    // Bind the Workday round trip to this browser: a sign-in link forwarded to someone else fails at the callback.
+    const nonce = randomBytes(18).toString('base64url');
+    const st = seal(cfg, 'wdstate', { c: q.client_id, r: q.redirect_uri, s: q.state ?? null, cc: q.code_challenge, b: s256(nonce) }, STATE_TTL);
+    const out = redirect(`${cfg.authorizeUrl}?${new URLSearchParams({ response_type: 'code', client_id: cfg.clientId, redirect_uri: `${cfg.base}/oauth/workday/callback`, state: st })}`);
+    out.headers['Set-Cookie'] = `${BIND_COOKIE}=${nonce}; Path=/oauth; Max-Age=${STATE_TTL}; HttpOnly; Secure; SameSite=Lax`;
+    return out;
   }
 
   // Workday sends the person back here; swap Workday's code for Workday tokens and give Claude our own code.
   if (route === 'callback') {
     const st = unseal(cfg, 'wdstate', q.state);
     if (!st) return html(400, 'Sign-in expired', 'This sign-in link expired or was changed. Start the connection again from Claude.');
+    const nonce = cookie(req.headers, BIND_COOKIE);
+    if (!nonce || !eq(s256(nonce), st.b)) return html(400, 'Start from Claude', 'This sign-in was not started in this browser. Open Claude and connect the Workday map from there.');
     const back = (params) => redirect(`${st.r}${st.r.includes('?') ? '&' : '?'}${new URLSearchParams({ ...params, ...(st.s != null ? { state: st.s } : {}) })}`);
     if (q.error || !q.code) return back({ error: 'access_denied', error_description: `Workday sign-in did not complete${q.error ? ` (${String(q.error).slice(0, 60)})` : ''}.` });
     let t;
@@ -450,7 +461,7 @@ export async function handleLive(req, env = process.env) {
     }
     if (b.grant_type === 'refresh_token') {
       const rt = unseal(cfg, 'refresh', b.refresh_token);
-      if (!rt || (b.client_id && rt.c !== s256(b.client_id).slice(0, 16))) return oauthErr(400, 'invalid_grant', 'Refresh token is invalid or expired. Reconnect to sign in again.');
+      if (!rt || typeof b.client_id !== 'string' || !eq(rt.c, s256(b.client_id).slice(0, 16))) return oauthErr(400, 'invalid_grant', 'Refresh token is invalid or expired. Reconnect to sign in again.');
       let t;
       try { t = await workdayToken(cfg, { grant_type: 'refresh_token', refresh_token: rt.wr }); }
       catch (e) { return oauthErr(400, 'invalid_grant', 'Workday would not refresh the sign-in. Reconnect to sign in again.'); }
