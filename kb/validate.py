@@ -1,0 +1,263 @@
+"""Validate a knowledge base folder against the KB contract (kb/kb-contract.md).
+
+    python3 -m kb.validate /mnt/project-files/hr-kb [--manifest kb/manifests/hr.json]
+                           [--report-dir kb/reports] [--data-dir data]
+
+Checks, in order: the manifest against kb/schema/kb_manifest.schema.json; each
+file's bytes, sha256, line and row counts against the manifest; primary-key
+uniqueness; every declared key column's values for canonical format and for
+resolution (table_id -> data/tables.parquet, op_id -> data/apis.parquet,
+domain_id -> data/domains.parquet, bp_id -> kb/bp_registry.csv).
+
+Writes <report-dir>/<kb id>.json and .md. Output is deterministic (sorted,
+no timestamps). Exit code 0 when there are no errors, 1 when there are, 2 when
+the manifest itself is unusable."""
+import argparse
+import ast
+import csv
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+from kb.keys import MULTI_SEP, REPO, Resolver, check_format
+from kb.gen_manifest import load_records, sha256
+
+csv.field_size_limit(sys.maxsize)
+SCHEMA = REPO / "kb" / "schema" / "kb_manifest.schema.json"
+EXAMPLES = 5
+
+
+def split_values(v, sep):
+    """Yield (value, problem) pairs for one cell."""
+    if v is None:
+        return
+    if isinstance(v, list):
+        for x in v:
+            yield (x if isinstance(x, str) else json.dumps(x)), None
+        return
+    if not isinstance(v, str):
+        yield json.dumps(v), None
+        return
+    s = v.strip()
+    if s.startswith("[") and s.endswith("]"):
+        try:
+            items = ast.literal_eval(s)
+            for x in items:
+                yield str(x), "list stored as a string, not a JSON array"
+            return
+        except (ValueError, SyntaxError):
+            pass
+    parts = v.split(sep) if sep else [v]
+    for p in parts:
+        if p != "":
+            yield p, None
+
+
+def check_key(records, key, resolver):
+    col, kind = key["column"], key["kind"]
+    sep = key.get("separator") if key.get("multi") else None
+    st = {"column": col, "kind": kind, "multi": key.get("multi", False), "separator": sep,
+          "rows": 0, "rows_empty": 0, "values": 0, "distinct": 0,
+          "format_fail_rows": 0, "unresolved_rows": 0, "fail_rows": 0, "alias_fixable_rows": 0,
+          "format_fail_examples": [], "unresolved_examples": []}
+    fmt_bad, unres = Counter(), Counter()
+    suggestions = {}
+    distinct = set()
+    for r in records:
+        st["rows"] += 1
+        v = r.get(col)
+        if v in (None, "", []):
+            st["rows_empty"] += 1
+            continue
+        row_fmt = row_unres = row_alias = False
+        for val, problem in split_values(v, sep):
+            st["values"] += 1
+            distinct.add(val)
+            reason = problem or check_format(kind, val)
+            ok = None if reason else resolver.resolves(kind, val)
+            if reason or ok is False:
+                fix = resolver.suggest(kind, val)
+                if fix:
+                    row_alias = True
+                    suggestions[val] = fix
+            if reason:
+                row_fmt = True
+                fmt_bad[(val, reason)] += 1
+            elif ok is False:
+                row_unres = True
+                unres[val] += 1
+        st["alias_fixable_rows"] += row_alias
+        st["format_fail_rows"] += row_fmt
+        st["unresolved_rows"] += row_unres
+        st["fail_rows"] += row_fmt or row_unres
+    st["distinct"] = len(distinct)
+    st["format_fail_distinct"] = len(fmt_bad)
+    st["unresolved_distinct"] = len(unres)
+    st["alias_suggestions"] = dict(sorted(suggestions.items()))
+    st["format_fail_examples"] = [{"value": v, "reason": why, "count": n, **({"canonical": suggestions[v]} if v in suggestions else {})}
+                                  for (v, why), n in sorted(fmt_bad.items(), key=lambda x: (-x[1], x[0]))[:EXAMPLES]]
+    st["unresolved_examples"] = [{"value": v, "count": n, **({"canonical": suggestions[v]} if v in suggestions else {})}
+                                 for v, n in sorted(unres.items(), key=lambda x: (-x[1], x[0]))[:EXAMPLES]]
+    return st
+
+
+def validate(kb_dir: Path, manifest: dict, resolver: Resolver):
+    issues = []   # (severity, path, code, message)
+
+    def add(sev, path, code, msg):
+        issues.append({"severity": sev, "file": path, "code": code, "message": msg})
+
+    try:
+        import jsonschema
+        v = jsonschema.Draft202012Validator(json.load(open(SCHEMA)))
+        for e in sorted(v.iter_errors(manifest), key=lambda e: list(map(str, e.path))):
+            add("error", "<manifest>", "manifest_schema", f"{'/'.join(map(str, e.path))}: {e.message}")
+    except ImportError:
+        add("warning", "<manifest>", "schema_not_checked", "jsonschema not installed")
+
+    listed = {f["path"] for f in manifest.get("files", [])}
+    on_disk = {p.relative_to(kb_dir).as_posix() for p in kb_dir.rglob("*") if p.is_file()}
+    on_disk.discard("kb_manifest.json")
+    excluded = tuple(manifest.get("kb", {}).get("excluded_dirs", []))
+    for p in sorted(on_disk - listed):
+        if not p.startswith(excluded or ("\0",)):
+            add("error", p, "file_not_in_manifest", "file exists but is not listed in the manifest")
+
+    files = []
+    for f in sorted(manifest.get("files", []), key=lambda f: f["path"]):
+        path = kb_dir / f["path"]
+        fr = {"path": f["path"], "format": f.get("format"), "declared_rows": f.get("rows"),
+              "actual_rows": None, "declared_lines": f.get("lines"), "actual_lines": None,
+              "sha256_ok": None, "primary_key": f.get("primary_key"), "pk_duplicates": None,
+              "provenance": f.get("provenance"), "keys": []}
+        files.append(fr)
+        if not path.is_file():
+            add("error", f["path"], "missing_file", "listed in manifest but not found")
+            continue
+        raw = path.read_bytes()
+        fr["actual_lines"] = raw.count(b"\n")
+        fr["sha256_ok"] = sha256(path) == f.get("sha256")
+        if not fr["sha256_ok"]:
+            add("error", f["path"], "sha256_mismatch", "file changed since the manifest was generated")
+        if fr["actual_lines"] != f.get("lines"):
+            add("error", f["path"], "line_count_mismatch", f"manifest says {f.get('lines')} lines, file has {fr['actual_lines']}")
+        if not f.get("description"):
+            add("warning", f["path"], "no_description", "file has no description")
+        records, _ = load_records(path, f.get("format"), f.get("records_path"))
+        if records is None:
+            continue
+        fr["actual_rows"] = len(records)
+        if fr["actual_rows"] != f.get("rows"):
+            add("error", f["path"], "row_count_mismatch", f"manifest says {f.get('rows')} rows, file has {fr['actual_rows']}")
+        if not f.get("provenance"):
+            add("warning", f["path"], "no_provenance", "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)")
+        pk = f.get("primary_key")
+        if pk:
+            missing = [c for c in pk if records and c not in records[0]]
+            if missing:
+                add("error", f["path"], "pk_column_missing", f"primary key columns not in file: {missing}")
+            else:
+                c = Counter(tuple(json.dumps(r.get(k), sort_keys=True) for k in pk) for r in records)
+                dups = sum(n - 1 for n in c.values() if n > 1)
+                fr["pk_duplicates"] = dups
+                if dups:
+                    add("error", f["path"], "pk_not_unique", f"{dups} rows repeat an earlier primary key {pk}")
+        elif f.get("format") == "csv":
+            add("warning", f["path"], "no_primary_key", "no primary key declared")
+        for k in f.get("keys", []):
+            st = check_key(records, k, resolver)
+            fr["keys"].append(st)
+            if k.get("multi") and st["separator"] not in (None, MULTI_SEP):
+                add("warning", f["path"], "nonstandard_separator",
+                    f"{k['column']}: multi-values separated by {st['separator']!r}, contract says {MULTI_SEP!r}")
+            if st["format_fail_rows"]:
+                add("error", f["path"], "key_format", f"{k['column']} ({k['kind']}): {st['format_fail_rows']} rows not in canonical format")
+            if st["unresolved_rows"]:
+                # The catalog only lists domains that secure tables/columns; domains that
+                # secure BPs, tasks and web services exist only in a tenant. So an
+                # unresolved domain_id is a warning, every other unresolved key an error.
+                sev = "warning" if k["kind"] in ("domain_id", "group_id") else "error"
+                add(sev, f["path"], "key_unresolved", f"{k['column']} ({k['kind']}): {st['unresolved_rows']} rows do not resolve")
+            if st["alias_fixable_rows"]:
+                add("info", f["path"], "alias_fixable", f"{k['column']}: {st['alias_fixable_rows']} failing rows can be fixed from kb/bp_aliases.csv")
+    errors = sum(i["severity"] == "error" for i in issues)
+    warnings = sum(i["severity"] == "warning" for i in issues)
+    order = {"error": 0, "warning": 1, "info": 2}
+    issues.sort(key=lambda i: (order[i["severity"]], i["file"], i["code"], i["message"]))
+    return {"kb": manifest.get("kb", {}).get("id"), "contract_version": manifest.get("contract_version"),
+            "summary": {"files": len(files), "errors": errors, "warnings": warnings,
+                        "key_columns": sum(len(f["keys"]) for f in files),
+                        "key_rows_failing": sum(k["fail_rows"] for f in files for k in f["keys"])},
+            "issues": issues, "files": files}
+
+
+def to_markdown(rep):
+    s = rep["summary"]
+    out = [f"# KB conformance report: {rep['kb']}", "",
+           f"Contract version {rep['contract_version']}. {s['files']} files, {s['key_columns']} declared key columns, "
+           f"{s['errors']} errors, {s['warnings']} warnings, {s['key_rows_failing']} failing key-column rows.", "",
+           "Generated by `python3 -m kb.validate`. Do not edit by hand.", "",
+           "## Files and declared keys", "",
+           "| File | Rows (manifest / file) | Lines | sha256 | PK dups | Key column | Kind | Rows with value | Format fails | Unresolved | Fixable by alias |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for f in rep["files"]:
+        dash = lambda v: "-" if v is None else v
+        head = (f"`{f['path']}` | {dash(f['declared_rows'])} / {dash(f['actual_rows'])} | {f['actual_lines']} | "
+                f"{'ok' if f['sha256_ok'] else 'MISMATCH'} | {f['pk_duplicates'] if f['pk_duplicates'] is not None else ''}")
+        if not f["keys"]:
+            out.append(f"| {head} | | | | | | |")
+        for i, k in enumerate(f["keys"]):
+            lead = head if i == 0 else " | | | |"
+            out.append(f"| {lead} | `{k['column']}` | {k['kind']} | {k['rows'] - k['rows_empty']} | "
+                       f"{k['format_fail_rows']} | {k['unresolved_rows']} | {k['alias_fixable_rows']} |")
+    out += ["", "## Issues", ""]
+    for sev in ("error", "warning", "info"):
+        items = [i for i in rep["issues"] if i["severity"] == sev]
+        out.append(f"### {sev.title()}s ({len(items)})")
+        out.append("")
+        out += [f"- `{i['file']}` {i['code']}: {i['message']}" for i in items] or ["None."]
+        out.append("")
+    out += ["## Examples of failing keys", ""]
+    for f in rep["files"]:
+        for k in f["keys"]:
+            fix = lambda e: f" -> `{e['canonical']}`" if "canonical" in e else ""
+            ex = [f"`{e['value']}`{fix(e)} ({e['reason']}, {e['count']}x)" for e in k["format_fail_examples"]]
+            ex += [f"`{e['value']}`{fix(e)} (unresolved, {e['count']}x)" for e in k["unresolved_examples"]]
+            if ex:
+                out.append(f"- `{f['path']}` `{k['column']}`: " + "; ".join(ex))
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kb_dir")
+    ap.add_argument("--manifest", help="default: <kb_dir>/kb_manifest.json")
+    ap.add_argument("--report-dir", default=None, help="where to write <kb>.json and <kb>.md")
+    ap.add_argument("--data-dir", default=str(REPO / "data"))
+    ap.add_argument("--bp-registry", default=str(REPO / "kb" / "bp_registry.csv"))
+    a = ap.parse_args(argv)
+    kb_dir = Path(a.kb_dir)
+    mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
+    try:
+        manifest = json.load(open(mpath))
+    except (OSError, ValueError) as e:
+        print(f"cannot read manifest {mpath}: {e}", file=sys.stderr)
+        return 2
+    rep = validate(kb_dir, manifest, Resolver(a.data_dir, a.bp_registry))
+    if a.report_dir:
+        d = Path(a.report_dir)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{rep['kb']}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n")
+        (d / f"{rep['kb']}.md").write_text(to_markdown(rep))
+    s = rep["summary"]
+    print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors, {s['warnings']} warnings, "
+          f"{s['key_rows_failing']} failing key-column rows")
+    for i in rep["issues"]:
+        if i["severity"] == "error":
+            print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
+    return 1 if s["errors"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

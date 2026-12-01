@@ -62,3 +62,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
 - SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
 - Developer console extend tenants expire (this one on 2026-12-08); live tools stop when it does.
+## Knowledge base contract (kb/)
+- The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
+- MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
+- The catalog only knows domains that secure tables and columns. Domains for BPs, tasks and web services exist only in the tenant, so treat an unresolved domain_id as a warning. pipeline/build.py drops three generic domains (GENERIC) from domains.parquet; the resolver adds them back.
+- `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
+- KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
+- Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
