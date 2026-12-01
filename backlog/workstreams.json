@@ -10,23 +10,43 @@
   "note": "143 tables, 36 business processes, 223 API operations and 418 security domains joined into one chain, with a 41-table free Postgres schema and an AI-native design."
  },
  {
+  "title": "Read-only MCP server over the map",
+  "status": "done",
+  "note": "Live at workday-data-map.vercel.app/mcp with six question-shaped tools (backlog item AI-001). Follow-up: adopt the MAP-002 contract ids and the unified processes data that adds Finance."
+ },
+ {
   "title": "HR knowledge base",
   "status": "in_progress",
-  "note": "Data model, business processes, web services, security model and the AI-native HR blueprint are written; the thread is still finishing."
+  "note": "Data model, business processes, web services, security model and the AI-native HR blueprint are written; the thread is still finishing. The contract validator reports 16 errors still to fix (item MAP-017)."
  },
  {
   "title": "Finance knowledge base",
-  "status": "in_progress",
-  "note": "Being built now. Eight CFO wishes and most Finance backlog items wait on it."
+  "status": "done",
+  "note": "Built and conforming to the knowledge base contract with no validator errors."
  },
  {
-  "title": "Persona-driven backlog, iteration 1",
+  "title": "Persona-driven backlog, iterations 1 and 2",
   "status": "done",
-  "note": "Eight personas wrote 120 wishes; six product managers turned them into 94 prioritised items with acceptance criteria. The next iteration runs after three items are finished or when the Finance knowledge base lands."
+  "note": "Iteration 1: 120 wishes became 94 items. Iteration 2: the personas reacted to what was built and wrote 55 more, and eight product managers re-ranked every area. The next iteration runs after three more items are finished."
  },
  {
   "title": "Automated setup and operating model assessment",
   "status": "in_progress",
   "note": "A catalogue of 62 checks in 11 packs and 15 product gaps is written; 24 checks are already supported by the map. The gaps are now backlog items ASM-001 to ASM-015."
+ },
+ {
+  "title": "Spec-to-integration build engine",
+  "status": "in_progress",
+  "note": "Engine core is built and in review (backlog item INT-001): spec model, 127 concepts, 13 patterns, XSLT compiler, tests and generated design documents, with PAPDIS and SCIM examples. Ten follow-up items are in the backlog."
+ },
+ {
+  "title": "Live tenant connection for the map MCP",
+  "status": "in_progress",
+  "note": "Adds seven read-only tenant tools behind Workday sign-in (backlog item ASM-004). Waiting on Phill to create an API client and set four Vercel environment variables. The demo tenant expires on 8 December 2026."
+ },
+ {
+  "title": "Browser smoke tests for the explorer and the MCP endpoint",
+  "status": "in_progress",
+  "note": "Draft pull request #10. Tests all six explorer tabs, the public MCP endpoint and a check that nothing outside the allow-list is published, which switches on when SEC-003 lands. Runs on pull requests, after each deploy and daily."
  }
 ]

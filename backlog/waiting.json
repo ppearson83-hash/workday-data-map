@@ -1,0 +1,22 @@
+[
+ {
+  "title": "Create the Workday API client and add four Vercel environment variables",
+  "note": "The live tenant connection for the map MCP is built and cannot be switched on until this is done.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/8",
+  "link_label": "Pull request #8"
+ },
+ {
+  "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
+  "note": "The live tenant connection and the assessment work both stop when it expires."
+ },
+ {
+  "title": "Decide the auto-approval policy (SEC-002)",
+  "note": "Either only people approve, or rules may complete low-risk steps. The knowledge bases disagree on this too."
+ },
+ {
+  "title": "Decide how PAPDIS gender is sent when it is not M or F",
+  "note": "An open question in the integration engine design document.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/6",
+  "link_label": "Pull request #6"
+ }
+]

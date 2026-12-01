@@ -4,6 +4,10 @@ An explorable map of the Workday data model (tables, fields, relationships, secu
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
+## Publish boundary (SEC-003)
+
+The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.
+
 ## Data
 
 | File | What |
@@ -30,6 +34,17 @@ select area, subarea, count(*) from 'data/tables.parquet' group by all;
 
 Agents can query the map through a read-only MCP endpoint at `https://workday-data-map.vercel.app/mcp` with six tools (find_object, describe_table, trace_chain, list_operations_for, who_can_see, compare_to_target_schema). See `mcp/README.md`.
 
+## Smoke tests (Playwright)
+Headless browser checks that every explorer tab loads and queries through DuckDB-WASM (including the Arrow fallback) and that `/mcp` lists its six tools and returns source-tagged rows. `e2e/exposure.spec.js` checks known non-public paths are not served once SEC-003 lands.
+
+```
+npm ci && npx playwright install chromium
+npm run e2e                                              # local copy of the site (e2e/serve.mjs)
+# once pipeline/publish.mjs exists, run `node pipeline/publish.mjs` first so public/ is current
+BASE_URL=https://workday-data-map.vercel.app npm run e2e # a live deployment
+```
+CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. In a sandbox that cannot reach cdn.jsdelivr.net, set `E2E_ALLOW_ARROW=1` and `E2E_CDN_DIR` to a folder with `node_modules/@duckdb/duckdb-wasm` and an esbuild bundle of it as `esm.js`.
+
 ## Rebuild
 
 `pipeline/run.sh` regenerates `data/` from `pipeline/source/` (the Data Cloud catalog export and the API operation list) and the pinned snapshot of the HR / Finance / PSA knowledge bases in `kb/snapshot/`. It also renders `blueprint/` into `data/blueprint.json`, then writes `data/manifest.json`.
@@ -55,4 +70,4 @@ python -m pytest       # check the invariants and the manifest
 
 Area grouping is heuristic (regex over security domains and table names, plus overrides) in `pipeline/build.py`. Edit `RULES` / `OVERRIDES` and rerun.
 
-See `LESSONS.md` for gotchas.
+See `LESSONS.md` for gotchas. How this was built, and how to repeat it: `docs/PLAYBOOK.md` and `docs/BUILD_LOG.md`.

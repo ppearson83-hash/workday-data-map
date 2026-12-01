@@ -5,6 +5,7 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 - **URL:** `https://workday-data-map.vercel.app/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
 - **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.vercel.app/mcp`
 - **Add it on claude.ai:** Settings, Connectors, Add custom connector, paste the URL.
+- **Live tenant data:** a sign-in-protected twin at `/live/mcp` adds seven read-only tools over the Workday demo tenant (WQL, REST GET, SOAP `Get_`, custom reports). See [LIVE.md](LIVE.md).
 
 ## Tools
 

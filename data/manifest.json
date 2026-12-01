@@ -38,12 +38,12 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "4d2b8324e553066035836acdb3d712924c0dcef3f2b104dfccc050ae9971113f",
-      "note": "Markdown and SQL rendered into data/blueprint.json"
+      "sha256": "03ca5201933d38b967e3298817c278037df308911e315ecd642b82dc47a6f546",
+      "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     }
   },
   "pipeline": {
-    "code_sha256": "703355bd924651e0c670e133b095fcb5a82246ad32f4182a91961233221027de",
+    "code_sha256": "e03b92cd4f34d04d0ec2c4817bd7c890101425a5cb0b81dbe8ddf788eab34659",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -110,11 +110,11 @@
     },
     "processes.parquet": {
       "rows": 240,
-      "sha256": "ea09cd1ca803872089d4112d9aff70bd9ed289fde998722d5e53319f440db9cf"
+      "sha256": "0e9811f843c46cb0710e6465c041863e28b9677992ce7558f3033b3fa7076201"
     },
     "processes.arrow": {
       "rows": 240,
-      "sha256": "8f93145a12f2538d3396d24792afdfe39eb468787ba6423ed4ee100a4b1fb0b3"
+      "sha256": "e1000848a7c5c47b4f23e4a3c82cf0ff0775a57920034395dfce98ed74583448"
     },
     "relationships.parquet": {
       "rows": 14195,
@@ -141,7 +141,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "95e2e8bc8db74b59cc86de8b7e8e10479d1bda63272115f234678a673b7b89b4"
+      "sha256": "39445803ab4bf6e436c69840a791e4256c0d574ce0b012e079854c63427c870f"
     }
   }
 }

@@ -153,6 +153,7 @@ def test_manifest_blueprint_inputs(manifest):
     d = os.path.join(ROOT, 'blueprint')
     h = hashlib.sha256()
     for f in files_under(d):
+        if f.startswith('check/'): continue
         h.update(f.encode() + b'\0' + sha(os.path.join(d, f)).encode() + b'\0')
     assert manifest['inputs']['blueprint/']['sha256'] == h.hexdigest(), (
         'blueprint/ changed since data/blueprint.json was built; rerun pipeline/run.sh')

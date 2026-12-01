@@ -53,19 +53,30 @@ for area, d in (('Finance', 'finance'), ('PSA', 'psa')):
         s = secd.get(bp)
         a = area
         if area == 'Finance' and getattr(r, 'scope', '') == 'psa_owned': a = 'PSA'
-        init = j(getattr(s, 'tenant_initiating_groups', '') if s is not None and clean(getattr(s, 'tenant_initiating_groups', '')) else (getattr(s, 'initiating_groups', '') if s is not None else r.initiators))
-        appr = j(getattr(s, 'tenant_approval_groups', '') if s is not None and clean(getattr(s, 'tenant_approval_groups', '')) else (getattr(s, 'approving_groups', '') if s is not None else ''))
+        # tenant_* columns hold security config read from the demo tenant: never published (SEC-003).
+        init = j(getattr(s, 'initiating_groups', '') if s is not None else r.initiators)
+        appr = j(getattr(s, 'approving_groups', '') if s is not None else '')
+        src = clean(r.source)
+        if src.startswith('tenant'):
+            # Row exists only because the demo tenant has a BP security policy for it: keep the Workday-delivered
+            # BP type name, drop the tenant's group assignments (SEC-003, cleared with its reason in pipeline/publish_clearances.json).
+            init, appr, src = '', '', 'Workday-delivered BP type (tenant security groups not published)'
+        else:
+            init = init or j(r.initiators)
         P.append(dict(bp_id=bp, name=clean(r.bp_name) or bp.replace('_',' ').title(), area=a, subarea=clean(r.subdomain).replace('_',' ').title(), purpose=clean(r.purpose),
-            initiators=init or j(r.initiators), approvers=appr, steps=clean(r.typical_steps), source=f'{KB_LABEL[d]}: {clean(r.source)}', confidence=''))
-    # tenant-only BPs (finance) that have security but no doc entry
+            initiators=init, approvers=appr, steps=clean(r.typical_steps), source=f'{KB_LABEL[d]}: {src}', confidence=''))
+    # BPs known only from the demo tenant's BP security policies (finance). Only the Workday-delivered
+    # BP type name and functional area are kept (identical in every tenant); the tenant's group
+    # assignments are dropped (SEC-003, cleared in pipeline/publish_clearances.json).
     for r in sec.itertuples():
         bp = canon(r.bp_id)
         if bp in seen: continue
         seen.add(bp)
+        tenant_only = 'tenant' in clean(r.source) and 'docs' not in clean(r.source)
         P.append(dict(bp_id=bp, name=clean(getattr(r,'tenant_bp_type','')) or clean(r.bp_name) or bp.replace('_',' ').title(), area=area,
             subarea=clean(getattr(r,'tenant_functional_area','')) or clean(r.subdomain).replace('_',' ').title(), purpose='',
-            initiators=j(getattr(r,'tenant_initiating_groups','') or getattr(r,'initiating_groups','')), approvers=j(getattr(r,'tenant_approval_groups','') or getattr(r,'approving_groups','')),
-            steps='', source=f'{KB_LABEL[d]}: {clean(r.source)}', confidence=''))
+            initiators=j(getattr(r,'initiating_groups','') or getattr(r,'initiators','')), approvers=j(getattr(r,'approving_groups','')),
+            steps='', source=f'{KB_LABEL[d]}: ' + ('Workday-delivered BP type (tenant security groups not published)' if tenant_only else clean(r.source)), confidence=''))
     for r in pd.read_csv(snapshot.path(d, 'business_processes/bp_object_map.csv')).itertuples():
         if r.table_id in known: O.append(dict(bp_id=canon(r.bp_id), table_name=r.table_id, access=clean(r.access)))
     ops = pd.read_csv(snapshot.path(d, 'apis/operations.csv'))

@@ -1,0 +1,39 @@
+{
+  "_comment": "SEC-003: hits of pipeline/scan_public.py that are allowed, each with its reason. Add an entry only after checking the value is Workday catalog metadata, not tenant data. Fields: rule, file (glob), field (glob), match (regex on the value), reason.",
+  "clearances": [
+    {
+      "rule": "workday_id",
+      "file": "*data/columns.*",
+      "field": "description",
+      "match": "Valid values:",
+      "reason": "Workday-delivered enumeration WIDs quoted in the catalog's field descriptions (identical in every tenant), not instance data"
+    },
+    {
+      "rule": "workday_id",
+      "file": "mcp/data/map.json.gz",
+      "field": "description",
+      "match": "Valid values:",
+      "reason": "Same catalog field descriptions as data/columns, bundled for the /mcp function"
+    },
+    {
+      "rule": "tenant_provenance",
+      "file": "*data/processes.*",
+      "field": "source",
+      "match": "^finance-kb: Workday-delivered BP type \\(tenant security groups not published\\)$",
+      "reason": "85 finance BPs are listed because the demo tenant has a BP security policy for them. Only the Workday-delivered BP type name and functional area are published; these names are product metadata, identical in every tenant and in Workday's documentation. The tenant's initiating and approving groups are dropped by pipeline/processes.py (and the tenant_* columns are stripped from kb/snapshot/ by kb.refresh). Decision: Phill can ask to drop these rows entirely."
+    },
+    {
+      "rule": "row_count",
+      "file": "*data/manifest.json",
+      "field": "rows",
+      "reason": "Row counts of the map's own published files and of the catalog/KB source files (catalog-sized: tables, columns, operations), not counts of tenant instances"
+    },
+    {
+      "rule": "tenant_source",
+      "file": "mcp/live.js",
+      "field": "",
+      "match": "demo tenant",
+      "reason": "Prose in the live endpoint's code (server title, instructions, metadata) that names the demo tenant as a concept; the file holds no tenant values, and the tenant host and credentials come from Vercel environment variables at runtime"
+    }
+  ]
+}

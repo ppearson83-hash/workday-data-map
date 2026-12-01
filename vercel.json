@@ -1,12 +1,83 @@
 {
+  "buildCommand": "node pipeline/publish.mjs",
+  "outputDirectory": "public",
+  "framework": null,
   "functions": {
-    "api/mcp.js": { "includeFiles": "mcp/{server.js,data/map.json.gz}", "memory": 1024, "maxDuration": 10 }
+    "api/mcp.js": {
+      "includeFiles": "mcp/{server.js,data/map.json.gz}",
+      "memory": 1024,
+      "maxDuration": 10
+    },
+    "api/live.js": {
+      "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}",
+      "memory": 1024,
+      "maxDuration": 30
+    }
   },
   "rewrites": [
-    { "source": "/mcp", "destination": "/api/mcp" }
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    },
+    {
+      "source": "/live/mcp",
+      "destination": "/api/live?route=mcp"
+    },
+    {
+      "source": "/oauth/register",
+      "destination": "/api/live?route=register"
+    },
+    {
+      "source": "/oauth/authorize",
+      "destination": "/api/live?route=authorize"
+    },
+    {
+      "source": "/oauth/workday/callback",
+      "destination": "/api/live?route=callback"
+    },
+    {
+      "source": "/oauth/token",
+      "destination": "/api/live?route=token"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/live?route=as-metadata"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server/(.*)",
+      "destination": "/api/live?route=as-metadata"
+    },
+    {
+      "source": "/.well-known/openid-configuration",
+      "destination": "/api/live?route=as-metadata"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/live?route=pr-metadata"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/(.*)",
+      "destination": "/api/live?route=pr-metadata"
+    }
   ],
   "headers": [
-    { "source": "/data/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=3600" } ] },
-    { "source": "/data/(.*).arrow", "headers": [ { "key": "Content-Type", "value": "application/vnd.apache.arrow.stream" } ] }
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/data/(.*).arrow",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.apache.arrow.stream"
+        }
+      ]
+    }
   ]
 }

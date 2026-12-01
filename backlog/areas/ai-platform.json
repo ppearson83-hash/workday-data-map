@@ -1,10 +1,11 @@
 {
  "area": "ai-platform",
- "vision": "Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools. Every agent write across HR, PSA and Finance goes through one registry and one write contract, is measured by evals and traces, and stays affordable and optional.",
+ "vision": "Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools that cover HR, PSA and Finance with one set of ids. Every agent write goes through one registry and one write contract, is measured by evals fed from real use, and stays affordable and optional.",
  "open_questions_for_owner": [
   "Should the map MCP server be open to anyone (anonymous with rate limits) or sign-in only from day one? This sets the hosting plan, since Vercel Hobby is non-commercial only.",
   "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice.",
-  "What monthly model-spend ceiling should a 500-person organisation be designed for (including zero)? This sets default budgets, routing tiers and the cost calculator."
+  "What monthly model-spend ceiling should a 500-person organisation be designed for (including zero)? This sets default budgets, routing tiers and the cost calculator.",
+  "May the anonymous map MCP server keep a miss log of normalised query text (no IP address, no raw free text), published as counts? Without it the eval set is written by hand with no input from real use."
  ],
  "items": [
   {
@@ -40,20 +41,20 @@
     "Responses label catalog description text as untrusted content, and a request for more than the documented rate limit receives an error, not data."
    ],
    "depends_on": [
-    "data-map: provenance and confidence columns on map rows",
-    "data-map: KB manifest and join-key contract",
-    "data-map: scored API-to-table mapping",
-    "security: lock-down review of the map MCP server (read-only proof, rate limits, auth tier)"
+    "MAP-004",
+    "MAP-002",
+    "MAP-005",
+    "SEC-017"
    ],
    "evidence": "README.md (data/*.parquet); psa-kb/psa_chain.csv (349 chain rows); hr-kb/data/bp_op_links.csv; LESSONS.md 'Workday MCP' (4,571 tools need limit 1500 to page)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-002",
    "title": "Define the one write contract and a conformance test kit for every act tool",
    "type": "build",
-   "problem": "HR and PSA describe writes differently (POST /events?dry_run=true versus dry_run: true on each resource), so retries and parallel agents could double-hire, double-log time or issue two invoices. Three modules are about to implement writes separately.",
-   "outcome": "A written contract (dry-run returns diff, routing and warnings plus a token; submit needs that token and an idempotency key; response states requires_approval and the event id) with a reference implementation on PGlite and a conformance test kit any module's command must pass.",
+   "problem": "HR and PSA describe writes differently (POST /events?dry_run=true versus dry_run: true on each resource), so retries and parallel agents could double-hire, double-log time or issue two invoices. Three modules are about to implement writes separately. In iteration 2 this is still the one item that HR-002 and PSA-002 (both P0) wait on, and Finance now has a schema with its own outbox.",
+   "outcome": "A written contract (dry-run returns diff, routing and warnings plus a token; submit needs that token and an idempotency key; response states requires_approval and the event id) with a reference implementation on PGlite and a conformance test kit any module's command must pass. First slice ships with the actor and requires_approval fields fixed in shape and the identity and autonomy rules pluggable, so it does not wait for the owner's SEC-001 and SEC-002 decisions.",
    "personas": [
     "caio",
     "ciso",
@@ -74,48 +75,53 @@
    "effort": "M",
    "priority": "P0",
    "acceptance_criteria": [
-    "The contract document lists the request and response fields for dry-run and submit, with one worked example each for an HR command (hire), a PSA command (enter_time) and a Finance command (journal draft).",
+    "The contract document lists the request and response fields for dry-run and submit, with one worked example each for an HR command (hire), a PSA command (enter_time) and a Finance command (journal draft against blueprint/finance/schema.sql).",
     "Running the conformance kit against the reference command shows: submitting the same idempotency key twice creates one event and returns the same event id both times.",
-    "Submit without a valid dry-run token, or with a token whose diff no longer matches current data, is rejected with a named error code and writes nothing (row counts unchanged before and after).",
-    "A dry-run changes no table other than the dry-run token store, shown by a before/after checksum of the reference database in the kit's output.",
-    "Every submit response contains requires_approval (true or false) and the actor fields (requesting person, via_agent); the kit fails a command that omits either."
+    "A dry-run changes no table other than the dry-run token store, shown by a before/after checksum of the reference database in the kit's output, and submit without a valid dry-run token, or with a token whose diff no longer matches current data, is rejected with a named error code and writes nothing (row counts unchanged before and after).",
+    "Every submit response contains requires_approval (true or false) and the actor fields (requesting person, via_agent); the kit fails a command that omits either.",
+    "The document has a section listing exactly which fields and rules change under each open SEC-001 and SEC-002 option, and the conformance kit runs green under each option by switching one configuration value."
    ],
    "depends_on": [
-    "security: autonomy policy (which commands may ever be requires_approval=false)",
-    "security: agent identity and delegated tokens",
-    "security: database triggers rejecting agent actors on approve/post transitions",
+    "SEC-002 (owner decision; first slice does not wait)",
+    "SEC-001 (owner decision; first slice does not wait)",
+    "SEC-006",
     "HR-001"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3",
+   "evidence": "hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract",
    "status": "proposed"
   },
   {
    "id": "AI-003",
    "title": "Build the golden-question eval set for the map and run it in CI",
    "type": "build",
-   "problem": "There is no way to tell whether a change to a tool description, the KB or the model made map answers better or worse. PSA has no evaluation at all and HR only names one as a roadmap exit criterion.",
-   "outcome": "A versioned set of at least 60 golden questions with expected tables, chains and operations, a runner that scores any MCP endpoint and model against it, and a published scorecard produced on every change to tools, prompts or KB data.",
+   "problem": "There is no way to tell whether a change to a tool description, the KB or the model made map answers better or worse. PSA has no evaluation at all and HR only names one as a roadmap exit criterion. The six tools are now live, so the set can be run against the real endpoint, but its ids must be the contract ids or every case is rewritten when AI-017 lands.",
+   "outcome": "A versioned set of at least 60 golden questions with expected tables, chains and operations written in kb/kb-contract.md ids, a runner that scores any MCP endpoint and model against it, and a published scorecard produced on every change to tools, prompts or KB data.",
    "personas": [
     "caio",
     "cio",
-    "ceo"
+    "ceo",
+    "cfo"
    ],
    "source_wishes": [
-    "CAIO-08"
+    "CAIO-08",
+    "CAIO-16",
+    "CAIO-18"
    ],
    "value": 5,
    "effort": "M",
    "priority": "P0",
    "acceptance_criteria": [
-    "The repository contains at least 60 cases covering HR, PSA and the cross-module chain, each with a question, the expected object identifiers and the KB row that justifies the expectation.",
+    "The repository contains at least 60 cases covering HR, PSA, Finance (at least 10) and the cross-module chain, each with a question, the expected object identifiers in kb/kb-contract.md form and the KB row that justifies the expectation.",
     "One command runs the suite against a given MCP URL and model and writes a scorecard file with per-case pass/fail, overall score, tool calls per question and token cost.",
     "Deliberately breaking one tool (for example renaming trace_chain's output field) lowers the score and fails the CI check on that pull request.",
-    "At least 5 cases are negative cases built on names that are not real Workday names (for example 'Project Event'), and they pass only when the answer says the object does not exist."
+    "At least 5 cases are negative cases built on names that are not real Workday names (for example 'Project Event'), and they pass only when the answer says the object does not exist.",
+    "The case file format has a field for where a case came from (hand-written, persona run or miss log), and a test fails any expected id that does not resolve in the bundle the suite runs against."
    ],
    "depends_on": [
-    "AI-001"
+    "AI-001",
+    "AI-017"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set ... run it in CI') and roadmap phase 2 exit criteria (>= 90% correct); psa-kb/README.md finding 4 (non-existent names); psa-kb/psa_chain.csv; hr-kb/data/web_services_key_ops.json",
+   "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set ... run it in CI') and roadmap phase 2 exit criteria (>= 90% correct); psa-kb/README.md finding 4 (non-existent names); psa-kb/psa_chain.csv; hr-kb/data/web_services_key_ops.json; kb/kb-contract.md v1.0 (bp_id, op_id forms); finance-kb/finance_chain.csv",
    "status": "proposed"
   },
   {
@@ -144,9 +150,9 @@
    "depends_on": [
     "AI-002",
     "HR-001",
-    "hr: Hire/Change Job/Terminate event core",
-    "psa: time entry command",
-    "finance: journal draft command"
+    "HR-002",
+    "PSA-002",
+    "FIN-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 (act-tool schemas generated from bp_definition.input_schema, under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 (19 tools, no generator)",
    "status": "proposed"
@@ -175,8 +181,8 @@
    ],
    "depends_on": [
     "AI-004",
-    "hr: outbox and event log",
-    "psa: event envelope"
+    "HR-001",
+    "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
    "status": "proposed"
@@ -203,7 +209,7 @@
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "A fixed list of 30 plain-language queries with known target objects returns the target in the top 5 for at least 80% of them, and name-only search scores measurably lower on the same list.",
+    "A fixed list of 30 plain-language queries with known target objects (at least 10 taken from the AI-019 miss log once it exists) returns the target in the top 5 for at least 80% of them, and name-only search scores measurably lower on the same list.",
     "Each stored vector row records model name, dimension and build date; rebuilding with a second model adds rows without changing the table definition.",
     "The embedding build reads only the published map and KB files; a test asserts that no tenant data file and no field tagged special_category, bank or gov_id is in the embedding input list.",
     "The search tool returns the same row identifiers and source tags as AI-001's tools so results can be passed straight to describe_table or trace_chain."
@@ -211,8 +217,11 @@
    "depends_on": [
     "AI-001",
     "AI-003",
-    "security: sensitivity-class register",
-    "data-map: KB manifest and join-key contract"
+    "AI-017",
+    "AI-019",
+    "SEC-004",
+    "SEC-010",
+    "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
    "status": "proposed"
@@ -235,7 +244,7 @@
    ],
    "value": 5,
    "effort": "L",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "At least 20 act-tool scenarios (for example 'promote X from 1 March') are scored by comparing the dry-run diff to an expected diff, with no model call needed to judge the result.",
     "At least 30 text-to-SQL cases run against the seeded demo company and compare result sets, not SQL text.",
@@ -246,8 +255,8 @@
     "AI-003",
     "AI-002",
     "AI-014",
-    "AI-009",
-    "security: prompt-injection and exfiltration red-team cases"
+    "HR-007",
+    "SEC-012"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention",
    "status": "proposed"
@@ -274,7 +283,7 @@
    ],
    "value": 5,
    "effort": "L",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "Every answer shows the executed SQL, the names of the views used with their column comments, and the date of the newest row read.",
     "The same question asked as a manager and as an employee in the demo company returns different row sets consistent with their access, and the employee gets a stated 'I cannot see that' for another team's pay.",
@@ -286,10 +295,10 @@
     "AI-008",
     "AI-010",
     "AI-014",
-    "hr: people analytics rpt views",
-    "psa: utilisation and budget rpt views",
-    "security: RLS and run-as-user",
-    "security: sensitive-read logging"
+    "HR-007",
+    "PSA-006",
+    "SEC-005",
+    "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
    "status": "proposed"
@@ -321,8 +330,8 @@
    "depends_on": [
     "AI-004",
     "HR-001",
-    "security: sensitivity-class register",
-    "data-map: KB manifest and join-key contract"
+    "SEC-004",
+    "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
    "status": "proposed"
@@ -346,7 +355,7 @@
    ],
    "value": 4,
    "effort": "M",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "After one eval run, a query on the trace store returns one trace per case with every listed field populated and no null model or cost.",
     "Setting a budget below current spend makes the next model call return a named budget error while the same task remains completable through the non-model path.",
@@ -357,37 +366,41 @@
    "depends_on": [
     "AI-002",
     "AI-003",
-    "security: agent identity and delegated tokens",
-    "security: sensitivity-class register",
-    "security: hosting quota and health alerts"
+    "SEC-001",
+    "SEC-004",
+    "security: hosting quota and health alerts (no item id; other areas list this as 'ai-platform: quota and health dashboard', so the owner of the page is unsettled)"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
    "status": "proposed"
   },
   {
    "id": "AI-012",
-   "title": "Publish a running-cost calculator by headcount band",
+   "title": "Supply model-call cost per process as an input to the running-cost model (FIN-004)",
    "type": "build",
-   "problem": "'Free' is not a number a CEO can take to a board. Hosting tiers, backups, model calls and operating effort all have real costs that vary with size.",
-   "outcome": "A small published calculator showing monthly cost at 200, 500, 1,000 and 2,000 people with every assumption editable and sourced, including model-call cost per process.",
+   "problem": "FIN-004 (Finance, P0) now owns the total cost of running by headcount band, so a second calculator here would give the board two numbers. What FIN-004 cannot source on its own is the model-call line: calls per process, tokens per call and price per tier.",
+   "outcome": "A small sourced table of model calls and tokens per process (hire, time entry, invoice draft, question answered) at each model tier, with a zero-model row, in the format FIN-004 reads.",
    "personas": [
     "ceo",
     "cio",
     "caio"
    ],
    "source_wishes": [
-    "CEO-01"
+    "CEO-01",
+    "CEO-16"
    ],
    "value": 4,
    "effort": "S",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
-    "The calculator shows a total for each of the four headcount bands, split into hosting, backups, model calls and people to operate.",
-    "Every input has a visible source and date (for example Supabase Pro $25/month, Vercel Pro $20 per seat, 20-40 workflow events per Hire) and can be changed by the reader.",
-    "Model-call cost is computed from stated calls per process and tokens per call, and setting model use to zero shows the no-model cost.",
-    "A field for the reader's own Workday subscription and partner fees produces a side-by-side difference; no Workday price is assumed by default."
+    "The table lists, per process, calls per instance, input and output tokens per call and the price source with its date, and every figure is editable by the reader.",
+    "FIN-004's model shows a model-call line for 200, 500, 1,000 and 2,000 people computed only from this table, and setting model use to zero gives the no-model cost.",
+    "Once AI-011 traces exist, each assumed figure is shown beside the measured figure from the trace store, and a difference above a stated tolerance is flagged.",
+    "No Workday price is assumed anywhere in the table."
    ],
-   "depends_on": [],
+   "depends_on": [
+    "FIN-004",
+    "AI-011 (for measured figures; assumed figures do not wait)"
+   ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
    "status": "proposed"
   },
@@ -426,7 +439,7 @@
    "id": "AI-014",
    "title": "Seed a 500-person demo company that runs hire to first invoice",
    "type": "build",
-   "problem": "Nobody can judge the product without a six-month implementation, and evals, Q&A and the inbox have no shared, safe data to run against.",
+   "problem": "Nobody can judge the product without a six-month implementation, and evals, Q&A and the inbox have no shared, safe data to run against. PSA-001 now plans a seeded demo practice and ASM-001 a synthetic tenant extract, so three seeds could drift apart.",
    "outcome": "A deterministic seed script producing a fictional 500-person organisation (org tree, open requisitions, projects, contracts, unbilled time) on PGlite or Supabase, with a scripted walk-through. First slice: shared core plus HR and PSA data, read-only; later slice adds runnable commands.",
    "personas": [
     "ceo",
@@ -439,18 +452,21 @@
    ],
    "value": 4,
    "effort": "L",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "One command builds the demo database from empty in under 10 minutes, and running it twice with the same seed gives identical row counts and checksums.",
     "The data contains about 500 people in an org tree at least 4 levels deep, at least 5 open requisitions, 10 live projects with contracts and unbilled time entries.",
     "A script scans the seed for real-looking personal data patterns and tenant identifiers and reports none; all names come from a documented synthetic generator.",
-    "The walk-through lists each step from hire to first invoice with the command or screen used, and a reviewer following it reaches an invoice draft without editing the database by hand (final slice)."
+    "The walk-through lists each step from hire to first invoice with the command or screen used, and a reviewer following it reaches an invoice draft without editing the database by hand (final slice).",
+    "The seed reuses PSA-001's demo practice and ASM-001's synthetic generator where they exist; a test shows the same person and project ids in all three."
    ],
    "depends_on": [
     "HR-001",
-    "hr: Hire/Change Job/Terminate event core",
-    "psa: staffing, time and invoice draft commands",
-    "security: no tenant data in public artefacts"
+    "HR-002",
+    "PSA-001",
+    "PSA-005",
+    "ASM-001",
+    "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (PGlite for demos) and section 9 roadmap phases 0-2; psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb/business_processes/lifecycle.md (staff to bill)",
    "status": "proposed"
@@ -479,12 +495,213 @@
    ],
    "depends_on": [
     "AI-003",
-    "data-map: KB manifest and join-key contract",
-    "data-map: reproducible, versioned pipeline",
-    "security: agent identity and delegated tokens",
-    "security: no tenant data in public artefacts"
+    "AI-017",
+    "MAP-002",
+    "MAP-001",
+    "MAP-014",
+    "SEC-001",
+    "SEC-003"
    ],
    "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-017",
+   "title": "Serve Finance and the contract ids from the map MCP server, built from the KB manifests",
+   "type": "build",
+   "problem": "The live server answers for HR and PSA only (kb enum is hr | psa) and uses its own ids ('hr:create_job_requisition', 'staffing_add_additional_job'), while the contract that is now done defines 'create_job_requisition' and 'Staffing.Add_Additional_Job'. The one knowledge base with zero validator errors, Finance, is the one agents cannot reach.",
+   "outcome": "mcp/build_bundle.py reads each knowledge base through its kb_manifest.json; trace_chain, who_can_see, list_operations_for and compare_to_target_schema answer for Finance; every row carries the contract's bp_id, op_id and table id plus the knowledge base it came from, with the old ids accepted as input aliases for one version.",
+   "personas": [
+    "caio",
+    "cfo",
+    "manager",
+    "cio"
+   ],
+   "source_wishes": [
+    "CAIO-16",
+    "CFO-16",
+    "MGR-22"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "An MCP client calling the deployed endpoint gets rows for trace_chain start='Accounting Journal Event' and start='Expense Report Event', and who_can_see for a Finance business process returns initiate, approve and view groups; the kb argument accepts finance.",
+    "For a reviewer-chosen sample of 10 rows per knowledge base, the bp_id, op_id and table id returned by the server appear character for character in that knowledge base's contract files, with no translation step.",
+    "Chain row counts per knowledge base in the bundle equal the row counts of hr bp_op_links.csv, psa_chain.csv and finance_chain.csv as read through the manifests, checked by the test suite.",
+    "Every Finance row states whether a fact is from Workday docs or read from a tenant; the public bundle contains no tenant-read column (for example tenant_initiating_groups) unless SEC-003 has cleared it, and a test fails the build if one appears uncleared.",
+    "Calls using an iteration 1 id still succeed and the response names the contract id to use instead; mcp/README.md no longer says ids will move."
+   ],
+   "depends_on": [
+    "MAP-002",
+    "AI-001",
+    "MAP-011",
+    "MAP-017 (HR and PSA rows keep a validator-error flag until it lands; Finance does not wait)",
+    "SEC-003"
+   ],
+   "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-018",
+   "title": "Grade chain rows by their hops and let every list tool filter and sort by grade",
+   "type": "build",
+   "problem": "All 1,008 chain rows are tagged 'inferred' because a row takes its weakest hop and table-to-process is always inferred. The instruction 'treat inferred rows as leads to verify' therefore covers every row, and an agent cannot tell a documented process-to-operation link from a name match.",
+   "outcome": "Each chain and operation row carries an evidence grade computed from its hops, and trace_chain, list_operations_for and describe_table section=operations accept a minimum grade and return rows best first.",
+   "personas": [
+    "caio",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CAIO-17"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The README states the grade rule in one table (which hop sources give which grade), and a test recomputes the grade of every bundle row from its hops and finds no mismatch.",
+    "The bundle contains at least two distinct grades among chain rows, and the count per grade is printed by the test suite.",
+    "trace_chain for Hire with the highest minimum grade returns fewer rows than with none, every returned row meets the grade, and total reflects the filter.",
+    "Rows linked by name match alone are never returned at the top grade, shown on a sample of 10 name_match rows."
+   ],
+   "depends_on": [
+    "AI-017",
+    "MAP-004 (owns the per-hop grade in the published data; this item is the tool filter and sort over it)",
+    "MAP-005"
+   ],
+   "evidence": "mcp/README.md 'A chain row takes the weakest source of its hops'; mcp/data/map.json.gz (hops, op_confidence, link_status 'exact_same_segment' present but not filterable)",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-019",
+   "title": "Return typed results and keep an anonymous miss log that feeds the eval set",
+   "type": "build",
+   "problem": "Each tool returns its envelope as one JSON string in a text item, with no outputSchema or structuredContent, so clients must parse text. Nothing is recorded when find_object misses or an agent stops paging, so the questions agents really fail on are lost.",
+   "outcome": "All tools declare an outputSchema and return structuredContent beside the text; the server keeps counts of calls, empty results, tool errors and paging depth by tool and normalised query, with no IP address and no raw free text, and a job turns the top misses into candidate golden questions.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [
+    "CAIO-18"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tools/list on the deployed endpoint shows an outputSchema for every tool, and the test suite validates the structuredContent of every tool result in its sweep against that schema; the text item is unchanged for older clients.",
+    "After a scripted run of 20 calls including 5 known misses, the miss report lists those 5 normalised queries with counts and the tool, and paging depth per call.",
+    "A test asserts that stored log records contain no IP address, no header value and no query text that is longer than a stated limit or looks like an email address or a long number.",
+    "One command writes the top misses as draft cases in the AI-003 case format, marked 'from miss log' and not counted in the score until a person sets the expected answer.",
+    "With the log store unreachable, tool calls still succeed within the existing response limit."
+   ],
+   "depends_on": [
+    "AI-001",
+    "AI-003",
+    "SEC-017 (must approve what is logged)",
+    "owner decision on the miss log (open question 4); typed results do not wait"
+   ],
+   "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-020",
+   "title": "Add list_checks and explain_check tools over the assessment check catalogue",
+   "type": "build",
+   "problem": "The 62-check catalogue is a spreadsheet no agent can query, so nobody can tell a customer which checks their integration user could run today or what access to request first. The assessment area has no item that gives an agent a tool.",
+   "outcome": "Two read-only, metadata-only tools on the map server: list_checks (by pack, map support) and explain_check (threshold and basis, tables and columns needed, operations or WQL sources, security domains those require, map support), using the same envelope, ids and source tags as the other tools.",
+   "personas": [
+    "caio",
+    "cio",
+    "ceo",
+    "chro"
+   ],
+   "source_wishes": [
+    "CAIO-20"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "list_checks returns 62 checks in 11 packs, matching the row count of check_catalogue.csv, and the count by map_support matches the catalogue.",
+    "explain_check for ORG-01 returns its threshold, threshold basis, each needed table.column as an id that describe_table accepts, each read source as an op_id that list_operations_for knows or marked 'WQL', and the security domains from who_can_see.",
+    "Every needed column or operation that does not resolve in the map is returned with resolved=false, and the test suite prints the unresolved count.",
+    "Neither tool accepts a file, a tenant name or a credential, and the tool list still contains no tool that writes or takes SQL.",
+    "Threshold text is returned in an untrusted_* field with its basis, and benchmark thresholds carry the source tag ASM-007 defines once it exists."
+   ],
+   "depends_on": [
+    "AI-017",
+    "MAP-018",
+    "ASM-007",
+    "SEC-017",
+    "ASM-002 (also lists CAIO-20; it owns check content and the engine, this item owns the two read-only tools)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-022",
+   "title": "Gate MCP releases on CI, check the live map version after deploy, and prove the server runs off Vercel",
+   "type": "safeguard",
+   "problem": "The pipeline workflow only tests; Vercel deploys every push on its own, so a red build or a stale bundle can go live. vercel.json ties the function to one host, the live URL is on a non-commercial plan, and agents and the integration engine are about to depend on it.",
+   "outcome": "Production deploys wait for the pipeline workflow, a post-deploy check calls the live /mcp and compares map_version and the tool list with the commit, and a CI job serves mcp/server.js from a plain Node process and runs the same suite against it.",
+   "personas": [
+    "cio",
+    "caio",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CIO-21"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test pull request that breaks one MCP test does not reach the production URL, shown by the deployment history.",
+    "After each production deploy a recorded check shows the live map_version equal to the hash of the committed mcp/data/map.json.gz and the live tool list equal to the documented one; a mismatch fails visibly.",
+    "A CI job starts the server with node and no Vercel packages, and the full npm test suite passes against it over HTTP.",
+    "A scheduled check calls the live endpoint at least daily and its last result is readable on the status page."
+   ],
+   "depends_on": [
+    "AI-001",
+    "MAP-001",
+    "SEC-018 (owns deploy gating for the whole site; this item adds the post-deploy map_version check and the off-Vercel run for the MCP function)",
+    "SEC-015",
+    "SEC-017"
+   ],
+   "evidence": ".github/workflows/pipeline.yml (tests only, no deploy gate); vercel.json (includeFiles, 1024 MB, 10 s); mcp/README.md (rate limit best-effort, in memory); handleHttp in mcp/server.js is platform-neutral",
+   "status": "proposed"
+  },
+  {
+   "id": "AI-023",
+   "title": "Validate wishlists by machine and give each persona a ledger of what happened to its wishes",
+   "type": "build",
+   "problem": "The only check on a wishlist is that it parses as JSON; 'do not repeat a covered wish' relies on each persona reading 121 items, and backlog.json records where a wish went but not why, with no declined state. The briefs point agents at files on a network mount and never at our own live MCP server.",
+   "outcome": "A validator run on every wishlist and area file (schema, id sequence, reacts_to and depends_on resolve to a real item or file, at most 3 open P0 per area, duplicate ids and near-duplicates flagged), a generated per-persona ledger (wish, item it went to, PM reason, status), and briefs that tell persona and PM agents to gather map evidence through the MCP tools. First slice: validator and ledger.",
+   "personas": [
+    "caio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CAIO-22"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "One command validates all backlog/wishlists/*.json and backlog/areas/*.json and exits non-zero on a broken schema, a reused, duplicated or skipped id, a reacts_to or depends_on naming an item that does not exist, or more than 3 open P0 items in an area.",
+    "Run on the iteration 2 files it lists every depends_on written as '<area>: <short name>' with no item id, as a worklist for PMs.",
+    "The ledger for each persona shows every iteration 1 and 2 wish with the backlog item it went to or 'not taken' and a one-line reason; no wish is missing, checked by count.",
+    "A seeded near-duplicate wish (same title as an existing item) is flagged with the item id.",
+    "The next iteration's persona brief names the /mcp endpoint, and at least half the evidence fields in that iteration cite an id the validator resolved against the map."
+   ],
+   "depends_on": [
+    "AI-001",
+    "AI-017 (for the MCP evidence step only)",
+    "AI-019 (persona runs feed the miss log)"
+   ],
+   "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md (no mention of /mcp; only check is python -m json.tool); backlog/build_backlog.py; backlog/OPERATING_MODEL.md (reviewer for builds, none for wishes or ranking); backlog.json source_wishes (CAIO-09 split across FIN-004, SEC-007, AI-011)",
    "status": "proposed"
   }
  ]
