@@ -38,7 +38,7 @@ ul.files{list-style:none;padding:0}ul.files li{padding:2px 0}.mut{color:var(--mu
 // Small Markdown renderer: headings, lists, code blocks, tables, links, bold, inline code.
 function md(src) {
   const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, h) => `<a href="${/^(javascript|data):/i.test(h) ? '#' : h}">${a}</a>`);
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, h) => `<a href="${/^(https?:|mailto:|[#/.]|[\w-]+(\/|\.|#|$))/i.test(h) && !/^[\w-]+:/.test(h.replace(/^(https?|mailto):/i, '')) ? h : '#'}">${a}</a>`);
   const out = []; const lines = src.split('\n'); let i = 0;
   while (i < lines.length) {
     const l = lines[i];
