@@ -57,11 +57,14 @@ export async function desired(wd, cfg) {
 
 // What the target company already holds.
 export async function existing(bc) {
-  const dims = await bc.list('dimensions', { expand: 'dimensionValues' });
+  const dims = await bc.list('dimensions', { select: 'id,code' });
+  const byId = new Map(dims.map(d => [d.id, d.code]));
+  // Values loaded by package can come back without their dimension id; those are matched by code alone.
+  const values = (await bc.list('dimensionValues')).map(v => `${byId.get(v.dimensionId) || '*'}|${v.code}`);
   return {
     accounts: new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number)),
     dimensions: new Set(dims.map(d => d.code)),
-    values: new Set(dims.flatMap(d => (d.dimensionValues || []).map(v => `${d.code}|${v.code}`))),
+    values: new Set(values),
     periods: new Set((await bc.list('accountingPeriods', { select: 'startingDate' })).map(p => p.startingDate)),
   };
 }
@@ -70,7 +73,7 @@ export function missing(want, have) {
   return {
     accounts: want.accounts.filter(a => !have.accounts.has(a.number)),
     dimensions: want.dimensions.filter(d => !have.dimensions.has(d.code)),
-    values: want.values.filter(v => !have.values.has(`${v.dimension}|${v.code}`)),
+    values: want.values.filter(v => !have.values.has(`${v.dimension}|${v.code}`) && !have.values.has(`*|${v.code}`)),
     periods: want.periods.filter(p => !have.periods.has(p.startingDate)),
   };
 }

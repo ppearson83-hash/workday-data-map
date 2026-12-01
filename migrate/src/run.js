@@ -48,9 +48,7 @@ export async function inspect({ bc }) {
   };
   await look('accounts', 'accounts', a => `${a.number} ${a.displayName} [${a.category}/${a.accountType}${a.directPosting ? '' : '/no direct posting'}${a.blocked ? '/blocked' : ''}]`);
   await look('dimensions', 'dimensions', d => d.code);
-  await look('dimension_values_expand', 'dimensions', d => `${d.code}: ${(d.dimensionValues || []).length}`, { expand: 'dimensionValues' });
-  await look('dimension_values_top', 'dimensionValues', v => `${v.dimensionId || ''} ${v.code} ${v.displayName}`);
-  try { for (const d of await bc.list('dimensions')) await look(`dimension_values_${d.code}`, `dimensions(${d.id})/dimensionValues`, v => `${v.code} ${v.displayName}`); } catch (e) { out.dimension_values_nav = { error: String(e.message).slice(0, 200) }; }
+  await look('dimension_values', 'dimensionValues', v => `${v.code} ${v.displayName}`);
   await look('accounting_periods', 'accountingPeriods', p => `${p.startingDate}${p.newFiscalYear ? ' FY' : ''}${p.closed ? ' closed' : ''}`);
   await look('currencies', 'currencies', c => c.code);
   await look('journals', 'journals', j => `${j.code} (${j.templateDisplayName || ''})`);
