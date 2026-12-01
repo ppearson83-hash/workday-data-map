@@ -87,7 +87,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "INT-004",
@@ -348,7 +348,7 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "INT-013",

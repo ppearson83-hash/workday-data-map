@@ -30,7 +30,7 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 
 ## Cadence
 
-- Building is continuous, limited to three items in progress.
+- Building is continuous, with about six build threads in parallel (raised from three by the owner on 2026-12-01). Pick items that touch different files so merges do not clash.
 - A persona and product manager refresh every three finished items, not on a calendar. A calendar refresh with nothing new built only reshuffles the same wishes.
 - One short summary to Phill per finished item, and one "next three" proposal per refresh.
 

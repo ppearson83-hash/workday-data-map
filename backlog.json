@@ -782,9 +782,9 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations 0001 to 0007 and blueprint/core/design.md (bp_task, event_log, assignment, next steps for HR-003); blueprint/core/seed/seed.sql (209 people, one bp_definition); BACKLOG.md 'Suggested first picks' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed).",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "MAP-001",
@@ -922,9 +922,9 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: approving_groups filled 0, initiating_groups filled 92, no view column); kb/reports/finance.md (0 errors, 6 warnings, no statement of absent fact types); mcp/README.md ('Finance publishes initiating groups and the policy domain only', test 'no tenant-read field reaches the bundle'); backlog/ITERATION_3.md and backlog/INBOX.md (AI-017 criterion 1 unmet)",
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "PSA-001",
@@ -1234,9 +1234,9 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "INT-012",
@@ -1266,9 +1266,9 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "MAP-011",

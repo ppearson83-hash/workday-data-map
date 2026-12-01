@@ -6,7 +6,7 @@ Iteration 3, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by 
 
 ## Suggested first picks
 
-The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018.
+The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-021, INT-003, INT-012, MAP-023.
 
 ## Do next (P0)
 
@@ -28,11 +28,11 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018.
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
-| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | proposed |
+| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | picked |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
-| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | proposed |
+| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | picked |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
@@ -41,8 +41,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018.
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
-| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
-| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
+| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | picked |
+| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | picked |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
 
@@ -136,7 +136,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason
 
-P0 · value 5 · effort M · safeguard · status proposed
+P0 · value 5 · effort M · safeguard · status picked
 
 **Problem.** The Finance knowledge base validates with 0 contract errors and still cannot say who approves a journal: security/bp_security.csv has approving_groups filled on 0 of 176 processes, there is no view-groups column at all, and the documented approvers were left out because the master values were tenant reads. The validator checks shape and says nothing about absence, so the live who_can_see and trace_chain return an empty list that an agent or a role designer reads as 'nobody approves this', and AI-017 criterion 1 was written for data the map does not hold. The quickest way to close that criterion, copying the tenant-read approvers into kb/snapshot, would break SEC-003. The tool response shape lives in mcp/ (ai-platform, AI-017); this item owns the published data, the validator and the rule.
 
@@ -1557,7 +1557,7 @@ Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05,
 
 ### HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** After three iterations 9 of 183 items are done and all of them are plumbing; nobody can use anything. HR-001 is on main with 209 seeded people, so one thin end-to-end slice is possible now, and without a named one HR-003 and HR-005 will each start wide. The CEO also asks for a limit on work in progress until it is live: no other HR build item should be picked before this one is done.
 
@@ -3573,7 +3573,7 @@ Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/
 
 ### INT-003 Validate JSON and XML output against the spec
 
-P0 · value 4 · effort S · build · status proposed
+P0 · value 4 · effort S · build · status picked
 
 **Problem.** Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.
 
@@ -3589,7 +3589,7 @@ Personas: cio, ciso, employee. From wishes: . Depends on: INT-001. Evidence: eng
 
 ### INT-012 Pin the engine to a map version and run its examples in CI
 
-P0 · value 4 · effort S · build · status proposed
+P0 · value 4 · effort S · build · status picked
 
 **Problem.** The engine reads data/*.parquet directly with no recorded map version and CI does not know engine/ exists, so a catalog refresh can silently make a delivered integration stale.
 
