@@ -1,0 +1,489 @@
+# Workday integration build patterns, used by the spec-to-integration engine to pick the
+# cheapest pattern that fits a supplier interface spec (ISM, see ../schemas/interface_spec.md).
+#
+# Guiding goal (Phill): flexible and efficient builds; prefer tenant configuration over bespoke
+# code. A pattern is only "cheaper" if it also meets the spec's format, mode (full/delta) and
+# record structure; otherwise rework costs more than picking the next pattern up.
+#
+# Sources: public Workday docs (doc.workday.com course manuals, admin guide, datasheets) and
+# general practitioner knowledge. Effort figures are typical ranges for one interface built by an
+# experienced consultant, excluding supplier testing cycles; treat them as estimates.
+# Anything marked "(uncertain)" was not confirmed against a public source.
+
+patterns:
+
+  - id: eib_outbound
+    name: "EIB (Enterprise Interface Builder) outbound"
+    workday_tooling: >-
+      Custom report (Advanced, web-service enabled) as the data source; an EIB integration system
+      (Get Data = Custom Report, Transform = optional custom XSLT via Document Transformation or
+      the built-in "Custom Report Transformation" options for CSV/XML, Deliver = SFTP/FTPS/HTTPS/
+      email/AS2 (uncertain for AS2)); Integration System User (ISU) in an Integration System
+      Security Group (ISSG) with domain access to the report's data sources; launch/schedule via
+      "Launch / Schedule Integration".
+    good_for:
+      - "flat file (one row per worker) CSV or simple XML"
+      - "simple field mapping, renames, reordering, calculated fields done in the report"
+      - "full-file extracts on a schedule"
+      - "low volume to mid volume, single data source"
+    limits:
+      - "no built-in delta/change detection; deltas only by report filtering on effective/entry dates (e.g. 'changed since last run' prompts) which misses deletes and indirect changes"
+      - "single data source (one custom report) per EIB"
+      - "header/trailer/multi-record-type layouts or fixed width need custom XSLT (see document_transformation)"
+      - "limited error handling; no retry/branching logic"
+      - "no API push to a REST endpoint with auth flows such as OAuth (HTTPS delivery is a basic file POST) (uncertain on exact auth options)"
+    supports: {formats: [csv, xml, json, fixed], delta: false, multi_record: false, inbound: false, outbound: true, api_push: false}
+    delta_requirements: >-
+      None native. Approximate with report prompts on 'Last Updated' / effective-date calculated
+      fields and a launch parameter for the last run date; accept that terminations, deletes and
+      retro changes may be missed. Use a Core Connector, PECI or Studio when the spec demands a
+      true change file. json and fixed formats require custom XSLT.
+    build_effort_days: {low: 1, high: 3}
+    skills: "functional config only (report writer); XSLT only for non-CSV layouts"
+    config_artifacts:
+      - "custom report definition (Advanced, enabled as web service)"
+      - "calculated fields"
+      - "EIB integration system"
+      - "integration transport/delivery config (SFTP endpoint, credentials, file name pattern)"
+      - "ISU + ISSG + domain security policies"
+      - "integration schedule"
+    licensing_notes: "Included with the Workday subscription; no extra licence."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/workday-integrations-overview.html"
+      - "https://knowledgelib.io/business/erp-integration/workday-studio-eib-comparison/2026"
+
+  - id: eib_inbound
+    name: "EIB (Enterprise Interface Builder) inbound"
+    workday_tooling: >-
+      EIB integration system with Get Data = attached spreadsheet or SFTP/HTTPS retrieval, optional
+      XSLT transform of the supplier file into the EIB spreadsheet XML, Load Data = one Workday
+      web service operation (e.g. Put_Applicant, Change_Work_Contact_Information, Import_*).
+      ISU/ISSG with put/modify domain access; launch manually or schedule.
+    good_for:
+      - "loading a supplier file into ONE Workday business object/web service"
+      - "one-off or periodic mass loads (bank details, contact changes, cost centres)"
+      - "flat csv/xlsx supplier returns"
+    limits:
+      - "one web service operation per EIB; cannot branch or call several operations"
+      - "supplier file must be transformed (XSLT) into the operation's spreadsheet/XML template unless supplied in that template"
+      - "row-level errors reported in the event log; no automated retry or reconciliation"
+      - "attachment size limits apply (about 5 MB runtime attachment per public comparison) (uncertain)"
+      - "business processes launched by the load still route for approval unless auto-complete is set"
+    supports: {formats: [csv, xml], delta: false, multi_record: false, inbound: true, outbound: false, api_push: false}
+    delta_requirements: "Not applicable (inbound applies whatever the file contains). Idempotence depends on the web service operation (Add vs Put/Update)."
+    build_effort_days: {low: 1, high: 4}
+    skills: "functional config; XSLT if supplier format differs from the EIB template"
+    config_artifacts:
+      - "EIB integration system (inbound)"
+      - "spreadsheet template for the target web service"
+      - "XSLT (if transforming supplier file)"
+      - "SFTP retrieval config"
+      - "ISU + ISSG + put domain policies"
+    licensing_notes: "Included with the Workday subscription."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/workday-integrations-overview.html"
+      - "https://knowledgelib.io/business/erp-integration/workday-studio-eib-comparison/2026"
+
+  - id: raas_external_pull
+    name: "Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job"
+    workday_tooling: >-
+      Advanced custom report enabled as web service (RaaS); ISU/ISSG with access to the report's
+      data sources and the report shared with the ISU; external job (iPaaS such as Boomi, MuleSoft,
+      Workato, or a serverless function) calls the REST URL
+      /ccx/service/customreport2/{tenant}/{owner}/{report}?format=csv|json|simplexml or the SOAP
+      WSDL, with prompts as query parameters, then transforms and delivers to the supplier.
+    good_for:
+      - "outbound to a supplier REST API (api_push) with auth, paging, retries handled outside Workday"
+      - "json payloads (RaaS returns json natively)"
+      - "teams with an existing iPaaS standard and CI/CD"
+      - "near-real-time polling of small populations"
+    limits:
+      - "delta logic, state (last run timestamp) and error handling live outside Workday"
+      - "RaaS is read-only; large reports can time out (synchronous call), so page by prompts"
+      - "external hosting, monitoring and credential rotation add run cost"
+      - "report-based change detection has the same blind spots as eib_outbound"
+    supports: {formats: [csv, xml, json, fixed], delta: false, multi_record: true, inbound: false, outbound: true, api_push: true}
+    delta_requirements: >-
+      Either (a) a report prompt such as 'changed since' fed with the job's stored last-run
+      timestamp, or (b) the external job keeps a snapshot and diffs full extracts itself (reliable,
+      catches deletes, costs storage). Workday transaction log is not available to RaaS directly
+      (uncertain: some teams use reports on business process events as a proxy).
+    build_effort_days: {low: 2, high: 6}
+    skills: "report writer + iPaaS/serverless developer"
+    config_artifacts:
+      - "custom report (web-service enabled) with prompts"
+      - "ISU + ISSG + report sharing"
+      - "external job code/flow, mapping, scheduler, secrets store"
+    licensing_notes: "RaaS included in Workday subscription; external iPaaS/cloud runtime licensed separately."
+    sources:
+      - "https://doc.workday.com/admin-guide/en-us/reporting-and-analytics/custom-reports-and-analytics/reports-as-a-service-raas-/dan1370796320263.html"
+      - "https://docs.workato.com/connectors/workday/workday_raas.html"
+
+  - id: document_transformation
+    name: "Document Transformation (XSLT / Workday XTT) integration"
+    workday_tooling: >-
+      Document Transformation integration system that takes the XML output of another integration
+      (Core Connector, EIB, PECI) and applies an attachment XSLT (optionally using Workday's
+      Transformation Toolkit extensions (XTT/ETV) for formatting, padding and validation) to produce
+      the final supplier layout; chained via integration business process or as the connector's
+      transformation step.
+    good_for:
+      - "fixed width layouts"
+      - "header / detail / trailer files with counts and hash totals"
+      - "reformatting Core Connector or PECI XML into a supplier's csv/fixed/xml layout"
+      - "date/number formatting, padding, value lookups"
+    limits:
+      - "only transforms; needs an upstream data source (connector, EIB, report)"
+      - "XSLT skills required; large XML can hit memory limits (uncertain thresholds)"
+      - "no external calls or multi-step logic"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: "Inherits delta from the upstream integration (e.g. Core Connector change detection or PECI); XSLT itself has no state."
+    build_effort_days: {low: 1, high: 4}
+    skills: "XSLT developer (XSLT 2.0/3.0 + XTT)"
+    config_artifacts:
+      - "Document Transformation integration system"
+      - "XSLT attachment"
+      - "integration business process / chaining configuration"
+    licensing_notes: "Included with the Workday subscription."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/workday-connectors.html"
+
+  - id: core_connector_worker
+    name: "Core Connector: Worker (template connector with change detection)"
+    workday_tooling: >-
+      Integration system from the 'Core Connector: Worker' template; configure integration
+      services (data initialization, field and service selection, integration attributes,
+      integration maps for value translation, field overrides via calculated fields/report
+      fields), transaction log subscription for change detection, launch parameters for
+      Full File vs Full-Diff, plus an optional Document Transformation for the final layout;
+      ISU/ISSG; schedule with 'Determine Value at Runtime'.
+    good_for:
+      - "outbound worker/HR data with real change detection (hires, terms, job, personal data changes)"
+      - "delta or full_with_changes modes"
+      - "identity/provisioning, pension, third-party HR systems"
+      - "value mapping via integration maps instead of code"
+    limits:
+      - "output is Workday's fixed XML schema; supplier layouts need a Document Transformation"
+      - "transaction log only catches direct changes; indirect changes (e.g. job classification edits) need Full-Diff without the log"
+      - "only subscribed transaction types/fields trigger output"
+      - "field set limited to delivered fields + field overrides"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: >-
+      Transaction log subscription for relevant event types; Full-Diff run type comparing to the
+      last successful run; launch parameters As Of Entry Moment / Effective Date / Last Successful
+      As-Of Entry Moment / Last Successful Effective Date; schedule with Determine Value at Runtime
+      (ad hoc runs move the baseline). Choose Top of Stack vs Effective Stack for multiple changes.
+    build_effort_days: {low: 3, high: 8}
+    skills: "integration consultant (connector config) + XSLT for the output layout"
+    config_artifacts:
+      - "Core Connector: Worker integration system"
+      - "integration services and field selection"
+      - "integration maps"
+      - "integration field overrides (calculated fields / report)"
+      - "transaction log subscription"
+      - "Document Transformation XSLT"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Core Connectors are delivered with the Workday subscription (uncertain for some newer connector variants)."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/change-detection.html"
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/workday-connectors.html"
+
+  - id: core_connector_other
+    name: "Other Core Connectors (Job Postings, Organizations, Positions, Worker Bulk, etc.)"
+    workday_tooling: >-
+      Template integration systems such as 'Core Connector: Job Postings', 'Core Connector:
+      Organizations', 'Core Connector: Positions' and similar (names vary by release), configured
+      like core_connector_worker (services, maps, field overrides, optional transaction log) with a
+      Document Transformation for the supplier layout.
+    good_for:
+      - "job boards / recruitment suppliers (job postings)"
+      - "org structure feeds to downstream systems"
+      - "objects other than worker where a delivered connector exists"
+    limits:
+      - "only for objects Workday ships a connector for"
+      - "same XML-output and transform constraints as core_connector_worker"
+      - "change detection capabilities differ per connector (uncertain per connector)"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: "Per connector: some support transaction log / Full-Diff, others are full-file only (uncertain; check connector docs)."
+    build_effort_days: {low: 2, high: 6}
+    skills: "integration consultant + XSLT"
+    config_artifacts:
+      - "Core Connector integration system"
+      - "integration maps and field overrides"
+      - "Document Transformation XSLT"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Delivered with the Workday subscription (uncertain for some)."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-and-securing-integrations/workday-connectors.html"
+      - "https://www.scribd.com/document/588601205/Core-Connectors-Overview"
+
+  - id: peci_payroll
+    name: "PECI (Payroll Effective Change Interface) for third-party payroll"
+    workday_tooling: >-
+      Cloud Connect for Third-Party Payroll: PECI integration system (Global Payroll Connect)
+      linked to pay groups, with field/service selection, integration maps, field overrides,
+      and a Document Transformation or vendor-side mapping; pay group/pay period status drives
+      change detection; ISU/ISSG; schedule per pay period. Some payroll vendors (e.g. ADP, Ceridian,
+      partner payroll providers) consume PECI XML directly.
+    good_for:
+      - "outbound to an external payroll provider"
+      - "multiple effective-dated events per worker per period with event codes"
+      - "retro changes and pay-period aligned deltas"
+    limits:
+      - "payroll-specific; output is Workday PECI XML (vendor or XSLT must map it)"
+      - "requires pay groups and pay period configuration"
+      - "supplier must be able to process effective-dated event sequences"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: >-
+      Built in: first run in a pay period uses 'All effective' (all changes effective in the
+      period), later runs use 'Changes only' (entered since last successful run, effective in
+      current or prior period). Pay period status (Not Yet Started -> In Progress) drives this
+      for primary runs; ad hoc runs do not update status.
+    build_effort_days: {low: 5, high: 15}
+    skills: "payroll integration consultant + XSLT"
+    config_artifacts:
+      - "PECI integration system"
+      - "pay group assignment"
+      - "integration maps / field overrides"
+      - "Document Transformation XSLT (if vendor needs its own layout)"
+      - "ISU + ISSG + per-period schedule"
+    licensing_notes: "Cloud Connect for Third-Party Payroll is a Workday SKU (uncertain whether bundled in a given contract)."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-global-payroll-connect/change-detection.html"
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-global-payroll-connect/creating-peci-integrations.html"
+      - "https://blog.workday.com/content/dam/web/en-us/documents/datasheets/datasheet-workday-cloud-connect-third-party-payroll.pdf"
+
+  - id: picof_payroll
+    name: "PICOF (Payroll Interface Connector Outbound File) / Payroll Interface (PI)"
+    workday_tooling: >-
+      Older Cloud Connect for Third-Party Payroll connector ('Payroll Interface' / PICOF) producing
+      a snapshot-style payroll file; configured with pay groups, field selection, integration
+      maps and Document Transformation. Workday positions PECI as the successor (uncertain whether
+      PICOF is still offered for new builds).
+    good_for:
+      - "payroll vendors that only accept one current-state record per worker per run"
+      - "existing PICOF-based vendor templates"
+    limits:
+      - "captures one staffing event per worker (no event sequencing), unlike PECI"
+      - "legacy; prefer PECI for new builds"
+    supports: {formats: [csv, xml, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: "Uses the same pay-period change detection method as PECI, but reports one event per worker."
+    build_effort_days: {low: 5, high: 12}
+    skills: "payroll integration consultant + XSLT"
+    config_artifacts:
+      - "Payroll Interface integration system"
+      - "pay group assignment"
+      - "integration maps"
+      - "Document Transformation XSLT"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Part of Cloud Connect for Third-Party Payroll (uncertain)."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-global-payroll-connect/change-detection.html"
+      - "https://dzone.com/articles/end-to-end-payroll-integrations-in-workday"
+
+  - id: cloud_connect_benefits
+    name: "Cloud Connect for Benefits (benefits provider connectors, 834-style carrier feeds)"
+    workday_tooling: >-
+      Benefits connector integration system built from a Workday Benefits connector template
+      (generic ANSI 834 or carrier-specific packaged connectors certified with the carrier),
+      configured with benefit plans/coverage targets, integration maps, field overrides,
+      change detection settings and output transformation; ISU/ISSG; schedule.
+    good_for:
+      - "outbound benefits enrolment to carriers/TPAs (medical, dental, life, FSA/HSA, COBRA)"
+      - "ANSI X12 834 or carrier-specific layouts where Workday or the carrier provides the template"
+      - "delta enrolment files with change reasons"
+    limits:
+      - "benefits domain only"
+      - "best value only when a packaged connector exists for the carrier; otherwise generic 834 + XSLT"
+      - "carrier testing/certification cycles dominate elapsed time"
+    supports: {formats: [csv, xml, fixed], delta: true, multi_record: true, inbound: false, outbound: true, api_push: false}
+    delta_requirements: "Built-in benefits change detection (enrolment events, coverage changes, terminations) using full/changes-only run modes (details uncertain)."
+    build_effort_days: {low: 3, high: 10}
+    skills: "benefits integration consultant; XSLT for non-packaged layouts"
+    config_artifacts:
+      - "benefits connector integration system"
+      - "plan/coverage selection"
+      - "integration maps and field overrides"
+      - "XSLT (if not packaged)"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Cloud Connect for Benefits is a separately licensed Workday SKU (uncertain per contract)."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-benefits-connector-integrations/design-benefits-connectors.html"
+      - "https://doc.workday.com/admin-guide/en-us/workday-feature-descriptions/workday-human-capital-management/future--cloud-connect-for-benefits.html"
+      - "https://dev.mktg.workday.com/content/dam/web/en-us/documents/datasheets/datasheet-workday-cloud-connect-benefits.pdf"
+
+  - id: workday_studio
+    name: "Workday Studio (custom code integration)"
+    workday_tooling: >-
+      Eclipse-based Workday Studio project (assemblies, mediation steps, XSLT/Java/MVEL, splitters,
+      aggregators) deployed to the tenant as an integration system; can call any Workday SOAP/REST
+      service and RaaS, external HTTP/SFTP endpoints, and chain steps; ISU/ISSG; launch/schedule.
+    good_for:
+      - "complex multi-source, multi-record, multi-step logic"
+      - "inbound files needing validation, lookups and several web service calls"
+      - "large batch volumes, custom delta/state handling, error reporting"
+      - "calling external APIs from within Workday"
+    limits:
+      - "bespoke code: highest build and maintenance cost; needs scarce Studio skills"
+      - "platform safeguards (public comparison cites 2h runtime, file/memory limits) (uncertain)"
+      - "against Phill's goal: use only when config patterns cannot meet the spec"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: >-
+      Custom: either Get_Workers/other web services with Transaction_Log_Criteria and Updated_From/
+      Updated_Through dates, stored last-run timestamps in integration attributes/launch
+      parameters, or reuse of a Core Connector output as input. Developer builds and tests it.
+    build_effort_days: {low: 8, high: 25}
+    skills: "Studio developer (XSLT, XPath, Java, Workday web services)"
+    config_artifacts:
+      - "Studio project (CLAR) deployed integration system"
+      - "integration attributes/launch parameters"
+      - "XSLT and scripts"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Studio is included with the Workday subscription."
+    sources:
+      - "https://doc.workday.com/admin-guide/en-us/workday-studio.html"
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-workday-studio/using-workday-web-services.html"
+      - "https://knowledgelib.io/business/erp-integration/workday-studio-eib-comparison/2026"
+
+  - id: workday_orchestrate
+    name: "Workday Orchestrate (Orchestrate for Integrations, low-code orchestration)"
+    workday_tooling: >-
+      Orchestration built in the Orchestration Builder (Developer Site, drag-and-drop) with
+      components such as Send Workday RaaS Request, Workday REST/SOAP calls, HTTP calls to external
+      APIs, Trigger Integration, Trigger Business Process, Store Documents, Log to File, Add
+      Integration Message; deployed to the tenant; event-triggered or scheduled; ISU/ISSG or app
+      security.
+    good_for:
+      - "event-driven or near-real-time API push to supplier REST endpoints (json)"
+      - "lightweight transformation and branching without Studio"
+      - "replacing an external iPaaS for small/medium API integrations inside Workday"
+    limits:
+      - "not suited to large batch/bulk jobs (Workday's own course material says so)"
+      - "change detection limited; typically event-triggered or report-prompt based"
+      - "separate licence; needs Developer Site account and certified consultant"
+      - "JSON/expression skills still required despite low-code"
+    supports: {formats: [json, xml, csv], delta: false, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: >-
+      Event subscription (business process completion triggers the orchestration, giving per-event
+      delta) or a RaaS call with a 'changed since' prompt and a stored last-run value. No
+      transaction-log Full-Diff equivalent (uncertain).
+    build_effort_days: {low: 3, high: 10}
+    skills: "Orchestrate/Extend developer (low-code, JSON, expressions)"
+    config_artifacts:
+      - "orchestration definition (Developer Site app)"
+      - "custom report(s) for data"
+      - "external endpoint credentials"
+      - "ISU + ISSG / app security"
+      - "event or schedule trigger"
+    licensing_notes: "Separately licensed per company; Orchestrate for Integrations and Workday Extend are distinct products."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-workday-orchestrate/introduction-to-workday-orchestrate-for-integratio.html"
+      - "https://www.workday.com/content/dam/web/en-us/documents/datasheets/workday-orchestrate.pdf"
+      - "https://tietoevry.com/en/blog/2024/03/workday-orchestrate-integration"
+
+  - id: workday_extend_app
+    name: "Workday Extend app (custom app with model components and orchestrations)"
+    workday_tooling: >-
+      Extend app on the Developer Site: custom business objects, pages, business processes and
+      orchestrations, deployed to the tenant; can expose app REST endpoints and call external APIs.
+    good_for:
+      - "integrations that need user-facing screens, custom objects or approval steps in Workday"
+      - "storing supplier reference data or integration state inside Workday"
+    limits:
+      - "most bespoke option after Studio; app lifecycle management"
+      - "separate Extend licence"
+      - "overkill for pure data feeds"
+    supports: {formats: [json, xml, csv], delta: false, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: "Custom: event triggers or state kept in custom objects."
+    build_effort_days: {low: 10, high: 30}
+    skills: "Workday Extend developer"
+    config_artifacts:
+      - "Extend app (model components, PMD pages, orchestrations)"
+      - "app security policies"
+    licensing_notes: "Workday Extend is separately licensed."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/workday-extend-model-components-and-orchestrations/orchestrations.html"
+      - "https://workday.com/en-us/products/platform-product-extensions/overview.html"
+
+  - id: public_api_external_middleware
+    name: "Workday public SOAP/REST web services called by external middleware (e.g. Get_Workers)"
+    workday_tooling: >-
+      ISU/ISSG (or API client / OAuth for REST) with domain access; external middleware (iPaaS,
+      IdP provisioning engine, serverless) calls SOAP operations such as Human_Resources
+      Get_Workers (with Transaction_Log_Criteria, Response_Group, paging) or Workday REST APIs,
+      and for inbound calls Put/Change operations. Nothing else configured in the tenant.
+    good_for:
+      - "identity provisioning (Entra ID, Okta, SailPoint use this pattern)"
+      - "inbound updates from a supplier system into Workday via web service calls"
+      - "near-real-time API exchanges owned by an enterprise middleware team"
+    limits:
+      - "all logic, state, mapping and monitoring outside Workday"
+      - "SOAP payloads are large; paging and rate limits must be handled (public comparison cites ~10 calls/second tenant-wide, not officially documented)"
+      - "API versioning maintenance"
+    supports: {formats: [csv, xml, json, fixed], delta: true, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: >-
+      Get_Workers Request_Criteria with Transaction_Log_Criteria (Updated_From/Updated_Through
+      and optional transaction type filter) returns workers with changes in the window; middleware
+      stores the last run timestamp and handles future-dated changes (Effective_From/Through).
+    build_effort_days: {low: 4, high: 12}
+    skills: "middleware developer with Workday WWS knowledge"
+    config_artifacts:
+      - "ISU + ISSG / API client registration"
+      - "middleware flow, mapping, scheduler, secrets"
+    licensing_notes: "Web services included in Workday subscription; middleware licensed separately."
+    sources:
+      - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-workday-studio/using-workday-web-services.html"
+      - "https://learn.microsoft.com/en-in/Entra/Identity/app-provisioning/workday-integration-reference"
+      - "https://doc.workday.com/content/dam/ilx/external-files/untranslated/workday-vndly/Foundational-Workday-Connector-API-Requests.pdf"
+
+# Ordered selection rules: evaluate top to bottom, first match wins.
+# ISM attributes: direction, domain, mode, format.type, transport.method, records (count, occurs),
+# field count (sum of records[].fields), population.
+selection_rules:
+  - when: "direction == 'outbound' and domain == 'benefits' and supplier offers a Workday Cloud Connect for Benefits connector (packaged carrier or generic 834)"
+    pick: cloud_connect_benefits
+    why: "Packaged, carrier-certified config with built-in benefits change detection; least bespoke work."
+
+  - when: "direction == 'outbound' and domain == 'payroll' and supplier is an external payroll engine needing per-period changes (mode in ['delta','full_with_changes'] or records occurs == per_worker_per_period)"
+    pick: peci_payroll
+    why: "PECI gives pay-period-aware effective change detection with event sequencing out of the box; only the layout XSLT is bespoke. Use picof_payroll only if the vendor already has a PICOF template and needs one event per worker."
+
+  - when: "direction == 'outbound' and domain == 'identity' and the target is an IdP with a native Workday connector (Entra ID, Okta, SailPoint)"
+    pick: public_api_external_middleware
+    why: "The IdP's own Workday connector calls Get_Workers with transaction log criteria; Workday side is only ISU/ISSG."
+
+  - when: "direction == 'inbound' and records count == 1 and target is a single Workday web service operation and format.type in ['csv','xml'] and transport.method in ['sftp','portal_upload','email']"
+    pick: eib_inbound
+    why: "Single-operation file loads are pure configuration; add an XSLT only to reshape the supplier file."
+
+  - when: "direction == 'inbound' and transport.method == 'https_api'"
+    pick: public_api_external_middleware
+    why: "Supplier pushes/serves an API; middleware calling Workday Put/Change web services handles auth and retries. If no middleware exists and volume is small, fall back to workday_orchestrate."
+
+  - when: "direction == 'inbound' (multiple records, multiple target operations, or validation/lookups needed)"
+    pick: workday_studio
+    why: "Multi-operation inbound loads with validation exceed EIB; Studio is the supported route."
+
+  - when: "direction == 'outbound' and transport.method == 'https_api' and (organisation has Orchestrate licence) and volume is small/medium"
+    pick: workday_orchestrate
+    why: "Low-code API push with event triggers inside Workday, no external runtime to run."
+
+  - when: "direction == 'outbound' and transport.method == 'https_api'"
+    pick: raas_external_pull
+    why: "Without Orchestrate, a RaaS report pulled by iPaaS/serverless keeps data selection as config and puts only the API call in code."
+
+  - when: "direction == 'outbound' and mode in ['delta','full_with_changes'] and population is workers"
+    pick: core_connector_worker
+    why: "True change detection (transaction log + Full-Diff) is delivered config; report-based deltas miss terminations and retro changes. Pair with document_transformation for the layout."
+
+  - when: "direction == 'outbound' and mode in ['delta','full_with_changes'] and population is job postings / organisations / positions with a delivered Core Connector"
+    pick: core_connector_other
+    why: "Delivered connector for the object; configure rather than code."
+
+  - when: "direction == 'outbound' and mode == 'full' and transport.method in ['sftp','email','portal_upload']"
+    pick: eib_outbound
+    why: "Cheapest pattern: custom report + EIB, functional config only, 1-3 days for csv/xml with one record type. If format.type in ['fixed','json'] or records count > 1 (header/trailer), add document_transformation (XSLT) as the EIB transform step and record both patterns in the build."
+
+  - when: "otherwise (needs multiple data sources, complex logic, or volumes beyond config limits)"
+    pick: workday_studio
+    why: "Last resort bespoke code, consistent with preferring config wherever it fits."

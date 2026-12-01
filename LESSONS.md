@@ -36,6 +36,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
 
+## Integration engine (engine/)
+- Core catalog has no pay result lines, UK auto-enrolment status or benefit election detail: tables like `payroll_result`, `retirement_savings_election` hold only id + name. A lookup table with only id/name means "not modelled"; flag a gap, don't map to something that sounds right.
+- Several worker FKs can point at the same table (e.g. `address` from candidate and home address). Walk home/primary/current first, and take the security domain from the FK on Worker, not the target column (which is often just Public Reporting Items).
+- Look-alike worker columns are wrong data: `legal_first_name`/`email_address` are candidate fields, `ssn` is masked; use `legal_name_*`, `email_primary_work`, `social_security_number`. Most job data lives on `position` via `worker.position`.
+- Delta is what separates cheap patterns from the rest: EIB/RaaS have no real change detection; Core Connectors and PECI do. Delivered connectors emit Workday XML, so almost every supplier layout also needs an XSLT step.
+- Keep the transform vocabulary tiny and twinned (Python + XSLT 1.0) and test them byte for byte; libxslt (lxml) runs here, Workday's Saxon runs 1.0 stylesheets too.
+- papdis.org / plsa.co.uk and provider CDNs refuse the cloud proxy; a public copy of the PAPDIS 1.1 PDF is on pensionsync's help centre. Provider PDFs describe their own deviations, not the standard.
 ## Backlog loop (personas and product managers)
 - Give every persona and PM agent one shared brief file plus a two-line role prompt; outputs then share a schema and merge with a script (`backlog/build_backlog.py`).
 - Tell each PM what it owns and what neighbours own, or the same item appears in several areas (shared core schema and approvals inbox were each claimed twice in iteration 1).

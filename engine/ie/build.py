@@ -1,0 +1,115 @@
+"""Orchestrates every stage for one integration folder:
+   <dir>/spec.yaml (+ optional decisions.yaml)  ->  <dir>/out/{mapping.yaml, FDD.md, TDD.md, build/, test/}
+Nothing is deployed anywhere: the build is a set of artefacts a consultant configures (or an external job runs)."""
+import datetime, json, os, re, yaml
+from lxml import etree
+from jinja2 import Environment, FileSystemLoader
+from . import catalog, pattern, resolve, runtime, testdata, transforms, validate, xslt
+
+ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+
+def load(p, default=None):
+    return yaml.safe_load(open(p)) if os.path.exists(p) else default
+
+
+def report_name(spec):
+    return 'INT_' + re.sub(r'[^A-Za-z0-9]+', '_', spec['spec_id']).strip('_').upper() + '_Outbound'
+
+
+def report_definition(spec, mapping, name):
+    wd = [r for r in mapping['fields'] if r['source']['kind'] == 'workday']
+    tables = sorted({r['source']['table'] for r in wd if r['source'].get('table')})
+    return {
+        'report_name': name, 'report_type': 'Advanced', 'enable_as_web_service': True,
+        'primary_business_object': 'Worker' if 'worker' in tables else tables[0] if tables else None,
+        'data_source': (spec.get('context') or {}).get('data_source', 'All Active and Terminated Workers'),
+        'population_rules (build as data source filter / report filter)': spec.get('population', {}).get('rules', []),
+        'prompts': sorted({r['source']['name'] for r in mapping['fields'] if r['source']['kind'] == 'parameter'}),
+        'columns': [{'xml_alias': r['alias'], 'field': r['source'].get('raas_field'),
+                     'catalog': f"{r['source']['table']}.{r['source']['column']}" if r['source'].get('table') else '(not in core catalog)',
+                     'path': r['source'].get('path'),
+                     'reference_field': bool(r['source'].get('reference')),
+                     'calculated_field': r['source'].get('calculated_field'),
+                     'domain': r['source'].get('domain')} for r in wd],
+        'raas_url (JSON)': f"https://{{host}}/ccx/service/customreport2/{{tenant}}/{{ISU}}/{name}?format=json",
+        'raas_url (XML)': f"https://{{host}}/ccx/service/customreport2/{{tenant}}/{{ISU}}/{name}",
+    }
+
+
+def security(mapping):
+    wd = [r for r in mapping['fields'] if r['source']['kind'] == 'workday']
+    doms = {}
+    for r in wd:
+        d = r['source'].get('domain') or ('Custom object domain (define with the custom object)' if not r['source'].get('table') else 'UNKNOWN (no domain in catalog)')
+        doms.setdefault(d, []).append(r['name'])
+    tables = sorted({r['source']['table'] for r in wd if r['source'].get('table')})
+    return {'issg_name': None, 'domains': [{'domain': d, 'permission': 'Get (View)', 'fields': f} for d, f in sorted(doms.items())],
+            'apis': catalog.read_apis_for(tables), 'tables': tables}
+
+
+def run(folder, n_rows=6):
+    spec = load(os.path.join(folder, 'spec.yaml'))
+    decisions = load(os.path.join(folder, 'decisions.yaml'), {})
+    concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
+    kb = load(os.path.join(ENGINE, 'knowledge', 'patterns.yaml'))
+    out = os.path.join(folder, 'out')
+    for d in ('build', 'test'):
+        os.makedirs(os.path.join(out, d), exist_ok=True)
+    w = lambda rel, txt: open(os.path.join(out, rel), 'w', newline='').write(txt)
+
+    mapping = resolve.resolve(spec, concepts, decisions)
+    summ = resolve.summary(mapping)
+    pat = pattern.choose(spec, kb)
+    name = report_name(spec)
+    sec = security(mapping)
+    sec['issg_name'] = f"ISSG_{name}"
+    rdef = report_definition(spec, mapping, name)
+    params = {k: v for k, v in ((decisions or {}).get('test_parameters') or {}).items()}
+
+    w('mapping.yaml', yaml.safe_dump(mapping, sort_keys=False, allow_unicode=True, width=140))
+    w('build/report_definition.yaml', yaml.safe_dump(rdef, sort_keys=False, allow_unicode=True, width=140))
+    w('build/integration.yaml', yaml.safe_dump({
+        'integration': name, 'spec': spec['spec_id'], 'pattern': pat['primary'], 'add_ons': pat['add_ons'],
+        'source': {'raas_report': name, 'format': 'json'}, 'launch_parameters': rdef['prompts'],
+        'output': {'format': spec['format'], 'file_name_pattern': spec.get('transport', {}).get('file_name_pattern')},
+        'transport': spec.get('transport'), 'security': {'issg': sec['issg_name'], 'domains': [d['domain'] for d in sec['domains']]},
+        'runtime': 'python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)',
+    }, sort_keys=False, allow_unicode=True, width=140))
+    xsl = xslt.compile_xslt(spec, mapping, name)
+    if xsl:
+        w('build/transform.xslt', xsl)
+
+    # ---- tests: same synthetic extract through both build targets, then validate against the spec
+    entries, refs = testdata.generate(mapping, n_rows, spec=spec)
+    w('test/raas_sample.json', testdata.to_json(entries))
+    xml = testdata.to_xml(entries, refs, name)
+    w('test/raas_sample.xml', xml)
+    ext = {'csv': 'csv', 'fixed': 'txt', 'json': 'json'}[spec['format']['type']]
+    rt = runtime.render(spec, mapping, entries, params)
+    w(f'test/output_runtime.{ext}', rt)
+    test = {'rows': n_rows, 'runtime_vs_xslt': 'n/a (no XSLT for this format)'}
+    if xsl:
+        tr = etree.XSLT(etree.fromstring(xsl.encode()))
+        res = tr(etree.fromstring(xml.encode()), **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})
+        xo = bytes(res).decode('utf-8')
+        w(f'test/output_xslt.{ext}', xo)
+        test['runtime_vs_xslt'] = 'identical' if xo == rt else 'DIFFERENT'
+        if xo != rt:
+            for i, (a_, b_) in enumerate(zip(rt.splitlines(), xo.splitlines())):
+                if a_ != b_:
+                    test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
+                    break
+    test['validation'] = validate.validate_csv(spec, rt) if spec['format']['type'] == 'csv' else {'issues': [], 'records': n_rows}
+    w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
+
+    # ---- documents
+    env = Environment(loader=FileSystemLoader(os.path.join(ENGINE, 'templates')), trim_blocks=True, lstrip_blocks=True)
+    env.filters['ops'] = lambda ops: '; '.join(o['op'] + ('(' + ', '.join(f"{k}={v}" for k, v in o.items() if k not in ('op', 'values')) + ')' if len(o) > 1 and o['op'] != 'map' else '') + (f"({len(o['values'])} values)" if o['op'] == 'map' else '') for o in ops) or 'none'
+    ctx = dict(spec=spec, mapping=mapping, summ=summ, pat=pat, sec=sec, rdef=rdef, test=test, name=name,
+               decisions=decisions, today=datetime.date.today().isoformat(), has_xslt=bool(xsl), ext=ext,
+               fields={(r['id'], f['id']): f for r in spec['records'] for f in r['fields']})
+    w('FDD.md', env.get_template('fdd.md.j2').render(**ctx))
+    w('TDD.md', env.get_template('tdd.md.j2').render(**ctx))
+    return {'summary': summ, 'pattern': pat['primary'], 'add_ons': pat['add_ons'], 'test': {k: v for k, v in test.items() if k != 'validation'},
+            'validation_issues': len(test['validation']['issues']), 'out': out}

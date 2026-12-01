@@ -1,0 +1,88 @@
+{
+  "Report_Entry": [
+    {
+      "external_id": "E10021",
+      "user_name": "person0@example.com",
+      "given_name": "Aisha",
+      "family_name": "O'Neill",
+      "display_name": "Aisha O'Neill",
+      "title": "Analyst",
+      "email_work": "person0@example.com",
+      "active": "Active",
+      "employee_number": "E10021",
+      "cost_center": "CC100 Finance",
+      "department": "Finance",
+      "manager_id": "E10001"
+    },
+    {
+      "external_id": "E10022",
+      "user_name": "person1@example.com",
+      "given_name": "Tom",
+      "family_name": "Patel",
+      "display_name": "Tom Patel",
+      "title": "Payroll Manager",
+      "email_work": "person1@example.com",
+      "active": "Inactive",
+      "employee_number": "E10022",
+      "cost_center": "CC200 People",
+      "department": "People Team",
+      "manager_id": "E10002"
+    },
+    {
+      "external_id": "E10023",
+      "user_name": "person2@example.com",
+      "given_name": "Siobhán",
+      "family_name": "Smith-Jones",
+      "display_name": "Siobhán Smith-Jones",
+      "title": "Consultant",
+      "email_work": "person2@example.com",
+      "active": "1",
+      "employee_number": "E10023",
+      "cost_center": "CC300 Delivery",
+      "department": "Delivery",
+      "manager_id": "E10001"
+    },
+    {
+      "external_id": "E10024",
+      "user_name": "person3@example.com",
+      "given_name": "Raj",
+      "family_name": "Nowak",
+      "display_name": "Raj Nowak",
+      "title": "Analyst",
+      "email_work": "person3@example.com",
+      "active": "Not Known Value",
+      "employee_number": "E10024",
+      "cost_center": "CC100 Finance",
+      "department": "Finance",
+      "manager_id": "E10002"
+    },
+    {
+      "external_id": "E10025",
+      "user_name": "person4@example.com",
+      "given_name": "Emma",
+      "family_name": "MacDonald",
+      "display_name": "Emma MacDonald",
+      "title": "Payroll Manager",
+      "email_work": "person4@example.com",
+      "active": "Active",
+      "employee_number": "E10025",
+      "cost_center": "CC200 People",
+      "department": "People Team",
+      "manager_id": "E10001"
+    },
+    {
+      "external_id": "E10026",
+      "user_name": "person5@example.com",
+      "given_name": "Kwame",
+      "family_name": "Okafor",
+      "display_name": "Kwame Okafor",
+      "title": "Consultant",
+      "email_work": "person5@example.com",
+      "active": "Inactive",
+      "employee_number": "E10026",
+      "cost_center": "CC300 Delivery",
+      "department": "Delivery",
+      "manager_id": "E10002"
+    }
+  ]
+}

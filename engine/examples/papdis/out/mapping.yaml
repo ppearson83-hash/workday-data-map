@@ -1,0 +1,1116 @@
+spec_id: papdis-1.1
+fields:
+- record: detail
+  field_id: papdis_version
+  name: PAPDISVersion
+  seq: 1
+  type: string
+  required: M
+  alias: papdis_version
+  review: []
+  concept: interface.standard_version
+  note: Fixed by the standard
+  match: decision
+  source:
+    kind: constant
+    value: PAP11
+    confidence: high
+  transform: []
+- record: detail
+  field_id: pension_provider_id
+  name: PensionProviderId
+  seq: 2
+  type: string
+  required: O
+  alias: pension_provider_id
+  review: []
+  concept: pension.provider_id
+  note: Optional; provider identifies itself by EmployerId
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: employer_id
+  name: EmployerId
+  seq: 3
+  type: string
+  required: M
+  alias: employer_id
+  review: []
+  concept: job.company
+  note: Issued by the provider; held on the integration as a launch parameter
+  match: decision
+  source:
+    kind: parameter
+    name: employer_id
+    confidence: high
+  transform:
+  - op: truncate
+    len: 40
+- record: detail
+  field_id: group
+  name: Group
+  seq: 4
+  type: string
+  required: M
+  alias: group
+  review: []
+  concept: pension.scheme_group
+  note: One scheme group per integration run; split runs per group if a client has several
+  match: decision
+  source:
+    kind: parameter
+    name: scheme_group
+    confidence: high
+  transform:
+  - op: truncate
+    len: 40
+- record: detail
+  field_id: sub_group
+  name: SubGroup
+  seq: 5
+  type: string
+  required: O
+  alias: sub_group
+  review: []
+  concept: pension.scheme_subgroup
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: pay_period_start_date
+  name: PayPeriodStartDate
+  seq: 6
+  type: date
+  required: M
+  alias: pay_period_start_date
+  review: []
+  concept: payroll.pay_period_start
+  note: Prompt on the report; same value for every row
+  match: decision
+  source:
+    kind: parameter
+    name: pay_period_start
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: pay_period_end_date
+  name: PayPeriodEndDate
+  seq: 7
+  type: date
+  required: M
+  alias: pay_period_end_date
+  review: []
+  concept: payroll.pay_period_end
+  match: decision
+  source:
+    kind: parameter
+    name: pay_period_end
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: contribution_deduction_date
+  name: ContributionDeductionDate
+  seq: 8
+  type: date
+  required: M
+  alias: contribution_deduction_date
+  review: []
+  concept: payroll.payment_date
+  match: decision
+  source:
+    kind: parameter
+    name: payment_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: frequency_code
+  name: FrequencyCode
+  seq: 9
+  type: enum
+  required: M
+  alias: frequency_code
+  review: []
+  concept: payroll.pay_frequency
+  note: Pay group frequency is per run, not per worker
+  match: decision
+  source:
+    kind: parameter
+    name: frequency_code
+    confidence: high
+  transform: []
+- record: detail
+  field_id: tax_period
+  name: TaxPeriod
+  seq: 10
+  type: integer
+  required: M
+  alias: tax_period
+  review: []
+  concept: payroll.tax_period
+  note: UK tax period of the payment date (01-12 / 01-56)
+  match: decision
+  source:
+    kind: parameter
+    name: tax_period
+    confidence: high
+  transform: []
+- record: detail
+  field_id: title
+  name: Title
+  seq: 11
+  type: string
+  required: O
+  alias: title
+  review: []
+  concept: person.title
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_title
+    raas_field: Legal Name - Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Prefix_Data/Title_Reference
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: forename1
+  name: Forename1
+  seq: 12
+  type: string
+  required: M
+  alias: forename1
+  review: []
+  concept: person.legal_first_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_first_name
+    raas_field: Legal Name - First Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/First_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: forename2
+  name: Forename2
+  seq: 13
+  type: string
+  required: O
+  alias: forename2
+  review: []
+  concept: person.legal_middle_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_middle_name
+    raas_field: Legal Name - Middle Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Middle_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: surname
+  name: Surname
+  seq: 14
+  type: string
+  required: M
+  alias: surname
+  review: []
+  concept: person.legal_last_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_last_name
+    raas_field: Legal Name - Last Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Last_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: employee_id
+  name: EmployeeId
+  seq: 15
+  type: string
+  required: M
+  alias: employee_id
+  review: []
+  concept: worker.employee_id
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: birth_date
+  name: BirthDate
+  seq: 16
+  type: date
+  required: M
+  alias: birth_date
+  review: []
+  concept: person.date_of_birth
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: date_of_birth
+    raas_field: Date of Birth
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Birth_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Person Data: Date of Birth'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: gender
+  name: Gender
+  seq: 17
+  type: enum
+  required: M
+  alias: gender
+  review: []
+  concept: person.gender
+  note: 'Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday''s Reporting Gender exists for binary-only
+    statutory reporting, so use it, falling back to Gender. Any other value is sent blank and listed as an exception for HR to set Reporting Gender;
+    the provider rejects that row until fixed.
+
+    '
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: reporting_gender
+    calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
+    raas_field: Reporting Gender
+    reference: false
+    domain: 'Person Data: Reporting Gender'
+    data_type: BIGINT
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  - op: map
+    values:
+      Male: M
+      Female: F
+      M: M
+      F: F
+    else: ''
+- record: detail
+  field_id: national_insurance_number
+  name: NationalInsuranceNumber
+  seq: 18
+  type: string
+  required: O
+  alias: national_insurance_number
+  review: []
+  concept: person.national_insurance_number
+  match: hint
+  source:
+    kind: workday
+    table: national_identifier_interface
+    column: identification_number
+    raas_field: Identification Number
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data[ID_Type_Reference/ID[@type='National_ID_Type_Code']='GBR-NI']/ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Government IDs'
+    confidence: high
+    path: Worker > National Identifiers
+  transform:
+  - op: remove_chars
+    chars: ' '
+  - op: upper
+  - op: trim
+  - op: truncate
+    len: 9
+- record: detail
+  field_id: address1
+  name: Address1
+  seq: 19
+  type: string
+  required: M
+  alias: address1
+  review: []
+  concept: address.line1
+  match: hint
+  source:
+    kind: workday
+    table: address
+    column: address_line_1
+    raas_field: Address Line 1
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_1']/Address_Line_Data
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Home Address'
+    confidence: high
+    path: Worker > Primary Home Address
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: address2
+  name: Address2
+  seq: 20
+  type: string
+  required: M
+  alias: address2
+  review: []
+  concept: address.line2
+  note: PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data.
+  match: decision
+  source:
+    kind: workday
+    table: address
+    column: address_line_2
+    calculated_field: 'CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)'
+    raas_field: Address Line 2
+    reference: false
+    domain: 'Person Data: Home Address'
+    data_type: VARCHAR
+    path: Worker > Primary Home Address
+    confidence: high
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: address3
+  name: Address3
+  seq: 21
+  type: string
+  required: O
+  alias: address3
+  review: []
+  concept: address.line3
+  match: hint
+  source:
+    kind: workday
+    table: address
+    column: address_line_3
+    raas_field: Address Line 3
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_3']/Address_Line_Data
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Home Address'
+    confidence: high
+    path: Worker > Primary Home Address
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: address4
+  name: Address4
+  seq: 22
+  type: string
+  required: O
+  alias: address4
+  review: []
+  concept: address.line4
+  match: hint
+  source:
+    kind: workday
+    table: address
+    column: address_line_4
+    raas_field: Address Line 4
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_4']/Address_Line_Data
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Home Address'
+    confidence: medium
+    path: Worker > Primary Home Address
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: postcode
+  name: Postcode
+  seq: 23
+  type: string
+  required: O
+  alias: postcode
+  review: []
+  concept: address.postcode
+  match: hint
+  source:
+    kind: workday
+    table: address
+    column: postal_code
+    raas_field: Postal Code
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Postal_Code
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Home Address'
+    confidence: high
+    path: Worker > Primary Home Address
+  transform:
+  - op: trim
+  - op: truncate
+    len: 10
+- record: detail
+  field_id: country
+  name: Country
+  seq: 24
+  type: string
+  required: O
+  alias: country
+  review: []
+  concept: address.country
+  match: hint
+  source:
+    kind: workday
+    table: address
+    column: country_code
+    raas_field: Country Code
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Country_Reference/ID[@type='ISO_3166-1_Alpha-2_Code']
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Home Address'
+    confidence: high
+    path: Worker > Primary Home Address
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: detail
+  field_id: email_address
+  name: EmailAddress
+  seq: 25
+  type: string
+  required: O
+  alias: email_address
+  review: []
+  concept: contact.email_work
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: email_primary_work
+    raas_field: Email - Primary Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Email_Address_Data[Usage_Data/Type_Data/Type_Reference/ID[@type='Communication_Usage_Type_ID']='WORK']/Email_Address
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Work Email'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 75
+- record: detail
+  field_id: employment_start_date
+  name: EmploymentStartDate
+  seq: 26
+  type: date
+  required: M
+  alias: employment_start_date
+  review: []
+  concept: worker.hire_date
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: hire_date
+    raas_field: Hire Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Hire_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: exit_date
+  name: ExitDate
+  seq: 27
+  type: date
+  required: O
+  alias: exit_date
+  review: []
+  concept: pension.scheme_exit_date
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: termination_date
+    calculated_field: 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'
+    raas_field: Termination Date - All
+    reference: false
+    domain: 'Worker Data: Current Staffing Information'
+    data_type: DATE
+    path: Worker
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: exit_reason_code
+  name: ExitReasonCode
+  seq: 28
+  type: enum
+  required: C
+  alias: exit_reason_code
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  concept: pension.exit_reason_code
+  note: Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
+  match: decision
+  source:
+    kind: workday
+    calculated_field: 'CF_PAPDIS_Exit_Reason: ''1'' when CF_PAPDIS_Exit_Date is set and the worker is terminated; ''3'' when termination reason
+      category is Death'
+    confidence: medium
+    raas_field: CF_PAPDIS_Exit_Reason
+  transform:
+  - op: trim
+- record: detail
+  field_id: assessment_code
+  name: AssessmentCode
+  seq: 29
+  type: enum
+  required: O
+  alias: assessment_code
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - value map proposed from supplier meanings; confirm against tenant reference values
+  concept: pension.assessment_category
+  match: decision
+  source:
+    kind: workday
+    calculated_field: UK Pension Enrolment > Assessment Category (custom object)
+    confidence: medium
+    raas_field: UK Pension Enrolment > Assessment Category (custom object)
+  transform:
+  - op: trim
+  - op: map
+    values:
+      Excluded: '0'
+      '0': '0'
+      Eligible Jobholder: '1'
+      '1': '1'
+      Non-Eligible Jobholder: '2'
+      '2': '2'
+      Entitled Worker: '3'
+      '3': '3'
+      Not provided / unknown: ''
+      ? ''
+      : ''
+    else: ''
+  - op: truncate
+    len: 1
+- record: detail
+  field_id: event_code
+  name: EventCode
+  seq: 30
+  type: enum
+  required: M
+  alias: event_code
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  concept: pension.enrolment_event_code
+  note: Default 0 (no enrolment event) keeps the mandatory field valid
+  match: decision
+  source:
+    kind: workday
+    calculated_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+    confidence: medium
+    raas_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+  transform:
+  - op: trim
+  - op: default
+    value: '0'
+- record: detail
+  field_id: event_date
+  name: EventDate
+  seq: 31
+  type: date
+  required: C
+  alias: event_date
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  concept: pension.enrolment_event_date
+  match: decision
+  source:
+    kind: workday
+    calculated_field: UK Pension Enrolment > Enrolment Event Date (custom object)
+    confidence: medium
+    raas_field: UK Pension Enrolment > Enrolment Event Date (custom object)
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: deferral_date
+  name: DeferralDate
+  seq: 32
+  type: date
+  required: C
+  alias: deferral_date
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  concept: pension.postponement_date
+  match: decision
+  source:
+    kind: workday
+    calculated_field: UK Pension Enrolment > Postponement End Date (custom object)
+    confidence: medium
+    raas_field: UK Pension Enrolment > Postponement End Date (custom object)
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: ae_opt_out_date
+  name: AEOptOutDate
+  seq: 33
+  type: date
+  required: C
+  alias: ae_opt_out_date
+  review:
+  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  concept: pension.opt_out_date
+  match: decision
+  source:
+    kind: workday
+    calculated_field: UK Pension Enrolment > Opt-out Date (custom object)
+    confidence: medium
+    raas_field: UK Pension Enrolment > Opt-out Date (custom object)
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+- record: detail
+  field_id: ae_opt_out_reference
+  name: AEOptOutReference
+  seq: 34
+  type: string
+  required: O
+  alias: ae_opt_out_reference
+  review: []
+  concept: pension.opt_out_reference
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: enrolment_communications_issued_date
+  name: EnrolmentCommunicationsIssuedDate
+  seq: 35
+  type: date
+  required: O
+  alias: enrolment_communications_issued_date
+  review: []
+  concept: pension.enrolment_communications_date
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: employer_contributions_amount
+  name: EmployerContributionsAmount
+  seq: 36
+  type: decimal
+  required: M
+  alias: employer_contributions_amount
+  review: []
+  concept: pension.employer_contribution_amount
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: payroll_results_completed
+    calculated_field: 'CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date'
+    raas_field: Payroll Results (Completed)
+    reference: false
+    domain: 'Reports: Pay Calculation Results for Worker (Results)'
+    data_type: ARRAY(BIGINT)
+    path: Worker
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+  - op: default
+    value: '0.00'
+- record: detail
+  field_id: employee_contributions_amount
+  name: EmployeeContributionsAmount
+  seq: 37
+  type: decimal
+  required: M
+  alias: employee_contributions_amount
+  review: []
+  concept: pension.employee_contribution_amount
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: payroll_results_completed
+    calculated_field: 'CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date'
+    raas_field: Payroll Results (Completed)
+    reference: false
+    domain: 'Reports: Pay Calculation Results for Worker (Results)'
+    data_type: ARRAY(BIGINT)
+    path: Worker
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+  - op: default
+    value: '0.00'
+- record: detail
+  field_id: additional_voluntary_contributions_amount
+  name: AdditionalVoluntaryContributionsAmount
+  seq: 38
+  type: decimal
+  required: O
+  alias: additional_voluntary_contributions_amount
+  review: []
+  concept: pension.avc_amount
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: payroll_results_completed
+    calculated_field: 'CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC'
+    raas_field: Payroll Results (Completed)
+    reference: false
+    domain: 'Reports: Pay Calculation Results for Worker (Results)'
+    data_type: ARRAY(BIGINT)
+    path: Worker
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+- record: detail
+  field_id: additional_voluntary_contributions_percent
+  name: AdditionalVoluntaryContributionsPercent
+  seq: 39
+  type: decimal
+  required: O
+  alias: additional_voluntary_contributions_percent
+  review: []
+  concept: pension.avc_percent
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: pensionable_earnings_amount
+  name: PensionableEarningsAmount
+  seq: 40
+  type: decimal
+  required: O
+  alias: pensionable_earnings_amount
+  review: []
+  concept: pension.pensionable_earnings
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: payroll_results_completed
+    calculated_field: 'CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment'
+    raas_field: Payroll Results (Completed)
+    reference: false
+    domain: 'Reports: Pay Calculation Results for Worker (Results)'
+    data_type: ARRAY(BIGINT)
+    path: Worker
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+- record: detail
+  field_id: employer_contributions_percent
+  name: EmployerContributionsPercent
+  seq: 41
+  type: decimal
+  required: O
+  alias: employer_contributions_percent
+  review: []
+  concept: pension.employer_contribution_percent
+  note: Amounts are sent; percentages optional
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: employee_contributions_percent
+  name: EmployeeContributionsPercent
+  seq: 42
+  type: decimal
+  required: O
+  alias: employee_contributions_percent
+  review: []
+  concept: pension.employee_contribution_percent
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: salary_sacrifice_indicator
+  name: SalarySacrificeIndicator
+  seq: 43
+  type: enum
+  required: C
+  alias: salary_sacrifice_indicator
+  review: []
+  concept: pension.salary_sacrifice_flag
+  note: No salary sacrifice scheme at this client (assumed)
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: total_gross_qualifying_earnings_amount
+  name: TotalGrossQualifyingEarningsAmount
+  seq: 44
+  type: decimal
+  required: O
+  alias: total_gross_qualifying_earnings_amount
+  review: []
+  concept: pension.gross_qualifying_earnings
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: payroll_results_completed
+    calculated_field: 'CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS'
+    raas_field: Payroll Results (Completed)
+    reference: false
+    domain: 'Reports: Pay Calculation Results for Worker (Results)'
+    data_type: ARRAY(BIGINT)
+    path: Worker
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+- record: detail
+  field_id: worker_exclusion_code
+  name: WorkerExclusionCode
+  seq: 45
+  type: enum
+  required: O
+  alias: worker_exclusion_code
+  review: []
+  concept: pension.worker_exclusion_code
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: statutory_letter_code
+  name: StatutoryLetterCode
+  seq: 46
+  type: enum
+  required: O
+  alias: statutory_letter_code
+  review: []
+  concept: pension.statutory_letter_code
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: is_individual_already_member_of_qps
+  name: IsIndividualAlreadyMemberOfQPS
+  seq: 47
+  type: enum
+  required: O
+  alias: is_individual_already_member_of_qps
+  review: []
+  concept: pension.existing_qps_member_flag
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: reenrolment_indicator
+  name: ReenrolmentIndicator
+  seq: 48
+  type: enum
+  required: O
+  alias: reenrolment_indicator
+  review: []
+  concept: pension.reenrolment_indicator
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: secondary_email_address
+  name: SecondaryEmailAddress
+  seq: 49
+  type: string
+  required: O
+  alias: secondary_email_address
+  review: []
+  concept: contact.email_secondary
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: staging_date
+  name: StagingDate
+  seq: 50
+  type: date
+  required: O
+  alias: staging_date
+  review: []
+  concept: employer.ae_staging_date
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: cyclical_reenrolment_date
+  name: CyclicalReenrolmentDate
+  seq: 51
+  type: date
+  required: O
+  alias: cyclical_reenrolment_date
+  review: []
+  concept: employer.cyclical_reenrolment_date
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: message_function_code
+  name: MessageFunctionCode
+  seq: 52
+  type: enum
+  required: O
+  alias: message_function_code
+  review: []
+  concept: interface.message_function_code
+  note: Enrol / receive contributions
+  match: decision
+  source:
+    kind: constant
+    value: '0'
+    confidence: high
+  transform: []
+- record: detail
+  field_id: pay_reference_start_date
+  name: PayReferenceStartDate
+  seq: 53
+  type: date
+  required: O
+  alias: pay_reference_start_date
+  review: []
+  concept: payroll.pay_reference_period_start
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: pay_reference_end_date
+  name: PayReferenceEndDate
+  seq: 54
+  type: date
+  required: O
+  alias: pay_reference_end_date
+  review: []
+  concept: payroll.pay_reference_period_end
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+- record: detail
+  field_id: opt_out_window_end_date
+  name: OptOutWindowEndDate
+  seq: 55
+  type: date
+  required: O
+  alias: opt_out_window_end_date
+  review: []
+  concept: pension.opt_out_window_end_date
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []

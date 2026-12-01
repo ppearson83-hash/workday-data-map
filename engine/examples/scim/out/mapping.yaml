@@ -1,0 +1,309 @@
+spec_id: scim-2.0-user
+fields:
+- record: user
+  field_id: external_id
+  name: externalId
+  seq: 1
+  type: string
+  required: M
+  alias: external_id
+  review: []
+  concept: worker.employee_id
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: user_name
+  name: userName
+  seq: 2
+  type: string
+  required: M
+  alias: user_name
+  review: []
+  concept: identity.user_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: user_name
+    raas_field: User Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/User_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Manage: Flex Teams'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: given_name
+  name: name.givenName
+  seq: 3
+  type: string
+  required: O
+  alias: given_name
+  review: []
+  concept: person.preferred_first_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: preferred_name_first_name
+    raas_field: Preferred Name - First Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Preferred_Name_Data/Name_Detail_Data/First_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: family_name
+  name: name.familyName
+  seq: 4
+  type: string
+  required: O
+  alias: family_name
+  review: []
+  concept: person.preferred_last_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: preferred_name_last_name
+    raas_field: Preferred Name - Last Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Preferred_Name_Data/Name_Detail_Data/Last_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: display_name
+  name: displayName
+  seq: 5
+  type: string
+  required: O
+  alias: display_name
+  review: []
+  concept: person.preferred_full_name
+  match: synonym
+  source:
+    kind: workday
+    table: worker
+    column: preferred_full_name
+    raas_field: Preferred Full Name
+    ws_path: null
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: medium
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: title
+  name: title
+  seq: 6
+  type: string
+  required: O
+  alias: title
+  review: []
+  concept: job.job_title
+  match: hint
+  source:
+    kind: workday
+    table: position
+    column: business_title
+    raas_field: Business Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Title
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: All Positions'
+    confidence: high
+    path: Worker > Position
+  transform:
+  - op: trim
+- record: user
+  field_id: email_work
+  name: emails.work.value
+  seq: 7
+  type: string
+  required: O
+  alias: email_work
+  review: []
+  concept: contact.email_work
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: email_primary_work
+    raas_field: Email - Primary Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Email_Address_Data[Usage_Data/Type_Data/Type_Reference/ID[@type='Communication_Usage_Type_ID']='WORK']/Email_Address
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Person Data: Work Email'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: active
+  name: active
+  seq: 8
+  type: boolean
+  required: M
+  alias: active
+  review:
+  - value map proposed from supplier meanings; confirm against tenant reference values
+  concept: identity.active
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: currently_active
+    raas_field: Currently Active
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Active
+    reference: false
+    ref_tables: []
+    data_type: BOOLEAN
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: map
+    values:
+      Active: 'true'
+      'true': 'true'
+      Inactive: 'false'
+      'false': 'false'
+      '1': 'true'
+      '0': 'false'
+    else: ''
+- record: user
+  field_id: employee_number
+  name: enterprise:employeeNumber
+  seq: 9
+  type: string
+  required: O
+  alias: employee_number
+  review: []
+  concept: worker.employee_id
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: cost_center
+  name: enterprise:costCenter
+  seq: 10
+  type: string
+  required: O
+  alias: cost_center
+  review: []
+  concept: job.cost_center
+  match: synonym
+  source:
+    kind: workday
+    table: worker
+    column: cost_center
+    raas_field: Cost Center
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='COST_CENTER']/Organization_Reference
+    reference: true
+    ref_tables:
+    - cost_center
+    data_type: BIGINT
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: department
+  name: enterprise:department
+  seq: 11
+  type: string
+  required: O
+  alias: department
+  review: []
+  concept: job.department
+  match: synonym
+  source:
+    kind: workday
+    table: worker
+    column: supervisory_organization
+    raas_field: Supervisory Organization
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='SUPERVISORY']/Organization_Reference
+    reference: true
+    ref_tables:
+    - company
+    - cost_center
+    - custom_organization
+    - location_hierarchy
+    - matrix_organization
+    - pay_group
+    - region
+    - retiree_organization
+    - supervisory_organization
+    data_type: BIGINT
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+- record: user
+  field_id: manager_id
+  name: enterprise:manager.value
+  seq: 12
+  type: string
+  required: O
+  alias: manager_id
+  review: []
+  concept: job.manager_id
+  match: hint
+  source:
+    kind: workday
+    table: position
+    column: manager_id
+    raas_field: Manager ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Manager_as_of_last_detected_manager_change_Reference
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: All Positions'
+    confidence: high
+    path: Worker > Position
+  transform:
+  - op: trim
