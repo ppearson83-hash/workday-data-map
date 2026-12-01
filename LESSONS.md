@@ -25,9 +25,22 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `search_tools` with no segment and `limit` 1500 pages through the whole catalog fast (4,571 tools); per-segment paging is slower.
 - Tool names are `<segment_slug>_<verb>_<object>` (SOAP-derived) or `<verb>_<object>` (REST). Strip the segment prefix and verb, then match the object (singularised) to a table name. About 57% of operations map to a catalog table this way.
 
+## Knowledge bases (research threads)
+- Each thread chose its own business-process ids; PSA and Finance ship `bp_aliases.csv` to map variants to canonical ids. Apply it before joining, and drop aliases whose canonical id is empty.
+- HR uses BP display names (`bp_type`), Finance/PSA use snake_case `bp_id`; snake_case the HR names to join.
+- HR `web_service_ops` is free text with notes ("verify)", "None direct"); use `bp_op_links.csv` matched ops instead.
+- More DuckDB reserved words to avoid as aliases: `access`, `group` (quote as "group").
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
+- Vercel: the connector account (ppearson-impl) can't see ppearson83-hash repos. The site is deployed from Phill's personal Vercel ("Phill", Hobby) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
+
+## Backlog loop (personas and product managers)
+- Give every persona and PM agent one shared brief file plus a two-line role prompt; outputs then share a schema and merge with a script (`backlog/build_backlog.py`).
+- Tell each PM what it owns and what neighbours own, or the same item appears in several areas (shared core schema and approvals inbox were each claimed twice in iteration 1).
+- Personas reading both knowledge bases surface contradictions between them (agent identity, auto-approval, two `org_unit` definitions). Treat those as owner decisions, not backlog items to build.
+- pyarrow and duckdb are not installed in fresh cloud sessions, so agents fall back to the catalog CSVs for counts; install them first if an agent needs to query `data/*.parquet`.
 
 ## Reproducibility
 - With requirements.lock pins (pandas 3.1.2, pyarrow 26.0.1) Parquet and Arrow output is byte-identical across rebuilds, so CI can `git diff --exit-code data/`. A different pyarrow/pandas version changes bytes (pandas metadata) but not content; rebuild and commit data/ when bumping pins.
