@@ -26,7 +26,7 @@ The orchestrator's pick across all areas: .
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | proposed |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
-| HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | picked |
+| HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
@@ -1246,7 +1246,7 @@ Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-0
 
 ### HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status done
 
 **Problem.** HR, PSA and Finance each sketch their own idea of a person, a company and a cost center, so nothing built on top can be trusted to join. blueprint/ now holds three schema.sql files (35, 30 and 41 tables) that redefine event_log, org_unit, bank_account, outbox and company differently and are never executed; every other HR item needs one agreed set of tables.
 

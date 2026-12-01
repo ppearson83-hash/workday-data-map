@@ -712,7 +712,7 @@
     "finance: FIN-005 adopts shared company, org_unit, outbox and dated role holders on org units (CFO-22)"
    ],
    "evidence": "blueprint/hr/schema.sql (35 tables; event_log append-only is a comment only) and blueprint/README.md 'One shared core, three modules'; hr-kb/docs/ai-native-design.md section 3 (DDL sketch) and 'Effective dating and as-of queries'; roadmap phase 0; hr-kb/data/target_schema_mapping.csv",
-   "status": "picked",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
