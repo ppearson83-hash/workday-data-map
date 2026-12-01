@@ -171,7 +171,7 @@ for r in pd.read_csv(snapshot.path('hr', 'data/security_domains_hr.csv')).itertu
         for g in split(col, '|'):
             dg.append(dict(domain=r.domain, group=g, access=acc, kb='hr'))
 for r in pd.read_csv(snapshot.path('psa', 'security/domains.csv')).itertuples():
-    for g in split(r.typical_security_groups, ';'):
+    for g in split(r.typical_security_groups, '|'):
         dg.append(dict(domain=r.domain_id, group=g, access=snake(r.access_type_typical or 'view')[:40], kb='psa'))
 for d in dg:
     d['id'] = f"{d['kb']}:{d['domain']}|{d['group']}|{d['access']}"

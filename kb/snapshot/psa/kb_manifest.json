@@ -156,9 +156,9 @@
   {
    "path": "apis/operations_unresolved.csv",
    "format": "csv",
-   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv.",
-   "bytes": 2653,
-   "sha256": "0679d693a04f64cc41c170fc3e1a69c033d62805e92c952e552f17ceb55ce6ae",
+   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv, plus table_access (table:read|write).",
+   "bytes": 2938,
+   "sha256": "1611074efbb6d5c3f391e5cda8899de3c44e1a39c966768d9dfd8415977817c6",
    "lines": 9,
    "rows": 8,
    "records_path": null,
@@ -176,7 +176,8 @@
     "related_bp_id",
     "source",
     "source_url",
-    "confidence"
+    "confidence",
+    "table_access"
    ],
    "primary_key": [
     "candidate_op_id"

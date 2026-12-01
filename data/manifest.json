@@ -22,16 +22,16 @@
       "contract_version": "1.0"
     },
     "hr": {
-      "sha256": "68dbc1207bf30f249f4fa092a9d5482f34b83710d1067f2caf4a7992eb8dd734",
+      "sha256": "ebc5232798346410ae891fbaa611a6eb65be67ed9be8ba7b4ec5854123bf4e7b",
       "path": "kb/snapshot/hr/",
-      "manifest_sha256": "c0fc002c90f8131f62d3f9920f0dd7d6abb68f129d1eb0abdba3cd28b62547b7",
+      "manifest_sha256": "f1f3cc2276d3dd09484074b34f6f878224befdd2eeecc1bf74fa78c1fd623b96",
       "files": 23,
       "contract_version": "1.0"
     },
     "psa": {
-      "sha256": "d63fa3475943a05fab26f6def534db170a7d0903f0f4224cb468d6966520464f",
+      "sha256": "9d88e5286adadf0d1e20b18013aa884e9dea06c353bc4813f13798b038b8ea61",
       "path": "kb/snapshot/psa/",
-      "manifest_sha256": "9e156ced0b8f315ab85b76b94cbfbc72e5d1ce9fb61222454d33d407c6883358",
+      "manifest_sha256": "08fb414957b2c72aacf00f86da94a146391892db8dadef0cf49deb7a8ed49782",
       "files": 25,
       "contract_version": "1.0"
     }
@@ -43,7 +43,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "9cf9c0258893d3a5cdaa3e4b70f28773fc1fe09bb721f971b64887457ce15858",
+    "code_sha256": "990447a27fcd88c52e71fe4a44b9ee21973edaf0210ba7a0a2cd6d37564766cd",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",

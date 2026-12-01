@@ -165,10 +165,10 @@ def conform_hr(kb_dir: Path):
             r["op_id"] = op_id_for(r["matched_segment"], r["matched_tool_name"], r["op_id"][3:])
     write_csv(p, head, links, nl)
     by_raw = {}       # (bp_name, raw entry) -> [op_id] (exact matches only)
-    by_short = {}     # (bp_name, Operation) -> op_id
+    by_title = {}     # (bp_name, matched_title) -> op_id; crosswalk api rows name the op by title
     for r in links:
         if r["op_id"]:
-            by_short[(r["bp_name"], r["op_id"].split(".", 1)[1])] = r["op_id"]
+            by_title[(r["bp_name"], r["matched_title"])] = r["op_id"]
             if r["status"] in good and r["raw_entry"]:
                 by_raw.setdefault((r["bp_name"], r["raw_entry"]), []).append(r["op_id"])
 
@@ -229,8 +229,8 @@ def conform_hr(kb_dir: Path):
     head, rows, nl = read_csv(p)
     head = rename_bp_type(head, rows, aliases)
     for r in rows:
-        if r["op_id"].startswith("op:"):
-            r["op_id"] = by_short.get((r["bp_name"], r["op_id"][3:]), "")
+        if r["op_id"].startswith("op:") or (not r["op_id"] and r["web_service_op"]):
+            r["op_id"] = by_title.get((r["bp_name"], r["web_service_op"]), "")
     write_csv(p, head, rows, nl)
 
     # web_services_key_ops.json
@@ -427,13 +427,25 @@ def conform_psa(kb_dir: Path):
     uhead = ["candidate_op_id"] + [c for c in head if c != "op_id"]
     if not up.exists():
         up.write_text("")
-    write_csv(up, uhead, sorted(unres, key=lambda r: r["candidate_op_id"]), nl)
     for x in unres_prev:
         rmap.setdefault(x["candidate_op_id"], "")
 
-    # op_table_map
+    # op_table_map; tables an unresolved op touches keep their access in
+    # operations_unresolved.table_access ("table:read | table:write").
     p = kb_dir / "apis" / "op_table_map.csv"
     head, rows, nl = read_csv(p)
+    access = {}
+    for x in unres_prev:
+        access.setdefault(x["candidate_op_id"], []).extend(split(x.get("table_access", ""), (MULTI_SEP,)))
+    for r in rows:
+        o = rmap.get(r["op_id"], r["op_id"])
+        if not ok(o):
+            access.setdefault(r["op_id"], []).append(f"{r['table_id']}:{r['access']}")
+    for r in unres:
+        r["table_access"] = MULTI_SEP.join(dict.fromkeys(access.get(r["candidate_op_id"], [])))
+    if "table_access" not in uhead:
+        uhead.append("table_access")
+    write_csv(up, uhead, sorted(unres, key=lambda r: r["candidate_op_id"]), nl)
     seen, out = set(), []
     for r in rows:
         r["op_id"] = rmap.get(r["op_id"], r["op_id"])
@@ -471,7 +483,7 @@ def conform_psa(kb_dir: Path):
     # security
     p = kb_dir / "security" / "bp_security.csv"
     head, rows, nl = read_csv(p)
-    out = {}
+    out, canonical_row = {}, set()
     for r in rows:
         orig = r["bp_id"]
         r["bp_id"] = canon_bp(orig) or orig
@@ -480,9 +492,16 @@ def conform_psa(kb_dir: Path):
                 r[c] = resep(r[c])
         if r["bp_id"] not in out:
             out[r["bp_id"]] = r
+            if orig == r["bp_id"]:
+                canonical_row.add(orig)
             continue
-        # An alias row (correct_time_entry -> enter_time) folds into its canonical row.
-        a, b = (out[r["bp_id"]], r) if out[r["bp_id"]]["bp_id"] == orig or orig != r["bp_id"] else (r, out[r["bp_id"]])
+        # An alias row (correct_time_entry -> enter_time) folds into its canonical row,
+        # whichever comes first in the file.
+        if orig == r["bp_id"] and r["bp_id"] not in canonical_row:
+            a, b = r, out[r["bp_id"]]
+            canonical_row.add(orig)
+        else:
+            a, b = out[r["bp_id"]], r
         for c in head:
             if c.endswith("_groups"):
                 a[c] = MULTI_SEP.join(dict.fromkeys(split(a[c]) + split(b[c])))

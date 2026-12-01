@@ -174,7 +174,7 @@
    ]
   },
   "apis/operations_unresolved.csv": {
-   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv.",
+   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv, plus table_access (table:read|write).",
    "primary_key": [
     "candidate_op_id"
    ]

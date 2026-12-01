@@ -127,8 +127,8 @@
   }
  },
  "hr": {
-  "snapshot_sha256": "68dbc1207bf30f249f4fa092a9d5482f34b83710d1067f2caf4a7992eb8dd734",
-  "manifest_sha256": "c0fc002c90f8131f62d3f9920f0dd7d6abb68f129d1eb0abdba3cd28b62547b7",
+  "snapshot_sha256": "ebc5232798346410ae891fbaa611a6eb65be67ed9be8ba7b4ec5854123bf4e7b",
+  "manifest_sha256": "f1f3cc2276d3dd09484074b34f6f878224befdd2eeecc1bf74fa78c1fd623b96",
   "excluded_from_master": [
    "README.md",
    "data/kb_graph_nodes.csv",
@@ -172,8 +172,8 @@
     "sha256": "74e15b2b4ab9df5561b8a02d3b9d8895996c1e74736a12a378d5f021c34b7c57"
    },
    "data/crosswalk.csv": {
-    "master_sha256": "9122a57f0139a8d92a2aaab51dfd35de587c7fe3e4d3b6026d7c1afe398e983d",
-    "sha256": "6027e8e9be78d083510d33d7d3c1a6d179423b17236e4a33fbcf687c3a016cee",
+    "master_sha256": "837ad1fc1dc6f2883dfa7a04266c258df25b540eb8bceab5a3c7baebf94b1970",
+    "sha256": "35e4be7cb750553a5c8addd803b76ce51a9c5bf7cd013bcddc15ff34a5012227",
     "redacted": [
      "8687 rows with source=tenant"
     ]
@@ -248,8 +248,8 @@
   }
  },
  "psa": {
-  "snapshot_sha256": "d63fa3475943a05fab26f6def534db170a7d0903f0f4224cb468d6966520464f",
-  "manifest_sha256": "9e156ced0b8f315ab85b76b94cbfbc72e5d1ce9fb61222454d33d407c6883358",
+  "snapshot_sha256": "9d88e5286adadf0d1e20b18013aa884e9dea06c353bc4813f13798b038b8ea61",
+  "manifest_sha256": "08fb414957b2c72aacf00f86da94a146391892db8dadef0cf49deb7a8ed49782",
   "excluded_from_master": [
    "scripts/bp.py",
    "scripts/build_dm.py",
@@ -283,8 +283,8 @@
     "sha256": "d512945f324eb473ded135bb2418d214c5bf26accf2ab04acc222c9a3941ed65"
    },
    "apis/operations_unresolved.csv": {
-    "master_sha256": "0679d693a04f64cc41c170fc3e1a69c033d62805e92c952e552f17ceb55ce6ae",
-    "sha256": "0679d693a04f64cc41c170fc3e1a69c033d62805e92c952e552f17ceb55ce6ae"
+    "master_sha256": "1611074efbb6d5c3f391e5cda8899de3c44e1a39c966768d9dfd8415977817c6",
+    "sha256": "1611074efbb6d5c3f391e5cda8899de3c44e1a39c966768d9dfd8415977817c6"
    },
    "bp_aliases.csv": {
     "master_sha256": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
