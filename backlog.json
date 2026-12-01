@@ -191,7 +191,7 @@
     "data-map: MAP-001 pipeline CI (done)"
    ],
    "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -864,7 +864,7 @@
    ],
    "depends_on": [],
    "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -1018,7 +1018,7 @@
     "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
    "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },

@@ -749,7 +749,7 @@
     "data-map: MAP-001 pipeline CI (done)"
    ],
    "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/",
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
