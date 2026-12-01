@@ -8,7 +8,8 @@ Three runs, each in a fresh database:
   1. alone     each schema.sql applied on its own (pass, or the first failing statement with file and line)
   2. together  all three applied to one database exactly as written (no schema, shared search_path)
   3. side by side  each file loaded into its own Postgres schema (hr, finance, psa) so the catalog can be
-               compared and every clashing name listed, not just the first one
+               compared and every clashing name listed, not just the first one: tables, views, indexes,
+               sequences, types and functions. psql reports the line where the failing statement ends.
 
 It writes blueprint/check/collisions.md and collisions.json, then exits 1 if
   - a schema fails to load on its own (or side by side),
@@ -84,10 +85,12 @@ where n.nspname in {SCHEMAS} and c.relkind in ('r','p','v','m','i','I','S','f')
 
 Q_TYPES = f"""
 select n.nspname as area, t.typname as name,
-  case t.typtype when 'e' then 'enum' when 'd' then 'domain' when 'c' then 'composite' when 'r' then 'range' else t.typtype::text end as type_kind
+  case when c.relkind in ('r','p','f') then 'table' when c.relkind in ('v','m') then 'view'
+       else case t.typtype when 'e' then 'enum' when 'd' then 'domain' when 'c' then 'composite' when 'r' then 'range' end
+  end as type_kind
 from pg_type t join pg_namespace n on n.oid = t.typnamespace
 left join pg_class c on c.oid = t.typrelid
-where n.nspname in {SCHEMAS} and t.typelem = 0 and (t.typrelid = 0 or c.relkind = 'c')
+where n.nspname in {SCHEMAS} and t.typelem = 0
   and t.typtype in ('e','d','c','r') and {NOT_EXT.format(oid='t.oid')}"""
 
 Q_FUNCTIONS = f"""
@@ -131,7 +134,7 @@ def collect(db):
     clashing_tables = {n for n, g in rel_groups.items() if all(r['kind'] in ('table', 'view') for r in g)}
     for name, g in sorted(rel_groups.items()):
         kinds = sorted({r['kind'] for r in g})
-        if set(kinds) <= {'index', 'sequence'} and any(r['owner_table'] in clashing_tables for r in g):
+        if set(kinds) <= {'index', 'sequence'} and all(r['owner_table'] in clashing_tables for r in g):
             continue  # implied by a clashing table (e.g. outbox_pkey, outbox_id_seq); goes away with it
         kind = kinds[0] if len(kinds) == 1 else 'relation'
         sides = {}
@@ -146,9 +149,10 @@ def collect(db):
                 side['on'] = r['owner_table']
             sides[r['area']] = side
         collisions.append({'key': f'{kind}:{name}', 'kind': kind, 'name': name, 'sides': sides})
-    # Types (enums, domains, composites, ranges); table row types are covered above.
+    # Types (enums, domains, composites, ranges). Tables and views also own a row type of the same name, so a
+    # table in one area and an enum in another clash here too; table-vs-table pairs are covered above.
     for name, g in sorted(by_name(types).items()):
-        if len({t['area'] for t in g}) > 1:
+        if len({t['area'] for t in g}) > 1 and not all(t['type_kind'] in ('table', 'view') for t in g):
             collisions.append({'key': f'type:{name}', 'kind': 'type', 'name': name,
                                'sides': {t['area']: {'kind': t['type_kind']} for t in g}})
     # Functions: same name in two areas (Postgres would overload or replace them in one schema).
@@ -156,11 +160,8 @@ def collect(db):
         if len({f['area'] for f in g}) > 1:
             collisions.append({'key': f'function:{name}', 'kind': 'function', 'name': name,
                                'sides': {f['area']: {'signature': f"{name}({f['args']}) returns {f['result']}"} for f in g}})
-    # Foreign key constraint names that clash, unless implied by a clashing table.
-    for name, g in sorted(by_name(fks).items()):
-        if len({f['area'] for f in g}) > 1 and not any(f['table_name'] in clashing_tables for f in g):
-            collisions.append({'key': f'foreign_key:{name}', 'kind': 'foreign_key', 'name': name,
-                               'sides': {f['area']: {'on': f['table_name'], 'definition': f['definition']} for f in g}})
+    # Foreign key constraint names are unique per table in Postgres, not per schema, so they cannot clash.
+    # The foreign keys that point at each clashing table are listed under it (referenced_by) instead.
     for c in collisions:
         c['sides'] = {a: c['sides'][a] for a in AREAS if a in c['sides']}
     return collisions, columns, tables
@@ -207,15 +208,17 @@ def write_report(result, md_path, json_path):
     for a in AREAS:
         r = result['alone'][a]
         L.append(f"| {a} | blueprint/{a}/schema.sql | " +
-                 ('pass' if r is None else f"fails at line {r['line']}: {md_escape(r['error'])}") + ' |')
+                 ('pass' if r is None else f"fails in the statement ending at line {r['line']}: {md_escape(r['error'])}") + ' |')
     t = result['together']
     L += ['', '## All three in one database, as written', '',
           'Applied in the order ' + ', '.join(f'blueprint/{a}/schema.sql' for a in AREAS) + ' with no schema or search_path set.', '',
-          ('Result: pass.' if t is None else f"Result: fails in {t['file']} at line {t['line']}: `{t['error']}`"), '']
+          ('Result: pass.' if t is None else f"Result: fails in {t['file']}, statement ending at line {t['line']}: `{t['error']}`"), '']
     s = result['side_by_side']
     L += ['## Collisions', '',
           'Each file loaded into its own Postgres schema (hr, finance, psa) and the catalogs compared. '
-          'Indexes, sequences and foreign keys that only clash because their table clashes are left out.', '']
+          'Indexes and sequences that only clash because their tables clash are left out. '
+          'Foreign key names are unique per table in Postgres, so they cannot clash; the foreign keys pointing at '
+          'each clashing table are listed under it.', '']
     if s['load_errors']:
         L += ['Side-by-side load failed, so this list is incomplete:', '']
         L += [f"- {e['file']} line {e['line']}: {e['error']}" for e in s['load_errors']] + ['']
@@ -272,6 +275,8 @@ def main():
         sql = open(src).read()
         for extra in a.append:
             k, _, v = extra.partition('=')
+            if k not in AREAS:
+                sys.exit(f'--append: unknown area {k!r} (use one of {", ".join(AREAS)})')
             if k == area:
                 sql += '\n' + v + '\n'
         open(dst, 'w').write(sql)
@@ -324,7 +329,7 @@ def main():
     problems = []
     for area in AREAS:
         r = result['alone'][area]
-        print(f"{display[area]} alone: " + ('pass' if r is None else f"FAIL at line {r['line']}: {r['error']}"))
+        print(f"{display[area]} alone: " + ('pass' if r is None else f"FAIL in the statement ending at line {r['line']}: {r['error']}"))
         if r:
             problems.append(f"{display[area]} does not load on its own (line {r['line']}: {r['error']})")
     t = result['together']

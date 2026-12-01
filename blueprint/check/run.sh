@@ -14,5 +14,6 @@ if [ -z "${PGHOST:-}" ]; then
   trap 'docker stop "$NAME" >/dev/null' EXIT
   export PGHOST=127.0.0.1 PGPORT="$PORT" PGUSER=postgres PGPASSWORD=postgres
   for _ in $(seq 60); do pg_isready -q -d postgres && break; sleep 1; done
+  pg_isready -q -d postgres || { echo "Postgres in $IMAGE did not start within 60s" >&2; exit 2; }
 fi
 python3 blueprint/check/check_schemas.py "$@"
