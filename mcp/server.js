@@ -22,7 +22,11 @@ export function loadMap(file) {
   if (M && !file) return M;
   const here = path.dirname(fileURLToPath(import.meta.url));
   const f = file || path.join(here, 'data', 'map.json.gz');
-  const B = JSON.parse(gunzipSync(readFileSync(f)).toString('utf8'));
+  return loadMapFromGzip(readFileSync(f));
+}
+// Cloudflare Worker entry (worker/index.js) has no file system: it imports map.json.gz as bytes and calls this.
+export function loadMapFromGzip(bytes) {
+  const B = JSON.parse(gunzipSync(bytes).toString('utf8'));
   const by = (arr, k) => { const m = new Map(); for (const r of arr) { const v = r[k]; if (!m.has(v)) m.set(v, []); m.get(v).push(r); } return m; };
   const idx = {
     table: new Map(B.tables.map(t => [t.id, t])),
@@ -43,6 +47,7 @@ export function loadMap(file) {
   for (const d of B.domains) { const e = dn.get(d.domain) || { id: d.domain, kind: d.kind, tables: new Set() }; e.tables.add(d.table); dn.set(d.domain, e); }
   idx.domainList = [...dn.values()].map(e => ({ id: e.id, kind: e.kind, n_tables: e.tables.size })).sort((a, b) => a.id.localeCompare(b.id));
   M = { B, idx, version: B.meta.map_version };
+  searchIndex(M);
   return M;
 }
 
@@ -60,6 +65,27 @@ function score(q, ...cands) {
     else if (n.includes(q)) best = Math.max(best, 1);
   }
   return best;
+}
+// Same result as score(q, ...cands) with the candidates normalised once per map load.
+function scoreN(q, ns) {
+  let best = 0;
+  for (const n of ns) {
+    if (n === q) return 3;
+    if (best < 2) { if (n.startsWith(q)) best = 2; else if (!best && n.includes(q)) best = 1; }
+  }
+  return best;
+}
+function searchIndex(m) {
+  if (m.idx.search) return m.idx.search;
+  const pre = (rows, f) => rows.map(r => [r, f(r).filter(Boolean).map(norm)]);
+  return (m.idx.search = {
+    tables: pre(m.B.tables, t => [t.id, t.business_object]),
+    columns: pre(m.B.columns, c => [c.column, c.field]),
+    bps: pre(m.B.business_processes, b => [b.name, b.id.split(':')[1], ...(b.aliases || [])]),
+    ops: pre(m.B.operations, o => [o.id, o.object, o.verb + ' ' + o.object]),
+    domains: pre(m.idx.domainList, d => [d.id]),
+    groups: pre(m.B.security_groups, g => [g.name]),
+  });
 }
 const trunc = s => (s && s.length > DESC_MAX ? s.slice(0, DESC_MAX) + '…' : s);
 function findBp(m, s) {
@@ -130,12 +156,13 @@ function search(m, a) {
   const out = [];
   const add = (kind, s, row) => { if (s) out.push({ kind, match: ['', 'contains', 'prefix', 'exact'][s], _s: s, ...row }); };
   const areaOk = t => !a.area || m.idx.table.get(t)?.area === a.area;
-  if (kinds.has('table')) for (const t of m.B.tables) if (areaOk(t.id)) add('table', score(q, t.id, t.business_object), { id: t.id, label: t.business_object, area: t.area, n_columns: t.n_columns, source: t.source });
-  if (kinds.has('column')) for (const c of m.B.columns) if (areaOk(c.table)) add('column', score(q, c.column, c.field), { id: c.id, label: c.field, table: c.table, data_type: c.data_type, key: c.key, source: c.source });
-  if (kinds.has('business_process')) for (const b of m.B.business_processes) add('business_process', score(q, b.name, b.id.split(':')[1], ...(b.aliases || [])), { id: b.id, label: b.name, kb: b.kb, area: b.area, source: b.source });
-  if (kinds.has('operation')) for (const o of m.B.operations) add('operation', score(q, o.id, o.object, o.verb + ' ' + o.object), { id: o.id, label: `${o.verb} ${o.object}`, segment: o.segment, read_only: o.read_only, source: o.source });
-  if (kinds.has('security_domain')) for (const d of m.idx.domainList) add('security_domain', score(q, d.id), { id: d.id, label: d.id, n_tables: d.n_tables, source: 'catalog' });
-  if (kinds.has('security_group')) for (const g of m.B.security_groups) add('security_group', score(q, g.name), { id: g.id, label: g.name, kb: g.kb, source: g.source });
+  const S = searchIndex(m);
+  if (kinds.has('table')) for (const [t, n] of S.tables) if (areaOk(t.id)) add('table', scoreN(q, n), { id: t.id, label: t.business_object, area: t.area, n_columns: t.n_columns, source: t.source });
+  if (kinds.has('column')) for (const [c, n] of S.columns) if (areaOk(c.table)) add('column', scoreN(q, n), { id: c.id, label: c.field, table: c.table, data_type: c.data_type, key: c.key, source: c.source });
+  if (kinds.has('business_process')) for (const [b, n] of S.bps) add('business_process', scoreN(q, n), { id: b.id, label: b.name, kb: b.kb, area: b.area, source: b.source });
+  if (kinds.has('operation')) for (const [o, n] of S.ops) add('operation', scoreN(q, n), { id: o.id, label: `${o.verb} ${o.object}`, segment: o.segment, read_only: o.read_only, source: o.source });
+  if (kinds.has('security_domain')) for (const [d, n] of S.domains) add('security_domain', scoreN(q, n), { id: d.id, label: d.id, n_tables: d.n_tables, source: 'catalog' });
+  if (kinds.has('security_group')) for (const [g, n] of S.groups) add('security_group', scoreN(q, n), { id: g.id, label: g.name, kb: g.kb, source: g.source });
   out.sort((x, y) => y._s - x._s || KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind) || x.id.localeCompare(y.id));
   return out.map(({ _s, ...r }) => r);
 }

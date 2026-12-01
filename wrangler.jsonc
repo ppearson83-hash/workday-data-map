@@ -1,0 +1,23 @@
+// Cloudflare Workers config (free plan). Deployed only from main by .github/workflows/deploy-cloudflare.yml.
+// See docs/HOSTING.md. Tenant settings and the Workday client secret are Worker variables/secrets set in the
+// Cloudflare dashboard (keep_vars keeps them across deploys); nothing tenant-specific lives here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workday-data-map",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "find_additional_modules": false,
+  "rules": [{ "type": "Data", "globs": ["**/*.gz"], "fallthrough": false }],
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": ["/mcp", "/api/*", "/live/*", "/oauth/*", "/.well-known/*"]
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}

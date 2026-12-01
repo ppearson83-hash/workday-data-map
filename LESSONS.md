@@ -114,3 +114,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Vercel deployment limit
 - The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
 - vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.
+
+## Moving to Cloudflare Workers (free)
+- Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
+- Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
+- `wrangler dev` runs the real Workers runtime (workerd) in the cloud sandbox; installing wrangler from npm works there. Test OAuth routes with dummy `--var` values and a sealed token made in Node with the same secret.
+- Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
+- Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
+- The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.

@@ -22,5 +22,17 @@
       "why": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data",
       "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}"
     }
+  },
+  "worker": {
+    "main": "worker/index.js",
+    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js and mcp/data/map.json.gz"
+  },
+  "headers": {
+    "/data/*": {
+      "Cache-Control": "public, max-age=3600"
+    },
+    "/data/*.arrow": {
+      "Content-Type": "application/vnd.apache.arrow.stream"
+    }
   }
 }
