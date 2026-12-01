@@ -1,0 +1,58 @@
+name: blueprint-schemas
+# HR-020: apply blueprint/{hr,finance,psa}/schema.sql to an empty Postgres, alone and together,
+# and fail on a load error, a collision missing from the baseline, a stale baseline entry,
+# or a committed collision report that is out of date.
+on:
+  push:
+    branches: [main]
+    paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
+  pull_request:
+    paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load schemas and check collisions against the baseline
+        run: blueprint/check/run.sh
+      - name: Fail if the committed collision report is out of date
+        run: |
+          if ! git diff --quiet -- blueprint/check/; then
+            echo "::error::blueprint/check/collisions.md or collisions.json is out of date. Run blueprint/check/run.sh and commit the result."
+            git diff -- blueprint/check/ | head -100
+            exit 1
+          fi
+      - name: Prove a new clash fails (duplicate table added to HR and PSA)
+        run: |
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
+               --append 'hr=create table zz_selftest_dup (id int);' --append 'psa=create table zz_selftest_dup (id int);' > "$RUNNER_TEMP/new.log"; then
+            echo "::error::The check passed although a new duplicate table was added"; cat "$RUNNER_TEMP/new.log"; exit 1
+          fi
+          grep -q 'new collision not in the baseline: table:zz_selftest_dup' "$RUNNER_TEMP/new.log"
+      - name: Prove a stale baseline entry fails
+        run: |
+          { cat blueprint/check/collision_baseline.txt; echo 'table:zz_not_a_collision'; } > "$RUNNER_TEMP/baseline.txt"
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" --baseline "$RUNNER_TEMP/baseline.txt" > "$RUNNER_TEMP/stale.log"; then
+            echo "::error::The check passed although the baseline lists a collision that does not exist"; cat "$RUNNER_TEMP/stale.log"; exit 1
+          fi
+          grep -q 'baseline entry no longer collides: table:zz_not_a_collision' "$RUNNER_TEMP/stale.log"

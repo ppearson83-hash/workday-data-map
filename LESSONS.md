@@ -63,3 +63,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Blueprint schemas (HR-020)
+- The three blueprint `schema.sql` files had never been executed. HR's had example queries with `$1` that stop psql; they are now comments. `blueprint/check/run.sh` loads all three and must stay green.
+- Load each area into its own Postgres schema (`PGOPTIONS='-c search_path=hr,extensions'`) with the extensions pre-created in a shared `extensions` schema; then one catalog query finds every clash, where loading into `public` stops at the first.
+- Strip `--` comments before scanning SQL for `create extension`: PSA mentions `vector` only in a comment.
+- HR needs pgvector, which plain `postgres:16` lacks; `pgvector/pgvector:<ver>-pg16` is plain Postgres plus that one extension. The cloud sandbox has Postgres 16 but no Docker and no pgvector, so test locally with `vector(1536)` swapped for `real[]` via `--schema-dir` and let CI run the real file.
+- Editing anything under `blueprint/{hr,finance,psa}` changes `data/blueprint.json`; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
+

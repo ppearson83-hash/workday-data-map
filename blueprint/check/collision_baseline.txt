@@ -1,0 +1,9 @@
+# Known collisions between blueprint/hr, blueprint/finance and blueprint/psa schema.sql (HR-020).
+# One "kind:name" per line, as printed by check_schemas.py. This list may only shrink:
+# CI fails on a collision missing from it and on an entry that no longer collides.
+# HR-001 (one shared core) is the work that resolves these.
+table:bank_account   # HR (person's pay account) vs Finance (company bank account): different concepts, same name
+table:company        # Finance vs PSA
+table:event_log      # HR vs PSA
+table:org_unit       # HR vs PSA
+table:outbox         # HR vs Finance

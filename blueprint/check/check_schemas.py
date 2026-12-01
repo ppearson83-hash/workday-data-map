@@ -1,0 +1,347 @@
+"""Load the three blueprint schemas into Postgres and report every collision between them (HR-020).
+
+Usage (from the repo root, with PGHOST/PGPORT/PGUSER/PGPASSWORD pointing at an empty Postgres):
+    python3 blueprint/check/check_schemas.py            # check, write the report, compare with the baseline
+    blueprint/check/run.sh                              # same, but starts the CI Postgres image in Docker first
+
+Three runs, each in a fresh database:
+  1. alone     each schema.sql applied on its own (pass, or the first failing statement with file and line)
+  2. together  all three applied to one database exactly as written (no schema, shared search_path)
+  3. side by side  each file loaded into its own Postgres schema (hr, finance, psa) so the catalog can be
+               compared and every clashing name listed, not just the first one
+
+It writes blueprint/check/collisions.md and collisions.json, then exits 1 if
+  - a schema fails to load on its own (or side by side),
+  - a collision is not in collision_baseline.txt (new clash), or a baseline entry no longer collides
+    (remove it, so the baseline can only shrink),
+  - synonyms.csv names a table that its area does not define,
+  - the together run fails although nothing collides.
+Needs only the standard library and the psql client.
+"""
+import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.join(ROOT, 'blueprint', 'check')
+AREAS = ['hr', 'finance', 'psa']
+DB_PREFIX = 'bp_check_'
+
+
+def psql(db, *args, sql=None, env_extra=None, check=True):
+    env = dict(os.environ, **(env_extra or {}))
+    cmd = ['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, *args]
+    if sql is not None:
+        cmd += ['-c', sql]
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    if check and r.returncode != 0:
+        sys.exit(f'psql failed: {" ".join(cmd)}\n{r.stderr}')
+    return r
+
+
+def query_json(db, sql):
+    r = psql(db, '-A', '-t', sql=f'select coalesce(json_agg(t), \'[]\') from ({sql}) t')
+    return json.loads(r.stdout)
+
+
+def fresh_db(name):
+    psql('postgres', sql=f'drop database if exists {name}')
+    psql('postgres', sql=f'create database {name}')
+
+
+def drop_db(name):
+    psql('postgres', sql=f'drop database if exists {name}')
+
+
+ERR_RE = re.compile(r'^psql:(?P<file>.*?):(?P<line>\d+): (?:ERROR|FATAL|error):\s+(?P<msg>.*)$', re.M)
+
+
+def apply_file(db, path, display, search_path=None):
+    """Apply one SQL file; return None on success or {file, line, error} for the first failing statement."""
+    env = {'PGOPTIONS': f'-c search_path={search_path}'} if search_path else None
+    r = psql(db, '-f', path, env_extra=env, check=False)
+    if r.returncode == 0:
+        return None
+    m = ERR_RE.search(r.stderr)
+    if not m:
+        return {'file': display, 'line': None, 'error': r.stderr.strip().splitlines()[-1] if r.stderr.strip() else f'exit {r.returncode}'}
+    return {'file': display, 'line': int(m['line']), 'error': m['msg'].strip()}
+
+
+# ---------- catalog queries (run against the side-by-side database) ----------
+NOT_EXT = "not exists (select 1 from pg_depend d where d.objid = {oid} and d.deptype = 'e')"
+SCHEMAS = "('hr','finance','psa')"
+
+Q_RELATIONS = f"""
+select n.nspname as area, c.relname as name,
+  case c.relkind when 'r' then 'table' when 'p' then 'table' when 'v' then 'view' when 'm' then 'view'
+                 when 'i' then 'index' when 'I' then 'index' when 'S' then 'sequence' when 'f' then 'table' end as kind,
+  coalesce(it.relname, st.relname) as owner_table
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+left join pg_index ix on ix.indexrelid = c.oid left join pg_class it on it.oid = ix.indrelid
+left join pg_depend sd on c.relkind = 'S' and sd.objid = c.oid and sd.deptype in ('a','i') and sd.refobjsubid > 0
+left join pg_class st on st.oid = sd.refobjid
+where n.nspname in {SCHEMAS} and c.relkind in ('r','p','v','m','i','I','S','f')
+  and {NOT_EXT.format(oid='c.oid')}"""
+
+Q_TYPES = f"""
+select n.nspname as area, t.typname as name,
+  case t.typtype when 'e' then 'enum' when 'd' then 'domain' when 'c' then 'composite' when 'r' then 'range' else t.typtype::text end as type_kind
+from pg_type t join pg_namespace n on n.oid = t.typnamespace
+left join pg_class c on c.oid = t.typrelid
+where n.nspname in {SCHEMAS} and t.typelem = 0 and (t.typrelid = 0 or c.relkind = 'c')
+  and t.typtype in ('e','d','c','r') and {NOT_EXT.format(oid='t.oid')}"""
+
+Q_FUNCTIONS = f"""
+select n.nspname as area, p.proname as name, pg_get_function_identity_arguments(p.oid) as args,
+  pg_get_function_result(p.oid) as result
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname in {SCHEMAS} and {NOT_EXT.format(oid='p.oid')}"""
+
+Q_COLUMNS = f"""
+select n.nspname as area, c.relname as table_name, a.attnum as pos, a.attname as column_name,
+  format_type(a.atttypid, a.atttypmod) as data_type, a.attnotnull as not_null
+from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+where n.nspname in {SCHEMAS} and c.relkind in ('r','p','v','m','f') and a.attnum > 0 and not a.attisdropped"""
+
+Q_FKEYS = f"""
+select n.nspname as area, k.conname as name, c.relname as table_name, rc.relname as ref_table,
+  pg_get_constraintdef(k.oid) as definition
+from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+join pg_class rc on rc.oid = k.confrelid
+where n.nspname in {SCHEMAS} and k.contype = 'f'"""
+
+
+def by_name(rows):
+    out = {}
+    for r in rows:
+        out.setdefault(r['name'], []).append(r)
+    return out
+
+
+def collect(db):
+    rels, types, funcs = query_json(db, Q_RELATIONS), query_json(db, Q_TYPES), query_json(db, Q_FUNCTIONS)
+    cols, fks = query_json(db, Q_COLUMNS), query_json(db, Q_FKEYS)
+    columns = {}
+    for c in sorted(cols, key=lambda c: (c['area'], c['table_name'], c['pos'])):
+        columns.setdefault((c['area'], c['table_name']), []).append(c)
+    tables = {(r['area'], r['name']) for r in rels if r['kind'] in ('table', 'view')}
+
+    collisions = []
+    # Relations (tables, views, indexes, sequences) share one namespace per schema.
+    rel_groups = {n: g for n, g in by_name(rels).items() if len({r['area'] for r in g}) > 1}
+    clashing_tables = {n for n, g in rel_groups.items() if all(r['kind'] in ('table', 'view') for r in g)}
+    for name, g in sorted(rel_groups.items()):
+        kinds = sorted({r['kind'] for r in g})
+        if set(kinds) <= {'index', 'sequence'} and any(r['owner_table'] in clashing_tables for r in g):
+            continue  # implied by a clashing table (e.g. outbox_pkey, outbox_id_seq); goes away with it
+        kind = kinds[0] if len(kinds) == 1 else 'relation'
+        sides = {}
+        for r in sorted(g, key=lambda r: AREAS.index(r['area'])):
+            side = {'kind': r['kind']}
+            if r['kind'] in ('table', 'view'):
+                side['columns'] = [f"{c['column_name']} {c['data_type']}{' not null' if c['not_null'] else ''}"
+                                   for c in columns.get((r['area'], name), [])]
+                side['referenced_by'] = sorted({f"{f['table_name']}.{f['name']}" for f in fks
+                                                if f['area'] == r['area'] and f['ref_table'] == name})
+            elif r['owner_table']:
+                side['on'] = r['owner_table']
+            sides[r['area']] = side
+        collisions.append({'key': f'{kind}:{name}', 'kind': kind, 'name': name, 'sides': sides})
+    # Types (enums, domains, composites, ranges); table row types are covered above.
+    for name, g in sorted(by_name(types).items()):
+        if len({t['area'] for t in g}) > 1:
+            collisions.append({'key': f'type:{name}', 'kind': 'type', 'name': name,
+                               'sides': {t['area']: {'kind': t['type_kind']} for t in g}})
+    # Functions: same name in two areas (Postgres would overload or replace them in one schema).
+    for name, g in sorted(by_name(funcs).items()):
+        if len({f['area'] for f in g}) > 1:
+            collisions.append({'key': f'function:{name}', 'kind': 'function', 'name': name,
+                               'sides': {f['area']: {'signature': f"{name}({f['args']}) returns {f['result']}"} for f in g}})
+    # Foreign key constraint names that clash, unless implied by a clashing table.
+    for name, g in sorted(by_name(fks).items()):
+        if len({f['area'] for f in g}) > 1 and not any(f['table_name'] in clashing_tables for f in g):
+            collisions.append({'key': f'foreign_key:{name}', 'kind': 'foreign_key', 'name': name,
+                               'sides': {f['area']: {'on': f['table_name'], 'definition': f['definition']} for f in g}})
+    for c in collisions:
+        c['sides'] = {a: c['sides'][a] for a in AREAS if a in c['sides']}
+    return collisions, columns, tables
+
+
+def load_synonyms(columns, tables):
+    groups, errors = [], []
+    with open(os.path.join(HERE, 'synonyms.csv'), newline='') as f:
+        for row in csv.DictReader(f):
+            g = {'concept': row['concept'], 'note': row.get('note', ''), 'sides': {}}
+            for a in AREAS:
+                for t in [x.strip() for x in (row.get(a) or '').split('|') if x.strip()]:
+                    if (a, t) not in tables:
+                        errors.append(f'synonyms.csv: {row["concept"]}: {a} has no table or view named {t}')
+                        continue
+                    g['sides'].setdefault(a, []).append(
+                        {'table': t, 'columns': [c['column_name'] for c in columns.get((a, t), [])]})
+            groups.append(g)
+    return groups, errors
+
+
+def read_baseline(path):
+    keys = []
+    with open(path) as f:
+        for line in f:
+            line = line.split('#', 1)[0].strip()
+            if line:
+                keys.append(line)
+    return keys
+
+
+# ---------- report ----------
+def md_escape(s):
+    return str(s).replace('|', '\\|')
+
+
+def write_report(result, md_path, json_path):
+    with open(json_path, 'w') as f:
+        json.dump(result, f, indent=1, sort_keys=False)
+        f.write('\n')
+    L = ['# Blueprint schema collisions', '',
+         'Generated by `blueprint/check/check_schemas.py` (HR-020). Do not edit by hand: run `blueprint/check/run.sh`.', '',
+         '## Each schema alone', '', '| Area | File | Result |', '|---|---|---|']
+    for a in AREAS:
+        r = result['alone'][a]
+        L.append(f"| {a} | blueprint/{a}/schema.sql | " +
+                 ('pass' if r is None else f"fails at line {r['line']}: {md_escape(r['error'])}") + ' |')
+    t = result['together']
+    L += ['', '## All three in one database, as written', '',
+          'Applied in the order ' + ', '.join(f'blueprint/{a}/schema.sql' for a in AREAS) + ' with no schema or search_path set.', '',
+          ('Result: pass.' if t is None else f"Result: fails in {t['file']} at line {t['line']}: `{t['error']}`"), '']
+    s = result['side_by_side']
+    L += ['## Collisions', '',
+          'Each file loaded into its own Postgres schema (hr, finance, psa) and the catalogs compared. '
+          'Indexes, sequences and foreign keys that only clash because their table clashes are left out.', '']
+    if s['load_errors']:
+        L += ['Side-by-side load failed, so this list is incomplete:', '']
+        L += [f"- {e['file']} line {e['line']}: {e['error']}" for e in s['load_errors']] + ['']
+    cs = result['collisions']
+    L += [f'{len(cs)} collisions: ' + ', '.join(f"`{c['key']}`" for c in cs) + '.', '']
+    for c in cs:
+        areas = list(c['sides'])
+        L += [f"### {c['kind']} `{c['name']}` ({', '.join(areas)})", '']
+        if any('columns' in v for v in c['sides'].values()):
+            cols = {a: c['sides'][a].get('columns', []) for a in areas}
+            L += ['| # | ' + ' | '.join(areas) + ' |', '|---|' + '---|' * len(areas)]
+            for i in range(max(len(v) for v in cols.values())):
+                L.append(f'| {i + 1} | ' + ' | '.join(md_escape(cols[a][i]) if i < len(cols[a]) else '' for a in areas) + ' |')
+            refs = [f"{a}: {', '.join(c['sides'][a]['referenced_by']) or 'none'}" for a in areas if 'referenced_by' in c['sides'][a]]
+            L += ['', 'Referenced by (foreign keys that a merge has to repoint): ' + '; '.join(refs) + '.', '']
+        else:
+            for a in areas:
+                L.append(f"- {a}: " + ', '.join(f'{k} {md_escape(v)}' for k, v in c['sides'][a].items()))
+            L.append('')
+    L += ['## Same concept, different names', '',
+          'From `blueprint/check/synonyms.csv` (input for HR-001). Columns listed in table order.', '']
+    for g in result['synonyms']:
+        L += [f"### {g['concept']}", ''] + ([g['note'], ''] if g['note'] else [])
+        for a in AREAS:
+            for t in g['sides'].get(a, []):
+                L.append(f"- {a} `{t['table']}`: {', '.join(t['columns'])}")
+            if a not in g['sides']:
+                L.append(f'- {a}: no table')
+        L.append('')
+    b = result['baseline']
+    L += ['## Baseline', '', f"`blueprint/check/collision_baseline.txt` lists {len(b['entries'])} known collisions. "
+          'CI fails on a collision missing from it and on an entry that no longer collides, so the list can only shrink.', '']
+    with open(md_path, 'w') as f:
+        f.write('\n'.join(L).rstrip() + '\n')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--baseline', default=os.path.join(HERE, 'collision_baseline.txt'))
+    ap.add_argument('--out-dir', default=HERE, help='where collisions.md/json go (default blueprint/check)')
+    ap.add_argument('--schema-dir', default=os.path.join(ROOT, 'blueprint'),
+                    help='folder holding hr/, finance/, psa/ schema.sql (default blueprint/)')
+    ap.add_argument('--append', action='append', default=[], metavar='AREA=SQL',
+                    help='append SQL to one area\'s schema before checking (used by CI to prove a new clash fails)')
+    a = ap.parse_args()
+    if not shutil.which('psql'):
+        sys.exit('psql client not found')
+
+    tmp = tempfile.mkdtemp(prefix='bp_check_')
+    files = {}
+    for area in AREAS:
+        src = os.path.join(a.schema_dir, area, 'schema.sql')
+        dst = os.path.join(tmp, f'{area}.sql')
+        sql = open(src).read()
+        for extra in a.append:
+            k, _, v = extra.partition('=')
+            if k == area:
+                sql += '\n' + v + '\n'
+        open(dst, 'w').write(sql)
+        files[area] = dst
+    display = {area: f'blueprint/{area}/schema.sql' for area in AREAS}
+    extensions = sorted({m.lower() for p in files.values()
+                         for m in re.findall(r'create\s+extension\s+if\s+not\s+exists\s+"?(\w+)"?',
+                                            re.sub(r'--[^\n]*', '', open(p).read()), re.I)})
+
+    result = {'alone': {}, 'together': None, 'side_by_side': {'load_errors': []}}
+    try:
+        for area in AREAS:  # 1. alone
+            db = DB_PREFIX + area
+            fresh_db(db)
+            result['alone'][area] = apply_file(db, files[area], display[area])
+            drop_db(db)
+        db = DB_PREFIX + 'together'  # 2. together, as written
+        fresh_db(db)
+        for area in AREAS:
+            err = apply_file(db, files[area], display[area])
+            if err:
+                result['together'] = err
+                break
+        drop_db(db)
+        db = DB_PREFIX + 'side_by_side'  # 3. side by side
+        fresh_db(db)
+        psql(db, sql='create schema extensions; ' + ''.join(
+            f'create extension if not exists "{e}" schema extensions; ' for e in extensions)
+            + 'create schema hr; create schema finance; create schema psa;')
+        for area in AREAS:
+            err = apply_file(db, files[area], display[area], search_path=f'{area},extensions')
+            if err:
+                result['side_by_side']['load_errors'].append(err)
+        collisions, columns, tables = collect(db)
+        drop_db(db)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    synonyms, syn_errors = load_synonyms(columns, tables)
+    baseline = read_baseline(a.baseline)
+    current = [c['key'] for c in collisions]
+    new = sorted(set(current) - set(baseline))
+    stale = sorted(set(baseline) - set(current))
+    dupes = sorted({k for k in baseline if baseline.count(k) > 1})
+    result.update(collisions=collisions, synonyms=synonyms,
+                  baseline={'entries': sorted(set(baseline)), 'new': new, 'stale': stale})
+    os.makedirs(a.out_dir, exist_ok=True)
+    write_report(result, os.path.join(a.out_dir, 'collisions.md'), os.path.join(a.out_dir, 'collisions.json'))
+
+    problems = []
+    for area in AREAS:
+        r = result['alone'][area]
+        print(f"{display[area]} alone: " + ('pass' if r is None else f"FAIL at line {r['line']}: {r['error']}"))
+        if r:
+            problems.append(f"{display[area]} does not load on its own (line {r['line']}: {r['error']})")
+    t = result['together']
+    print('all three together: ' + ('pass' if t is None else f"fails in {t['file']} line {t['line']}: {t['error']}"))
+    if t and not current:
+        problems.append('the together run fails although no collisions were found')
+    for e in result['side_by_side']['load_errors']:
+        problems.append(f"side-by-side load failed in {e['file']} line {e['line']}: {e['error']}")
+    print(f'{len(current)} collisions: ' + ', '.join(current))
+    problems += [f'new collision not in the baseline: {k} (resolve it, or add it to {os.path.relpath(a.baseline, ROOT)} with a reason)' for k in new]
+    problems += [f'baseline entry no longer collides: {k} (remove it from {os.path.relpath(a.baseline, ROOT)})' for k in stale]
+    problems += [f'baseline lists {k} more than once' for k in dupes]
+    problems += syn_errors
+    for p in problems:
+        print(f'::error::{p}' if os.environ.get('GITHUB_ACTIONS') else f'ERROR: {p}')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
