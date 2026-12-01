@@ -1,236 +1,22 @@
 {
  "alone": {
+  "core": null,
   "hr": null,
   "finance": null,
   "psa": null
  },
- "together": {
-  "file": "blueprint/finance/schema.sql",
-  "line": 88,
-  "error": "relation \"bank_account\" already exists"
- },
+ "together": null,
  "side_by_side": {
-  "load_errors": []
+  "load_errors": [],
+  "core_changes": []
  },
- "collisions": [
-  {
-   "key": "table:bank_account@hr,finance",
-   "kind": "table",
-   "name": "bank_account",
-   "sides": {
-    "hr": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "person_id uuid",
-      "iban text",
-      "sort_code text",
-      "account_no text",
-      "valid_during daterange not null"
-     ],
-     "referenced_by": []
-    },
-    "finance": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "company_id uuid not null",
-      "name text not null",
-      "iban text",
-      "currency character(3) not null",
-      "ledger_account_id uuid"
-     ],
-     "referenced_by": [
-      "bank_statement_line.bank_statement_line_bank_account_id_fkey",
-      "payment.payment_bank_account_id_fkey"
-     ]
-    }
-   }
-  },
-  {
-   "key": "table:company@finance,psa",
-   "kind": "table",
-   "name": "company",
-   "sides": {
-    "finance": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "code text not null",
-      "name text not null",
-      "base_currency character(3) not null",
-      "parent_id uuid",
-      "valid_from date not null",
-      "valid_to date",
-      "external_ids jsonb not null"
-     ],
-     "referenced_by": [
-      "asset.asset_company_id_fkey",
-      "bank_account.bank_account_company_id_fkey",
-      "budget.budget_company_id_fkey",
-      "company.company_parent_id_fkey",
-      "dimension_value.dimension_value_company_id_fkey",
-      "document.document_company_id_fkey",
-      "fiscal_period.fiscal_period_company_id_fkey",
-      "journal.journal_company_id_fkey"
-     ]
-    },
-    "psa": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "name text not null",
-      "base_currency character(3) not null",
-      "country character(2)",
-      "attributes jsonb not null",
-      "created_at timestamp with time zone not null",
-      "updated_at timestamp with time zone not null"
-     ],
-     "referenced_by": [
-      "customer_contract.customer_contract_company_id_fkey",
-      "expense_report.expense_report_company_id_fkey",
-      "invoice.invoice_company_id_fkey",
-      "org_unit.org_unit_company_id_fkey",
-      "project.project_company_id_fkey",
-      "worker.worker_company_id_fkey"
-     ]
-    }
-   }
-  },
-  {
-   "key": "table:event_log@hr,psa",
-   "kind": "table",
-   "name": "event_log",
-   "sides": {
-    "hr": {
-     "kind": "table",
-     "columns": [
-      "id bigint not null",
-      "event_type text not null",
-      "subject_type text not null",
-      "subject_id uuid not null",
-      "effective_date date not null",
-      "recorded_at timestamp with time zone not null",
-      "payload jsonb not null",
-      "previous jsonb",
-      "reason_code text",
-      "actor_person_id uuid not null",
-      "via_agent text",
-      "bp_instance_id uuid",
-      "parent_event_id bigint",
-      "corrects_event_id bigint",
-      "rescinds_event_id bigint",
-      "status text not null"
-     ],
-     "referenced_by": [
-      "event_log.event_log_corrects_event_id_fkey",
-      "event_log.event_log_parent_event_id_fkey",
-      "event_log.event_log_rescinds_event_id_fkey"
-     ]
-    },
-    "psa": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "occurred_at timestamp with time zone not null",
-      "actor_type text not null",
-      "actor_id text",
-      "entity_type text not null",
-      "entity_id uuid",
-      "action text not null",
-      "payload jsonb",
-      "rationale text"
-     ],
-     "referenced_by": []
-    }
-   }
-  },
-  {
-   "key": "table:org_unit@hr,psa",
-   "kind": "table",
-   "name": "org_unit",
-   "sides": {
-    "hr": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "org_type text not null",
-      "code text not null",
-      "name text not null",
-      "parent_id uuid",
-      "manager_position_id uuid",
-      "valid_during daterange not null"
-     ],
-     "referenced_by": [
-      "assignment.assignment_location_id_fkey",
-      "assignment.assignment_supervisory_org_id_fkey",
-      "org_assignment.org_assignment_org_unit_id_fkey",
-      "org_closure.org_closure_ancestor_id_fkey",
-      "org_closure.org_closure_descendant_id_fkey",
-      "org_unit.org_unit_parent_id_fkey",
-      "position.position_location_id_fkey",
-      "position.position_supervisory_org_id_fkey",
-      "role_assignment.role_assignment_org_unit_id_fkey"
-     ]
-    },
-    "psa": {
-     "kind": "table",
-     "columns": [
-      "id uuid not null",
-      "company_id uuid",
-      "parent_id uuid",
-      "kind text not null",
-      "name text not null",
-      "attributes jsonb not null",
-      "created_at timestamp with time zone not null",
-      "updated_at timestamp with time zone not null"
-     ],
-     "referenced_by": [
-      "org_unit.org_unit_parent_id_fkey",
-      "project.project_org_unit_id_fkey",
-      "worker.worker_org_unit_id_fkey"
-     ]
-    }
-   }
-  },
-  {
-   "key": "table:outbox@hr,finance",
-   "kind": "table",
-   "name": "outbox",
-   "sides": {
-    "hr": {
-     "kind": "table",
-     "columns": [
-      "id bigint not null",
-      "topic text",
-      "payload jsonb",
-      "created_at timestamp with time zone",
-      "processed_at timestamp with time zone",
-      "attempts integer"
-     ],
-     "referenced_by": []
-    },
-    "finance": {
-     "kind": "table",
-     "columns": [
-      "id bigint not null",
-      "event_type text not null",
-      "subject_id uuid not null",
-      "payload jsonb not null",
-      "created_at timestamp with time zone not null",
-      "delivered_at timestamp with time zone"
-     ],
-     "referenced_by": []
-    }
-   }
-  }
- ],
+ "collisions": [],
  "synonyms": [
   {
    "concept": "Person or party",
-   "note": "The shared core says one party/person table. HR person is a human; Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers.",
+   "note": "The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers. PSA-001 points worker at person and employment; FIN-005 links worker payees to person.",
    "sides": {
-    "hr": [
+    "core": [
      {
       "table": "person",
       "columns": [
@@ -310,9 +96,9 @@
   },
   {
    "concept": "Approval task",
-   "note": "An approval or to-do step that a person or agent decides on.",
+   "note": "An approval or to-do step that a person or agent decides on. PSA approval_task maps onto the core bp_task (PSA-001, HR-003).",
    "sides": {
-    "hr": [
+    "core": [
      {
       "table": "bp_task",
       "columns": [
@@ -323,11 +109,14 @@
        "assignee_role",
        "assignee_person_id",
        "status",
+       "ai_recommendation",
        "decided_by",
+       "via_agent",
        "decision",
        "comment",
        "due_at",
-       "decided_at"
+       "decided_at",
+       "created_at"
       ]
      }
     ],
@@ -352,9 +141,9 @@
   },
   {
    "concept": "Process or approval definition",
-   "note": "Versioned rules for who initiates and approves; HR also has bp_policy for security.",
+   "note": "Versioned rules for who initiates and approves; HR bp_policy holds who may initiate or approve. Finance approval_policy rows become bp_definition rows (FIN-005).",
    "sides": {
-    "hr": [
+    "core": [
      {
       "table": "bp_definition",
       "columns": [
@@ -363,6 +152,16 @@
        "active",
        "input_schema",
        "steps"
+      ]
+     }
+    ],
+    "hr": [
+     {
+      "table": "bp_policy",
+      "columns": [
+       "bp_type",
+       "action",
+       "role"
       ]
      }
     ],
@@ -381,15 +180,16 @@
   },
   {
    "concept": "Process instance and history",
-   "note": "Append-only history of state changes; event_log clashes by name between HR and PSA.",
+   "note": "Append-only history of state changes. The core event_log replaced HR's and PSA's (HR-001); Finance workflow_event is document state history that FIN-005 can write as event_log rows.",
    "sides": {
-    "hr": [
+    "core": [
      {
       "table": "bp_instance",
       "columns": [
        "id",
        "bp_type",
        "bp_version",
+       "subject_type",
        "subject_id",
        "initiator_person_id",
        "via_agent",
@@ -413,12 +213,13 @@
        "previous",
        "reason_code",
        "actor_person_id",
+       "actor_service",
        "via_agent",
+       "rationale",
        "bp_instance_id",
        "parent_event_id",
        "corrects_event_id",
-       "rescinds_event_id",
-       "status"
+       "rescinds_event_id"
       ]
      }
     ],
@@ -436,22 +237,6 @@
        "policy_id",
        "comment",
        "at"
-      ]
-     }
-    ],
-    "psa": [
-     {
-      "table": "event_log",
-      "columns": [
-       "id",
-       "occurred_at",
-       "actor_type",
-       "actor_id",
-       "entity_type",
-       "entity_id",
-       "action",
-       "payload",
-       "rationale"
       ]
      }
     ]
@@ -497,11 +282,11 @@
   },
   {
    "concept": "Counterparty bank account",
-   "note": "HR bank_account is a person's pay account, which is Finance party_bank_account; Finance bank_account is the company's own account.",
+   "note": "HR person_bank_account is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.",
    "sides": {
     "hr": [
      {
-      "table": "bank_account",
+      "table": "person_bank_account",
       "columns": [
        "id",
        "person_id",
@@ -523,6 +308,45 @@
        "routing",
        "currency",
        "is_default"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "concept": "Cost center",
+   "note": "The core keeps cost centers as org_unit rows with org_type cost_center; Finance keeps them as dimension_value rows with dimension_type cost_center. FIN-005 maps one onto the other.",
+   "sides": {
+    "core": [
+     {
+      "table": "org_unit",
+      "columns": [
+       "id",
+       "org_type",
+       "code",
+       "name",
+       "company_id",
+       "parent_id",
+       "manager_position_id",
+       "valid_during",
+       "attributes",
+       "created_at"
+      ]
+     }
+    ],
+    "finance": [
+     {
+      "table": "dimension_value",
+      "columns": [
+       "id",
+       "dimension_type",
+       "code",
+       "name",
+       "parent_id",
+       "company_id",
+       "manager_party_id",
+       "valid_from",
+       "valid_to"
       ]
      }
     ]
@@ -620,13 +444,7 @@
   }
  ],
  "baseline": {
-  "entries": [
-   "table:bank_account@hr,finance",
-   "table:company@finance,psa",
-   "table:event_log@hr,psa",
-   "table:org_unit@hr,psa",
-   "table:outbox@hr,finance"
-  ],
+  "entries": [],
   "new": [],
   "stale": []
  }

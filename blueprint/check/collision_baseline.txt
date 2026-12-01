@@ -2,9 +2,6 @@
 # One "kind:name@areas" per line, as printed by check_schemas.py. The areas are part of the key, so a
 # third area joining a known clash is new. CI fails on a collision missing from this list and on an
 # entry that no longer collides, so the list shrinks as clashes are fixed.
-# HR-001 (one shared core) is the work that resolves these.
-table:bank_account@hr,finance   # person's pay account vs company bank account: different concepts, same name
-table:company@finance,psa
-table:event_log@hr,psa
-table:org_unit@hr,psa
-table:outbox@hr,finance
+# HR-001 (one shared core, blueprint/core) resolved the five original clashes; the core counts as an area,
+# so a module redefining a core table is a collision too (for example table:org_unit@core,psa).
+# No known collisions.

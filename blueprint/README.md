@@ -20,7 +20,9 @@ Three findings drive the design:
 
 ## One shared core, three modules
 
-All three designs independently arrived at the same foundation. Build it once:
+All three designs independently arrived at the same foundation. It is now published as **the shared core** (Core tab, `blueprint/core`, HR-001): person, org_unit with closure, company, currency, ref_code, employment and the bitemporal assignment, event_log, the outbox and processes as data, as versioned migrations with a demo organisation and tests. The three area schemas load on top of it, and CI fails if one redefines a core table. The rest of this table (dimension_value, role_assignment, audit_log) still lives in its area.
+
+The foundation, as first sketched:
 
 | Shared table | Replaces in Workday | Used by |
 |---|---|---|
