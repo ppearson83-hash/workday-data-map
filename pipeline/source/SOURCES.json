@@ -1,0 +1,10 @@
+{
+  "workday_core_catalog.xlsx": {
+    "description": "Workday Data Cloud 'Core Workday Catalog' export (workday_core.public), Sheet1, headers on row 3",
+    "export_date": "2026-12-01"
+  },
+  "workday_api_operations.csv": {
+    "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
+    "export_date": "2026-12-01"
+  }
+}

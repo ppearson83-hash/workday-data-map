@@ -24,7 +24,20 @@ select area, subarea, count(*) from 'data/tables.parquet' group by all;
 
 ## Rebuild
 
-`pipeline/run.sh` regenerates `data/` from `pipeline/source/` (the Data Cloud catalog export and the API operation list).
+`pipeline/run.sh` regenerates `data/` from `pipeline/source/` (the Data Cloud catalog export and the API operation list), then writes `data/manifest.json`.
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock
+. .venv/bin/activate
+pipeline/run.sh        # rebuild data/ (Parquet, Arrow, manifest.json)
+python -m pytest       # check the invariants and the manifest
+```
+
+- `requirements.lock` pins every package to an exact version. With those pins the build is byte-for-byte reproducible.
+- `data/manifest.json` records the sha256 and export date of each source file, the row count and sha256 of every output, and a hash of the pipeline code + lock file.
+- `pipeline/source/SOURCES.json` holds the export date and origin of each source file. A new source file needs an entry there.
+- `tests/test_pipeline.py` asserts the invariants in `LESSONS.md` (header row 3, one PK per table, 1,250 tables, operation count, FK targets exist, Parquet = Arrow, manifest matches). Expected counts are constants at the top of the file; change them in the same commit as new source exports.
+- CI (`.github/workflows/pipeline.yml`) runs the tests, rebuilds `data/`, and fails if the rebuild differs from what is committed.
 
 Area grouping is heuristic (regex over security domains and table names, plus overrides) in `pipeline/build.py`. Edit `RULES` / `OVERRIDES` and rerun.
 

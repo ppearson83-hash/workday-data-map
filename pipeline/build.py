@@ -2,7 +2,19 @@ import pandas as pd, re, json, sys, collections, os
 src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 df = pd.read_excel(src, header=2) if src.endswith('.xlsx') else pd.read_pickle(src)
-df.columns = ['catalog','schema','table','business_object','table_domains','column','fqcn','field','data_type','description','column_domains','key','ref_tables','dl_eligible','dl_opted']
+# Rename by header text, not position, so a reordered or renamed column in a new export fails loudly.
+HEADERS = {
+ 'Catalog':'catalog', 'Schema':'schema', 'Table':'table', 'Business Object for Table':'business_object',
+ 'Table Domain(s)':'table_domains', 'Column':'column', 'Fully Qualified Column Identifier':'fqcn',
+ 'Field for Column':'field', 'Data Type':'data_type', 'Field Description':'description',
+ 'Column Domain(s)':'column_domains', 'Key':'key', 'Reference Table(s)':'ref_tables',
+ 'Eligible for Materialization in Data Lake':'dl_eligible', 'Opted in for Data Lake':'dl_opted',
+}
+missing = [h for h in HEADERS if h not in df.columns]
+extra = [h for h in df.columns if h not in HEADERS]
+if missing or extra:
+    sys.exit(f'catalog headers changed (expected on row 3): missing={missing} unexpected={extra}')
+df = df.rename(columns=HEADERS)[list(HEADERS.values())]
 def split(v): return [x.strip() for x in str(v).split('\n') if x.strip()] if pd.notna(v) else []
 
 # (area, subarea, regex) checked in order against domain names, then table name

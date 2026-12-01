@@ -11,6 +11,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Catalog has tables, fields, FKs and security domains, but no business process definitions and no security group to domain policies. Those live in the tenant.
 - Student/academic objects are ~25% of tables; filter them out for HR/Finance/PSA work.
 
+- The API operation source (3,362 rows) is the 4,571-tool Workday MCP catalogue minus Core Implementation Service and the student/academic segments (1,209 tools). Tests assert 3,362 and the reconciliation to 4,571.
+- openpyxl `read_only=True` sees only the first cell of header row 3 in this export; load it normally.
+
 ## DuckDB
 - `table` and `column` are reserved words; name columns `table_name` / `column_name` to avoid quoting everywhere.
 - `GROUP BY ALL` only groups the SELECT list; anything in ORDER BY must be aggregated (e.g. `max(t.inbound)`).
@@ -25,3 +28,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
+
+## Reproducibility
+- With requirements.lock pins (pandas 3.1.2, pyarrow 26.0.1) Parquet and Arrow output is byte-identical across rebuilds, so CI can `git diff --exit-code data/`. A different pyarrow/pandas version changes bytes (pandas metadata) but not content; rebuild and commit data/ when bumping pins.
+- Keep data/manifest.json free of timestamps and git commit ids, or every rebuild drifts. It records a hash of the pipeline code instead; `git log -- pipeline requirements.lock` finds the commit.
