@@ -84,6 +84,9 @@ test('every row of a broad sweep carries source, id and map_version, and every p
     ['who_can_see', { target: 'worker' }], ['who_can_see', { target: 'worker.hire_date' }], ['who_can_see', { target: 'Hire' }], ['who_can_see', { target: 'create_project' }],
     ['compare_to_target_schema', {}], ['compare_to_target_schema', { workday_table: 'worker' }], ['compare_to_target_schema', { mode: 'unmapped', area: 'Finance' }],
     ['compare_to_target_schema', { target_table: 'project' }],
+    ['trace_chain', { start: 'Accounting Journal Event' }], ['trace_chain', { start: 'ledger_account', kb: 'finance' }],
+    ['who_can_see', { target: 'Accounting Journal Event', kb: 'finance' }], ['list_operations_for', { target: 'expense_report_event' }],
+    ['compare_to_target_schema', { kb: 'finance' }], ['find_object', { query: 'journal', kinds: ['business_process', 'operation'] }],
   ];
   for (const t of ['worker', 'project', 'customer_contract', 'job_requisition'])
     for (const section of ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations']) calls.push(['describe_table', { table: t, section }]);
@@ -106,21 +109,115 @@ test('paging to the end matches a direct DuckDB count over the Parquet', () => {
   }
 });
 
-test('trace_chain Hire matches hr-kb bp_op_links.csv', () => {
-  const links = csv('kb/snapshot/hr/data/bp_op_links.csv').filter(r => r.bp_type === 'Hire' && r.op_id && !['no_op_named', 'not_found'].includes(r.status));
-  const want = new Set(links.map(r => r.matched_tool_name));
-  const rows = pageAll('trace_chain', { start: 'Hire' });
-  const got = new Set(rows.map(r => r.op_id));
-  assert.deepEqual([...got].sort(), [...want].sort());
-  for (const r of rows) { assert.equal(r.bp_name, 'Hire'); assert.equal(r.source, 'inferred'); }
+const service = seg => seg.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const manifestRows = (kb, file) => JSON.parse(readFileSync(path.join(ROOT, `kb/snapshot/${kb}/kb_manifest.json`), 'utf8')).files.find(f => f.path === file).rows;
+
+test('trace_chain Hire matches hr-kb bp_op_links.csv, with contract op ids', () => {
+  const links = csv('kb/snapshot/hr/data/bp_op_links.csv').filter(r => r.bp_type === 'Hire');
+  const want = links.filter(r => r.op_id && !['no_op_named', 'not_found'].includes(r.status)).map(r => `${service(r.matched_segment || r.parsed_segment)}.${r.op_id.slice(3)}`);
+  const rows = pageAll('trace_chain', { start: 'Hire', kb: 'hr' });
+  assert.equal(rows.length, links.length);
+  assert.deepEqual([...new Set(rows.map(r => r.op_id).filter(Boolean))].sort(), [...new Set(want)].sort());
+  for (const r of rows) { assert.equal(r.bp_name, 'Hire'); assert.equal(r.bp_id, 'hire'); assert.equal(r.source, 'inferred'); assert.equal(r.kb_conformant, false); }
 });
 
 test('trace_chain Submit_Project matches psa-kb psa_chain.csv row for row', () => {
   const src = csv('kb/snapshot/psa/psa_chain.csv').filter(r => r.op_id.endsWith('.Submit_Project'));
-  const rows = pageAll('trace_chain', { start: 'Submit_Project' });
+  const rows = pageAll('trace_chain', { start: 'Submit_Project', kb: 'psa' });
   const key = (t, op, d) => `${t}|${op}|${d}`;
-  assert.deepEqual(rows.map(r => key(r.table, r.op_wws, r.domains.join(' | '))).sort(),
+  assert.deepEqual(rows.map(r => key(r.table_id, r.op_id, r.domains.join(' | '))).sort(),
     src.map(r => key(r.table_id, r.op_id, r.table_domains.split('|').map(s => s.trim()).filter(Boolean).join(' | '))).sort());
+});
+
+test('Finance: trace_chain for Accounting Journal Event and Expense Report Event matches finance_chain.csv row for row', () => {
+  const fc = csv('kb/snapshot/finance/finance_chain.csv');
+  for (const [start, bp] of [['Accounting Journal Event', 'accounting_journal_event'], ['Expense Report Event', 'expense_report_event'], ['expense_report_event', 'expense_report_event']]) {
+    const rows = pageAll('trace_chain', { start, kb: 'finance' });
+    const want = fc.filter(r => r.bp_id === bp);
+    assert.ok(want.length > 0 && rows.length === want.length, `${start}: ${rows.length} rows, finance_chain.csv has ${want.length}`);
+    const key = r => `${r.table_id || ''}|${r.object_id || ''}|${r.op_id || ''}|${r.bp_access ?? r.access ?? ''}`;
+    assert.deepEqual(rows.map(r => key({ ...r, bp_access: r.access })).sort(), want.map(key).sort());
+    for (const r of rows) { assert.equal(r.kb, 'finance'); assert.equal(r.bp_id, bp); assert.equal(r.kb_conformant, true); assert.ok(Array.isArray(r.fact_origin) && r.fact_origin.length); assert.equal(typeof r.in_workday_docs, 'boolean'); }
+  }
+});
+
+test('Finance: who_can_see for a Finance business process returns its groups and policy domain', () => {
+  const rows = pageAll('who_can_see', { target: 'Expense Report Event', kb: 'finance' });
+  const sec = csv('kb/snapshot/finance/security/bp_security.csv').find(r => r.bp_id === 'expense_report_event');
+  const init = sec.initiating_groups.split(' | ').filter(Boolean);
+  assert.deepEqual(rows.filter(r => r.role === 'initiate').map(r => r.group).sort(), [...init].sort());
+  assert.ok(rows.some(r => r.role === 'policy' && r.domain === sec.bp_policy_domain));
+  const env = callTool('who_can_see', { target: 'accounting_journal_event' });
+  assert.deepEqual(env.subject.kbs, ['finance']);
+  assert.ok(env.subject.notes?.length, 'subject says Finance publishes no approve or view groups');
+});
+
+test('chain rows per knowledge base equal the rows of its chain file, as read through the manifests', () => {
+  const meta = m.B.meta.kb_chain_rows;
+  for (const [kb, file] of [['hr', 'data/bp_op_links.csv'], ['psa', 'psa_chain.csv'], ['finance', 'finance_chain.csv']]) {
+    const want = manifestRows(kb, file);
+    assert.equal(m.B.chain.filter(c => c.kb === kb).length, want, kb);
+    assert.equal(csv(`kb/snapshot/${kb}/${file}`).length, want, `${kb} manifest`);
+    assert.deepEqual(meta[kb], { file, manifest_rows: want, bundle_rows: want });
+  }
+});
+
+test('Finance and PSA ids appear character for character in their contract files', () => {
+  const fc = csv('kb/snapshot/finance/finance_chain.csv');
+  const fset = k => new Set(fc.map(r => r[k]).filter(Boolean));
+  const [fb, fo, ft] = [fset('bp_id'), fset('op_id'), fset('table_id')];
+  for (const c of m.B.chain.filter(c => c.kb === 'finance')) {
+    if (c.bp_id) assert.ok(fb.has(c.bp_id), c.bp_id);
+    if (c.op_id) assert.ok(fo.has(c.op_id), c.op_id);
+    if (c.table_id) assert.ok(ft.has(c.table_id), c.table_id);
+  }
+  const pc = csv('kb/snapshot/psa/psa_chain.csv');
+  const [po, pt] = [new Set(pc.map(r => r.op_id)), new Set(pc.map(r => r.table_id))];
+  for (const c of m.B.chain.filter(c => c.kb === 'psa')) {
+    if (c.op_id) assert.ok(po.has(c.op_id), c.op_id);
+    assert.ok(pt.has(c.table_id), c.table_id);
+    assert.equal(c.kb_conformant, false); // PSA keeps the validator-error flag until MAP-017
+  }
+  // every bp_id the server returns is in the contract registry
+  const reg = new Set(csv('kb/bp_registry.csv').map(r => r.bp_id));
+  for (const b of m.B.business_processes) assert.ok(reg.has(b.bp_id), b.id);
+  // every chain op_id the bundle resolved names an operation row (find_object ids work in trace_chain)
+  for (const c of m.B.chain) if (c.catalog_op) assert.ok(c.kb !== 'hr' || m.idx.op.has(c.op_id), `${c.id}: ${c.op_id}`);
+  // every operation id is in contract form and resolves back to its catalog tool
+  for (const o of m.B.operations) assert.match(o.id, /^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*\.[A-Za-z][A-Za-z0-9_-]*$/, o.id);
+});
+
+test('iteration 1 ids still work and name the contract id to use instead', () => {
+  for (const [tool, args, use] of [
+    ['trace_chain', { start: 'hr:create_job_requisition' }, 'create_job_requisition'],
+    ['trace_chain', { start: 'psa:create_project' }, 'create_project'],
+    ['trace_chain', { start: 'project_event' }, 'create_project'],
+    ['trace_chain', { start: 'resource_management_submit_project' }, 'Resource_Management.Submit_Project'],
+    ['trace_chain', { start: 'recruiting_create_job_requisition' }, 'Recruiting.Create_Job_Requisition'],
+    ['who_can_see', { target: 'hr:hire' }, 'hire'],
+    ['list_operations_for', { target: 'psa:create_project' }, 'create_project'],
+    ['trace_chain', { start: 'psa:assign_roles' }, 'edit_project'],
+    ['trace_chain', { start: 'edit_absenceManagement_workers_correctTimeOffEntry' }, 'Time_Off_and_Leave.Edit_AbsenceManagement_Workers_CorrectTimeOffEntry'],
+  ]) {
+    const env = callTool(tool, args);
+    assert.ok(env.total > 0, `${tool} ${JSON.stringify(args)} returned nothing`);
+    assert.equal(env.subject.input_alias?.use, use, `${tool} ${JSON.stringify(args)}`);
+  }
+  // contract ids are not flagged
+  assert.equal(callTool('trace_chain', { start: 'Resource_Management.Submit_Project' }).subject.input_alias, undefined);
+  assert.equal(callTool('trace_chain', { start: 'finance/accounting_journal_event' }).subject.input_alias, undefined);
+});
+
+test('the bundle carries no tenant-read field', () => {
+  // SEC-003: kb.refresh strips tenant_* columns; this fails the build if one reaches the bundle under any name.
+  const bad = [];
+  const walk = (o, where) => {
+    if (Array.isArray(o)) { for (const v of o) walk(v, where); return; }
+    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (/tenant/i.test(k)) bad.push(`${where}.${k}`); walk(v, `${where}.${k}`); }
+    else if (typeof o === 'string' && /\btenant\b/i.test(o) && /(source|origin|provenance)$/.test(where)) bad.push(`${where}: ${o.slice(0, 80)}`);
+  };
+  for (const [k, v] of Object.entries(m.B)) walk(v, k);
+  assert.deepEqual([...new Set(bad)].slice(0, 20), []);
 });
 
 test('catalog description text is labelled untrusted', () => {
