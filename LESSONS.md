@@ -32,3 +32,5 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Reproducibility
 - With requirements.lock pins (pandas 3.1.2, pyarrow 26.0.1) Parquet and Arrow output is byte-identical across rebuilds, so CI can `git diff --exit-code data/`. A different pyarrow/pandas version changes bytes (pandas metadata) but not content; rebuild and commit data/ when bumping pins.
 - Keep data/manifest.json free of timestamps and git commit ids, or every rebuild drifts. It records a hash of the pipeline code instead; `git log -- pipeline requirements.lock` finds the commit.
+- The drift check really depends on the lock: running pipeline/run.sh with pandas 3.0.5 instead of 3.1.2 changes every Parquet sha256. Always rebuild in a venv from requirements.lock (run.sh uses .venv/bin/python if it exists).
+- requirements.lock is part of the pipeline code hash, so adding a package (even a test-only one) changes data/manifest.json; rebuild in the pinned env and commit both.
