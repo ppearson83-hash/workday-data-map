@@ -60,6 +60,10 @@ summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px so
 .filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note{color:var(--muted);font-size:13px;margin:0}
 .q{margin:0;padding-left:18px;color:var(--fg);font-size:14px}.q li{margin:2px 0;max-width:75ch}
+.wait{background:var(--prog-soft);border:1px solid var(--prog);border-radius:6px;padding:14px 16px;gap:8px}
+.wait h2{color:var(--prog)}.wait ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.wait li b{font-weight:600}.wait li span{display:block;color:var(--fg);font-size:14px;max-width:70ch}
+.wait a{color:var(--accent);font-weight:500}
 @media (max-width:560px){summary{grid-template-columns:22px minmax(0,1fr)}.meta{grid-column:2;justify-content:flex-start}.body{padding-left:14px}}
 </style>
 <div class="wrap">
@@ -68,13 +72,14 @@ summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px so
     <h1>Project status</h1>
     <p class="sub" id="sub">Loading the working backlog.</p>
   </header>
+  <section class="wait" id="wait" hidden><div class="head"><h2>Waiting on you</h2><small id="waitN"></small></div><ol id="waitList"></ol></section>
   <div class="stats" id="stats"></div>
   <div class="bar" id="bar" role="img" aria-label="Progress"></div>
   <section id="streams"><div class="head"><h2>Workstreams</h2><small>what is running and what has landed</small></div><div class="list" id="streamList"></div></section>
   <section><div class="head"><h2>Backlog</h2><small id="shown"></small></div>
     <div class="filters" id="filters"></div></section>
   <div id="areas" style="display:flex;flex-direction:column;gap:28px"></div>
-  <section id="qsec" hidden><div class="head"><h2>Decisions waiting on Phill</h2></div><ul class="q" id="qs"></ul></section>
+  <section id="qsec" hidden><div class="head"><h2>Other open questions from the product areas</h2></div><ul class="q" id="qs"></ul></section>
   <p class="note" id="foot"></p>
 </div>
 <script>
@@ -105,6 +110,12 @@ function row(i,isStream){
 function render(){
   const D=DATA,items=D.items,n=s=>items.filter(i=>i.status===s).length;
   document.getElementById("sub").textContent=D.summary;
+  const wl=document.getElementById("waitList");wl.replaceChildren();
+  (D.waiting||[]).forEach(w=>{const li=el("li");li.append(el("b",null,w.title));const n=el("span",null,w.note||"");
+    if(w.link&&/^https:\/\//.test(w.link)){const a=el("a",null,w.link_label||"Open");a.href=w.link;a.target="_blank";a.rel="noopener";n.append(" ",a)}
+    li.append(n);wl.append(li)});
+  document.getElementById("wait").hidden=!wl.children.length;
+  document.getElementById("waitN").textContent=wl.children.length+(wl.children.length===1?" item":" items");
   const st=document.getElementById("stats");st.replaceChildren();
   [[items.length,"backlog items"],[n("done"),"done"],[n("in_progress"),"in progress"],[n("picked"),"picked next"],[items.filter(i=>i.priority==="P0").length,"marked do next"]]
     .forEach(([v,l])=>{const c=el("div","stat");c.append(el("b",null,v),el("span",null,l));st.append(c)});

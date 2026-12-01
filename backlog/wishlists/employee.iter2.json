@@ -1,0 +1,86 @@
+[
+  {
+    "id": "EMP-16",
+    "persona": "employee",
+    "title": "Publish a one-page 'what this supplier gets about you' sheet from every integration mapping",
+    "story": "As an employee (a consultant who logs time to client projects), I want every integration the engine builds to also emit a plain-language sheet for staff (supplier, purpose, how often, each field sent about me, each field deliberately left blank, where to correct a wrong value), generated from the same mapping.yaml as the FDD and TDD, so that I can read in two minutes what my pension provider or the identity system receives without asking HR or reading a technical design.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "/mnt/project-files/integration-engine/ENGINE_README.md stage 6 DOCUMENT ('FDD.md and TDD.md, generated from the same mapping, so docs and build can't drift'); PAPDIS_FDD.md section 4 field mapping: 55 fields, 28 from Workday including BirthDate, NationalInsuranceNumber, Address1-4, EmailAddress, contributions; 18 agreed blank",
+    "value": 5,
+    "why_now": "This is the smallest thing I would actually use this month: the PAPDIS and SCIM mappings already exist in PR #6, so a third generated document needs no tenant data, no login and no target system.",
+    "reacts_to": "INT-001 (engine in draft PR #6); INT-008 exports design documents for consultants only; correction to EMP-09, which assumed a 'My data' page could come first when it depends on HR-001 and SEC-011"
+  },
+  {
+    "id": "EMP-17",
+    "persona": "employee",
+    "title": "Fail the integration build when it sends more about me than the supplier requires",
+    "story": "As an employee (a consultant who logs time to client projects), I want the engine's test stage to treat every optional supplier field as blank by default, require a named reason in decisions.yaml to populate one, and fail if a field classed as special-category, bank or government id is sent to a supplier whose spec does not make it mandatory, so that 'the file format had a column for it' is never the reason my data left the company.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/integration-engine/PAPDIS_FDD.md: NationalInsuranceNumber (O), Address3/4 (O), Country (O), EmailAddress (O) are optional yet sourced from Workday; ENGINE_README.md stage 5 TEST validates mandatory, lengths, codes and formats but has no minimisation check; SEC-004 sensitivity-class register",
+    "value": 5,
+    "why_now": "INT-003 is about to define what 'valid output' means, and if minimisation is not part of that definition now every later supplier inherits send-everything as the default.",
+    "reacts_to": "INT-003 (validate output against the spec); INT-001; SEC-004"
+  },
+  {
+    "id": "EMP-18",
+    "persona": "employee",
+    "title": "Never silently recode who I am to fit a supplier's code list",
+    "story": "As an employee (a consultant who logs time to client projects), I want any value map that cannot represent my recorded value (PAPDIS accepts only M or F for gender) to stop as an open decision owned by a named person, with the affected workers told what will be sent on their behalf and able to see it, and with an unmapped value never defaulted, so that a pension file does not quietly assign me a gender I did not record.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/integration-engine/ENGINE_README.md worked examples: '1 open decision (Gender: PAPDIS accepts only M/F)' and 'Workday gender values beyond Male/Female have no PAPDIS code (left open for the client)'; the engine's default() transform (PAPDIS_FDD.md EventCode default(value=0)) shows how easily a default closes such a gap",
+    "value": 4,
+    "why_now": "The engine found this on synthetic data before any tenant was touched, which is the one moment the rule can be set without a real person already having been miscoded.",
+    "reacts_to": "INT-006 (confirm value maps against tenant reference values) and the open PAPDIS gender decision in INT-001"
+  },
+  {
+    "id": "EMP-19",
+    "persona": "employee",
+    "title": "Keep person-level reward findings out of the consultant's report, not just pay equity cohorts",
+    "story": "As an employee (a consultant who logs time to client projects), I want the assessment to extend its privacy rule beyond the pay equity pack: checks that are person-level by construction (compa-ratio outliers, new hire out-earning incumbent, report out-earning manager, merit versus rating, remediation outliers) must output counts and ranges to the report, hold the named list in a restricted register with every read logged, and never feed a pay or performance decision about me without a human who is accountable for it, so that a setup health check does not become a list of who is overpaid.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv RW-03 (compa-ratio <0.80 or >1.20, red-circled), RW-04 (compression and inversion), RW-05 (merit vs performance back-test using worker.rating_most_recent), PE-05 (remediation cost per residual outlier), ORG-04 (manager pay); gaps.csv G10 covers only 'aggregate only; minimum cohort 5-10' for pay equity",
+    "value": 5,
+    "why_now": "ASM-003 is P0 and written around cohorts, but a cohort minimum does nothing for checks whose whole output is a named individual, and ASM-002 builds those reward checks first.",
+    "reacts_to": "ASM-003 (gap: scoped to pay equity and special-category; misses RW-03, RW-04, RW-05, PE-05); ASM-002; ASM-005"
+  },
+  {
+    "id": "EMP-20",
+    "persona": "employee",
+    "title": "Tell staff before an assessment reads their records, in a notice the tool writes itself",
+    "story": "As an employee (a consultant who logs time to client projects), I want each assessment run to produce a staff notice from its own configuration (which packs will run, which fields about me are read, such as gender, pay, rating and manager; who runs it; where the extract is held and the date it is deleted; that results are aggregate), and to record that the notice was issued before the tenant connector is allowed to extract, so that I hear about a pay equity analysis from my employer rather than from a rumour, and can trust the result when it is published.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv data_needed column (PE-01 worker.gender, reporting_gender, total_base_pay; PE-02 rating, grade, location); gaps.csv G1 (read-only tenant connector) and G2 (private snapshot store); ASM-005 acceptance 'Snapshots have a retention period and a delete command'",
+    "value": 4,
+    "why_now": "The connector (ASM-004) and snapshot store (ASM-005) are both still proposals, so making the notice a precondition of extraction costs a config field now and a retrofit later.",
+    "reacts_to": "ASM-004; ASM-005; ASM-003; ASM-014 (the guided interview asks leaders, nobody tells staff)"
+  },
+  {
+    "id": "EMP-21",
+    "persona": "employee",
+    "title": "Show me my own pay band position and my category's average once the assessment computes them",
+    "story": "As an employee (a consultant who logs time to client projects), I want the figures the assessment already calculates for the employer (my grade range, where I sit in it, and the average pay by gender for my category of equal-value work, suppressed when the cohort is too small) made available to me on request as a one-page statement, so that the pay transparency work answers my question as well as the board's.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-02 and PE-03 (worker categories of equal value, EU 2023/970), RW-03 (position.compa_ratio, pay_range_penetration, compensation_range_minimum/maximum); gaps.csv G6 regulation packs; the directive's worker right to pay information is stated from general knowledge, not from the knowledge base",
+    "value": 4,
+    "why_now": "ASM-009 frames EU pay transparency only as an employer reporting deadline for June 2027, while the same directive gives workers a right to this information and the numbers are a by-product of PE-02.",
+    "reacts_to": "ASM-009 (regulation packs are employer-side only); ASM-002; correction to EMP-13 and EMP-09, which asked for transparency on staffing and data but not on pay"
+  },
+  {
+    "id": "EMP-22",
+    "persona": "employee",
+    "title": "Add a plain-language 'data about a worker' answer to the live MCP server and explorer",
+    "story": "As an employee (a consultant who logs time to client projects), I want the map's existing who_can_see and trace_chain tools wrapped in one worker-centred answer (for a topic such as pay, bank details, absence or home address: which objects hold it, which security domains and roles can see it, and which built integrations send it out), with a shareable explorer link, so that I or my staff representative can ask a concrete question about our data today, before any target system exists.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, list_operations_for, who_can_see (AI-001, live at /mcp); engine out/mapping.yaml per integration; iteration 1 EMP-15 glossary was folded into MAP-012 (security crosswalk, P2) and reworded for architects",
+    "value": 3,
+    "why_now": "The server and the two example mappings are live or in review now, so this is a join of things already built rather than a new system, and nothing else an employee could open exists yet.",
+    "reacts_to": "AI-001 (done); MAP-012 (EMP-15 lost its employee audience when folded in); INT-007 (engine stages as MCP tools)"
+  }
+]
