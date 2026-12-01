@@ -86,5 +86,5 @@ Set by the owner on 2026-12-01: "really nice visuals on everything" and "insight
 
 ## Rules that came from build threads
 
-- A pull request that changes `data/` or `mcp/data/` must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
+- A pull request that changes the Parquet files the integration engine reads (columns, tables, apis) or the map version must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
 - When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.
