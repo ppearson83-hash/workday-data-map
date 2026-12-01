@@ -114,7 +114,7 @@ export function explain(catalogue, prevSnap, curSnap, history = []) {
   return { from: sa, to: sb, delta: both ? sb - sa : null, uncapped_delta: both ? b.uncapped - a.uncapped : null, moves, notes };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && process.argv?.[1] && import.meta.url === `file://${process.argv[1]}`) { // CLI only: never runs when imported
   const fs = await import('node:fs');
   const args = process.argv.slice(2);
   if (args[0] === '--cases') {

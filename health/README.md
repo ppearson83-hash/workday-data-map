@@ -8,7 +8,43 @@ turns catalogue checks into calls on the live tenant MCP tools (`tenant_wql_quer
 - `runner.mjs`: JavaScript, used server-side by the private signed-in Tenant health page (`api/health.js`).
   It must give the same result as `runner.py` on every fixture (conformance test).
 
-Nothing in this folder is published: it is not in `pipeline/publish.json`. Fixtures are synthetic, never tenant data.
+Nothing in this folder is published as a static file: only the private `/health` function bundles the code, the
+generated modules below and nothing else (`pipeline/publish.json`). Fixtures are synthetic, never tenant data.
+
+## Chunked runs (`/health/run`, `/health/score`)
+
+The page has to work on a free Cloudflare Worker (at most 50 outbound fetches and about 10 ms CPU per request, no
+file system) as well as on Vercel, so one run is many small requests driven by the browser:
+
+1. `POST /health/run` with `{}` returns the **plan**: `{run, run_id, as_of, checks: [ids], packs: [{pack, title, checks}],
+   budget, expires_in}`. No Workday call. `run` is a sealed run token bound to the session; it carries `as_of`,
+   `run_id` and the start time, and expires after 10 minutes (`RUN_TTL_S`): the whole-run deadline.
+2. `POST /health/run` with `{run, checks: [ids]}` runs those checks in order (`runner.mjs` `runCheck`) and returns
+   `{run_id, as_of, results: {id: result}, remaining: [ids], calls, answered, unauthorized_calls}`. A batch makes at
+   most `BATCH.calls` = 45 Workday calls (5 under the Worker's 50). Before each check after the first it stops when
+   the check's worst case (`maxCalls`: 1 or 2 calls for a `failing` check, else 1 per 200 rows up to `max_rows`, plus
+   the join) would not fit the calls left, after 15 checks, or after 20 s; the rest come back in `remaining`, which the
+   browser sends next. A check that still runs past 45 calls ends as `error` with detail `CallBudgetExceeded`, never a
+   crash; no Workday call is made after 40 s (`DeadlineExceeded`).
+3. `POST /health/score` with `{run, results: {id: {status}}, history}` returns `{meta, score, moved, checks}`. Statuses
+   only (scoring reads nothing else), so the body stays small; no Workday call. `meta` is the snapshot header
+   (`run_id, extracted_at, as_of, scoring_version, catalogue_version, packs`); the browser adds the results it collected
+   to make the same snapshot as before and keeps it (localStorage, last 12).
+
+Workday answers 401 both for an expired sign-in and for a resource outside the API client's scopes. Each batch reports
+`answered` and `unauthorized_calls`; when a whole run had 401s and nothing answered, the page treats the sign-in as
+expired and posts `/health/signout`.
+
+Guards on every POST: `Origin` must be this site (or `Sec-Fetch-Site: same-origin` without one), signed-in session,
+`Content-Type: application/json` exactly, body at most 200 KB and a JSON object, run token valid for this session
+(409 `run_expired` otherwise), check ids distinct and from the plan, results and history `{check id: {status}}` with
+known statuses. Per session and 10 minutes (`RUN_LIMIT`, in memory per instance): 4 runs started, 40 requests to
+`run` and `score`, and 4 x the runnable checks run; plus the per-IP limit of the map server.
+
+Packs and the catalogue are imported, never read from disk: `pipeline/health_modules.py` (run by `pipeline/run.sh`)
+writes `packs/index.mjs` from `packs/*.json` (not `example.json`) and `catalogue.mjs` from `catalogue.json`; edit the
+JSON and rerun it (`tests/test_health_modules.py` fails on a stale module). Configuration comes in as
+`handleHealth(req, env)`: `api/health.js` passes Node's environment, a Worker passes its `env`.
 
 ## Pack format (`packs/<pack>.json`)
 

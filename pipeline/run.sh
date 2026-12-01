@@ -12,6 +12,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/processes.py data
 # Health check catalogue: tenant-free definitions only (scrubbed, fails on any demo tenant capture text)
 "$PY" pipeline/health_checks.py backlog/health/checks.json data health/catalogue.json
+# What the private /health function imports (health/packs/index.mjs, health/catalogue.mjs): no fs at runtime
+"$PY" pipeline/health_modules.py
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # MCP server bundle (mcp/data/map.json.gz) and its count check

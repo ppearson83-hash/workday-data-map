@@ -1,10 +1,10 @@
 // Vercel serverless entry for the private, signed-in Tenant health page. Routes arrive via vercel.json rewrites as
-// /api/health?route=<page|run|signout>; the Workday callback stays on /oauth/workday/callback (api/live.js hands
+// /api/health?route=<page|run|score|signout>; the Workday callback stays on /oauth/workday/callback (api/live.js hands
 // health sign-ins to health/auth.mjs). See health/README.md.
 import { handleHealth } from '../health/server.mjs';
 
-const ROUTES = new Set(['page', 'run', 'signout']);
-const PATHS = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/signout': 'signout' };
+const ROUTES = new Set(['page', 'run', 'score', 'signout']);
+const PATHS = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   let out;
   try {
     out = ROUTES.has(route)
-      ? await handleHealth({ method: req.method, route, query: {}, body, headers: req.headers, ip })
+      ? await handleHealth({ method: req.method, route, query: {}, body, headers: req.headers, ip }, process.env)
       : { status: 404, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: '{"error":"not_found"}' };
   } catch (e) {
     console.error('health handler error', route, e?.name); // never the message: it could quote tenant data
