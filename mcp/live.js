@@ -376,7 +376,7 @@ export function metadata(cfg) {
   return {
     as: { issuer: cfg.base, authorization_endpoint: `${cfg.base}/oauth/authorize`, token_endpoint: `${cfg.base}/oauth/token`, registration_endpoint: `${cfg.base}/oauth/register`,
       response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'],
-      token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['tenant.read'], service_documentation: `${cfg.base}/mcp/LIVE.md` },
+      token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['tenant.read'] },
     pr: { resource: `${cfg.base}/live/mcp`, authorization_servers: [cfg.base], scopes_supported: ['tenant.read'], bearer_methods_supported: ['header'], resource_name: 'Workday data map + live demo tenant (read-only)' },
   };
 }
