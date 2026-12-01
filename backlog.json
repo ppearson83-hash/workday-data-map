@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 221,
+  "items": 223,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -563,6 +563,34 @@
    "status": "picked",
    "area": "ai-platform",
    "recommended": true
+  },
+  {
+   "id": "AI-030",
+   "title": "Publish one shared design system: palette, typography, components and chart style, light and dark",
+   "type": "build",
+   "problem": "Each page (explorer, health checks, status page, local hub) styles itself, so the product looks like several products. The owner asked on 2026-12-01 for really nice visuals on everything.",
+   "outcome": "A design/ folder with tokens, a small component stylesheet and a chart style, used by at least the explorer and the health pages, with a one-page usage guide.",
+   "personas": [
+    "ceo",
+    "employee",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "design/ holds the tokens (colour, type, spacing) for light and dark, and one stylesheet any page can link",
+    "A chart style (series colours, axes, labels) is documented with one worked example",
+    "The explorer and the health checks page load the shared tokens and no longer define their own colours",
+    "Colour contrast meets WCAG AA in both themes, checked by an automated test",
+    "A usage guide says how a module adds a page and how to propose a change"
+   ],
+   "depends_on": [],
+   "evidence": "index.html, backlog/status/index.html, health/",
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
   },
   {
    "id": "ASM-001",
@@ -1234,7 +1262,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "picked",
+   "status": "in_progress",
    "area": "integration",
    "recommended": true
   },
@@ -1266,7 +1294,7 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "picked",
+   "status": "in_progress",
    "area": "integration",
    "recommended": true
   },
@@ -5154,6 +5182,35 @@
    ],
    "evidence": "data/*.parquet, app.js",
    "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-027",
+   "title": "Give the explorer and Project status a visual polish pass on the shared design system",
+   "type": "build",
+   "problem": "The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.",
+   "outcome": "Both pages use the shared design system, lead with what matters, and explain each headline number in a sentence.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Both pages use the shared tokens and components from AI-030",
+    "Each headline number has a one-sentence meaning beside it",
+    "Both pages work at phone width with no horizontal scroll, in light and dark",
+    "The browser smoke tests still pass"
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "evidence": "index.html, app.js, backlog/status/index.html",
+   "status": "proposed",
    "area": "data-map",
    "recommended": false
   },

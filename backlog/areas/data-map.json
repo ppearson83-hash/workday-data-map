@@ -816,6 +816,33 @@
    ],
    "evidence": "data/*.parquet, app.js",
    "status": "in_progress"
+  },
+  {
+   "id": "MAP-027",
+   "title": "Give the explorer and Project status a visual polish pass on the shared design system",
+   "type": "build",
+   "problem": "The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.",
+   "outcome": "Both pages use the shared design system, lead with what matters, and explain each headline number in a sentence.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Both pages use the shared tokens and components from AI-030",
+    "Each headline number has a one-sentence meaning beside it",
+    "Both pages work at phone width with no horizontal scroll, in light and dark",
+    "The browser smoke tests still pass"
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "evidence": "index.html, app.js, backlog/status/index.html",
+   "status": "proposed"
   }
  ]
 }

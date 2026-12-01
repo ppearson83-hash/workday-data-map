@@ -893,6 +893,32 @@
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
    "status": "proposed"
+  },
+  {
+   "id": "AI-030",
+   "title": "Publish one shared design system: palette, typography, components and chart style, light and dark",
+   "type": "build",
+   "problem": "Each page (explorer, health checks, status page, local hub) styles itself, so the product looks like several products. The owner asked on 2026-12-01 for really nice visuals on everything.",
+   "outcome": "A design/ folder with tokens, a small component stylesheet and a chart style, used by at least the explorer and the health pages, with a one-page usage guide.",
+   "personas": [
+    "ceo",
+    "employee",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "design/ holds the tokens (colour, type, spacing) for light and dark, and one stylesheet any page can link",
+    "A chart style (series colours, axes, labels) is documented with one worked example",
+    "The explorer and the health checks page load the shared tokens and no longer define their own colours",
+    "Colour contrast meets WCAG AA in both themes, checked by an automated test",
+    "A usage guide says how a module adds a page and how to propose a change"
+   ],
+   "depends_on": [],
+   "evidence": "index.html, backlog/status/index.html, health/",
+   "status": "proposed"
   }
  ]
 }

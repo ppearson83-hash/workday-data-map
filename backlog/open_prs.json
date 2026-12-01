@@ -16,5 +16,11 @@
   "title": "Shared core denies access by default (SEC-027)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/33"
+ },
+ {
+  "number": 34,
+  "title": "Integration engine: output validation and map version pin (INT-003, INT-012)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
  }
 ]

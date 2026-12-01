@@ -74,3 +74,17 @@ Decided by the owner on 2026-12-01: delivery is split into modules so about eigh
 - The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
 - `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
 - When a module's item merges, the backlog thread sends the coordinator that module's next ready item.
+
+## Definition of done for every module
+
+Set by the owner on 2026-12-01: "really nice visuals on everything" and "insights", and "it's no good having a health check item if it doesn't have the why it's important".
+
+- **Insight, not raw data.** Every finding, check, score, chart and report line says what was found, why it matters (the risk or cost in plain words) and what to do next. A check with no "why it matters" and no "what to do" is not done.
+- **Good visuals.** Anything a person looks at uses the shared design system: one palette, one type scale, one chart style, light and dark. No unstyled tables or default chart colours in a finished item.
+- **One design system, owned by Platform and shared core.** It lives in `design/` (tokens, components, chart style) once item AI-030 lands; until then, reuse the tokens in `backlog/status/index.html`. Other modules consume it and propose changes through pull requests.
+- A reviewer checks both points before a merge, alongside tests.
+
+## Rules that came from build threads
+
+- A pull request that changes `data/` or `mcp/data/` must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
+- When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.

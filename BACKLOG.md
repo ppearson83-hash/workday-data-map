@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-221 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+223 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -23,6 +23,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | picked |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | picked |
+| AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | proposed |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
@@ -41,8 +42,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
-| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | picked |
-| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | picked |
+| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | in_progress |
+| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | in_progress |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
 
@@ -384,6 +385,23 @@ P1 · value 4 · effort M · build · status in_progress
 
 Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet, app.js
 
+### MAP-027 Give the explorer and Project status a visual polish pass on the shared design system
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.
+
+**Outcome.** Both pages use the shared design system, lead with what matters, and explain each headline number in a sentence.
+
+**Acceptance criteria**
+
+- [ ] Both pages use the shared tokens and components from AI-030
+- [ ] Each headline number has a one-sentence meaning beside it
+- [ ] Both pages work at phone width with no horizontal scroll, in light and dark
+- [ ] The browser smoke tests still pass
+
+Personas: ceo, cio, manager. From wishes: . Depends on: AI-030. Evidence: index.html, app.js, backlog/status/index.html
+
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
 P1 · value 3 · effort S · build · status proposed
@@ -597,6 +615,24 @@ P0 · value 5 · effort M · safeguard · status picked
 - [ ] An accepted write on an operation that has a Workday comment field carries a fixed 'made through an assistant' marker, and mcp/LIVE.md lists the allow-list, the tiers and the off setting in place of 'any operation'.
 
 Personas: ciso, employee, manager, cio, caio. From wishes: CISO-23, EMP-26, MGR-24, CIO-24. Depends on: SEC-002, SEC-024. Evidence: mcp/LIVE.md 'Writes' (any operation in the catalogue; destructiveHint: true; OAuth scope tenant.read tenant.write); mcp/live.js; mcp/test/live.test.js (mockWorkday, 20 tests); backlog/decisions/SEC-002-autonomy-policy.md (human_only list)
+
+### AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark
+
+P0 · value 5 · effort M · build · status proposed
+
+**Problem.** Each page (explorer, health checks, status page, local hub) styles itself, so the product looks like several products. The owner asked on 2026-12-01 for really nice visuals on everything.
+
+**Outcome.** A design/ folder with tokens, a small component stylesheet and a chart style, used by at least the explorer and the health pages, with a one-page usage guide.
+
+**Acceptance criteria**
+
+- [ ] design/ holds the tokens (colour, type, spacing) for light and dark, and one stylesheet any page can link
+- [ ] A chart style (series colours, axes, labels) is documented with one worked example
+- [ ] The explorer and the health checks page load the shared tokens and no longer define their own colours
+- [ ] Colour contrast meets WCAG AA in both themes, checked by an automated test
+- [ ] A usage guide says how a module adds a page and how to propose a change
+
+Personas: ceo, employee, manager. From wishes: . Depends on: nothing. Evidence: index.html, backlog/status/index.html, health/
 
 ### AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks
 
@@ -3590,7 +3626,7 @@ Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/
 
 ### INT-003 Validate JSON and XML output against the spec
 
-P0 · value 4 · effort S · build · status picked
+P0 · value 4 · effort S · build · status in_progress
 
 **Problem.** Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.
 
@@ -3606,7 +3642,7 @@ Personas: cio, ciso, employee. From wishes: . Depends on: INT-001. Evidence: eng
 
 ### INT-012 Pin the engine to a map version and run its examples in CI
 
-P0 · value 4 · effort S · build · status picked
+P0 · value 4 · effort S · build · status in_progress
 
 **Problem.** The engine reads data/*.parquet directly with no recorded map version and CI does not know engine/ exists, so a catalog refresh can silently make a delivered integration stale.
 
