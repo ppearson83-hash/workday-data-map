@@ -10,12 +10,6 @@
   "note": "The live tenant connection and the assessment work both stop when it expires."
  },
  {
-  "title": "Decide how PAPDIS gender is sent when it is not M or F",
-  "note": "An open question in the integration engine design document.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/6",
-  "link_label": "Pull request #6"
- },
- {
   "title": "Say whether the demo tenant's health score may be shown outside the project",
   "note": "The tenant would not be named. The score weights and the handling of Workday's own audits went ahead as proposed.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/16",
