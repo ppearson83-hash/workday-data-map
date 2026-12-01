@@ -378,7 +378,7 @@
     "security: lock-down review of the map MCP server (read-only proof, rate limits, auth tier)"
    ],
    "evidence": "README.md (data/*.parquet); psa-kb/psa_chain.csv (349 chain rows); hr-kb/data/bp_op_links.csv; LESSONS.md 'Workday MCP' (4,571 tools need limit 1500 to page)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": true
   },

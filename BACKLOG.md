@@ -19,7 +19,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | SEC-001 | Decide the one agent identity model: own agent principal, rights intersected with the requesting person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-003 | Prove no tenant data reaches the public explorer or knowledge bases | Security and trust | 5 | S | ciso, cio, ceo | proposed |
-| AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | picked |
+| AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | in_progress |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo | proposed |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | proposed |
@@ -345,7 +345,7 @@ Any agent or person can ask the map, and later the target system, a question and
 
 ### AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Agents and people can only reach the map through the browser explorer or raw DuckDB SQL over 1,250 tables and 4,571 operations. Every later agent (schema drafting, migration, KB upkeep) needs a stable tool contract first.
 
