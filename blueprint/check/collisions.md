@@ -20,7 +20,7 @@ Result: fails in blueprint/finance/schema.sql, statement ending at line 88: `rel
 
 Each file loaded into its own Postgres schema (hr, finance, psa) and the catalogs compared. Indexes and sequences that only clash because their tables clash are left out. Foreign key names are unique per table in Postgres, so they cannot clash; the foreign keys pointing at each clashing table are listed under it.
 
-5 collisions: `table:bank_account`, `table:company`, `table:event_log`, `table:org_unit`, `table:outbox`.
+5 collisions: `table:bank_account@hr,finance`, `table:company@finance,psa`, `table:event_log@hr,psa`, `table:org_unit@hr,psa`, `table:outbox@hr,finance`.
 
 ### table `bank_account` (hr, finance)
 

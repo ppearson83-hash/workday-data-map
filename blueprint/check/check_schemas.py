@@ -171,7 +171,23 @@ def collect(db):
     # The foreign keys that point at each clashing table are listed under it (referenced_by) instead.
     for c in collisions:
         c['sides'] = {a: c['sides'][a] for a in AREAS if a in c['sides']}
+        # The areas are part of the key, so a third area joining a known clash is a new collision.
+        c['key'] = f"{c['kind']}:{c['name']}@{','.join(c['sides'])}"
     return collisions, columns, tables
+
+
+Q_STRAY = f"""
+select n.nspname as schema, c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema','pg_toast')
+  and n.nspname not like 'pg_temp%' and n.nspname not like 'pg_toast%' and {NOT_EXT.format(oid='c.oid')}
+union all
+select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema') and {NOT_EXT.format(oid='p.oid')}
+union all
+select n.nspname, t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema','pg_toast')
+  and n.nspname not like 'pg_t%' and t.typrelid = 0 and t.typelem = 0 and {NOT_EXT.format(oid='t.oid')}
+order by 1, 2"""
 
 
 def load_synonyms(columns, tables):
@@ -318,6 +334,7 @@ def main():
             if err:
                 result['side_by_side']['load_errors'].append(err)
         collisions, columns, tables = collect(db)
+        stray = query_json(db, Q_STRAY)
         drop_db(db)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -341,8 +358,11 @@ def main():
             problems.append(f"{display[area]} does not load on its own (line {r['line']}: {r['error']})")
     t = result['together']
     print('all three together: ' + ('pass' if t is None else f"fails in {t['file']} line {t['line']}: {t['error']}"))
-    if t and not current:
-        problems.append('the together run fails although no collisions were found')
+    if t:
+        m = re.search(r'"([^"]+)" already exists', t['error'])
+        if not m or m.group(1) not in {c['name'] for c in collisions}:
+            problems.append(f"the together run fails on something the side-by-side comparison did not report: {t['error']}")
+    problems += [f"object created outside the area schemas (schema-qualified?): {o['schema']}.{o['name']}" for o in stray]
     for e in result['side_by_side']['load_errors']:
         problems.append(f"side-by-side load failed in {e['file']} line {e['line']}: {e['error']}")
     print(f'{len(current)} collisions: ' + ', '.join(current))

@@ -14,7 +14,7 @@
  },
  "collisions": [
   {
-   "key": "table:bank_account",
+   "key": "table:bank_account@hr,finance",
    "kind": "table",
    "name": "bank_account",
    "sides": {
@@ -48,7 +48,7 @@
    }
   },
   {
-   "key": "table:company",
+   "key": "table:company@finance,psa",
    "kind": "table",
    "name": "company",
    "sides": {
@@ -98,7 +98,7 @@
    }
   },
   {
-   "key": "table:event_log",
+   "key": "table:event_log@hr,psa",
    "kind": "table",
    "name": "event_log",
    "sides": {
@@ -146,7 +146,7 @@
    }
   },
   {
-   "key": "table:org_unit",
+   "key": "table:org_unit@hr,psa",
    "kind": "table",
    "name": "org_unit",
    "sides": {
@@ -194,7 +194,7 @@
    }
   },
   {
-   "key": "table:outbox",
+   "key": "table:outbox@hr,finance",
    "kind": "table",
    "name": "outbox",
    "sides": {
@@ -621,11 +621,11 @@
  ],
  "baseline": {
   "entries": [
-   "table:bank_account",
-   "table:company",
-   "table:event_log",
-   "table:org_unit",
-   "table:outbox"
+   "table:bank_account@hr,finance",
+   "table:company@finance,psa",
+   "table:event_log@hr,psa",
+   "table:org_unit@hr,psa",
+   "table:outbox@hr,finance"
   ],
   "new": [],
   "stale": []
