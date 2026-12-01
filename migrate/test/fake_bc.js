@@ -19,6 +19,15 @@ export function fakeBc({ failPostOnce = false } = {}) {
     if (throttle > 0) { throttle--; return json(429, { error: { message: 'slow down' } }, { 'retry-after': '0' }); }
     const u = new URL(url); const path = decodeURIComponent(u.pathname).replace(/^.*\/api\/(microsoft\/automation\/)?v2\.0/, '');
     const payload = body ? JSON.parse(body) : undefined;
+    if (path === '/$batch') {
+      const responses = [];
+      for (const r of payload.requests) {
+        const res = await fetch(url.replace('$batch', r.url), { method: r.method, body: r.body === undefined ? undefined : JSON.stringify(r.body), headers: r.headers });
+        const text = await res.text(); responses.push({ id: r.id, status: res.status, body: text ? JSON.parse(text) : undefined });
+        if (res.status >= 400) break;
+      }
+      return json(200, { responses });
+    }
     if (path === '/companies') return json(200, { value: db.companies });
     let m = /^\/companies\(([^)]+)\)\/(.+)$/.exec(path); if (!m) return json(404, { error: { message: 'no route ' + path } });
     const rest = m[2];

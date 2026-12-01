@@ -97,6 +97,33 @@ export class BcClient {
   create(resource, payload, { api } = {}) { return this.request('POST', `${this.co(api)}/${resource}`, { body: payload }); }
   update(resource, id, etag, payload, { api } = {}) { return this.request('PATCH', `${this.co(api)}/${resource}(${id})`, { body: payload, headers: { 'If-Match': etag || '*' } }); }
   remove(resource, id, { api } = {}) { return this.request('DELETE', `${this.co(api)}/${resource}(${id})`); }
+  // Many writes in few round trips (OData JSON batch, 100 operations each). ops: [{ method, path, body }] with
+  // path relative to the company. Returns each response body in order. Stops at the first failure; a throttled
+  // operation is retried from where the batch stopped, so nothing is sent twice.
+  async batch(ops, { api, size = 100 } = {}) {
+    const out = [], prefix = this.co(api).slice(this.base(api).length + 1);
+    for (let start = 0, attempt = 0; start < ops.length;) {
+      const chunk = ops.slice(start, start + size);
+      for (const o of chunk) this.assertWritable(o.method);
+      const res = await this.request('POST', `${this.base(api)}/$batch`, { body: { requests: chunk.map((o, i) => ({ id: String(i), method: o.method, url: `${prefix}/${o.path}`, headers: { 'Content-Type': 'application/json', ...(o.method === 'POST' ? {} : { 'If-Match': '*' }) }, ...(o.body === undefined ? {} : { body: o.body }) })) } });
+      const byId = new Map((res?.responses || []).map(r => [r.id, r]));
+      let done = 0;
+      for (; done < chunk.length; done++) {
+        const r = byId.get(String(done));
+        if (!r || r.status >= 400) break;
+        out.push(r.body ?? null);
+      }
+      this.writes += done - 1;
+      if (done < chunk.length) {
+        const r = byId.get(String(done));
+        if (r && [429, 503, 504].includes(r.status) && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); attempt++; start += done; continue; }
+        const e = new Error(`BC batch ${chunk[done].method} ${chunk[done].path.replace(/\([^)]*\)/g, '()')} ${r ? r.status : 'no response'}: ${r?.body?.error?.message || ''}`.slice(0, 400));
+        e.status = r?.status; throw e;
+      }
+      start += chunk.length; attempt = 0;
+    }
+    return out;
+  }
   action(resource, id, name, { api, body } = {}) { return this.request('POST', `${this.co(api)}/${resource}(${id})/Microsoft.NAV.${name}`, { body }); }
 }
 export const odataString = esc;

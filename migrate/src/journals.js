@@ -73,18 +73,24 @@ export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, kn
   let journal = await bc.findByKey('journals', 'code', code);
   if (!journal) journal = await bc.create('journals', { code, displayName: `Workday history ${period}` });
   // An unposted batch from an interrupted run is rebuilt from scratch; posted entries are never touched.
-  for (const old of await bc.list(`journals(${journal.id})/journalLines`, { select: 'id' })) await bc.remove('journalLines', old.id);
-  for (const l of shaped) {
-    const line = await bc.create(`journals(${journal.id})/journalLines`, {
-      accountType: 'G/L Account', accountNumber: l.account, postingDate: l.postingDate, documentNumber: String(l.documentNumber).slice(0, 20),
-      externalDocumentNumber: String(l.externalDocumentNumber || l.documentNumber).slice(0, 35), amount: l.amountCents / 100, description: String(l.description || '').slice(0, 100),
-    });
-    for (const [dim, value] of Object.entries(l.dimensions || {})) {
-      if (!dimensionIds[dim]) throw new Error(`dimension "${dim}" is not set up in Business Central`);
-      // The parent is already named by the URL; this version of the API rejects parentType as read-only.
-      await bc.create(`journalLines(${line.id})/dimensionSetLines`, { id: dimensionIds[dim], parentId: line.id, valueCode: value })
-        .catch(e => { if (e.status !== 400 || !/read-only/i.test(e.message)) throw e; return bc.create(`journalLines(${line.id})/dimensionSetLines`, { id: dimensionIds[dim], valueCode: value }); });
-    }
+  const stale = await bc.list(`journals(${journal.id})/journalLines`, { select: 'id' });
+  await bc.batch(stale.map(old => ({ method: 'DELETE', path: `journalLines(${old.id})` })));
+  const created = await bc.batch(shaped.map(l => ({ method: 'POST', path: `journals(${journal.id})/journalLines`, body: {
+    accountType: 'G/L Account', accountNumber: l.account, postingDate: l.postingDate, documentNumber: String(l.documentNumber).slice(0, 20),
+    externalDocumentNumber: String(l.externalDocumentNumber || l.documentNumber).slice(0, 35), amount: l.amountCents / 100, description: String(l.description || '').slice(0, 100),
+  } })));
+  const dims = [];
+  shaped.forEach((l, i) => { for (const [dim, value] of Object.entries(l.dimensions || {})) {
+    if (!dimensionIds[dim]) throw new Error(`dimension "${dim}" is not set up in Business Central`);
+    dims.push({ line: created[i].id, id: dimensionIds[dim], valueCode: value });
+  } });
+  if (dims.length) {
+    // The first one goes alone to learn which body this API version accepts (parentId is read-only on some); the rest follow in batches.
+    const path = d => `journalLines(${d.line})/dimensionSetLines`;
+    let withParent = true;
+    await bc.create(path(dims[0]), { id: dims[0].id, parentId: dims[0].line, valueCode: dims[0].valueCode })
+      .catch(e => { if (e.status !== 400 || !/read-only/i.test(e.message)) throw e; withParent = false; return bc.create(path(dims[0]), { id: dims[0].id, valueCode: dims[0].valueCode }); });
+    await bc.batch(dims.slice(1).map(d => ({ method: 'POST', path: path(d), body: { id: d.id, ...(withParent ? { parentId: d.line } : {}), valueCode: d.valueCode } })));
   }
   await bc.action('journals', journal.id, 'post');
   const posted = sumByAccount(await bcEntries(bc, period, { docPrefix: cfg.doc_prefix }));

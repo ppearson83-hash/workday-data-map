@@ -201,3 +201,14 @@ test('setup: package names, file format and only-missing records', async () => {
   assert.deepEqual([...raw.subarray(0, 2)], [0xff, 0xfe]);
   assert.equal(raw.subarray(2).toString('utf16le'), xml);
 });
+
+test('batch: sends in chunks, returns bodies in order and stops at the first failure', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  const made = await bc.batch([1, 2, 3, 4, 5].map(n => ({ method: 'POST', path: 'customers', body: { number: `C${n}` } })), { size: 2 });
+  assert.deepEqual(made.map(m => m.number), ['C1', 'C2', 'C3', 'C4', 'C5']);
+  assert.equal(fake.log.filter(l => l.url.endsWith('$batch')).length, 3);
+  await assert.rejects(bc.batch([{ method: 'POST', path: 'customers', body: { number: 'C6' } }, { method: 'POST', path: 'nothing', body: {} }, { method: 'POST', path: 'customers', body: { number: 'C7' } }]), /BC batch POST nothing 404/);
+  assert.deepEqual(fake.db.customers.map(c => c.number), ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']);
+  const ro = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: true }); ro.companyId = 'co-1';
+  await assert.rejects(ro.batch([{ method: 'DELETE', path: 'customers(x)' }]), /read-only/);
+});
