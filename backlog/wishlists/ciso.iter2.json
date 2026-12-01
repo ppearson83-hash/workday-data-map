@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CISO-16",
+    "persona": "ciso",
+    "title": "Publish the site from an allow-listed output folder, not the repository root",
+    "story": "As a CISO, I want the Vercel deployment to serve only a named list of files (index.html, app.js, data/, the /mcp function) and CI to fail when anything else would be published, so that planning files, source extracts and future work-in-progress never become public by default.",
+    "area": "data-map",
+    "kind": "safeguard",
+    "evidence": "vercel.json has no outputDirectory and there is no .vercelignore, so as configured the root is the site: BACKLOG.md, backlog.json, backlog/ (wish lists, open owner decisions SEC-001 and SEC-002), pipeline/source/workday_core_catalog.xlsx, pipeline/source/kb/ (3.2 MB of knowledge base copies), kb/reports/ and tests/ sit beside index.html. Not checked against the live site (read-only review).",
+    "value": 5,
+    "why_now": "Since iteration 1 the repo gained backlog/, pipeline/source/, kb/ and blueprint/, and the assessment and integration work will add snapshots and sample files to the same tree; SEC-003 scans for tenant data but nothing limits what is served.",
+    "reacts_to": "vercel.json; SEC-003; ASM-005; MAP-011"
+  },
+  {
+    "id": "CISO-17",
+    "persona": "ciso",
+    "title": "Keep the anonymous /mcp endpoint metadata-only for good, and close its lock-down review with evidence",
+    "story": "As a CISO, I want a written rule and a test that the unauthenticated /mcp endpoint can only ever serve the public map bundle, plus a global edge rate limit, a spend cap and a short threat model, so that the 'no sign-in' decision cannot quietly stretch to cover tools that take customer files or tenant data.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "mcp/README.md: 'No sign-in', and the rate limit is 'best-effort' because counters live in memory per server instance; mcp/server.js CORS allows any origin and lists Authorization as an allowed header although nothing checks it; api/mcp.js keeps no request log. AI-001 is done but its dependency 'security: lock-down review of the map MCP server (read-only proof, rate limits, auth tier)' has no item or sign-off. INT-007 plans to add engine stages as tools on this same server, with tools that 'write only to the caller's output'.",
+    "value": 5,
+    "why_now": "The endpoint is live and INT-007 and the assessment work both name it as the place to add tools; the boundary has to be fixed before the first tool that accepts a payroll spec or sample file lands there.",
+    "reacts_to": "AI-001; INT-007; CISO-13 (iteration 1 asked for an auth tier; anonymous is acceptable only while the data is public metadata)"
+  },
+  {
+    "id": "CISO-18",
+    "persona": "ciso",
+    "title": "Make the CI pipeline a trust boundary: hash-locked installs, actions pinned by commit, deploy gated on checks",
+    "story": "As a CISO, I want pip installs to require hashes, GitHub Actions pinned to commit SHAs, the tenant-data scan and KB validator as required checks, and code-owner review on vercel.json, api/, mcp/ and .github/, so that a changed dependency or a careless merge cannot alter what the public site and the MCP bundle serve.",
+    "area": "security",
+    "kind": "build",
+    "evidence": ".github/workflows/pipeline.yml uses actions/checkout@v4, setup-python@v5 and setup-node@v4 by tag; requirements.lock pins versions but has no --hash lines; the workflow rebuilds data/ and mcp/data/map.json.gz and checks drift, but does not run a leak scan, and nothing in the repo shows that Vercel waits for this workflow before publishing main. Good points to keep: permissions are contents: read and npm test needs no install.",
+    "value": 4,
+    "why_now": "MAP-001 made the pipeline the single path from source files to the public bundle, so it is now the thing an attacker or an accident would go through.",
+    "reacts_to": "MAP-001; .github/workflows/pipeline.yml; requirements.lock; CISO-15"
+  },
+  {
+    "id": "CISO-19",
+    "persona": "ciso",
+    "title": "Run tenant pulls with a customer-owned, per-pack credential and a signed pull record",
+    "story": "As a CISO, I want each assessment pull to use an integration user the customer creates, in a security group whose domain list is generated from the chosen check pack's data_needed column, pinned to one named tenant, with a pull record (who, when, tenant, objects, row counts, fields) the customer keeps, so that we never hold a broad or write-capable Workday credential and can show exactly what left the tenant.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2; check_catalogue.csv data_needed column. ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is, or which tenant it points at. The Workday connector attached to this project today offers read and write tools over two tenants, so 'read-only' must be a property of the credential, not of our code.",
+    "value": 5,
+    "why_now": "ASM-004 is P1 and depends on the undecided SEC-001; the first real pull will otherwise be done with whatever credential is to hand.",
+    "reacts_to": "ASM-004; ASM-005; gaps.csv G1"
+  },
+  {
+    "id": "CISO-20",
+    "persona": "ciso",
+    "title": "Treat pay equity runs as a sealed job: pseudonymised in, aggregates out, row-level data purged",
+    "story": "As a CISO, I want the pay equity pack to pull pseudonymous rows only (no name, no employee id, a keyed hash with a customer-held key), compute in a short-lived private store, keep only suppressed aggregates, delete the row-level extract when the run ends, and block reruns whose differences would reveal a suppressed cell, so that the most sensitive dataset we will ever touch cannot be re-identified or rebuilt from our outputs.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "check_catalogue.csv PE-01, PE-02 and PE-05 need worker.gender, rating and position.total_base_pay_annualized_amount per person (PE-02 is a regression, PE-05 lists outliers to remediate); DQ-02 lists workers missing gender. ASM-003 covers small-cell suppression and keeping special-category fields out of evidence, logs and prompts, but not identifiers at extraction, deletion of the row-level extract, or differencing: ASM-002 makes thresholds tunable and ASM-012 reruns checks continuously, which together let someone subtract two reports to expose one person.",
+    "value": 5,
+    "why_now": "Iteration 1 got this wrong: CISO-10 said keep special-category data away from the tooling, but pay equity needs gender and pay as inputs, so the control has to be how the run is sealed, not exclusion.",
+    "reacts_to": "ASM-003; ASM-002; ASM-012; CISO-10"
+  },
+  {
+    "id": "CISO-21",
+    "persona": "ciso",
+    "title": "Accept only synthetic or scrubbed sample files into the integration engine, and prove it",
+    "story": "As a CISO, I want the ingest stage to reject or scrub any supplier sample file that contains real people (National Insurance numbers, bank details, names with dates of birth) before an AI agent reads it, and every file under examples/ and out/test/ to be generated from a seed, so that payroll and identity records never enter the repo, a model prompt or a pull request.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "integration-engine/ENGINE_README.md: ingest takes a 'supplier spec (PDF / xls / OpenAPI / sample file)' and an 'AI agent (or adapter) writes spec.yaml'; PAPDIS_TDD.md lists out/test/raas_sample.xml and output_runtime.csv as committed test files; the two examples are a UK pension contribution file (55 fields including NI number and pay) and SCIM user records. INT-006 says 'no tenant worker data is stored' for value maps only. The engine sits in draft PR #6 and will be published with the repo.",
+    "value": 5,
+    "why_now": "INT-001 is in progress and INT-002 (the PDF and sample-file ingest skill) is P0; suppliers routinely send last month's real file as the 'sample'.",
+    "reacts_to": "INT-001; INT-002; INT-006; draft PR #6"
+  },
+  {
+    "id": "CISO-22",
+    "persona": "ciso",
+    "title": "Make the generated security design least-privilege and checkable, not a starting list to confirm",
+    "story": "As a CISO, I want the engine to classify every output field (identity, pay, bank, special category), emit the smallest set of Get-only domains with a warning for each domain that exposes more than the mapped fields, require encryption and a named key owner for any file transport, and fail the build when a control is missing, so that the security section of a generated design can be signed off rather than rewritten by my team.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "integration-engine/PAPDIS_TDD.md: the generated design creates ISSG_INT_PAPDIS_1_1_Outbound as an unconstrained integration system security group with 'one domain per field chosen from the catalog; confirm in the tenant's domain policy', sets the ISU to 'password expiry off', sends a payroll CSV over SFTP, and mentions PGP keys only as something held in a credential store; several fields show Domain 'None' because they are not in the core catalog. The map already has domains.parquet and the who_can_see tool to measure how much each domain exposes.",
+    "value": 4,
+    "why_now": "The engine's selling point is that nobody reviews generated output line by line, so whatever security defaults it emits now will be copied into every integration it builds.",
+    "reacts_to": "INT-001; INT-003; PAPDIS_TDD.md section 6; CISO-01 (the sensitivity register should drive this)"
+  }
+]

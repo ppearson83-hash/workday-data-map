@@ -1,0 +1,53 @@
+# Operating model: how the backlog keeps moving
+
+One orchestrator (the thread "Build persona-driven product backlog") runs a loop. Personas say what they want, product managers decide what gets built, build threads build it, reviewers check it against the acceptance criteria, and what was learned goes back into the next round.
+
+## Roles
+
+| Role | Who | Does | Never does |
+|---|---|---|---|
+| Owner | Phill | Picks items, answers the open decisions, accepts or rejects finished work | Has to read agent transcripts |
+| Orchestrator | Backlog thread | Runs each iteration, keeps `BACKLOG.md`, `backlog.json` and the Project status page current, proposes the next picks | Builds backlog items |
+| Personas (8) | Parallel agents: CEO, CFO, CHRO, CIO, CAIO, CISO, manager, employee | Write wishes grounded in the knowledge bases; later, react to what was actually built | Prioritise or size |
+| Product managers (6) | Parallel agents, one per area | Dedupe wishes, size and rank items, write acceptance criteria, own `backlog/areas/<area>.json` | Edit another area's file |
+| Builders | One project thread per picked item | Build the item on a branch, open a pull request, record lessons | Mark their own item done |
+| Reviewer | A fresh agent with no build context | Checks the pull request against the item's acceptance criteria only | Accept on the builder's word |
+
+## The loop
+
+1. **Pick.** Phill picks up to three items from "Do next". Three is the limit so that review keeps up with building.
+2. **Build.** Each picked item becomes its own thread, named after the item. The thread gets the item's JSON as its brief. Items sized XL are split by the area's product manager before anyone builds.
+3. **Review.** A reviewer agent that did not build the item checks each acceptance criterion and reports pass or fail with evidence. Phill sees the result on the pull request and merges or sends it back.
+4. **Tick.** On merge the orchestrator sets the item to `done`, reruns `backlog/build_backlog.py` and republishes Project status.
+5. **Refresh.** After every three finished items, or when a new knowledge base lands (Finance is the next one), rerun the personas with one extra instruction: "here is what now exists, what do you want next and what did we get wrong". Product managers then update their area files. This is a delta, so it is far cheaper than the first run.
+
+## Which items become threads
+
+- P0 items that are S or M and whose dependencies are done: yes, straight away.
+- Anything touching money, pay or personal data, or needing a decision listed under "Decisions needed": only after Phill has answered.
+- Research and explore items: batch two or three into one thread.
+- Everything else waits in the backlog. Nothing is built that is not an item.
+
+## Cadence
+
+- Building is continuous, limited to three items in progress.
+- A persona and product manager refresh every three finished items, not on a calendar. A calendar refresh with nothing new built only reshuffles the same wishes.
+- One short summary to Phill per finished item, and one "next three" proposal per refresh.
+
+## Rules that keep it honest
+
+- Every item traces back to persona wishes (`source_wishes`) and to evidence in a knowledge base.
+- Every fact in a knowledge base carries a source: catalog, workday_docs, public_api_directory or inferred. Items built on inferred facts say so.
+- Area files are the source of truth. `BACKLOG.md`, `backlog.json` and `backlog/status/status.json` are generated.
+- Where two personas or two knowledge bases disagree, the product manager writes the disagreement up as a decision for Phill instead of choosing silently.
+- Lessons go into `LESSONS.md` and project memory in the same turn they are learned.
+
+## Rerunning an iteration
+
+```
+# 1. personas (parallel): each follows backlog/PERSONA_BRIEF.md and rewrites backlog/wishlists/<persona>.json
+# 2. product managers (parallel): each follows backlog/PM_BRIEF.md and updates backlog/areas/<area>.json, keeping ids and statuses
+# 3. bump backlog/iteration.json, then:
+python3 backlog/build_backlog.py
+# 4. republish backlog/status/index.html with status.json to the Project status page
+```

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CHRO-16",
+    "persona": "CHRO",
+    "title": "Make 'worker category of equal value' a first-class, versioned object before any pay equity number is produced",
+    "story": "As a CHRO, I want the target system to hold worker categories of equal value as their own object (each job profile assigned to exactly one category, with the objective criteria recorded: skills, effort, responsibility, working conditions, and an effective date), and to refuse to activate a job profile with no family, grade, management level or category, so that pay gap figures are computed on comparators I can defend to worker representatives. Iteration 1 got this wrong: CHRO-07 asked for 'grade and equity checks' inside the compensation cycle as if grade were the comparator. The assessment catalogue shows the order is the other way round: PE-03 (can we even form compliant categories) and JA-01 (profiles missing family, grade or level) must pass before PE-01 and PE-02 mean anything.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (equal value criteria); backlog HR-012 has grade ceilings but no category object",
+    "value": 5,
+    "why_now": "HR-012 is about to define the compensation tables, and adding the category later means re-grading every profile and restating every gap already reported.",
+    "reacts_to": "CHRO-07 (correction); check_catalogue.csv PE-03 and JA-01; HR-012"
+  },
+  {
+    "id": "CHRO-17",
+    "persona": "CHRO",
+    "title": "Run a pay transparency readiness check on the 2026 reporting year and freeze that year's pay data",
+    "story": "As a CHRO, I want one run that tells me, for the 2026 calendar year, which of the pay equity checks (PE-01 to PE-05) can be computed at all, which workers block them (DQ-02: missing gender, grade, job profile, location), and which pay components are missing (the directive counts bonus, allowances and benefits in kind, not only base pay), and I want the resulting 2026 dataset frozen with a hash in the private snapshot store, so that the figure I file in June 2027 can be reproduced exactly when a works council or regulator asks how it was calculated.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "check_catalogue.csv PE-01 to PE-05, DQ-02, DQ-03; gaps.csv G6 (regulation packs), G2 (private snapshot store), G15 (synthetic extract); Directive (EU) 2023/970 Art 9: first report by 7 June 2027 on calendar 2026 for employers with 150 or more workers",
+    "value": 5,
+    "why_now": "It is December 2026: the reporting year closes in four weeks, ASM-009 is ranked P2, and data that is missing on 31 December cannot be collected afterwards.",
+    "reacts_to": "ASM-009 (ranked too low for the deadline), ASM-005, ASM-002"
+  },
+  {
+    "id": "CHRO-18",
+    "persona": "CHRO",
+    "title": "Build the employee-facing pay transparency duties into the HR system, not only the annual report",
+    "story": "As a CHRO, I want the target system to handle the parts of the directive that are day-to-day processes: an employee 'right to information' request that returns their own pay level and the average pay by sex for their category within the two-month limit (with small cohorts handled by the ASM-003 rule and routed to HR instead of answered automatically), a pay range mandatory on every requisition before posting (PE-04), no pay-history field on the candidate record, published pay progression criteria per category, and a joint pay assessment case that opens when any category shows an unexplained gap of 5% or more, so that we comply as a matter of routine and not through a yearly consulting project.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "check_catalogue.csv PE-02 (5% trigger), PE-04 (range on postings); Directive (EU) 2023/970 Art 5, 6, 7 and 10; hr-kb business-processes.md (requisition and offer flow); backlog ASM-009 covers measures only, HR-011 and HR-013 have no pay-information step",
+    "value": 4,
+    "why_now": "The assessment work produces the report but nothing in the HR backlog serves the individual rights, and those apply from transposition (June 2026), a year before the first report.",
+    "reacts_to": "ASM-009, ASM-003, HR-011, HR-013"
+  },
+  {
+    "id": "CHRO-19",
+    "persona": "CHRO",
+    "title": "Use the people-side check catalogue as live warnings in every dry-run of the target system",
+    "story": "As a CHRO, I want the same rules the assessment runs after the fact (ORG-01 manager of one, ORG-03 org with no manager, ORG-05 manager position vacant, RW-03 pay outside range, RW-04 new hire above incumbent median or report above manager, JA-01 incomplete job profile, DQ-01 termination before hire) to run inside the dry-run of Hire, Change Job, Terminate and the reorganisation scenario, with the check id and threshold shown in the diff, so that we stop creating the findings a consultant would later charge us to discover. One rule library, two uses: assessing a Workday tenant, and guarding our own system.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "check_catalogue.csv packs Org design, Job architecture, Reward, Data quality (rules as SQL with thresholds, gaps.csv G3); hr-kb docs/ai-native-design.md POST /events?dry_run=true; backlog ASM-002, HR-002, HR-014",
+    "value": 4,
+    "why_now": "ASM-002 and HR-002 are both P0 and about to be built separately; agreeing a shared rule format now costs nothing, retrofitting it costs a rewrite of one of them.",
+    "reacts_to": "ASM-002, HR-002, HR-014"
+  },
+  {
+    "id": "CHRO-20",
+    "persona": "CHRO",
+    "title": "Keep a decision register for values a supplier format cannot represent, starting with gender",
+    "story": "As a CHRO, I want every case where a supplier's code set cannot carry our value (the PAPDIS example: only M/F accepted, while we record more gender values) to raise a named decision for the HR owner, recorded once with the reason, the legal basis and the supplier's written answer, reused by every later interface to the same code set, and reported per run as a count of people affected, so that no payroll, pension or benefits file ever silently defaults or drops a person, and I can tell an employee exactly what was sent about them and why.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "integration-engine/ENGINE_README.md worked example papdis ('1 open decision (Gender: PAPDIS accepts only M/F)', decisions.yaml); PAPDIS_FDD.md; backlog INT-006 confirms value maps against tenant values but has no owner or reuse of the decision",
+    "value": 4,
+    "why_now": "The engine surfaced this on its first example and left it 'open for the client'; every pension and benefits carrier file will hit the same question.",
+    "reacts_to": "INT-001 (PAPDIS open decision), INT-006"
+  },
+  {
+    "id": "CHRO-21",
+    "persona": "CHRO",
+    "title": "Safeguard: no HR interface runs until its personal data disclosure is signed off by a named HR owner",
+    "story": "As a CHRO, I refuse to let a generated integration send people data to a payroll bureau, pension provider, benefits carrier or identity provider on the strength of a passing test alone. I want every generated Functional Design to open with a disclosure record (recipient, purpose, each personal field sent, its sensitivity class, special-category flag, fields deliberately left blank, retention at the recipient), the runtime to refuse to run an interface whose current mapping has no HR owner sign-off, any added field to void the sign-off, and one register listing which supplier receives which fields, so that data minimisation is checked by the person accountable for it and our record of processing is produced by the build, not written afterwards.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "integration-engine/ENGINE_README.md (PAPDIS: 55 fields, 28 from Workday, 18 agreed blank; SCIM: 12 fields; 'TDD ends with a manual deployment checklist'); PAPDIS_FDD.md; backlog SEC-004 classifies columns but not what leaves the system; INT-003 validates format only",
+    "value": 5,
+    "why_now": "INT-001 is in progress and INT-002 will let an AI skill read a supplier PDF and propose mappings, which makes over-sharing a one-line change nobody in HR sees.",
+    "reacts_to": "INT-001, INT-002, INT-003, SEC-004"
+  },
+  {
+    "id": "CHRO-22",
+    "persona": "CHRO",
+    "title": "Safeguard: org design and cost-of-management findings never become a list of named people to remove",
+    "story": "As a CHRO, I refuse to accept an assessment that turns span, layer and cost-of-management findings (ORG-01, ORG-02, ORG-04), the fix plan or the agent-readiness score (OM-03) into a ranked list of individuals or roles to cut. I want these findings reported at organisation level only, with named rows visible solely to HR roles holding the grant, no generated fix plan that drafts terminations or job changes, a required note of the consultation duty where a finding implies headcount reduction, and every resulting change entered as an ordinary HR event decided by a named human, so that the tool informs a reorganisation and does not quietly make a redundancy selection.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "check_catalogue.csv ORG-01, ORG-02, ORG-04 ('what would benchmark spans save'), OM-03 (agent readiness); gaps.csv G7 (finding-to-fix plan), G8 (board pack), G13 (what-if spans); backlog ASM-008, ASM-010, ASM-015; open owner decision SEC-002",
+    "value": 5,
+    "why_now": "ASM-003 protects pay equity outputs only; the org design pack is in the same P0 engine with no equivalent control, and the autonomy decision (SEC-002) is still open.",
+    "reacts_to": "ASM-002, ASM-003, ASM-008, ASM-015, SEC-002"
+  }
+]

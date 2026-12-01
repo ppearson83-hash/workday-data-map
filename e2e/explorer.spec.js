@@ -1,0 +1,97 @@
+// Every explorer tab loads and queries the map through DuckDB-WASM.
+import { test, expect, openExplorer } from './fixtures.js';
+
+test('overview shows area cards and the most connected tables', async ({ page }) => {
+  await openExplorer(page);
+  const n = Number((await page.locator('#status').textContent()).match(/^([\d,]+)/)[1].replace(/,/g, ''));
+  expect(n).toBeGreaterThan(15_000);
+  await expect(page.locator('#areas .card')).toHaveCount(6);
+  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
+  await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
+});
+
+test('tables tab searches and opens a table with its columns', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="tables"]').click();
+  await expect(page.locator('#v-tables')).toBeVisible();
+  await expect(page.locator('#tcount')).toHaveText('400+ tables');
+  await page.locator('#tq').fill('worker');
+  await expect(page.locator('#tcount')).not.toHaveText('400+ tables');
+  const first = page.locator('#tlist .row').first();
+  await expect(first).toContainText(/worker/i);
+  const id = await first.getAttribute('data-t');
+  await first.click();
+  await expect(page).toHaveURL(new RegExp(`#tables/${id}$`));
+  await expect(page.locator('#tdetail .meta')).toContainText(id);
+  await expect(page.locator('#tdetail .meta')).toContainText('columns');
+  expect(await page.locator('#tdetail tbody tr').count()).toBeGreaterThan(0);
+});
+
+test('processes tab lists HR, Finance and PSA processes and opens one', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="processes"]').click();
+  const count = async () => Number((await page.locator('#pcount').textContent()).match(/^(\d+)/)[1]);
+  await expect(page.locator('#pcount')).toHaveText(/^\d+ processes$/);
+  const all = await count();
+  let sum = 0;
+  for (const area of ['HR', 'Finance', 'PSA']) {
+    const before = await page.locator('#pcount').textContent();
+    await page.locator('#parea').selectOption(area);
+    await expect(page.locator('#pcount')).not.toHaveText(before);
+    const n = await count();
+    expect(n, `${area} processes`).toBeGreaterThan(0);
+    expect(n).toBeLessThan(all);
+    sum += n;
+  }
+  expect(sum).toBe(all);
+  await page.locator('#parea').selectOption('');
+  await expect(page.locator('#pcount')).toHaveText(`${all} processes`);
+  const first = page.locator('#plist .row').first();
+  const name = (await first.locator('span').first().innerText()).split('\n')[0].trim();
+  await first.click();
+  await expect(page).toHaveURL(/#processes\//);
+  await expect(page.locator('#pdetail h2')).toHaveText(name);
+  await expect(page.locator('#pdetail')).toContainText('Tables touched');
+});
+
+test('security tab lists domains and security groups', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="security"]').click();
+  await expect(page.locator('#dlist .row').first()).toBeVisible();
+  const dom = await page.locator('#dlist .row').first().getAttribute('data-d');
+  await page.locator('#dlist .row').first().click();
+  await expect(page.locator('#ddetail h2')).toHaveText(dom);
+  await expect(page.locator('#ddetail tbody tr').first()).toBeVisible();
+  await page.locator('#dkind').selectOption('__groups');
+  const group = page.locator('#dlist .row[data-g]').first();
+  await expect(group).toBeVisible();
+  const gname = (await group.getAttribute('data-g')).split('|')[0];
+  await group.click();
+  await expect(page.locator('#ddetail h2')).toHaveText(gname);
+});
+
+test('blueprint tab renders the published blueprint', async ({ page }) => {
+  await openExplorer(page, 'blueprint');
+  await expect(page.locator('#v-blueprint')).toBeVisible();
+  await expect(page.locator('#bp')).not.toContainText('Blueprint not published yet');
+  expect((await page.locator('#bp').innerText()).length).toBeGreaterThan(200);
+});
+
+test('SQL tab runs the default query and an example', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlrun').click();
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#sqlout thead')).toContainText('area');
+  await page.locator('#sqlq').fill('select count(*)::int as n from proc');
+  await page.locator('#sqlrun').click();
+  await expect(page.locator('#sqlout tbody td').first()).toHaveText(/^[1-9]\d*$/);
+  await page.locator('#sqlq').fill('select * from no_such_table');
+  await page.locator('#sqlrun').click();
+  await expect(page.locator('#sqlout pre')).toBeVisible();
+});
+
+test('falls back to Arrow when the Parquet extension host is blocked', async ({ page }) => {
+  await page.route('https://extensions.duckdb.org/**', route => route.abort());
+  await openExplorer(page, '', { mode: 'Arrow' });
+  await expect(page.locator('#areas .card')).toHaveCount(6);
+});

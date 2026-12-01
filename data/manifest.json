@@ -1,0 +1,164 @@
+{
+  "manifest_version": 1,
+  "export_date": "2026-12-01",
+  "sources": {
+    "kb/": {
+      "sha256": "8100714270176f51c908a0cf3fcc509786ef8fe90d9f8262d753a267de4f5990",
+      "description": "HR, Finance and PSA knowledge bases from the project's research threads (copied from the shared project files hr-kb, finance-kb, psa-kb)",
+      "export_date": "2026-12-01",
+      "files": {
+        "finance-kb/apis/operations.csv": "c0d0e4a181eaa3144c7f224724dc04c1de90981610eefcdfd6316c6d0e79284b",
+        "finance-kb/bp_aliases.csv": "02c544d4936fcfb15008f7654d4e3e2393eb6a172a5644da9c31b178bc721d25",
+        "finance-kb/business_processes/bp_object_map.csv": "ed3817a98ab70399c7a21be28834f189609d226fa2ef2c813ac509932aed1f4a",
+        "finance-kb/business_processes/business_processes.csv": "31616e4845d74e1f6b8e91b1d15beb0b0295c7b9e85b928224cabb81da01abf5",
+        "finance-kb/finance_chain.csv": "c7de05c13fe64e96a71a910773fccef5f87644705fd03fc337c7f70750585740",
+        "finance-kb/security/bp_security.csv": "0f3088122a8782871187cea8d6b115d25a6f2955fd6d81a9c6b29bae5c926c39",
+        "finance-kb/security/security_groups.csv": "5ad709fb2a719bc0b3bdce9545b4016ae35cff94c89289bca7e3cf688070f627",
+        "hr-kb/data/bp_op_links.csv": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
+        "hr-kb/data/bp_steps_hr.csv": "b972bc86abf64ce0aaa31cd542d246437fafe4f8d19f78e8d56170588a88f5e1",
+        "hr-kb/data/business_object_map.csv": "c9ea69f8ee57adff3aae86cad4fa3bbbdc1ab0dd89d0a76cc266a8a076bb4c66",
+        "hr-kb/data/business_processes_hr.csv": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc",
+        "hr-kb/data/security_groups_hr.csv": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+        "hr/bp_op_links.csv": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
+        "hr/business_processes_hr.json": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a",
+        "hr/kb_graph_edges.csv": "3b33af94fac7d5d3f92ab2c02174915368f6ba88f53811a7aa56fc1ec445090e",
+        "hr/security_domains_hr.csv": "e80798c0aee51acb7d7fa8aafd694517c23c4eb9f876d45ab5dc3fd08e0fd442",
+        "hr/security_groups_hr.csv": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+        "hr/target_schema_mapping.csv": "fa50cfcb338e6a564c4c96c731ace0ea53b46e6c9449b4bbf594544ba1b095bb",
+        "psa-kb/apis/operations.csv": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
+        "psa-kb/bp_aliases.csv": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
+        "psa-kb/business_processes/bp_object_map.csv": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b",
+        "psa-kb/business_processes/business_processes.csv": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
+        "psa-kb/psa_chain.csv": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
+        "psa-kb/security/bp_security.csv": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
+        "psa-kb/security/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1",
+        "psa/bp_aliases.csv": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
+        "psa/bp_security.csv": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
+        "psa/business_processes.csv": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
+        "psa/domains.csv": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616",
+        "psa/op_table_map.csv": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b",
+        "psa/operations.csv": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
+        "psa/postgres_schema.sql": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2",
+        "psa/psa_chain.csv": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
+        "psa/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1"
+      }
+    },
+    "workday_api_operations.csv": {
+      "sha256": "568f06da8a9b469f60d8947e251a50eaa6d7bb978075293632aeb02ff6e76a98",
+      "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
+      "export_date": "2026-12-01"
+    },
+    "workday_core_catalog.xlsx": {
+      "sha256": "77ccc35d2e4e90960aaa1100e1916a651ca3472f16cac31b30cf010ed84c010b",
+      "description": "Workday Data Cloud 'Core Workday Catalog' export (workday_core.public), Sheet1, headers on row 3",
+      "export_date": "2026-12-01"
+    }
+  },
+  "inputs": {
+    "blueprint/": {
+      "sha256": "03ca5201933d38b967e3298817c278037df308911e315ecd642b82dc47a6f546",
+      "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
+    }
+  },
+  "pipeline": {
+    "code_sha256": "9c5a47db734509db8f399b39716e15fb0ebf23b2d467dd438a4612e0667acf34",
+    "files": [
+      "pipeline/run.sh",
+      "pipeline/build.py",
+      "pipeline/apis.py",
+      "pipeline/kb.py",
+      "pipeline/blueprint.py",
+      "pipeline/to_arrow.py",
+      "pipeline/manifest.py",
+      "mcp/build_bundle.py",
+      "mcp/test/duckdb_counts.py",
+      "requirements.lock"
+    ],
+    "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
+  },
+  "outputs": {
+    "apis.parquet": {
+      "rows": 3362,
+      "sha256": "47deccc101559fe301baf77c6fe5ea782396bf7f71b2cf8be3a4bb2dab9b9216"
+    },
+    "apis.arrow": {
+      "rows": 3362,
+      "sha256": "ed5b605db9735254bb14b135c92869183b048a8300fb20adc66ad5923dbe86e5"
+    },
+    "columns.parquet": {
+      "rows": 19331,
+      "sha256": "4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057"
+    },
+    "columns.arrow": {
+      "rows": 19331,
+      "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+    },
+    "domains.parquet": {
+      "rows": 10436,
+      "sha256": "0c29d530d9498e8654c1c4ad683bec070e53c9167581acff19d9dad3989081cd"
+    },
+    "domains.arrow": {
+      "rows": 10436,
+      "sha256": "9ece549a342e8c9e98c80b08be8a19b5ef85d1ace35546a1256b715f42aab9e0"
+    },
+    "process_apis.parquet": {
+      "rows": 246,
+      "sha256": "5c229dbf2b233687068e811d6fa308495bae6923f1807d5f0250a0e3b698200c"
+    },
+    "process_apis.arrow": {
+      "rows": 246,
+      "sha256": "ab51838816587d6197c9bc2b1c70aeca755bab6f0ccedcb4b1503215c53c4204"
+    },
+    "process_steps.parquet": {
+      "rows": 166,
+      "sha256": "9d84356efb2414b358841e92692579be7a0220abce85f7e5c50f09059581fc89"
+    },
+    "process_steps.arrow": {
+      "rows": 166,
+      "sha256": "2257e7c7fe9f46693a8c9aba16c3bae0097d9079da855a691be6e710e9681bd7"
+    },
+    "process_tables.parquet": {
+      "rows": 564,
+      "sha256": "ed999039ecc72081e403cc5644c57fecb41679ed814bb68c5e5db9686d6671cb"
+    },
+    "process_tables.arrow": {
+      "rows": 564,
+      "sha256": "8e0ef86c3a4556f8061d786f1a2e36bf4d9d8dd74cfa68f5f0d87671ab546bca"
+    },
+    "processes.parquet": {
+      "rows": 243,
+      "sha256": "a0e92677bdceaebf6fd72977beb90f30512d6cba3fcc0125d3585daef258b481"
+    },
+    "processes.arrow": {
+      "rows": 243,
+      "sha256": "f6c121f0b262c69b05df57a4a409a0e030b9339c108a61fd5a21cbdb196b8a85"
+    },
+    "relationships.parquet": {
+      "rows": 14195,
+      "sha256": "7ac1f295fbed21630b7fd97f64115e9d4b1735c9dd1d775f2c74595334bebea6"
+    },
+    "relationships.arrow": {
+      "rows": 14195,
+      "sha256": "38d8eaef567c360ec2cf79b80be53a633749c8f56fbd2eb0bff00ac59bbfe200"
+    },
+    "security_groups.parquet": {
+      "rows": 117,
+      "sha256": "4fcc5178f89868fb1e6f0e8b2d137972026a4e5d9e9145bed734b4e5fac9883f"
+    },
+    "security_groups.arrow": {
+      "rows": 117,
+      "sha256": "d2cee029210d4c4b76277a2c21ff271c3ff446dbdfed9797932717e621d0582f"
+    },
+    "tables.parquet": {
+      "rows": 1250,
+      "sha256": "a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc"
+    },
+    "tables.arrow": {
+      "rows": 1250,
+      "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
+    },
+    "blueprint.json": {
+      "sha256": "39445803ab4bf6e436c69840a791e4256c0d574ce0b012e079854c63427c870f"
+    }
+  }
+}

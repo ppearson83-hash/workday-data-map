@@ -1,0 +1,782 @@
+{
+ "area": "assessment",
+ "vision": "Find the insight or improvement before a consultancy is called: run a catalogue of setup and operating model checks against a tenant and return findings, their evidence, a priced verdict and the plan to fix them. Start where data already exists (the Finance setup capture and the 2026 pay transparency deadline), and report about organisations, never as a list of people.",
+ "open_questions_for_owner": [
+  "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
+  "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
+  "May findings from the Finance tenant capture (an implementation tenant) be shown outside the project, with or without the tenant named, or are they internal proof only?"
+ ],
+ "items": [
+  {
+   "id": "ASM-001",
+   "title": "Build a synthetic test tenant extract seeded with known findings",
+   "type": "build",
+   "problem": "The demo tenant is an implementation tenant and tenant consent is unavailable, so no check can be proven on real data.",
+   "outcome": "A generated dataset shaped like the map's tables for a 500-person organisation, with planted problems each check should find.",
+   "personas": [
+    "cio",
+    "caio",
+    "chro"
+   ],
+   "source_wishes": [
+    "CISO-20"
+   ],
+   "source_gaps": [
+    "G15"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "One command generates the extract deterministically from a seed",
+    "A manifest lists every planted finding with the check id expected to catch it",
+    "Covers at least the tables needed by the 21 supported people-side checks",
+    "Contains no real person or tenant data: every name and id is generated, and the security leak scan (SEC-003) passes once it exists",
+    "Planted findings include at least one cohort of one, one manager with a project span larger than the line span, and one year of pay components (base, bonus, allowances) so ASM-003, ASM-018 and ASM-021 can be tested"
+   ],
+   "depends_on": [],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G15; check_catalogue.csv; MAP-001 (done) gives the table shapes",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-002",
+   "title": "Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first)",
+   "type": "build",
+   "problem": "The 62 checks exist only as a catalogue; nothing runs.",
+   "outcome": "An engine that runs each check as SQL over DuckDB, with thresholds in config and the evidence rows attached to every finding. First slice: org design, job architecture, reward, pay equity and data quality (21 supported checks). The rule format is the one first proven on the Finance capture in ASM-016, and is documented so the HR system's dry-run can call the same rules.",
+   "personas": [
+    "chro",
+    "ceo",
+    "cfo",
+    "manager",
+    "caio"
+   ],
+   "source_wishes": [
+    "CHRO-19",
+    "CEO-21",
+    "CEO-16",
+    "CAIO-19",
+    "CAIO-20"
+   ],
+   "source_gaps": [
+    "G3"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the 21 supported people-side checks runs from one command against the synthetic extract",
+    "Every planted finding in the synthetic manifest is reported, and no unplanted one above an agreed false-positive count",
+    "Changing a threshold in config changes the result without editing SQL",
+    "Each finding carries check id, threshold used, threshold source and basis (regulation, benchmark, practice, heuristic), the catalogue's map_support value, and the rows behind it",
+    "Each check declares data_needed as table and column keys and read_source as op_id in the kb/kb-contract.md form, so data-map can validate the catalogue and ai-platform can serve it without a translation step",
+    "A rule can be evaluated against one proposed record as well as a whole extract (shown for ORG-01 manager of one and RW-03 pay outside range), and the run records its elapsed time so a cost per assessment run can be quoted",
+    "Pay equity and person-level reward checks (PE-01 to PE-05, RW-03, RW-04, RW-05) stay disabled by default until ASM-003 and ASM-019 pass"
+   ],
+   "depends_on": [
+    "ASM-001",
+    "ASM-016",
+    "data-map: check catalogue under the KB contract (CAIO-19)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv; kb/kb-contract.md; MAP-001 and MAP-002 (done)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-003",
+   "title": "Enforce privacy controls for pay equity and special-category checks",
+   "type": "safeguard",
+   "problem": "Pay equity checks use gender and ethnicity; individual results must never be exposed.",
+   "outcome": "Aggregate-only outputs with a minimum cohort size and suppression rules applied inside the engine, not in the report layer.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [
+    "CISO-20",
+    "EMP-19"
+   ],
+   "source_gaps": [
+    "G10"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No output row describes a cohort smaller than the configured minimum (default 5 to 10)",
+    "A test with a cohort of one shows the value suppressed and the suppression logged",
+    "Special-category fields never appear in evidence rows, logs or model prompts",
+    "Minimum cohort is configurable per regulation pack",
+    "Two runs that differ only by a threshold or a date cannot be subtracted to reveal a suppressed cell: a test shows the second run suppresses the complementary cell or is refused"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "security: SEC-010",
+    "security: sealed pay equity job (CISO-20)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-004",
+   "title": "Build a read-only tenant connector (WQL and custom reports via a customer API client)",
+   "type": "build",
+   "problem": "The map is metadata only; checks need tenant data.",
+   "outcome": "A connector that pulls only the fields a selected check pack needs, using a read-only integration user, into a private snapshot.",
+   "personas": [
+    "cio",
+    "ciso",
+    "cfo",
+    "employee"
+   ],
+   "source_wishes": [
+    "CISO-19",
+    "EMP-20"
+   ],
+   "source_gaps": [
+    "G1"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Uses only Get operations, WQL and reports; a test proves no write operation can be called",
+    "The fields requested for a pack match the data_needed column of the catalogue and are shown to the customer before the pull",
+    "Runs resumably and records row counts per object",
+    "Works against one consenting tenant or, until then, a recorded payload set",
+    "For a chosen pack the tool generates the minimum security domain list and field list from the catalogue's data_needed, for the customer to build the integration user's group and for the staff notice",
+    "The connector refuses to pull unless the credential is the customer-owned, single-tenant, read-only one defined by security, and a staff notice is recorded as issued; both rules are security's and are only called here"
+   ],
+   "depends_on": [
+    "ASM-005",
+    "security: SEC-001",
+    "security: customer-owned per-pack credential and signed pull record (CISO-19)",
+    "security: staff notice before extraction (EMP-20)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08.",
+   "status": "in_progress"
+  },
+  {
+   "id": "ASM-005",
+   "title": "Create a private snapshot store off the public site",
+   "type": "safeguard",
+   "problem": "Tenant records must never land on the public Vercel URL.",
+   "outcome": "A private, access-controlled store for tenant extracts and findings, separate from the public explorer deployment.",
+   "personas": [
+    "ciso",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CHRO-17",
+    "CISO-16"
+   ],
+   "source_gaps": [
+    "G2"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Tenant snapshots are stored outside the repository and the public deployment",
+    "An unauthenticated request to any snapshot or finding returns no data",
+    "The public explorer build fails if a snapshot file is present in its output",
+    "Snapshots have a retention period and a delete command",
+    "A snapshot can be frozen: its content hash is recorded and a later read verifies it, so a filed figure can be reproduced"
+   ],
+   "depends_on": [
+    "security: SEC-003",
+    "data-map: publish the site from an allow-listed output folder (CISO-16)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-006",
+   "title": "Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations",
+   "type": "explore",
+   "problem": "916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.",
+   "outcome": "New map datasets describing where each piece of tenant setup lives and which API or report returns it.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-19"
+   ],
+   "source_gaps": [
+    "G4"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the 27 partial checks names the setup object and read source it is missing",
+    "At least grade ranges, BP definitions and steps, and security group to domain policies have a documented read path",
+    "Every row carries a source tag (catalog, workday_docs, inferred)",
+    "The coverage scorecard shows the change in supported checks",
+    "The Finance tenant capture (domain permissions, BP security policies) is recorded as the first evidenced read path for security group to domain policies, with its stated limits"
+   ],
+   "depends_on": [
+    "data-map: MAP-003",
+    "data-map: MAP-004"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv; /mnt/project-files/finance-kb/tenant/README_tenant.md",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-007",
+   "title": "Version the benchmark library with a source tag on every threshold",
+   "type": "build",
+   "problem": "Thresholds come from benchmarks, regulation and rules of thumb; a finding is only credible if its threshold is traceable.",
+   "outcome": "A versioned library where each threshold has a type (benchmark, regulation, heuristic), a citation and an effective date.",
+   "personas": [
+    "cfo",
+    "chro",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CEO-21"
+   ],
+   "source_gaps": [
+    "G5"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every threshold used by a check resolves to a library entry with type and citation",
+    "A check with an uncited threshold fails validation",
+    "Findings show which library version was used",
+    "Each benchmark entry records the population it was drawn from (organisation size, sector, year), and a finding shows a size-fit flag when the assessed organisation falls outside it",
+    "The basis types match the catalogue's threshold_basis column, and the library reports how many checks rest on each (today 19 of 62 are heuristic)"
+   ],
+   "depends_on": [
+    "ASM-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G5; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-008",
+   "title": "Generate a fix plan for each finding from the map chain",
+   "type": "build",
+   "problem": "Consultants sell the fix, not the finding.",
+   "outcome": "For each finding, a plan that names the object, business process, API operation and security domain needed to fix it.",
+   "personas": [
+    "cio",
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [
+    "CHRO-22",
+    "MGR-19",
+    "CEO-17"
+   ],
+   "source_gaps": [
+    "G7"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each finding from the people-side packs links to at least one object, process and operation from the map",
+    "Plans state which steps are inferred rather than evidenced",
+    "A reviewer can follow one plan end to end in the explorer",
+    "No plan drafts a termination, a job change or a list of people or roles to remove; a plan for an org design finding stops at the organisation and states the consultation duty where headcount reduction is implied",
+    "Each plan step names the role permitted to act on it, taken from the map's security data, not the manager by default"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "data-map: MAP-007"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-009",
+   "title": "Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
+   "type": "build",
+   "problem": "Reporting deadlines are the buying trigger. The first EU pay transparency report is due by June 2027 on calendar year 2026, so the pack has to exist while the 2026 data can still be checked.",
+   "outcome": "Check packs keyed to a regulation and country, with effective dates and the report each one requires.",
+   "personas": [
+    "chro",
+    "cfo",
+    "ceo",
+    "employee"
+   ],
+   "source_wishes": [
+    "CHRO-17",
+    "EMP-21",
+    "CHRO-16"
+   ],
+   "source_gaps": [
+    "G6"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The EU 2023/970 pack produces the required pay gap measures from the dataset frozen by ASM-018, including variable pay and not only base pay",
+    "Each rule cites the article it implements and its effective date",
+    "Selecting a country changes which rules apply",
+    "Gap figures are only produced once the category and job profile completeness checks (PE-03, JA-01) pass, and the report says so when they do not",
+    "The pack also emits, per worker category, the average pay by gender under the ASM-003 suppression rule, as a dataset the HR system can serve to a worker on request; serving it is hr's"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-003",
+    "ASM-007",
+    "ASM-018",
+    "hr: employee-facing pay transparency duties (CHRO-18)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-010",
+   "title": "Score maturity and operating model, and generate a board pack",
+   "type": "build",
+   "problem": "The assessment report is the consultancy's deliverable.",
+   "outcome": "A 0 to 4 maturity score per pack with the findings behind it, and a short generated pack for leadership.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [
+    "CEO-21",
+    "CEO-17",
+    "CHRO-22",
+    "MGR-17"
+   ],
+   "source_gaps": [
+    "G8"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each score lists the findings that produced it",
+    "The pack is generated from findings with no free-text claims lacking a finding",
+    "Rerunning on the same snapshot gives the same scores",
+    "Every money figure in the pack is a range with its basis shown; heuristic-based figures are listed but left out of the headline total; findings from checks the map only partly supports are marked",
+    "The pack names no individual, and each affected manager's team sheet (ASM-020) is issued before or with it"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-008",
+    "ASM-019",
+    "ASM-020",
+    "ASM-022"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-011",
+   "title": "Add the event and transaction layer for cycle time, close, utilisation and leakage checks",
+   "type": "explore",
+   "problem": "Process, finance and PSA checks need history, not just current state.",
+   "outcome": "Read paths and extract shapes for BP history, journals, time blocks and billing.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "manager"
+   ],
+   "source_wishes": [
+    "MGR-19",
+    "CFO-20"
+   ],
+   "source_gaps": [
+    "G9"
+   ],
+   "value": 3,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each of the process, finance and PSA checks marked partial or not_in_map names its read source",
+    "The synthetic extract includes event history for at least one process",
+    "At least four cycle-time or leakage checks run",
+    "The event extract shape records, for each step, who it was waiting on (manager, HR or finance partner, employee) and any approved absence without a delegate, so BP-02 can split elapsed time by owner",
+    "Read sources for FIN-03, FIN-04 and FIN-05 are corrected from the Finance knowledge base (journals, period status, account certification) and no longer say 'not in catalog'"
+   ],
+   "depends_on": [
+    "ASM-004",
+    "finance: FIN-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-012",
+   "title": "Run checks continuously and diff results at each Workday release",
+   "type": "build",
+   "problem": "A one-off review goes stale; a subscription needs change over time.",
+   "outcome": "Scheduled reruns with a diff of findings between snapshots and between R1 and R2 releases.",
+   "personas": [
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CISO-20"
+   ],
+   "source_gaps": [
+    "G14"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Two snapshots produce a list of new, resolved and unchanged findings",
+    "A change in the catalog between releases is reported against the checks it affects",
+    "Diffs between runs pass through the same suppression and differencing rule as ASM-003"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-005",
+    "ASM-003"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-013",
+   "title": "Import customer market pay data",
+   "type": "build",
+   "problem": "Market pricing needs the customer's own survey data.",
+   "outcome": "An import for survey data mapped to job profiles.",
+   "personas": [
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G11"
+   ],
+   "value": 2,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "A sample survey file maps to job profiles with unmatched rows listed",
+    "Reward checks can compare ranges to market"
+   ],
+   "depends_on": [
+    "ASM-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G11; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-014",
+   "title": "Add a short guided interview for what the data cannot show",
+   "type": "build",
+   "problem": "Strategy and pain points are not in the tenant.",
+   "outcome": "A ten-question interview whose answers adjust which packs run and how findings are ranked.",
+   "personas": [
+    "ceo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G12"
+   ],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Answers are stored with the snapshot",
+    "At least one answer changes the ranking of findings"
+   ],
+   "depends_on": [
+    "ASM-010"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-015",
+   "title": "Model what-if scenarios: spans, range redesign, remediation budget",
+   "type": "build",
+   "problem": "Leaders need to choose between fixes.",
+   "outcome": "Scenario inputs that recompute findings and cost.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [
+    "MGR-18",
+    "CHRO-22"
+   ],
+   "source_gaps": [
+    "G13"
+   ],
+   "value": 2,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Changing a target span or range recomputes affected findings",
+    "A pay equity remediation budget is produced for a chosen target gap",
+    "Span scenarios use line span and project span together and honour team annotations from ASM-021",
+    "Scenario output is at organisation level; it never lists the people or roles a target span would remove"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-003",
+    "ASM-019",
+    "ASM-021"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-016",
+   "title": "Run the security and control checks on the Finance tenant capture and publish the first evidenced findings",
+   "type": "build",
+   "problem": "No check has ever run on real setup data, and the connector and synthetic tenant are both still proposals. The Finance knowledge base already holds a read-only capture of one tenant's domain permissions and business process security policies.",
+   "outcome": "SEC-01, SEC-03, SEC-05, BP-04 and PLT-06 written as SQL rules with thresholds in config, run over the capture, and a findings report in which every finding cites its rows and every limit of the capture is stated. This is the first slice of the engine's rule format.",
+   "personas": [
+    "cfo",
+    "ciso",
+    "manager",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-19",
+    "MGR-20"
+   ],
+   "source_gaps": [
+    "G3",
+    "G4"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "One command runs the five checks over the four CSV files in /mnt/project-files/finance-kb/tenant/ and writes findings with check id, threshold, basis and the source rows",
+    "The report reproduces, from the files, the cases a reader can see by eye (for example a group that both initiates and approves Accounting Journal Event, and the spread of the Implementers group), and prints the row counts it actually read",
+    "The report states what cannot be concluded: BP definitions not opened, truncated group lists, no member counts, so SEC-05 and PLT-06 are marked partial or not answerable, never passed",
+    "BP-04 reports three separate cases: no approval step, initiator can also approve, and step completed by a named rule; the last is listed as 'needs autonomy policy' and not as a finding until SEC-002 sets the limit",
+    "Findings and the tenant's name stay out of the public site and the repository until the owner says the capture may be shown"
+   ],
+   "depends_on": [],
+   "evidence": "/mnt/project-files/finance-kb/tenant/README_tenant.md and its four CSV files; /mnt/project-files/consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04, PLT-06; feeds security: SEC-009 (its first slice lists only PSA and HR processes) and waits on security: SEC-002 only to classify rule-completed steps",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-017",
+   "title": "Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base",
+   "type": "research",
+   "problem": "The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.",
+   "outcome": "New catalogue rows for the checks an auditor runs first (duplicate supplier invoices and payments, supplier bank details changed shortly before payment, payment run prepared and released by one person, match exception overrides, aged receivables and unapplied cash, days sales and days payables outstanding, late or prior-period manual journals, budget check overrides), each with threshold, basis and a named read source.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-20"
+   ],
+   "source_gaps": [
+    "G9"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "At least eight new Finance checks are added in the catalogue's existing columns, each with a threshold and a threshold basis",
+    "Every read_source resolves to an operation in /mnt/project-files/finance-kb/apis/operations.csv or is marked as needing a report, in the KB contract's op_id form",
+    "FIN-03, FIN-04 and FIN-05 have their data_needed and map_support corrected from the Finance knowledge base",
+    "Each new check is marked as setup-only or needing transaction history, so ASM-011 knows which it must supply"
+   ],
+   "depends_on": [
+    "finance: FIN-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-018",
+   "title": "Pay transparency readiness check for reporting year 2026, with a frozen dataset",
+   "type": "build",
+   "problem": "The first EU pay transparency report is due by June 2027 on calendar year 2026. It is December 2026: data missing on 31 December cannot be collected afterwards, and the regulation pack was ranked P2.",
+   "outcome": "A capture list of every field and pay component the pay equity checks need for 2026, and a readiness run a customer can execute on their own export that says which of PE-01 to PE-05 can be computed, what blocks them, and freezes the dataset with a hash. It runs on the customer's machine, so it needs no connector, snapshot store or consent.",
+   "personas": [
+    "chro",
+    "cfo",
+    "ceo",
+    "employee"
+   ],
+   "source_wishes": [
+    "CHRO-17",
+    "CHRO-16"
+   ],
+   "source_gaps": [
+    "G6",
+    "G2"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A published capture list names, per check PE-01 to PE-05, the fields and pay components required (base, bonus, allowances, benefits in kind), the Workday read source for each, and the directive article it serves",
+    "Run on a sample export, the tool reports which checks are computable and counts of workers blocking each (missing gender, grade, job profile, location) as counts only; names go to a separate file for HR that never leaves the customer",
+    "It checks PE-03 and JA-01 first and says plainly when worker categories cannot yet be formed",
+    "It writes the frozen dataset with a manifest holding a content hash, the run date and the rule versions; rerunning on the frozen file gives the same hash and the same result",
+    "A test with a planted missing pay component and a planted incomplete job profile shows both reported"
+   ],
+   "depends_on": [],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-01 to PE-05, DQ-02, DQ-03, JA-01; gaps.csv G6, G2; Directive (EU) 2023/970 Art 9 (dates to be confirmed against the text when the capture list is written)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-019",
+   "title": "Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only",
+   "type": "safeguard",
+   "problem": "ASM-003 protects pay equity cohorts only. Reward checks output named individuals by construction, and span, layer and cost-of-management findings can turn into a list of people to remove.",
+   "outcome": "Each check is classed as aggregate, organisation-level or person-level, and the engine enforces the class: reports get counts and ranges, named rows go to a restricted register, org design findings stop at the organisation, and findings that point at named managers or teams are held for a named reviewer.",
+   "personas": [
+    "employee",
+    "chro",
+    "ceo",
+    "manager",
+    "ciso"
+   ],
+   "source_wishes": [
+    "EMP-19",
+    "CHRO-22",
+    "CEO-21"
+   ],
+   "source_gaps": [
+    "G10"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every check in the catalogue has an output level, and a check without one fails validation",
+    "For RW-03, RW-04, RW-05 and PE-05 the report holds counts and ranges only; a test searches every report, log and prompt for the planted person ids and finds none",
+    "For ORG-01, ORG-02, ORG-04 and OM-03 the report names organisations, not people, and carries a consultation note where the finding implies fewer posts",
+    "Named rows are written only to a register that needs an HR grant to read and records each read; the access rule itself is security's",
+    "A finding about a named manager or team is marked held until a reviewer's name and date are recorded, and held findings are absent from the board pack"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "security: SEC-008",
+    "security: SEC-005"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv RW-03, RW-04, RW-05, PE-05, ORG-01, ORG-02, ORG-04, OM-03; gaps.csv G10",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-020",
+   "title": "Produce a one-page team sheet for each manager from the same extract and rules",
+   "type": "build",
+   "problem": "Every assessment output goes to leadership. The manager being measured first hears of a finding in a restructuring meeting and cannot correct what is wrong.",
+   "outcome": "A private sheet per supervisory organisation showing the manager's span and layer, vacant positions and their age, workers missing mandatory attributes and aged inbox items, issued before or with the leadership view.",
+   "personas": [
+    "manager",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [
+    "MGR-17"
+   ],
+   "source_gaps": [
+    "G8"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "One command produces a sheet per manager from the synthetic extract using ORG-01, ORG-05 and DQ-02 (BP-02 is added when ASM-011 supplies event data)",
+    "Every number on a sheet equals the same manager's number in the leadership output for the same run",
+    "A sheet contains only that manager's own organisation and no pay data about named reports",
+    "Each line says who can fix it; until ASM-021 supplies attribution the line says 'owner not yet determined' and never defaults to the manager",
+    "The run records the date each sheet was issued, and the board pack will not generate before it"
+   ],
+   "depends_on": [
+    "ASM-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-021",
+   "title": "Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act",
+   "type": "build",
+   "problem": "ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.",
+   "outcome": "ORG-01 and ORG-04 show line span and project span side by side and print a team's annotation (task-based, player-coach, interim) with its reason; DQ-02 assigns each missing attribute to the role permitted to edit it.",
+   "personas": [
+    "manager",
+    "chro",
+    "ceo"
+   ],
+   "source_wishes": [
+    "MGR-18",
+    "MGR-19"
+   ],
+   "source_gaps": [
+    "G3"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The planted manager with a larger project span than line span shows both numbers and is not reported as a narrow-span finding without the project span beside it",
+    "An annotation with author, reason and date can be added to a team, appears next to its finding, and is counted in a list of annotated teams so it cannot hide findings unnoticed",
+    "Each DQ-02 gap is attributed to a role using the map's security data (who can edit the column), and attributions marked inferred say so",
+    "The catalogue rows for ORG-01 and ORG-04 name the project-side data source"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "data-map: MAP-007",
+    "psa: PSA-015"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-022",
+   "title": "Price each finding as a range and give a stay, fix or leave verdict",
+   "type": "build",
+   "problem": "The fix plan and the maturity score put no money on a finding and do not say whether fixing it needs the customer to leave Workday, which is the question a board asks.",
+   "outcome": "Each finding carries an annual money estimate as a range with its basis, and one verdict: fix in Workday by configuration, fix only with partner work, or cannot be fixed without leaving. A one-page roll-up shows what staying costs and what leaving would recover.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [
+    "CEO-17",
+    "CEO-21",
+    "CEO-16"
+   ],
+   "source_gaps": [
+    "G7",
+    "G8"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every finding from the people-side packs has a verdict and either a low and high estimate with the formula and inputs shown, or the words 'not priced' with the reason",
+    "Estimates whose basis is heuristic, or whose benchmark does not fit the organisation's size, are shown but excluded from the roll-up total, and the roll-up states how much was excluded",
+    "A 'leave' verdict cites the evidence that Workday cannot do it; without that evidence the verdict defaults to fix",
+    "No estimate is expressed as posts or people to remove",
+    "Rerunning on the same snapshot and library version gives the same figures"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-007",
+    "ASM-008",
+    "ASM-019"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
+   "status": "proposed"
+  }
+ ]
+}

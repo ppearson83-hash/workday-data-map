@@ -4,6 +4,10 @@ An explorable map of the Workday data model (tables, fields, relationships, secu
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
+## Publish boundary (SEC-003)
+
+The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/source/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb pipeline/source/kb` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. Tenant-sourced knowledge-base columns (`tenant_*`, `source=tenant`) stay in the private repo and `pipeline/kb.py` does not read them.
+
 ## Data
 
 | File | What |
@@ -13,6 +17,10 @@ Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browse
 | `data/relationships.parquet` | FK edges between tables (`many` = multi-valued FK[], `polymorphic` = FK can point to several tables) |
 | `data/domains.parquet` | Security domain to table/column assignments |
 | `data/apis.parquet` | Workday API operations (from the Workday MCP catalog), with a best-effort match to tables by name |
+| `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
+| `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table, process to API operation, ordered steps |
+| `data/security_groups.parquet` | Security groups per area with typical domains and processes |
+| `data/blueprint.json` | Rendered Blueprint tab (from `blueprint/*.md`) |
 | `data/*.arrow` | Same data as Arrow IPC, used only if the browser can't load DuckDB's Parquet extension |
 
 Parquet is the source of truth; open it with DuckDB, pandas, Polars, etc.
@@ -22,10 +30,42 @@ Parquet is the source of truth; open it with DuckDB, pandas, Polars, etc.
 select area, subarea, count(*) from 'data/tables.parquet' group by all;
 ```
 
+## MCP server
+
+Agents can query the map through a read-only MCP endpoint at `https://workday-data-map.vercel.app/mcp` with six tools (find_object, describe_table, trace_chain, list_operations_for, who_can_see, compare_to_target_schema). See `mcp/README.md`.
+
+## Smoke tests (Playwright)
+Headless browser checks that every explorer tab loads and queries through DuckDB-WASM (including the Arrow fallback) and that `/mcp` lists its six tools and returns source-tagged rows. `e2e/exposure.spec.js` checks known non-public paths are not served once SEC-003 lands.
+
+```
+npm ci && npx playwright install chromium
+npm run e2e                                              # local copy of the site (e2e/serve.mjs)
+# once pipeline/publish.mjs exists, run `node pipeline/publish.mjs` first so public/ is current
+BASE_URL=https://workday-data-map.vercel.app npm run e2e # a live deployment
+```
+CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. In a sandbox that cannot reach cdn.jsdelivr.net, set `E2E_ALLOW_ARROW=1` and `E2E_CDN_DIR` to a folder with `node_modules/@duckdb/duckdb-wasm` and an esbuild bundle of it as `esm.js`.
+
 ## Rebuild
 
-`pipeline/run.sh` regenerates `data/` from `pipeline/source/` (the Data Cloud catalog export and the API operation list).
+`pipeline/run.sh` regenerates `data/` from `pipeline/source/`: the Data Cloud catalog export, the API operation list, and the HR / Finance / PSA knowledge bases built by the research threads (`pipeline/source/kb/`, copied from the project's shared files). It also renders `blueprint/` into `data/blueprint.json`, then writes `data/manifest.json`.
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock
+. .venv/bin/activate
+pipeline/run.sh        # rebuild data/ (Parquet, Arrow, manifest.json)
+python -m pytest       # check the invariants and the manifest
+```
+
+- `requirements.lock` pins every package to an exact version. With those pins the build is byte-for-byte reproducible.
+- `data/manifest.json` records the sha256 of every source file (and export date per source), a hash of `blueprint/`, the row count and sha256 of every output, and a hash of the pipeline code + lock file.
+- `pipeline/source/SOURCES.json` holds the export date and origin of each source file. A new source file needs an entry there.
+- `tests/test_pipeline.py` asserts the invariants in `LESSONS.md` (header row 3, one PK per table, 1,250 tables, operation count, FK targets exist, Parquet = Arrow, manifest matches). Expected counts are constants at the top of the file; change them in the same commit as new source exports.
+- CI (`.github/workflows/pipeline.yml`) runs the tests, rebuilds `data/`, and fails if the rebuild differs from what is committed.
+
+## Blueprint
+
+`blueprint/README.md` is the shared design for free-to-run, AI-native HR, Finance and PSA systems. Each area folder has its detailed design, docs and a proposed Postgres `schema.sql`.
 
 Area grouping is heuristic (regex over security domains and table names, plus overrides) in `pipeline/build.py`. Edit `RULES` / `OVERRIDES` and rerun.
 
-See `LESSONS.md` for gotchas.
+See `LESSONS.md` for gotchas. How this was built, and how to repeat it: `docs/PLAYBOOK.md` and `docs/BUILD_LOG.md`.

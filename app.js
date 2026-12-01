@@ -37,7 +37,7 @@ async function init() {
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
   URL.revokeObjectURL(workerUrl);
   conn = await db.connect();
-  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis'};
+  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups'};
   let mode = 'Parquet';
   try {
     for (const f of Object.values(files)) await db.registerFileURL(`${f}.parquet`, new URL(`data/${f}.parquet`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
@@ -55,7 +55,7 @@ async function init() {
   window.HAS_API = true;
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
-  await Promise.all([renderOverview(), initTables(), initSecurity(), initSql(), renderBlueprint()]);
+  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initSql(), renderBlueprint()]);
   route();
 }
 
@@ -72,6 +72,7 @@ function route() {
   show(view);
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
+  if (view === 'processes' && arg) { if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); }
 }
 const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
 
@@ -135,6 +136,7 @@ async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
   if (!m) { $('#tdetail').innerHTML = `<p>Unknown table ${esc(t)}</p>`; return; }
+  const procCount = (await q(`select count(distinct bp_id)::int n from proc_tbl where table_name = ?`, [t]))[0].n;
   const apiCount = window.HAS_API ? (await q(`select count(*) n from api where list_contains(tables, ?)`, [t]))[0].n : 0;
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
     <div class="meta"><span class="mono">${esc(t)}</span> · <span class="area-dot" style="background:${AREA_COLOR[m.area]}"></span>${esc(m.area)} / ${esc(m.subarea)} · ${m.n_columns} columns · referenced by ${m.inbound} tables · points to ${m.outbound}</div>
@@ -142,6 +144,7 @@ async function openTable(t) {
     <div class="tabs2" id="ttabs">
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
       <button data-k="out">Points to</button><button data-k="in">Referenced by</button>
+      <button data-k="proc">Processes (${procCount})</button>
       ${window.HAS_API ? `<button data-k="api">APIs (${apiCount})</button>` : ''}
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
@@ -162,6 +165,9 @@ async function renderTab(t) {
       ? await q(`select to_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(to_area) area from rel where from_table = ? group by 1 order by 1`, [t])
       : await q(`select from_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(from_area) area from rel where to_table = ? group by 1 order by 1`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {table_name: tableLink})}</div>`;
+  } else if (tabState === 'proc') {
+    const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
+    el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
   } else if (tabState === 'api') {
     const rows = await q(`select name, segment, read_only from api where list_contains(tables, ?) order by read_only desc, name`, [t]);
     el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p><div class="tablewrap">${dataTable(rows, {name: v=>`<span class="mono">${esc(v)}</span>`})}</div>`;
@@ -186,10 +192,17 @@ async function initSecurity() {
   $('#dkind').innerHTML += kinds.map(k => `<option value="${esc(k.kind)}">${esc(k.kind)} (${k.n})</option>`).join('');
   let tm; $('#dq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadDomList, 150); });
   $('#dkind').addEventListener('change', loadDomList);
-  $('#dlist').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) location.hash = 'security/' + encodeURIComponent(r.dataset.d); });
+  $('#dlist').addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) return; if (r.dataset.g) openGroup(...r.dataset.g.split('|')); else location.hash = 'security/' + encodeURIComponent(r.dataset.d); });
   await loadDomList();
 }
 async function loadDomList() {
+  if ($('#dkind').value === '__groups') {
+    const t = `%${$('#dq').value.trim().toLowerCase()}%`;
+    const rows = await q(`select group_name, area, group_type from sgroup where lower(group_name) like ? order by area, group_name`, [t]);
+    $('#dcount').textContent = `${rows.length} security groups`;
+    $('#dlist').innerHTML = rows.map(r => `<div class="row" data-g="${esc(r.group_name)}|${esc(r.area)}"><span>${esc(r.group_name)}</span><small>${esc(r.area)}</small></div>`).join('');
+    return;
+  }
   const text = `%${$('#dq').value.trim().toLowerCase()}%`, kind = $('#dkind').value;
   const rows = await q(`select domain, count(distinct table_name) t, count(column_name) c from dom where lower(domain) like ? and (? = '' or kind = ?) group by 1 order by t desc, domain limit 500`, [text, kind, kind]);
   $('#dcount').textContent = `${rows.length} domains`;
@@ -203,13 +216,61 @@ async function openDomain(d) {
     <div class="tablewrap">${dataTable(tabs, {table_name: tableLink, secured_columns: v => `<span class="mono">${esc(v||'')}</span>`})}</div>`;
 }
 
+async function openGroup(g, area) {
+  const [r] = await q(`select * from sgroup where group_name = ? and area = ?`, [g, area]);
+  const procs = await q(`select bp_id, name, area, case when initiators ilike ? then 'initiates' else '' end || case when approvers ilike ? then ' approves' else '' end as role
+     from proc where initiators ilike ? or approvers ilike ? order by area, name`, [`%${g}%`,`%${g}%`,`%${g}%`,`%${g}%`]);
+  const doms = (r.typical_domains || '').split(';').map(x => x.trim()).filter(Boolean);
+  $('#ddetail').innerHTML = `<h2>${esc(g)}</h2><div class="meta">${esc(area)} · ${esc(r.group_type)} · source ${esc(r.source)}</div>
+    <h3>Typical domains</h3><div>${doms.map(d => `<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`).join('') || '<span class="desc">None listed</span>'}</div>
+    <p class="desc">${esc(r.typical_processes)}</p>
+    <h3>Processes this group initiates or approves (${procs.length})</h3>
+    <div class="tablewrap">${dataTable(procs, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
+}
+
+/* ---------- processes ---------- */
+async function initProcesses() {
+  let tm; $('#pq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadProcList, 150); });
+  $('#parea').addEventListener('change', loadProcList);
+  $('#plist').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) location.hash = 'processes/' + encodeURIComponent(r.dataset.p); });
+  await loadProcList();
+}
+async function loadProcList() {
+  const t = `%${$('#pq').value.trim().toLowerCase()}%`, a = $('#parea').value;
+  const rows = await q(`select bp_id, name, area, subarea, n_tables, n_apis from proc where (lower(name) like ? or lower(initiators) like ? or lower(approvers) like ? or lower(purpose) like ?) and (? = '' or area = ?) order by area, subarea, name`, [t,t,t,t,a,a]);
+  $('#pcount').textContent = `${rows.length} processes`;
+  $('#plist').innerHTML = rows.map(r => `<div class="row" data-p="${esc(r.bp_id)}"><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.name)}<br><small>${esc(r.subarea)}</small></span><small>${r.n_tables} tables · ${r.n_apis} APIs</small></div>`).join('');
+}
+async function openProcess(bp) {
+  document.querySelectorAll('#plist .row').forEach(r => r.classList.toggle('sel', r.dataset.p === bp));
+  const [p] = await q(`select * from proc where bp_id = ?`, [bp]);
+  if (!p) { $('#pdetail').innerHTML = `<p>Unknown process ${esc(bp)}</p>`; return; }
+  const steps = await q(`select step_name, step_type, "group" from proc_step where bp_id = ? order by step_order`, [bp]);
+  const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by all order by max(t.inbound) desc nulls last`, [bp]);
+  const apis = await q(`select op_id from proc_api where bp_id = ? order by op_id`, [bp]);
+  const groups = s => (s || '').split(';').map(x => x.trim()).filter(Boolean).map(g => `<span class="pill">${esc(g)}</span>`).join('') || '<span class="desc">Not mapped</span>';
+  const stepHtml = steps.length
+    ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
+    : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
+  $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
+    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)}</div>
+    <p>${esc(p.purpose)}</p>
+    <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators)}</div><div>Approved by</div><div>${groups(p.approvers)}</div></div>
+    <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink})}</div>
+    <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
+}
+
 /* ---------- blueprint ---------- */
 async function renderBlueprint() {
   let bp;
   try { bp = await (await fetch('data/blueprint.json')).json(); } catch { bp = null; }
   if (!bp) { $('#bp').innerHTML = '<p class="desc">Blueprint not published yet.</p>'; return; }
   $('#bp').innerHTML = bp.html;
-  $('#bp').querySelectorAll('[data-table]').forEach(el => el.outerHTML = tableLink(el.dataset.table));
+  $('#bptabs').addEventListener('click', e => {
+    const k = e.target.dataset.k; if (!k) return;
+    document.querySelectorAll('#bptabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    document.querySelectorAll('.bp-pane').forEach(p => p.hidden = p.dataset.k !== k);
+  });
 }
 
 /* ---------- sql ---------- */
@@ -218,6 +279,8 @@ const EXAMPLES = {
   'Cross-area links (HR ↔ Finance ↔ PSA)': `select from_area, to_area, count(*) links\nfrom rel where from_area in ('HR','Finance','PSA') and to_area in ('HR','Finance','PSA') and from_area <> to_area\ngroup by all order by links desc;`,
   'Tables with the most security domains': `select table_name, area, n_domains from tbl order by n_domains desc limit 30;`,
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
+  'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
+  'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Data types used in PSA': `select c.data_type, count(*) n from col c join tbl t using(table_name)\nwhere t.area = 'PSA' group by 1 order by n desc;`,
 };
 async function initSql() {

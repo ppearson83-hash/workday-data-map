@@ -1,0 +1,193 @@
+{
+ "kb": {
+  "id": "hr",
+  "name": "Workday HR knowledge base",
+  "scope": "hr",
+  "owner_thread": "Build HR knowledge base",
+  "location": "/mnt/project-files/hr-kb/"
+ },
+ "exclude": [
+  "source/",
+  "scripts/"
+ ],
+ "files": {
+  "README.md": {
+   "description": "Overview of the HR knowledge base."
+  },
+  "data/all_tables_classification.csv": {
+   "description": "All 1,250 catalog tables classified into HR areas (non_hr for the rest).",
+   "primary_key": [
+    "table"
+   ]
+  },
+  "data/bp_op_links.csv": {
+   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose bp_type maps to the BP (link_origin=ws_catalog).",
+   "primary_key": [
+    "bp_type",
+    "link_origin",
+    "raw_entry",
+    "parsed_op",
+    "op_id"
+   ]
+  },
+  "data/bp_steps_hr.csv": {
+   "description": "Typical steps per BP with step type and typical security group.",
+   "primary_key": [
+    "bp_type",
+    "step_order"
+   ]
+  },
+  "data/business_object_map.csv": {
+   "description": "Business object labels used in BP/op files -> canonical object -> catalog table(s), with match method and confidence.",
+   "primary_key": [
+    "business_object_raw",
+    "business_object",
+    "table"
+   ]
+  },
+  "data/business_processes_hr.csv": {
+   "description": "Flat version of business_processes_hr.json (pipe-separated lists).",
+   "primary_key": [
+    "bp_type"
+   ]
+  },
+  "data/business_processes_hr.json": {
+   "description": "40 HR business processes: purpose, subprocesses, objects read/written, security policy, groups per action, web service ops, steps, sources.",
+   "primary_key": [
+    "bp_type"
+   ],
+   "keys": {
+    "web_service_ops": {
+     "kind": "op_id",
+     "multi": true
+    }
+   }
+  },
+  "data/crosswalk.csv": {
+   "description": "Long, faceted crosswalk: one row per (bp_type, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain.",
+   "primary_key": [
+    "row_id"
+   ]
+  },
+  "data/hr_columns.csv": {
+   "description": "Columns of the HR tables: type, key, FK reference tables, column-level security domains.",
+   "primary_key": [
+    "table",
+    "column"
+   ]
+  },
+  "data/hr_core_entities.json": {
+   "description": "Deep profiles of 56 core HR entities (key attributes, FKs, column domains).",
+   "records_path": "entities",
+   "primary_key": [
+    "table"
+   ],
+   "keys": {
+    "security_domains": {
+     "kind": "domain_id",
+     "multi": true
+    },
+    "top_column_security_domains": {
+     "kind": "domain_id",
+     "multi": true
+    }
+   }
+  },
+  "data/hr_relationships.csv": {
+   "description": "FK edges between catalog tables (from_table.from_column -> to_table).",
+   "primary_key": [
+    "from_table",
+    "from_column",
+    "to_table"
+   ]
+  },
+  "data/hr_tables.csv": {
+   "description": "One row per HR table from the Workday Data Cloud catalog (380 of 1,250 tables) with business object, HR area, stats and table-level security domains.",
+   "primary_key": [
+    "table"
+   ]
+  },
+  "data/kb_graph_edges.csv": {
+   "description": "Graph edges (src, dst, rel, source, confidence, attributes JSON).",
+   "primary_key": [
+    "src",
+    "dst",
+    "rel",
+    "source"
+   ]
+  },
+  "data/kb_graph_nodes.csv": {
+   "description": "Graph nodes. id prefixes: table:, bo:, bp:, op:, domain:, group:, area:. attributes is JSON.",
+   "primary_key": [
+    "id"
+   ],
+   "keys": {
+    "id": {
+     "kind": "typed_ref"
+    }
+   }
+  },
+  "data/kb_sanity_report.json": {
+   "description": "Output of the integration sanity checks (orphans, duplicates, match rates, gaps)."
+  },
+  "data/manifest.json": {
+   "description": "This file."
+  },
+  "data/security_domains_hr.csv": {
+   "description": "439 HR security domains with functional area, sensitivity and typical view/modify groups (groups inferred).",
+   "primary_key": [
+    "domain"
+   ]
+  },
+  "data/security_groups_hr.csv": {
+   "description": "38 typical/delivered security groups with type, constraint, typical domains and BP actions.",
+   "primary_key": [
+    "group_name"
+   ]
+  },
+  "data/security_tenant_snapshot.json": {
+   "description": "Record that tenant security could not be read (consent required); lists read-only security ops to run later."
+  },
+  "data/table_security_domains.csv": {
+   "description": "Table -> security domain (table-level, from the catalog).",
+   "primary_key": [
+    "table",
+    "security_domain"
+   ]
+  },
+  "data/target_schema_mapping.csv": {
+   "description": "Workday table/object -> target table in the proposed free, AI-native HR schema, with transform rule and phase (written by the AI-native design agent).",
+   "primary_key": [
+    "workday_table_or_object"
+   ]
+  },
+  "data/web_services_hr.csv": {
+   "description": "1,670 HR web service operations from Workday's operation catalogue (segment, tool_name, title, type, primary object, BP launched).",
+   "primary_key": [
+    "tool_name"
+   ]
+  },
+  "data/web_services_key_ops.json": {
+   "description": "24 key operations with request/response section outlines.",
+   "primary_key": [
+    "tool_name"
+   ],
+   "records_path": "operations"
+  },
+  "docs/ai-native-design.md": {
+   "description": "Design notes for an AI-native HR system."
+  },
+  "docs/business-processes.md": {
+   "description": "HR business processes explained."
+  },
+  "docs/data-model.md": {
+   "description": "HR data model explained."
+  },
+  "docs/security-model.md": {
+   "description": "HR security model explained."
+  },
+  "docs/web-services.md": {
+   "description": "HR web services explained."
+  }
+ }
+}

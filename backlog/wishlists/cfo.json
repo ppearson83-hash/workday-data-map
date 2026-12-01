@@ -1,0 +1,167 @@
+[
+  {
+    "id": "CFO-01",
+    "persona": "CFO",
+    "title": "Publish a Finance coverage and gap report in the explorer",
+    "story": "As a CFO, I want one explorer view that lists every finance object in the 1,250-table map with its column count, stub flag (id/workday_id/display_id only) and whether an API operation or KB covers it, so that I know which parts of the general ledger, AP, AR and cash blueprint rest on real structure and which rest on guesswork before I commit to a build.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "psa-kb/source/full_catalog_flat.csv: there is no journal entry or journal line table at all; payroll_result, position_budget, bank_statement, intercompany_transaction, elimination_rule, fiscal_year and ledger_period_status are 3-column stubs, while supplier_invoice_line (318 cols), bank_statement_line (232), cost_center (209) and ledger_account (23) are rich. psa-kb/data_model/data_model.md 'Gaps' table does this for PSA only. NEEDS FINANCE KB to finish.",
+    "value": 5,
+    "why_now": "The Finance KB is being written now, and a gap list is the cheapest way to point it at what the catalog cannot answer (journals above all)."
+  },
+  {
+    "id": "CFO-02",
+    "persona": "CFO",
+    "title": "Trace any transaction to the ledger: an order-to-cash and procure-to-pay lineage view",
+    "story": "As a CFO, I want to pick an object such as customer_invoice_line or supplier_invoice_line and see the full chain back to its source (time_block, contract line, purchase order, receipt) and forward to payment and ledger account, with the business process, API operation and security domain at each hop, so that I can judge whether the target system keeps an unbroken audit trail.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "psa-kb/psa_chain.csv (table -> BP -> op -> domains, 349 rows) and business_processes/lifecycle.md sections 2-4 already do this for quote-to-cash; the P2P chain (requisition -> purchase_order -> receipt -> supplier_invoice_document -> supplier_payment -> settlement_run) exists only as raw tables in the full catalog. P2P half NEEDS FINANCE KB.",
+    "value": 4,
+    "why_now": "psa_chain.csv proves the join works for PSA, so extending the same shape to finance is incremental and gives the explorer its first end-to-end story."
+  },
+  {
+    "id": "CFO-03",
+    "persona": "CFO",
+    "title": "Add a controls and segregation-of-duties lens to the security explorer and MCP",
+    "story": "As a CFO, I want to ask the map 'who can both initiate and approve this process?' and get a conflict matrix across business processes and domains, so that I can design roles for a 200 to 2,000 person finance team (where people wear several hats) without building in a control failure.",
+    "area": "security",
+    "kind": "explore",
+    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view and cancel/rescind groups for 26 BPs, e.g. Billing Specialist initiates and AR Specialist can cancel Customer Invoice Event; Revenue Accountant both initiates and rescinds Revenue Recognition Installment Event) and security_groups.csv. Group assignments are marked 'inferred' and should be confirmed in the tenant. Finance BPs (journal, supplier invoice, settlement) NEED FINANCE KB.",
+    "value": 5,
+    "why_now": "The 8-role model in security.md collapses many Workday groups, and collapsing roles is exactly where SoD conflicts get created unnoticed."
+  },
+  {
+    "id": "CFO-04",
+    "persona": "CFO",
+    "title": "Give every MCP answer a source and confidence tag an auditor would accept",
+    "story": "As a CFO, I want every answer from the read-only MCP server to say whether a fact is catalog, Workday docs, API directory or inferred, so that my controller does not sign off a design on a fact that somebody guessed.",
+    "area": "ai-platform",
+    "kind": "explore",
+    "evidence": "psa-kb/README.md: 'Every row carries a source (catalog / workday_docs / public_api_directory / inferred)' and 'most step flows and security group assignments are inferred'; lifecycle.md marks steps [D]/[C]/[I], e.g. Customer Payment Event and Close Project are [I].",
+    "value": 4,
+    "why_now": "The MCP server is the next planned deliverable and the provenance column already exists in the CSVs, so it costs little to carry through now and a lot to retrofit."
+  },
+  {
+    "id": "CFO-05",
+    "persona": "CFO",
+    "title": "Build a double-entry general ledger with a posting engine fed by sub-ledger events",
+    "story": "As a CFO, I want one immutable journal (journal_entry and journal_line with company, ledger account, fiscal period, and project/cost center/customer/worker dimensions) that every invoice, revenue installment, supplier invoice, payment and payroll cost posts to through configurable account posting rules, so that the trial balance is always derivable from the event log and no sub-ledger can drift from the GL.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "The PSA schema (psa-kb/data_model/postgres_schema.sql, 41 tables) has project_transaction, invoice and revenue_installment but no ledger; bp_security.csv notes Revenue Recognition Installment Event 'Posts revenue journals' with nowhere to post. Catalog offers ledger_account (23 cols), ledger_account_summary (12), fiscal_period (7) but no journal table. Reasoned from general accounting knowledge; NEEDS FINANCE KB.",
+    "value": 5,
+    "why_now": "Without a GL the PSA blueprint stops at the invoice, and I cannot replace or run alongside Workday Financials on a system that cannot produce a trial balance."
+  },
+  {
+    "id": "CFO-06",
+    "persona": "CFO",
+    "title": "Build period close with hard period locks, a close checklist and an agent-drafted close pack",
+    "story": "As a CFO, I want fiscal periods with open, closing and closed status per company and per sub-ledger, a close checklist (unbilled WIP reviewed, revenue run, accruals, bank reconciled, intercompany agreed), and an agent that drafts the close summary and flux commentary for my controller to approve, so that we close in three days and nothing posts to a closed period without a logged reopen.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "psa-kb/business_processes/ai_native_notes.md: 'An accountant reviews the period close summary the agent prepares'; lifecycle.md step 10 period-end BPs (Deferred Cost Installment Event, Customer Contract Asset and Liability Reclassification Journal Event); catalog tables ledger_period_status, ledger_period_status_activity (8 cols), period_close_activity_group_status. Close mechanics NEED FINANCE KB.",
+    "value": 5,
+    "why_now": "The AI-native notes already promise a close summary but nothing in the schema models a period status, so the promise has no object to stand on."
+  },
+  {
+    "id": "CFO-07",
+    "persona": "CFO",
+    "title": "Build one schedule engine for billing and revenue, and keep the two books separate",
+    "story": "As a CFO, I want fixed-fee, milestone, T&M and percent-complete contracts to run through one template -> schedule -> installment engine, with billing and revenue recognition as separate schedules on the same contract line and a live deferred revenue / unbilled receivable (contract asset and liability) roll-forward, so that ASC 606 / IFRS 15 treatment is explainable line by line.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/README.md key finding 3 ('build one generic schedule engine'); data_model.md chains customer_contract_line -> billing_schedule -> billing_installment and -> revenue_recognition_schedule -> revenue_recognition_installment(_line); lifecycle.md step 10 (Percent Complete Project Event, Create Revenue Installments for Billable Transactions job, reclassification journal).",
+    "value": 5,
+    "why_now": "It is the best-evidenced design decision in the PSA KB and the roll-forward is the first thing my auditors ask for."
+  },
+  {
+    "id": "CFO-08",
+    "persona": "CFO",
+    "title": "Build a WIP and revenue-leakage workbench on the billable-transaction hub",
+    "story": "As a CFO, I want a single view of every approved hour, expense and ad hoc cost with its billing status (unbilled, on hold, written off, invoiced), its age and the rate that priced it, so that I can see leakage and write-downs by project and customer before the invoice run instead of after quarter end.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "billing_line (79 cols: hours_to_bill, billable_rate, billable_amount, customer_billing_status) as the hub, unbillable_reason, and the proposed billable_transaction table; MCP tools get_unbilled and explain_rate in psa-kb/apis/api_design_ai_native.md; README finding 5: Workday has no bulk read API for billable transactions or invoice proposals (RaaS only).",
+    "value": 5,
+    "why_now": "Workday makes this a custom report; the KB shows a single hub table makes it a query, which is the clearest day-one win over the incumbent."
+  },
+  {
+    "id": "CFO-09",
+    "persona": "CFO",
+    "title": "Build project margin and budget-vs-actual on one actuals ledger, with estimate at completion",
+    "story": "As a CFO, I want margin by project, customer and practice computed from one immutable actuals ledger (cost at standard and actual cost rate, revenue recognised, billed) against a versioned baseline budget, with estimate at completion and an alert when it drifts past a threshold, so that I hear about a failing fixed-fee project while there is still time to act.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "postgres_schema.sql project_transaction ('Immutable cost actuals ledger... GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols) and view v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; MCP tool forecast_margin and event budget.threshold_crossed; project_resource_plan_detail.standard_cost_rate vs contract_billing_rate.",
+    "value": 5,
+    "why_now": "The data model gap list says budget header and versions are missing from the catalog, so this has to be designed deliberately rather than copied."
+  },
+  {
+    "id": "CFO-10",
+    "persona": "CFO",
+    "title": "Build accounts receivable: cash application, aging, dunning and credit memos",
+    "story": "As a CFO, I want customer payments matched to invoices (partial, over- and short-payments), an aging report, collections worklists with agent-drafted reminders, and credit memo / rebill as an adjustment that never edits the original invoice, so that DSO is managed in the same system that raised the invoice.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "lifecycle.md step 11: Customer Payment Event is [I] and customer_payment_for_invoices / customer_payment_application are 'outside psa_core'; full catalog has customer_payment_for_invoices (65 cols), customer_payment_application (14), customer_payment_overpayment (151); REST customerAccounts POST_payments; bp_security.csv customer_invoice_adjustment_event; schema has only invoice.payment_status. NEEDS FINANCE KB.",
+    "value": 4,
+    "why_now": "Quote-to-cash in the KB currently ends one step before cash, and a billing system that cannot tell me what is overdue is half a system."
+  },
+  {
+    "id": "CFO-11",
+    "persona": "CFO",
+    "title": "Build accounts payable with three-way match, linked to project cost",
+    "story": "As a CFO, I want supplier invoices captured (including by document reading), matched to purchase order and receipt, coded to cost center and project, approved by policy, and paid in controlled payment runs, with subcontractor lines flowing into project cost and billable transactions, so that spend and project margin come from one source.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "Full catalog: supplier_invoice_document (165 cols), supplier_invoice_line (318), ocr_supplier_invoice, purchase_order (158), receipt (79), receipt_accrual, supplier_payment, settlement_run (67); lifecycle.md staff-to-bill step 6 (Supplier Invoice Event adds billable cost lines to billing_line); data_model.md gap 'Supplier contract / invoice headers: only line tables present' in the PSA extract. NEEDS FINANCE KB.",
+    "value": 4,
+    "why_now": "Subcontractor cost is already a source_type in project_transaction, so AP is a dependency of the margin numbers, not a later module."
+  },
+  {
+    "id": "CFO-12",
+    "persona": "CFO",
+    "title": "Build position-based headcount budget vs actual and a payroll cost interface",
+    "story": "As a CFO, I want budgeted positions with cost by cost center and period compared with filled positions and actual payroll cost, and a controlled import of payroll results from our provider that posts salary, employer taxes and benefits to the GL and allocates labour cost to projects, so that headcount plan, payroll and the ledger reconcile every month without spreadsheets.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md: position and compensation tables, org_unit types company/cost_center/pay_group, rpt.headcount view, 'GET /exports/payroll?period=' and roadmap phase 5 'Do not build a payroll engine'; BPs Create Position, Assign Pay Group, Request Compensation Change. Catalog payroll_result and position_budget are 3-column stubs, so the inbound side has no blueprint. Inbound posting NEEDS FINANCE KB.",
+    "value": 5,
+    "why_now": "The HR design covers the export to payroll but nothing brings the cost back, and people cost is 60 to 80 percent of spend in the firms this targets."
+  },
+  {
+    "id": "CFO-13",
+    "persona": "CFO",
+    "title": "Safeguard: no agent may post, approve, pay or change master data that moves money",
+    "story": "As a CFO, I refuse a system in which an agent can post a journal, approve an invoice or revenue installment, release a payment, or change a rate card, bank detail or posting rule; I want that enforced in the database (not the prompt), with per-tool amount ceilings, a kill switch and agents included in access reviews, so that a model error can only ever create a draft.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "psa-kb/security/security.md section 3: agents write status='draft'/'proposed', transition to submitted/approved/posted 'requires a human actor, enforced by a trigger', intersection of agent and user rights, 'maximum blast radius (rows and amount)', kill switch. Conflicts with business_processes/ai_native_notes.md, which auto-approves invoices 'under a threshold' and makes revenue recognition projections 'with no separate approval'.",
+    "value": 5,
+    "why_now": "The two KB documents disagree on auto-approval of invoices and revenue, and that has to be settled in favour of the control before any build starts."
+  },
+  {
+    "id": "CFO-14",
+    "persona": "CFO",
+    "title": "Safeguard: enforce segregation of duties and maker-checker in the database",
+    "story": "As a CFO, I refuse a system where one person can create a supplier or customer and pay or credit it, or submit and approve their own journal, invoice, expense or time; I want SoD rules as data, checked on every command and on every role assignment, with a standing conflict report and a logged, time-limited override for small teams, so that I can sign the controls attestation.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "security.md principle 3 ('No one approves their own submission'; separate read/write/submit/approve/admin verbs; workflow_rule table) and the finance_admin role, which holds setup, role assignment and cancel/rescind on all BPs at tenant scope: a superuser by design. Workday equivalent: BP security policies splitting initiate / approve / cancel / rescind / correct.",
+    "value": 5,
+    "why_now": "finance_admin as specified is a single role that can configure, assign roles and reverse anything, which an external auditor will flag on day one."
+  },
+  {
+    "id": "CFO-15",
+    "persona": "CFO",
+    "title": "Safeguard: immutable, tamper-evident books with as-of reporting and a read-only auditor role",
+    "story": "As a CFO, I refuse a ledger where a posted entry can be edited or deleted, or where the audit log lives in a database an administrator can alter; I want corrections only by reversal, hash-chained event and audit logs exported to storage outside the application's control, closed-period balances reproducible as of any past date, a parallel-run reconciliation against Workday before cutover, and a read-only auditor role, so that the system survives a statutory audit.",
+    "area": "finance",
+    "kind": "safeguard",
+    "evidence": "ai_native_notes.md ('append-only event... audit and as-of queries come free'); security.md principle 5 (append-only audit_log written by triggers); hr-kb ai-native-design.md bitemporal valid_during / recorded_during, access_log, and migration step 4 'Reconcile... investigate every difference above zero'; lifecycle.md 'version lock on contracts' (amendments blocked while installments are in flight); Auditor appears as a view group in bp_security.csv. Hosting on a free Supabase tier leaves retention and backup undefined.",
+    "value": 5,
+    "why_now": "Append-only by convention on a free-tier database is not the same as tamper-evident, and retention for financial records runs for years, so the storage decision cannot wait for the build."
+  }
+]

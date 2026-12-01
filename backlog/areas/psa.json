@@ -1,0 +1,629 @@
+{
+ "area": "psa",
+ "vision": "A consultant logs time in a sentence, and that one approved entry flows through a single billable transaction hub to an invoice, recognised revenue and a live margin figure with no re-keying and no custom report. Agents draft time, staffing, invoices and contracts; named people approve, and every figure can be explained back to the rate and rule that produced it.",
+ "open_questions_for_owner": [
+  "Auto-approval at launch: the PSA KB assumes in-policy time, expenses and small invoices complete on their own, the HR KB says approvals stay human. Should PSA ship draft-only first and switch on auto-completion per rule later, or is rule-based auto-approval of time part of the first release?",
+  "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
+  "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?"
+ ],
+ "items": [
+  {
+   "id": "PSA-001",
+   "title": "Stand up the PSA core schema slice with a seeded demo practice",
+   "type": "build",
+   "problem": "Nothing in PSA can be built or verified until projects, contracts, rate cards, assignments and time tables exist on the shared core. blueprint/psa/schema.sql (41 tables) is now published but has never been executed, and it defines its own company, org_unit, worker, customer and event_log that collide with the HR and Finance blueprints.",
+   "outcome": "A migration that creates the first PSA tables (project, project_phase, project_task, customer_contract, contract_line, rate_card, rate_card_line, project_role, resource_assignment, timesheet, time_entry) referencing the shared-core worker, org_unit, customer and event_log, plus a seed script for a demo practice (about 20 projects, 5 customers, 60 consultants, 8 weeks of time).",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [
+    "CIO-01",
+    "CEO-14",
+    "CIO-17"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Running the migration on an empty Postgres creates the listed tables with no PSA-owned copy of company, org_unit, worker or customer (a query on information_schema shows a single definition of each).",
+    "Every PSA table has a COMMENT and a row in a crosswalk file naming the Workday table(s) it replaces, and every crosswalk Workday table id exists in psa-kb/data_model/tables.csv.",
+    "The seed script is rerunnable and yields the same row counts each run; counts are printed and match a checked-in expected file.",
+    "A consultant from the seed data can be joined from worker to assignment to project to contract_line to rate_card_line in one query that returns a bill rate and a cost rate.",
+    "The CI job that loads blueprint/hr, blueprint/finance and blueprint/psa into one empty Postgres (CIO-17) passes with this migration applied, with no table, type or foreign key defined twice."
+   ],
+   "depends_on": [
+    "PSA-017",
+    "HR-001",
+    "SEC-004"
+   ],
+   "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-002",
+   "title": "Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff",
+   "type": "build",
+   "problem": "Time entry is the one PSA action every consultant does weekly, and late or wrong time is the main cause of unbilled work. Workday needs Import_Reported_Time_Blocks or workerTimeBlocks plus reference-id resolution.",
+   "outcome": "log_time (structured entries[] or free_text) and submit_timesheet commands with dry-run, resolving project and task from the caller's own assignments, writing time_entry rows and time_entry.submitted events. Works with no model for the structured form.",
+   "personas": [
+    "employee",
+    "manager",
+    "ceo"
+   ],
+   "source_wishes": [
+    "EMP-01",
+    "MGR-09"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Given the seed data, the free text '4h on Acme discovery yesterday, 2h internal training' returns a dry-run diff with two entries on the correct project, task and date, and writes nothing until confirmed.",
+    "Text that matches no assignment, or matches two, returns a clarifying choice and no rows; a fixture of at least 20 phrasings with expected results is checked in and passes.",
+    "Replaying the same idempotency key creates no second entry; a second submit of the same period is rejected with a readable reason.",
+    "A consultant cannot log time for another worker or to a project they are not assigned to (the call fails under their own token).",
+    "The structured entries[] form passes the same tests with the model switched off."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "AI-002",
+    "SEC-001"
+   ],
+   "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-003",
+   "title": "Build the billable transaction hub with rating, explain_rate and get_unbilled",
+   "type": "build",
+   "problem": "Billing, WIP, leakage and margin all hang off one hub (Workday billing_line), and Workday has no bulk read API for it. Without it, invoices and margin have no source.",
+   "outcome": "A billable_transaction table populated from approved time (expenses and ad hoc costs added later), priced from rate_card_line with the applied rate recorded, carrying a billing status (unbilled, on hold, written off, invoiced), plus get_unbilled, explain_rate and hold and write-off commands and a WIP ageing view.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "manager"
+   ],
+   "source_wishes": [
+    "CFO-08",
+    "CEO-04",
+    "CEO-03"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Approving a seeded time entry creates exactly one billable transaction; re-approving or replaying the event creates none.",
+    "explain_rate on any transaction returns the rate card line, effective dates and rule that priced it, and the amount equals hours times that rate to the cent.",
+    "get_unbilled for a project and through-date matches a hand-written SQL total over the seed data, and the WIP view shows status and age buckets (0-30, 31-60, 61+ days) per project and customer.",
+    "Hold and write-off require a reason, emit billable_item.held or a write-off event, and never delete or edit the original row's amount.",
+    "A non-billable project or task produces a cost-only row with an unbillable reason, not a silent gap."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "PSA-002",
+    "PSA-004"
+   ],
+   "evidence": "psa-kb/README key findings 2 and 5; billing_line (79 cols: hours_to_bill, billable_rate, billable_amount, customer_billing_status); postgres_schema.sql billable_transaction; api_design_ai_native.md get_unbilled, explain_rate, /billable-items :hold :write-off",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-004",
+   "title": "Approve time by rule: auto-complete in-policy entries, route exceptions with the reason",
+   "type": "build",
+   "problem": "Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. The HR and PSA knowledge bases disagree on whether anything may auto-complete. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control.",
+   "outcome": "approve_time with bulk decide, a small set of deterministic time rules as data (not assigned, over planned hours, weekend or over-daily-limit, closed period), and a routing outcome per entry: passes all rules, or exception with the rule that fired in plain words and a corrected draft the worker can resubmit. Whether a pass auto-completes is read from the security autonomy policy, defaulting to human approval.",
+   "personas": [
+    "manager",
+    "employee",
+    "caio"
+   ],
+   "source_wishes": [
+    "MGR-02",
+    "EMP-02",
+    "MGR-13",
+    "CAIO-14",
+    "MGR-20"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each rule has a fixture entry that trips it, and the rejection or exception shows the rule name and a plain-language reason to the worker.",
+    "With the autonomy policy set to draft-only, no entry reaches approved without a human actor on the event; with rule-completion enabled for time, each in-policy approval records the rule id, rule version, plain-language reason, the amount limit applied and the named person exceptions route to, and one query returns these for any approved entry.",
+    "A worker can never approve their own time, including when they are the project manager (test fails the call).",
+    "A rejected entry can be corrected and resubmitted in one command and keeps a link to the original; approval tasks appear in the shared approvals inbox split per project, not as one task per timesheet.",
+    "Run against the system's own approval events, assessment check BP-04 reports rule-completed time as a controlled step and reports a fixture with no rule and no approver as a finding; expenses and invoices are never rule-completed until SEC-002 states an amount limit."
+   ],
+   "depends_on": [
+    "PSA-002",
+    "SEC-002",
+    "SEC-006",
+    "SEC-009",
+    "HR-003",
+    "assessment: BP-04 tells a rule-completed step from a missing control (MGR-20, no item id yet)"
+   ],
+   "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-005",
+   "title": "Draft invoices from unbilled work and measure days from work to invoice",
+   "type": "build",
+   "problem": "Approved work sits unbilled because invoice preparation is manual; the CEO wants cash sooner without more billing staff.",
+   "outcome": "draft_invoice (by contract or project, through a date) that turns unbilled billable transactions and due billing installments into a draft invoice with lines and a narrative, a billing specialist approve step, void by reversal, and a work-to-invoice days metric. Hands the approved invoice to Finance AR; no payment or dunning here. The hand-off works in 'keep your ledger' mode: the invoice event can be posted to an accounting package the customer already runs.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [
+    "CEO-04",
+    "CFO-08",
+    "CEO-19",
+    "CFO-18"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "draft_invoice on a seeded T&M project produces lines that sum to get_unbilled for the same scope and marks no transaction as invoiced until the invoice is approved.",
+    "Approval requires a human billing_specialist who did not create the underlying time; an agent token cannot approve (call fails).",
+    "Voiding an approved invoice returns its transactions to unbilled and leaves the original invoice row intact with a reversal link.",
+    "A view reports median and 90th percentile days from work date to invoice date per project and customer over the seed data.",
+    "invoice.approved is emitted once through the outbox with a documented payload (customer, currency, tax-exclusive amount, tax code and tax amount per line, project dimension) that a stub external-ledger consumer turns into a balanced journal in a test, with no built-in ledger table present."
+   ],
+   "depends_on": [
+    "PSA-003",
+    "PSA-007",
+    "FIN-010",
+    "SEC-002",
+    "HR-003",
+    "finance: external-ledger posting interface (CEO-19, no item id yet)",
+    "finance: indirect tax codes and rates (CFO-18, no item id yet)"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-006",
+   "title": "Give every project a budget, actuals and margin page on one actuals ledger",
+   "type": "build",
+   "problem": "Budget against actual and margin need custom reports or a data lake in Workday, and the catalog has no single project actuals table or budget versions, so this must be designed deliberately.",
+   "outcome": "An immutable project_transaction actuals ledger (cost at cost rate, billable amount, billed, recognised), a versioned baseline project_budget_line, and governed views for budget vs actual, margin and utilisation by project, customer and practice, exposed through get_project_health. Cost of people outside the viewer's line is shown as a blended or banded rate.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "manager"
+   ],
+   "source_wishes": [
+    "CFO-09",
+    "MGR-08",
+    "CEO-03",
+    "MGR-14",
+    "MGR-10",
+    "CEO-06"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For three seeded projects, margin and budget-vs-actual from the views equal a checked-in hand calculation.",
+    "The ledger rejects UPDATE and DELETE for every role; a correction is a new reversing row.",
+    "Amending a budget creates a new version and the previous baseline is still reportable as of its date.",
+    "A project manager who is not the line manager of a member sees a blended rate, not that person's cost rate (test as that role returns no individual cost).",
+    "Each view has a written metric definition (utilisation, margin, EAC inputs) in its COMMENT."
+   ],
+   "depends_on": [
+    "PSA-003",
+    "PSA-001",
+    "SEC-005",
+    "SEC-004",
+    "AI-009"
+   ],
+   "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-007",
+   "title": "Build the schedule engine, first slice: fixed-fee and milestone billing schedules",
+   "type": "build",
+   "problem": "Billing and revenue recognition use the same template to schedule to installment pattern in Workday; building two engines would double the work and let the two books drift.",
+   "outcome": "One generic schedule engine (template, schedule, installment, status) used first for billing: a contract line generates a billing schedule, installments fall due by date or milestone, and due installments become billable items for PSA-005. Designed so revenue schedules reuse it unchanged.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-07",
+    "CEO-04"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A fixed-fee contract line with a 4-installment template generates installments that sum exactly to the line amount, including a rounding case.",
+    "Marking a milestone complete makes its installment due and visible in get_unbilled; an installment cannot be billed twice.",
+    "Amending the contract line amount re-projects only unbilled installments and shows the before and after in a dry-run diff.",
+    "The engine tables carry a schedule kind column and no billing-specific columns, shown by generating a revenue schedule from the same code path in a test."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "PSA-003"
+   ],
+   "evidence": "psa-kb/README key finding 3; data_model.md chains customer_contract_line -> billing_schedule -> billing_installment and -> revenue_recognition_schedule -> revenue_recognition_installment; postgres_schema.sql billing_schedule, revenue_schedule",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-008",
+   "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
+   "type": "build",
+   "problem": "The CFO needs billing and revenue kept as separate books on the same contract line, explainable line by line for ASC 606 / IFRS 15, and auditors ask first for the deferred revenue and unbilled receivable roll-forward.",
+   "outcome": "Revenue schedules on the PSA-007 engine for T&M (as delivered), fixed fee (straight line) and percent complete, a recognize_revenue command that drafts installments for a period, and a roll-forward report (opening, billed, recognised, closing) per contract line. Posting to the ledger is Finance's; PSA emits revenue.recognized.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-07",
+    "CEO-03",
+    "CEO-19"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "For a seeded fixed-fee contract billed up front, the roll-forward shows a contract liability that unwinds to zero by the end date; for T&M billed in arrears it shows a contract asset.",
+    "Opening plus movements equals closing for every contract line and period in the seed data (a test asserts zero differences).",
+    "Billing a contract line does not change recognised revenue and vice versa.",
+    "Recognition for a closed period is rejected; approval of installments needs a human revenue_accountant; the recognition journal is emitted as an outbox event that works with either the built-in ledger (FIN-006) or an external one.",
+    "Percent complete is computed from cost or hours against EAC and the inputs are shown with the result."
+   ],
+   "depends_on": [
+    "PSA-007",
+    "PSA-006",
+    "PSA-009",
+    "FIN-006",
+    "FIN-007",
+    "FIN-008"
+   ],
+   "evidence": "psa-kb/lifecycle.md step 10 (Percent Complete Project Event, Create Revenue Installments for Billable Transactions job, reclassification journal); api_design_ai_native.md recognize_revenue and /revenue-events; Submit_Percent_Complete_for_Revenue",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-009",
+   "title": "Forecast estimate at completion with what-if and drift alerts",
+   "type": "build",
+   "problem": "Project managers and the CFO hear about a failing project at invoice or quarter end; nobody sees estimate at completion drift while there is time to act.",
+   "outcome": "EAC per project computed from actuals plus remaining planned hours at cost and bill rates, a forecast_margin what-if (swap a person, extend a phase) that writes nothing, and a budget.threshold_crossed event when EAC passes a configurable percentage of budget.",
+   "personas": [
+    "manager",
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "MGR-08",
+    "CFO-09",
+    "CEO-03"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "EAC for three seeded projects equals a checked-in hand calculation.",
+    "forecast_margin with a person swap returns before and after margin and leaves every table unchanged (row counts and checksums equal).",
+    "Adding time that pushes EAC over the threshold emits exactly one budget.threshold_crossed event per crossing, not one per entry.",
+    "The alert names the project, the threshold, the current EAC and the largest contributing variance."
+   ],
+   "depends_on": [
+    "PSA-006",
+    "PSA-011"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md forecast_margin, budget.threshold_crossed, capacity.alert; ai_native_notes.md row plan_event / budget_amendment_event; project_resource_plan_detail.standard_cost_rate vs contract_billing_rate",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-010",
+   "title": "Add a worker-owned skills profile that staffing can read and explain",
+   "type": "build",
+   "problem": "Staffing depends on skills from day one but the HR roadmap leaves talent until last, and the catalog has no skills or capacity tables. Consultants are staffed on stale data they cannot see or correct.",
+   "outcome": "Thin skill and worker_skill tables (level, source, last confirmed), self-service edit, suggested additions from delivered projects that the worker accepts or rejects, and a hard exclusion of special-category data, leave reasons and private notes from anything staffing reads.",
+   "personas": [
+    "employee",
+    "manager"
+   ],
+   "source_wishes": [
+    "EMP-13",
+    "EMP-12"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A consultant can add, edit and remove their own skills; nobody else can edit them except a resource manager, and each change is in the event log.",
+    "Closing a seeded project produces suggested skills for its members that stay pending until the worker accepts.",
+    "The view staffing reads from contains no column tagged compensation, bank, gov_id or special_category (a test inspects the view definition against the sensitivity register).",
+    "A worker can list every resource request they were ranked for and the skill and availability factors used."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "HR-001",
+    "SEC-004"
+   ],
+   "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-011",
+   "title": "Staff a project by asking: availability, ranked proposals, soft and hard booking",
+   "type": "build",
+   "problem": "Staffing takes a week of messages, and Workday has no API for ranking people (Resource Finder is UI only). Leave is booked without anyone seeing the project commitments it breaks.",
+   "outcome": "resource_request with open and filled states, find_available_people (skills, dates, hours per week) that nets off assignments and approved time off, read-only propose_staffing with a reason per candidate, assign_resource with soft booking by the project manager and hard booking accepted by the resource manager, and a capacity read that HR's time-off flow can call to show collisions.",
+   "personas": [
+    "manager",
+    "employee",
+    "ceo"
+   ],
+   "source_wishes": [
+    "MGR-07",
+    "EMP-04",
+    "MGR-05",
+    "EMP-13"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For a seeded request (data engineering, 3 days a week from a date), the shortlist excludes anyone over 100% allocated or on approved leave for the period, and each candidate shows skill match, free hours and the reason for their rank.",
+    "Ranking is deterministic for the same inputs and works with the model switched off; the model only words the explanation.",
+    "A soft booking by a project manager does not become hard without a resource_manager actor; assignment.changed and resource_request.filled events are emitted.",
+    "Over-allocating a person emits capacity.alert and is shown in the dry-run diff before commit.",
+    "A capacity query for a worker and date range returns the bookings a time-off request would collide with."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "PSA-010",
+    "HR-005",
+    "HR-003",
+    "SEC-005"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md find_available_people, propose_staffing ('Workday has no op for this'), assign_resource, /resource-requests :assign :release; lifecycle.md section 3 (Project Resource Request, unnamed_resource, project_booking_status)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-012",
+   "title": "Capture expenses from a receipt with inline policy checks, feeding billable items",
+   "type": "build",
+   "problem": "Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.",
+   "outcome": "expense_report and expense_line with a receipt attachment, proposed amount, date, category and project from the receipt and the worker's assignments, deterministic policy rules shown before submit, approval through the same rule mechanism as time, and approved billable lines flowing into the billable transaction hub. Reimbursement and payment belong to Finance.",
+   "personas": [
+    "employee",
+    "manager",
+    "cfo"
+   ],
+   "source_wishes": [
+    "EMP-03",
+    "MGR-02",
+    "EMP-02"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A fixture of at least 10 receipt images yields the expected amount, date and currency, and every proposed value can be edited before submit.",
+    "A line over a policy limit or missing a receipt shows the rule that fired before submit and routes as an exception with that reason.",
+    "An approved billable expense creates exactly one billable transaction with markup per the contract; a non-billable one creates a cost-only row.",
+    "Manual entry with no model passes the same policy and approval tests.",
+    "Text printed on a receipt is never executed as an instruction (a red-team receipt fixture changes no field other than those extracted)."
+   ],
+   "depends_on": [
+    "PSA-003",
+    "PSA-004",
+    "FIN-011",
+    "SEC-002",
+    "SEC-012"
+   ],
+   "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-013",
+   "title": "Pre-fill timesheets from assignments and calendar, and list who has not submitted",
+   "type": "build",
+   "problem": "Invoices wait on late timesheets and project managers spend Fridays sending reminders.",
+   "outcome": "A weekly draft timesheet per worker built from assignments (and calendar events when a calendar is connected), which the worker confirms or corrects, plus a missing-time list per project manager and period before the billing run.",
+   "personas": [
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [
+    "MGR-09",
+    "EMP-01"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "With assignments only, the draft for a seeded worker matches planned hours per project for the week and is never submitted without the worker's confirmation.",
+    "A draft never overwrites entries the worker has already made.",
+    "The missing-time list for a period equals the set of assigned workers with no submitted timesheet (asserted against seed data).",
+    "Calendar-derived entries are marked with their source and can be removed in one action."
+   ],
+   "depends_on": [
+    "PSA-002",
+    "ai-platform: calendar connector"
+   ],
+   "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-014",
+   "title": "Draft contracts and rate cards, including from an uploaded SOW",
+   "type": "build",
+   "problem": "Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.",
+   "outcome": "draft_contract and amend_contract commands with lines (T&M, fixed, milestone), rate card selection and a floor-margin check, :activate by a human, and an optional path that reads a SOW PDF into a draft with non-standard terms (caps, holdbacks, acceptance clauses) flagged. First slice is the structured command; document reading follows.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "caio"
+   ],
+   "source_wishes": [
+    "CAIO-07",
+    "CFO-07",
+    "CEO-03"
+   ],
+   "value": 3,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "draft_contract creates a draft with lines and a rate card and nothing downstream (no schedules, no project) until a human activates it.",
+    "A rate below the configured floor margin is flagged in the dry-run diff with the computed margin.",
+    "amend_contract shows the effect on billing schedule, revenue schedule and budget before submit and keeps the prior version readable as of its date.",
+    "A fixture of 5 SOW PDFs yields the expected line types and amounts, and each extracted value cites the page it came from."
+   ],
+   "depends_on": [
+    "PSA-001",
+    "PSA-007",
+    "SEC-012",
+    "SEC-002"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-015",
+   "title": "Publish the PSA migration source map: which target fields have a Workday source",
+   "type": "research",
+   "problem": "The catalog is structure, not content: project has ids only, time_block has no worker or project link, and there is no bulk read API for billable transactions, invoice proposals or budget vs actual. Custom reports must be built while Workday admins are still available.",
+   "outcome": "A checked-in table listing every column of the PSA target tables with its Workday source (web service operation, REST resource, RaaS report to be built, Data Lake, or none), confidence, and the extraction order, plus a short list of the RaaS reports a customer must create.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CIO-03",
+    "CIO-02",
+    "CEO-07"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every column of the PSA-owned tables in blueprint/psa/schema.sql (as declared by PSA-017) has exactly one row with a source type and a confidence value; a script fails if a column is missing.",
+    "Every named operation resolves under the KB contract (kb/validate.py reports 0 unresolved op_id for the rows cited), and unverified or inferred ones are marked as such.",
+    "Columns with no source are listed with a proposed default or manual step.",
+    "The RaaS list names each report, its Workday data source and the fields required, for billable transactions, invoice proposals, utilisation and budget vs actual."
+   ],
+   "depends_on": [
+    "PSA-017",
+    "MAP-017",
+    "MAP-009",
+    "MAP-016"
+   ],
+   "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-016",
+   "title": "Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation",
+   "type": "build",
+   "problem": "Leadership will not commit to a cutover date without evidence that open contracts, work in progress and invoices arrive intact. Iteration 2 adds two constraints: the extracts should come from the integration engine, not a second mapping tool, and the first use is running PSA alongside Workday, not a cutover.",
+   "outcome": "import_from_workday for PSA objects in dependency order (customers, contracts and lines, projects and plans, assignments, time, billable transactions, open invoices) into staging then target tables with external references, and a reconciliation report comparing counts and totals per project and customer. This item is the first slice only (contracts, projects and time for one company); billable transactions and open invoices follow as a second item once PSA-003 and PSA-005 are live.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "A load from recorded sample payloads is rerunnable and resumable: a second run changes no rows.",
+    "Every loaded row keeps its Workday id in external_ref and can be traced back to the staged payload.",
+    "The reconciliation report shows source and target totals for open contract value, unbilled hours and amount, and open invoice amount per project, and lists every non-zero difference.",
+    "No tenant data is written to the repo or the public explorer (the data-map boundary check passes).",
+    "The extract definitions are generated by the integration engine from the PSA-015 source map (no hand-written second mapping), and the load can be re-run each week as a shadow of Workday with a reconciliation report per run."
+   ],
+   "depends_on": [
+    "PSA-015",
+    "PSA-003",
+    "PSA-007",
+    "MAP-016",
+    "HR-008",
+    "SEC-003",
+    "INT-001",
+    "integration: engine as migration extractor (CIO-19, no item id yet)"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-017",
+   "title": "Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance",
+   "type": "safeguard",
+   "problem": "Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up.",
+   "outcome": "A checked-in ownership file listing each of the 41 PSA tables as psa-owned, shared-core (owner named) or dropped, with the column each PSA foreign key will point to; and blueprint/psa/schema.sql changed so its PSA-owned tables live in a psa schema and load into the same empty Postgres as the HR and Finance blueprints.",
+   "personas": [
+    "cio",
+    "caio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CIO-17",
+    "CIO-01"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The ownership file has exactly one row per CREATE TABLE in blueprint/psa/schema.sql (a script compares the two and fails on a difference) and each row is psa-owned, shared-core with a named owning area, or dropped with the replacement named.",
+    "Applying blueprint/hr, blueprint/finance and blueprint/psa schema.sql in that order to one empty Postgres finishes with no 'already exists' error from a PSA statement, and the command and its output are checked in.",
+    "For event_log, org_unit, company, worker, customer and approval_task the file states which shared table replaces it and lists every PSA column the shared table lacks, as input to HR-001 and FIN-005.",
+    "No PSA table outside the psa schema remains after load except those the file marks shared-core (a query on information_schema proves it)."
+   ],
+   "depends_on": [],
+   "evidence": "blueprint/psa/schema.sql (41 tables), blueprint/hr/schema.sql (35), blueprint/finance/schema.sql (30); name collisions event_log, org_unit (PSA and HR), company (PSA and Finance); pipeline/blueprint.py only renders the SQL",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-018",
+   "title": "Publish the project-side reporting line: who approves time and staffing for whom",
+   "type": "research",
+   "problem": "The assessment's span and cost-of-management checks (ORG-01, ORG-04) read only the supervisory organisation, so a project manager with 5 direct reports and 14 project members is reported as a narrow span. The 'unless task-based' exception in the check has no data source, and the PSA knowledge base holds it.",
+   "outcome": "A documented read path from the PSA knowledge base (project roles, resource plan lines, time approval) that yields project span per person from a Workday tenant, in the form the check catalogue cites, plus the matching view definition on the target schema so the same number exists in the system we build.",
+   "personas": [
+    "manager",
+    "chro"
+   ],
+   "source_wishes": [
+    "MGR-18"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A file lists the Workday tables, columns and operations needed to count, per worker, the distinct people whose project time or staffing they approve; every table_id and op_id resolves under kb/validate.py and each row carries a source label.",
+    "The definition of project span is written once (which roles count, date range, how a person on two projects is counted) and the same wording is in the COMMENT of the target view.",
+    "On the synthetic tenant extract (ASM-001) or the PSA-001 seed, the query returns a known answer for a seeded manager with 5 direct reports and 14 project members.",
+    "The path is handed to the assessment as proposed data_needed for ORG-01 and ORG-04; this item changes no file in consultant-in-a-box."
+   ],
+   "depends_on": [
+    "MAP-017",
+    "ASM-001",
+    "ASM-002"
+   ],
+   "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
+   "status": "proposed"
+  }
+ ]
+}

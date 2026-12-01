@@ -1,0 +1,49 @@
+name: pipeline
+# Checks the committed data/ against its manifest, then rebuilds data/ from pipeline/source/
+# with the pinned packages and fails if anything differs (drift).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install pinned packages
+        run: pip install -r requirements.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test committed data
+        run: python -m pytest -q
+      - name: Rebuild data from sources
+        run: pipeline/run.sh
+      - name: Fail on drift between committed and rebuilt data
+        run: |
+          if ! git diff --quiet -- data/ mcp/data/ mcp/test/expected_counts.json; then
+            echo "::error::Rebuilt data/ or mcp/data/ differs from what is committed. Run pipeline/run.sh with requirements.lock and commit the results (including data/manifest.json)."
+            git diff --stat -- data/ mcp/data/ mcp/test/expected_counts.json
+            exit 1
+          fi
+          untracked=$(git ls-files --others --exclude-standard -- data/ mcp/data/)
+          if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi
+      - name: Test rebuilt data
+        run: python -m pytest -q
+      - name: Publish boundary (SEC-003) - list served files, fail on anything outside the allow-list
+        run: node pipeline/publish.mjs
+      - name: Scan published files for tenant data (SEC-003)
+        run: python pipeline/scan_public.py --kb pipeline/source/kb
+      - name: Test MCP server against the rebuilt bundle
+        run: npm test

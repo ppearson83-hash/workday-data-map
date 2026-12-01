@@ -1,0 +1,829 @@
+[
+ {
+  "id": "PAY-HC-01",
+  "persona": "payroll",
+  "title": "Pay results with negative or zero net pay",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Workers are underpaid, receive nothing or create employee debt that is not recovered, and the payroll register misstates liabilities.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_results",
+   "fields": [
+    "payroll_result id",
+    "worker id",
+    "pay_group",
+    "period_end_date",
+    "net_amount",
+    "gross_amount",
+    "pay_result_status"
+   ],
+   "logic": "Results in the last completed period with net_amount <= 0 and gross_amount > 0 (exclude reversals and $0 termination checks flagged on purpose).",
+   "confidence": "medium"
+  },
+  "metric": "count of pay results with net <= 0 in the last completed period",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 and each explained",
+   "red": "> 5 or any unexplained"
+  },
+  "severity": 5,
+  "evidence": "pay result ids, pay group, period id, run timestamp; no amounts per person beyond sign",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "Wage payment laws"
+  ],
+  "tables": [
+   "payroll_result",
+   "worker",
+   "pay_group"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll team reviews each result, corrects inputs or deductions and runs an off-cycle before pay date."
+ },
+ {
+  "id": "PAY-HC-02",
+  "persona": "payroll",
+  "title": "Gross-to-net swing period over period",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "An uncontrolled jump in total gross or net pay goes unnoticed and an overpayment or missed population is paid out.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_results",
+   "fields": [
+    "pay_group",
+    "period",
+    "gross_amount",
+    "net_amount",
+    "headcount_paid"
+   ],
+   "logic": "Sum gross and net per pay group for current vs prior period; flag change % not explained by headcount change.",
+   "confidence": "medium"
+  },
+  "metric": "max % variance in gross or net per pay group vs prior period",
+  "threshold": {
+   "green": "< 3%",
+   "amber": "3-10%",
+   "red": "> 10% or headcount paid differs by > 2% without hires/terms"
+  },
+  "severity": 4,
+  "evidence": "per pay group totals for both periods, variance %, period ids",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "payroll_result",
+   "pay_group",
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll lead signs off a variance reconciliation per pay group before settlement."
+ },
+ {
+  "id": "PAY-HC-03",
+  "persona": "payroll",
+  "title": "Retro pay volume and age",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Late hire, comp and job changes keep generating retro calculations, so pay is wrong on the day and back-pay liability builds up.",
+  "query": {
+   "type": "RaaS",
+   "source": "Retro Pay Audit (standard payroll audit report, read-only)",
+   "fields": [
+    "worker id",
+    "pay_group",
+    "retro period",
+    "current period",
+    "retro amount",
+    "triggering event effective date"
+   ],
+   "logic": "Count retro lines in the last period and the age (current period minus earliest retro period) per line.",
+   "confidence": "low"
+  },
+  "metric": "% of paid workers with retro in the period; max retro age in periods",
+  "threshold": {
+   "green": "< 2% and age <= 1 period",
+   "amber": "2-5% or age 2-3 periods",
+   "red": "> 5% or any retro older than 3 periods"
+  },
+  "severity": 3,
+  "evidence": "retro line count, worker ids, period ids, report run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "payroll_result",
+   "worker"
+  ],
+  "existing_ref": "BP-02",
+  "fix_hint": "HR ops enforces data-entry cut-offs; payroll reviews late effective-dated events with HR."
+ },
+ {
+  "id": "PAY-HC-04",
+  "persona": "payroll",
+  "title": "Off-cycle and manual payment volume",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "High off-cycle volume signals broken on-cycle processing and is a classic route for unapproved or fraudulent payments.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_off-cycle_payments",
+   "fields": [
+    "off-cycle id",
+    "worker id",
+    "off-cycle type",
+    "payment date",
+    "initiated by",
+    "pay_group"
+   ],
+   "logic": "Count off-cycle/manual payments in the period, split by type (manual, on-demand, reversal) and initiator.",
+   "confidence": "high"
+  },
+  "metric": "off-cycle payments per 1,000 paid workers per period",
+  "threshold": {
+   "green": "< 5",
+   "amber": "5-15",
+   "red": "> 15 or any manual payment initiated and approved by the same user"
+  },
+  "severity": 4,
+  "evidence": "off-cycle ids, type, initiator id, payment date",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 1"
+  ],
+  "tables": [
+   "payroll_payment",
+   "pay_group",
+   "worker"
+  ],
+  "existing_ref": "BP-04",
+  "fix_hint": "Payroll manager reviews root cause by type and tightens on-cycle cut-offs."
+ },
+ {
+  "id": "PAY-HC-05",
+  "persona": "payroll",
+  "title": "Pay results not completed or not settled before pay date",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Workers are paid late or not at all because results are stuck in calculation or excluded from the settlement run.",
+  "query": {
+   "type": "WQL",
+   "source": "payroll_payment + settlement_run",
+   "fields": [
+    "payroll_payment.payment_status_for_reporting_transaction",
+    "payroll_payment.payment_date",
+    "payroll_payment.settlement_run",
+    "payroll_payment.payment_canceled",
+    "settlement_run.settlement_run_status",
+    "settlement_run.payroll_payments_count",
+    "settlement_run.pay_groups_within_settlement_run",
+    "worker.payroll_results_completed"
+   ],
+   "logic": "payroll_payment with payment_date <= today and (settlement_run is empty or settlement_run_status not Settled) and payment_canceled = false.",
+   "confidence": "medium"
+  },
+  "metric": "count of payroll payments past pay date and unsettled",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 and in progress",
+   "red": "> 3 or any older than 2 business days"
+  },
+  "severity": 5,
+  "evidence": "payroll payment ids, settlement run ids, status, payment_date",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "Wage payment laws"
+  ],
+  "tables": [
+   "payroll_payment",
+   "settlement_run",
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll completes the pay calc and settlement team re-runs settlement; root cause logged."
+ },
+ {
+  "id": "PAY-HC-06",
+  "persona": "payroll",
+  "title": "Payroll inputs and one-time payments without approval",
+  "pillar": "config",
+  "domain": "payroll",
+  "risk": "Pay can be added or changed without a second person, so one user can pay themselves or a colleague.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_submit_payroll_inputs",
+   "fields": [
+    "payroll input id",
+    "worker id",
+    "pay component",
+    "entered by",
+    "approved by",
+    "batch id",
+    "one-time payment plan"
+   ],
+   "logic": "Inputs (and compensation_get_one-time_payment_plans OTPs) in the period with no approval step or entered_by = approved_by.",
+   "confidence": "medium"
+  },
+  "metric": "count of inputs/OTPs without independent approval",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 low value",
+   "red": "> 5 or any above the materiality limit"
+  },
+  "severity": 5,
+  "evidence": "input ids, entered/approved user ids, BP definition id",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 1"
+  ],
+  "tables": [
+   "worker",
+   "business_process_definition"
+  ],
+  "existing_ref": "BP-04 / SEC-01",
+  "fix_hint": "Payroll/BP admin adds an approval step to Request One-Time Payment and payroll input BPs; review the listed items."
+ },
+ {
+  "id": "PAY-HC-07",
+  "persona": "payroll",
+  "title": "Active workers with no pay group",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Active employees are silently left out of the pay calculation and receive no pay.",
+  "query": {
+   "type": "WQL",
+   "source": "worker",
+   "fields": [
+    "worker.currently_active",
+    "worker.external_pay_group_id",
+    "worker.frequency_payroll",
+    "worker.hire_date",
+    "worker.worker_type"
+   ],
+   "logic": "currently_active = true and employee and no pay group assignment (pay group via Get_Workers payroll data or external_pay_group_id for PECI).",
+   "confidence": "medium"
+  },
+  "metric": "count of active employees without a pay group",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 new hires inside the current period",
+   "red": "> 3 or any hired before the last pay date"
+  },
+  "severity": 5,
+  "evidence": "worker ids, hire_date, count",
+  "frequency": "per extract",
+  "frameworks": [
+   "Wage payment laws"
+  ],
+  "tables": [
+   "worker",
+   "pay_group"
+  ],
+  "existing_ref": "DQ-02",
+  "fix_hint": "HR ops assigns the pay group on the hire/position; payroll checks the onboarding report each period."
+ },
+ {
+  "id": "PAY-HC-08",
+  "persona": "payroll",
+  "title": "Active workers with no tax elections",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Tax is not withheld or is withheld at default rates, exposing employer penalties and worker year-end surprises.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_federal_w-4_tax_election",
+   "fields": [
+    "worker id",
+    "company",
+    "effective date",
+    "election present"
+   ],
+   "logic": "Active paid workers in a pay group with no federal W-4 or state/local election (payroll_get_payroll_usa_state_and_local_tax_elections); GBR: payroll_gbr_get_payee_tax_codes; CAN: TD1.",
+   "confidence": "high"
+  },
+  "metric": "count of active paid workers missing a required tax election",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 inside first pay period",
+   "red": "> 5 or any after first pay date"
+  },
+  "severity": 5,
+  "evidence": "worker ids, country, missing election type",
+  "frequency": "per extract",
+  "frameworks": [
+   "IRS W-4",
+   "HMRC RTI",
+   "CRA TD1"
+  ],
+  "tables": [
+   "worker",
+   "tax_authority",
+   "payroll_state_authority"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll emails the workers and enters default elections; onboarding makes the tax step mandatory."
+ },
+ {
+  "id": "PAY-HC-09",
+  "persona": "payroll",
+  "title": "Tax jurisdiction does not match work or home address",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "State, local or resident tax goes to the wrong authority, creating under-withholding, amended filings and penalties.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_payee_tax_location_mappings",
+   "fields": [
+    "worker id",
+    "work state/locality",
+    "resident state/locality",
+    "worker.work_address_state_province",
+    "worker.primary_home_address_state",
+    "worker.works_from_home_address"
+   ],
+   "logic": "Compare payee tax location to worker.work_address_state_province and primary_home_address_state (and remote workers using home); flag mismatches.",
+   "confidence": "medium"
+  },
+  "metric": "count of workers whose tax jurisdiction differs from work/home address",
+  "threshold": {
+   "green": "0",
+   "amber": "up to 1% of paid workers",
+   "red": "> 1% or any multi-state remote mismatch"
+  },
+  "severity": 4,
+  "evidence": "worker ids, expected vs actual jurisdiction codes",
+  "frequency": "per extract",
+  "frameworks": [
+   "IRS / state tax withholding rules"
+  ],
+  "tables": [
+   "worker",
+   "payroll_state_authority",
+   "payroll_local_city_authority",
+   "tax_authority"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll tax team corrects the work location or tax election and runs tax adjustments."
+ },
+ {
+  "id": "PAY-HC-10",
+  "persona": "payroll",
+  "title": "Bank detail changes shortly before pay date",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Payment elections changed just before payday (especially by someone other than the worker) are the main payroll diversion fraud pattern.",
+  "query": {
+   "type": "SOAP",
+   "source": "cash_management_get_payment_election_enrollments",
+   "fields": [
+    "worker id",
+    "settlement_account",
+    "changed moment",
+    "changed by",
+    "pay date"
+   ],
+   "logic": "Payment election changes within 5 days of the next pay date; split self-service vs changed by another user; join pay date from payroll_get_company_payment_dates.",
+   "confidence": "medium"
+  },
+  "metric": "count of changes within 5 days of pay date, and count made by someone other than the worker",
+  "threshold": {
+   "green": "0 made by others; self-service changes verified",
+   "amber": "any self-service change not verified",
+   "red": "any change made by another user without a ticket, or > 1% of payees"
+  },
+  "severity": 5,
+  "evidence": "payment election ids, changed-by user id, change moment, pay date; no account numbers",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 2 CC6.1"
+  ],
+  "tables": [
+   "settlement_account",
+   "worker",
+   "payroll_payment"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections."
+ },
+ {
+  "id": "PAY-HC-11",
+  "persona": "payroll",
+  "title": "Several workers paid into the same bank account",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "One account receiving pay for several workers points to ghost employees or diverted pay.",
+  "query": {
+   "type": "WQL",
+   "source": "settlement_account",
+   "fields": [
+    "settlement_account.payee",
+    "settlement_account.bank_id",
+    "settlement_account.account_number_masked",
+    "settlement_account.iban_masked",
+    "settlement_account.inactive"
+   ],
+   "logic": "Group active settlement accounts of worker payees by bank_id + account number (hashed); count groups with > 1 distinct payee.",
+   "confidence": "medium"
+  },
+  "metric": "count of bank accounts shared by more than one worker",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 documented (e.g. spouses)",
+   "red": "> 2 or any undocumented"
+  },
+  "severity": 5,
+  "evidence": "hashed account key, payee ids, count; never the account number",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 1"
+  ],
+  "tables": [
+   "settlement_account",
+   "worker"
+  ],
+  "existing_ref": "SEC-010",
+  "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated."
+ },
+ {
+  "id": "PAY-HC-12",
+  "persona": "payroll",
+  "title": "Active paid workers with no payment election",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Workers fall back to cheque or are not paid, causing late pay and manual workarounds.",
+  "query": {
+   "type": "SOAP",
+   "source": "cash_management_get_payment_election_enrollments",
+   "fields": [
+    "worker id",
+    "payment election",
+    "payment type",
+    "settlement_account"
+   ],
+   "logic": "Active workers in a pay group with no payment election enrollment (and the payroll_get_payment_election_rules default is not cheque by design).",
+   "confidence": "high"
+  },
+  "metric": "count of active paid workers with no payment election",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 new hires",
+   "red": "> 5"
+  },
+  "severity": 4,
+  "evidence": "worker ids, pay group, count",
+  "frequency": "per extract",
+  "frameworks": [
+   "Wage payment laws"
+  ],
+  "tables": [
+   "worker",
+   "settlement_account",
+   "pay_group"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Onboarding makes payment elections mandatory; payroll chases the listed workers before cut-off."
+ },
+ {
+  "id": "PAY-HC-13",
+  "persona": "payroll",
+  "title": "Pay components without GL mapping or unused",
+  "pillar": "config",
+  "domain": "payroll",
+  "risk": "Earnings and deductions with no posting rule land in a default or suspense account, and dead components clutter setup and invite errors.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_accounting_options",
+   "fields": [
+    "pay component",
+    "account_posting_rule",
+    "ledger_account",
+    "last used period"
+   ],
+   "logic": "List earnings/deductions (earning, deduction) with no account posting rule in financial_management_get_account_posting_rule_sets; separately those with no result in 12 months.",
+   "confidence": "medium"
+  },
+  "metric": "count of active pay components without GL mapping; count unused 12 months",
+  "threshold": {
+   "green": "0 unmapped; < 10% unused",
+   "amber": "1-3 unmapped low value",
+   "red": "> 3 unmapped or any used component unmapped"
+  },
+  "severity": 4,
+  "evidence": "component ids, posting rule set id, last used period",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "earning",
+   "deduction",
+   "account_posting_rule",
+   "ledger_account"
+  ],
+  "existing_ref": "FIN-01",
+  "fix_hint": "Payroll and finance map each component to a ledger account; inactivate unused components."
+ },
+ {
+  "id": "PAY-HC-14",
+  "persona": "payroll",
+  "title": "Payroll accounting not posted to the ledger",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Payroll cost and liabilities are missing from the ledger at close, misstating the financial statements.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_journals",
+   "fields": [
+    "journal id",
+    "journal source = Payroll",
+    "accounting_date",
+    "journal status",
+    "company",
+    "period"
+   ],
+   "logic": "Compare payroll results completed in a closed or closing period to payroll-source journals; flag periods with results but no posted journal or posted total <> results total.",
+   "confidence": "medium"
+  },
+  "metric": "count of pay periods with unposted or mismatched payroll accounting",
+  "threshold": {
+   "green": "0",
+   "amber": "1 in the current open period",
+   "red": "any in a closed ledger period"
+  },
+  "severity": 5,
+  "evidence": "period ids, journal ids, totals compared",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "payroll_result",
+   "ledger_period_status",
+   "ledger_account"
+  ],
+  "existing_ref": "ASM-017",
+  "fix_hint": "Payroll runs Complete Payroll Accounting; finance confirms posting before closing the period."
+ },
+ {
+  "id": "PAY-HC-15",
+  "persona": "payroll",
+  "title": "Garnishments and deductions in arrears",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Court orders are not honoured in full, creating employer liability, and arrears balances age without recovery.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_payroll_involuntary_withholding_orders",
+   "fields": [
+    "order id",
+    "worker id",
+    "order type",
+    "status",
+    "arrears balance",
+    "deduction_recipient"
+   ],
+   "logic": "Active orders where deducted < ordered in the last period or arrears balance > 0 (payroll_get_payroll_balances for arrears); age the balance.",
+   "confidence": "medium"
+  },
+  "metric": "count of active orders with arrears; max arrears age",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 under 2 periods",
+   "red": "> 3 or any over 2 periods"
+  },
+  "severity": 4,
+  "evidence": "order ids, period ids, arrears flag and age",
+  "frequency": "per extract",
+  "frameworks": [
+   "Federal CCPA wage garnishment",
+   "State garnishment laws"
+  ],
+  "tables": [
+   "withholding_order_worktag",
+   "deduction",
+   "deduction_recipient",
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll reviews protected earnings and catch-up rules and contacts the issuing authority."
+ },
+ {
+  "id": "PAY-HC-16",
+  "persona": "payroll",
+  "title": "Hourly pay below minimum wage",
+  "pillar": "data",
+  "domain": "payroll",
+  "risk": "Paying below statutory minimum wage creates back pay, penalties and reputational damage.",
+  "query": {
+   "type": "SOAP",
+   "source": "list_payroll_minimum_wage_rates",
+   "fields": [
+    "worker id",
+    "work location",
+    "effective hourly rate",
+    "minimum wage rate",
+    "effective date"
+   ],
+   "logic": "Effective hourly rate (base pay / scheduled hours, or contract_pay_rate_for_primary_position) < applicable minimum wage for work location; include withholding local minimum wage from payroll_get_withholding_order_local_minimum_wage_rate.",
+   "confidence": "medium"
+  },
+  "metric": "count of workers paid below applicable minimum wage",
+  "threshold": {
+   "green": "0",
+   "amber": "0 but < 3% headroom for > 1% of workers",
+   "red": "any"
+  },
+  "severity": 5,
+  "evidence": "worker ids, location, rate vs minimum (ratio only)",
+  "frequency": "per extract",
+  "frameworks": [
+   "FLSA",
+   "UK National Minimum Wage Act"
+  ],
+  "tables": [
+   "worker",
+   "compensation_step",
+   "holiday_calendar"
+  ],
+  "existing_ref": "RW-03",
+  "fix_hint": "Comp team raises pay before next pay date; payroll processes arrears back pay."
+ },
+ {
+  "id": "PAY-HC-17",
+  "persona": "payroll",
+  "title": "Holiday and statutory pay setup gaps",
+  "pillar": "config",
+  "domain": "payroll",
+  "risk": "Workers in a location with no holiday calendar or statutory pay setup are paid wrong holiday and leave pay.",
+  "query": {
+   "type": "SOAP",
+   "source": "human_resources_get_holiday_calendars",
+   "fields": [
+    "holiday_calendar.name",
+    "holiday_calendar.country_country_region",
+    "calendar coverage year",
+    "location"
+   ],
+   "logic": "Countries/locations with paid workers and no current-year holiday calendar; GBR check payroll_gbr_get_uk_statutory_holiday_pay_history for SSP/SMP/holiday pay populated.",
+   "confidence": "medium"
+  },
+  "metric": "count of countries/locations with paid workers lacking current holiday calendar or statutory pay setup",
+  "threshold": {
+   "green": "0",
+   "amber": "1 location",
+   "red": "> 1 or any country"
+  },
+  "severity": 3,
+  "evidence": "location/country ids, calendar ids, year",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "UK Working Time Regulations",
+   "EU Working Time Directive"
+  ],
+  "tables": [
+   "holiday_calendar",
+   "holiday_calendar_event",
+   "worker"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll config lead adds the calendar and statutory pay rules before year start."
+ },
+ {
+  "id": "PAY-HC-18",
+  "persona": "payroll",
+  "title": "Pay groups and period schedules not maintained",
+  "pillar": "config",
+  "domain": "payroll",
+  "risk": "Pay groups with no future periods or inactive schedules stop payroll from running at year turn.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_get_period_schedules",
+   "fields": [
+    "period schedule",
+    "pay_group",
+    "last period end date",
+    "inactive"
+   ],
+   "logic": "Active pay groups (view_payroll_payGroups) whose period schedule has fewer than 3 future periods or no periods into next calendar year; pay_group.inactive with workers.",
+   "confidence": "high"
+  },
+  "metric": "count of pay groups with < 3 future periods or inactive with workers",
+  "threshold": {
+   "green": "0",
+   "amber": "1 with periods ending within 90 days",
+   "red": "any ending within 30 days"
+  },
+  "severity": 4,
+  "evidence": "pay group ids, last period end date",
+  "frequency": "monthly",
+  "frameworks": [
+   "Wage payment laws"
+  ],
+  "tables": [
+   "pay_group",
+   "period"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Payroll config generates periods for the next year in Q4."
+ },
+ {
+  "id": "PAY-HC-19",
+  "persona": "payroll",
+  "title": "Payroll Interface (PECI/PI) integration failures",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Changes do not reach the third-party payroll, so workers are paid wrong or not at all and errors are found by employees.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_events",
+   "fields": [
+    "integration system",
+    "event id",
+    "status",
+    "initiated moment",
+    "error count",
+    "integration_count"
+   ],
+   "logic": "Events for payroll interface systems (payroll_interface_get_worker_effective_change_integration_systems) in the period with status Failed/Completed with Errors, or no successful run since last pay cut-off.",
+   "confidence": "high"
+  },
+  "metric": "% of PECI/PI events failed or with errors in the period",
+  "threshold": {
+   "green": "0%",
+   "amber": "< 5% and re-run green",
+   "red": "> 5% or no successful run before cut-off"
+  },
+  "severity": 5,
+  "evidence": "integration event ids, system ids, status, timestamps",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [
+   "worker"
+  ],
+  "existing_ref": "PLT-03",
+  "fix_hint": "Integration owner triages the error messages and reruns before the vendor cut-off."
+ },
+ {
+  "id": "PAY-HC-20",
+  "persona": "payroll",
+  "title": "PECI audit discrepancies with vendor payroll",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Records Workday sent and what the vendor paid drift apart, so external payroll is out of sync with the system of record.",
+  "query": {
+   "type": "SOAP",
+   "source": "payroll_interface_get_payees",
+   "fields": [
+    "payee id",
+    "external_pay_group_id",
+    "external_payroll_entity_id",
+    "payroll_interface_get_external_payroll_inputs input id",
+    "batch status"
+   ],
+   "logic": "Compare active workers in external pay groups (worker.external_pay_group_id) to vendor payees returned; and inputs in payroll_interface_get_batches not acknowledged; count mismatches.",
+   "confidence": "low"
+  },
+  "metric": "count of payee or input mismatches between Workday and vendor",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 explained by timing",
+   "red": "> 5 or any unacknowledged batch older than one period"
+  },
+  "severity": 4,
+  "evidence": "payee ids, batch ids, mismatch type",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "worker",
+   "external_pay_group_do_not_use"
+  ],
+  "existing_ref": "PLT-02",
+  "fix_hint": "Payroll and integration owner reconcile with the vendor audit file each period."
+ }
+]
