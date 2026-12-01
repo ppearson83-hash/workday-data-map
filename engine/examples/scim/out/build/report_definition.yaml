@@ -1,0 +1,96 @@
+report_name: INT_SCIM_2_0_USER_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: Worker
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- All active workers
+- Workers terminated in the last 30 days (sent with active=false)
+prompts: []
+columns:
+- xml_alias: external_id
+  field: Employee ID
+  catalog: worker.employee_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: user_name
+  field: User Name
+  catalog: worker.user_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Manage: Flex Teams'
+- xml_alias: given_name
+  field: Preferred Name - First Name
+  catalog: worker.preferred_name_first_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: family_name
+  field: Preferred Name - Last Name
+  catalog: worker.preferred_name_last_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: display_name
+  field: Preferred Full Name
+  catalog: worker.preferred_full_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: title
+  field: Business Title
+  catalog: position.business_title
+  path: Worker > Position
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: All Positions'
+- xml_alias: email_work
+  field: Email - Primary Work
+  catalog: worker.email_primary_work
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Work Email'
+- xml_alias: active
+  field: Currently Active
+  catalog: worker.currently_active
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: employee_number
+  field: Employee ID
+  catalog: worker.employee_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: cost_center
+  field: Cost Center
+  catalog: worker.cost_center
+  path: Worker
+  reference_field: true
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: department
+  field: Supervisory Organization
+  catalog: worker.supervisory_organization
+  path: Worker
+  reference_field: true
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: manager_id
+  field: Manager ID
+  catalog: position.manager_id
+  path: Worker > Position
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: All Positions'
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_SCIM_2_0_USER_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_SCIM_2_0_USER_Outbound

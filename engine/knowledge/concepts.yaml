@@ -1,0 +1,1960 @@
+# Concept library: business concepts that supplier interface specs ask for, mapped to Workday sources.
+# Shape: see engine/schemas/concepts.md. Every workday table/column exists in data/columns.parquet.
+# 'workday: []' means no usable source in the core catalog (see notes).
+person.legal_first_name:
+  label: Legal first name
+  group: person
+  type: string
+  synonyms: [forename, forename1, first name, firstname, first_name, given name, givenname, given_name, fname, legal first name, christian name, name.givenname]
+  workday:
+  - table: worker
+    column: legal_name_first_name
+    raas_field: Legal Name - First Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/First_Name
+    confidence: high
+  - table: global_name_interface
+    column: first_name
+    raas_field: First Name
+    confidence: medium
+  transform_hint: trim; uppercase / truncate to supplier max length if required
+  notes: Legal, not preferred, name. worker.legal_first_name / first_name are candidate-facing fields; use legal_name_first_name. global_name_interface is reached via worker.legal_name.
+person.legal_middle_name:
+  label: Legal middle name(s)
+  group: person
+  type: string
+  synonyms: [middle name, middlename, middle_name, forename2, second forename, other forenames, middle initial, initials]
+  workday:
+  - table: worker
+    column: legal_name_middle_name
+    raas_field: Legal Name - Middle Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Middle_Name
+    confidence: high
+  transform_hint: trim; take first character if supplier wants an initial
+  notes: UK specs often want 'forename2'; may contain several names separated by spaces.
+person.legal_last_name:
+  label: Legal last name (surname)
+  group: person
+  type: string
+  synonyms: [surname, last name, lastname, last_name, family name, familyname, family_name, lname, name.familyname, legal surname]
+  workday:
+  - table: worker
+    column: legal_name_last_name
+    raas_field: Legal Name - Last Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Last_Name
+    confidence: high
+  - table: global_name_interface
+    column: last_name
+    raas_field: Last Name
+    confidence: medium
+  transform_hint: trim; uppercase if supplier requires
+  notes: Some countries also use secondary last name (legal_name_secondary_last_name).
+person.legal_full_name:
+  label: Legal full name
+  group: person
+  type: string
+  synonyms: [full name, fullname, legal name, employee name, name, formatted name, name.formatted]
+  workday:
+  - table: worker
+    column: legal_full_name
+    raas_field: Legal Full Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/@Formatted_Name
+    confidence: high
+  - table: worker
+    column: full_legal_name
+    raas_field: Full Legal Name
+    confidence: medium
+  transform_hint: use as-is or rebuild from first/middle/last in supplier order
+  notes: ws_path is the Formatted_Name attribute of Name_Detail_Data (uncertain).
+person.preferred_first_name:
+  label: Preferred first name
+  group: person
+  type: string
+  synonyms: [preferred name, preferred first name, known as, knownas, nickname, nick name, preferredname, chosen name]
+  workday:
+  - table: worker
+    column: preferred_name_first_name
+    raas_field: Preferred Name - First Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Preferred_Name_Data/Name_Detail_Data/First_Name
+    confidence: high
+  transform_hint: fall back to legal first name when empty
+  notes: Workday copies legal name into preferred when no preferred name is set (legal_name_is_preferred_name).
+person.preferred_last_name:
+  label: Preferred last name
+  group: person
+  type: string
+  synonyms: [preferred surname, preferred last name, known as surname]
+  workday:
+  - table: worker
+    column: preferred_name_last_name
+    raas_field: Preferred Name - Last Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Preferred_Name_Data/Name_Detail_Data/Last_Name
+    confidence: high
+  transform_hint: fall back to legal last name when empty
+person.preferred_full_name:
+  label: Preferred full name / display name
+  group: person
+  type: string
+  synonyms: [display name, displayname, preferred full name, name.formatted]
+  workday:
+  - table: worker
+    column: preferred_full_name
+    raas_field: Preferred Full Name
+    confidence: medium
+  - table: worker
+    column: full_name
+    raas_field: Full Name
+    confidence: medium
+  notes: For SCIM displayName. preferred_full_name is described as a candidate field; verify it is populated for workers, else build from preferred first/last.
+person.title:
+  label: Title / salutation
+  group: person
+  type: string
+  synonyms: [title, salutation, prefix, honorific, mr/mrs, name prefix, honorificprefix, name.honorificprefix]
+  workday:
+  - table: worker
+    column: legal_name_title
+    raas_field: Legal Name - Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Prefix_Data/Title_Reference
+    confidence: high
+  - table: worker
+    column: legal_name_salutation
+    raas_field: Legal Name - Salutation
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Prefix_Data/Salutation_Reference
+    confidence: medium
+  transform_hint: Title is a reference in WWS (e.g. Title_Reference ID 'MR_ENG'); map to supplier values (Mr, Mrs, Ms, Miss, Dr, Mx); strip trailing '.'
+  notes: Title vs salutation usage differs by country name format.
+person.name_suffix:
+  label: Name suffix
+  group: person
+  type: string
+  synonyms: [suffix, name suffix, honorificsuffix, jr/sr]
+  workday:
+  - table: worker
+    column: legal_name_social_suffix
+    raas_field: Legal Name - Social Suffix
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Suffix_Data/Social_Suffix_Reference
+    confidence: high
+  transform_hint: reference; render descriptor (Jr., Sr., III)
+person.date_of_birth:
+  label: Date of birth
+  group: person
+  type: date
+  synonyms: [dob, date of birth, dateofbirth, birth date, birthdate, birth_date, d.o.b., birthday]
+  workday:
+  - table: worker
+    column: date_of_birth
+    raas_field: Date of Birth
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Birth_Date
+    confidence: high
+  transform_hint: format to supplier date mask (e.g. dd/MM/yyyy for UK, yyyy-MM-dd ISO)
+  notes: 'ws_path: Personal_Data/Birth_Date in older Get_Workers versions; newer versions (v35+) may nest under Personal_Data/Personal_Information_Data — verify against the WWS version used. date_of_birth_locale_sensitive
+    is a secured locale variant.'
+person.gender:
+  label: Gender (legal / sex)
+  group: person
+  type: code
+  synonyms: [gender, sex, gender code, sex code, legal gender]
+  workday:
+  - table: worker
+    column: gender
+    raas_field: Gender
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Gender_Reference
+    confidence: high
+  - table: worker
+    column: reporting_gender
+    raas_field: Reporting Gender
+    confidence: medium
+  transform_hint: reference to 'gender' (display_id only in catalog, no code column); map Workday gender reference ID to supplier code (M/F/U)
+  notes: Supplier codes (M/F/U, 1/2/9) need a lookup map from Workday gender reference IDs (e.g. Male/Female/Not_Declared). gender_identity is a separate self-identified concept.
+person.marital_status:
+  label: Marital status
+  group: person
+  type: code
+  synonyms: [marital status, maritalstatus, civil status, married, marital_status]
+  workday:
+  - table: worker
+    column: marital_status
+    raas_field: Marital Status
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Marital_Status_Reference
+    confidence: high
+  - table: worker
+    column: employee_marital_status
+    raas_field: Employee Marital Status
+    confidence: medium
+  transform_hint: reference to marital_status (display_id only); map country-specific reference IDs (e.g. Married_United_Kingdom) to supplier codes
+  notes: Marital status values are country-specific in Workday.
+person.nationality:
+  label: Nationality / citizenship
+  group: person
+  type: code
+  synonyms: [nationality, citizenship, citizenship country, country of citizenship, nationality code]
+  workday:
+  - table: worker
+    column: citizenship_countries
+    raas_field: Citizenship Countries
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Primary_Nationality_Reference
+    confidence: medium
+  transform_hint: multi-valued reference to country (display_id only); take first and render as ISO alpha-2/3 via a country lookup
+  notes: Workday 'Primary Nationality' is a separate field not present in this catalog; citizenship_countries is the closest. ws_path uncertain (Personal_Information_Data in newer versions).
+person.ethnicity:
+  label: Ethnicity / race
+  group: person
+  type: code
+  synonyms: [ethnicity, race, ethnic origin, eeo race]
+  workday:
+  - table: worker
+    column: race_ethnicity
+    raas_field: Race/Ethnicity
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Ethnicity_Reference
+    confidence: medium
+  - table: worker
+    column: ethnicity_code
+    raas_field: Ethnicity Code
+    confidence: medium
+  transform_hint: reference (FK); render as the referenced instance's descriptor (display_id) or its reference ID/code as the supplier requires
+  notes: Country-specific, often secured; US EEO uses hispanic_or_latino too.
+person.national_id:
+  label: National identifier (any type)
+  group: person
+  type: string
+  synonyms: [national id, national identifier, nid, id number, tax id]
+  workday:
+  - table: worker
+    column: national_identifiers
+    raas_field: National Identifiers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data/ID
+    confidence: high
+  - table: national_identifier_interface
+    column: identification_number
+    raas_field: Identification Number
+    confidence: high
+  - table: national_identifier_interface
+    column: national_identifier
+    raas_field: National Identifier
+    confidence: medium
+  - table: national_id_type
+    column: code
+    raas_field: Code
+    confidence: medium
+  transform_hint: multi-valued; filter national_identifier_interface by national_identifier -> national_id_type.code (e.g. GBR-NI, USA-SSN) then take identification_number
+  notes: 'Join: worker.national_identifiers -> national_identifier_interface (identification_number, national_identifier -> national_id_type.code).'
+person.national_insurance_number:
+  label: UK National Insurance number (NINO)
+  group: person
+  type: string
+  synonyms: [ni number, ni no, nino, ni_number, ninumber, national insurance number, nationalinsurancenumber, national insurance no, nat ins no, nic number]
+  workday:
+  - table: national_identifier_interface
+    column: identification_number
+    raas_field: Identification Number
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data[ID_Type_Reference/ID[@type='National_ID_Type_Code']='GBR-NI']/ID
+    confidence: high
+  - table: worker
+    column: national_identifiers
+    raas_field: National Identifiers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data/ID
+    confidence: high
+  transform:   # machine ops, applied before the spec-derived ones (learned from the PAPDIS test run: 'QQ 12 34 56 A' truncated to 'QQ 12 34 ')
+  - {op: remove_chars, chars: ' '}
+  - {op: upper}
+  transform_hint: filter national ID type code = 'GBR-NI'; uppercase, remove spaces; validate format AA999999A; leave blank (not a TN/temporary number) when missing unless supplier says otherwise
+  notes: 'PAPDIS/RTI: NINO optional for under-16s/new starters; never send placeholder numbers.'
+person.us_ssn:
+  label: US Social Security Number
+  group: person
+  type: string
+  synonyms: [ssn, social security number, social security no, socialsecuritynumber, ss number, tax id number, tin]
+  workday:
+  - table: worker
+    column: social_security_number
+    raas_field: Social Security Number
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data[ID_Type_Reference/ID[@type='National_ID_Type_Code']='USA-SSN']/ID
+    confidence: high
+  - table: worker
+    column: social_security_number_formatted
+    raas_field: Social Security Number - Formatted
+    confidence: medium
+  - table: national_identifier_interface
+    column: identification_number
+    raas_field: Identification Number
+    confidence: medium
+  transform_hint: 'strip dashes (9 digits) or format ###-##-#### per supplier'
+  notes: 'worker.ssn is MASKED (last 4 only) - do not use it for carrier/payroll feeds. Highly sensitive: restrict report security.'
+person.canada_sin:
+  label: Canadian Social Insurance Number
+  group: person
+  type: string
+  synonyms: [sin, social insurance number]
+  workday:
+  - table: worker
+    column: sin
+    raas_field: SIN
+    confidence: high
+  transform_hint: strip spaces; 9 digits
+person.passport_number:
+  label: Passport number
+  group: person
+  type: string
+  synonyms: [passport, passport number, passport no]
+  workday:
+  - table: worker
+    column: passports
+    raas_field: Passports
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/Passport_ID/Passport_ID_Data/ID
+    confidence: medium
+  transform_hint: multi-valued reference to passport_identifier; render ID
+person.uses_tobacco:
+  label: Tobacco user
+  group: person
+  type: boolean
+  synonyms: [tobacco, smoker, tobacco use, smoker indicator]
+  workday:
+  - table: worker
+    column: uses_tobacco
+    raas_field: Uses Tobacco
+    confidence: high
+  transform_hint: render Y/N
+  notes: Benefits carriers (life/medical) frequently ask for this.
+contact.email_work:
+  label: Work email address
+  group: contact
+  type: string
+  synonyms: [work email, email, email address, emailaddress, business email, company email, work_email, 'emails[type eq "work"].value', mail, e-mail]
+  workday:
+  - table: worker
+    column: email_primary_work
+    raas_field: Email - Primary Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Email_Address_Data[Usage_Data/Type_Data/Type_Reference/ID[@type='Communication_Usage_Type_ID']='WORK']/Email_Address
+    confidence: high
+  - table: worker
+    column: email_work
+    raas_field: Email - Work
+    confidence: medium
+  - table: internet_email_address
+    column: email_address
+    raas_field: Email Address
+    confidence: medium
+  transform_hint: lowercase; trim
+  notes: worker.email_address is the candidate email; do not use it for employees.
+contact.email_home:
+  label: Home / personal email address
+  group: contact
+  type: string
+  synonyms: [home email, personal email, private email, home_email, personal e-mail, alternative email]
+  workday:
+  - table: worker
+    column: email_primary_home
+    raas_field: Email - Primary Home
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Email_Address_Data[Usage_Data/Type_Data/Type_Reference/ID[@type='Communication_Usage_Type_ID']='HOME']/Email_Address
+    confidence: high
+  - table: worker
+    column: email_home
+    raas_field: Email - Home
+    confidence: medium
+  transform_hint: lowercase; trim
+  notes: Pension providers (auto-enrolment) often want personal email so leavers can still be contacted.
+contact.phone_home:
+  label: Home phone
+  group: contact
+  type: string
+  synonyms: [home phone, home telephone, telephone, phone, phone number, landline, home tel]
+  workday:
+  - table: worker
+    column: phone_primary_home
+    raas_field: Phone - Primary Home
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Phone_Data[Usage_Data/Type_Data/Type_Reference/ID='HOME']/@Formatted_Phone
+    confidence: high
+  transform_hint: strip spaces/punctuation or E.164 per supplier
+contact.phone_work:
+  label: Work phone
+  group: contact
+  type: string
+  synonyms: [work phone, business phone, office phone, work telephone, 'phonenumbers[type eq "work"].value']
+  workday:
+  - table: worker
+    column: phone_primary_work
+    raas_field: Phone - Primary Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Phone_Data[Usage_Data/Type_Data/Type_Reference/ID='WORK']/@Formatted_Phone
+    confidence: high
+  transform_hint: strip spaces/punctuation or E.164 per supplier
+contact.phone_mobile:
+  label: Mobile phone
+  group: contact
+  type: string
+  synonyms: [mobile, mobile phone, cell, cell phone, mobile number, mobile telephone, 'phonenumbers[type eq "mobile"].value']
+  workday:
+  - table: worker
+    column: primary_mobile_phone
+    raas_field: Primary Mobile Phone
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Phone_Data[Phone_Device_Type_Reference/ID='Mobile']/@Formatted_Phone
+    confidence: high
+  - table: worker
+    column: employee_mobile_phone
+    raas_field: Employee Mobile Phone
+    confidence: medium
+  - table: worker
+    column: mobile_phone_number
+    raas_field: Mobile Phone Number
+    confidence: low
+  transform_hint: employee_mobile_phone is unformatted; E.164 for SCIM/IdPs
+address.line1:
+  label: Home address line 1
+  group: address
+  type: string
+  synonyms: [address line 1, address1, address_line_1, addressline1, addr1, address 1, add1, line 1, street, street address, streetaddress, house name/number, 'addresses[type eq "home"].streetaddress']
+  workday:
+  - table: address
+    column: address_line_1
+    raas_field: Address Line 1
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_1']/Address_Line_Data
+    confidence: high
+  - table: worker
+    column: primary_address_line_1
+    raas_field: Primary Address - Line 1
+    confidence: medium
+  - table: address
+    column: address_formatted_line_1
+    raas_field: Address - Formatted Line 1
+    confidence: low
+  transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
+  notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address.
+address.line2:
+  label: Home address line 2
+  group: address
+  type: string
+  synonyms: [address line 2, address2, address_line_2, addressline2, addr2, address 2, add2, line 2]
+  workday:
+  - table: address
+    column: address_line_2
+    raas_field: Address Line 2
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_2']/Address_Line_Data
+    confidence: high
+  - table: address
+    column: address_formatted_line_2
+    raas_field: Address - Formatted Line 2
+    confidence: low
+  transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
+  notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address.
+address.line3:
+  label: Home address line 3
+  group: address
+  type: string
+  synonyms: [address line 3, address3, address_line_3, addressline3, addr3, address 3, add3, line 3, district, locality]
+  workday:
+  - table: address
+    column: address_line_3
+    raas_field: Address Line 3
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_3']/Address_Line_Data
+    confidence: high
+  - table: address
+    column: address_formatted_line_3
+    raas_field: Address - Formatted Line 3
+    confidence: low
+  transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
+  notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address.
+address.line4:
+  label: Home address line 4
+  group: address
+  type: string
+  synonyms: [address line 4, address4, address_line_4, addressline4, addr4, address 4, add4, line 4, town]
+  workday:
+  - table: address
+    column: address_line_4
+    raas_field: Address Line 4
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_4']/Address_Line_Data
+    confidence: medium
+  - table: address
+    column: address_formatted_line_4
+    raas_field: Address - Formatted Line 4
+    confidence: low
+  transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
+  notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address. UK
+    specs often treat line 4 as town; consider address.city instead.
+address.city:
+  label: Town / city
+  group: address
+  type: string
+  synonyms: [city, town, town/city, post town, municipality, locality, addresses.locality]
+  workday:
+  - table: address
+    column: city
+    raas_field: City
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Municipality
+    confidence: high
+  - table: worker
+    column: primary_home_address_city
+    raas_field: Primary Home Address - City
+    confidence: high
+  transform_hint: trim; uppercase for some UK providers
+address.county:
+  label: County / region / state
+  group: address
+  type: string
+  synonyms: [county, region, state, province, state/province, addresses.region, state code]
+  workday:
+  - table: address
+    column: country_region
+    raas_field: Country Region
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Country_Region_Reference
+    confidence: medium
+  - table: address
+    column: country_region_iso_code
+    raas_field: Country Region ISO Code
+    confidence: medium
+  - table: address
+    column: region_subdivision_1
+    raas_field: Region Subdivision 1
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Submunicipality_Data or Subregion_Data (country-specific)
+    confidence: medium
+  - table: worker
+    column: primary_home_address_state
+    raas_field: Primary Home Address - State
+    confidence: medium
+  transform_hint: country_region is a reference; use country_region_iso_code for US state code (strip 'US-'); for UK county check tenant address format (often region_subdivision_1)
+  notes: UK county is optional in most UK specs; which Workday field holds it depends on the GBR address format configuration. ws_path uncertain for subdivisions.
+address.postcode:
+  label: Postcode / ZIP
+  group: address
+  type: string
+  synonyms: [postcode, post code, postal code, postalcode, zip, zip code, zipcode, addresses.postalcode]
+  workday:
+  - table: address
+    column: postal_code
+    raas_field: Postal Code
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Postal_Code
+    confidence: high
+  - table: worker
+    column: primary_home_address_postal_code
+    raas_field: Primary Home Address - Postal Code
+    confidence: high
+  transform_hint: 'uppercase; UK: single space before inward code (e.g. SW1A 1AA); US: 5 or 5+4 digits'
+  notes: worker.primary_address_postal_code may return the work override address.
+address.country:
+  label: Country
+  group: address
+  type: code
+  synonyms: [country, country code, countrycode, nation, addresses.country, iso country]
+  workday:
+  - table: address
+    column: country_code
+    raas_field: Country Code
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Country_Reference/ID[@type='ISO_3166-1_Alpha-2_Code']
+    confidence: high
+  - table: address
+    column: country
+    raas_field: Country
+    confidence: medium
+  transform_hint: country_code is ISO alpha-2; convert to alpha-3 or country name if supplier requires; address.country is a reference (display_id only)
+address.full:
+  label: Full formatted home address
+  group: address
+  type: string
+  synonyms: [full address, address, formatted address, addresses.formatted, home address]
+  workday:
+  - table: address
+    column: formatted_address
+    raas_field: Formatted Address
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/@Formatted_Address
+    confidence: medium
+  - table: worker
+    column: primary_home_address
+    raas_field: Primary Home Address
+    confidence: medium
+  transform_hint: replace line separators per supplier
+worker.employee_id:
+  label: Employee ID / payroll number
+  group: worker
+  type: string
+  synonyms: [employee id, employeeid, employee number, employeenumber, employee no, emp no, empno, emp id, staff number, staff id, payroll number, payroll id, works number, worker id, personnel number,
+    member reference, employee reference, externalid, ee id]
+  workday:
+  - table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    confidence: high
+  transform_hint: as-is; pad/strip leading zeros only if supplier requires
+  notes: Same field holds Contingent Worker ID for contingent workers. For pensions with multiple employments, combine with position id. For SCIM externalId some IdPs prefer workday_id.
+worker.workday_id:
+  label: Workday internal ID (WID)
+  group: worker
+  type: string
+  synonyms: [wid, workday id, guid, unique id, external id, externalid, id, object id]
+  workday:
+  - table: worker
+    column: workday_id
+    raas_field: Workday ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Reference/ID[@type='WID']
+    confidence: high
+  notes: Stable 32-char WID; immutable across rehire of the same worker record.
+worker.worker_type:
+  label: Worker type (employee / contingent)
+  group: worker
+  type: code
+  synonyms: [worker type, employee type, employment type, employeetype, contract type, usertype, emp type]
+  workday:
+  - table: position
+    column: employee_type
+    raas_field: Employee Type
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Worker_Type_Reference
+    confidence: high
+  - table: position
+    column: position_worker_type
+    raas_field: Position Worker Type
+    confidence: medium
+  - table: worker
+    column: worker_sub_type
+    raas_field: Worker Sub-Type
+    confidence: low
+  transform_hint: reference to position_worker_type (display_id only); employee_type is blank for contingent workers -> treat blank as Contingent
+  notes: Employee Type values are tenant-configured (Regular, Fixed Term, Temporary...). Join worker.position -> position.
+worker.status:
+  label: Employment status (active / terminated)
+  group: worker
+  type: code
+  synonyms: [status, employment status, employee status, emp status, worker status, active status, leaver flag]
+  workday:
+  - table: worker
+    column: currently_active
+    raas_field: Currently Active
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Active
+    confidence: high
+  - table: worker
+    column: terminated
+    raas_field: Terminated
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Terminated
+    confidence: medium
+  - table: worker
+    column: on_leave
+    raas_field: On Leave
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/On_Leave
+    confidence: medium
+  transform_hint: 'derive code: terminated -> ''T''/''Leaver'', on_leave -> ''L'', else ''A'''
+  notes: currently_active is false for some leave types; 'terminated' is meant for BP conditions (use for integrations with care).
+worker.is_active:
+  label: Active flag
+  group: worker
+  type: boolean
+  synonyms: [active, is active, active flag, active indicator]
+  workday:
+  - table: worker
+    column: currently_active
+    raas_field: Currently Active
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Active
+    confidence: high
+  transform_hint: render Y/N, 1/0, true/false
+worker.hire_date:
+  label: Hire date (most recent)
+  group: worker
+  type: date
+  synonyms: [hire date, hiredate, date of hire, start date, startdate, date joined, joining date, employment start date, date of joining, doj, commencement date, employment date]
+  workday:
+  - table: worker
+    column: hire_date
+    raas_field: Hire Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Hire_Date
+    confidence: high
+  - table: worker
+    column: first_day_of_work
+    raas_field: First Day of Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/First_Day_of_Work
+    confidence: medium
+  transform_hint: format to supplier date mask
+  notes: Most recent hire (rehires reset it). Use original_hire_date or continuous_service_date where supplier wants first-ever start.
+worker.original_hire_date:
+  label: Original hire date
+  group: worker
+  type: date
+  synonyms: [original hire date, original start date, first hire date, date first employed]
+  workday:
+  - table: worker
+    column: original_hire_date
+    raas_field: Original Hire Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Original_Hire_Date
+    confidence: high
+worker.continuous_service_date:
+  label: Continuous service date
+  group: worker
+  type: date
+  synonyms: [continuous service date, cont service date, csd, service date, date of continuous employment, adjusted service date]
+  workday:
+  - table: worker
+    column: continuous_service_date
+    raas_field: Continuous Service Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Continuous_Service_Date
+    confidence: high
+  - table: worker
+    column: seniority_date
+    raas_field: Seniority Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Seniority_Date
+    confidence: medium
+worker.benefits_service_date:
+  label: Benefits service date
+  group: worker
+  type: date
+  synonyms: [benefits service date, benefit eligibility date, benefits date]
+  workday:
+  - table: worker
+    column: benefits_service_date
+    raas_field: Benefits Service Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Benefits_Service_Date
+    confidence: high
+worker.termination_date:
+  label: Termination / leaving date
+  group: worker
+  type: date
+  synonyms: [termination date, term date, leaving date, date left, leave date, date of leaving, end date, employment end date, separation date, leaver date]
+  workday:
+  - table: worker
+    column: termination_date_1
+    raas_field: Termination Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Termination_Date
+    confidence: high
+  - table: worker
+    column: termination_date
+    raas_field: Termination Date - All
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Termination_Date
+    confidence: medium
+  transform_hint: blank when active; for PAPDIS/RTI use last day of employment
+  notes: termination_date_1 (RaaS 'Termination Date') excludes next-day rehires; termination_date (RaaS 'Termination Date - All') includes them. Neither includes future-dated terminations - use staffing_event
+    for proposed dates.
+worker.last_day_of_work:
+  label: Last day of work
+  group: worker
+  type: date
+  synonyms: [last day of work, last working day, ldw]
+  workday:
+  - table: worker
+    column: last_day_of_work
+    raas_field: Last Day of Work
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Termination_Last_Day_of_Work
+    confidence: high
+  - table: staffing_event
+    column: last_day_of_work
+    raas_field: Last Day of Work
+    confidence: medium
+worker.termination_reason:
+  label: Termination reason
+  group: worker
+  type: code
+  synonyms: [termination reason, leaving reason, reason for leaving, leaver reason, separation reason, term reason]
+  workday:
+  - table: worker
+    column: termination_reason
+    raas_field: Termination Reason
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Primary_Termination_Reason_Reference
+    confidence: high
+  - table: worker
+    column: termination_category
+    raas_field: Termination Category
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Primary_Termination_Category_Reference
+    confidence: medium
+  - table: staffing_event
+    column: primary_termination_reason
+    raas_field: Primary Termination Reason (Data Cloud)
+    confidence: medium
+  transform_hint: text descriptor; map to supplier codes (e.g. resignation, dismissal, retirement, death); category is a reference to event_classification_category (voluntary/involuntary)
+  notes: Death-in-service is critical for pension/benefit providers - make sure it maps.
+worker.fte:
+  label: Full-time equivalent
+  group: worker
+  type: decimal
+  synonyms: [fte, full time equivalent, fte %, fte percentage, part time percentage, working fraction]
+  workday:
+  - table: position
+    column: fte
+    raas_field: FTE
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Full_Time_Equivalent_Percentage
+    confidence: high
+  - table: worker
+    column: total_fte
+    raas_field: Total FTE
+    confidence: medium
+  transform_hint: Workday stores FTE as a fraction or percentage depending on field (fte vs fte_pct); convert to supplier scale (1.0 vs 100)
+  notes: 'position.* via worker.position (primary). Multi-job workers: total_fte sums positions.'
+worker.scheduled_weekly_hours:
+  label: Scheduled weekly hours
+  group: worker
+  type: decimal
+  synonyms: [scheduled hours, weekly hours, contracted hours, hours per week, working hours, standard hours, contractual hours]
+  workday:
+  - table: position
+    column: scheduled_weekly_hours
+    raas_field: Scheduled Weekly Hours
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Scheduled_Weekly_Hours
+    confidence: high
+  transform_hint: decimal; 2dp
+worker.default_weekly_hours:
+  label: Default (full-time) weekly hours
+  group: worker
+  type: decimal
+  synonyms: [default hours, full time hours, standard weekly hours, ft hours]
+  workday:
+  - table: position
+    column: default_weekly_hours
+    raas_field: Default Weekly Hours
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Default_Weekly_Hours
+    confidence: high
+worker.part_time_flag:
+  label: Full-time / part-time indicator
+  group: worker
+  type: code
+  synonyms: [part time, full time/part time, ft/pt, fulltime/parttime, time type, part time indicator, pt flag]
+  workday:
+  - table: position
+    column: time_type
+    raas_field: Time Type
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Position_Time_Type_Reference
+    confidence: high
+  - table: worker
+    column: is_part_time_according_to_affordable_care_act_standard
+    raas_field: Is Part-Time According To Affordable Care Act Standard
+    confidence: low
+  transform_hint: reference to time_type (display_id only); map Full_time -> 'F', Part_time -> 'P'
+  notes: 'Alternative: derive from FTE < 1.'
+worker.probation_end_date:
+  label: Probation end date
+  group: worker
+  type: date
+  synonyms: [probation end date, probation end]
+  workday:
+  - table: position
+    column: probation_end_date
+    raas_field: Probation End Date
+    confidence: high
+worker.retirement_date:
+  label: Retirement date
+  group: worker
+  type: date
+  synonyms: [retirement date, expected retirement date, normal retirement date, nrd]
+  workday:
+  - table: worker
+    column: expected_retirement_date
+    raas_field: Expected Retirement Date (Data Cloud)
+    confidence: medium
+  - table: worker
+    column: retirement_date
+    raas_field: Retirement Date
+    confidence: medium
+  notes: Pension 'normal retirement date' is usually calculated from DOB + scheme NRA, not held in Workday.
+job.job_title:
+  label: Job title / business title
+  group: job
+  type: string
+  synonyms: [job title, jobtitle, title, position title, business title, role, occupation, designation, job_title]
+  workday:
+  - table: position
+    column: business_title
+    raas_field: Business Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Title
+    confidence: high
+  - table: worker
+    column: job_title
+    raas_field: Job Title
+    confidence: high
+  - table: position
+    column: position_title
+    raas_field: Position Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Position_Title
+    confidence: medium
+  transform_hint: trim
+  notes: '''title'' alone is ambiguous with person.title (Mr/Mrs) - resolve by context. Business title overrides position title.'
+job.job_profile:
+  label: Job profile
+  group: job
+  type: string
+  synonyms: [job profile, job, job name, job code, jobcode]
+  workday:
+  - table: worker
+    column: job_profile
+    raas_field: Job Profile
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Job_Profile_Summary_Data/Job_Profile_Reference
+    confidence: high
+  - table: job_profile
+    column: job_profile_name
+    raas_field: Job Profile Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Job_Profile_Summary_Data/Job_Profile_Name
+    confidence: high
+  - table: position
+    column: job_code
+    raas_field: Job Code
+    confidence: medium
+  transform_hint: worker.job_profile is a reference; job_profile.job_profile_name gives the name; Job_Profile_ID reference ID gives the code
+job.job_family:
+  label: Job family
+  group: job
+  type: string
+  synonyms: [job family, job function]
+  workday:
+  - table: position
+    column: job_family
+    raas_field: Job Family
+    confidence: high
+  - table: job_profile
+    column: job_family
+    raas_field: Job Families and Groups on Job Profile
+    confidence: medium
+  transform_hint: reference (FK); render as the referenced instance's descriptor (display_id) or its reference ID/code as the supplier requires
+job.position_id:
+  label: Position ID
+  group: job
+  type: string
+  synonyms: [position id, position number, post number, post id, positionid]
+  workday:
+  - table: position
+    column: position_id
+    raas_field: Position ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Position_ID
+    confidence: high
+  notes: Job-management orgs use Position ID; job-management staffing returns a generated job ID.
+job.management_level:
+  label: Management level
+  group: job
+  type: code
+  synonyms: [management level, grade, level, band, seniority level]
+  workday:
+  - table: position
+    column: management_level
+    raas_field: Management Level
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Job_Profile_Summary_Data/Management_Level_Reference
+    confidence: high
+  - table: management_level
+    column: management_level_name
+    raas_field: Management Level Name
+    confidence: high
+  - table: job_profile
+    column: management_level
+    raas_field: Management Level
+    confidence: medium
+  transform_hint: reference; render management_level.management_level_name
+job.exempt_status:
+  label: FLSA exempt status
+  group: job
+  type: code
+  synonyms: [exempt, flsa status, exempt/non-exempt, flsa]
+  workday:
+  - table: position
+    column: exempt
+    raas_field: Exempt
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Job_Profile_Summary_Data/Job_Exempt
+    confidence: high
+  - table: position
+    column: position_flsa
+    raas_field: Position FLSA
+    confidence: medium
+  transform_hint: render 'E'/'N'
+job.manager_id:
+  label: Manager employee ID
+  group: job
+  type: string
+  synonyms: [manager id, manager, line manager, supervisor id, reports to, managerid, manager employee id, manager.value, line manager id]
+  workday:
+  - table: position
+    column: manager_id
+    raas_field: Manager ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Manager_as_of_last_detected_manager_change_Reference
+    confidence: high
+  - table: worker
+    column: workers_manager
+    raas_field: Worker's Manager
+    confidence: medium
+  transform_hint: position.manager_id is the employee ID text; worker.workers_manager is a reference to worker (render employee_id or workday_id)
+  notes: SCIM manager.value usually expects the manager's IdP id/externalId, not employee id.
+job.manager_name:
+  label: Manager name
+  group: job
+  type: string
+  synonyms: [manager name, line manager name, supervisor name, manager.displayname]
+  workday:
+  - table: worker
+    column: workers_manager
+    raas_field: Worker's Manager
+    confidence: medium
+  transform_hint: reference to worker; render manager's display_id / preferred full name
+job.location:
+  label: Work location
+  group: job
+  type: string
+  synonyms: [location, work location, site, office, base location, work site, branch, location code]
+  workday:
+  - table: position
+    column: location
+    raas_field: Location
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Site_Summary_Data/Location_Reference
+    confidence: high
+  - table: location
+    column: location_name
+    raas_field: Location Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Site_Summary_Data/Name
+    confidence: high
+  - table: location
+    column: location_identifier
+    raas_field: Location Identifier
+    confidence: medium
+  transform_hint: position.location is a reference; render location.location_name or Location_ID
+job.work_country:
+  label: Work country
+  group: job
+  type: code
+  synonyms: [work country, country of employment, location country]
+  workday:
+  - table: location
+    column: country
+    raas_field: Country
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Site_Summary_Data/Address_Data/Country_Reference
+    confidence: medium
+  - table: worker
+    column: work_address_country
+    raas_field: Work Address - Country
+    confidence: medium
+  transform_hint: render ISO code via country lookup
+job.company:
+  label: Company / legal entity / employer
+  group: job
+  type: string
+  synonyms: [company, employer, legal entity, company code, entity, employer name, employer id, organisation]
+  workday:
+  - table: position
+    column: company
+    raas_field: Company
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='COMPANY']/Organization_Reference
+    confidence: high
+  - table: company
+    column: name
+    raas_field: Name
+    confidence: high
+  - table: company
+    column: code
+    raas_field: Code
+    confidence: high
+  transform_hint: position.company is a reference to company; render company.code (org ID) or company.name
+  notes: worker.company_current is a job-history/candidate field - do not use. For UK pensions the employer is usually mapped to a scheme employer reference via a lookup on company.
+job.cost_center:
+  label: Cost center
+  group: job
+  type: string
+  synonyms: [cost center, cost centre, costcentre, cost code, department code, cc, costcenter]
+  workday:
+  - table: worker
+    column: cost_center
+    raas_field: Cost Center
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='COST_CENTER']/Organization_Reference
+    confidence: high
+  - table: position
+    column: cost_center_id
+    raas_field: Cost Center - ID
+    confidence: high
+  - table: position
+    column: cost_center_name
+    raas_field: Cost Center - Name
+    confidence: medium
+  - table: cost_center
+    column: code
+    raas_field: Code
+    confidence: medium
+  transform_hint: reference; render cost_center.code (ID) or name
+job.department:
+  label: Department / supervisory organization
+  group: job
+  type: string
+  synonyms: [department, dept, supervisory organization, sup org, team, division, org unit, organization, enterprise.department]
+  workday:
+  - table: worker
+    column: supervisory_organization
+    raas_field: Supervisory Organization
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='SUPERVISORY']/Organization_Reference
+    confidence: high
+  - table: position
+    column: supervisory_organization
+    raas_field: Supervisory Organization
+    confidence: high
+  transform_hint: reference to supervisory_organization; render display_id (name) or Organization_Reference_ID
+job.pay_group:
+  label: Pay group / payroll
+  group: job
+  type: code
+  synonyms: [pay group, paygroup, payroll, payroll group, payroll code, payroll name]
+  workday:
+  - table: position
+    column: pay_group
+    raas_field: Pay Group
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Payroll_Processing_Data/Pay_Group_Reference
+    confidence: high
+  - table: worker
+    column: external_pay_group_id
+    raas_field: External Pay Group ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Payroll_Interface_Processing_Data/External_Pay_Group_Reference
+    confidence: medium
+  transform_hint: reference to pay_group (display_id only); render Organization_Reference_ID
+  notes: Workday Payroll uses pay_group; third-party payroll (PECI/PICOF) uses external pay group. ws_path for pay group uncertain.
+compensation.annual_salary:
+  label: Annual base salary
+  group: compensation
+  type: decimal
+  synonyms: [salary, annual salary, base salary, basic salary, annual base salary, annual pay, yearly salary, basic annual salary, fte salary, full time salary, gross annual salary]
+  workday:
+  - table: position
+    column: total_base_pay_annualized_amount
+    raas_field: Total Base Pay Annualized - Amount
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Compensation_Summary_Data/Annualized_Summary_Data/Total_Base_Pay
+    confidence: high
+  - table: worker
+    column: total_base_pay_for_multi_job_annualized_amount
+    raas_field: Total Base Pay for Multi Job Annualized - Amount
+    confidence: medium
+  - table: position
+    column: primary_compensation_basis_amount
+    raas_field: Primary Compensation Basis - Amount
+    confidence: medium
+  transform_hint: 2dp; no thousands separator; currency per compensation.currency
+  notes: Actual (FTE-adjusted) salary. Pension specs may ask for full-time equivalent salary - divide by FTE. ws_path element names uncertain.
+compensation.base_pay_amount:
+  label: Base pay amount (at its frequency)
+  group: compensation
+  type: decimal
+  synonyms: [base pay, pay rate, rate of pay, pay amount]
+  workday:
+  - table: position
+    column: total_base_pay_annualized_amount
+    raas_field: Total Base Pay Annualized - Amount
+    confidence: low
+  - table: worker
+    column: total_base_pay_for_multi_job_amount
+    raas_field: Total Base Pay for Multi Job - Amount
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Employee_Base_Pay_Plan_Assignment_Data/Amount
+    confidence: medium
+  transform_hint: pair with compensation.pay_rate_frequency
+compensation.hourly_rate:
+  label: Hourly rate
+  group: compensation
+  type: decimal
+  synonyms: [hourly rate, rate per hour, hourly pay, hourly wage, wage rate, hourly_rate]
+  workday:
+  - table: position
+    column: hourly_rate_amount
+    raas_field: Hourly Rate - Amount
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Compensation_Summary_Data/Hourly_Summary_Data/Total_Base_Pay
+    confidence: high
+  - table: position
+    column: contract_pay_rate
+    raas_field: Contract Pay Rate
+    confidence: medium
+  transform_hint: 4dp typical; contract_pay_rate is for contingent workers
+  notes: ws_path uncertain.
+compensation.currency:
+  label: Pay currency
+  group: compensation
+  type: code
+  synonyms: [currency, currency code, pay currency, salary currency, iso currency]
+  workday:
+  - table: position
+    column: total_base_pay_currency
+    raas_field: Total Base Pay - Currency
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Employee_Base_Pay_Plan_Assignment_Data/Currency_Reference/ID[@type='Currency_ID']
+    confidence: high
+  - table: currency
+    column: currency_id
+    raas_field: Currency ID
+    confidence: high
+  transform_hint: reference to currency; render currency.currency_id (ISO 4217)
+compensation.pay_rate_frequency:
+  label: Pay rate frequency (salary basis)
+  group: compensation
+  type: code
+  synonyms: [pay rate frequency, salary frequency, salary basis, rate type, pay basis]
+  workday:
+  - table: position
+    column: total_base_pay_frequency
+    raas_field: Total Base Pay - Frequency
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Employee_Base_Pay_Plan_Assignment_Data/Frequency_Reference
+    confidence: high
+  - table: position
+    column: pay_rate_type
+    raas_field: Pay Rate Type
+    confidence: medium
+  transform_hint: reference to frequency (display_id only); map Annual/Monthly/Hourly to supplier codes
+compensation.salary_effective_date:
+  label: Salary effective date
+  group: compensation
+  type: date
+  synonyms: [salary effective date, salary change date, pay rate effective date, last pay increase date]
+  workday:
+  - table: position
+    column: compensation_most_recent_change_date
+    raas_field: Compensation Most Recent Change Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/@Effective_Date
+    confidence: medium
+  - table: position
+    column: last_base_pay_increase_date
+    raas_field: Last Base Pay Increase - Date
+    confidence: medium
+compensation.grade:
+  label: Compensation grade
+  group: compensation
+  type: code
+  synonyms: [grade, pay grade, salary grade, pay band]
+  workday:
+  - table: position
+    column: compensation_grade
+    raas_field: Compensation Grade
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Compensation_Grade_Reference
+    confidence: high
+  transform_hint: reference (FK); render as the referenced instance's descriptor (display_id) or its reference ID/code as the supplier requires
+  notes: '''grade'' may also mean management level in some specs.'
+payroll.pay_frequency:
+  label: Pay frequency
+  group: payroll
+  type: code
+  synonyms: [pay frequency, payfrequency, payroll frequency, frequency, pay cycle, pay period frequency, pay reference period frequency, payment frequency]
+  workday:
+  - table: position
+    column: pay_frequency
+    raas_field: Pay Frequency
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Payroll_Interface_Processing_Data/Frequency_Reference
+    confidence: high
+  - table: worker
+    column: frequency_payroll
+    raas_field: Frequency - Payroll
+    confidence: medium
+  - table: worker
+    column: frequency_for_primary_position
+    raas_field: Frequency for Primary Position
+    confidence: low
+  transform_hint: 'reference to frequency (display_id only); map to supplier codes, e.g. PAPDIS: M1 monthly, W1 weekly, W2 fortnightly, W4 four-weekly'
+  notes: Usually derivable from pay group too (each pay group has one frequency).
+payroll.pay_period_start:
+  label: Pay period start date
+  group: payroll
+  type: date
+  synonyms: [pay period start, pay period start date, period start, pay reference period start, prp start date, payperiodstart, period start date]
+  workday:
+  - table: payroll_payment
+    column: payment_period
+    raas_field: Payment Period
+    confidence: low
+  transform_hint: format to supplier date mask
+  notes: Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results
+    / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output. payroll_payment.payment_period is a reference to a (stub) period and comes from Finance
+    settlement, not pay results.
+payroll.pay_period_end:
+  label: Pay period end date
+  group: payroll
+  type: date
+  synonyms: [pay period end, pay period end date, period end, pay reference period end, prp end date, payperiodend, period end date]
+  workday:
+  - table: worker
+    column: period_end_date_of_last_regular_pay_period_completed
+    raas_field: Period End Date of Last Regular Pay Period (Completed)
+    confidence: low
+  - table: worker
+    column: period_end_date_of_last_regular_pay_period_in_progress_completed
+    raas_field: Period End Date of Last Regular Pay Period (In Progress/Completed)
+    confidence: low
+  transform_hint: format to supplier date mask
+  notes: Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results
+    / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output. The worker fields give only the last completed regular period end.
+payroll.pay_date:
+  label: Pay date / payment date
+  group: payroll
+  type: date
+  synonyms: [pay date, payment date, paydate, date paid, payday, check date, cheque date]
+  workday:
+  - table: payroll_payment
+    column: payment_date
+    raas_field: Payment Date
+    confidence: low
+  notes: Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results
+    / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+payroll.pay_through_date:
+  label: Pay through date
+  group: payroll
+  type: date
+  synonyms: [pay through date, paid until, last date paid]
+  workday:
+  - table: staffing_event
+    column: pay_through_date
+    raas_field: Pay Through Date (Data Cloud)
+    confidence: medium
+  - table: leave_request_event
+    column: last_date_for_which_paid
+    raas_field: Last Date for Which Paid
+    confidence: low
+payroll.gross_pay:
+  label: Gross pay for period
+  group: payroll
+  type: decimal
+  synonyms: [gross pay, gross, gross earnings, total gross, gross salary, taxable pay, gross amount]
+  workday: []
+  transform_hint: 2dp
+  notes: Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results
+    / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+payroll.net_pay:
+  label: Net pay for period
+  group: payroll
+  type: decimal
+  synonyms: [net pay, net, take home pay, net amount]
+  workday:
+  - table: payroll_payment
+    column: amount_in_payment_currency
+    raas_field: Amount in Payment Currency
+    confidence: low
+  transform_hint: 2dp
+  notes: Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results
+    / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+payroll.tax_code:
+  label: Tax code (UK PAYE)
+  group: payroll
+  type: string
+  synonyms: [tax code, paye tax code, taxcode]
+  workday: []
+  notes: Not in core catalog; held in UK payroll tax data (Workday Payroll GBR) or the external payroll.
+pension.scheme:
+  label: Pension scheme / plan
+  group: pension
+  type: string
+  synonyms: [pension scheme, scheme, scheme name, scheme reference, pension plan, retirement plan, 401k plan, group name, plan name]
+  workday:
+  - table: worker
+    column: retirement_savings_elections
+    raas_field: Retirement Savings Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Plan_Reference
+    confidence: low
+  transform_hint: multi-valued reference to retirement_savings_election (stub); render plan name/ID and map to supplier scheme/category code
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. ws_path uncertain.
+pension.pensionable_earnings:
+  label: Pensionable earnings / pensionable pay
+  group: pension
+  type: decimal
+  synonyms: [pensionable pay, pensionable earnings, pensionable salary, pensionablepay, pensionable_pay, pensionable income, contribution salary, eligible compensation]
+  workday:
+  - table: position
+    column: total_base_pay_annualized_amount
+    raas_field: Total Base Pay Annualized - Amount
+    confidence: low
+  transform_hint: period amount from payroll results; annualized base pay is only a proxy for 'pensionable salary' (basic-pay schemes) - divide by periods per year
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
+    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+pension.qualifying_earnings:
+  label: Qualifying earnings (UK AE)
+  group: pension
+  type: decimal
+  synonyms: [qualifying earnings, qe, qualifyingearnings, qualifying pay]
+  workday: []
+  transform_hint: 2dp; period earnings between lower and upper QE thresholds
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
+    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+pension.employer_contribution_amount:
+  label: Employer contribution amount
+  group: pension
+  type: decimal
+  synonyms: [employer contribution, employer contributions, er contribution, er contrib, employer amount, emplrcontribution, company contribution, employer match]
+  workday:
+  - table: worker
+    column: retirement_savings_elections
+    raas_field: Retirement Savings Elections
+    confidence: low
+  transform_hint: 2dp; period amount from payroll results
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
+    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+pension.employee_contribution_amount:
+  label: Employee contribution amount
+  group: pension
+  type: decimal
+  synonyms: [employee contribution, employee contributions, ee contribution, ee contrib, member contribution, emplcontribution, employee deduction]
+  workday:
+  - table: worker
+    column: retirement_savings_elections
+    raas_field: Retirement Savings Elections
+    confidence: low
+  transform_hint: 2dp; period amount from payroll results (net-pay vs relief-at-source affects the value)
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
+    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+pension.employer_contribution_percent:
+  label: Employer contribution %
+  group: pension
+  type: decimal
+  synonyms: [employer contribution %, employer rate, er %, employer percentage]
+  workday:
+  - table: worker
+    column: retirement_savings_elections
+    raas_field: Retirement Savings Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Plan_Data/Employer_Contribution_Percentage
+    confidence: low
+  transform_hint: percent 2dp
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. ws_path uncertain.
+pension.employee_contribution_percent:
+  label: Employee contribution %
+  group: pension
+  type: decimal
+  synonyms: [employee contribution %, employee rate, ee %, member rate, deferral percent, contribution percentage]
+  workday:
+  - table: worker
+    column: retirement_savings_elections
+    raas_field: Retirement Savings Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Plan_Data/Percentage_Contribution
+    confidence: low
+  transform_hint: percent 2dp
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider. ws_path uncertain.
+pension.assessment_category:
+  label: Auto-enrolment worker assessment category
+  group: pension
+  type: code
+  synonyms: [assessment, assessment code, worker assessment, ae assessment, eligible jobholder, worker category, ae status, assessmentcode, jobholder status]
+  workday: []
+  transform_hint: 'map to PAPDIS codes: 1 eligible jobholder, 2 non-eligible jobholder, 3 entitled worker, 0 not assessed'
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.enrolment_date:
+  label: Auto-enrolment / scheme join date
+  group: pension
+  type: date
+  synonyms: [enrolment date, enrollment date, auto enrolment date, ae date, scheme join date, date joined scheme, pension start date]
+  workday: []
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.enrolment_type:
+  label: Enrolment type / event code
+  group: pension
+  type: code
+  synonyms: [enrolment type, enrolment event, enrolment code, auto-enrolled/opt-in/joiner]
+  workday: []
+  transform_hint: 'PAPDIS: auto enrolled / opt in / voluntary join / contractual'
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.opt_out_date:
+  label: Opt-out date
+  group: pension
+  type: date
+  synonyms: [opt out date, opt-out date, optout date, date opted out, opt out, opted out]
+  workday: []
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.postponement_date:
+  label: Postponement / deferral date
+  group: pension
+  type: date
+  synonyms: [postponement date, deferral date, postponement end date, deferral end date]
+  workday: []
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.salary_sacrifice_flag:
+  label: Salary sacrifice indicator
+  group: pension
+  type: boolean
+  synonyms: [salary sacrifice, sal sac, smart pensions, salary exchange, contribution basis]
+  workday: []
+  transform_hint: render Y/N
+  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
+    benefit elections; otherwise it comes from the payroll provider.
+pension.employer_reference:
+  label: Employer / scheme employer reference
+  group: pension
+  type: string
+  synonyms: [employer reference, employer id, paye reference, employer paye reference, scheme employer id]
+  workday:
+  - table: company
+    column: code
+    raas_field: Code
+    confidence: low
+  transform_hint: look up provider employer reference from company
+  notes: Usually a static lookup per company/pay group.
+benefits.plan:
+  label: Benefit plan
+  group: benefits
+  type: string
+  synonyms: [plan, benefit plan, plan name, plan code, product, policy, coverage plan, group number]
+  workday:
+  - table: worker
+    column: health_care_elections
+    raas_field: Health Care Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Health_Care_Coverage_Target_Reference
+    confidence: low
+  - table: worker
+    column: insurance_elections
+    raas_field: Insurance Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Insurance_Data/Insurance_Plan_Reference
+    confidence: low
+  transform_hint: multi-valued reference; map plan to carrier plan/group codes
+  notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
+    Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain.
+benefits.coverage_level:
+  label: Coverage level / tier
+  group: benefits
+  type: code
+  synonyms: [coverage level, coverage tier, tier, coverage code, employee only/family, coverage type]
+  workday:
+  - table: worker
+    column: health_care_elections
+    raas_field: Health Care Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Coverage_Level_Reference
+    confidence: low
+  transform_hint: map Workday coverage targets to carrier codes (EE, ES, EC, FAM)
+  notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
+    Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain.
+benefits.coverage_start_date:
+  label: Coverage start date
+  group: benefits
+  type: date
+  synonyms: [coverage start, coverage start date, effective date, benefit effective date, coverage begin date]
+  workday:
+  - table: worker
+    column: health_care_elections
+    raas_field: Health Care Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Coverage_Begin_Date
+    confidence: low
+  notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
+    Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain.
+benefits.coverage_end_date:
+  label: Coverage end date
+  group: benefits
+  type: date
+  synonyms: [coverage end, coverage end date, termination date of coverage, coverage term date]
+  workday:
+  - table: worker
+    column: health_care_elections
+    raas_field: Health Care Elections
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Deduction_End_Date
+    confidence: low
+  notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
+    Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain (coverage end often derived from event).
+benefits.benefit_group:
+  label: Benefit group / eligibility class
+  group: benefits
+  type: code
+  synonyms: [benefit group, eligibility class, benefit class, class]
+  workday:
+  - table: worker
+    column: benefit_group
+    raas_field: Benefit Group
+    confidence: medium
+  transform_hint: reference (FK); render as the referenced instance's descriptor (display_id) or its reference ID/code as the supplier requires
+benefits.hsa_election:
+  label: HSA election
+  group: benefits
+  type: string
+  synonyms: [hsa, health savings account]
+  workday:
+  - table: worker
+    column: health_savings_account_elections
+    raas_field: Health Savings Account Elections
+    confidence: low
+  transform_hint: reference (FK); render as the referenced instance's descriptor (display_id) or its reference ID/code as the supplier requires
+  notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
+    Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data.
+benefits.dependent:
+  label: Dependent (covered person)
+  group: benefits
+  type: string
+  synonyms: [dependent, dependant, dependents, dependant name, covered dependent, member]
+  workday:
+  - table: worker
+    column: dependents
+    raas_field: Dependents
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Related_Person_Data/Related_Person
+    confidence: medium
+  - table: dependent
+    column: display_id
+    raas_field: Display ID
+    confidence: low
+  transform_hint: multi-valued reference to dependent; display_id is the dependent name
+  notes: Dependent relationship type and name parts are not in catalog; use 'Dependents' RaaS or Get_Workers Related_Person_Data (uncertain path).
+benefits.dependent_date_of_birth:
+  label: Dependent date of birth
+  group: benefits
+  type: date
+  synonyms: [dependent dob, dependent date of birth, dependant dob]
+  workday:
+  - table: dependent
+    column: date_of_birth
+    raas_field: Date of Birth
+    confidence: high
+benefits.dependent_national_id:
+  label: Dependent national ID / SSN
+  group: benefits
+  type: string
+  synonyms: [dependent ssn, dependent national id]
+  workday:
+  - table: dependent
+    column: national_identifiers
+    raas_field: National Identifiers
+    confidence: medium
+  transform_hint: reference to national_identifier_interface; take identification_number
+benefits.dependent_full_time_student:
+  label: Dependent full-time student
+  group: benefits
+  type: boolean
+  synonyms: [student, full time student, student status]
+  workday:
+  - table: dependent
+    column: full_time_student
+    raas_field: Full-time Student
+    confidence: high
+  transform_hint: render Y/N
+benefits.beneficiary:
+  label: Beneficiary
+  group: benefits
+  type: string
+  synonyms: [beneficiary, beneficiaries, nominee, expression of wish]
+  workday: []
+  notes: beneficiary table is a stub; not linked from worker in catalog.
+bank.account_number:
+  label: Bank account number
+  group: bank
+  type: string
+  synonyms: [account number, bank account number, account no, acct no, bank account, accountnumber, a/c number]
+  workday:
+  - table: account
+    column: settlement_bank_account_number
+    raas_field: Settlement Bank Account Number
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Account_Number
+    confidence: medium
+  - table: settlement_account
+    column: account_number
+    raas_field: Account Number
+    confidence: medium
+  transform_hint: digits only; UK 8 digits (left pad with zeros)
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.sort_code:
+  label: Bank sort code / routing number
+  group: bank
+  type: string
+  synonyms: [sort code, sortcode, bank sort code, routing number, aba number, aba, bank code, bsb, transit number, bank id, rtn]
+  workday:
+  - table: account
+    column: bank_id
+    raas_field: Bank ID
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Bank_ID
+    confidence: medium
+  - table: settlement_account
+    column: bank_id
+    raas_field: Bank ID
+    confidence: medium
+  transform_hint: 'UK: 6 digits, strip dashes (or format 99-99-99); US: 9-digit ABA'
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.account_name:
+  label: Bank account holder name
+  group: bank
+  type: string
+  synonyms: [account name, account holder, account holder name, name on account, beneficiary name, payee name]
+  workday:
+  - table: account
+    column: name_on_account
+    raas_field: Name On Account
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Account_Name
+    confidence: medium
+  - table: settlement_account
+    column: name_on_account
+    raas_field: Name On Account
+    confidence: medium
+  transform_hint: uppercase; BACS allows 18 chars
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.iban:
+  label: IBAN
+  group: bank
+  type: string
+  synonyms: [iban, international bank account number]
+  workday:
+  - table: account
+    column: iban
+    raas_field: IBAN
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/IBAN
+    confidence: medium
+  - table: settlement_account
+    column: iban
+    raas_field: IBAN
+    confidence: medium
+  transform_hint: uppercase, no spaces
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.bic:
+  label: BIC / SWIFT code
+  group: bank
+  type: string
+  synonyms: [bic, swift, swift code, bic code]
+  workday:
+  - table: account
+    column: bank_identification_code
+    raas_field: Bank Identification Code
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/BIC
+    confidence: medium
+  - table: settlement_account
+    column: bank_identification_code
+    raas_field: Bank Identification Code
+    confidence: medium
+  transform_hint: uppercase
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.bank_name:
+  label: Bank name
+  group: bank
+  type: string
+  synonyms: [bank name, bank, financial institution]
+  workday:
+  - table: account
+    column: bank_name
+    raas_field: Bank Name
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Bank_Name
+    confidence: medium
+  - table: settlement_account
+    column: bank_name
+    raas_field: Bank Name
+    confidence: medium
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.account_type:
+  label: Bank account type
+  group: bank
+  type: code
+  synonyms: [account type, checking/savings, dda/sav]
+  workday:
+  - table: account
+    column: account_type
+    raas_field: Account Type
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Bank_Account_Type_Reference
+    confidence: medium
+  transform_hint: reference; map Checking -> DDA, Savings -> SAV
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.roll_number:
+  label: Building society roll number
+  group: bank
+  type: string
+  synonyms: [roll number, building society reference, building society roll number]
+  workday:
+  - table: account
+    column: roll_number
+    raas_field: Roll Number
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Roll_Number
+    confidence: medium
+  - table: settlement_account
+    column: roll_number
+    raas_field: Roll Number
+    confidence: medium
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+bank.branch_name:
+  label: Bank branch name
+  group: bank
+  type: string
+  synonyms: [branch, branch name]
+  workday:
+  - table: account
+    column: branch_name
+    raas_field: Branch Name
+    confidence: medium
+  - table: settlement_account
+    column: branch_name
+    raas_field: Branch Name
+    confidence: medium
+  notes: Worker bank accounts for pay are held as payment elections. In this catalog they appear as 'account' / 'settlement_account' (payee -> worker). Get_Workers does not return them; use Payroll WS Get_Payment_Elections
+    or 'Payment Elections' RaaS. ws_path given for Get_Payment_Elections is uncertain.
+time.absence_start_date:
+  label: Absence / leave start date
+  group: time
+  type: date
+  synonyms: [absence start, absence start date, leave start date, loa start date, first day of absence, leave from, from date]
+  workday:
+  - table: leave_request_event
+    column: first_day_of_leave
+    raas_field: First Day of Leave
+    confidence: high
+  - table: worker
+    column: first_day_of_leave
+    raas_field: First Day of Leave
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Leave_Start_Date
+    confidence: medium
+  - table: time_off_entry
+    column: time_off_date
+    raas_field: Time Off Date
+    confidence: medium
+  transform_hint: leave_request_event for leaves of absence; time_off_entry for daily time off
+  notes: worker.first_day_of_leave only returns a value while currently on leave.
+time.absence_end_date:
+  label: Absence / leave end date
+  group: time
+  type: date
+  synonyms: [absence end, absence end date, leave end date, return date, loa end date, last day of absence, leave to, to date]
+  workday:
+  - table: leave_request_event
+    column: last_day_of_leave_actual
+    raas_field: Last Day of Leave - Actual
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Leave_End_Date
+    confidence: high
+  - table: leave_request_event
+    column: last_day_of_leave_estimated
+    raas_field: Last Day of Leave - Estimated
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Estimated_Leave_End_Date
+    confidence: medium
+  - table: worker
+    column: estimated_last_day_of_leave
+    raas_field: Estimated Last Day of Leave
+    confidence: medium
+  - table: leave_return_event
+    column: first_day_back_at_work
+    raas_field: First Day Back at Work
+    confidence: medium
+  transform_hint: use actual when populated, else estimated
+time.leave_type:
+  label: Leave / absence type
+  group: time
+  type: code
+  synonyms: [leave type, absence type, absence code, leave reason, time off type, absence reason, loa type]
+  workday:
+  - table: leave_request_event
+    column: leave_type_excluding_family
+    raas_field: Leave Type (Excluding Family)
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Leave_Type_Reference
+    confidence: high
+  - table: worker
+    column: leave_type
+    raas_field: Leave Type
+    confidence: medium
+  - table: time_off_entry
+    column: time_off_reason
+    raas_field: Time Off Reason
+    confidence: medium
+  transform_hint: reference to event_classification_subcategory (display_id); map to supplier codes (SSP, SMP, SPP, FMLA...)
+time.on_leave:
+  label: On leave flag
+  group: time
+  type: boolean
+  synonyms: [on leave, loa, on leave of absence, absent]
+  workday:
+  - table: worker
+    column: on_leave
+    raas_field: On Leave
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/On_Leave
+    confidence: high
+  transform_hint: render Y/N
+time.time_off_units:
+  label: Time off quantity
+  group: time
+  type: decimal
+  synonyms: [hours, days, units, quantity, absence hours, absence days]
+  workday:
+  - table: time_off_entry
+    column: units
+    raas_field: Units
+    confidence: high
+  - table: time_off_entry
+    column: unit_of_time
+    raas_field: Unit of Time
+    confidence: medium
+  transform_hint: units with unit_of_time (Hours/Days)
+time.time_off_balance:
+  label: Time off balance
+  group: time
+  type: decimal
+  synonyms: [balance, holiday balance, pto balance, leave balance, accrual balance]
+  workday:
+  - table: time_off_plan_balance
+    column: time_off_plan_balance_units
+    raas_field: Balance Units
+    confidence: high
+  - table: time_off_plan_balance
+    column: time_off_plan
+    raas_field: Time Off Plan
+    confidence: medium
+time.hours_worked:
+  label: Hours worked
+  group: time
+  type: decimal
+  synonyms: [hours worked, worked hours, reported hours, timesheet hours]
+  workday:
+  - table: time_block
+    column: calculated_quantity
+    raas_field: Calculated Quantity
+    confidence: low
+  notes: time_block in catalog lacks worker/date/time code links; use Time Tracking 'Calculated Time Blocks' RaaS.
+identity.user_name:
+  label: User name / login
+  group: identity
+  type: string
+  synonyms: [user name, username, user_name, userid, user id, login, login id, logon, samaccountname, userprincipalname, upn, account name]
+  workday:
+  - table: worker
+    column: user_name
+    raas_field: User Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/User_ID
+    confidence: high
+  - table: workday_account
+    column: user_name_1
+    raas_field: User Name
+    confidence: medium
+  transform_hint: lowercase; IdPs commonly use work email instead - confirm with supplier
+  notes: worker.user_name is the Workday account username. SCIM userName is often the work email (contact.email_work).
+identity.active:
+  label: Account active (SCIM active)
+  group: identity
+  type: boolean
+  synonyms: [active, enabled, account enabled, account status, is active, accountenabled, disabled]
+  workday:
+  - table: worker
+    column: currently_active
+    raas_field: Currently Active
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Active
+    confidence: high
+  - table: workday_account
+    column: account_disabled
+    raas_field: Account Disabled
+    confidence: medium
+  transform_hint: true when currently_active (and not terminated); invert account_disabled if using the account
+  notes: 'Consider pre-hire handling: IdPs often want accounts created before hire_date with active=false.'
+identity.external_id:
+  label: External ID
+  group: identity
+  type: string
+  synonyms: [externalid, external id, immutable id, sourceanchor]
+  workday:
+  - table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    confidence: high
+  - table: worker
+    column: workday_id
+    raas_field: Workday ID
+    confidence: medium
+  notes: Employee ID is human-readable but may be reused on rehire with new record in some tenants; WID is immutable.
+identity.account_locked:
+  label: Account locked / disabled or expired
+  group: identity
+  type: boolean
+  synonyms: [locked, account locked, expired]
+  workday:
+  - table: workday_account
+    column: account_disabled_or_expired
+    raas_field: Account Disabled or Expired
+    confidence: medium
+  - table: workday_account
+    column: account_expiration_date
+    raas_field: Account Expiration Date
+    confidence: medium
+worker.contract_end_date:
+  label: Contract end date (fixed term / contingent)
+  group: worker
+  type: date
+  synonyms: [contract end date, fixed term end date, end of contract]
+  workday:
+  - table: employee_contract
+    column: contract_end_date
+    raas_field: Contract End Date
+    confidence: medium
+  - table: worker
+    column: contingent_worker_contract_end_date
+    raas_field: Contract End Date from Primary Position
+    confidence: medium
+  - table: position
+    column: contract_end_date
+    raas_field: Contract End Date
+    confidence: medium
