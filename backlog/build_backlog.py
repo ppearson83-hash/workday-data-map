@@ -62,9 +62,10 @@ print(json.dumps(out["counts"], indent=1)); print({p: sum(1 for i in items if i[
 # Data for the "Project status" artifact (backlog/status/index.html fetches status.json)
 ws = json.load(open(os.path.join(ROOT, "backlog/workstreams.json")))
 waiting = json.load(open(os.path.join(ROOT, "backlog/waiting.json")))
+open_prs = json.load(open(os.path.join(ROOT, "backlog/open_prs.json")))
 done = sum(1 for i in items if i.get("status") == "done")
 status = {"updated": out["generated"], "iteration": out["iteration"],
           "summary": f"{len(items)} backlog items across {len(out['areas'])} product areas, drawn from {len(wishes)} wishes by 8 personas. {done} done so far.",
-          "workstreams": ws, "waiting": waiting, "areas": out["areas"],
+          "workstreams": ws, "waiting": waiting, "open_prs": open_prs, "areas": out["areas"],
           "items": [{k: i.get(k) for k in ("id","title","area","type","problem","outcome","personas","value","effort","priority","acceptance_criteria","depends_on","recommended")} | {"status": i.get("status", "proposed")} for i in items]}
 json.dump(status, open(os.path.join(ROOT, "backlog/status/status.json"), "w"), ensure_ascii=False)

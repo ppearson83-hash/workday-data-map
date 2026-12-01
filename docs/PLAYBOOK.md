@@ -14,7 +14,7 @@ The first run took about two hours of wall-clock time, with the owner mostly ans
 | A **demo or development tenant** you may read | Real security groups, policies and BP definitions, which the catalog lacks | Read-only. Development tenants expire (often after a week); plan around that. |
 | Access to **Workday's public docs** | Business processes, web services, security domains | Every fact keeps a `source` tag: catalog, workday_docs, public_api_directory, tenant or inferred. |
 | A **GitHub** account and a private repo | Version history; triggers deploys | An agent can create it in your browser; you sign in. |
-| A **Vercel** account | Free static hosting and serverless functions | Hobby plan: the production URL can't be put behind login, so keep tenant data off the site. |
+| A **Cloudflare** account (we started on Vercel) | Free static hosting plus Workers for the MCP endpoints | Free plan: no deploy cap, 10 ms CPU and 50 outbound calls per request. Vercel's free plan capped deployments per day and stalled merges; see `docs/HOSTING.md`. Either way the URL is public, so keep tenant data off the site. |
 | A **browser you are signed in to** (Chrome with the Claude extension) | Agents read the tenant UI, create the repo, set up Vercel and the API client through computer use | You type passwords, verification codes and secrets yourself; agents never do. |
 | An **AI workspace that can run parallel threads** (a coordinator session plus work threads, here Claude projects) | Research and build in parallel | Shared project memory and a shared files folder between threads. |
 | Optional: a Workday **developer console** API client | Live, read-only tenant queries from your own MCP | Development tenants use authorization-code clients from the developer console. |
@@ -71,7 +71,7 @@ tenant (read) ──┘                               │
    DuckDB-WASM in the browser         /live/mcp: + tenant tools
               │                       via OAuth proxy to the
               ▼                       owner's own Workday sign-in
-        Vercel (static)                    Vercel functions
+  Cloudflare static assets            Cloudflare Worker
 ```
 
 - **Explorer.** `index.html` + `app.js` load Parquet with DuckDB-WASM and run SQL in the browser. No database server, so hosting is free. Keep uncompressed Arrow IPC copies as a fallback, because DuckDB-WASM fetches its Parquet extension from a CDN that some networks block.
@@ -86,7 +86,7 @@ tenant (read) ──┘                               │
 
 1. Create a project with a coordinator. Give it the tenant address and the catalog export. Tell it the goal and your ground rules (section 2).
 2. Ask for a lessons log on day one and a rule that every thread writes to it.
-3. Let an agent create the private repo and the Vercel project in your browser. You sign in and type any codes.
+3. Let an agent create the private repo and the hosting project in your browser. You sign in and type any codes and secrets. Pick a host without a daily deploy cap (we moved from Vercel to Cloudflare Workers; `docs/HOSTING.md`).
 4. Write the knowledge base contract, then start one research thread per domain.
 5. Build the pipeline and a thin explorer; deploy.
 6. Run the persona and PM backlog; publish a status page.
@@ -137,3 +137,9 @@ Paste and adapt. Replace the angle-bracket parts.
 - `BUILD_LOG.md` gets a new section every iteration (template at its top). The backlog orchestrator owns that; other threads append when they merge outside the backlog.
 - This playbook changes when the method changes: a new role, a new rule, a new architectural piece, or a pitfall worth warning about.
 - Keep both shareable: no secrets, client ids, tenant URLs or records, personal emails or account names.
+
+## Pushing and deploying
+
+Only the main branch deploys. Working branches make no previews. Test locally or in CI, batch pushes, and merge to main in small batches, because a free hosting plan caps deployments per day and every push to every branch used to count against it. Details: `backlog/OPERATING_MODEL.md`.
+
+Hosting moved to Cloudflare Workers (free) because the Vercel free plan's daily deploy cap blocked merges. Deploys run from GitHub Actions on main only, then the Playwright smoke tests run against the deployed URL. Steps, limits and the cut-over for the live MCP: `docs/HOSTING.md`.

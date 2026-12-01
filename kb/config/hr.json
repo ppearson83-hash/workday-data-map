@@ -4,11 +4,12 @@
   "name": "Workday HR knowledge base",
   "scope": "hr",
   "owner_thread": "Build HR knowledge base",
-  "location": "/mnt/project-files/hr-kb/"
+  "location": "kb/snapshot/hr/"
  },
  "exclude": [
   "source/",
-  "scripts/"
+  "scripts/",
+  "tenant/"
  ],
  "files": {
   "README.md": {
@@ -21,9 +22,9 @@
    ]
   },
   "data/bp_op_links.csv": {
-   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose bp_type maps to the BP (link_origin=ws_catalog).",
+   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose BP type maps to the BP (link_origin=ws_catalog).",
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "link_origin",
     "raw_entry",
     "parsed_op",
@@ -33,7 +34,7 @@
   "data/bp_steps_hr.csv": {
    "description": "Typical steps per BP with step type and typical security group.",
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "step_order"
    ]
   },
@@ -48,13 +49,19 @@
   "data/business_processes_hr.csv": {
    "description": "Flat version of business_processes_hr.json (pipe-separated lists).",
    "primary_key": [
-    "bp_type"
-   ]
+    "bp_id"
+   ],
+   "keys": {
+    "web_service_ops": {
+     "kind": "op_id",
+     "multi": true
+    }
+   }
   },
   "data/business_processes_hr.json": {
    "description": "40 HR business processes: purpose, subprocesses, objects read/written, security policy, groups per action, web service ops, steps, sources.",
    "primary_key": [
-    "bp_type"
+    "bp_id"
    ],
    "keys": {
     "web_service_ops": {
@@ -64,7 +71,7 @@
    }
   },
   "data/crosswalk.csv": {
-   "description": "Long, faceted crosswalk: one row per (bp_type, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain.",
+   "description": "Long, faceted crosswalk: one row per (bp_id, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain.",
    "primary_key": [
     "row_id"
    ]

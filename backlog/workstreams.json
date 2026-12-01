@@ -36,8 +36,8 @@
  },
  {
   "title": "Spec-to-integration build engine",
-  "status": "in_progress",
-  "note": "Engine core is built and in review (backlog item INT-001): spec model, 127 concepts, 13 patterns, XSLT compiler, tests and generated design documents, with PAPDIS and SCIM examples. Ten follow-up items are in the backlog."
+  "status": "done",
+  "note": "Merged in pull request #6. Engine core is built and in review (backlog item INT-001): spec model, 127 concepts, 13 patterns, XSLT compiler, tests and generated design documents, with PAPDIS and SCIM examples. Ten follow-up items are in the backlog."
  },
  {
   "title": "Live tenant connection for the map MCP",

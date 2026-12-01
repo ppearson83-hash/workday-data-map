@@ -1,0 +1,3891 @@
+[
+  {
+    "bp_id": "create_job_requisition",
+    "bp_name": "Create Job Requisition",
+    "hr_area": "Recruiting",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Open an approved requisition to fill a new or existing position (or job in job management).",
+    "initiating_actions": [
+      "Create Job Requisition (from Supervisory Org or Position related action)",
+      "Create Position with requisition"
+    ],
+    "subprocesses": [
+      "Create Position (when position management)",
+      "Edit Position Restrictions",
+      "Post Job (optional)",
+      "Assign Roles (recruiter/hiring manager)"
+    ],
+    "objects_read": [
+      "Supervisory Organization",
+      "Position",
+      "Job Profile",
+      "Location",
+      "Compensation Grade"
+    ],
+    "objects_written": [
+      "Job Requisition",
+      "Position (link)",
+      "Job Posting"
+    ],
+    "effective_dating": "Recommended/target start date; requisition is effective from approval; status Open/Frozen/Closed/Filled.",
+    "functional_area": "Recruiting",
+    "bp_security_policy": "Business Process Policy: Create Job Requisition (functional area: Recruiting)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "Recruiter",
+        "HR Partner"
+      ],
+      "approve": [
+        "Manager (chain)",
+        "HR Partner",
+        "Finance/Budget Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager",
+        "Recruiter"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Recruiting.Create_Job_Requisition",
+      "Recruiting.Edit_Job_Requisition",
+      "Recruiting.Get_Job_Requisitions"
+    ],
+    "web_service_ops_raw": [
+      "Recruiting: Create_Job_Requisition",
+      "Recruiting: Edit_Job_Requisition",
+      "Recruiting: Get_Job_Requisitions"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Create Job Requisition",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Approve requisition (management chain)",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "HR / budget approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Assign Roles (Recruiter, Hiring Manager)",
+        "typical_security_group": "Recruiter",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "to-do",
+        "step_name": "Post job to career site",
+        "typical_security_group": "Recruiter",
+        "optional": true
+      },
+      {
+        "step_order": "f",
+        "step_type": "notification",
+        "step_name": "Notify recruiter requisition open",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/recruiting-subprocesses.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "job_application",
+    "bp_name": "Job Application",
+    "hr_area": "Recruiting",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Candidate pipeline for a requisition: screen, assessment, interview, reference check, offer, background check, ready for hire; or dispositioned (declined/rejected).",
+    "initiating_actions": [
+      "Candidate applies on career site",
+      "Recruiter adds candidate to requisition",
+      "Refer a candidate"
+    ],
+    "subprocesses": [
+      "Screen",
+      "Assessment",
+      "Interview",
+      "Reference Check",
+      "Offer / Employment Agreement",
+      "Background Check",
+      "Ready for Hire",
+      "Hire (triggered at Ready for Hire)"
+    ],
+    "objects_read": [
+      "Job Requisition",
+      "Candidate",
+      "Job Posting",
+      "Questionnaire"
+    ],
+    "objects_written": [
+      "Job Application",
+      "Candidate (stage, disposition)",
+      "Interview Feedback",
+      "Offer"
+    ],
+    "effective_dating": "Not effective dated; stage transitions timestamped. Disposition reasons recorded (Maintain Disposition Reasons).",
+    "functional_area": "Recruiting",
+    "bp_security_policy": "Business Process Policy: Job Application (functional area: Recruiting)",
+    "security": {
+      "initiate": [
+        "Recruiter",
+        "Candidate (external)",
+        "Employee As Self (internal applicant)"
+      ],
+      "approve": [
+        "Recruiter",
+        "Manager (Hiring Manager)"
+      ],
+      "view": [
+        "Candidate (external)",
+        "Employee As Self (internal applicant)",
+        "HR Administrator",
+        "HR Partner",
+        "Recruiter"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Recruiter"
+      ]
+    },
+    "web_service_ops": [
+      "Recruiting.Put_Candidate",
+      "Recruiting.Move_Candidate",
+      "Recruiting.Get_Candidates",
+      "Recruiting.Put_Applicant"
+    ],
+    "web_service_ops_raw": [
+      "Recruiting: Put_Candidate",
+      "Recruiting: Move_Candidate",
+      "Recruiting: Get_Candidates",
+      "Recruiting: Put_Applicant (legacy pre-hire)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Apply / add candidate",
+        "typical_security_group": "Candidate or Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "review",
+        "step_name": "Screen (move forward or disposition)",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Assessment",
+        "typical_security_group": "Recruiter",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Interview (schedule, feedback)",
+        "typical_security_group": "Recruiting Coordinator / Interviewers",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "subprocess",
+        "step_name": "Reference Check",
+        "typical_security_group": "Recruiter",
+        "optional": true
+      },
+      {
+        "step_order": "f",
+        "step_type": "subprocess",
+        "step_name": "Offer",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "g",
+        "step_type": "subprocess",
+        "step_name": "Background Check",
+        "typical_security_group": "Recruiter",
+        "optional": true
+      },
+      {
+        "step_order": "h",
+        "step_type": "review",
+        "step_name": "Ready for Hire",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "i",
+        "step_type": "subprocess",
+        "step_name": "Hire",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/recruiting-subprocesses.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": "Recruiting dispositions are a candidate-stage action (Decline/Reject with Disposition Reason) inside Job Application rather than a separate BP type."
+  },
+  {
+    "bp_id": "offer",
+    "bp_name": "Offer",
+    "hr_area": "Recruiting",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Prepare, approve and send a job offer (or Employment Agreement) to a candidate; candidate accepts/declines.",
+    "initiating_actions": [
+      "Move candidate to Offer stage in Job Application"
+    ],
+    "subprocesses": [
+      "Propose Compensation Offer",
+      "Generate Document (offer letter)",
+      "Review Documents (candidate e-sign)"
+    ],
+    "objects_read": [
+      "Job Requisition",
+      "Candidate",
+      "Job Profile",
+      "Compensation Plan",
+      "Compensation Grade"
+    ],
+    "objects_written": [
+      "Offer",
+      "Proposed compensation",
+      "Offer letter document"
+    ],
+    "effective_dating": "Offer carries proposed start/hire date that flows into Hire.",
+    "functional_area": "Recruiting",
+    "bp_security_policy": "Business Process Policy: Offer (functional area: Recruiting)",
+    "security": {
+      "initiate": [
+        "Recruiter"
+      ],
+      "approve": [
+        "Manager",
+        "Compensation Partner",
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Recruiter"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Recruiter"
+      ]
+    },
+    "web_service_ops": [
+      "Recruiting.Move_Candidate"
+    ],
+    "web_service_ops_raw": [
+      "Recruiting: Move_Candidate (to Offer stage)",
+      "Recruiting: Get_Offers (if enabled)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Initiate offer",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Propose Compensation Offer",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Offer approval (Compensation / Manager)",
+        "typical_security_group": "Compensation Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Generate offer letter",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "review",
+        "step_name": "Candidate reviews and signs offer",
+        "typical_security_group": "Candidate (Pre-Hire)",
+        "optional": false
+      },
+      {
+        "step_order": "f",
+        "step_type": "notification",
+        "step_name": "Notify recruiter of acceptance",
+        "typical_security_group": "Recruiter",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/recruiting-subprocesses.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "hire",
+    "bp_name": "Hire",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Bring a pre-hire into the organization as an employee in a position/job in a supervisory organization.",
+    "initiating_actions": [
+      "Hire Employee task from Supervisory Org",
+      "Ready for Hire stage in Recruiting",
+      "Hire_Employee web service / EIB"
+    ],
+    "subprocesses": [
+      "Propose Compensation Hire",
+      "Request Default Compensation (if no proposal)",
+      "Assign Pay Group",
+      "Change Organization Assignments for Worker",
+      "Edit Government IDs",
+      "Change Personal Information",
+      "Change Contact Information",
+      "Create Workday Account (service)",
+      "Onboarding",
+      "Benefit Event (New Hire)",
+      "Background Check (non-recruiting hires)",
+      "Assign Matrix Organization",
+      "Edit Service Dates",
+      "Add Notice Periods",
+      "Manage Probation Period"
+    ],
+    "objects_read": [
+      "Pre-Hire (Applicant)",
+      "Position",
+      "Job Profile",
+      "Supervisory Organization",
+      "Location",
+      "Compensation Grade/Plan",
+      "Pay Group"
+    ],
+    "objects_written": [
+      "Worker (Employee)",
+      "Worker Job / Position assignment",
+      "Employment Data (hire date, worker type, time type)",
+      "Compensation Plan Assignment",
+      "Organization Assignments",
+      "Pay Group Assignment",
+      "Government ID",
+      "Workday Account",
+      "Service Dates"
+    ],
+    "effective_dating": "Effective as of Hire Date; position must be available (Earliest Hire Date <= hire date). Future-dated hires supported; payroll integrations often exclude future hires. Correct Worker Start Date can move the date (may be blocked by later events).",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Hire (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "Recruiter",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager",
+        "HR Partner",
+        "Compensation Partner",
+        "Payroll Administrator"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Recruiter"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Hire_Employee",
+      "Staffing.Get_Workers",
+      "Recruiting.Put_Applicant"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Hire_Employee",
+      "Staffing: Get_Workers (verify)",
+      "Human_Resources: Put_Applicant (create pre-hire)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Hire Employee",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Propose Compensation Hire",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Change Organization Assignments for Worker",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Assign Pay Group",
+        "typical_security_group": "Payroll Partner",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "subprocess",
+        "step_name": "Edit Government IDs",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "f",
+        "step_type": "approval",
+        "step_name": "Consolidated approval (Manager / HR / Compensation)",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "g",
+        "step_type": "integration",
+        "step_name": "Create Workday Account (service step)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "h",
+        "step_type": "subprocess",
+        "step_name": "Onboarding",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "i",
+        "step_type": "subprocess",
+        "step_name": "Benefit Event - New Hire",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "j",
+        "step_type": "integration",
+        "step_name": "Third-party payroll / IT provisioning integration",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      },
+      {
+        "step_order": "k",
+        "step_type": "to-do",
+        "step_name": "Prepare workspace / equipment",
+        "typical_security_group": "IT Support / Facilities",
+        "optional": true
+      },
+      {
+        "step_order": "l",
+        "step_type": "notification",
+        "step_name": "Notify manager and HR of completed hire",
+        "typical_security_group": "Manager",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/hire-business-process-guidelines--new-.html",
+      "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-for-administrators/business-process-framework.html",
+      "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-for-administrators/prepare-for-hire.html"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "onboarding",
+    "bp_name": "Onboarding",
+    "hr_area": "Onboarding",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Guide new hires, contingent workers and internal movers through pre-boarding and first-day tasks.",
+    "initiating_actions": [
+      "Subprocess of Hire",
+      "Subprocess of Change Job (lite)",
+      "Subprocess of Contract Contingent Worker"
+    ],
+    "subprocesses": [
+      "Change Personal Information",
+      "Change Contact Information",
+      "Change Emergency Contacts",
+      "Payment Elections (direct deposit)",
+      "Withholding Elections",
+      "Change Benefit Elections",
+      "Complete Form I-9",
+      "Review Documents (policy e-sign)",
+      "Onboarding Plan Assignment (service)"
+    ],
+    "objects_read": [
+      "Worker",
+      "Onboarding Plan",
+      "Document Templates"
+    ],
+    "objects_written": [
+      "Personal Data",
+      "Contact Information",
+      "Payment Elections",
+      "Tax Elections",
+      "Document acknowledgements",
+      "Onboarding Plan Assignment"
+    ],
+    "effective_dating": "Not separately effective dated; inherits parent event date. Steps can be delayed relative to hire date. Only one active onboarding per worker.",
+    "functional_area": "Onboarding",
+    "bp_security_policy": "Business Process Policy: Onboarding (functional area: Onboarding)",
+    "security": {
+      "initiate": [
+        "(launched by parent BP)"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "(launched by parent BP)",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Change_Personal_Information",
+      "Human_Resources.Maintain_Contact_Information"
+    ],
+    "web_service_ops_raw": [
+      "None direct; data captured via Human_Resources and Payroll ops (e.g. Change_Personal_Information, Maintain_Contact_Information, Submit_Payment_Election)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Onboarding (auto from parent)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "integration",
+        "step_name": "Onboarding Plan Assignment (service)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "to-do",
+        "step_name": "Personal info / contact / emergency contacts tasks",
+        "typical_security_group": "Pre-Hire As Self / Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Payment and withholding elections",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "review",
+        "step_name": "Review Documents (policies e-sign)",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "f",
+        "step_type": "subprocess",
+        "step_name": "Complete Form I-9 (US)",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "g",
+        "step_type": "subprocess",
+        "step_name": "Change Benefit Elections",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "h",
+        "step_type": "to-do",
+        "step_name": "Manager welcome / buddy assignment",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "i",
+        "step_type": "integration",
+        "step_name": "E-Verify / IT provisioning",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/onboarding-business-process-guidelines.html"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "contract_contingent_worker",
+    "bp_name": "Contract Contingent Worker",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Engage a contingent worker (contractor/consultant) in a position or job.",
+    "initiating_actions": [
+      "Contract Contingent Worker task from Supervisory Org",
+      "Ready for Hire (recruiting)",
+      "Supplier/VMS integration"
+    ],
+    "subprocesses": [
+      "Create Workday Account",
+      "Onboarding (contingent)",
+      "Change Organization Assignments for Worker",
+      "Edit Contract (Supplier, rate)"
+    ],
+    "objects_read": [
+      "Pre-Hire",
+      "Position",
+      "Job Profile",
+      "Supervisory Organization",
+      "Supplier"
+    ],
+    "objects_written": [
+      "Worker (Contingent Worker)",
+      "Contract (start/end date, pay rate, supplier)",
+      "Organization Assignments",
+      "Workday Account"
+    ],
+    "effective_dating": "Effective as of Contract Start Date with Contract End Date; correctable via Correct Contract Start Date.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Contract Contingent Worker (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "Manager",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager",
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Contract_Contingent_Worker"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Contract_Contingent_Worker",
+      "Staffing: Edit_Contingent_Worker_Contract (verify name)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Contract Contingent Worker",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Change Organization Assignments for Worker",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Manager / HR approval",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "integration",
+        "step_name": "Create Workday Account (service step)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "subprocess",
+        "step_name": "Onboarding (contingent)",
+        "typical_security_group": "Contingent Worker As Self",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/onboarding-business-process-guidelines.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "create_position",
+    "bp_name": "Create Position",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Create a headcount slot (position) in a position-management supervisory organization.",
+    "initiating_actions": [
+      "Create Position from Supervisory Org",
+      "Create Job Requisition (subprocess)",
+      "Headcount plan"
+    ],
+    "subprocesses": [
+      "Edit Position Restrictions",
+      "Assign Organizations to Position",
+      "Request Default Compensation for Position",
+      "Create Job Requisition"
+    ],
+    "objects_read": [
+      "Supervisory Organization",
+      "Job Profile",
+      "Location",
+      "Staffing Model"
+    ],
+    "objects_written": [
+      "Position",
+      "Position Restrictions",
+      "Default organization assignments"
+    ],
+    "effective_dating": "Availability Date and Earliest Hire Date control when a hire may fill it.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Create Position (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager (chain)",
+        "HR Partner",
+        "Finance/Budget Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Create_Position",
+      "Staffing.Get_Positions"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Create_Position",
+      "Staffing: Get_Positions"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Create Position",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Edit Position Restrictions",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Assign Organizations to Position",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "approval",
+        "step_name": "Budget / HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-for-administrators/prepare-for-hire.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "edit_position_restrictions",
+    "bp_name": "Edit Position Restrictions",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Change restrictions on an unfilled position (job profiles, locations, worker type, time type, availability).",
+    "initiating_actions": [
+      "Related action on Position"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Position"
+    ],
+    "objects_written": [
+      "Position Restrictions"
+    ],
+    "effective_dating": "Effective dated from change date.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Edit Position Restrictions (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Edit_Position_Restrictions"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Edit_Position_Restrictions"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Edit Position Restrictions",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "close_position",
+    "bp_name": "Close Position",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "1-Plan & Recruit",
+    "purpose": "Close an unfilled position so it can no longer be filled (headcount reduction).",
+    "initiating_actions": [
+      "Related action on Position",
+      "Termination with 'close position' option"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Position"
+    ],
+    "objects_written": [
+      "Position (closed)"
+    ],
+    "effective_dating": "Effective as of close date; closed position cannot be reopened (create a new one).",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Close Position (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "Manager",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Close_Position"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Close_Position"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Close Position",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "change_organization_assignments_for_worker",
+    "bp_name": "Change Organization Assignments for Worker",
+    "hr_area": "Organizations",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Change cost center, company, region, custom orgs for a worker's position.",
+    "initiating_actions": [
+      "Subprocess of Hire/Change Job",
+      "Related action on worker"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Position",
+      "Company",
+      "Cost Center",
+      "Region",
+      "Custom Organizations"
+    ],
+    "objects_written": [
+      "Organization Assignments (on position)"
+    ],
+    "effective_dating": "Effective dated; must align with or follow staffing event date.",
+    "functional_area": "Organizations and Roles",
+    "bp_security_policy": "Business Process Policy: Change Organization Assignments for Worker (functional area: Organizations and Roles)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner",
+        "Finance/Cost Center Manager"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Change_Organization_Assignments",
+      "Human_Resources.Get_Workers"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Change_Organization_Assignments (verify)",
+      "Human_Resources: Get_Workers"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Organization Assignments",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Cost Center Manager approval",
+        "typical_security_group": "Cost Center Manager",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/hire-business-process-guidelines--new-.html",
+      "https://doc.workday.com/admin-guide/en-us/human-capital-management/staffing/change-job/new-change-job/efm1544471846616.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "reorganization",
+    "bp_name": "Reorganization / Assign Superior",
+    "hr_area": "Organizations",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Restructure supervisory organizations (create subordinate, move under new superior, inactivate org) using a dated reorganization event.",
+    "initiating_actions": [
+      "Create Reorganization",
+      "Create Subordinate (supervisory org)",
+      "Assign Superior",
+      "Inactivate Organization",
+      "Move Workers (Supervisory)"
+    ],
+    "subprocesses": [
+      "Assign Roles (Manager role)",
+      "Move Workers (Supervisory)",
+      "Change Organization Assignments for Worker"
+    ],
+    "objects_read": [
+      "Supervisory Organization",
+      "Organization Hierarchy",
+      "Worker"
+    ],
+    "objects_written": [
+      "Supervisory Organization",
+      "Superior link",
+      "Organization roles",
+      "Worker supervisory assignment"
+    ],
+    "effective_dating": "Reorganization event has its own effective date; all changes bundled under it.",
+    "functional_area": "Organizations and Roles",
+    "bp_security_policy": "Business Process Policy: Reorganization / Assign Superior (functional area: Organizations and Roles)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "HR Administrator",
+        "Organization Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Organization Administrator"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Add_Update_Organization",
+      "Staffing.Move_Workers_By_Organization"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Put_Supervisory_Organization / Add_Update_Organization (verify)",
+      "Staffing: Move_Workers_by_Organization (verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Create Reorganization",
+        "typical_security_group": "HR Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Create Subordinate / Assign Superior",
+        "typical_security_group": "HR Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Assign Roles (Manager)",
+        "typical_security_group": "HR Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "approval",
+        "step_name": "HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "subprocess",
+        "step_name": "Inactivate Organization",
+        "typical_security_group": "HR Administrator",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "low",
+    "notes": "Several org tasks (Create Subordinate, Inactivate Organization, Assign Superior) are tasks/BPs with their own policies; verify exact BP type names in tenant."
+  },
+  {
+    "bp_id": "change_job",
+    "bp_name": "Change Job",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Single BP for job changes: transfer, promotion, demotion, lateral move, job/location/data change.",
+    "initiating_actions": [
+      "Change Job (worker related action)",
+      "Request Transfer (to another sup org)",
+      "Promote/Demote/Lateral templates",
+      "Change_Job web service"
+    ],
+    "subprocesses": [
+      "Change Organization Assignments for Worker (required)",
+      "Propose Compensation Change (required)",
+      "Assign Pay Group",
+      "Change Benefit Elections",
+      "Onboarding (lite)",
+      "Generate Document",
+      "Assign Roles",
+      "Edit Notice Periods"
+    ],
+    "objects_read": [
+      "Worker",
+      "Position",
+      "Job Profile",
+      "Supervisory Organization",
+      "Location"
+    ],
+    "objects_written": [
+      "Worker Job / Position",
+      "Job Profile assignment",
+      "Supervisory assignment",
+      "Location",
+      "Compensation Plan Assignment",
+      "Organization Assignments"
+    ],
+    "effective_dating": "Effective on chosen date (often aligned to pay period start); future-dated allowed; adds position to time blocks from that date; correctable out of order.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Change Job (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager (current and proposed)",
+        "HR Partner",
+        "Compensation Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Change_Job",
+      "Staffing.Get_Workers"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Change_Job",
+      "Staffing: Get_Workers"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Job (reason: transfer/promotion/demotion/lateral)",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Proposed manager approval (transfer)",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Change Organization Assignments for Worker",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Propose Compensation Change",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "approval",
+        "step_name": "Compensation approval",
+        "typical_security_group": "Compensation Partner",
+        "optional": true
+      },
+      {
+        "step_order": "f",
+        "step_type": "approval",
+        "step_name": "HR Partner approval",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "g",
+        "step_type": "subprocess",
+        "step_name": "Assign Pay Group",
+        "typical_security_group": "Payroll Partner",
+        "optional": true
+      },
+      {
+        "step_order": "h",
+        "step_type": "subprocess",
+        "step_name": "Onboarding (internal mover)",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "i",
+        "step_type": "notification",
+        "step_name": "Notify worker / managers",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/human-capital-management/staffing/change-job/new-change-job/efm1544471846616.html"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "add_additional_job",
+    "bp_name": "Add Additional Job",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Give a worker a secondary concurrent job/position.",
+    "initiating_actions": [
+      "Related action on worker > Job Change > Add Additional Job"
+    ],
+    "subprocesses": [
+      "Propose Compensation for Additional Job",
+      "Assign Pay Group (if different)",
+      "Change Organization Assignments for Worker"
+    ],
+    "objects_read": [
+      "Worker",
+      "Position",
+      "Job Profile",
+      "Supervisory Organization"
+    ],
+    "objects_written": [
+      "Additional Worker Job / Position",
+      "Compensation Plan Assignment (additional job)"
+    ],
+    "effective_dating": "Effective dated start of additional job; can carry an end date.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Add Additional Job (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "Manager",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager",
+        "HR Partner",
+        "Compensation Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Add_Additional_Job"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Add_Additional_Job"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Add Additional Job",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Propose Compensation",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Manager / HR approval",
+        "typical_security_group": "Manager",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "end_additional_job",
+    "bp_name": "End Additional Job",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "End a worker's secondary job without terminating the worker.",
+    "initiating_actions": [
+      "Related action on worker additional job"
+    ],
+    "subprocesses": [
+      "Assign Roles (reassign roles)"
+    ],
+    "objects_read": [
+      "Worker",
+      "Position"
+    ],
+    "objects_written": [
+      "Worker Job (ended)",
+      "Position (vacated or closed)"
+    ],
+    "effective_dating": "Effective as of end date.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: End Additional Job (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "Manager",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.End_Additional_Job"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: End_Additional_Job"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "End Additional Job",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "propose_compensation_hire",
+    "bp_name": "Propose Compensation Hire",
+    "hr_area": "Compensation",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Set initial compensation (grade, plans, amounts) for a new hire; subprocess of Hire.",
+    "initiating_actions": [
+      "Subprocess of Hire"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Compensation Package/Grade/Plan",
+      "Job Profile",
+      "Position"
+    ],
+    "objects_written": [
+      "Compensation Plan Assignment",
+      "Compensation Grade/Profile assignment"
+    ],
+    "effective_dating": "Effective = hire date.",
+    "functional_area": "Compensation",
+    "bp_security_policy": "Business Process Policy: Propose Compensation Hire (functional area: Compensation)",
+    "security": {
+      "initiate": [
+        "(launched by Hire)"
+      ],
+      "approve": [
+        "Compensation Partner",
+        "Manager"
+      ],
+      "view": [
+        "(launched by Hire)",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "(launched by Hire)"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Hire_Employee"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Hire_Employee (Propose_Compensation_for_Hire_Sub_Data)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Propose Compensation (from Hire)",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Compensation approval",
+        "typical_security_group": "Compensation Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/hire-business-process-guidelines--new-.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "propose_compensation_change",
+    "bp_name": "Propose Compensation Change",
+    "hr_area": "Compensation",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Change compensation as part of a job change (Change Job subprocess).",
+    "initiating_actions": [
+      "Subprocess of Change Job"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Compensation Plan Assignment",
+      "Job Profile"
+    ],
+    "objects_written": [
+      "Compensation Plan Assignment"
+    ],
+    "effective_dating": "Effective = job change date.",
+    "functional_area": "Compensation",
+    "bp_security_policy": "Business Process Policy: Propose Compensation Change (functional area: Compensation)",
+    "security": {
+      "initiate": [
+        "(launched by Change Job)"
+      ],
+      "approve": [
+        "Compensation Partner",
+        "Manager"
+      ],
+      "view": [
+        "(launched by Change Job)",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "(launched by Change Job)"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Change_Job"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Change_Job (Propose_Compensation_Change sub-data)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Propose Compensation Change",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Compensation approval",
+        "typical_security_group": "Compensation Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/human-capital-management/staffing/change-job/new-change-job/efm1544471846616.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "request_compensation_change",
+    "bp_name": "Request Compensation Change",
+    "hr_area": "Compensation",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Off-cycle change to pay (salary adjustment, allowance, plan add/remove) outside a job change.",
+    "initiating_actions": [
+      "Related action > Compensation > Request Compensation Change",
+      "Request_Compensation_Change web service"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Compensation Plan Assignment",
+      "Compensation Grade"
+    ],
+    "objects_written": [
+      "Compensation Plan Assignment (new row)"
+    ],
+    "effective_dating": "Effective dated; pay calculations follow date; retro handled in payroll.",
+    "functional_area": "Compensation",
+    "bp_security_policy": "Business Process Policy: Request Compensation Change (functional area: Compensation)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "Compensation Partner"
+      ],
+      "approve": [
+        "Manager (chain)",
+        "Compensation Partner",
+        "HR Partner"
+      ],
+      "view": [
+        "Compensation Partner",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
+      "Compensation: Request_Compensation_Change"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Request Compensation Change",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Manager chain approval",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Compensation Partner approval",
+        "typical_security_group": "Compensation Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "notification",
+        "step_name": "Notify payroll",
+        "typical_security_group": "Payroll Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "request_one_time_payment",
+    "bp_name": "Request One-Time Payment",
+    "hr_area": "Compensation",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Pay a one-off amount (spot bonus, sign-on, relocation) through a one-time payment plan.",
+    "initiating_actions": [
+      "Related action > Compensation > Request One-Time Payment",
+      "Hire subprocess (sign-on bonus)",
+      "EIB"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "One-Time Payment Plan"
+    ],
+    "objects_written": [
+      "One-Time Payment"
+    ],
+    "effective_dating": "Scheduled payment date; flows to payroll period.",
+    "functional_area": "Compensation",
+    "bp_security_policy": "Business Process Policy: Request One-Time Payment (functional area: Compensation)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "Compensation Partner"
+      ],
+      "approve": [
+        "Manager",
+        "Compensation Partner"
+      ],
+      "view": [
+        "Compensation Partner",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Compensation.Request_One-Time_Payment"
+    ],
+    "web_service_ops_raw": [
+      "Compensation: Request_One-Time_Payment"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Request One-Time Payment",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Compensation approval",
+        "typical_security_group": "Compensation Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "notification",
+        "step_name": "Notify payroll",
+        "typical_security_group": "Payroll Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "compensation_review",
+    "bp_name": "Compensation Review",
+    "hr_area": "Compensation",
+    "lifecycle_stage": "4-Develop & Reward",
+    "purpose": "Annual/periodic merit, bonus and stock review cycle via compensation review worksheets.",
+    "initiating_actions": [
+      "Start Compensation Review (Compensation Admin launches event)"
+    ],
+    "subprocesses": [
+      "Manage Compensation Review Worksheets (per manager)",
+      "Request Compensation Change (generated)",
+      "Request One-Time Payment (bonus)",
+      "Generate Compensation Statements"
+    ],
+    "objects_read": [
+      "Worker",
+      "Compensation Plan Assignment",
+      "Compensation Review Process (eligibility rules, budgets, guidelines)",
+      "Performance Rating"
+    ],
+    "objects_written": [
+      "Compensation Review Worksheet",
+      "Compensation Plan Assignment",
+      "Bonus payments",
+      "Stock grants"
+    ],
+    "effective_dating": "Event effective date drives new pay; eligibility determined as-of a date.",
+    "functional_area": "Compensation",
+    "bp_security_policy": "Business Process Policy: Compensation Review (functional area: Compensation)",
+    "security": {
+      "initiate": [
+        "Compensation Administrator"
+      ],
+      "approve": [
+        "Manager (chain)",
+        "Compensation Partner",
+        "Compensation Administrator"
+      ],
+      "view": [
+        "Compensation Administrator",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Compensation Administrator"
+      ]
+    },
+    "web_service_ops": [
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
+      "Compensation: Get_Compensation_Review... (read; verify)",
+      "Mostly configured in UI; results via Request_Compensation_Change"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Start Compensation Review",
+        "typical_security_group": "Compensation Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "to-do",
+        "step_name": "Managers propose merit/bonus in worksheet",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Approval chain up org hierarchy",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "approval",
+        "step_name": "Compensation Partner final review",
+        "typical_security_group": "Compensation Partner",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "integration",
+        "step_name": "Finalize: create compensation changes",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "f",
+        "step_type": "notification",
+        "step_name": "Compensation statements to workers",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "request_time_off",
+    "bp_name": "Request Time Off",
+    "hr_area": "Absence",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Worker requests time off against time off plans/balances.",
+    "initiating_actions": [
+      "Worker self-service (Request Absence)",
+      "Manager on behalf",
+      "Enter_Time_Off web service"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Time Off Plan",
+      "Time Off Plan Balance",
+      "Work Schedule Calendar",
+      "Holiday Calendar"
+    ],
+    "objects_written": [
+      "Time Off Entry",
+      "Time Off Plan Balance (derived)"
+    ],
+    "effective_dating": "Per-day entries; balance as-of period.",
+    "functional_area": "Time Off and Leave",
+    "bp_security_policy": "Business Process Policy: Request Time Off (functional area: Time Off and Leave)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Manager",
+        "Absence Partner"
+      ],
+      "approve": [
+        "Manager"
+      ],
+      "view": [
+        "Absence Partner",
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "Employee As Self",
+        "Absence Partner",
+        "HR Administrator"
+      ]
+    },
+    "web_service_ops": [
+      "Absence_Management.Enter_Time_Off",
+      "Absence_Management.Get_Time_Off_Plan_Balances"
+    ],
+    "web_service_ops_raw": [
+      "Absence_Management: Enter_Time_Off",
+      "Absence_Management: Get_Time_Off_Plan_Balances"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Request Time Off",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Manager approval",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "notification",
+        "step_name": "Notify worker",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "correct_time_off",
+    "bp_name": "Correct Time Off",
+    "hr_area": "Absence",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Correct or cancel previously approved time off entries.",
+    "initiating_actions": [
+      "Related action on time off / calendar"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Time Off Entry"
+    ],
+    "objects_written": [
+      "Time Off Entry (adjusted)"
+    ],
+    "effective_dating": "Adjusts specific dates; may trigger retro payroll.",
+    "functional_area": "Time Off and Leave",
+    "bp_security_policy": "Business Process Policy: Correct Time Off (functional area: Time Off and Leave)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Manager",
+        "Absence Partner"
+      ],
+      "approve": [
+        "Manager"
+      ],
+      "view": [
+        "Absence Partner",
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Absence_Management.Adjust_Time_Off",
+      "Absence_Management.Enter_Time_Off"
+    ],
+    "web_service_ops_raw": [
+      "Absence_Management: Adjust_Time_Off (verify)",
+      "Absence_Management: Enter_Time_Off (with correction)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Correct Time Off",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Manager approval",
+        "typical_security_group": "Manager",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "place_worker_on_leave",
+    "bp_name": "Place Worker on Leave",
+    "hr_area": "Absence",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Start a leave of absence (medical, parental, statutory, sabbatical) and its impacts on pay/benefits.",
+    "initiating_actions": [
+      "Request Leave of Absence (worker or manager)",
+      "Absence Partner on behalf"
+    ],
+    "subprocesses": [
+      "Benefit Event (Leave)",
+      "Review Documents (leave forms)",
+      "To Do: payroll impact"
+    ],
+    "objects_read": [
+      "Worker",
+      "Leave Type",
+      "Leave Family"
+    ],
+    "objects_written": [
+      "Leave of Absence event",
+      "Worker status (on leave)"
+    ],
+    "effective_dating": "First day of leave, estimated last day; actual last day set by Return from Leave. Can be future dated.",
+    "functional_area": "Time Off and Leave",
+    "bp_security_policy": "Business Process Policy: Place Worker on Leave (functional area: Time Off and Leave)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Manager",
+        "Absence Partner"
+      ],
+      "approve": [
+        "Manager",
+        "Absence Partner",
+        "HR Partner"
+      ],
+      "view": [
+        "Absence Partner",
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Absence_Management.Request_Leave_of_Absence"
+    ],
+    "web_service_ops_raw": [
+      "Absence_Management: Request_Leave_of_Absence"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Request Leave of Absence",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Manager approval",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Absence Partner approval",
+        "typical_security_group": "Absence Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Benefit Event - Leave",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "to-do",
+        "step_name": "Payroll impact review",
+        "typical_security_group": "Payroll Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "return_from_leave",
+    "bp_name": "Return from Leave",
+    "hr_area": "Absence",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "End a leave and record actual last day of leave / first day back.",
+    "initiating_actions": [
+      "Return from Leave (related action)"
+    ],
+    "subprocesses": [
+      "Benefit Event (Return)",
+      "Onboarding-lite tasks (optional)"
+    ],
+    "objects_read": [
+      "Leave of Absence event"
+    ],
+    "objects_written": [
+      "Leave event (actual end)",
+      "Worker status (active)"
+    ],
+    "effective_dating": "Actual last day of leave; first day back = next day.",
+    "functional_area": "Time Off and Leave",
+    "bp_security_policy": "Business Process Policy: Return from Leave (functional area: Time Off and Leave)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Manager",
+        "Absence Partner"
+      ],
+      "approve": [
+        "Absence Partner"
+      ],
+      "view": [
+        "Absence Partner",
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Absence_Management.Request_Return_from_Leave_of_Absence"
+    ],
+    "web_service_ops_raw": [
+      "Absence_Management: Request_Return_from_Leave_of_Absence"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Return from Leave",
+        "typical_security_group": "Absence Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Absence Partner approval",
+        "typical_security_group": "Absence Partner",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Benefit Event - Return",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "benefit_change",
+    "bp_name": "Benefit Change (Benefit Event)",
+    "hr_area": "Benefits",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Life-event or system-triggered change to benefit elections (marriage, birth, new hire, job change, leave).",
+    "initiating_actions": [
+      "Worker reports life event (Change Benefits)",
+      "Triggered by Hire/Change Job/Leave/Termination",
+      "Benefits Partner initiates"
+    ],
+    "subprocesses": [
+      "Change Benefit Elections",
+      "Review Documents (evidence)",
+      "Evidence of Insurability"
+    ],
+    "objects_read": [
+      "Worker",
+      "Benefit Plans",
+      "Benefit Groups",
+      "Dependents",
+      "Beneficiaries",
+      "Event Rules"
+    ],
+    "objects_written": [
+      "Benefit Elections",
+      "Dependents/Beneficiaries coverage",
+      "Benefit Event"
+    ],
+    "effective_dating": "Event date determines coverage begin date via event rules; enrollment window.",
+    "functional_area": "Benefits",
+    "bp_security_policy": "Business Process Policy: Benefit Change (Benefit Event) (functional area: Benefits)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Benefits Partner",
+        "HR Partner"
+      ],
+      "approve": [
+        "Benefits Partner"
+      ],
+      "view": [
+        "Benefits Partner",
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [],
+    "web_service_ops_raw": [
+      "Benefits_Administration: Change_Benefit_Elections (verify)",
+      "Benefits_Administration: Get_Benefit_Enrollments (verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Benefits (life event)",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "review",
+        "step_name": "Review documents / evidence",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Change Benefit Elections",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "approval",
+        "step_name": "Benefits Partner approval",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "integration",
+        "step_name": "Carrier feed",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "open_enrollment_event",
+    "bp_name": "Open Enrollment Event",
+    "hr_area": "Benefits",
+    "lifecycle_stage": "4-Develop & Reward",
+    "purpose": "Annual open enrollment for all eligible workers.",
+    "initiating_actions": [
+      "Start Open Enrollment (Benefits Admin launches)"
+    ],
+    "subprocesses": [
+      "Change Benefit Elections (per worker)"
+    ],
+    "objects_read": [
+      "Benefit Plans",
+      "Eligibility rules",
+      "Worker"
+    ],
+    "objects_written": [
+      "Benefit Elections (next plan year)"
+    ],
+    "effective_dating": "Coverage begins at plan year start.",
+    "functional_area": "Benefits",
+    "bp_security_policy": "Business Process Policy: Open Enrollment Event (functional area: Benefits)",
+    "security": {
+      "initiate": [
+        "Benefits Administrator"
+      ],
+      "approve": [
+        "Benefits Partner"
+      ],
+      "view": [
+        "Benefits Administrator",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Benefits Administrator"
+      ]
+    },
+    "web_service_ops": [],
+    "web_service_ops_raw": [
+      "Benefits_Administration: (enrollment ops; verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Start Open Enrollment",
+        "typical_security_group": "Benefits Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "subprocess",
+        "step_name": "Change Benefit Elections",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Benefits review",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "integration",
+        "step_name": "Carrier feeds",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "change_personal_information",
+    "bp_name": "Change Personal Information",
+    "hr_area": "Personal Data",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Update personal data: DOB, gender, marital status, ethnicity, citizenship, disability, military status.",
+    "initiating_actions": [
+      "Self-service",
+      "HR on behalf",
+      "Onboarding subprocess"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Personal Data"
+    ],
+    "effective_dating": "Some fields effective dated (marital status date); most current-dated.",
+    "functional_area": "Personal Data",
+    "bp_security_policy": "Business Process Policy: Change Personal Information (functional area: Personal Data)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Change_Personal_Information"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Change_Personal_Information"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Personal Information",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR Partner approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/onboarding-business-process-guidelines.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "change_legal_name",
+    "bp_name": "Change Legal Name",
+    "hr_area": "Personal Data",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Change a worker's legal name (marriage, court order).",
+    "initiating_actions": [
+      "Self-service",
+      "HR on behalf"
+    ],
+    "subprocesses": [
+      "Review Documents (proof)"
+    ],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Legal Name"
+    ],
+    "effective_dating": "Effective dated name change.",
+    "functional_area": "Personal Data",
+    "bp_security_policy": "Business Process Policy: Change Legal Name (functional area: Personal Data)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Change_Legal_Name"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Change_Legal_Name"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Legal Name",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR Partner approval",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "integration",
+        "step_name": "Payroll/tax update",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "change_preferred_name",
+    "bp_name": "Change Preferred Name",
+    "hr_area": "Personal Data",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Change the name displayed in Workday.",
+    "initiating_actions": [
+      "Self-service"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Preferred Name"
+    ],
+    "effective_dating": "Current-dated.",
+    "functional_area": "Personal Data",
+    "bp_security_policy": "Business Process Policy: Change Preferred Name (functional area: Personal Data)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "HR Partner"
+      ],
+      "approve": [],
+      "view": [
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Change_Preferred_Name"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Change_Preferred_Name"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Preferred Name",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "change_contact_information",
+    "bp_name": "Change Contact Information",
+    "hr_area": "Contact Information",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Update home/work address, phone, email, instant messenger.",
+    "initiating_actions": [
+      "Self-service (Contact)",
+      "HR on behalf",
+      "Onboarding"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Home/Work Contact Information"
+    ],
+    "effective_dating": "Address changes effective dated (affects tax/payroll).",
+    "functional_area": "Contact Information",
+    "bp_security_policy": "Business Process Policy: Change Contact Information (functional area: Contact Information)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Maintain_Contact_Information",
+      "Human_Resources.Change_Home_Contact_Information",
+      "Human_Resources.Change_Work_Contact_Information"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Maintain_Contact_Information",
+      "Human_Resources: Change_Home_Contact_Information",
+      "Human_Resources: Change_Work_Contact_Information"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Change Contact Information",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR approval (address)",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "integration",
+        "step_name": "Payroll tax jurisdiction update",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/onboarding-business-process-guidelines.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "edit_government_ids",
+    "bp_name": "Edit Government IDs",
+    "hr_area": "Personal Data",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Maintain national IDs (SSN/NI), passports, visas, licenses.",
+    "initiating_actions": [
+      "Hire subprocess",
+      "HR on behalf"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Government IDs",
+      "Passports and Visas"
+    ],
+    "effective_dating": "Issue/expiry dates; not effective dated per se.",
+    "functional_area": "Personal Data",
+    "bp_security_policy": "Business Process Policy: Edit Government IDs (functional area: Personal Data)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Human_Resources.Change_Government_IDs",
+      "Human_Resources.Change_Passports_and_Visas"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Change_Government_IDs",
+      "Human_Resources: Change_Passports_and_Visas"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Edit Government IDs",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/hire-business-process-guidelines--new-.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "edit_worker_additional_data",
+    "bp_name": "Edit Worker Additional Data",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Maintain custom objects (tenant-defined extension data) on Worker.",
+    "initiating_actions": [
+      "Related action > Additional Data",
+      "EIB"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Custom Object definition"
+    ],
+    "objects_written": [
+      "Custom Object instance"
+    ],
+    "effective_dating": "Effective-dated if the custom object is configured effective dated.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Edit Worker Additional Data (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Edit_Worker_Additional_Data"
+    ],
+    "web_service_ops_raw": [
+      "Human_Resources: Edit_Worker_Additional_Data",
+      "Human_Resources: Get_Worker_Additional_Data"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Edit Worker Additional Data",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "performance_review",
+    "bp_name": "Performance Review (Employee Review)",
+    "hr_area": "Talent",
+    "lifecycle_stage": "4-Develop & Reward",
+    "purpose": "Periodic performance evaluation: self evaluation, manager evaluation, calibration, acknowledgment.",
+    "initiating_actions": [
+      "Start Performance Review (manager)",
+      "Launch / Mass Start Review (Talent Admin)"
+    ],
+    "subprocesses": [
+      "Get Feedback",
+      "Calibration",
+      "Acknowledge"
+    ],
+    "objects_read": [
+      "Worker",
+      "Review Template",
+      "Goals",
+      "Competencies"
+    ],
+    "objects_written": [
+      "Employee Review",
+      "Ratings",
+      "Comments"
+    ],
+    "effective_dating": "Review period start/end; not effective dated.",
+    "functional_area": "Performance Enhancement",
+    "bp_security_policy": "Business Process Policy: Performance Review (Employee Review) (functional area: Performance Enhancement)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "Talent Administrator",
+        "HR Partner"
+      ],
+      "approve": [
+        "Manager (next level)",
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager",
+        "Talent Administrator"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Performance_Management.Get_Employee_Reviews"
+    ],
+    "web_service_ops_raw": [
+      "Talent: Put_Employee_Review (verify)",
+      "Talent: Get_Employee_Reviews (verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Start Performance Review",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "to-do",
+        "step_name": "Self evaluation",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Get Feedback",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "review",
+        "step_name": "Manager evaluation",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "e",
+        "step_type": "approval",
+        "step_name": "Next-level manager / HR approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "f",
+        "step_type": "review",
+        "step_name": "Calibration",
+        "typical_security_group": "Talent Administrator",
+        "optional": true
+      },
+      {
+        "step_order": "g",
+        "step_type": "review",
+        "step_name": "Employee acknowledgment",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "manage_goals",
+    "bp_name": "Manage Goals",
+    "hr_area": "Talent",
+    "lifecycle_stage": "4-Develop & Reward",
+    "purpose": "Create/edit/complete individual goals; cascade organization goals.",
+    "initiating_actions": [
+      "Self-service",
+      "Manager assigns",
+      "Mass Assign Goals"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Organization Goals"
+    ],
+    "objects_written": [
+      "Goals"
+    ],
+    "effective_dating": "Due dates; not effective dated.",
+    "functional_area": "Performance Enhancement",
+    "bp_security_policy": "Business Process Policy: Manage Goals (functional area: Performance Enhancement)",
+    "security": {
+      "initiate": [
+        "Employee As Self",
+        "Manager"
+      ],
+      "approve": [
+        "Manager"
+      ],
+      "view": [
+        "Employee As Self",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Employee As Self"
+      ]
+    },
+    "web_service_ops": [
+      "Performance_Management.Manage_Goals",
+      "Human_Resources.Get_Workers"
+    ],
+    "web_service_ops_raw": [
+      "Talent: Manage_Goals (verify)",
+      "Talent: Get_Workers (goal data)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Manage Goals",
+        "typical_security_group": "Employee As Self",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Manager approval",
+        "typical_security_group": "Manager",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "assign_pay_group",
+    "bp_name": "Assign Pay Group",
+    "hr_area": "Payroll",
+    "lifecycle_stage": "2-Hire & Onboard",
+    "purpose": "Assign worker to a pay group (pay frequency/calendar).",
+    "initiating_actions": [
+      "Hire/Change Job subprocess",
+      "Related action"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Pay Group",
+      "Period Schedule"
+    ],
+    "objects_written": [
+      "Pay Group Assignment"
+    ],
+    "effective_dating": "Effective dated; typically aligned to period start.",
+    "functional_area": "Payroll",
+    "bp_security_policy": "Business Process Policy: Assign Pay Group (functional area: Payroll)",
+    "security": {
+      "initiate": [
+        "Payroll Partner",
+        "HR Partner",
+        "Payroll Administrator"
+      ],
+      "approve": [
+        "Payroll Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Payroll Administrator",
+        "Payroll Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Payroll Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Payroll.Assign_Pay_Group"
+    ],
+    "web_service_ops_raw": [
+      "Payroll: Assign_Pay_Group (verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Assign Pay Group",
+        "typical_security_group": "Payroll Partner",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/hire-business-process-guidelines--new-.html",
+      "https://doc.workday.com/admin-guide/en-us/human-capital-management/staffing/change-job/new-change-job/efm1544471846616.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "payroll_input",
+    "bp_name": "Payroll Input",
+    "hr_area": "Payroll",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Enter one-off/recurring earnings & deductions inputs for a pay period.",
+    "initiating_actions": [
+      "Add Payroll Input task",
+      "Put_Payroll_Input web service / EIB"
+    ],
+    "subprocesses": [],
+    "objects_read": [
+      "Worker",
+      "Pay Component",
+      "Pay Period"
+    ],
+    "objects_written": [
+      "Payroll Input"
+    ],
+    "effective_dating": "Start/end dates relative to periods.",
+    "functional_area": "Payroll",
+    "bp_security_policy": "Business Process Policy: Payroll Input (functional area: Payroll)",
+    "security": {
+      "initiate": [
+        "Payroll Partner",
+        "Payroll Administrator"
+      ],
+      "approve": [
+        "Payroll Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Payroll Administrator",
+        "Payroll Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Payroll Partner"
+      ]
+    },
+    "web_service_ops": [],
+    "web_service_ops_raw": [
+      "Payroll: Put_Payroll_Input",
+      "Payroll: Get_Payroll_Inputs"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Add Payroll Input",
+        "typical_security_group": "Payroll Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Payroll review",
+        "typical_security_group": "Payroll Partner",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "request_on_demand_payment",
+    "bp_name": "Request On-Demand Payment",
+    "hr_area": "Payroll",
+    "lifecycle_stage": "5-Separate",
+    "purpose": "Off-cycle/on-demand payment (missed pay, final pay) outside the normal run.",
+    "initiating_actions": [
+      "Run On-Demand Payment / Request Payroll Result"
+    ],
+    "subprocesses": [
+      "Complete Off-Cycle Payment"
+    ],
+    "objects_read": [
+      "Worker",
+      "Pay Components"
+    ],
+    "objects_written": [
+      "Payroll Result (off-cycle)"
+    ],
+    "effective_dating": "Payment date drives period; uses latest effective data.",
+    "functional_area": "Payroll",
+    "bp_security_policy": "Business Process Policy: Request On-Demand Payment (functional area: Payroll)",
+    "security": {
+      "initiate": [
+        "Payroll Partner",
+        "Payroll Administrator",
+        "Manager"
+      ],
+      "approve": [
+        "Payroll Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager",
+        "Payroll Administrator",
+        "Payroll Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Payroll Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Payroll.Put_Payroll_Off-cycle_Payment"
+    ],
+    "web_service_ops_raw": [
+      "Payroll: Put_Payroll_Off-cycle_Payment (verify)"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Request On-Demand Payment",
+        "typical_security_group": "Payroll Partner",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "Payroll Administrator approval",
+        "typical_security_group": "Payroll Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "integration",
+        "step_name": "Calculate & complete off-cycle result",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "low",
+    "notes": ""
+  },
+  {
+    "bp_id": "termination",
+    "bp_name": "Termination",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "5-Separate",
+    "purpose": "End employment (voluntary resignation, involuntary, retirement, end of fixed term).",
+    "initiating_actions": [
+      "Terminate Employee (worker related action)",
+      "Submit Resignation (self-service; adds Review Worker Initiated Termination)",
+      "Severance Worksheet",
+      "Terminate_Employee web service"
+    ],
+    "subprocesses": [
+      "Assign Roles (transfer/remove roles)",
+      "Manage Business Processes for Worker (cancel/reassign pending)",
+      "Terminate User Account (service)",
+      "Benefit Event - Termination",
+      "Request One-Time Payment (severance/payout)",
+      "Offboarding",
+      "Close Position / Create Job Requisition (backfill)",
+      "Edit Notice Periods",
+      "Final pay (On-Demand Payment)"
+    ],
+    "objects_read": [
+      "Worker",
+      "Position",
+      "Termination Reasons (Maintain Termination Categories)"
+    ],
+    "objects_written": [
+      "Worker Status (terminated)",
+      "Termination event (reason, regrettable, eligible for rehire)",
+      "Position (vacated/closed)",
+      "Workday Account (disabled)",
+      "Role assignments"
+    ],
+    "effective_dating": "Termination Date = last day employed; worker terminated from 00:00 next day (local time zone). Last Day of Work and Pay Through Date default to termination date and are editable. Prefer Correct over Rescind.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Termination (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "HR Administrator",
+        "Employee As Self (resignation)"
+      ],
+      "approve": [
+        "Manager",
+        "HR Partner"
+      ],
+      "view": [
+        "Employee As Self (resignation)",
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Terminate_Employee"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: Terminate_Employee"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Terminate Employee / Submit Resignation",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "review",
+        "step_name": "Review Worker Initiated Termination",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "HR Partner approval",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "subprocess",
+        "step_name": "Manage Business Processes for Worker (cancel pending)",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "e",
+        "step_type": "subprocess",
+        "step_name": "Assign Roles (reassign managed roles)",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "f",
+        "step_type": "subprocess",
+        "step_name": "Benefit Event - Termination",
+        "typical_security_group": "Benefits Partner",
+        "optional": true
+      },
+      {
+        "step_order": "g",
+        "step_type": "subprocess",
+        "step_name": "Request One-Time Payment (payout/severance)",
+        "typical_security_group": "Compensation Partner",
+        "optional": true
+      },
+      {
+        "step_order": "h",
+        "step_type": "to-do",
+        "step_name": "Exit interview questionnaire",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "i",
+        "step_type": "to-do",
+        "step_name": "Collect equipment / revoke access",
+        "typical_security_group": "IT Support",
+        "optional": true
+      },
+      {
+        "step_order": "j",
+        "step_type": "integration",
+        "step_name": "Terminate User Account (service step)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "k",
+        "step_type": "integration",
+        "step_name": "Payroll / IT deprovisioning integration",
+        "typical_security_group": "Integration System User",
+        "optional": true
+      },
+      {
+        "step_order": "l",
+        "step_type": "notification",
+        "step_name": "Notify payroll, IT and manager",
+        "typical_security_group": "Payroll Partner",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-supplemental-for-administrators/termination-and-business-process-templates.html",
+      "https://doc.workday.com/admin-guide/en-us/human-capital-management/staffing/hire-and-terminate/hire-and-terminate-concepts/dan1370797453963.html",
+      "https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-process-framework-concepts/mee1553714361673.html"
+    ],
+    "confidence": "high",
+    "notes": ""
+  },
+  {
+    "bp_id": "end_contingent_worker_contract",
+    "bp_name": "End Contingent Worker Contract",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "5-Separate",
+    "purpose": "End a contingent worker's contract.",
+    "initiating_actions": [
+      "Related action on contingent worker",
+      "Contract end date reached (reported)"
+    ],
+    "subprocesses": [
+      "Assign Roles",
+      "Manage Business Processes for Worker",
+      "Terminate User Account"
+    ],
+    "objects_read": [
+      "Worker (Contingent)",
+      "Contract",
+      "Termination Categories"
+    ],
+    "objects_written": [
+      "Contract (ended)",
+      "Worker status",
+      "Position (vacated)"
+    ],
+    "effective_dating": "Contract end date = last day; same termination reason categories as Termination.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: End Contingent Worker Contract (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "Manager",
+        "HR Partner",
+        "HR Administrator"
+      ],
+      "approve": [
+        "Manager",
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner",
+        "Manager"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "Manager"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.End_Contingent_Worker_Contract"
+    ],
+    "web_service_ops_raw": [
+      "Staffing: End_Contingent_Worker_Contract"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "End Contingent Worker Contract",
+        "typical_security_group": "Manager",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "approval",
+        "step_name": "HR Partner approval",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "subprocess",
+        "step_name": "Assign Roles",
+        "typical_security_group": "HR Partner",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "integration",
+        "step_name": "Terminate User Account (service step)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-supplemental-for-administrators/termination-and-business-process-templates.html",
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "offboarding",
+    "bp_name": "Offboarding",
+    "hr_area": "Onboarding",
+    "lifecycle_stage": "5-Separate",
+    "purpose": "Checklist of exit tasks (equipment return, knowledge transfer, exit interview).",
+    "initiating_actions": [
+      "Subprocess of Termination / End Contingent Worker Contract"
+    ],
+    "subprocesses": [
+      "Review Documents",
+      "Questionnaire"
+    ],
+    "objects_read": [
+      "Worker"
+    ],
+    "objects_written": [
+      "Offboarding tasks"
+    ],
+    "effective_dating": "Tied to termination date.",
+    "functional_area": "Onboarding",
+    "bp_security_policy": "Business Process Policy: Offboarding (functional area: Onboarding)",
+    "security": {
+      "initiate": [
+        "(launched by parent BP)"
+      ],
+      "approve": [],
+      "view": [
+        "(launched by parent BP)",
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "(launched by parent BP)"
+      ]
+    },
+    "web_service_ops": [],
+    "web_service_ops_raw": [
+      "None direct"
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Offboarding (auto)",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "to-do",
+        "step_name": "Return equipment",
+        "typical_security_group": "Employee As Self",
+        "optional": true
+      },
+      {
+        "step_order": "c",
+        "step_type": "to-do",
+        "step_name": "Knowledge transfer",
+        "typical_security_group": "Manager",
+        "optional": true
+      },
+      {
+        "step_order": "d",
+        "step_type": "to-do",
+        "step_name": "Revoke facilities/IT access",
+        "typical_security_group": "IT Support",
+        "optional": true
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "medium",
+    "notes": ""
+  },
+  {
+    "bp_id": "mass_operation_management",
+    "bp_name": "Mass Operation Management",
+    "hr_area": "Staffing",
+    "lifecycle_stage": "3-Manage & Move",
+    "purpose": "Initiate a staffing/compensation action for many workers at once (mass change job, mass comp change, mass org assignment).",
+    "initiating_actions": [
+      "Create Mass Operation Management event",
+      "EIB / web service bulk load"
+    ],
+    "subprocesses": [
+      "Change Job / Request Compensation Change / Change Organization Assignments (per worker)"
+    ],
+    "objects_read": [
+      "Worker set (report/selection)",
+      "Target values"
+    ],
+    "objects_written": [
+      "Per-worker events"
+    ],
+    "effective_dating": "Single effective date applied to all members.",
+    "functional_area": "Staffing",
+    "bp_security_policy": "Business Process Policy: Mass Operation Management (functional area: Staffing)",
+    "security": {
+      "initiate": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "approve": [
+        "HR Partner"
+      ],
+      "view": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "rescind": [
+        "HR Administrator"
+      ],
+      "correct": [
+        "HR Administrator",
+        "HR Partner"
+      ],
+      "cancel": [
+        "HR Administrator",
+        "HR Partner"
+      ]
+    },
+    "web_service_ops": [
+      "Staffing.Change_Job",
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
+      "Bulk via EIB with Staffing:Change_Job, Compensation:Request_Compensation_Change etc."
+    ],
+    "steps": [
+      {
+        "step_order": "a",
+        "step_type": "initiation",
+        "step_name": "Create Mass Operation",
+        "typical_security_group": "HR Administrator",
+        "optional": false
+      },
+      {
+        "step_order": "b",
+        "step_type": "review",
+        "step_name": "Review member list",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "c",
+        "step_type": "approval",
+        "step_name": "Approve mass operation",
+        "typical_security_group": "HR Partner",
+        "optional": false
+      },
+      {
+        "step_order": "d",
+        "step_type": "integration",
+        "step_name": "Launch per-worker sub-events",
+        "typical_security_group": "Business Process Execution User",
+        "optional": false
+      }
+    ],
+    "sources": [
+      "general-knowledge (Workday implementation practice; not verified against tenant)"
+    ],
+    "confidence": "low",
+    "notes": ""
+  }
+]

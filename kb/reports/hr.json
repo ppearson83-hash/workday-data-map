@@ -2,110 +2,14 @@
  "kb": "hr",
  "contract_version": "1.0",
  "summary": {
-  "files": 32,
-  "errors": 16,
-  "warnings": 26,
-  "key_columns": 43,
-  "key_rows_failing": 32293
+  "files": 23,
+  "errors": 0,
+  "warnings": 12,
+  "key_columns": 39,
+  "key_rows_failing": 4
  },
  "issues": [
   {
-   "severity": "error",
-   "file": "data/bp_op_links.csv",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 86 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/bp_op_links.csv",
-   "code": "key_format",
-   "message": "op_id (op_id): 79 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/bp_steps_hr.csv",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 166 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/business_processes_hr.csv",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 40 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/business_processes_hr.csv",
-   "code": "key_format",
-   "message": "web_service_ops (op_id): 40 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/business_processes_hr.json",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 40 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/business_processes_hr.json",
-   "code": "key_format",
-   "message": "web_service_ops (op_id): 40 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/crosswalk.csv",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 10512 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/crosswalk.csv",
-   "code": "key_format",
-   "message": "op_id (op_id): 79 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_edges.csv",
-   "code": "key_format",
-   "message": "dst (typed_ref): 235 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_edges.csv",
-   "code": "key_format",
-   "message": "src (typed_ref): 2928 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_edges.csv",
-   "code": "key_unresolved",
-   "message": "src (typed_ref): 5564 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_nodes.csv",
-   "code": "key_format",
-   "message": "id (typed_ref): 1747 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_nodes.csv",
-   "code": "key_unresolved",
-   "message": "id (typed_ref): 769 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "data/web_services_hr.csv",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 142 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/web_services_key_ops.json",
-   "code": "key_format",
-   "message": "bp_type (bp_id): 16 rows not in canonical format"
-  },
-  {
    "severity": "warning",
    "file": "data/bp_op_links.csv",
    "code": "no_provenance",
@@ -128,12 +32,6 @@
    "file": "data/business_processes_hr.json",
    "code": "no_provenance",
    "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
-   "file": "data/crosswalk.csv",
-   "code": "key_unresolved",
-   "message": "security_domain (domain_id): 4035 rows do not resolve"
   },
   {
    "severity": "warning",
@@ -150,12 +48,6 @@
   {
    "severity": "warning",
    "file": "data/hr_relationships.csv",
-   "code": "no_provenance",
-   "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
-   "file": "data/kb_graph_nodes.csv",
    "code": "no_provenance",
    "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
   },
@@ -179,78 +71,6 @@
   },
   {
    "severity": "warning",
-   "file": "data/tenant_domain_permissions.csv",
-   "code": "key_unresolved",
-   "message": "domain (domain_id): 4965 rows do not resolve"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_permissions.csv",
-   "code": "no_description",
-   "message": "file has no description"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_permissions.csv",
-   "code": "no_primary_key",
-   "message": "no primary key declared"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_permissions.csv",
-   "code": "no_provenance",
-   "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_policies.csv",
-   "code": "key_unresolved",
-   "message": "domain (domain_id): 806 rows do not resolve"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_policies.csv",
-   "code": "no_description",
-   "message": "file has no description"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_policies.csv",
-   "code": "no_primary_key",
-   "message": "no primary key declared"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_domain_policies.csv",
-   "code": "no_provenance",
-   "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_security_README.md",
-   "code": "no_description",
-   "message": "file has no description"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_security_groups.csv",
-   "code": "no_description",
-   "message": "file has no description"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_security_groups.csv",
-   "code": "no_primary_key",
-   "message": "no primary key declared"
-  },
-  {
-   "severity": "warning",
-   "file": "data/tenant_security_groups.csv",
-   "code": "no_provenance",
-   "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
    "file": "data/web_services_hr.csv",
    "code": "no_provenance",
    "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
@@ -260,82 +80,9 @@
    "file": "data/web_services_key_ops.json",
    "code": "no_provenance",
    "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "info",
-   "file": "data/bp_op_links.csv",
-   "code": "alias_fixable",
-   "message": "bp_type: 86 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/bp_steps_hr.csv",
-   "code": "alias_fixable",
-   "message": "bp_type: 166 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/business_processes_hr.csv",
-   "code": "alias_fixable",
-   "message": "bp_type: 40 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/business_processes_hr.json",
-   "code": "alias_fixable",
-   "message": "bp_type: 40 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/crosswalk.csv",
-   "code": "alias_fixable",
-   "message": "bp_type: 10512 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/kb_graph_edges.csv",
-   "code": "alias_fixable",
-   "message": "dst: 175 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/kb_graph_edges.csv",
-   "code": "alias_fixable",
-   "message": "src: 1233 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/kb_graph_nodes.csv",
-   "code": "alias_fixable",
-   "message": "id: 128 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/web_services_hr.csv",
-   "code": "alias_fixable",
-   "message": "bp_type: 140 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "data/web_services_key_ops.json",
-   "code": "alias_fixable",
-   "message": "bp_type: 15 failing rows can be fixed from kb/bp_aliases.csv"
   }
  ],
  "files": [
-  {
-   "path": "README.md",
-   "format": "md",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 217,
-   "actual_lines": 217,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
-  },
   {
    "path": "data/all_tables_classification.csv",
    "format": "csv",
@@ -363,6 +110,7 @@
      "distinct": 1250,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -382,7 +130,7 @@
    "actual_lines": 87,
    "sha256_ok": true,
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "link_origin",
     "raw_entry",
     "parsed_op",
@@ -392,7 +140,7 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
@@ -400,87 +148,16 @@
      "rows_empty": 0,
      "values": 86,
      "distinct": 40,
-     "format_fail_rows": 86,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 86,
-     "alias_fixable_rows": 86,
-     "format_fail_examples": [
-      {
-       "value": "Change Contact Information",
-       "reason": "not a canonical bp_id",
-       "count": 5,
-       "canonical": "change_contact_information"
-      },
-      {
-       "value": "Job Application",
-       "reason": "not a canonical bp_id",
-       "count": 5,
-       "canonical": "job_application"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 4,
-       "canonical": "change_job"
-      },
-      {
-       "value": "Change Organization Assignments for Worker",
-       "reason": "not a canonical bp_id",
-       "count": 4,
-       "canonical": "change_organization_assignments_for_worker"
-      },
-      {
-       "value": "Correct Time Off",
-       "reason": "not a canonical bp_id",
-       "count": 4,
-       "canonical": "correct_time_off"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 40,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Additional Job": "add_additional_job",
-      "Assign Pay Group": "assign_pay_group",
-      "Benefit Change (Benefit Event)": "benefit_change",
-      "Change Contact Information": "change_contact_information",
-      "Change Job": "change_job",
-      "Change Legal Name": "change_legal_name",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Personal Information": "change_personal_information",
-      "Change Preferred Name": "change_preferred_name",
-      "Close Position": "close_position",
-      "Compensation Review": "compensation_review",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Edit Government IDs": "edit_government_ids",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Worker Additional Data": "edit_worker_additional_data",
-      "End Additional Job": "end_additional_job",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "Hire": "hire",
-      "Job Application": "job_application",
-      "Manage Goals": "manage_goals",
-      "Mass Operation Management": "mass_operation_management",
-      "Offboarding": "offboarding",
-      "Offer": "offer",
-      "Onboarding": "onboarding",
-      "Open Enrollment Event": "open_enrollment_event",
-      "Payroll Input": "payroll_input",
-      "Performance Review (Employee Review)": "performance_review",
-      "Place Worker on Leave": "place_worker_on_leave",
-      "Propose Compensation Change": "propose_compensation_change",
-      "Propose Compensation Hire": "propose_compensation_hire",
-      "Reorganization / Assign Superior": "reorganization",
-      "Request Compensation Change": "request_compensation_change",
-      "Request On-Demand Payment": "request_on_demand_payment",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Time Off": "request_time_off",
-      "Return from Leave": "return_from_leave",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "op_id",
@@ -490,40 +167,15 @@
      "rows": 86,
      "rows_empty": 7,
      "values": 79,
-     "distinct": 62,
-     "format_fail_rows": 79,
+     "distinct": 63,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 79,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
-     "format_fail_examples": [
-      {
-       "value": "op:Get_Workers",
-       "reason": "not a canonical op_id",
-       "count": 4
-      },
-      {
-       "value": "op:Request_Compensation_Change",
-       "reason": "not a canonical op_id",
-       "count": 4
-      },
-      {
-       "value": "op:Change_Job",
-       "reason": "not a canonical op_id",
-       "count": 3
-      },
-      {
-       "value": "op:Change_Personal_Information",
-       "reason": "not a canonical op_id",
-       "count": 2
-      },
-      {
-       "value": "op:Edit_Worker_Additional_Data",
-       "reason": "not a canonical op_id",
-       "count": 2
-      }
-     ],
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 62,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
      "alias_suggestions": {}
     }
@@ -538,14 +190,14 @@
    "actual_lines": 167,
    "sha256_ok": true,
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "step_order"
    ],
    "pk_duplicates": 0,
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
@@ -553,87 +205,16 @@
      "rows_empty": 0,
      "values": 166,
      "distinct": 40,
-     "format_fail_rows": 166,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 166,
-     "alias_fixable_rows": 166,
-     "format_fail_examples": [
-      {
-       "value": "Hire",
-       "reason": "not a canonical bp_id",
-       "count": 12,
-       "canonical": "hire"
-      },
-      {
-       "value": "Termination",
-       "reason": "not a canonical bp_id",
-       "count": 12,
-       "canonical": "termination"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 9,
-       "canonical": "change_job"
-      },
-      {
-       "value": "Job Application",
-       "reason": "not a canonical bp_id",
-       "count": 9,
-       "canonical": "job_application"
-      },
-      {
-       "value": "Onboarding",
-       "reason": "not a canonical bp_id",
-       "count": 9,
-       "canonical": "onboarding"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 40,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Additional Job": "add_additional_job",
-      "Assign Pay Group": "assign_pay_group",
-      "Benefit Change (Benefit Event)": "benefit_change",
-      "Change Contact Information": "change_contact_information",
-      "Change Job": "change_job",
-      "Change Legal Name": "change_legal_name",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Personal Information": "change_personal_information",
-      "Change Preferred Name": "change_preferred_name",
-      "Close Position": "close_position",
-      "Compensation Review": "compensation_review",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Edit Government IDs": "edit_government_ids",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Worker Additional Data": "edit_worker_additional_data",
-      "End Additional Job": "end_additional_job",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "Hire": "hire",
-      "Job Application": "job_application",
-      "Manage Goals": "manage_goals",
-      "Mass Operation Management": "mass_operation_management",
-      "Offboarding": "offboarding",
-      "Offer": "offer",
-      "Onboarding": "onboarding",
-      "Open Enrollment Event": "open_enrollment_event",
-      "Payroll Input": "payroll_input",
-      "Performance Review (Employee Review)": "performance_review",
-      "Place Worker on Leave": "place_worker_on_leave",
-      "Propose Compensation Change": "propose_compensation_change",
-      "Propose Compensation Hire": "propose_compensation_hire",
-      "Reorganization / Assign Superior": "reorganization",
-      "Request Compensation Change": "request_compensation_change",
-      "Request On-Demand Payment": "request_on_demand_payment",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Time Off": "request_time_off",
-      "Return from Leave": "return_from_leave",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "typical_security_group",
@@ -646,6 +227,7 @@
      "distinct": 23,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -685,6 +267,7 @@
      "distinct": 88,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -704,6 +287,7 @@
      "distinct": 118,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -723,7 +307,7 @@
    "actual_lines": 41,
    "sha256_ok": true,
    "primary_key": [
-    "bp_type"
+    "bp_id"
    ],
    "pk_duplicates": 0,
    "provenance": null,
@@ -739,6 +323,7 @@
      "distinct": 15,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -748,7 +333,7 @@
      "alias_suggestions": {}
     },
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
@@ -756,87 +341,16 @@
      "rows_empty": 0,
      "values": 40,
      "distinct": 40,
-     "format_fail_rows": 40,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 40,
-     "alias_fixable_rows": 40,
-     "format_fail_examples": [
-      {
-       "value": "Add Additional Job",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "add_additional_job"
-      },
-      {
-       "value": "Assign Pay Group",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "assign_pay_group"
-      },
-      {
-       "value": "Benefit Change (Benefit Event)",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "benefit_change"
-      },
-      {
-       "value": "Change Contact Information",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_contact_information"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_job"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 40,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Additional Job": "add_additional_job",
-      "Assign Pay Group": "assign_pay_group",
-      "Benefit Change (Benefit Event)": "benefit_change",
-      "Change Contact Information": "change_contact_information",
-      "Change Job": "change_job",
-      "Change Legal Name": "change_legal_name",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Personal Information": "change_personal_information",
-      "Change Preferred Name": "change_preferred_name",
-      "Close Position": "close_position",
-      "Compensation Review": "compensation_review",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Edit Government IDs": "edit_government_ids",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Worker Additional Data": "edit_worker_additional_data",
-      "End Additional Job": "end_additional_job",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "Hire": "hire",
-      "Job Application": "job_application",
-      "Manage Goals": "manage_goals",
-      "Mass Operation Management": "mass_operation_management",
-      "Offboarding": "offboarding",
-      "Offer": "offer",
-      "Onboarding": "onboarding",
-      "Open Enrollment Event": "open_enrollment_event",
-      "Payroll Input": "payroll_input",
-      "Performance Review (Employee Review)": "performance_review",
-      "Place Worker on Leave": "place_worker_on_leave",
-      "Propose Compensation Change": "propose_compensation_change",
-      "Propose Compensation Hire": "propose_compensation_hire",
-      "Reorganization / Assign Superior": "reorganization",
-      "Request Compensation Change": "request_compensation_change",
-      "Request On-Demand Payment": "request_on_demand_payment",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Time Off": "request_time_off",
-      "Return from Leave": "return_from_leave",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "initiating_security_groups",
@@ -849,6 +363,7 @@
      "distinct": 20,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -863,42 +378,17 @@
      "multi": true,
      "separator": " | ",
      "rows": 40,
-     "rows_empty": 0,
-     "values": 64,
-     "distinct": 64,
-     "format_fail_rows": 40,
+     "rows_empty": 4,
+     "values": 55,
+     "distinct": 43,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 40,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
-     "format_fail_examples": [
-      {
-       "value": "Absence_Management: Adjust_Time_Off (verify)",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Enter_Time_Off",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Enter_Time_Off (with correction)",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Get_Time_Off_Plan_Balances",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Request_Leave_of_Absence",
-       "reason": "not a canonical op_id",
-       "count": 1
-      }
-     ],
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 64,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
      "alias_suggestions": {}
     }
@@ -909,17 +399,17 @@
    "format": "json",
    "declared_rows": 40,
    "actual_rows": 40,
-   "declared_lines": 3719,
-   "actual_lines": 3719,
+   "declared_lines": 3891,
+   "actual_lines": 3891,
    "sha256_ok": true,
    "primary_key": [
-    "bp_type"
+    "bp_id"
    ],
    "pk_duplicates": 0,
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
@@ -927,87 +417,16 @@
      "rows_empty": 0,
      "values": 40,
      "distinct": 40,
-     "format_fail_rows": 40,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 40,
-     "alias_fixable_rows": 40,
-     "format_fail_examples": [
-      {
-       "value": "Add Additional Job",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "add_additional_job"
-      },
-      {
-       "value": "Assign Pay Group",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "assign_pay_group"
-      },
-      {
-       "value": "Benefit Change (Benefit Event)",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "benefit_change"
-      },
-      {
-       "value": "Change Contact Information",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_contact_information"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_job"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 40,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Additional Job": "add_additional_job",
-      "Assign Pay Group": "assign_pay_group",
-      "Benefit Change (Benefit Event)": "benefit_change",
-      "Change Contact Information": "change_contact_information",
-      "Change Job": "change_job",
-      "Change Legal Name": "change_legal_name",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Personal Information": "change_personal_information",
-      "Change Preferred Name": "change_preferred_name",
-      "Close Position": "close_position",
-      "Compensation Review": "compensation_review",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Edit Government IDs": "edit_government_ids",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Worker Additional Data": "edit_worker_additional_data",
-      "End Additional Job": "end_additional_job",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "Hire": "hire",
-      "Job Application": "job_application",
-      "Manage Goals": "manage_goals",
-      "Mass Operation Management": "mass_operation_management",
-      "Offboarding": "offboarding",
-      "Offer": "offer",
-      "Onboarding": "onboarding",
-      "Open Enrollment Event": "open_enrollment_event",
-      "Payroll Input": "payroll_input",
-      "Performance Review (Employee Review)": "performance_review",
-      "Place Worker on Leave": "place_worker_on_leave",
-      "Propose Compensation Change": "propose_compensation_change",
-      "Propose Compensation Hire": "propose_compensation_hire",
-      "Reorganization / Assign Superior": "reorganization",
-      "Request Compensation Change": "request_compensation_change",
-      "Request On-Demand Payment": "request_on_demand_payment",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Time Off": "request_time_off",
-      "Return from Leave": "return_from_leave",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "web_service_ops",
@@ -1015,42 +434,17 @@
      "multi": true,
      "separator": null,
      "rows": 40,
-     "rows_empty": 0,
-     "values": 64,
-     "distinct": 64,
-     "format_fail_rows": 40,
+     "rows_empty": 4,
+     "values": 55,
+     "distinct": 43,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 40,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
-     "format_fail_examples": [
-      {
-       "value": "Absence_Management: Adjust_Time_Off (verify)",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Enter_Time_Off",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Enter_Time_Off (with correction)",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Get_Time_Off_Plan_Balances",
-       "reason": "not a canonical op_id",
-       "count": 1
-      },
-      {
-       "value": "Absence_Management: Request_Leave_of_Absence",
-       "reason": "not a canonical op_id",
-       "count": 1
-      }
-     ],
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 64,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
      "alias_suggestions": {}
     }
@@ -1059,10 +453,10 @@
   {
    "path": "data/crosswalk.csv",
    "format": "csv",
-   "declared_rows": 10512,
-   "actual_rows": 10512,
-   "declared_lines": 10513,
-   "actual_lines": 10513,
+   "declared_rows": 1825,
+   "actual_rows": 1825,
+   "declared_lines": 1826,
+   "actual_lines": 1826,
    "sha256_ok": true,
    "primary_key": [
     "row_id"
@@ -1073,138 +467,42 @@
    },
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
+     "rows": 1825,
      "rows_empty": 0,
-     "values": 10512,
+     "values": 1825,
      "distinct": 40,
-     "format_fail_rows": 10512,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 10512,
-     "alias_fixable_rows": 10512,
-     "format_fail_examples": [
-      {
-       "value": "Hire",
-       "reason": "not a canonical bp_id",
-       "count": 655,
-       "canonical": "hire"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 505,
-       "canonical": "change_job"
-      },
-      {
-       "value": "Create Position",
-       "reason": "not a canonical bp_id",
-       "count": 464,
-       "canonical": "create_position"
-      },
-      {
-       "value": "Contract Contingent Worker",
-       "reason": "not a canonical bp_id",
-       "count": 462,
-       "canonical": "contract_contingent_worker"
-      },
-      {
-       "value": "Offer",
-       "reason": "not a canonical bp_id",
-       "count": 433,
-       "canonical": "offer"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 40,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Additional Job": "add_additional_job",
-      "Assign Pay Group": "assign_pay_group",
-      "Benefit Change (Benefit Event)": "benefit_change",
-      "Change Contact Information": "change_contact_information",
-      "Change Job": "change_job",
-      "Change Legal Name": "change_legal_name",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Personal Information": "change_personal_information",
-      "Change Preferred Name": "change_preferred_name",
-      "Close Position": "close_position",
-      "Compensation Review": "compensation_review",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Edit Government IDs": "edit_government_ids",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Worker Additional Data": "edit_worker_additional_data",
-      "End Additional Job": "end_additional_job",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "Hire": "hire",
-      "Job Application": "job_application",
-      "Manage Goals": "manage_goals",
-      "Mass Operation Management": "mass_operation_management",
-      "Offboarding": "offboarding",
-      "Offer": "offer",
-      "Onboarding": "onboarding",
-      "Open Enrollment Event": "open_enrollment_event",
-      "Payroll Input": "payroll_input",
-      "Performance Review (Employee Review)": "performance_review",
-      "Place Worker on Leave": "place_worker_on_leave",
-      "Propose Compensation Change": "propose_compensation_change",
-      "Propose Compensation Hire": "propose_compensation_hire",
-      "Reorganization / Assign Superior": "reorganization",
-      "Request Compensation Change": "request_compensation_change",
-      "Request On-Demand Payment": "request_on_demand_payment",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Time Off": "request_time_off",
-      "Return from Leave": "return_from_leave",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "op_id",
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 10433,
+     "rows": 1825,
+     "rows_empty": 1746,
      "values": 79,
-     "distinct": 62,
-     "format_fail_rows": 79,
+     "distinct": 63,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 79,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
-     "format_fail_examples": [
-      {
-       "value": "op:Get_Workers",
-       "reason": "not a canonical op_id",
-       "count": 4
-      },
-      {
-       "value": "op:Request_Compensation_Change",
-       "reason": "not a canonical op_id",
-       "count": 4
-      },
-      {
-       "value": "op:Change_Job",
-       "reason": "not a canonical op_id",
-       "count": 3
-      },
-      {
-       "value": "op:Change_Personal_Information",
-       "reason": "not a canonical op_id",
-       "count": 2
-      },
-      {
-       "value": "op:Edit_Worker_Additional_Data",
-       "reason": "not a canonical op_id",
-       "count": 2
-      }
-     ],
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 62,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
@@ -1213,39 +511,19 @@
      "kind": "domain_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
+     "rows": 1825,
      "rows_empty": 754,
-     "values": 9758,
-     "distinct": 1127,
+     "values": 1071,
+     "distinct": 200,
      "format_fail_rows": 0,
-     "unresolved_rows": 4035,
-     "fail_rows": 4035,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "AI - Ad Hoc Worker Communications",
-       "count": 12
-      },
-      {
-       "value": "Ad Hoc Worker Communications",
-       "count": 12
-      },
-      {
-       "value": "Audit: Job Architecture Hub",
-       "count": 12
-      },
-      {
-       "value": "Employment Demographics by Location",
-       "count": 12
-      },
-      {
-       "value": "Employment Demographics by Organization",
-       "count": 12
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 769,
+     "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
     {
@@ -1253,12 +531,13 @@
      "kind": "group_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 6040,
-     "values": 4472,
-     "distinct": 95,
+     "rows": 1825,
+     "rows_empty": 844,
+     "values": 981,
+     "distinct": 37,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1272,12 +551,13 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 6215,
-     "values": 4297,
+     "rows": 1825,
+     "rows_empty": 1019,
+     "values": 806,
      "distinct": 102,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1314,6 +594,7 @@
      "distinct": 378,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1333,6 +614,7 @@
      "distinct": 548,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1352,6 +634,7 @@
      "distinct": 380,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1387,6 +670,7 @@
      "distinct": 68,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1406,6 +690,7 @@
      "distinct": 56,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1425,6 +710,7 @@
      "distinct": 104,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1462,6 +748,7 @@
      "distinct": 121,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1481,6 +768,7 @@
      "distinct": 548,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1518,6 +806,7 @@
      "distinct": 234,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1537,6 +826,7 @@
      "distinct": 380,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1550,10 +840,10 @@
   {
    "path": "data/kb_graph_edges.csv",
    "format": "csv",
-   "declared_rows": 14144,
-   "actual_rows": 14144,
-   "declared_lines": 14145,
-   "actual_lines": 14145,
+   "declared_rows": 6215,
+   "actual_rows": 6215,
+   "declared_lines": 6216,
+   "actual_lines": 6216,
    "sha256_ok": true,
    "primary_key": [
     "src",
@@ -1571,527 +861,42 @@
      "kind": "typed_ref",
      "multi": false,
      "separator": null,
-     "rows": 14144,
+     "rows": 6215,
      "rows_empty": 0,
-     "values": 14144,
-     "distinct": 1055,
-     "format_fail_rows": 235,
+     "values": 6215,
+     "distinct": 904,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 235,
-     "alias_fixable_rows": 175,
-     "format_fail_examples": [
-      {
-       "value": "bp:Change Organization Assignments for Worker",
-       "reason": "bp: not a canonical bp_id",
-       "count": 8,
-       "canonical": "bp:change_organization_assignments_for_worker"
-      },
-      {
-       "value": "bp:Assign Roles",
-       "reason": "bp: not a canonical bp_id",
-       "count": 7,
-       "canonical": "bp:assign_roles"
-      },
-      {
-       "value": "bp:Change Contact Information",
-       "reason": "bp: not a canonical bp_id",
-       "count": 6,
-       "canonical": "bp:change_contact_information"
-      },
-      {
-       "value": "op:Get_Workers",
-       "reason": "op: not a canonical op_id",
-       "count": 4
-      },
-      {
-       "value": "op:Request_Compensation_Change",
-       "reason": "op: not a canonical op_id",
-       "count": 4
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 167,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "bp:Add Academic Appointment": "bp:add_academic_appointment",
-      "bp:Add Additional Job": "bp:add_additional_job",
-      "bp:Add Flex Team Member": "bp:add_flex_team_member",
-      "bp:Add Retiree Status": "bp:add_retiree_status",
-      "bp:Admin Drop Learning Enrollment": "bp:admin_drop_learning_enrollment",
-      "bp:Assess Talent": "bp:assess_talent",
-      "bp:Assign Eligible Period Activities for Employee": "bp:assign_eligible_period_activities_for_employee",
-      "bp:Assign Pay Group": "bp:assign_pay_group",
-      "bp:Assign Roles": "bp:assign_roles",
-      "bp:Assign User-Based Security Group Event": "bp:assign_user_based_security_group_event",
-      "bp:Assign Work Schedule": "bp:assign_work_schedule",
-      "bp:Benefit Change (Benefit Event)": "bp:benefit_change",
-      "bp:Change Additional Names": "bp:change_additional_names",
-      "bp:Change Background Check Status": "bp:change_background_check_status",
-      "bp:Change Beneficiary": "bp:change_beneficiary",
-      "bp:Change Benefit Jobs": "bp:change_benefit_jobs",
-      "bp:Change Business Title": "bp:change_business_title",
-      "bp:Change Contact Information": "bp:change_contact_information",
-      "bp:Change Emergency Contacts": "bp:change_emergency_contacts",
-      "bp:Change Job": "bp:change_job",
-      "bp:Change Legal Name": "bp:change_legal_name",
-      "bp:Change Licenses": "bp:change_licenses",
-      "bp:Change No Retro Processing Prior To": "bp:change_no_retro_processing_prior_to",
-      "bp:Change Organization Assignments for Worker": "bp:change_organization_assignments_for_worker",
-      "bp:Change Other IDs": "bp:change_other_ids",
-      "bp:Change Person Name Pronunciation": "bp:change_person_name_pronunciation",
-      "bp:Change Person Photo": "bp:change_person_photo",
-      "bp:Change Personal Information": "bp:change_personal_information",
-      "bp:Change Preferred Name": "bp:change_preferred_name",
-      "bp:Change Veteran Status Identification": "bp:change_veteran_status_identification",
-      "bp:Change Work Space": "bp:change_work_space",
-      "bp:Close Evergreen Requisition": "bp:close_evergreen_requisition",
-      "bp:Close Job Requisition": "bp:close_job_requisition",
-      "bp:Close Position": "bp:close_position",
-      "bp:Complete Flex Team": "bp:complete_flex_team",
-      "bp:Contract Contingent Worker": "bp:contract_contingent_worker",
-      "bp:Correct Time Off": "bp:correct_time_off",
-      "bp:Course Offering": "bp:course_offering",
-      "bp:Create Job Requisition": "bp:create_job_requisition",
-      "bp:Create Named Professorship": "bp:create_named_professorship",
-      "bp:Create Position": "bp:create_position",
-      "bp:Dissolve Organization Structure": "bp:dissolve_organization_structure",
-      "bp:Edit Government IDs": "bp:edit_government_ids",
-      "bp:Edit Notice Periods": "bp:edit_notice_periods",
-      "bp:Edit Position": "bp:edit_position",
-      "bp:Edit Position Restrictions": "bp:edit_position_restrictions",
-      "bp:Edit Service Dates": "bp:edit_service_dates",
-      "bp:Employment Agreement": "bp:employment_agreement",
-      "bp:End Academic Appointment": "bp:end_academic_appointment",
-      "bp:End Additional Job": "bp:end_additional_job",
-      "bp:End Collective Agreement Assignment": "bp:end_collective_agreement_assignment",
-      "bp:End Contingent Worker Contract": "bp:end_contingent_worker_contract",
-      "bp:End Flexible Work Arrangement": "bp:end_flexible_work_arrangement",
-      "bp:End International Assignment": "bp:end_international_assignment",
-      "bp:Enroll in Content": "bp:enroll_in_content",
-      "bp:Enroll in Retirement Savings Plans": "bp:enroll_in_retirement_savings_plans",
-      "bp:Freeze Position": "bp:freeze_position",
-      "bp:Give Feedback": "bp:give_feedback",
-      "bp:Grant COBRA Eligibility": "bp:grant_cobra_eligibility",
-      "bp:Hire": "bp:hire",
-      "bp:Inactivate Organization": "bp:inactivate_organization",
-      "bp:Job Application": "bp:job_application",
-      "bp:Learning Enrollment": "bp:learning_enrollment",
-      "bp:Maintain Employee Contracts": "bp:maintain_employee_contracts",
-      "bp:Manage Committee Membership": "bp:manage_committee_membership",
-      "bp:Manage Course": "bp:manage_course",
-      "bp:Manage Course Offering": "bp:manage_course_offering",
-      "bp:Manage Equivalency Rule": "bp:manage_equivalency_rule",
-      "bp:Manage Extended Enterprise Learner": "bp:manage_extended_enterprise_learner",
-      "bp:Manage External Learning Assessor": "bp:manage_external_learning_assessor",
-      "bp:Manage Flex Team": "bp:manage_flex_team",
-      "bp:Manage Goals": "bp:manage_goals",
-      "bp:Manage Internal Learning Assessor": "bp:manage_internal_learning_assessor",
-      "bp:Manage Job Profile": "bp:manage_job_profile",
-      "bp:Manage Learning Certification Rule": "bp:manage_learning_certification_rule",
-      "bp:Manage Learning Prerequisite Rule": "bp:manage_learning_prerequisite_rule",
-      "bp:Manage Learning Program": "bp:manage_learning_program",
-      "bp:Manage Lesson": "bp:manage_lesson",
-      "bp:Manage Medicare Information": "bp:manage_medicare_information",
-      "bp:Manage Observational Checklist": "bp:manage_observational_checklist",
-      "bp:Manage Period Activity Pay Assignments": "bp:manage_period_activity_pay_assignments",
-      "bp:Move Candidate": "bp:move_candidate",
-      "bp:Move Candidate to Linked Evergreen Requisition": "bp:move_candidate_to_linked_evergreen_requisition",
-      "bp:Move Candidate to Linked Job Requisition": "bp:move_candidate_to_linked_job_requisition",
-      "bp:Move Job Requisition": "bp:move_job_requisition",
-      "bp:No Show": "bp:no_show",
-      "bp:Offboarding": "bp:offboarding",
-      "bp:Offer": "bp:offer",
-      "bp:Onboarding": "bp:onboarding",
-      "bp:Performance Review (Employee Review)": "bp:performance_review",
-      "bp:Personnel Action Request": "bp:personnel_action_request",
-      "bp:Place Worker on Leave": "bp:place_worker_on_leave",
-      "bp:Position Swap": "bp:position_swap",
-      "bp:Post Job": "bp:post_job",
-      "bp:Propose Compensation Change": "bp:propose_compensation_change",
-      "bp:Propose Compensation Hire": "bp:propose_compensation_hire",
-      "bp:Public Profile Preferences": "bp:public_profile_preferences",
-      "bp:Reactivate Organization": "bp:reactivate_organization",
-      "bp:Reassign Superior to Inactive Organization": "bp:reassign_superior_to_inactive_organization",
-      "bp:Refer a Candidate": "bp:refer_a_candidate",
-      "bp:Reference Letter Request": "bp:reference_letter_request",
-      "bp:Remove Retiree Status": "bp:remove_retiree_status",
-      "bp:Reorganization / Assign Superior": "bp:reorganization",
-      "bp:Report Safety Incident": "bp:report_safety_incident",
-      "bp:Request Bonus Payment": "bp:request_bonus_payment",
-      "bp:Request Compensation Change": "bp:request_compensation_change",
-      "bp:Request Default Compensation": "bp:request_default_compensation",
-      "bp:Request Employee Merit Adjustment": "bp:request_employee_merit_adjustment",
-      "bp:Request Flexible Work Arrangement": "bp:request_flexible_work_arrangement",
-      "bp:Request One-Time Payment": "bp:request_one_time_payment",
-      "bp:Request Requisition Compensation Change": "bp:request_requisition_compensation_change",
-      "bp:Request Stock Option Grant": "bp:request_stock_option_grant",
-      "bp:Request Time Off": "bp:request_time_off",
-      "bp:Return from Leave": "bp:return_from_leave",
-      "bp:Severance Worksheet": "bp:severance_worksheet",
-      "bp:Start International Assignment": "bp:start_international_assignment",
-      "bp:Switch Primary Job": "bp:switch_primary_job",
-      "bp:Termination": "bp:termination",
-      "bp:Unpost Job": "bp:unpost_job",
-      "bp:Update Academic Appointment": "bp:update_academic_appointment",
-      "bp:User-Based Security Group Event for Group": "bp:user_based_security_group_event_for_group",
-      "bp:Waive Learning Assignment": "bp:waive_learning_assignment"
-     }
+     "alias_suggestions": {}
     },
     {
      "column": "src",
      "kind": "typed_ref",
      "multi": false,
      "separator": null,
-     "rows": 14144,
+     "rows": 6215,
      "rows_empty": 0,
-     "values": 14144,
-     "distinct": 3259,
-     "format_fail_rows": 2928,
-     "unresolved_rows": 5564,
-     "fail_rows": 8492,
-     "alias_fixable_rows": 1233,
-     "format_fail_examples": [
-      {
-       "value": "bp:Hire",
-       "reason": "bp: not a canonical bp_id",
-       "count": 75,
-       "canonical": "bp:hire"
-      },
-      {
-       "value": "bp:Change Job",
-       "reason": "bp: not a canonical bp_id",
-       "count": 49,
-       "canonical": "bp:change_job"
-      },
-      {
-       "value": "bp:Create Job Requisition",
-       "reason": "bp: not a canonical bp_id",
-       "count": 47,
-       "canonical": "bp:create_job_requisition"
-      },
-      {
-       "value": "bp:Job Application",
-       "reason": "bp: not a canonical bp_id",
-       "count": 47,
-       "canonical": "bp:job_application"
-      },
-      {
-       "value": "bp:Termination",
-       "reason": "bp: not a canonical bp_id",
-       "count": 46,
-       "canonical": "bp:termination"
-      }
-     ],
-     "unresolved_examples": [
-      {
-       "value": "domain:Manage: Organization Integration Documents",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Account Provisioning Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Core Connector Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Directory Service Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Kronos Employee Extract Integration Document",
-       "count": 34
-      }
-     ],
-     "format_fail_distinct": 1563,
-     "unresolved_distinct": 769,
-     "alias_suggestions": {
-      "bp:Add Additional Job": "bp:add_additional_job",
-      "bp:Assign Pay Group": "bp:assign_pay_group",
-      "bp:Benefit Change (Benefit Event)": "bp:benefit_change",
-      "bp:Change Contact Information": "bp:change_contact_information",
-      "bp:Change Job": "bp:change_job",
-      "bp:Change Legal Name": "bp:change_legal_name",
-      "bp:Change Organization Assignments for Worker": "bp:change_organization_assignments_for_worker",
-      "bp:Change Personal Information": "bp:change_personal_information",
-      "bp:Change Preferred Name": "bp:change_preferred_name",
-      "bp:Close Position": "bp:close_position",
-      "bp:Compensation Review": "bp:compensation_review",
-      "bp:Contract Contingent Worker": "bp:contract_contingent_worker",
-      "bp:Correct Time Off": "bp:correct_time_off",
-      "bp:Create Job Requisition": "bp:create_job_requisition",
-      "bp:Create Position": "bp:create_position",
-      "bp:Edit Government IDs": "bp:edit_government_ids",
-      "bp:Edit Position Restrictions": "bp:edit_position_restrictions",
-      "bp:Edit Worker Additional Data": "bp:edit_worker_additional_data",
-      "bp:End Additional Job": "bp:end_additional_job",
-      "bp:End Contingent Worker Contract": "bp:end_contingent_worker_contract",
-      "bp:Hire": "bp:hire",
-      "bp:Job Application": "bp:job_application",
-      "bp:Manage Goals": "bp:manage_goals",
-      "bp:Mass Operation Management": "bp:mass_operation_management",
-      "bp:Offboarding": "bp:offboarding",
-      "bp:Offer": "bp:offer",
-      "bp:Onboarding": "bp:onboarding",
-      "bp:Open Enrollment Event": "bp:open_enrollment_event",
-      "bp:Payroll Input": "bp:payroll_input",
-      "bp:Performance Review (Employee Review)": "bp:performance_review",
-      "bp:Place Worker on Leave": "bp:place_worker_on_leave",
-      "bp:Propose Compensation Change": "bp:propose_compensation_change",
-      "bp:Propose Compensation Hire": "bp:propose_compensation_hire",
-      "bp:Reorganization / Assign Superior": "bp:reorganization",
-      "bp:Request Compensation Change": "bp:request_compensation_change",
-      "bp:Request On-Demand Payment": "bp:request_on_demand_payment",
-      "bp:Request One-Time Payment": "bp:request_one_time_payment",
-      "bp:Request Time Off": "bp:request_time_off",
-      "bp:Return from Leave": "bp:return_from_leave",
-      "bp:Termination": "bp:termination"
-     }
+     "values": 6215,
+     "distinct": 2255,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
     }
    ]
-  },
-  {
-   "path": "data/kb_graph_nodes.csv",
-   "format": "csv",
-   "declared_rows": 3673,
-   "actual_rows": 3673,
-   "declared_lines": 3674,
-   "actual_lines": 3674,
-   "sha256_ok": true,
-   "primary_key": [
-    "id"
-   ],
-   "pk_duplicates": 0,
-   "provenance": null,
-   "keys": [
-    {
-     "column": "id",
-     "kind": "typed_ref",
-     "multi": false,
-     "separator": null,
-     "rows": 3673,
-     "rows_empty": 0,
-     "values": 3673,
-     "distinct": 3673,
-     "format_fail_rows": 1747,
-     "unresolved_rows": 769,
-     "fail_rows": 2516,
-     "alias_fixable_rows": 128,
-     "format_fail_examples": [
-      {
-       "value": "bp:Add Academic Appointment",
-       "reason": "bp: not a canonical bp_id",
-       "count": 1,
-       "canonical": "bp:add_academic_appointment"
-      },
-      {
-       "value": "bp:Add Additional Job",
-       "reason": "bp: not a canonical bp_id",
-       "count": 1,
-       "canonical": "bp:add_additional_job"
-      },
-      {
-       "value": "bp:Add Flex Team Member",
-       "reason": "bp: not a canonical bp_id",
-       "count": 1,
-       "canonical": "bp:add_flex_team_member"
-      },
-      {
-       "value": "bp:Add Retiree Status",
-       "reason": "bp: not a canonical bp_id",
-       "count": 1,
-       "canonical": "bp:add_retiree_status"
-      },
-      {
-       "value": "bp:Admin Drop Learning Enrollment",
-       "reason": "bp: not a canonical bp_id",
-       "count": 1,
-       "canonical": "bp:admin_drop_learning_enrollment"
-      }
-     ],
-     "unresolved_examples": [
-      {
-       "value": "domain:AI - Ad Hoc Worker Communications",
-       "count": 1
-      },
-      {
-       "value": "domain:Access Calculation (Segmented)",
-       "count": 1
-      },
-      {
-       "value": "domain:Access Leave Type (Segmented)",
-       "count": 1
-      },
-      {
-       "value": "domain:Access Time Off (Segmented)",
-       "count": 1
-      },
-      {
-       "value": "domain:Ad Hoc Worker Communications",
-       "count": 1
-      }
-     ],
-     "format_fail_distinct": 1747,
-     "unresolved_distinct": 769,
-     "alias_suggestions": {
-      "bp:Add Academic Appointment": "bp:add_academic_appointment",
-      "bp:Add Additional Job": "bp:add_additional_job",
-      "bp:Add Flex Team Member": "bp:add_flex_team_member",
-      "bp:Add Retiree Status": "bp:add_retiree_status",
-      "bp:Admin Drop Learning Enrollment": "bp:admin_drop_learning_enrollment",
-      "bp:Assess Talent": "bp:assess_talent",
-      "bp:Assign Eligible Period Activities for Employee": "bp:assign_eligible_period_activities_for_employee",
-      "bp:Assign Pay Group": "bp:assign_pay_group",
-      "bp:Assign Roles": "bp:assign_roles",
-      "bp:Assign User-Based Security Group Event": "bp:assign_user_based_security_group_event",
-      "bp:Assign Work Schedule": "bp:assign_work_schedule",
-      "bp:Benefit Change (Benefit Event)": "bp:benefit_change",
-      "bp:Change Additional Names": "bp:change_additional_names",
-      "bp:Change Background Check Status": "bp:change_background_check_status",
-      "bp:Change Beneficiary": "bp:change_beneficiary",
-      "bp:Change Benefit Jobs": "bp:change_benefit_jobs",
-      "bp:Change Business Title": "bp:change_business_title",
-      "bp:Change Contact Information": "bp:change_contact_information",
-      "bp:Change Emergency Contacts": "bp:change_emergency_contacts",
-      "bp:Change Job": "bp:change_job",
-      "bp:Change Legal Name": "bp:change_legal_name",
-      "bp:Change Licenses": "bp:change_licenses",
-      "bp:Change No Retro Processing Prior To": "bp:change_no_retro_processing_prior_to",
-      "bp:Change Organization Assignments for Worker": "bp:change_organization_assignments_for_worker",
-      "bp:Change Other IDs": "bp:change_other_ids",
-      "bp:Change Person Name Pronunciation": "bp:change_person_name_pronunciation",
-      "bp:Change Person Photo": "bp:change_person_photo",
-      "bp:Change Personal Information": "bp:change_personal_information",
-      "bp:Change Preferred Name": "bp:change_preferred_name",
-      "bp:Change Veteran Status Identification": "bp:change_veteran_status_identification",
-      "bp:Change Work Space": "bp:change_work_space",
-      "bp:Close Evergreen Requisition": "bp:close_evergreen_requisition",
-      "bp:Close Job Requisition": "bp:close_job_requisition",
-      "bp:Close Position": "bp:close_position",
-      "bp:Compensation Review": "bp:compensation_review",
-      "bp:Complete Flex Team": "bp:complete_flex_team",
-      "bp:Contract Contingent Worker": "bp:contract_contingent_worker",
-      "bp:Correct Time Off": "bp:correct_time_off",
-      "bp:Course Offering": "bp:course_offering",
-      "bp:Create Job Requisition": "bp:create_job_requisition",
-      "bp:Create Named Professorship": "bp:create_named_professorship",
-      "bp:Create Position": "bp:create_position",
-      "bp:Dissolve Organization Structure": "bp:dissolve_organization_structure",
-      "bp:Edit Government IDs": "bp:edit_government_ids",
-      "bp:Edit Notice Periods": "bp:edit_notice_periods",
-      "bp:Edit Position": "bp:edit_position",
-      "bp:Edit Position Restrictions": "bp:edit_position_restrictions",
-      "bp:Edit Service Dates": "bp:edit_service_dates",
-      "bp:Edit Worker Additional Data": "bp:edit_worker_additional_data",
-      "bp:Employment Agreement": "bp:employment_agreement",
-      "bp:End Academic Appointment": "bp:end_academic_appointment",
-      "bp:End Additional Job": "bp:end_additional_job",
-      "bp:End Collective Agreement Assignment": "bp:end_collective_agreement_assignment",
-      "bp:End Contingent Worker Contract": "bp:end_contingent_worker_contract",
-      "bp:End Flexible Work Arrangement": "bp:end_flexible_work_arrangement",
-      "bp:End International Assignment": "bp:end_international_assignment",
-      "bp:Enroll in Content": "bp:enroll_in_content",
-      "bp:Enroll in Retirement Savings Plans": "bp:enroll_in_retirement_savings_plans",
-      "bp:Freeze Position": "bp:freeze_position",
-      "bp:Give Feedback": "bp:give_feedback",
-      "bp:Grant COBRA Eligibility": "bp:grant_cobra_eligibility",
-      "bp:Hire": "bp:hire",
-      "bp:Inactivate Organization": "bp:inactivate_organization",
-      "bp:Job Application": "bp:job_application",
-      "bp:Learning Enrollment": "bp:learning_enrollment",
-      "bp:Maintain Employee Contracts": "bp:maintain_employee_contracts",
-      "bp:Manage Committee Membership": "bp:manage_committee_membership",
-      "bp:Manage Course": "bp:manage_course",
-      "bp:Manage Course Offering": "bp:manage_course_offering",
-      "bp:Manage Equivalency Rule": "bp:manage_equivalency_rule",
-      "bp:Manage Extended Enterprise Learner": "bp:manage_extended_enterprise_learner",
-      "bp:Manage External Learning Assessor": "bp:manage_external_learning_assessor",
-      "bp:Manage Flex Team": "bp:manage_flex_team",
-      "bp:Manage Goals": "bp:manage_goals",
-      "bp:Manage Internal Learning Assessor": "bp:manage_internal_learning_assessor",
-      "bp:Manage Job Profile": "bp:manage_job_profile",
-      "bp:Manage Learning Certification Rule": "bp:manage_learning_certification_rule",
-      "bp:Manage Learning Prerequisite Rule": "bp:manage_learning_prerequisite_rule",
-      "bp:Manage Learning Program": "bp:manage_learning_program",
-      "bp:Manage Lesson": "bp:manage_lesson",
-      "bp:Manage Medicare Information": "bp:manage_medicare_information",
-      "bp:Manage Observational Checklist": "bp:manage_observational_checklist",
-      "bp:Manage Period Activity Pay Assignments": "bp:manage_period_activity_pay_assignments",
-      "bp:Mass Operation Management": "bp:mass_operation_management",
-      "bp:Move Candidate": "bp:move_candidate",
-      "bp:Move Candidate to Linked Evergreen Requisition": "bp:move_candidate_to_linked_evergreen_requisition",
-      "bp:Move Candidate to Linked Job Requisition": "bp:move_candidate_to_linked_job_requisition",
-      "bp:Move Job Requisition": "bp:move_job_requisition",
-      "bp:No Show": "bp:no_show",
-      "bp:Offboarding": "bp:offboarding",
-      "bp:Offer": "bp:offer",
-      "bp:Onboarding": "bp:onboarding",
-      "bp:Open Enrollment Event": "bp:open_enrollment_event",
-      "bp:Payroll Input": "bp:payroll_input",
-      "bp:Performance Review (Employee Review)": "bp:performance_review",
-      "bp:Personnel Action Request": "bp:personnel_action_request",
-      "bp:Place Worker on Leave": "bp:place_worker_on_leave",
-      "bp:Position Swap": "bp:position_swap",
-      "bp:Post Job": "bp:post_job",
-      "bp:Propose Compensation Change": "bp:propose_compensation_change",
-      "bp:Propose Compensation Hire": "bp:propose_compensation_hire",
-      "bp:Public Profile Preferences": "bp:public_profile_preferences",
-      "bp:Reactivate Organization": "bp:reactivate_organization",
-      "bp:Reassign Superior to Inactive Organization": "bp:reassign_superior_to_inactive_organization",
-      "bp:Refer a Candidate": "bp:refer_a_candidate",
-      "bp:Reference Letter Request": "bp:reference_letter_request",
-      "bp:Remove Retiree Status": "bp:remove_retiree_status",
-      "bp:Reorganization / Assign Superior": "bp:reorganization",
-      "bp:Report Safety Incident": "bp:report_safety_incident",
-      "bp:Request Bonus Payment": "bp:request_bonus_payment",
-      "bp:Request Compensation Change": "bp:request_compensation_change",
-      "bp:Request Default Compensation": "bp:request_default_compensation",
-      "bp:Request Employee Merit Adjustment": "bp:request_employee_merit_adjustment",
-      "bp:Request Flexible Work Arrangement": "bp:request_flexible_work_arrangement",
-      "bp:Request On-Demand Payment": "bp:request_on_demand_payment",
-      "bp:Request One-Time Payment": "bp:request_one_time_payment",
-      "bp:Request Requisition Compensation Change": "bp:request_requisition_compensation_change",
-      "bp:Request Stock Option Grant": "bp:request_stock_option_grant",
-      "bp:Request Time Off": "bp:request_time_off",
-      "bp:Return from Leave": "bp:return_from_leave",
-      "bp:Severance Worksheet": "bp:severance_worksheet",
-      "bp:Start International Assignment": "bp:start_international_assignment",
-      "bp:Switch Primary Job": "bp:switch_primary_job",
-      "bp:Termination": "bp:termination",
-      "bp:Unpost Job": "bp:unpost_job",
-      "bp:Update Academic Appointment": "bp:update_academic_appointment",
-      "bp:User-Based Security Group Event for Group": "bp:user_based_security_group_event_for_group",
-      "bp:Waive Learning Assignment": "bp:waive_learning_assignment"
-     }
-    }
-   ]
-  },
-  {
-   "path": "data/kb_sanity_report.json",
-   "format": "json",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 276,
-   "actual_lines": 276,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
-   "path": "data/manifest.json",
-   "format": "json",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 641,
-   "actual_lines": 641,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
   },
   {
    "path": "data/security_domains_hr.csv",
@@ -2120,6 +925,7 @@
      "distinct": 438,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -2139,6 +945,7 @@
      "distinct": 365,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -2176,6 +983,7 @@
      "distinct": 38,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -2191,53 +999,41 @@
      "separator": " | ",
      "rows": 38,
      "rows_empty": 0,
-     "values": 113,
-     "distinct": 86,
+     "values": 112,
+     "distinct": 85,
      "format_fail_rows": 0,
      "unresolved_rows": 4,
+     "unresolved_soft_rows": 4,
      "fail_rows": 4,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
      "unresolved_examples": [
       {
-       "value": "Self-Service: Contact Information (name varies)",
+       "value": "Self-Service: Contact Information",
        "count": 2
-      },
-      {
-       "value": "Domains needed for Get_/Put_ web services, e.g. Worker Data: Staffing (Get)",
-       "count": 1
       },
       {
        "value": "Person Data: Personal Data (Get)",
        "count": 1
       },
       {
-       "value": "Self-Service: Personal Information (name varies)",
+       "value": "Self-Service: Personal Information",
        "count": 1
       },
       {
        "value": "Self-Service: Talent",
        "count": 1
+      },
+      {
+       "value": "Worker Data: Compensation Management (executive plans only)",
+       "count": 1
       }
      ],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 6,
+     "unresolved_distinct": 5,
      "alias_suggestions": {}
     }
    ]
-  },
-  {
-   "path": "data/security_tenant_snapshot.json",
-   "format": "json",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 90,
-   "actual_lines": 90,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
   },
   {
    "path": "data/table_security_domains.csv",
@@ -2265,6 +1061,7 @@
      "distinct": 234,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -2284,6 +1081,7 @@
      "distinct": 380,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -2310,179 +1108,6 @@
    "keys": []
   },
   {
-   "path": "data/tenant_domain_permissions.csv",
-   "format": "csv",
-   "declared_rows": 7151,
-   "actual_rows": 7151,
-   "declared_lines": 7152,
-   "actual_lines": 7152,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": [
-    {
-     "column": "domain",
-     "kind": "domain_id",
-     "multi": false,
-     "separator": null,
-     "rows": 7151,
-     "rows_empty": 0,
-     "values": 7151,
-     "distinct": 891,
-     "format_fail_rows": 0,
-     "unresolved_rows": 4965,
-     "fail_rows": 4965,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "Manage: Organization Integration Documents",
-       "count": 33
-      },
-      {
-       "value": "View: Account Provisioning Integration Document",
-       "count": 33
-      },
-      {
-       "value": "View: Core Connector Integration Document",
-       "count": 33
-      },
-      {
-       "value": "View: Directory Service Integration Document",
-       "count": 33
-      },
-      {
-       "value": "View: Kronos Employee Extract Integration Document",
-       "count": 33
-      }
-     ],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 667,
-     "alias_suggestions": {}
-    },
-    {
-     "column": "security_group",
-     "kind": "group_id",
-     "multi": false,
-     "separator": null,
-     "rows": 7151,
-     "rows_empty": 0,
-     "values": 7151,
-     "distinct": 174,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "data/tenant_domain_policies.csv",
-   "format": "csv",
-   "declared_rows": 1048,
-   "actual_rows": 1048,
-   "declared_lines": 1049,
-   "actual_lines": 1049,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": [
-    {
-     "column": "domain",
-     "kind": "domain_id",
-     "multi": false,
-     "separator": null,
-     "rows": 1048,
-     "rows_empty": 0,
-     "values": 1048,
-     "distinct": 1003,
-     "format_fail_rows": 0,
-     "unresolved_rows": 806,
-     "fail_rows": 806,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "Self-Service: Benefits and Pay Hub",
-       "count": 2
-      },
-      {
-       "value": "Worker Data: Add Beneficiaries in Benefits Enrollment",
-       "count": 2
-      },
-      {
-       "value": "Worker Data: Add Dependent in Benefits Enrollment",
-       "count": 2
-      },
-      {
-       "value": "Worker Data: Benefit Annual Credit",
-       "count": 2
-      },
-      {
-       "value": "Worker Data: Benefits",
-       "count": 2
-      }
-     ],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 769,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "data/tenant_security_README.md",
-   "format": "md",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 19,
-   "actual_lines": 19,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
-   "path": "data/tenant_security_groups.csv",
-   "format": "csv",
-   "declared_rows": 174,
-   "actual_rows": 174,
-   "declared_lines": 175,
-   "actual_lines": 175,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": [
-    {
-     "column": "security_group",
-     "kind": "group_id",
-     "multi": false,
-     "separator": null,
-     "rows": 174,
-     "rows_empty": 0,
-     "values": 174,
-     "distinct": 174,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
    "path": "data/web_services_hr.csv",
    "format": "csv",
    "declared_rows": 1670,
@@ -2497,177 +1122,44 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
      "rows": 1670,
-     "rows_empty": 1528,
-     "values": 142,
-     "distinct": 124,
-     "format_fail_rows": 142,
+     "rows_empty": 1530,
+     "values": 140,
+     "distinct": 120,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 142,
-     "alias_fixable_rows": 140,
-     "format_fail_examples": [
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 3,
-       "canonical": "change_job"
-      },
-      {
-       "value": "Correct Time Off",
-       "reason": "not a canonical bp_id",
-       "count": 3,
-       "canonical": "correct_time_off"
-      },
-      {
-       "value": "Request Time Off",
-       "reason": "not a canonical bp_id",
-       "count": 3,
-       "canonical": "request_time_off"
-      },
-      {
-       "value": "Change Organization Assignments for Worker",
-       "reason": "not a canonical bp_id",
-       "count": 2,
-       "canonical": "change_organization_assignments_for_worker"
-      },
-      {
-       "value": "Change Work Space",
-       "reason": "not a canonical bp_id",
-       "count": 2,
-       "canonical": "change_work_space"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 124,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Add Academic Appointment": "add_academic_appointment",
-      "Add Additional Job": "add_additional_job",
-      "Add Flex Team Member": "add_flex_team_member",
-      "Add Retiree Status": "add_retiree_status",
-      "Admin Drop Learning Enrollment": "admin_drop_learning_enrollment",
-      "Assess Talent": "assess_talent",
-      "Assign Eligible Period Activities for Employee": "assign_eligible_period_activities_for_employee",
-      "Assign Roles": "assign_roles",
-      "Assign User-Based Security Group Event": "assign_user_based_security_group_event",
-      "Assign Work Schedule": "assign_work_schedule",
-      "Change Additional Names": "change_additional_names",
-      "Change Background Check Status": "change_background_check_status",
-      "Change Beneficiary": "change_beneficiary",
-      "Change Benefit Jobs": "change_benefit_jobs",
-      "Change Benefits for Life Event": "change_benefits_for_life_event",
-      "Change Business Title": "change_business_title",
-      "Change Emergency Contacts": "change_emergency_contacts",
-      "Change Government IDs": "change_government_ids",
-      "Change Home Contact Information": "change_home_contact_information",
-      "Change Job": "change_job",
-      "Change Licenses": "change_licenses",
-      "Change No Retro Processing Prior To": "change_no_retro_processing_prior_to",
-      "Change Organization Assignment": "change_organization_assignment",
-      "Change Organization Assignments for Worker": "change_organization_assignments_for_worker",
-      "Change Other IDs": "change_other_ids",
-      "Change Passports and Visas": "change_passports_and_visas",
-      "Change Person Name Pronunciation": "change_person_name_pronunciation",
-      "Change Person Photo": "change_person_photo",
-      "Change Veteran Status Identification": "change_veteran_status_identification",
-      "Change Work Contact Information": "change_work_contact_information",
-      "Change Work Space": "change_work_space",
-      "Close Evergreen Requisition": "close_evergreen_requisition",
-      "Close Job Requisition": "close_job_requisition",
-      "Close Position": "close_position",
-      "Complete Flex Team": "complete_flex_team",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Correct Time Off": "correct_time_off",
-      "Course Offering": "course_offering",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Named Professorship": "create_named_professorship",
-      "Create Position": "create_position",
-      "Dissolve Organization Structure": "dissolve_organization_structure",
-      "Edit Notice Periods": "edit_notice_periods",
-      "Edit Position": "edit_position",
-      "Edit Position Restrictions": "edit_position_restrictions",
-      "Edit Service Dates": "edit_service_dates",
-      "Employment Agreement": "employment_agreement",
-      "End Academic Appointment": "end_academic_appointment",
-      "End Additional Job": "end_additional_job",
-      "End Collective Agreement Assignment": "end_collective_agreement_assignment",
-      "End Contingent Worker Contract": "end_contingent_worker_contract",
-      "End Flexible Work Arrangement": "end_flexible_work_arrangement",
-      "End International Assignment": "end_international_assignment",
-      "Enroll in Content": "enroll_in_content",
-      "Enroll in Retirement Savings Plans": "enroll_in_retirement_savings_plans",
-      "Freeze Position": "freeze_position",
-      "Give Feedback": "give_feedback",
-      "Grant COBRA Eligibility": "grant_cobra_eligibility",
-      "Hire": "hire",
-      "Home Contact Change": "change_home_contact_information",
-      "Inactivate Organization": "inactivate_organization",
-      "Job Application": "job_application",
-      "Job Application (when a job application/stage is supplied)": "job_application",
-      "Learning Enrollment": "learning_enrollment",
-      "Legal Name Change": "change_legal_name",
-      "Maintain Employee Contracts": "maintain_employee_contracts",
-      "Manage Committee Membership": "manage_committee_membership",
-      "Manage Course": "manage_course",
-      "Manage Course Offering": "manage_course_offering",
-      "Manage Equivalency Rule": "manage_equivalency_rule",
-      "Manage Extended Enterprise Learner": "manage_extended_enterprise_learner",
-      "Manage External Learning Assessor": "manage_external_learning_assessor",
-      "Manage Flex Team": "manage_flex_team",
-      "Manage Goals": "manage_goals",
-      "Manage Internal Learning Assessor": "manage_internal_learning_assessor",
-      "Manage Job Profile": "manage_job_profile",
-      "Manage Learning Certification Rule": "manage_learning_certification_rule",
-      "Manage Learning Prerequisite Rule": "manage_learning_prerequisite_rule",
-      "Manage Learning Program": "manage_learning_program",
-      "Manage Lesson": "manage_lesson",
-      "Manage Medicare Information": "manage_medicare_information",
-      "Manage Observational Checklist": "manage_observational_checklist",
-      "Manage Period Activity Pay Assignments": "manage_period_activity_pay_assignments",
-      "Move Candidate": "move_candidate",
-      "Move Candidate to Linked Evergreen Requisition": "move_candidate_to_linked_evergreen_requisition",
-      "Move Candidate to Linked Job Requisition": "move_candidate_to_linked_job_requisition",
-      "Move Job Requisition": "move_job_requisition",
-      "Move Workers By Organization": "move_workers_by_organization",
-      "No Show": "no_show",
-      "Offer": "offer",
-      "Personal Information Change": "change_personal_information",
-      "Personnel Action Request": "personnel_action_request",
-      "Position Swap": "position_swap",
-      "Post Job": "post_job",
-      "Preferred Name Change": "change_preferred_name",
-      "Public Profile Preferences": "public_profile_preferences",
-      "Reactivate Organization": "reactivate_organization",
-      "Reassign Superior to Inactive Organization": "reassign_superior_to_inactive_organization",
-      "Refer a Candidate": "refer_a_candidate",
-      "Reference Letter Request": "reference_letter_request",
-      "Remove Retiree Status": "remove_retiree_status",
-      "Report Safety Incident": "report_safety_incident",
-      "Request Bonus Payment": "request_bonus_payment",
-      "Request Compensation Change": "request_compensation_change",
-      "Request Default Compensation": "request_default_compensation",
-      "Request Employee Merit Adjustment": "request_employee_merit_adjustment",
-      "Request Flexible Work Arrangement": "request_flexible_work_arrangement",
-      "Request Leave of Absence": "request_leave_of_absence",
-      "Request One-Time Payment": "request_one_time_payment",
-      "Request Requisition Compensation Change": "request_requisition_compensation_change",
-      "Request Return from Leave of Absence": "request_return_from_leave_of_absence",
-      "Request Stock Option Grant": "request_stock_option_grant",
-      "Request Time Off": "request_time_off",
-      "Severance Worksheet": "severance_worksheet",
-      "Start International Assignment": "start_international_assignment",
-      "Start Performance Review": "start_performance_review",
-      "Switch Primary Job": "switch_primary_job",
-      "Termination": "termination",
-      "Unpost Job": "unpost_job",
-      "Update Academic Appointment": "update_academic_appointment",
-      "User-Based Security Group Event for Group": "user_based_security_group_event_for_group",
-      "Waive Learning Assignment": "waive_learning_assignment"
-     }
+     "alias_suggestions": {}
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 1670,
+     "rows_empty": 0,
+     "values": 1670,
+     "distinct": 1669,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
     }
    ]
   },
@@ -2676,8 +1168,8 @@
    "format": "json",
    "declared_rows": 24,
    "actual_rows": 24,
-   "declared_lines": 1171,
-   "actual_lines": 1171,
+   "declared_lines": 1196,
+   "actual_lines": 1196,
    "sha256_ok": true,
    "primary_key": [
     "tool_name"
@@ -2686,70 +1178,24 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false,
      "separator": null,
      "rows": 24,
-     "rows_empty": 8,
-     "values": 16,
-     "distinct": 16,
-     "format_fail_rows": 16,
+     "rows_empty": 9,
+     "values": 15,
+     "distinct": 15,
+     "format_fail_rows": 0,
      "unresolved_rows": 0,
-     "fail_rows": 16,
-     "alias_fixable_rows": 15,
-     "format_fail_examples": [
-      {
-       "value": "Assign Roles",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "assign_roles"
-      },
-      {
-       "value": "Change Benefits for Life Event",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_benefits_for_life_event"
-      },
-      {
-       "value": "Change Job",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "change_job"
-      },
-      {
-       "value": "Contract Contingent Worker",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "contract_contingent_worker"
-      },
-      {
-       "value": "Create Job Requisition",
-       "reason": "not a canonical bp_id",
-       "count": 1,
-       "canonical": "create_job_requisition"
-      }
-     ],
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
      "unresolved_examples": [],
-     "format_fail_distinct": 16,
+     "format_fail_distinct": 0,
      "unresolved_distinct": 0,
-     "alias_suggestions": {
-      "Assign Roles": "assign_roles",
-      "Change Benefits for Life Event": "change_benefits_for_life_event",
-      "Change Job": "change_job",
-      "Contract Contingent Worker": "contract_contingent_worker",
-      "Create Job Requisition": "create_job_requisition",
-      "Create Position": "create_position",
-      "Hire": "hire",
-      "Home Contact Change": "change_home_contact_information",
-      "Job Application (when a job application/stage is supplied)": "job_application",
-      "Manage Job Profile": "manage_job_profile",
-      "Personal Information Change": "change_personal_information",
-      "Request Compensation Change": "request_compensation_change",
-      "Request Leave of Absence": "request_leave_of_absence",
-      "Request Time Off": "request_time_off",
-      "Termination": "termination"
-     }
+     "alias_suggestions": {}
     }
    ]
   },

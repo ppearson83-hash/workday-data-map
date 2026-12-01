@@ -20,7 +20,7 @@
       "file": "*data/processes.*",
       "field": "source",
       "match": "^finance-kb: Workday-delivered BP type \\(tenant security groups not published\\)$",
-      "reason": "85 finance BPs are listed because the demo tenant has a BP security policy for them. Only the Workday-delivered BP type name and functional area are published; these names are product metadata, identical in every tenant and in Workday's documentation. The tenant's initiating and approving groups are dropped by pipeline/kb.py. Decision: Phill can ask to drop these rows entirely."
+      "reason": "85 finance BPs are listed because the demo tenant has a BP security policy for them. Only the Workday-delivered BP type name and functional area are published; these names are product metadata, identical in every tenant and in Workday's documentation. The tenant's initiating and approving groups are dropped by pipeline/processes.py (and the tenant_* columns are stripped from kb/snapshot/ by kb.refresh). Decision: Phill can ask to drop these rows entirely."
     },
     {
       "rule": "row_count",

@@ -1,0 +1,537 @@
+table,security_domain
+absence_input,Worker Data: Time Off (Adjustments and Overrides)
+absence_table_tier_time_off_entry,Worker Data: Reports
+absence_table_tier_time_off_entry,Worker Data: Time Off (Time Off)
+absence_table_tier_time_off_entry,Worker Data: Time Off (Time Off Manager View)
+abstract_review_rating,Person Data: Competencies
+abstract_review_rating,Worker Data: Performance Reviews
+account,Manage: Payment Election
+account,Manage: Student Payment Elections
+account,Self-Service: Payment Election
+account,Self-Service: Payroll (My Payment Elections)
+account,Self-Service: Payroll Interface (Payment Elections)
+account,Self-Service: Student Payment Elections
+account,Self-Service: Student Proxy
+account,Worker Data: Payroll (Payment Elections)
+account,Worker Data: Payroll Interface (Payment Elections)
+additional_name_type,Public Reporting Items
+address,Person Data: Home Address
+address,Person Data: Work Address
+allowed_action,Business Process Administration
+alternate_name_usage,Public Reporting Items
+appointment_type,Appointee Data: Historical Appointments
+arrco_agirc_rubric_value,Set Up: Payroll (DSN) - FRA
+arrco_agirc_rubric_value,Set Up: Payroll - Company Specific (Taxes) - FRA
+assignable_role,Set Up: Assignable Roles
+assignment_mechanism,Public Reporting Items
+assignment_status,Public Reporting Items
+assignment_type,Worker Data: Historical Staffing Information
+authority,Person Data: Home Contact Information
+authority,Person Data: ID Information
+authority,Person Data: Personal Data
+authority,Person Data: Work Contact Information
+background_check,Candidate Data: Background Check History
+background_check,Pre-Hire Data: Background Check Status
+background_check,Worker Data: Background Check Status
+background_check_event,Candidate Data: Background Check History
+background_check_event,Pre-Hire Data: Background Check Status
+background_check_event,Worker Data: Background Check Status
+batch_id,Worker Data: Time Off (Adjustments and Overrides)
+beneficiary,Worker Data: Beneficiaries and Dependents
+benefit_group,Worker Data: Benefit Elections
+bonus_plan,Set Up: Merit and Bonus
+business_process_definition,Business Process Reporting
+business_process_definition,Manage: Business Process Definitions
+business_process_type,Business Process Administration
+calculated_date,Development
+campaign,Administer Campaigns
+campaign_record,Administer Campaigns
+campaign_record,Reports: Campaigns
+candidate,Candidate: Global Search
+candidate,Candidate Data: Job Application
+candidate,Candidate Data: Personal Information
+candidate,Prospects
+candidate_communication,Candidate Communication
+candidate_education,Candidate Data: Job Application
+candidate_education,Candidate Reporting
+candidate_experience,Candidate Data: Job Application
+candidate_experience,Candidate Reporting
+candidate_tag,Candidate Tags
+case,Help Case Data
+certification,Candidate Data: Job Application
+certification,Manage: Learning Certifications
+certification,Person Data: Certifications
+certification,Set Up: Skills and Experience
+certification_issuer,Set Up: Skills and Experience
+certification_qualification,Candidate Data: Job Application
+certification_qualification,Person Data: Certifications
+change_job_template,Staffing Actions: Change Job Date and Reason
+change_job_type,Staffing Actions: Change Job Date and Reason
+check_in,Worker Data: Check-Ins
+check_in_topic,Worker Data: Check-Ins
+checklist,Business Process Administration
+checklist,Manage: Business Process Definitions
+citizenship_status,Candidate Data: Citizenship Status
+citizenship_status,Person Data: Citizenship Status
+citizenship_status,Worker Data: Dependent Citizenship Status
+collective_agreement,Worker Data: Collective Agreements
+collective_agreement_factor_option,Worker Data: Collective Agreements
+comment,Business Process Administration
+common_boolean_enumeration,Public Reporting Items
+common_status,Public Reporting Items
+common_yes_no,Worker Data: Public Worker Reports
+communication_usage_access,Public Reporting Items
+communication_usage_behavior_tenanted,Public Reporting Items
+communication_usage_type,Public Reporting Items
+company,Manage: Company
+compensation_basis,Set Up: Base and Plan
+compensation_package,Set Up: Compensation Packages
+compensation_pay_range,Audits: Workday Support
+compensation_pay_range,Set Up: Compensation Guidelines
+compensation_pay_range,Set Up: Compensation Packages
+compensation_review_participation_organization_details,Audits: Workday Support
+compensation_review_participation_organization_details,Process: Compensation Management Events
+compensation_review_participation_organization_details,Process: Compensation Review Process Participant
+compensation_review_process,Process: Compensation Management Plan Employee Management
+compensation_review_process,Process: Compensation Plan Employee Management by Organization
+compensation_step,Set Up: Compensation Packages
+compensation_step,Set Up: Compensation Steps
+competency,Person Data: Competencies
+competency_qualification,Set Up: Skills and Experience
+completion_statuses,Worker Data: Employee Goals
+condition_rule,Business Process Administration
+condition_rule,Manage: Business Process Definitions
+condition_rule,Set Up: Custom Validations
+connect_campaign_record_action,Administer Campaigns
+connect_campaign_record_action,Reports: Campaigns
+connect_campaign_step,Administer Campaigns
+connect_campaign_step,Reports: Campaigns
+content_provider,Set Up: Learning Catalog
+correction_event,Business Process Administration
+cost_center,Manage: Cost Center
+country,"Set Up: Contact Info, IDs, and Personal Data"
+country_region,"Set Up: Contact Info, IDs, and Personal Data"
+course_lesson,Set Up: Learning Catalog
+currency,Reports: Currency Rates
+currency,Set Up: Currencies
+currency,Set Up: Currency (Compensation functional area)
+currency,Set Up: Payroll - Company Specific (Accounting)
+currency_rate_type,Set Up: Currency (Compensation functional area)
+currency_rate_type,Set Up: Currency Rates
+custom_field_type_1,Custom Object Management
+custom_identifier,Person Data: ID Information
+custom_list_value,Custom Object Management
+custom_organization,Manage: Custom Organization
+custom_organization,Reports: Organization
+custom_validation_result,Public Reporting Items
+day_of_the_week,Public Reporting Items
+deduction,Set Up: Payroll (Calculations - Payroll Specific)
+deduction_recipient,Set Up: Payroll (Payroll Third-Party Payments)
+deduction_recipient,Worker Data: Payroll (Income Withholding Orders)
+degree,Candidate Data: Job Application
+degree,Person Data: Education
+degree,Set Up: Skills and Experience
+dependent,Worker Data: Beneficiaries and Dependents
+development_item,Worker Data: Development Items
+development_item_category,Public Reporting Items
+development_item_status,Public Reporting Items
+domain,Security Configuration
+duo_authentication_type,Security Configuration
+earning,Set Up: Payroll (Calculations - Payroll Specific)
+education,Candidate Data: Job Application
+education,Person Data: Education
+educational_credential,Public Reporting Items
+educational_credential_type,Public Reporting Items
+educational_credential_usage,Public Reporting Items
+eligibility,Public Reporting Items
+eligibility_rule_type,Public Reporting Items
+emergency_contact,Person Data: Emergency Contacts
+employee_contract,Worker Data: Employee Contracts
+employee_contract_reason,Worker Data: Employee Contracts
+employee_contract_status,Worker Data: Employee Contracts
+employee_contract_type,Worker Data: Employee Contracts
+employee_probation_period,Worker Data: Probation Periods
+employment_agreement,Pre-Hire Data: Employment Agreement
+establishment,Worker Data: Establishments
+ethnicity,Candidate Data: Ethnicity
+ethnicity,Person Data: Ethnicity
+ethnicity,Pre-Hire Personal Data: Ethnicity/Disability/Religion/Country of Birth
+ethnicity_details,Person Data: Ethnicity
+event_classification,Business Process Administration
+event_classification_category,Business Process Reporting
+event_classification_subcategory,Business Process Reporting
+event_record,Business Process Administration
+event_record,Business Process Reporting
+event_record_action,Business Process Administration
+event_service,Business Process Administration
+event_service,Manage: Business Process Definitions
+event_service_configuration,Business Process Administration
+event_service_configuration,Manage: Business Process Definitions
+extended_enterprise_learner,Manage: Extended Enterprise
+extended_enterprise_learner,Manage: Extended Enterprise Affiliation Learners
+extended_enterprise_learner,Reports: Extended Enterprise Affiliation Learners
+external_disability_self_identification_record,Person Data: Disabilities
+external_learning_user,View External Learning User
+external_pay_group_do_not_use,Worker Data: Payroll Interface (Pay Group Specific)
+external_skill,Manage: External Skills
+external_skill_match_type,Manage: External Skills
+feedback_given,Worker Data: Anytime Feedback
+feedback_given,Worker Data: Role Requested Feedback
+feedback_given,Worker Data: Self Requested Feedback
+field_of_study,Candidate Data: Job Application
+field_of_study,Person Data: Education
+field_of_study,Set Up: Skills and Experience
+flexible_work_arrangement,Worker Data: Flexible Work Arrangements
+form_i_9,Worker Data: I-9 Forms
+frequency,Set Up: Compensation General
+fringe_basis,Set Up: Payroll (Calculations - Payroll Specific)
+fte_dimension_abstract,Worker Data: Historical Staffing Information
+full_service_equivalent_worker_category,Reports: Full-Service Equivalent
+functional_area,Security Configuration
+future_payment_plan_assignment,Worker Data: Compensation by Organization
+gender,Person Data: Gender
+gender_identity,Candidate Data: Gender Identity
+gender_identity,Candidate Data: Sexual Orientation & Gender Identity
+gender_identity,Person Data: Gender Identity
+gender_identity,Person Data: Sexual Orientation & Gender Identity
+gender_identity,Pre-Hire Personal Data: Sexual Orientation & Gender Identity
+global_name_interface,Person Data: Legal Name
+global_name_interface,Person Data: Preferred Name
+global_name_interface,Person Data: Relatives' Names
+global_setup_data_mapping,Person Data: Personal Data
+goal,Worker Data: Employee Goals
+goal_category,Set Up: Goals
+goal_category,Worker Data: Employee Goals
+government_identifier,Person Data: ID Information
+health_care_election,Worker Data: Benefit Elections
+health_savings_account_election,Worker Data: Benefit Elections
+hiring_restrictions,Worker Data: All Positions
+historical_expiration_changes,Set Up: Learning
+holiday_calendar,Set Up: Calendar
+holiday_calendar_event,Set Up: Calendar
+identifier_type,Public Reporting Items
+incomplete_time_block,Reports: Time Tracking
+incomplete_time_block,Worker Data: Time Calendar
+incomplete_time_block,Worker Data: Time Tracking High Volume Enter Time
+inherent_permission,Security Configuration
+insurance_election,Worker Data: Benefit Elections
+internet_email_address,Person Data: Home Email
+internet_email_address,Person Data: Work Email
+interview,Candidate Data: Interview Schedule
+is_manager,Worker Data: Staffing
+is_people_manager,Public Reporting Items
+job_application,Candidate Data: Job Application
+job_application_event,Candidate Data: Job Application
+job_category,Job Profile: View
+job_category,Set Up: Job
+job_classification,Staffing Actions: Additional Job Classifications
+job_classification,Worker Data: Current Staffing Information
+job_classification,Worker Data: Historical Staffing Information
+job_classification_group,Worker Data: Current Staffing Information
+job_classification_group,Worker Data: Historical Staffing Information
+job_family,Job Information
+job_history,Candidate Data: Job Application
+job_history,Person Data: Job History
+job_history_company,Candidate Data: Job Application
+job_history_company,Person Data: Job History
+job_history_company,Set Up: Skills and Experience
+job_history_industry,Candidate Data: Job Application
+job_history_industry,Person Data: Job History
+job_history_industry,Set Up: Skills and Experience
+job_level,Worker Data: Historical Staffing Information
+job_posting_anchor,Job Postings
+job_posting_details,Job Postings
+job_posting_site,Set Up: Recruiting
+job_profile,Job Profile: View
+job_profile_exempt,Job Profile: View
+job_profile_pay_rate,Job Profile: Pay
+job_requisition,Job Requisition Data
+job_requisition_custom_data_snapshot,Job Requisition Data
+job_requisition_event,Job Requisition Data
+job_requisition_remote_type,Set Up: Recruiting
+job_requisition_status,Job Requisition Data
+job_type,Worker Data: All Positions
+journey,Manage: Journey Builders
+journey_step,Manage: Journey Builders
+journey_step_group,Manage: Journey Builders
+journey_step_type,Manage: Journey Builders
+language,Candidate Data: Job Application
+language,Person Data: Languages
+language_ability,Public Reporting Items
+language_skill,Candidate Data: Job Application
+language_skill,Person Data: Languages
+language_skill,Set Up: Skills and Experience
+learner_assignment,Person Data: Learning
+learner_assignment,Reports: Learning Record
+learner_assignment_cycle,Person Data: Learning
+learner_assignment_cycle,Reports: Learning Record
+learning_access_type,Set Up: Learning Catalog
+learning_assessor,Manage: Create and Edit Learning Roles
+learning_catalog,Set Up: Learning
+learning_catalog,Set Up: Learning Catalog
+learning_certification_rule,Manage: Learning Certifications
+learning_certification_rule,Manage: Learning Content
+learning_certification_rule,Set Up: Learning Catalog
+learning_content,Learning Access
+learning_content,Manage: Learning Content
+learning_content,Manage: Learning Course Enrollments
+learning_content,Set Up: Learning Catalog
+learning_content_type,Set Up: Learning
+learning_course_author,Set Up: Learning Catalog
+learning_course_publisher,Set Up: Learning Catalog
+learning_expiration_rule_abstract,Set Up: Learning Catalog
+learning_grade,Set Up: Learning
+learning_instructor,Manage: Create and Edit Learning Roles
+learning_instructor,Manage: Learning Content
+learning_instructor,Reports: Archived External Learning Users
+learning_instructor,Set Up: Learning Catalog
+learning_prerequisite_rule,Manage: Learning Content
+learning_prerequisite_rule,Set Up: Learning Catalog
+learning_record,Person Data: Learning
+learning_record,Reports: Learning Record
+learning_record_type,Set Up: Learning
+learning_registerable_status,Set Up: Learning
+learning_requirement_level,Public Reporting Items
+learning_retrainable_completion_type,Set Up: Learning
+learning_time_unit,Set Up: Learning Catalog
+learning_topic,Manage: Learning Content
+learning_topic,Set Up: Learning
+learning_topic,Set Up: Learning Catalog
+learning_trainer_type,Set Up: Learning
+learning_unit_type,Set Up: Learning Catalog
+leave_request_event,Worker Data: Leave of Absence
+leave_return_event,Self-Service: Leave of Absence
+leave_return_event,Worker Data: Leave of Absence
+leave_return_event,Worker Data: Leave of Absence (Leave of Absence Manager View)
+leave_type_reason,Self-Service: Leave of Absence
+leave_type_reason,Worker Data: Leave of Absence
+leave_type_reason,Worker Data: Leave of Absence (Leave of Absence Manager View)
+license_identifier,Person Data: Licenses
+local_termination_reason,Worker Data: Active and Terminated Workers
+local_termination_reason,Worker Data: Terminations
+locale,Public Reporting Items
+location,Location: View
+location_hierarchy,Reports: Organization
+location_type,Location: View
+location_usage,Location: View
+management_level,Management Level: View
+marital_status,Candidate Data: Marital Status
+marital_status,Person Data: Marital Status
+marital_status,Pre-Hire Personal Data: Age/Marital Status
+matrix_organization,Manage: Matrix Organizations
+matrix_organization,Worker Data: Organizations
+merit_plan,Set Up: Merit and Bonus
+military_service,Person Data: Additional Military Service
+multi_factor_authentication_type,Security Configuration
+n_box_cell,Development
+national_id_type,View: National Identifiers - All
+national_identifier_interface,View: National Identifiers - All
+new_skill,Set Up: Skills and Experience
+ni_category,Public Reporting Items
+notice_period,Worker Data: Notice Periods
+numeric_rating,Set Up: Learning Catalog
+offer_employment_agreement,Pre-Hire Data: Employment Agreement
+onboarding_business_process,Worker Data: Onboarding
+onboarding_plan,Set Up: Onboarding
+onboarding_plan_assignment,Worker Data: Onboarding
+organization_schedule,Reports: Schedule Shift Details
+organization_schedule_state,Reports: Schedule Shift Details
+organization_subtype,Reports: Organization
+organization_type,Reports: Organization
+participant_state,Public Reporting Items
+passport_identifier,Person Data: ID Information
+pay_group,Set Up: Payroll - Pay Group Specific
+pay_rate_type,Worker Data: Historical Staffing Information
+payroll_federal_authority,Public Reporting Items
+payroll_income_code,Public Reporting Items
+payroll_local_city_authority,Public Reporting Items
+payroll_local_county_authority,Public Reporting Items
+payroll_local_school_district_authority,Public Reporting Items
+payroll_other_authority,Public Reporting Items
+payroll_payment,Process: Payroll Settlement
+payroll_payment,Process: Settlement
+payroll_result,Reports: Pay Calculation Results for Worker (Results)
+payroll_state_authority,Public Reporting Items
+payroll_third_party_payment,Process: Payroll Settlement
+payroll_third_party_payment,Process: Payroll Third-Party Payments Settlement
+payroll_third_party_payment,Process: Settlement
+performance_review,Worker Data: Performance Reviews
+period,Set Up: Time Off (Calculations - Absence Specific)
+person,Person Data: Person Reports
+person_skill_source_category,Public Reporting Items
+phone_interface,Person Data: Home Phone
+phone_interface,Person Data: Work Phone
+phone_type,Person Data: Home Phone
+phone_type,Person Data: Work Phone
+position,Worker Data: All Positions
+position_budget,Process: Manager Position Budgets
+position_restrictions,Worker Data: All Positions
+position_status,Public Reporting Items
+position_worker_type,Worker Data: Historical Staffing Information
+post_job_event,Job Postings
+potential,Set Up: Talent
+pre_hire,Manage Pre-Hire Process: Manage Pre-Hires
+pre_hire,Manage Pre-Hire Process: View Pre-Hire
+pre_hire_probation_period_unit,Pre-Hire Data: Employment Agreement
+predictive_scheduling_penalty,Scheduling: Predictive Scheduling Penalties
+pronoun,Candidate Data: Pronoun
+pronoun,Person Data: Pronoun
+prospect,Reports: Prospect
+prospect_status,All Prospects
+prospect_type,All Prospects
+question,Question Library
+question_display_option,Questionnaire Results
+question_item,Questionnaire Creation and Distribution
+question_item,Reports: Questionnaires
+question_multiple_choice_answer,Questionnaire Results
+question_score,Questionnaire Results
+question_type,Questionnaire Results
+questionnaire,Questionnaire Creation and Distribution
+questionnaire,Reports: Questionnaires
+questionnaire_answer,Questionnaire Results
+questionnaire_attachment,Questionnaire Results
+questionnaire_configuration_type,Questionnaire Results
+questionnaire_response,Questionnaire Results
+questionnaire_response_status,Questionnaire Results
+quicklink_assignment,Quicklinks
+quicklink_group,Set Up: System
+quicklink_item,Set Up: System
+rank,Appointee Data: Historical Appointments
+rating_scale,Person Data: Competencies
+rating_scale,Worker Data: Performance Reviews
+recruit_role_type,Candidate Data: Job Application
+recruiting_assessment,Candidate Data: Assessment Results
+recruiting_assessment_event,Candidate Data: Assessment Results
+recruiting_assessment_test_result,Candidate Data: Assessment Results
+recruiting_disposition,Candidate Data: Job Application
+recruiting_source,Candidate Data: Job Application
+recruiting_stage,Candidate Data: Job Application
+recruiting_status,Candidate Data: Job Application
+reference_check,Candidate Data: Reference Check Results
+referral_relationship,Candidate Data: Job Application
+region,Manage: Region
+relational_operator,Public Reporting Items
+religion,Person Data: Religion
+relocation_area,Public Reporting Items
+relocation_preferences,Worker Data: Interests
+relocation_preferences,Worker Data: Relocation Preferences
+reminder,Administer Campaigns
+reminder,Manage: Learning Content
+retention,Set Up: Talent
+retiree_organization,Reports: Organization
+retirement_savings_election,Worker Data: Benefit Elections
+role_assignment,Manage: Organization Roles
+run_category,Set Up: Payroll Interface
+run_category,Set Up: Payroll - Pay Group Specific
+saml_identity_provider,Security Configuration
+schedule_shift,Reports: Schedule Shift Details
+schedule_shift_meals_and_breaks,Reports: Schedule Shift Details
+schedule_tag_value,Set Up: Scheduling: High Level Scheduling Settings
+scheduling_productivity_entry,Reports: Scheduling Labor Demand and Productivity
+school,Candidate Data: Job Application
+school,Person Data: Education
+school,Set Up: Skills and Experience
+school_type,Public Reporting Items
+security_group,Security Configuration
+security_operation,Security Configuration
+security_policy_permission,Security Configuration
+self_identification_of_disability_status,Candidate Data: Personal Information
+service_team,Reports: Help Case Management
+sexual_orientation,Candidate Data: Sexual Orientation
+sexual_orientation,Candidate Data: Sexual Orientation & Gender Identity
+sexual_orientation,Person Data: Sexual Orientation
+sexual_orientation,Person Data: Sexual Orientation & Gender Identity
+sexual_orientation,Pre-Hire Personal Data: Sexual Orientation & Gender Identity
+skill,Set Up: Skills and Experience
+skill,Talent Review
+skill_category,Set Up: Skills and Experience
+skill_category_group,Set Up: Skills and Experience
+skill_level,Set Up: Learning
+skill_rating,Worker Data: Skill Ratings
+skill_vendor,Manage: External Skills
+smart_list,Audits: Workday Support
+smart_list,Set Up: Student Eligibility Rules
+smart_list,View: Smart Lists
+social_network,Person Data: Social Networks
+social_network_account,Person Data: Social Networks
+social_rating_detail,Set Up: Learning Catalog
+specialty,Set Up: Appointment Specialties
+specialty,Set Up: Skills and Experience
+specialty_achievement,Public Reporting Items
+staffing_event,Worker Data: Historical Staffing Information
+staffing_interface_status_for_crf,Worker Data: Historical Staffing Information
+status,Public Reporting Items
+stock_grant,Audits: Workday Support
+stock_grant,Set Up: Stock
+stock_grant,Worker Data: Stock Grants
+stock_plan,Set Up: Stock
+succession_plan,Worker Data: Succession
+succession_plan_candidate,Worker Data: Succession
+succession_pool,Talent Pool: View and Edit
+succession_readiness,Set Up: Succession
+succession_strategy,Set Up: Succession
+supervisory_organization,Manage: Supervisory Organization
+supervisory_organization,View: Supervisory Organization
+supervisory_organization,Worker Data: Organizations
+survey,Create and Manage Surveys
+survey,Manage: Surveys
+survey,Questionnaire Creation and Distribution
+system_account_signon,Workday Account Monitoring
+time_block,Reports: Time Tracking
+time_block,Worker Data: Time Calendar
+time_block,Worker Data: Time Tracking High Volume Enter Time
+time_clock_event,Reports: Time Tracking
+time_clock_event,Worker Data: Reports
+time_off_entry,Self-Service: Time Off
+time_off_entry,Worker Data: Time Off (Time Off)
+time_off_entry,Worker Data: Time Off (Time Off Manager View)
+time_off_event,Self-Service: Time Off
+time_off_event,Worker Data: Time Off (Time Off)
+time_off_event,Worker Data: Time Off (Time Off Manager View)
+time_off_plan,Set Up: Time Off (Calculations - Absence Specific)
+time_off_plan_balance,Worker Data: Time Off (Time Off Balances)
+time_off_reason,Self-Service: Time Off
+time_off_reason,Worker Data: Time Off (Time Off)
+time_off_reason,Worker Data: Time Off (Time Off Manager View)
+time_profile,Worker Data: Historical Staffing Information
+time_type,Worker Data: Historical Staffing Information
+time_type_subtype,Worker Data: Historical Staffing Information
+time_zone,Public Reporting Items
+to_do,Business Process Administration
+to_do,Business Process Reporting
+to_do,Manage: Business Process Definitions
+union,Worker Data: Unions
+union_member,Worker Data: Unions
+unit_of_time,Set Up: Time Off (Calculations - Generic)
+urssaf_rubric_value,Set Up: Payroll (DSN) - FRA
+urssaf_rubric_value,Set Up: Payroll - Company Specific (Taxes) - FRA
+us_protected_veteran_status_type,Worker Data: Veteran Status Identification
+us_veteran_status,Worker Data: Veteran Status Identification
+us_veteran_status_tenanted,Worker Data: Veteran Status Identification
+user_language,OMS Development
+version_schema,Set Up: Learning
+visa_identifier,Person Data: ID Information
+web_address,Person Data: Home Web Address
+web_address,Person Data: Work Web Address
+withholding_order_worktag,Worker Data: Payroll (Income Withholding Orders)
+work_experience,Candidate Data: Job Application
+work_experience,Worker Data: Work Experience
+work_function,Set Up: Job
+work_relationship_type,Public Reporting Items
+work_schedule_calendar,Set Up: Time Tracking
+work_shift,Worker Data: Work Shifts
+workday_account,Workday Accounts
+worker,Worker Data: Public Worker Reports
+worker_aus_superannuation_choice,Worker Data: Payroll (Company Specific) - AUS
+worker_calibration_event,Worker Data: Calibration
+worker_type,Worker Data: Historical Staffing Information
+workers_compensation_code,Job Profile: View
+workers_compensation_code,Worker Data: Historical Staffing Information
+workflow_notification,Business Process Administration
+workflow_state,Business Process Reporting
+workflow_step,Business Process Administration
+workflow_step,Business Process Reporting
+workflow_step,Manage: Business Process Definitions
+workflow_step_help_text,Business Process Administration
+workflow_step_help_text,Manage: Business Process Definitions
+workflow_step_type,Business Process Reporting

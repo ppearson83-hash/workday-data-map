@@ -1,0 +1,847 @@
+{
+ "$schema": "https://github.com/ppearson83-hash/workday-data-map/blob/main/kb/schema/kb_manifest.schema.json",
+ "contract_version": "1.0",
+ "kb": {
+  "id": "psa",
+  "name": "Workday PSA knowledge base",
+  "scope": "psa",
+  "owner_thread": "Build PSA knowledge base",
+  "location": "kb/snapshot/psa/",
+  "excluded_dirs": [
+   "source/",
+   "scripts/",
+   "tenant/"
+  ]
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "description": "Overview of the PSA knowledge base.",
+   "bytes": 4702,
+   "sha256": "7a55c0ad8f399a18a77a823e6a5f2e3e6f89dd3d895168bb2344a02a1fbb909f",
+   "lines": 43,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "README_FOR_AGENTS.md",
+   "format": "md",
+   "description": "Shared id conventions the PSA research agents followed.",
+   "bytes": 1545,
+   "sha256": "a416b38ed11716aea84132f403049b0b9ccc678f2fb0a01a428a0ffa04c45d04",
+   "lines": 15,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/api_design_ai_native.md",
+   "format": "md",
+   "description": "API design for an AI-native PSA.",
+   "bytes": 6883,
+   "sha256": "3769c558a087987973f56afeb84c2c3f0405f367fb738809e11b736925eaa5c1",
+   "lines": 63,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/apis.md",
+   "format": "md",
+   "description": "PSA APIs explained.",
+   "bytes": 10997,
+   "sha256": "b0c4376f87c60e2d9bb403629b3e7cf73e71674414d8240dc13242607e33bdd2",
+   "lines": 117,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/op_table_map.csv",
+   "format": "csv",
+   "description": "Operation -> table with access (read/write).",
+   "bytes": 31991,
+   "sha256": "ed04e432a7b6eec68d2ace1837e854d08e56c782544fab91dfeac72b4f5457eb",
+   "lines": 471,
+   "rows": 470,
+   "records_path": null,
+   "columns": [
+    "op_id",
+    "table_id",
+    "access"
+   ],
+   "primary_key": [
+    "op_id",
+    "table_id",
+    "access"
+   ],
+   "provenance": null,
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "apis/operations.csv",
+   "format": "csv",
+   "description": "PSA web service and REST operations that resolve in the API catalog, with tables and related BP (REST method and path in http_method / rest_path).",
+   "bytes": 67108,
+   "sha256": "d512945f324eb473ded135bb2418d214c5bf26accf2ab04acc222c9a3941ed65",
+   "lines": 213,
+   "rows": 212,
+   "records_path": null,
+   "columns": [
+    "op_id",
+    "service",
+    "operation",
+    "kind",
+    "protocol",
+    "http_method",
+    "rest_path",
+    "subdomain",
+    "description",
+    "primary_table_ids",
+    "related_bp_id",
+    "source",
+    "source_url",
+    "confidence"
+   ],
+   "primary_key": [
+    "op_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false
+    },
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "apis/operations_unresolved.csv",
+   "format": "csv",
+   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv, plus table_access (table:read|write).",
+   "bytes": 2938,
+   "sha256": "1611074efbb6d5c3f391e5cda8899de3c44e1a39c966768d9dfd8415977817c6",
+   "lines": 9,
+   "rows": 8,
+   "records_path": null,
+   "columns": [
+    "candidate_op_id",
+    "service",
+    "operation",
+    "kind",
+    "protocol",
+    "http_method",
+    "rest_path",
+    "subdomain",
+    "description",
+    "primary_table_ids",
+    "related_bp_id",
+    "source",
+    "source_url",
+    "confidence",
+    "table_access"
+   ],
+   "primary_key": [
+    "candidate_op_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "bp_aliases.csv",
+   "format": "csv",
+   "description": "PSA-local BP aliases (agent-invented ids -> PSA bp_id). Superseded by kb/bp_aliases.csv in the data-map repo.",
+   "bytes": 1301,
+   "sha256": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
+   "lines": 20,
+   "rows": 19,
+   "records_path": null,
+   "columns": [
+    "alias_bp_id",
+    "canonical_bp_id",
+    "used_in",
+    "note"
+   ],
+   "primary_key": [
+    "alias_bp_id"
+   ],
+   "provenance": null,
+   "keys": [
+    {
+     "column": "canonical_bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "business_processes/ai_native_notes.md",
+   "format": "md",
+   "description": "Notes on making PSA processes AI-native.",
+   "bytes": 6172,
+   "sha256": "00649dc4b453f00b88df2374f22dba0a88c624f9dc7fa340f5f11a5336dea7ba",
+   "lines": 47,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "business_processes/bp_object_map.csv",
+   "format": "csv",
+   "description": "BP -> table with access (create/update/read).",
+   "bytes": 19698,
+   "sha256": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b",
+   "lines": 277,
+   "rows": 276,
+   "records_path": null,
+   "columns": [
+    "bp_id",
+    "table_id",
+    "access",
+    "source"
+   ],
+   "primary_key": [
+    "bp_id",
+    "table_id",
+    "access"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "business_processes/business_processes.csv",
+   "format": "csv",
+   "description": "36 PSA business processes: purpose, initiators, steps, objects created/updated/read.",
+   "bytes": 22467,
+   "sha256": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
+   "lines": 37,
+   "rows": 36,
+   "records_path": null,
+   "columns": [
+    "bp_id",
+    "bp_name",
+    "kind",
+    "subdomain",
+    "purpose",
+    "initiators",
+    "typical_steps",
+    "subprocesses",
+    "triggers_next",
+    "objects_created",
+    "objects_updated",
+    "objects_read",
+    "source",
+    "source_url"
+   ],
+   "primary_key": [
+    "bp_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false
+    },
+    {
+     "column": "initiators",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "objects_created",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "objects_read",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "objects_updated",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "triggers_next",
+     "kind": "bp_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  },
+  {
+   "path": "business_processes/lifecycle.md",
+   "format": "md",
+   "description": "PSA lifecycle from quote to cash.",
+   "bytes": 10536,
+   "sha256": "c57da5e468662ca6aa4acac946822872dc26f5a96e0c3da95a1a358ad95e4fb9",
+   "lines": 111,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/columns.csv",
+   "format": "csv",
+   "description": "Columns of the PSA tables: type, key, FK reference tables, column-level domains.",
+   "bytes": 858099,
+   "sha256": "dc5fec5750766982134ae71857631ae5587d39ccb92fa3921002f3b4caa837c4",
+   "lines": 4631,
+   "rows": 4630,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "column",
+    "field_name",
+    "data_type",
+    "key",
+    "reference_tables",
+    "description",
+    "column_domains"
+   ],
+   "primary_key": [
+    "table_id",
+    "column"
+   ],
+   "provenance": null,
+   "keys": [
+    {
+     "column": "column_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "reference_tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "data_model/data_model.md",
+   "format": "md",
+   "description": "PSA data model explained.",
+   "bytes": 14553,
+   "sha256": "f64041d6a4f88db32bcfbf12c536103e441e674821e5c7b19001f82875d55094",
+   "lines": 144,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/entities.json",
+   "format": "json",
+   "description": "Deep profiles of 57 core PSA entities (key fields, references).",
+   "bytes": 87532,
+   "sha256": "fd18e8f01d1c74757f6d0702b2c3a5617d52770028fc34af8e4147a39f043158",
+   "lines": 3970,
+   "rows": 57,
+   "records_path": null,
+   "columns": [
+    "business_object",
+    "description",
+    "id",
+    "importance",
+    "key_fields",
+    "referenced_by",
+    "references",
+    "source",
+    "subdomain"
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "id",
+     "kind": "table_id",
+     "multi": false
+    },
+    {
+     "column": "referenced_by",
+     "kind": "table_id",
+     "multi": true,
+     "separator": null
+    },
+    {
+     "column": "references",
+     "kind": "table_id",
+     "multi": true,
+     "separator": null
+    }
+   ]
+  },
+  {
+   "path": "data_model/postgres_schema.sql",
+   "format": "sql",
+   "description": "Postgres DDL for a free PSA system derived from the catalog.",
+   "bytes": 39687,
+   "sha256": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2",
+   "lines": 729,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/relationships.csv",
+   "format": "csv",
+   "description": "FK edges between PSA tables.",
+   "bytes": 252549,
+   "sha256": "44665d5a0ec6d4f3c1d8a0e28bc846ac1a1498cb22e18095f55ea4f55d447c2e",
+   "lines": 3129,
+   "rows": 3128,
+   "records_path": null,
+   "columns": [
+    "from_table",
+    "from_column",
+    "to_table",
+    "cardinality_guess",
+    "to_table_in_catalog",
+    "source"
+   ],
+   "primary_key": [
+    "from_table",
+    "from_column",
+    "to_table"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "from_table",
+     "kind": "table_id",
+     "multi": false
+    },
+    {
+     "column": "to_table",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "data_model/tables.csv",
+   "format": "csv",
+   "description": "PSA core and shared-context tables with subdomain, importance and security domains.",
+   "bytes": 31391,
+   "sha256": "b596c7fe5c2029caea813402ab316a5a91e10e1b5858423f2f60912b8e55316b",
+   "lines": 144,
+   "rows": 143,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "business_object",
+    "subdomain",
+    "scope",
+    "column_count",
+    "primary_key_columns",
+    "description",
+    "security_domains",
+    "is_setup_data",
+    "importance"
+   ],
+   "primary_key": [
+    "table_id"
+   ],
+   "provenance": null,
+   "keys": [
+    {
+     "column": "security_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "index.json",
+   "format": "json",
+   "description": "Legacy PSA index (join keys, file list, counts). Superseded by kb_manifest.json.",
+   "bytes": 950,
+   "sha256": "a895a959c979e3f7b263a0de9bca82f76db1eb84e99791f47209512d9dcb39c5",
+   "lines": 49,
+   "rows": null,
+   "records_path": null,
+   "columns": [
+    "counts",
+    "files",
+    "generated",
+    "join_keys"
+   ],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "psa_chain.csv",
+   "format": "csv",
+   "description": "One row per table x BP x op: the PSA data -> BP -> API -> security chain.",
+   "bytes": 82372,
+   "sha256": "6d99017c674cf4e0ed0238a32f0d53f44d36cdff701cd097b560beb17cd1b2d0",
+   "lines": 344,
+   "rows": 343,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "subdomain",
+    "importance",
+    "bp_id",
+    "bp_access",
+    "bp_kind",
+    "op_id",
+    "op_candidate",
+    "op_confidence",
+    "table_domains",
+    "bp_initiators",
+    "bp_approvers"
+   ],
+   "primary_key": [
+    "table_id",
+    "bp_id",
+    "bp_access",
+    "op_id",
+    "op_candidate"
+   ],
+   "provenance": null,
+   "keys": [
+    {
+     "column": "bp_approvers",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false
+    },
+    {
+     "column": "bp_initiators",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false
+    },
+    {
+     "column": "table_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "security/bp_security.csv",
+   "format": "csv",
+   "description": "BP -> initiating, approving, viewing and cancel groups.",
+   "bytes": 7939,
+   "sha256": "222bcd5b2936255d97dc58eb9827cba5fd560d6d1a065b52406526e469c02bb2",
+   "lines": 25,
+   "rows": 24,
+   "records_path": null,
+   "columns": [
+    "bp_id",
+    "bp_name",
+    "subdomain",
+    "initiating_groups",
+    "approving_groups",
+    "view_groups",
+    "cancel_rescind_groups",
+    "notes",
+    "source"
+   ],
+   "primary_key": [
+    "bp_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "approving_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false
+    },
+    {
+     "column": "cancel_rescind_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "initiating_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "view_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  },
+  {
+   "path": "security/domains.csv",
+   "format": "csv",
+   "description": "Security domains touching PSA tables, with typical groups.",
+   "bytes": 120741,
+   "sha256": "350e92f71418c9bde9c6714503cc3b3f2fb434602a9baab2ef9765be752eb5f3",
+   "lines": 419,
+   "rows": 418,
+   "records_path": null,
+   "columns": [
+    "domain_id",
+    "functional_area",
+    "subdomain",
+    "domain_kind",
+    "table_count",
+    "table_level_count",
+    "column_level_table_count",
+    "tables",
+    "typical_security_groups",
+    "access_type_typical",
+    "psa_relevant",
+    "source"
+   ],
+   "primary_key": [
+    "domain_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false
+    },
+    {
+     "column": "tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "typical_security_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  },
+  {
+   "path": "security/security.md",
+   "format": "md",
+   "description": "PSA security model explained.",
+   "bytes": 10742,
+   "sha256": "c17ea79d6af759a29279a753f815271c9075ad05a8a01b1113451c1f3745e506",
+   "lines": 107,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "security/security_groups.csv",
+   "format": "csv",
+   "description": "PSA security groups with typical domains and BPs.",
+   "bytes": 6662,
+   "sha256": "bc2d0e80686077c2a0bcfab1acb513f216ed6b653beca8e91bdf8b6d10dbb69c",
+   "lines": 29,
+   "rows": 28,
+   "records_path": null,
+   "columns": [
+    "group_name",
+    "group_type",
+    "assigned_on",
+    "typical_domains",
+    "typical_bps",
+    "typical_bps_note",
+    "source"
+   ],
+   "primary_key": [
+    "group_name"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "group_name",
+     "kind": "group_id",
+     "multi": false
+    },
+    {
+     "column": "typical_bps",
+     "kind": "bp_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "typical_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  },
+  {
+   "path": "security/table_domain_map.csv",
+   "format": "csv",
+   "description": "Table -> security domain (table or column level).",
+   "bytes": 77357,
+   "sha256": "c24ce17f5ee110f484db1a915ff111207ec3194656a8cfc085327791f432b239",
+   "lines": 1024,
+   "rows": 1023,
+   "records_path": null,
+   "columns": [
+    "table_id",
+    "domain_id",
+    "level",
+    "column_count",
+    "table_scope",
+    "source"
+   ],
+   "primary_key": [
+    "table_id",
+    "domain_id",
+    "level"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  }
+ ]
+}

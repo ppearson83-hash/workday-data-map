@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from kb import gen_manifest, validate
+from kb import gen_manifest, snapshot, validate
 from kb.keys import REPO, Resolver, bp_id_from_name, check_format
 
 FIXTURE = REPO / "kb" / "tests" / "fixtures" / "broken_kb"
 FIXTURE_CFG = REPO / "kb" / "tests" / "fixtures" / "broken_kb.config.json"
 SCHEMA = json.load(open(REPO / "kb" / "schema" / "kb_manifest.schema.json"))
-HR_KB = Path("/mnt/project-files/hr-kb")
-PSA_KB = Path("/mnt/project-files/psa-kb")
+HR_KB = snapshot.kb_dir("hr")
+PSA_KB = snapshot.kb_dir("psa")
 
 
 @pytest.fixture(scope="module")
@@ -127,10 +127,10 @@ def test_resolution(resolver):
 
 # --- contract artefacts ---------------------------------------------------
 
-@pytest.mark.parametrize("name", ["hr", "psa"])
+@pytest.mark.parametrize("name", snapshot.KBS)
 def test_committed_manifests_match_schema(name):
     jsonschema = pytest.importorskip("jsonschema")
-    m = json.load(open(REPO / "kb" / "manifests" / f"{name}.json"))
+    m = snapshot.manifest(name)
     jsonschema.Draft202012Validator(SCHEMA).validate(m)
 
 
@@ -155,10 +155,46 @@ def test_alias_table_has_no_duplicates_and_resolves():
     assert all(check_format("bp_id", b) is None for b in registry)
 
 
-@pytest.mark.skipif(not (HR_KB.exists() and PSA_KB.exists()), reason="KB folders not mounted (CI)")
 def test_alias_table_covers_hr_and_psa():
     aliases = {(r["source_kb"], r["alias"]) for r in read_csv(REPO / "kb" / "bp_aliases.csv")}
     psa = {r["alias_bp_id"] for r in read_csv(PSA_KB / "bp_aliases.csv")}
-    hr = {r["bp_type"] for r in read_csv(HR_KB / "data" / "business_processes_hr.csv")}
+    hr = {r["bp_name"] for r in read_csv(HR_KB / "data" / "business_processes_hr.csv")}
     assert {a for a in psa if ("psa", a) not in aliases} == set()
     assert {a for a in hr if ("hr", a) not in aliases} == set()
+
+
+# --- MAP-017: every snapshot conforms, so CI gates on content -----------------
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_snapshot_has_no_content_errors(kb):
+    assert validate.main([kb]) == 0
+
+
+def test_hr_bp_names_carry_canonical_ids(resolver):
+    rows = read_csv(HR_KB / "data" / "business_processes_hr.csv")
+    assert all(r["bp_id"] in resolver.bps for r in rows)
+    assert len({r["bp_id"] for r in rows}) == len(rows)
+
+
+def test_unresolved_typed_domain_is_a_warning(resolver):
+    recs = [{"src": "domain:Not A Catalog Domain"}, {"src": "table:worker"}]
+    st = validate.check_key(recs, {"column": "src", "kind": "typed_ref"}, resolver)
+    assert st["unresolved_rows"] == 1 and st["unresolved_soft_rows"] == 1
+    st = validate.check_key([{"src": "op:Staffing.No_Such_Op"}], {"column": "src", "kind": "typed_ref"}, resolver)
+    assert st["unresolved_rows"] == 1 and st["unresolved_soft_rows"] == 0
+
+
+def test_conform_is_idempotent_on_the_snapshot(tmp_path):
+    """kb.conform on an already conformed KB changes nothing."""
+    from kb import conform
+    for kb, fn in (("hr", conform.conform_hr), ("psa", conform.conform_psa)):
+        d = tmp_path / kb
+        shutil.copytree(snapshot.kb_dir(kb), d)
+        before = {p: p.read_bytes() for p in d.rglob("*") if p.is_file()}
+        if kb == "hr":   # the graph nodes file stays out of the snapshot; conform needs one
+            (d / "data" / "kb_graph_nodes.csv").write_text("id,type,label,attributes\n")
+            before[d / "data" / "kb_graph_nodes.csv"] = (d / "data" / "kb_graph_nodes.csv").read_bytes()
+        fn(d)
+        after = {p: p.read_bytes() for p in d.rglob("*") if p.is_file()}
+        changed = sorted(str(p.relative_to(d)) for p in after if after[p] != before.get(p))
+        assert changed == [], (kb, changed)

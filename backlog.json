@@ -29,7 +29,6 @@
    "name": "Security and trust",
    "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
    "open_questions_for_owner": [
-    "Autonomy: do you accept the proposed line that deterministic rules (never a model) may auto-complete in-policy time entries and expenses with sampling and a kill switch, while pay, employment changes, bank details, customer invoices, revenue recognition, journals and payments are always decided by a named human? This overrules the PSA KB's auto-approved invoices and revenue.",
     "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
     "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
    ]
@@ -80,9 +79,7 @@
    "name": "Tenant health",
    "vision": "Give every Workday tenant owner one honest, evidenced number (the Tenant Health Score, 300 to 850) built from read-only checks across data, configuration and integrations, so they can watch health improve extract by extract and show an auditor why it moved. Reuse the assessment engine, Workday's own delivered audits and the map, and keep every snapshot private, hash-chained and free of personal data.",
    "open_questions_for_owner": [
-    "Are the pillar weights config 40%, data 35%, integration 25% and the caps (one open severity-5 red caps at 669, three at 579) the ones you want boards to see, or should a customer be allowed to tune them?",
-    "Should Workday's native exception audits (Security Exception Audit, Tenant Analyzer and the other 20+ audits, 10 checks in the catalogue) count toward the score from day one, or be shown beside it as information until their thresholds are calibrated on more than the demo tenant?",
-    "The demo tenant expires on 2026-12-08: may we run the read-only proof checks on it before then (through your signed-in browser or the Workday MCP once consent is given), and may its score be shown outside the project with the tenant unnamed?"
+    "May the demo tenant's health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday's native audits from day one, were taken as proposed on 2026-12-01 under the owner's standing approval.)"
    ]
   },
   {
@@ -328,9 +325,9 @@
   },
   {
    "id": "SEC-002",
-   "title": "Decide the single autonomy policy: draft, rule-completed or human-only per command",
+   "title": "Write up the autonomy policy: draft, rule-completed or human-only per command",
    "type": "research",
-   "problem": "The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding.",
+   "problem": "Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding.",
    "outcome": "A one-page decision record and a seed autonomy_policy table with one row per known command. Proposed: three tiers. draft_only (agent may only draft); rule_completed (a named deterministic rule with a threshold may complete it, no model in the decision, logged with the rule id, sampled for human review, kill switch per process) for in-policy time entries, in-policy expenses, reminders and prefill; human_only for anything touching pay, hire or termination, bank details, role assignment, journals, payments, invoices sent to customers and revenue recognition. PSA auto-approval of invoices and revenue is rejected.",
    "personas": [
     "caio",
@@ -369,7 +366,7 @@
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
    "status": "proposed",
    "area": "security",
-   "recommended": true
+   "recommended": false
   },
   {
    "id": "TH-003",
@@ -568,7 +565,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -715,7 +712,7 @@
     "finance: FIN-005 adopts shared company, org_unit, outbox and dated role holders on org units (CFO-22)"
    ],
    "evidence": "blueprint/hr/schema.sql (35 tables; event_log append-only is a comment only) and blueprint/README.md 'One shared core, three modules'; hr-kb/docs/ai-native-design.md section 3 (DDL sketch) and 'Effective dating and as-of queries'; roadmap phase 0; hr-kb/data/target_schema_mapping.csv",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -1072,8 +1069,8 @@
     "An independent reviewer reproduces both examples from a clean checkout"
    ],
    "depends_on": [],
-   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'; delivered in PR #6 (engine run end to end on a UK pension file spec and SCIM).",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -1199,8 +1196,8 @@
     "SEC-003",
     "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
-   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
-   "status": "in_progress",
+   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}; delivered in PR #11: explorer, MCP bundle and validator read kb/snapshot/ through kb/snapshot.py.",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -1232,8 +1229,8 @@
     "MAP-002",
     "MAP-011"
    ],
-   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract')",
-   "status": "proposed",
+   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },
@@ -2600,7 +2597,7 @@
     "ASM-016"
    ],
    "evidence": "persona checks AUD-HC-01..11, CISO-HC-01..20, CIO-HC-16..18; check_catalogue SEC-01..07, PLT-06",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -3444,7 +3441,7 @@
     "TH-011"
    ],
    "evidence": "score.py explain(); SCORE.md 'What moved the score' and 'Reason codes'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4193,7 +4190,7 @@
     "ASM-016"
    ],
    "evidence": "persona checks CFO-HC-01..20, AUD-HC-09, 12, 13, 15, 17; check_catalogue FIN-01..05",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4237,7 +4234,7 @@
     "SEC-023"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; persona checks CIO-HC-01..13, CISO-HC-19, PAY-HC-19..20",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -6422,7 +6419,7 @@
     "ASM-005"
    ],
    "evidence": "backlog/status/status.json and index.html; SEC-003",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },

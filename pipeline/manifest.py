@@ -1,4 +1,5 @@
-"""Write data/manifest.json: source hashes (files and directories under pipeline/source/), blueprint/ hash, export dates, per-output row counts and hashes, pipeline code hash.
+"""Write data/manifest.json: source hashes (files and directories under pipeline/source/), the knowledge base
+snapshot hashes (kb/snapshot/, via kb.snapshot), blueprint/ hash, export dates, per-output row counts and hashes, pipeline code hash.
 
 Everything in the manifest is a pure function of the repo contents (no timestamps, no git commit),
 so rebuilding from the same sources with the pinned packages reproduces it byte for byte.
@@ -6,11 +7,14 @@ so rebuilding from the same sources with the pinned packages reproduces it byte 
 import hashlib, json, os, sys
 import pyarrow as pa, pyarrow.parquet as pq
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from kb import snapshot  # noqa: E402
+
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
-CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/kb.py', 'pipeline/blueprint.py',
-        'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py',
+CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/blueprint.py',
+        'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
 def files_under(d):
@@ -51,6 +55,17 @@ for name in sorted(os.listdir(src)):
         if name not in meta: sys.exit(f'pipeline/source/{name} has no entry in SOURCES.json')
         sources[name] = dict(sha256=sha(path), **meta[name])
 
+# The same three hashes go into the MCP bundle (mcp/data/map.json.gz meta.kb_snapshots).
+hl = snapshot.hash_list()
+knowledge_bases = {}
+for kb in snapshot.KBS:
+    m = snapshot.manifest(kb)
+    knowledge_bases[kb] = dict(sha256=snapshot.snapshot_sha(kb), path=f'kb/snapshot/{kb}/',
+                               manifest_sha256=snapshot.sha256(snapshot.manifest_path(kb)),
+                               files=len(m['files']), contract_version=m['contract_version'])
+    if hl.get(kb, {}).get('snapshot_sha256') != knowledge_bases[kb]['sha256']:
+        sys.exit(f'kb/snapshot/{kb}/ does not match kb/snapshot/SNAPSHOT.json; run python3 -m kb.refresh or fix the snapshot')
+
 code = hashlib.sha256()
 for p in CODE:
     code.update(p.encode() + b'\0' + open(os.path.join(root, p), 'rb').read() + b'\0')
@@ -66,6 +81,7 @@ manifest = dict(
     manifest_version=1,
     export_date=max(s['export_date'] for s in sources.values()),
     sources=sources,
+    knowledge_bases=knowledge_bases,
     inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
                   note='Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock'),

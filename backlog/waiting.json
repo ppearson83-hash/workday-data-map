@@ -1,28 +1,12 @@
 [
  {
-  "title": "Create the Workday API client and add four Vercel environment variables",
-  "note": "The live tenant connection for the map MCP is built and cannot be switched on until this is done.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/8",
-  "link_label": "Pull request #8"
+  "title": "Add three GitHub secrets and one variable for the Business Central migration",
+  "note": "The Workday to Business Central pipeline cannot run its first load until BC_CLIENT_SECRET, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and the MIGRATE_SETTINGS variable are in the repository settings. The migration thread sent you the values and steps.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
+  "link_label": "Repository secrets"
  },
  {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
-  "note": "The live tenant connection and the assessment work both stop when it expires."
- },
- {
-  "title": "Decide the auto-approval policy (SEC-002)",
-  "note": "Either only people approve, or rules may complete low-risk steps. The knowledge bases disagree on this too."
- },
- {
-  "title": "Decide how PAPDIS gender is sent when it is not M or F",
-  "note": "An open question in the integration engine design document.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/6",
-  "link_label": "Pull request #6"
- },
- {
-  "title": "Decide three points on the tenant health score",
-  "note": "The pillar weights (40/35/25) and score caps (669/579); whether Workday's own exception audits count toward the score from day one; and whether the demo tenant's score may be shown outside the project if the tenant is not named. The build is using the proposed weights and counting the audits until you answer.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/16",
-  "link_label": "Pull request #16"
+  "note": "The live tenant connection, the health checks and the migration all stop when it expires."
  }
 ]
