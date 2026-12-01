@@ -2,6 +2,7 @@
 -- Open PSA core schema (free to run, AI-native)
 -- Derived from the Workday PSA data catalog (source=catalog + inferred).
 -- Target: PostgreSQL 14+ (Supabase/Neon free tiers, or local).
+-- Loads on top of the shared core (blueprint/core, HR-001): blueprint/core/migrate.sh first, then this file.
 -- DuckDB (tested 2.0): apply 3 mechanical edits - (a) `jsonb` -> `JSON`,
 --   (b) drop `ON DELETE CASCADE|SET NULL` clauses (DuckDB FKs are RESTRICT only),
 --   (c) skip `ALTER TABLE ... ADD CONSTRAINT` lines (deferred FKs) and the
@@ -18,28 +19,9 @@
 -- =====================================================================
 
 -- ---------- Shared / reference ---------------------------------------
-CREATE TABLE company (
-  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name          text NOT NULL,
-  base_currency char(3) NOT NULL DEFAULT 'GBP',      -- ISO 4217, replaces currency table
-  country       char(2),
-  attributes    jsonb NOT NULL DEFAULT '{}',
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  updated_at    timestamptz NOT NULL DEFAULT now()
-);
-COMMENT ON TABLE company IS 'Legal entity. Workday: company (+ currency, business_unit as attributes).';
-
-CREATE TABLE org_unit (
-  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id  uuid REFERENCES company(id),
-  parent_id   uuid REFERENCES org_unit(id),
-  kind        text NOT NULL DEFAULT 'team' CHECK (kind IN ('team','cost_center','practice','region','business_unit')),
-  name        text NOT NULL,
-  attributes  jsonb NOT NULL DEFAULT '{}',
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now()
-);
-COMMENT ON TABLE org_unit IS 'One self-referencing org tree. Workday: supervisory_organization, cost_center, region, business_unit, custom_organization.';
+-- company and org_unit are in the shared core (blueprint/core, HR-001), applied before this file.
+-- PSA's org kinds (team, practice, business_unit) are org_unit.org_type values there. PSA-001 moves worker onto
+-- the core person and employment tables; until then worker keeps its own columns.
 
 CREATE TABLE worker (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -652,18 +634,8 @@ CREATE TABLE ai_embedding (
 );
 COMMENT ON TABLE ai_embedding IS 'Semantic index for any entity text (RAG, staffing match, similar projects). Workday: none (inferred).';
 
-CREATE TABLE event_log (
-  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  occurred_at timestamptz NOT NULL DEFAULT now(),
-  actor_type  text NOT NULL CHECK (actor_type IN ('user','agent','system')),
-  actor_id    text,
-  entity_type text NOT NULL,
-  entity_id   uuid,
-  action      text NOT NULL,                         -- e.g. 'time_entry.approved', mirrors Workday BP events
-  payload     jsonb,
-  rationale   text                                   -- agent explanation for human review
-);
-COMMENT ON TABLE event_log IS 'Append-only business-process/audit stream; replaces Workday BP event history and lets agents act with an audit trail. Workday: *_event tables (billing_schedule_event, staffing_event...) generalised.';
+-- event_log is in the shared core (HR-001): entity_type/entity_id -> subject_type/subject_id, action -> event_type,
+-- occurred_at -> recorded_at, actor -> actor_person_id (+ via_agent when an agent acted, SEC-001), rationale kept.
 
 CREATE TABLE approval_task (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -689,7 +661,6 @@ CREATE INDEX ix_btxn_status            ON billable_transaction (status, project_
 CREATE INDEX ix_invoice_customer       ON invoice (customer_id, invoice_date);
 CREATE INDEX ix_note_entity            ON note (entity_type, entity_id);
 CREATE INDEX ix_embedding_entity       ON ai_embedding (entity_type, entity_id);
-CREATE INDEX ix_event_entity           ON event_log (entity_type, entity_id, occurred_at);
 
 -- ---------- Handy views (portable) ------------------------------------
 CREATE VIEW v_worker_week_load AS
