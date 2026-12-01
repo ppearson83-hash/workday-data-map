@@ -392,14 +392,19 @@ function restMatch(pattern, parts) {
 }
 
 // SOAP Business_Process_Parameters: draft_only forces Auto_Complete false; every write carries the assistant marker.
+// draft_only: the caller may not set Auto_Complete at all; the server adds Business_Process_Parameters (first child,
+// where Workday's schemas put it) when missing, so a request without one can't skip the forcing.
 export function shapeBpParams(inner, tier) {
-  const open = /<wd:Business_Process_Parameters(\s[^>]*)?>/, self = /<wd:Business_Process_Parameters(\s[^>]*)?\/>/;
-  if (self.test(inner)) inner = inner.replace(self, '<wd:Business_Process_Parameters></wd:Business_Process_Parameters>');
-  if (!open.test(inner)) return inner;
-  if (tier === 'draft_only') {
-    if (/<wd:Auto_Complete>[^<]*<\/wd:Auto_Complete>/.test(inner)) inner = inner.replace(/<wd:Auto_Complete>[^<]*<\/wd:Auto_Complete>/g, '<wd:Auto_Complete>false</wd:Auto_Complete>');
-    else inner = inner.replace(open, m => m + '<wd:Auto_Complete>false</wd:Auto_Complete>');
+  if ((inner.match(/Business_Process_Parameters[\s>\/]/g) || []).length > 2) throw new ToolError('request_xml may hold one Business_Process_Parameters element at most.');
+  if (tier === 'draft_only' && /Auto_Complete/i.test(inner)) throw new ToolError('This operation is draft_only: leave Auto_Complete out; the server sets it to false.');
+  if (/<wd:Business_Process_Parameters(?![\s>\/])|<(?!wd:)[\w.-]*:?Business_Process_Parameters/.test(inner) || /<wd:Business_Process_Parameters\s/.test(inner)) throw new ToolError('Write Business_Process_Parameters as a plain <wd:Business_Process_Parameters> element without attributes.');
+  inner = inner.replace(/<wd:Business_Process_Parameters\/>/, '<wd:Business_Process_Parameters></wd:Business_Process_Parameters>');
+  const open = /<wd:Business_Process_Parameters>/;
+  if (!open.test(inner)) {
+    if (tier !== 'draft_only') return inner;
+    inner = '<wd:Business_Process_Parameters></wd:Business_Process_Parameters>' + inner;
   }
+  if (tier === 'draft_only') inner = inner.replace(open, m => m + '<wd:Auto_Complete>false</wd:Auto_Complete>');
   if (/<wd:Comment_Data>[\s\S]*?<wd:Comment>/.test(inner)) inner = inner.replace(/(<wd:Comment_Data>[\s\S]*?<wd:Comment>)/, `$1[${ASSISTANT_MARKER}] `);
   else {
     const c = `<wd:Comment_Data><wd:Comment>${ASSISTANT_MARKER}</wd:Comment></wd:Comment_Data>`;
@@ -469,7 +474,9 @@ async function writeCall(name, a, ctx) {
       catch (e) { if (!(e instanceof ToolError)) throw e; validation = { validate_only: true, ok: false, workday_said: e.message.slice(0, 600) }; }
     } else if (rq.method === 'PUT' || rq.method === 'PATCH') before = await readBack(ctx, rq);
     audit(ctx, name, who, { phase: 'preview', method: rq.method, target: rq.target, tier: gate.entry.tier, outcome: validation.ok === false ? 'validation_failed' : 'previewed' });
-    const out = fit({ ...base, mode: 'preview', sent_change: false, validation, request: { method: rq.method, path: rq.target, params: a.params || null, body: rq.body ?? null, request_sha256: h }, ...(before !== undefined ? { before } : {}) });
+    const out0 = { ...base, mode: 'preview', sent_change: false, validation, request: { method: rq.method, path: rq.target, params: a.params || null, body: rq.body ?? null, request_sha256: h } };
+    if (wire(out0) > LIVE_SIZE_LIMIT - 1500) throw new ToolError('This request is too large to show in full in a preview, so it can not be confirmed. Split it into smaller writes; nothing was sent.');
+    const out = fit({ ...out0, ...(before !== undefined ? { before } : {}) });
     if (validation.ok === false) return { ...out, confirm_token: null, next: 'Workday rejected the request in validate-only mode. Fix it and preview again.' };
     return { ...out, confirm_token: seal(ctx.cfg, 'wpreview', { h, p: who.workday_id, n: randomBytes(12).toString('base64url') }, PREVIEW_TTL), expires_in: PREVIEW_TTL,
       next: 'Show this preview to the user. Only after their go-ahead, call again with the same arguments, mode "submit", this confirm_token and a new idempotency_key.' };
@@ -508,7 +515,6 @@ async function readBack(ctx, rq) {
   catch (e) { return { unavailable: String(e?.message || e?.name || 'error').slice(0, 200) }; }
 }
 function fit(out) {
-  if (out.request?.body && wire(out) > LIVE_SIZE_LIMIT - 1500) out.request.body = out.request.body.slice(0, 6000) + ' ...[cut for display; request_sha256 and the confirm_token cover the full request]';
   for (const k of ['after', 'before', 'response']) {
     if (wire(out) <= LIVE_SIZE_LIMIT - 1000) break;
     if (out[k]) out[k] = { truncated: true, json_prefix: JSON.stringify(out[k]).slice(0, 8000) };

@@ -1,8 +1,9 @@
 // Live tenant write allow-list (SEC-024, AI-024). The ONLY operations tenant_soap_call and tenant_rest_write may send.
 //
 // Each entry carries one SEC-002 tier (backlog/decisions/SEC-002-autonomy-policy.md) and who reviewed it, when.
-//   draft_only      the server forces Business_Process_Parameters/Auto_Complete to false, so Workday keeps the
-//                   business process in progress for a person to finish in the tenant.
+//   draft_only      the caller may not set Auto_Complete; the server sends Business_Process_Parameters with
+//                   Auto_Complete false, so Workday does not auto-complete the process steps and people act on them.
+//                   Use only for operations whose request has Business_Process_Parameters.
 //   rule_completed  sent as the signed-in person after their confirmed preview; Workday's own routing still applies.
 //   human_only      never allowed here. tests/live.test.js fails the build if an entry is human_only or its name
 //                   falls in a human_only family (hire, termination, pay, bank, role assignment, journals, invoices,
@@ -17,9 +18,9 @@ export default {
   soap: [
     { op: 'Absence_Management.Enter_Time_Off', tier: 'rule_completed', why: 'Time off request for the signed-in worker; Workday routes it for approval.', ...REVIEWED },
     { op: 'Time_Tracking.Put_Reported_Time_Blocks_for_Worker', tier: 'rule_completed', why: 'Reported time; Workday time approval still applies.', ...REVIEWED },
-    { op: 'Professional_Services_Automation.Add_Update_Expense_Report', tier: 'draft_only', why: 'Expense report kept as a draft for the person to submit.', ...REVIEWED },
-    { op: 'Resource_Management.Put_Project_Task', tier: 'draft_only', why: 'Project plan task (setup data, no money).', ...REVIEWED },
-    { op: 'Human_Resources.Put_Location', tier: 'draft_only', why: 'Location setup data on a demo or sandbox tenant.', ...REVIEWED },
+    { op: 'Professional_Services_Automation.Add_Update_Expense_Report', tier: 'draft_only', why: 'Expense report; Auto_Complete is forced false so approvals stay with people.', ...REVIEWED },
+    { op: 'Resource_Management.Put_Project_Task', tier: 'rule_completed', why: 'Project plan task (setup data, no money, no business process).', ...REVIEWED },
+    { op: 'Human_Resources.Put_Location', tier: 'rule_completed', why: 'Location setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
   ],
   rest: [
     { method: 'POST', service: 'absenceManagement', path: 'workers/{id}/requestTimeOff', tier: 'rule_completed', why: 'Time off request; Workday routes it for approval.', ...REVIEWED },

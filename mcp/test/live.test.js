@@ -425,12 +425,18 @@ test('a preview Workday rejects in validate-only mode gets no confirm_token', as
   assert.equal(pv.confirm_token, null);
 });
 
-test('draft_only forces Auto_Complete false; the assistant marker joins any comment', () => {
-  assert.equal(shapeBpParams('<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete></wd:Business_Process_Parameters>', 'draft_only'), `<wd:Business_Process_Parameters><wd:Auto_Complete>false</wd:Auto_Complete><wd:Comment_Data><wd:Comment>${ASSISTANT_MARKER}</wd:Comment></wd:Comment_Data></wd:Business_Process_Parameters>`);
-  assert.equal(shapeBpParams('<wd:Business_Process_Parameters/>', 'draft_only'), `<wd:Business_Process_Parameters><wd:Auto_Complete>false</wd:Auto_Complete><wd:Comment_Data><wd:Comment>${ASSISTANT_MARKER}</wd:Comment></wd:Comment_Data></wd:Business_Process_Parameters>`);
+test('draft_only sends Auto_Complete false and refuses a caller-set one; the assistant marker joins any comment', () => {
+  const C = `<wd:Comment_Data><wd:Comment>${ASSISTANT_MARKER}</wd:Comment></wd:Comment_Data>`;
+  assert.equal(shapeBpParams('<wd:Business_Process_Parameters/>', 'draft_only'), `<wd:Business_Process_Parameters><wd:Auto_Complete>false</wd:Auto_Complete>${C}</wd:Business_Process_Parameters>`);
+  assert.equal(shapeBpParams('<wd:Expense_Report_Data/>', 'draft_only'), `<wd:Business_Process_Parameters><wd:Auto_Complete>false</wd:Auto_Complete>${C}</wd:Business_Process_Parameters><wd:Expense_Report_Data/>`, 'added when missing');
+  for (const x of ['<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete></wd:Business_Process_Parameters>', '<wd:Business_Process_Parameters><wd:Auto_Complete >true</wd:Auto_Complete ></wd:Business_Process_Parameters>', '<wd:Business_Process_Parameters><wd:Auto_Complete wd:x="1">true</wd:Auto_Complete></wd:Business_Process_Parameters>'])
+    assert.throws(() => shapeBpParams(x, 'draft_only'), /leave Auto_Complete out/);
+  assert.throws(() => shapeBpParams('<wd:Business_Process_Parameters></wd:Business_Process_Parameters><wd:Business_Process_Parameters></wd:Business_Process_Parameters>', 'rule_completed'), /one Business_Process_Parameters/);
+  assert.throws(() => shapeBpParams('<wd:Business_Process_Parameters wd:x="1"></wd:Business_Process_Parameters>', 'rule_completed'), /plain/);
+  assert.throws(() => shapeBpParams('<bsvc:Business_Process_Parameters></bsvc:Business_Process_Parameters>', 'rule_completed'), /plain/);
   assert.equal(shapeBpParams('<wd:Business_Process_Parameters><wd:Comment_Data><wd:Comment>Hi</wd:Comment></wd:Comment_Data><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>', 'rule_completed'), `<wd:Business_Process_Parameters><wd:Comment_Data><wd:Comment>[${ASSISTANT_MARKER}] Hi</wd:Comment></wd:Comment_Data><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>`);
-  assert.equal(shapeBpParams('<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>', 'rule_completed'), `<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete><wd:Comment_Data><wd:Comment>${ASSISTANT_MARKER}</wd:Comment></wd:Comment_Data><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>`);
-  assert.equal(shapeBpParams('<wd:Location_Data/>', 'draft_only'), '<wd:Location_Data/>');
+  assert.equal(shapeBpParams('<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>', 'rule_completed'), `<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete>${C}<wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>`);
+  assert.equal(shapeBpParams('<wd:Location_Data/>', 'rule_completed'), '<wd:Location_Data/>');
 });
 
 test('REST write: preview sends nothing, submit sends the exact method and body; PUT/PATCH carry a before and after read-back', async () => {
@@ -487,11 +493,13 @@ test('a write Workday accepted is never reported as an error, and write answers 
   const { access_token: tk } = await connect();
   const a = { service: 'Human_Resources', operation: 'Put_Location', request_xml: '<wd:Location_Data><wd:Location_Name>X</wd:Location_Name></wd:Location_Data>' };
   const pv = env(await call(tk, 'tenant_soap_call', a));
-  assert.equal(pv.tier, 'draft_only');
+  assert.equal(pv.tier, 'rule_completed');
   const r = await call(tk, 'tenant_soap_call', { ...a, mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'loc-0001' });
   assert.equal(r.isError, false);
   assert.equal(JSON.parse(r.content[0].text).response.element, 'Put_Location_Response');
-  const big = { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { note: '"\\'.repeat(7000) } };
+  const huge = await call(tk, 'tenant_rest_write', { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { note: '"\\'.repeat(7000) } });
+  assert.equal(huge.isError, true); assert.match(huge.content[0].text, /too large to show in full/);
+  const big = { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { note: 'x'.repeat(20000) } };
   const p = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_rest_write', arguments: big } });
   assert.ok(Buffer.byteLength(p.body) <= LIVE_SIZE_LIMIT, `${Buffer.byteLength(p.body)} bytes`);
   const s = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_rest_write', arguments: { ...big, mode: 'submit', confirm_token: JSON.parse(p.json.result.content[0].text).confirm_token, idempotency_key: 'big-0001' } } });
