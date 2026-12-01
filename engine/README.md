@@ -1,0 +1,76 @@
+# Spec-to-integration engine
+
+Give it a supplier's interface specification; it produces a **Functional Design**, a **Technical Design**
+and a **built, tested integration**, using the Workday data map (`../data/*.parquet`) to find source fields,
+paths, APIs and security domains.
+
+The point is flex and efficiency: **every integration is configuration, not code.** A new supplier is a new
+`spec.yaml` (plus a short `decisions.yaml`); the engine, the transform vocabulary and the runtime never change.
+
+```
+ supplier spec (PDF / xls / OpenAPI / sample file)
+        │  1. INGEST     AI agent (or adapter) writes spec.yaml in the Interface Spec Model  ── schemas/interface_spec.md
+        ▼
+   spec.yaml ──► 2. RESOLVE   field → concept → Workday column, path from Worker, domain   ── knowledge/concepts.yaml + data map
+        │                     + analyst decisions.yaml (constants, run parameters, calculated fields)
+        ▼
+   mapping.yaml ─► 3. PATTERN   cheapest Workday pattern that fits (EIB, Core Connector, PECI,     ── knowledge/patterns.yaml
+        │                       RaaS + external job, Orchestrate, Studio...) with effort and limits
+        ▼
+        4. BUILD     report_definition.yaml (custom report / RaaS), transform.xslt (Workday Document
+        │            Transformation), integration.yaml (runs on the generic runtime outside Workday)
+        ▼
+        5. TEST      synthetic Workday extract → both build targets → outputs compared byte for byte
+        │            → output validated against the supplier spec (mandatory, lengths, codes, formats)
+        ▼
+        6. DOCUMENT  FDD.md and TDD.md, generated from the same mapping, so docs and build can't drift
+```
+
+## Run
+
+```bash
+pip install duckdb pyyaml jinja2 lxml
+cd engine
+python3 -m ie build examples/papdis examples/scim
+python3 tests/test_examples.py
+```
+
+Each example gets an `out/` folder: `FDD.md`, `TDD.md`, `mapping.yaml`, `build/`, `test/`.
+
+## Worked examples
+
+| Example | Spec | Format | Pattern chosen | Result |
+|---|---|---|---|---|
+| `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; 1 open decision (Gender: PAPDIS accepts only M/F) |
+| `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; valid SCIM JSON |
+
+The PAPDIS run found three real problems on synthetic data before anyone looked at a tenant: NINOs with spaces
+were cut to 9 characters (fixed once in the concept library, so every future spec gets it), PAPDIS makes `Address2`
+mandatory although many UK addresses have one line (fixed with a calculated-field decision), and Workday gender
+values beyond Male/Female have no PAPDIS code (left open for the client).
+
+## Where AI fits, and where it doesn't
+
+- **Ingest** is the AI step: reading a 30-page PDF into `spec.yaml`. Deterministic adapters can cover machine-readable specs later (OpenAPI, XSD, CSV field tables).
+- **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
+- **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
+
+## Files
+
+| Path | What |
+|---|---|
+| `schemas/interface_spec.md` | Interface Spec Model: the one shape every supplier spec is turned into |
+| `schemas/concepts.md` | Concept library format |
+| `knowledge/concepts.yaml` | 127 reusable business concepts mapped to catalog columns (all verified against the map) |
+| `knowledge/patterns.yaml` | 13 Workday integration patterns with limits, effort, delta requirements and 12 ordered selection rules |
+| `ie/resolve.py` | Field → concept → Workday source, path from Worker, security domain |
+| `ie/pattern.py` | Executable twin of the selection rules |
+| `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json), XSLT 1.0 compiler |
+| `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator |
+| `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
+
+## Guardrails
+
+- The engine never writes to a Workday tenant. The TDD ends with a manual deployment checklist.
+- Test data is synthetic. Never commit tenant extracts to this repo (the explorer is public on Vercel Hobby).
+- Gaps the core catalog can't fill (pay results detail, UK auto-enrolment status, benefit elections) are flagged, not guessed.

@@ -1,0 +1,41 @@
+# Second example, written straight from the public standard to prove the engine is format-agnostic:
+# same code, different spec, no decisions file -> JSON over HTTPS, a different pattern, runtime-only build.
+spec_id: scim-2.0-user
+supplier:
+  name: "SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)"
+  standard: "System for Cross-domain Identity Management, Core Schema"
+  version: "RFC 7643 (User + Enterprise User extension)"
+  source_url: "https://datatracker.ietf.org/doc/html/rfc7643"
+  source_notes: >
+    Fields from RFC 7643 section 4.1 (User) and 4.3 (Enterprise User extension). The body is shown
+    as one ListResponse-style document for testing; a real run POSTs/PUTs one User per worker
+    (RFC 7644). active=false for terminated workers. userName assumed to be the work email.
+direction: outbound
+business_purpose: >
+  Provision and deprovision worker accounts in a SaaS application that exposes a SCIM 2.0 /Users endpoint,
+  so joiners get access on day one and leavers lose it on termination.
+domain: identity
+format: {type: json, encoding: utf-8, line_ending: lf, root: Resources}
+transport: {method: https_api, frequency: "every 15 minutes (changes)", file_name_pattern: null}
+mode: delta
+context: {idp_native_connector: false, orchestrate_licensed: false}
+population:
+  description: "Employees and contingent workers, active or terminated in the last 30 days"
+  rules: ["All active workers", "Workers terminated in the last 30 days (sent with active=false)"]
+records:
+  - id: user
+    name: "SCIM User"
+    occurs: per_worker
+    fields:
+      - {id: external_id, name: externalId, seq: 1, json_path: externalId, type: string, required: M, description: "Identifier from the provisioning client (Workday employee ID)", concept: worker.employee_id}
+      - {id: user_name, name: userName, seq: 2, json_path: userName, type: string, required: M, description: "Unique sign-in identifier", concept: identity.user_name}
+      - {id: given_name, name: name.givenName, seq: 3, json_path: name.givenName, type: string, required: O, description: "Given name", concept: person.preferred_first_name}
+      - {id: family_name, name: name.familyName, seq: 4, json_path: name.familyName, type: string, required: O, description: "Family name", concept: person.preferred_last_name}
+      - {id: display_name, name: displayName, seq: 5, json_path: displayName, type: string, required: O, description: "Name suitable for display"}
+      - {id: title, name: title, seq: 6, json_path: title, type: string, required: O, description: "Job title", concept: job.job_title}
+      - {id: email_work, name: emails.work.value, seq: 7, json_path: "emails[type=work].value", type: string, required: O, description: "Work email address", concept: contact.email_work}
+      - {id: active, name: active, seq: 8, json_path: active, type: boolean, required: M, description: "Administrative status", allowed: [{code: "true", meaning: Active}, {code: "false", meaning: Inactive}], concept: identity.active}
+      - {id: employee_number, name: "enterprise:employeeNumber", seq: 9, json_path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.employeeNumber", type: string, required: O, description: "Employee number", concept: worker.employee_id}
+      - {id: cost_center, name: "enterprise:costCenter", seq: 10, json_path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.costCenter", type: string, required: O, description: "Cost center"}
+      - {id: department, name: "enterprise:department", seq: 11, json_path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.department", type: string, required: O, description: "Department (supervisory organization)"}
+      - {id: manager_id, name: "enterprise:manager.value", seq: 12, json_path: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.manager.value", type: string, required: O, description: "Manager's id", concept: job.manager_id}

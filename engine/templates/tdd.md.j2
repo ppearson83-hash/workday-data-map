@@ -1,0 +1,100 @@
+# Technical Design: {{ spec.supplier.name }} interface
+
+Integration `{{ name }}` · spec `{{ spec.spec_id }}` · generated {{ today }} · DRAFT
+
+## 1. Pattern
+**{{ pat.pattern.name }}**{% for a in pat.add_on_patterns %} + **{{ a.name }}**{% endfor %}.
+
+Chosen by selection rule {{ pat.rule_no }}: *{{ pat.rule }}*. {{ pat.why }}
+
+| Fact used | Value |
+|---|---|
+{% for k, v in pat.facts.items() %}
+| {{ k }} | {{ v }} |
+{% endfor %}
+
+Effort estimate (pattern knowledge base): {{ pat.pattern.build_effort_days.low }}-{{ pat.pattern.build_effort_days.high }} days{% for a in pat.add_on_patterns %} + {{ a.build_effort_days.low }}-{{ a.build_effort_days.high }} days ({{ a.id }}){% endfor %}. Skills: {{ pat.pattern.skills }}.
+
+Known limits of this pattern:
+{% for l in pat.pattern.limits %}
+- {{ l }}
+{% endfor %}
+
+Alternatives considered: {% for a in pat.alternative_patterns %}**{{ a.name }}**{{ ', ' if not loop.last }}{% endfor %}. The same `mapping.yaml` drives the external runtime, so switching to an external job needs no remapping.
+
+## 2. Components
+| Component | Name | Built from |
+|---|---|---|
+| Integration System User | `ISU_{{ name }}` | manual (tenant) |
+| Integration System Security Group (unconstrained) | `{{ sec.issg_name }}` | `out/TDD.md` section 6 |
+| Custom report, web-service enabled | `{{ name }}` | `out/build/report_definition.yaml` |
+{% if has_xslt %}
+| Document transformation (XSLT 1.0) | `{{ name }}_XSLT` | `out/build/transform.xslt` |
+{% endif %}
+| Integration system ({{ pat.primary }}) | `{{ name }}` | `out/build/integration.yaml` |
+| External runtime (alternative) | engine `ie.runtime` | `out/build/integration.yaml` + `mapping.yaml` |
+
+## 3. Source extraction
+Data source: **{{ rdef.data_source }}**, primary business object **{{ rdef.primary_business_object }}**. Prompts: {{ rdef.prompts | join(', ') or 'none' }}.
+
+| XML alias | Report field | Catalog column | Ref? | Domain |
+|---|---|---|---|---|
+{% for c in rdef.columns %}
+| `{{ c.xml_alias }}` | {{ c.field }} | `{{ c.catalog }}` | {{ 'yes' if c.reference_field else '' }} | {{ c.domain }} |
+{% endfor %}
+
+RaaS endpoint: `{{ rdef['raas_url (JSON)'] }}`. Reference fields are read from `@wd:Descriptor` (XML) or the descriptor string (JSON).
+
+Read APIs over the same tables (for an API-based alternative): {% for a in sec.apis[:8] %}`{{ a.name }}`{{ ', ' if not loop.last }}{% else %}none matched{% endfor %}.
+
+## 4. Transformation
+Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lower, remove_chars, truncate, map, date, number, default) that compiles identically to Python and XSLT 1.0.
+
+| # | Field | Source | Ops | Match | Confidence |
+|---|---|---|---|---|---|
+{% for r in mapping.fields %}
+| {{ r.seq }} | {{ r.name }} | {% if r.source.kind == 'workday' %}`wd:{{ r.alias }}`{% elif r.source.kind == 'parameter' %}`$p_{{ r.source.name }}`{% elif r.source.kind == 'constant' %}`'{{ r.source.value }}'`{% else %}*{{ r.source.kind }}*{% endif %} | {{ r.transform | ops }} | {{ r.match }} | {{ r.source.confidence }} |
+{% endfor %}
+
+## 5. Output
+Format **{{ spec.format.type }}**{% if spec.format.type == 'csv' %}, delimiter `{{ spec.format.delimiter }}`, quote `{{ spec.format.quote }}` (only when needed, inner quotes doubled), header row {{ spec.format.header_row }}{% endif %}, encoding {{ spec.format.encoding }}, line ending {{ spec.format.line_ending }}. One record per {{ spec.records[0].occurs }}.
+
+## 6. Security
+ISSG `{{ sec.issg_name }}` needs **Get** on these domains (one domain per field chosen from the catalog; confirm in the tenant's domain policy):
+
+| Domain | Fields |
+|---|---|
+{% for d in sec.domains %}
+| {{ d.domain }} | {{ d.fields | join(', ') }} |
+{% endfor %}
+
+ISU: password expiry off, UI sessions disabled. Transport credentials and PGP keys held in the integration's attachments / credential store, never in the repo.
+
+## 7. Change detection
+{{ pat.pattern.delta_requirements }}
+
+## 8. Error handling
+- Missing mandatory value: integration event message (warning) per worker and field; run continues.
+- Unmapped code: default sent, warning logged with the Workday value.
+- Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
+
+## 9. Test results (automated, synthetic data)
+- Rows: {{ test.rows }}; spec violations: {{ test.validation.issues | length }}
+- Runtime vs in-Workday XSLT output: **{{ test.runtime_vs_xslt }}**
+{% for i in test.validation.issues[:20] %}
+- row {{ i.row }} · {{ i.field }}: {{ i.error }}
+{% endfor %}
+
+Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.{{ ext }}`{% if has_xslt %}, `out/test/output_xslt.{{ ext }}`{% endif %}, `out/test/test_report.json`.
+
+## 10. Deployment checklist (manual; the engine never writes to a tenant)
+1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
+2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
+{% if has_xslt %}
+3. Create the document transformation from `transform.xslt`.
+{% endif %}
+4. Configure the {{ pat.pattern.name }} integration system, launch parameters and transport.
+5. Run in a sandbox with the parallel test file; compare with the supplier's validator; sign off; schedule.
+
+## 11. Traceability
+Supplier field -> concept -> Workday column -> domain, in `out/mapping.yaml`.

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_SCIM_2_0_USER_Outbound">
+  <wd:Report_Entry>
+    <wd:external_id>E10021</wd:external_id>
+    <wd:user_name>person0@example.com</wd:user_name>
+    <wd:given_name>Aisha</wd:given_name>
+    <wd:family_name>O'Neill</wd:family_name>
+    <wd:display_name>Aisha O'Neill</wd:display_name>
+    <wd:title>Analyst</wd:title>
+    <wd:email_work>person0@example.com</wd:email_work>
+    <wd:active>Active</wd:active>
+    <wd:employee_number>E10021</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">0000000000000000000000073e91f58d</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">0000000000000000000000559bf8efee</wd:ID></wd:department>
+    <wd:manager_id>E10001</wd:manager_id>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:external_id>E10022</wd:external_id>
+    <wd:user_name>person1@example.com</wd:user_name>
+    <wd:given_name>Tom</wd:given_name>
+    <wd:family_name>Patel</wd:family_name>
+    <wd:display_name>Tom Patel</wd:display_name>
+    <wd:title>Payroll Manager</wd:title>
+    <wd:email_work>person1@example.com</wd:email_work>
+    <wd:active>Inactive</wd:active>
+    <wd:employee_number>E10022</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">00000000000000000000009e80718c03</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">0000000000000000000000c6c52a4552</wd:ID></wd:department>
+    <wd:manager_id>E10002</wd:manager_id>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:external_id>E10023</wd:external_id>
+    <wd:user_name>person2@example.com</wd:user_name>
+    <wd:given_name>Siobhán</wd:given_name>
+    <wd:family_name>Smith-Jones</wd:family_name>
+    <wd:display_name>Siobhán Smith-Jones</wd:display_name>
+    <wd:title>Consultant</wd:title>
+    <wd:email_work>person2@example.com</wd:email_work>
+    <wd:active>1</wd:active>
+    <wd:employee_number>E10023</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">000000000000000000000007d684583f</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">0000000000000000000000ccde93990c</wd:ID></wd:department>
+    <wd:manager_id>E10001</wd:manager_id>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:external_id>E10024</wd:external_id>
+    <wd:user_name>person3@example.com</wd:user_name>
+    <wd:given_name>Raj</wd:given_name>
+    <wd:family_name>Nowak</wd:family_name>
+    <wd:display_name>Raj Nowak</wd:display_name>
+    <wd:title>Analyst</wd:title>
+    <wd:email_work>person3@example.com</wd:email_work>
+    <wd:active>Not Known Value</wd:active>
+    <wd:employee_number>E10024</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">0000000000000000000000073e91f58d</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">0000000000000000000000559bf8efee</wd:ID></wd:department>
+    <wd:manager_id>E10002</wd:manager_id>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:external_id>E10025</wd:external_id>
+    <wd:user_name>person4@example.com</wd:user_name>
+    <wd:given_name>Emma</wd:given_name>
+    <wd:family_name>MacDonald</wd:family_name>
+    <wd:display_name>Emma MacDonald</wd:display_name>
+    <wd:title>Payroll Manager</wd:title>
+    <wd:email_work>person4@example.com</wd:email_work>
+    <wd:active>Active</wd:active>
+    <wd:employee_number>E10025</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">00000000000000000000009e80718c03</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">0000000000000000000000c6c52a4552</wd:ID></wd:department>
+    <wd:manager_id>E10001</wd:manager_id>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:external_id>E10026</wd:external_id>
+    <wd:user_name>person5@example.com</wd:user_name>
+    <wd:given_name>Kwame</wd:given_name>
+    <wd:family_name>Okafor</wd:family_name>
+    <wd:display_name>Kwame Okafor</wd:display_name>
+    <wd:title>Consultant</wd:title>
+    <wd:email_work>person5@example.com</wd:email_work>
+    <wd:active>Inactive</wd:active>
+    <wd:employee_number>E10026</wd:employee_number>
+    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">000000000000000000000007d684583f</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">0000000000000000000000ccde93990c</wd:ID></wd:department>
+    <wd:manager_id>E10002</wd:manager_id>
+  </wd:Report_Entry>
+</wd:Report_Data>

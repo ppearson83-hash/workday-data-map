@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_PAPDIS_1_1_Outbound">
+  <wd:Report_Entry>
+    <wd:title>Mr</wd:title>
+    <wd:forename1>Aisha</wd:forename1>
+    <wd:forename2>Jane</wd:forename2>
+    <wd:surname>O'Neill</wd:surname>
+    <wd:employee_id>E10021</wd:employee_id>
+    <wd:birth_date>1960-01-10</wd:birth_date>
+    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">0000000000000000000000768b9e9446</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 12 34 56 A</wd:national_insurance_number>
+    <wd:address1>1 High Street</wd:address1>
+    <wd:address2>Northside</wd:address2>
+    <wd:address3>Leeds</wd:address3>
+    <wd:address4>West Yorkshire</wd:address4>
+    <wd:postcode>LS1 4AP</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person0@example.com</wd:email_address>
+    <wd:employment_start_date>2010-01-01</wd:employment_start_date>
+    <wd:assessment_code>Excluded</wd:assessment_code>
+    <wd:event_code>0</wd:event_code>
+    <wd:event_date>2010-01-01</wd:event_date>
+    <wd:employer_contributions_amount>1329.14</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>645.85</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>2621.19</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>336.12</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>2166.73</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:title>Ms</wd:title>
+    <wd:forename1>Tom</wd:forename1>
+    <wd:surname>Patel</wd:surname>
+    <wd:employee_id>E10022</wd:employee_id>
+    <wd:birth_date>1965-02-11</wd:birth_date>
+    <wd:gender wd:Descriptor="Female"><wd:ID wd:type="WID">0000000000000000000000953d4b20d6</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 13 34 56 B</wd:national_insurance_number>
+    <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
+    <wd:address2>Belfast</wd:address2>
+    <wd:address3>Belfast</wd:address3>
+    <wd:postcode>BT1 5GS</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person1@example.com</wd:email_address>
+    <wd:employment_start_date>2011-02-01</wd:employment_start_date>
+    <wd:assessment_code>Eligible Jobholder</wd:assessment_code>
+    <wd:event_code>1</wd:event_code>
+    <wd:event_date>2011-02-01</wd:event_date>
+    <wd:employer_contributions_amount>1494.47</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>279.10</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>2054.37</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>198.11</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>1762.90</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:title>Dr</wd:title>
+    <wd:forename1>Siobhán</wd:forename1>
+    <wd:forename2>Jane</wd:forename2>
+    <wd:surname>Smith-Jones</wd:surname>
+    <wd:employee_id>E10023</wd:employee_id>
+    <wd:birth_date>1970-03-12</wd:birth_date>
+    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">0000000000000000000000768b9e9446</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 14 34 56 C</wd:national_insurance_number>
+    <wd:address1>The "Old" Rectory</wd:address1>
+    <wd:address2>Northside</wd:address2>
+    <wd:address3>Cardiff</wd:address3>
+    <wd:address4>West Yorkshire</wd:address4>
+    <wd:postcode>CF10 1EP</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person2@example.com</wd:email_address>
+    <wd:employment_start_date>2012-03-01</wd:employment_start_date>
+    <wd:exit_date>2026-11-15</wd:exit_date>
+    <wd:exit_reason_code>1</wd:exit_reason_code>
+    <wd:assessment_code>Non-Eligible Jobholder</wd:assessment_code>
+    <wd:event_code>2</wd:event_code>
+    <wd:event_date>2012-03-01</wd:event_date>
+    <wd:deferral_date>2026-11-15</wd:deferral_date>
+    <wd:ae_opt_out_date>2026-11-15</wd:ae_opt_out_date>
+    <wd:employer_contributions_amount>325.93</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>408.32</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>1726.85</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>3316.07</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>539.02</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:title>Mx</wd:title>
+    <wd:forename1>Raj</wd:forename1>
+    <wd:surname>Nowak</wd:surname>
+    <wd:employee_id>E10024</wd:employee_id>
+    <wd:birth_date>1975-04-13</wd:birth_date>
+    <wd:gender wd:Descriptor="Not Known Value"><wd:ID wd:type="WID">00000000000000000000007207c4fedc</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 15 34 56 D</wd:national_insurance_number>
+    <wd:address1>45 Station Road</wd:address1>
+    <wd:address2>Glasgow</wd:address2>
+    <wd:address3>Glasgow</wd:address3>
+    <wd:postcode>G1 1XQ</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person3@example.com</wd:email_address>
+    <wd:employment_start_date>2013-04-01</wd:employment_start_date>
+    <wd:assessment_code>Not Known Value</wd:assessment_code>
+    <wd:event_code>3</wd:event_code>
+    <wd:event_date>2013-04-01</wd:event_date>
+    <wd:employer_contributions_amount>931.79</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>2528.36</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>3793.45</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>2329.56</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>1616.89</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:title>Mr</wd:title>
+    <wd:forename1>Emma</wd:forename1>
+    <wd:forename2>Jane</wd:forename2>
+    <wd:surname>MacDonald</wd:surname>
+    <wd:employee_id>E10025</wd:employee_id>
+    <wd:birth_date>1980-05-14</wd:birth_date>
+    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">0000000000000000000000768b9e9446</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 16 34 56 A</wd:national_insurance_number>
+    <wd:address1>1 High Street</wd:address1>
+    <wd:address2>Northside</wd:address2>
+    <wd:address3>Bristol</wd:address3>
+    <wd:address4>West Yorkshire</wd:address4>
+    <wd:postcode>BS1 4DJ</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person4@example.com</wd:email_address>
+    <wd:employment_start_date>2014-05-01</wd:employment_start_date>
+    <wd:assessment_code>Not provided / unknown</wd:assessment_code>
+    <wd:event_code>4</wd:event_code>
+    <wd:event_date>2014-05-01</wd:event_date>
+    <wd:employer_contributions_amount>3906.21</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>234.00</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>3440.95</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>1193.96</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>619.81</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:title>Ms</wd:title>
+    <wd:forename1>Kwame</wd:forename1>
+    <wd:surname>Okafor</wd:surname>
+    <wd:employee_id>E10026</wd:employee_id>
+    <wd:birth_date>1985-06-15</wd:birth_date>
+    <wd:gender wd:Descriptor="Female"><wd:ID wd:type="WID">0000000000000000000000953d4b20d6</wd:ID></wd:gender>
+    <wd:national_insurance_number>QQ 17 34 56 B</wd:national_insurance_number>
+    <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
+    <wd:address2>Leeds</wd:address2>
+    <wd:address3>Leeds</wd:address3>
+    <wd:postcode>LS1 4AP</wd:postcode>
+    <wd:country>United Kingdom</wd:country>
+    <wd:email_address>person5@example.com</wd:email_address>
+    <wd:employment_start_date>2015-06-01</wd:employment_start_date>
+    <wd:assessment_code>Excluded</wd:assessment_code>
+    <wd:event_code>5</wd:event_code>
+    <wd:event_date>2015-06-01</wd:event_date>
+    <wd:employer_contributions_amount>515.28</wd:employer_contributions_amount>
+    <wd:employee_contributions_amount>1268.50</wd:employee_contributions_amount>
+    <wd:additional_voluntary_contributions_amount>3273.70</wd:additional_voluntary_contributions_amount>
+    <wd:pensionable_earnings_amount>763.87</wd:pensionable_earnings_amount>
+    <wd:total_gross_qualifying_earnings_amount>2347.32</wd:total_gross_qualifying_earnings_amount>
+  </wd:Report_Entry>
+</wd:Report_Data>

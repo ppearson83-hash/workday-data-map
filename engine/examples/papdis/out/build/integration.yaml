@@ -1,0 +1,42 @@
+integration: INT_PAPDIS_1_1_Outbound
+spec: papdis-1.1
+pattern: eib_outbound
+add_ons:
+- document_transformation
+source:
+  raas_report: INT_PAPDIS_1_1_Outbound
+  format: json
+launch_parameters:
+- employer_id
+- frequency_code
+- pay_period_end
+- pay_period_start
+- payment_date
+- scheme_group
+- tax_period
+output:
+  format:
+    type: csv
+    delimiter: ','
+    quote: '"'
+    header_row: true
+    encoding: utf-8
+    line_ending: crlf
+  file_name_pattern: PAPDIS_{employer_id}_{date:YYYYMMDD}_{seq}.csv
+transport:
+  method: sftp
+  frequency: per pay period (one file per recipient per pay period; aggregate multiple pay runs in a tax period)
+  file_name_pattern: PAPDIS_{employer_id}_{date:YYYYMMDD}_{seq}.csv
+security:
+  issg: ISSG_INT_PAPDIS_1_1_Outbound
+  domains:
+  - Custom object domain (define with the custom object)
+  - 'Person Data: Date of Birth'
+  - 'Person Data: Gender'
+  - 'Person Data: Government IDs'
+  - 'Person Data: Home Address'
+  - 'Person Data: Work Email'
+  - Public Reporting Items
+  - 'Reports: Pay Calculation Results for Worker (Results)'
+  - 'Worker Data: Current Staffing Information'
+runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)

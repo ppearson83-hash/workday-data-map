@@ -1,0 +1,74 @@
+# Analyst decisions for the PAPDIS build. The resolver applies these over its own proposals; everything
+# else in out/mapping.yaml was resolved automatically from the concept library and the data map.
+# In a real project each entry is a line in the FDD's decision log, agreed with the client.
+fields:
+  papdis_version:   {source: {kind: constant, value: PAP11}, note: "Fixed by the standard"}
+  pension_provider_id: {source: {kind: blank}, note: "Optional; provider identifies itself by EmployerId"}
+  employer_id:      {source: {kind: parameter, name: employer_id}, note: "Issued by the provider; held on the integration as a launch parameter"}
+  group:            {source: {kind: parameter, name: scheme_group}, note: "One scheme group per integration run; split runs per group if a client has several"}
+  sub_group:        {source: {kind: blank}}
+  pay_period_start_date: {source: {kind: parameter, name: pay_period_start}, transform: [{op: date, to: YYYY-MM-DD}], note: "Prompt on the report; same value for every row"}
+  pay_period_end_date:   {source: {kind: parameter, name: pay_period_end}, transform: [{op: date, to: YYYY-MM-DD}]}
+  contribution_deduction_date: {source: {kind: parameter, name: payment_date}, transform: [{op: date, to: YYYY-MM-DD}]}
+  frequency_code:   {source: {kind: parameter, name: frequency_code}, transform: [], note: "Pay group frequency is per run, not per worker"}
+  tax_period:       {source: {kind: parameter, name: tax_period}, transform: [], note: "UK tax period of the payment date (01-12 / 01-56)"}
+  address2:
+    source: {kind: workday, table: address, column: address_line_2, calculated_field: "CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)"}
+    transform: [{op: trim}, {op: truncate, len: 35}]
+    note: "PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data."
+  exit_date:
+    source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
+    transform: [{op: date, to: YYYY-MM-DD}]
+  exit_reason_code:
+    source: {kind: workday, calculated_field: "CF_PAPDIS_Exit_Reason: '1' when CF_PAPDIS_Exit_Date is set and the worker is terminated; '3' when termination reason category is Death", confidence: medium}
+    transform: [{op: trim}]
+    note: "Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
+  # UK auto-enrolment status is not in the Workday core catalog. Decision: hold it on a custom object
+  # 'UK Pension Enrolment' on Worker (Extend custom object), maintained by the payroll/pension team.
+  assessment_code:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}}
+  event_code:
+    source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)", confidence: medium}
+    transform: [{op: trim}, {op: default, value: "0"}]
+    note: "Default 0 (no enrolment event) keeps the mandatory field valid"
+  event_date:       {source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Date (custom object)", confidence: medium}}
+  deferral_date:    {source: {kind: workday, calculated_field: "UK Pension Enrolment > Postponement End Date (custom object)", confidence: medium}}
+  ae_opt_out_date:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Opt-out Date (custom object)", confidence: medium}}
+  ae_opt_out_reference: {source: {kind: blank}}
+  enrolment_communications_issued_date: {source: {kind: blank}}
+  # Contributions and earnings: Workday Payroll customers take them from pay results; clients on a
+  # third-party payroll get them back through the payroll results import (PECI partner).
+  employer_contributions_amount:
+    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date"}
+  employee_contributions_amount:
+    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date"}
+  additional_voluntary_contributions_amount:
+    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC"}
+  additional_voluntary_contributions_percent: {source: {kind: blank}}
+  pensionable_earnings_amount:
+    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment"}
+  employer_contributions_percent: {source: {kind: blank}, note: "Amounts are sent; percentages optional"}
+  employee_contributions_percent: {source: {kind: blank}}
+  salary_sacrifice_indicator: {source: {kind: blank}, note: "No salary sacrifice scheme at this client (assumed)"}
+  total_gross_qualifying_earnings_amount:
+    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS"}
+  worker_exclusion_code: {source: {kind: blank}}
+  statutory_letter_code: {source: {kind: blank}}
+  is_individual_already_member_of_qps: {source: {kind: blank}}
+  reenrolment_indicator: {source: {kind: blank}}
+  secondary_email_address: {source: {kind: blank}}
+  staging_date: {source: {kind: blank}}
+  cyclical_reenrolment_date: {source: {kind: blank}}
+  message_function_code: {source: {kind: constant, value: "0"}, note: "Enrol / receive contributions"}
+  pay_reference_start_date: {source: {kind: blank}}
+  pay_reference_end_date: {source: {kind: blank}}
+  opt_out_window_end_date: {source: {kind: blank}}
+
+# Values used only by the automated test run (synthetic, not tenant data)
+test_parameters:
+  employer_id: EMP0001234
+  scheme_group: MAIN
+  pay_period_start: "2026-11-01"
+  pay_period_end: "2026-11-30"
+  payment_date: "2026-11-28"
+  frequency_code: M1
+  tax_period: "08"
