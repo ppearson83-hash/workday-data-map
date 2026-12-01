@@ -53,8 +53,13 @@ for (const [dir, pats] of Object.entries(cfg.dirs)) {
 }
 
 // Cloudflare Workers (docs/HOSTING.md): wrangler.jsonc must serve exactly the output folder as static assets, and its
-// Worker entry must be allow-listed with every module it bundles. _headers is generated, not copied from the repo.
+// Worker entry must be the allow-listed one (it bundles only what it imports; nothing bundled is served as a file). _headers is generated, not copied from the repo.
 const wranglerFile = path.join(root, 'wrangler.jsonc');
+// wrangler prefers wrangler.json, then wrangler.jsonc, then wrangler.toml, and deploy can be redirected by
+// .wrangler/deploy/config.json: only wrangler.jsonc may exist, so this check sees the config wrangler uses.
+for (const f of ['wrangler.json', 'wrangler.toml', '.wrangler/deploy/config.json'])
+  if (fs.existsSync(path.join(root, f))) errors.push(`${f} exists; wrangler.jsonc must be the only Cloudflare config`);
+if (!fs.existsSync(wranglerFile) && fs.existsSync(path.join(root, 'worker'))) errors.push('worker/ exists but wrangler.jsonc is missing');
 if (fs.existsSync(wranglerFile)) {
   let w = null;
   try { w = JSON.parse(fs.readFileSync(wranglerFile, 'utf8').replace(/^\s*\/\/.*$/gm, '')); } catch (e) { errors.push(`wrangler.jsonc does not parse: ${e.message}`); }

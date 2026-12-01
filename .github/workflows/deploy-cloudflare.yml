@@ -1,7 +1,7 @@
 name: deploy-cloudflare
 # Deploys the site, /mcp and /live/mcp to Cloudflare Workers (free plan), from main only, then runs the
 # Playwright smoke tests against the deployed URL. See docs/HOSTING.md.
-# Needs repository secret CLOUDFLARE_API_TOKEN (template "Edit Cloudflare Workers"); CLOUDFLARE_ACCOUNT_ID is optional.
+# Needs secret CLOUDFLARE_API_TOKEN in the GitHub environment "cloudflare" (deployment branches: main only) (template "Edit Cloudflare Workers"); CLOUDFLARE_ACCOUNT_ID is optional.
 # Until the token exists the deploy is skipped with a notice, so main stays green.
 on:
   push:
@@ -20,6 +20,9 @@ env:
 
 jobs:
   deploy:
+    # main only, also for manual runs; the token lives in the "cloudflare" environment, restricted to main
+    if: github.ref == 'refs/heads/main'
+    environment: cloudflare
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -50,10 +53,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
+          set -euo pipefail
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
           npx --yes "wrangler@${WRANGLER_VERSION}" deploy --message "main ${GITHUB_SHA::7}" 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          if [ -z "$url" ]; then echo "::error::wrangler printed no workers.dev URL; smoke tests cannot run"; exit 1; fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url"
 

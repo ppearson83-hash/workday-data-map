@@ -5,10 +5,13 @@
 //   /live/mcp, /oauth/*, /.well-known/*   live tenant MCP and its OAuth proxy (mcp/live.js)
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';
-import { handleHttp, loadMapFromGzip } from '../mcp/server.js';
+import { callTool, handleHttp, loadMapFromGzip } from '../mcp/server.js';
 import { handleLive } from '../mcp/live.js';
 
-loadMapFromGzip(new Uint8Array(mapGz)); // global scope: counts against the 1 s startup limit, not per-request CPU
+// Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
+// search code here so the first find_object on a fresh isolate isn't paying for JIT compilation.
+loadMapFromGzip(new Uint8Array(mapGz));
+for (const q of ['worker', 'er', 'hire']) callTool('find_object', { query: q });
 
 const BODY_MAX = 64_000;
 const LIVE = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token' };
@@ -19,10 +22,24 @@ function liveRoute(p) {
   return '';
 }
 
+// Read at most BODY_MAX + 1 bytes, like the Vercel entries: never buffer a large body (free plan isolates have 128 MB).
 async function readBody(request) {
   if (request.method !== 'POST') return undefined;
-  const buf = new Uint8Array(await request.arrayBuffer());
-  return buf.length > BODY_MAX ? 'x'.repeat(BODY_MAX + 1) : new TextDecoder().decode(buf); // oversize -> 413 in the handlers
+  const tooBig = 'x'.repeat(BODY_MAX + 1); // oversize -> 413 in the handlers
+  if (Number(request.headers.get('content-length') || 0) > BODY_MAX) return tooBig;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > BODY_MAX) { reader.cancel().catch(() => {}); return tooBig; }
+    parts.push(value);
+  }
+  const buf = new Uint8Array(n); let o = 0;
+  for (const x of parts) { buf.set(x, o); o += x.length; }
+  return new TextDecoder().decode(buf);
 }
 
 function send(out, method) {
