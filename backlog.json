@@ -82,7 +82,7 @@
  ],
  "counts": {
   "wishes": 120,
-  "items": 120,
+  "items": 121,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": []
  },
@@ -702,7 +702,7 @@
     "MAP-001"
    ],
    "evidence": "psa-kb/index.json (join_keys, counts), psa-kb/README_FOR_AGENTS.md, psa-kb/bp_aliases.csv; hr-kb/data/manifest.json (id_conventions), hr-kb/data/kb_sanity_report.json",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": true
   },
@@ -932,6 +932,37 @@
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "MAP-017",
+   "title": "Make the HR and PSA knowledge bases conform to the contract",
+   "type": "build",
+   "problem": "The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms.",
+   "outcome": "All three knowledge bases pass the contract validator, so the MCP server and explorer can join them without alias files.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [
+    "CAIO-03",
+    "CIO-06"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The validator reports 0 errors for hr-kb, psa-kb and the Finance knowledge base",
+    "web_services_hr.csv has an op_id column that the validator checks",
+    "Business process ids are fixed from kb/bp_aliases.csv, with the mapping committed",
+    "CI fails if a knowledge base stops conforming"
+   ],
+   "depends_on": [
+    "MAP-002"
+   ],
+   "evidence": "MAP-002 validator output (PR #4)",
+   "status": "proposed",
+   "area": "data-map",
    "recommended": false
   },
   {

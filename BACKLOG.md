@@ -2,7 +2,7 @@
 
 Iteration 1, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-120 items from 120 persona wishes (8 personas, 8 product areas). Status values: proposed, picked, in_progress, done, parked.
+121 items from 120 persona wishes (8 personas, 8 product areas). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -28,7 +28,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
 | INT-002 | Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | Integration build engine | 5 | M | cio, caio | proposed |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
-| MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | in_progress |
+| MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-003 | Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | Data map and explorer | 5 | M | ceo, cfo, chro, cio | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
@@ -36,6 +36,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | ASM-002 | Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first) | Setup and operating model assessment | 5 | L | chro, ceo, cfo, manager | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso | proposed |
+| MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | proposed |
 
 ## Decisions needed from the owner
 
@@ -85,7 +86,7 @@ Personas: cio, caio. From wishes: CIO-05, CAIO-11. Depends on: nothing. Evidence
 
 ### MAP-002 Define one knowledge base manifest and join-key contract, with a validator for HR and PSA
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** hr-kb and psa-kb describe themselves differently: hr-kb/data/manifest.json uses prefixed ids (table:, bp:, op:<Title>), psa-kb/index.json uses bare table names and op_id as Service.Operation, and file names differ (web_services_hr.csv vs operations.csv). An agent or the MCP server cannot follow a chain across both without per-KB special cases.
 
@@ -118,6 +119,23 @@ P0 · value 5 · effort M · explore · status proposed
 - [ ] Finance rows show 'KB: not built' rather than blank, and the view still renders when the Finance KB is absent.
 
 Personas: ceo, cfo, chro, cio. From wishes: CEO-08, CFO-01, CHRO-12. Depends on: MAP-001, finance: Finance knowledge base (later enrichment only). Evidence: data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7
+
+### MAP-017 Make the HR and PSA knowledge bases conform to the contract
+
+P0 · value 4 · effort S · build · status proposed
+
+**Problem.** The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms.
+
+**Outcome.** All three knowledge bases pass the contract validator, so the MCP server and explorer can join them without alias files.
+
+**Acceptance criteria**
+
+- [ ] The validator reports 0 errors for hr-kb, psa-kb and the Finance knowledge base
+- [ ] web_services_hr.csv has an op_id column that the validator checks
+- [ ] Business process ids are fixed from kb/bp_aliases.csv, with the mapping committed
+- [ ] CI fails if a knowledge base stops conforming
+
+Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002. Evidence: MAP-002 validator output (PR #4)
 
 ### MAP-004 Carry source and confidence on every published row
 

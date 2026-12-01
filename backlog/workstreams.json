@@ -21,8 +21,8 @@
  },
  {
   "title": "Finance knowledge base",
-  "status": "in_progress",
-  "note": "Being built now. Eight CFO wishes and most Finance backlog items wait on it."
+  "status": "done",
+  "note": "Built and conforming to the knowledge base contract with no validator errors."
  },
  {
   "title": "Persona-driven backlog, iteration 1",
