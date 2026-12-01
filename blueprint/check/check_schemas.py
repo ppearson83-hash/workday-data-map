@@ -13,10 +13,11 @@ Three runs, each in a fresh database:
 
 It writes blueprint/check/collisions.md and collisions.json, then exits 1 if
   - a schema fails to load on its own (or side by side),
-  - a collision is not in collision_baseline.txt (new clash), or a baseline entry no longer collides
-    (remove it, so the baseline can only shrink),
+  - a collision key (kind:name@areas) is not in collision_baseline.txt (new clash), or a baseline entry
+    no longer collides (remove it, so the baseline shrinks as clashes are fixed),
   - synonyms.csv names a table that its area does not define,
-  - the together run fails although nothing collides.
+  - a file creates objects outside its own area schema (e.g. schema-qualified public.x),
+  - the together run fails on a name the side-by-side comparison did not report.
 Needs only the standard library and the psql client.
 """
 import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile

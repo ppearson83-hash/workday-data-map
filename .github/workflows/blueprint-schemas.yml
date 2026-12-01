@@ -48,7 +48,7 @@ jobs:
                --append 'hr=create table zz_selftest_dup (id int);' --append 'psa=create table zz_selftest_dup (id int);' > "$RUNNER_TEMP/new.log"; then
             echo "::error::The check passed although a new duplicate table was added"; cat "$RUNNER_TEMP/new.log"; exit 1
           fi
-          grep -q 'new collision not in the baseline: table:zz_selftest_dup' "$RUNNER_TEMP/new.log"
+          grep -q 'new collision not in the baseline: table:zz_selftest_dup@hr,psa ' "$RUNNER_TEMP/new.log"
       - name: Prove a stale baseline entry fails
         run: |
           { cat blueprint/check/collision_baseline.txt; echo 'table:zz_not_a_collision'; } > "$RUNNER_TEMP/baseline.txt"
