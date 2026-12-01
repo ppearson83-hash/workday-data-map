@@ -1,6 +1,6 @@
 """Build the canonical BP registry and the BP alias table from the HR and PSA KBs.
 
-    python3 -m kb.build_bp_aliases /mnt/project-files/hr-kb /mnt/project-files/psa-kb
+    python3 -m kb.build_bp_aliases /mnt/project-files/hr-kb /mnt/project-files/psa-kb [/mnt/project-files/finance-kb]
 
 Writes kb/bp_registry.csv (one row per canonical bp_id) and kb/bp_aliases.csv
 (one row per (source_kb, alias); every alias maps to exactly one bp_id).
@@ -35,7 +35,7 @@ def title(bp_id):
     return bp_id.replace("_", " ").title()
 
 
-def build(hr_kb: Path, psa_kb: Path):
+def build(hr_kb: Path, psa_kb: Path, finance_kb: Path = None):
     registry = {}   # bp_id -> {name, kbs:set, source}
     aliases = {}    # (kb, alias) -> row
 
@@ -83,6 +83,21 @@ def build(hr_kb: Path, psa_kb: Path):
             registry[canonical]["kbs"].add("psa")
         alias("psa", a, "id", "bp_aliases.csv", canonical, note)
 
+    # Finance: canonical ids from business_processes.csv; tenant BP type names as name aliases.
+    if finance_kb:
+        for r in read(finance_kb / "business_processes/business_processes.csv"):
+            bid = r["bp_id"]
+            if bid not in registry:
+                reg(bid, r["bp_name"], "finance", "finance-kb/business_processes/business_processes.csv")
+            else:
+                registry[bid]["kbs"].add("finance")
+            if r["bp_name"] and r["bp_name"] != bid:
+                alias("finance", r["bp_name"], "name", "business_processes/business_processes.csv", bid)
+        for r in read(finance_kb / "tenant/tenant_bp_policies.csv"):
+            for name in r["bp_name"].split(" | "):
+                if name:
+                    alias("finance", name, "name", "tenant/tenant_bp_policies.csv", r["bp_id"], "tenant BP type name")
+
     # Contract rule: an id that is canonical is never an alias for something else.
     for (kb, a), row in aliases.items():
         if a in registry and row["canonical_bp_id"] != a:
@@ -107,6 +122,7 @@ def write(registry, aliases, out_dir=REPO / "kb"):
 
 if __name__ == "__main__":
     hr, psa = (Path(p) for p in sys.argv[1:3])
-    registry, aliases = build(hr, psa)
+    fin = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    registry, aliases = build(hr, psa, fin)
     write(registry, aliases)
     print(f"{len(registry)} canonical bp_ids, {len(aliases)} aliases")
