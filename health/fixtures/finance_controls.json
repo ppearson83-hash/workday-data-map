@@ -1,0 +1,250 @@
+{
+ "pack": "finance_controls",
+ "as_of": "2026-12-01",
+ "note": "Synthetic: invented ids and values, no tenant data. Order matters (first match wins).",
+ "responses": [
+  {
+   "tool": "tenant_wql_query",
+   "match": "approvedByWorkers is empty",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM businessProcessTransactions",
+   "total": 200,
+   "rows": [
+    {
+     "workdayID": "bp-0001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM payments",
+   "total": 4,
+   "rows": [
+    {
+     "supplier": {
+      "id": "sup-a"
+     },
+     "transactionDate": "2026-10-31",
+     "COUNT(workdayID)": "1"
+    },
+    {
+     "supplier": {
+      "id": "sup-a"
+     },
+     "transactionDate": "2026-11-15",
+     "COUNT(workdayID)": "2"
+    },
+    {
+     "supplier": {
+      "id": "sup-b"
+     },
+     "transactionDate": "2026-11-15",
+     "COUNT(workdayID)": "1"
+    },
+    {
+     "supplier": {
+      "id": "sup-c"
+     },
+     "transactionDate": "2026-11-30",
+     "COUNT(workdayID)": "1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "changesToSettlementBankAccount",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "sup-a",
+     "changesToSettlementBankAccount": false,
+     "doNotPayDuringBankAccountUpdates": false
+    },
+    {
+     "workdayID": "sup-b",
+     "changesToSettlementBankAccount": true,
+     "doNotPayDuringBankAccountUpdates": false
+    },
+    {
+     "workdayID": "sup-c",
+     "changesToSettlementBankAccount": true,
+     "doNotPayDuringBankAccountUpdates": true
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "accountingDate <=",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "jl-u1"
+    },
+    {
+     "workdayID": "jl-u2"
+    },
+    {
+     "workdayID": "jl-u3"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "25c2eb8a85fc486087401947c8b92214",
+   "total": 5,
+   "rows": [
+    {
+     "workdayID": "jl-u1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "accountCertificationDefinitionforLedgerAccount is empty",
+   "total": 1,
+   "rows": [
+    {
+     "workdayID": "la-07"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM ledgerAccounts",
+   "total": 40,
+   "rows": [
+    {
+     "workdayID": "la-01"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "ledgerAccount in ('693618e08cc110011bf2f415a2830001') AND",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "693618e08cc110011bf2eb10e1980000",
+   "total": 10,
+   "rows": [
+    {
+     "workdayID": "jl-c1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "GROUP BY supplierName",
+   "total": 4,
+   "rows": [
+    {
+     "supplierName": "Example Supplies One",
+     "COUNT(workdayID)": "1"
+    },
+    {
+     "supplierName": "Example Supplies Two",
+     "COUNT(workdayID)": "2"
+    },
+    {
+     "supplierName": "Example Services",
+     "COUNT(workdayID)": "1"
+    },
+    {
+     "supplierName": "Example Utilities",
+     "COUNT(workdayID)": "1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "supplierInvoices",
+   "total": 2,
+   "rows": [
+    {
+     "workdayID": "inv-1",
+     "dueDate1": "2026-11-20"
+    },
+    {
+     "workdayID": "inv-2",
+     "dueDate1": "2026-10-15"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "costCenter is empty",
+   "total": 20,
+   "rows": [
+    {
+     "workdayID": "jl-x1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "d0d656fd92ac10020d84f3d453a00000",
+   "total": 1000,
+   "rows": [
+    {
+     "workdayID": "jl-e1"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "HC-D-001": {
+   "status": "green",
+   "failing": 0,
+   "population": 200
+  },
+  "HC-D-002": {
+   "status": "amber",
+   "failing": 1,
+   "population": 4
+  },
+  "HC-D-003": {
+   "status": "red",
+   "failing": 1,
+   "population": 3
+  },
+  "HC-D-004": {
+   "status": "amber",
+   "failing": 3,
+   "population": 5
+  },
+  "HC-D-005": {
+   "status": "amber",
+   "failing": 1,
+   "population": 40,
+   "metric": 0.025
+  },
+  "HC-D-006": {
+   "status": "green",
+   "failing": 0,
+   "population": 10
+  },
+  "HC-D-008": {
+   "status": "red",
+   "failing": 1,
+   "population": 4,
+   "metric": 0.25
+  },
+  "HC-D-009": {
+   "status": "green",
+   "failing": 0,
+   "population": 2
+  },
+  "HC-D-010": {
+   "status": "amber",
+   "failing": 20,
+   "population": 1000,
+   "metric": 0.02
+  }
+ }
+}

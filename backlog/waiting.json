@@ -2,11 +2,5 @@
  {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection, the health checks and the migration all stop when it expires."
- },
- {
-  "title": "Optional: upgrade Vercel if you want today's merges live before tomorrow night",
-  "note": "The free plan's daily deployment limit is still in force. One merge deployed at about 23:00 UTC on 1 December, but later merges to main (the shared core schema and the Finance map MCP) were rate limited and will not go live until the limit resets at about 22:45 UTC on 2 December. Nothing is lost, and no action is needed if waiting is fine.",
-  "link": "https://vercel.com/phill3?upgradeToPro=build-rate-limit",
-  "link_label": "Vercel plan"
  }
 ]

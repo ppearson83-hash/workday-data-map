@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-220 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+221 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -366,6 +366,23 @@ P1 · value 4 · effort M · research · status proposed
 - [ ] The deployed who_can_see for each of the four processes returns either the sourced groups with the 'delivered default' label or the explicit gap, so AI-017 criterion 1 can be judged on these four.
 
 Personas: manager, ciso, cfo. From wishes: MGR-29, CISO-29. Depends on: MAP-023, SEC-003, AI-017. Evidence: kb/snapshot/finance/security/bp_security.csv rows requisition_event, expense_report_event, supplier_invoice_event, budget_amendment_event (initiating_groups filled from workday_docs, approving_groups empty); backlog/INBOX.md entry of 2026-12-01; AI-017 acceptance criteria 1 and 4
+
+### MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The explorer shows tables and chains as lists, so nobody can see the whole of Workday at once or how a single field sits inside it. Asked for directly by the owner on 2026-12-01, not by a persona wish.
+
+**Outcome.** A zoomable view in the explorer: functional areas as districts, business objects and tables as blocks, columns as the smallest unit, with processes, operations and security shown as layers.
+
+**Acceptance criteria**
+
+- [ ] The view opens from the explorer and shows every functional area at the widest zoom
+- [ ] Zooming in reaches a single table and its columns without a page change
+- [ ] Selecting a table opens its existing detail in the explorer
+- [ ] It draws from the published data files only and passes the existing browser smoke tests
+
+Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet, app.js
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 

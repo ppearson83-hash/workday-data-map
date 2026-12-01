@@ -44,12 +44,12 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 
 ## Pushing and deploying
 
-Decided by the owner on 2026-12-01 after the free hosting plan's daily deployment limit was reached.
+Hosting moved to a Cloudflare Worker on the free plan on 2026-12-01 (see docs/HOSTING.md). There is no daily deployment limit.
 
-- Hosting stays on the free Vercel plan. Only `main` deploys. Working branches (`claude/*`) make no preview deployments (`git.deploymentEnabled` in `vercel.json`).
-- Test locally or in GitHub Actions, never by pushing to see a preview. Run `node pipeline/publish.mjs` and the tests for what you changed before pushing.
+- Only `main` deploys, through GitHub Actions. Working branches do not deploy.
+- Test locally or in GitHub Actions before pushing. Run `node pipeline/publish.mjs` and the tests for what you changed.
 - Batch pushes: push when a piece of work is ready for CI, not per commit.
-- Merge to `main` in small batches. Each merge is one production deployment, and the plan allows about 100 deployments a day across everything.
+- Merge to `main` in small batches, one item per pull request where possible.
 - Every new build thread is given these rules in its brief.
 
 ## Rerunning an iteration

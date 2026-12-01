@@ -790,6 +790,32 @@
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
    "status": "proposed"
+  },
+  {
+   "id": "MAP-026",
+   "title": "Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer",
+   "type": "build",
+   "problem": "The explorer shows tables and chains as lists, so nobody can see the whole of Workday at once or how a single field sits inside it. Asked for directly by the owner on 2026-12-01, not by a persona wish.",
+   "outcome": "A zoomable view in the explorer: functional areas as districts, business objects and tables as blocks, columns as the smallest unit, with processes, operations and security shown as layers.",
+   "personas": [
+    "ceo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The view opens from the explorer and shows every functional area at the widest zoom",
+    "Zooming in reaches a single table and its columns without a page change",
+    "Selecting a table opens its existing detail in the explorer",
+    "It draws from the published data files only and passes the existing browser smoke tests"
+   ],
+   "depends_on": [
+    "MAP-011"
+   ],
+   "evidence": "data/*.parquet, app.js",
+   "status": "in_progress"
   }
  ]
 }
