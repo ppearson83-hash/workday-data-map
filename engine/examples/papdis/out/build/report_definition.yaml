@@ -1,0 +1,221 @@
+report_name: INT_PAPDIS_1_1_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: Worker
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- Workers paid in the pay period whose pay is assessed for automatic enrolment, including excluded workers when the recipient wants them (AssessmentCode
+  0)
+- Active pension scheme members with contributions deducted in the period
+- Leavers and members who ceased membership or opted out in the period (ExitDate / AEOptOutDate set)
+- Full data in every submission, including unchanged address data
+- Defined contribution schemes only
+- Multiple employers in one file only if the recipient accepts it
+prompts:
+- employer_id
+- frequency_code
+- pay_period_end
+- pay_period_start
+- payment_date
+- scheme_group
+- tax_period
+columns:
+- xml_alias: title
+  field: Legal Name - Title
+  catalog: worker.legal_name_title
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: forename1
+  field: Legal Name - First Name
+  catalog: worker.legal_name_first_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: forename2
+  field: Legal Name - Middle Name
+  catalog: worker.legal_name_middle_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: surname
+  field: Legal Name - Last Name
+  catalog: worker.legal_name_last_name
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: employee_id
+  field: Employee ID
+  catalog: worker.employee_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: birth_date
+  field: Date of Birth
+  catalog: worker.date_of_birth
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Date of Birth'
+- xml_alias: gender
+  field: Reporting Gender
+  catalog: worker.reporting_gender
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
+  domain: 'Person Data: Reporting Gender'
+- xml_alias: national_insurance_number
+  field: Identification Number
+  catalog: national_identifier_interface.identification_number
+  path: Worker > National Identifiers
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Government IDs'
+- xml_alias: address1
+  field: Address Line 1
+  catalog: address.address_line_1
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Home Address'
+- xml_alias: address2
+  field: Address Line 2
+  catalog: address.address_line_2
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)'
+  domain: 'Person Data: Home Address'
+- xml_alias: address3
+  field: Address Line 3
+  catalog: address.address_line_3
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Home Address'
+- xml_alias: address4
+  field: Address Line 4
+  catalog: address.address_line_4
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Home Address'
+- xml_alias: postcode
+  field: Postal Code
+  catalog: address.postal_code
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Home Address'
+- xml_alias: country
+  field: Country Code
+  catalog: address.country_code
+  path: Worker > Primary Home Address
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Home Address'
+- xml_alias: email_address
+  field: Email - Primary Work
+  catalog: worker.email_primary_work
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Person Data: Work Email'
+- xml_alias: employment_start_date
+  field: Hire Date
+  catalog: worker.hire_date
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: exit_date
+  field: Termination Date - All
+  catalog: worker.termination_date
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: exit_reason_code
+  field: CF_PAPDIS_Exit_Reason
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Exit_Reason: ''1'' when CF_PAPDIS_Exit_Date is set and the worker is terminated; ''3'' when termination reason
+    category is Death'
+  domain: null
+- xml_alias: assessment_code
+  field: UK Pension Enrolment > Assessment Category (custom object)
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: UK Pension Enrolment > Assessment Category (custom object)
+  domain: null
+- xml_alias: event_code
+  field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+  domain: null
+- xml_alias: event_date
+  field: UK Pension Enrolment > Enrolment Event Date (custom object)
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: UK Pension Enrolment > Enrolment Event Date (custom object)
+  domain: null
+- xml_alias: deferral_date
+  field: UK Pension Enrolment > Postponement End Date (custom object)
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: UK Pension Enrolment > Postponement End Date (custom object)
+  domain: null
+- xml_alias: ae_opt_out_date
+  field: UK Pension Enrolment > Opt-out Date (custom object)
+  catalog: (not in core catalog)
+  path: null
+  reference_field: false
+  calculated_field: UK Pension Enrolment > Opt-out Date (custom object)
+  domain: null
+- xml_alias: employer_contributions_amount
+  field: Payroll Results (Completed)
+  catalog: worker.payroll_results_completed
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date'
+  domain: 'Reports: Pay Calculation Results for Worker (Results)'
+- xml_alias: employee_contributions_amount
+  field: Payroll Results (Completed)
+  catalog: worker.payroll_results_completed
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date'
+  domain: 'Reports: Pay Calculation Results for Worker (Results)'
+- xml_alias: additional_voluntary_contributions_amount
+  field: Payroll Results (Completed)
+  catalog: worker.payroll_results_completed
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC'
+  domain: 'Reports: Pay Calculation Results for Worker (Results)'
+- xml_alias: pensionable_earnings_amount
+  field: Payroll Results (Completed)
+  catalog: worker.payroll_results_completed
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment'
+  domain: 'Reports: Pay Calculation Results for Worker (Results)'
+- xml_alias: total_gross_qualifying_earnings_amount
+  field: Payroll Results (Completed)
+  catalog: worker.payroll_results_completed
+  path: Worker
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS'
+  domain: 'Reports: Pay Calculation Results for Worker (Results)'
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAPDIS_1_1_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAPDIS_1_1_Outbound

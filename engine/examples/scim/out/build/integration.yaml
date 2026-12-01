@@ -1,0 +1,28 @@
+integration: INT_SCIM_2_0_USER_Outbound
+spec: scim-2.0-user
+pattern: raas_external_pull
+add_ons: []
+source:
+  raas_report: INT_SCIM_2_0_USER_Outbound
+  format: json
+launch_parameters: []
+output:
+  format:
+    type: json
+    encoding: utf-8
+    line_ending: lf
+    root: Resources
+  file_name_pattern: null
+transport:
+  method: https_api
+  frequency: every 15 minutes (changes)
+  file_name_pattern: null
+security:
+  issg: ISSG_INT_SCIM_2_0_USER_Outbound
+  domains:
+  - 'Manage: Flex Teams'
+  - 'Person Data: Work Email'
+  - Public Reporting Items
+  - 'Worker Data: All Positions'
+  - 'Worker Data: Current Staffing Information'
+runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)

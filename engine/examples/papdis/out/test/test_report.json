@@ -1,0 +1,14 @@
+{
+  "rows": 6,
+  "runtime_vs_xslt": "identical",
+  "validation": {
+    "records": 6,
+    "issues": [
+      {
+        "row": 4,
+        "field": "Gender",
+        "error": "mandatory field is blank"
+      }
+    ]
+  }
+}
