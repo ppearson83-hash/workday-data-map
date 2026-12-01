@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "item": "FIN-004",
+    "currency": "USD",
+    "prices_read_on": "2026-12-01",
+    "steady_state": "Storage lines are shown at year 3 of running (three years of data and documents kept).",
+    "how_to_change": "Edit this file, then run: python3 blueprint/finance/cost_model/build.py. The test fails if cost_model.json or README.md is out of step with this file."
+  },
+  "bands": [200, 500, 1000, 2000],
+  "prices": {
+    "cf_workers_paid_base": {"value": 5.00, "unit": "USD per month", "plan": "Cloudflare Workers Paid", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_workers_requests_included": {"value": 10000000, "unit": "requests per month", "plan": "Cloudflare Workers Paid", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_workers_requests_overage": {"value": 0.30, "unit": "USD per million requests", "plan": "Cloudflare Workers Paid", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_workers_cpu_included": {"value": 30000000, "unit": "CPU ms per month", "plan": "Cloudflare Workers Paid", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_workers_cpu_overage": {"value": 0.02, "unit": "USD per million CPU ms", "plan": "Cloudflare Workers Paid", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_workers_free_requests_per_day": {"value": 100000, "unit": "requests per day", "plan": "Cloudflare Workers Free", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_queues_ops_included": {"value": 1000000, "unit": "operations per month", "plan": "Cloudflare Queues (Workers Paid)", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_queues_ops_overage": {"value": 0.40, "unit": "USD per million operations", "plan": "Cloudflare Queues (Workers Paid)", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_r2_storage_included": {"value": 10, "unit": "GB-month", "plan": "Cloudflare R2 Standard", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_r2_storage": {"value": 0.015, "unit": "USD per GB-month", "plan": "Cloudflare R2 Standard", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_r2_class_a_included": {"value": 1000000, "unit": "Class A operations per month", "plan": "Cloudflare R2 Standard", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "cf_r2_class_a": {"value": 4.50, "unit": "USD per million Class A operations", "plan": "Cloudflare R2 Standard", "source": "https://developers.cloudflare.com/workers/platform/pricing/", "read_on": "2026-12-01"},
+    "supabase_pro_base": {"value": 25.00, "unit": "USD per month, includes 10 USD compute credit (one Micro)", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_compute_credit": {"value": 10.00, "unit": "USD per month", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_compute_micro": {"value": 10.00, "unit": "USD per month", "plan": "Supabase compute add-on", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_compute_small": {"value": 15.00, "unit": "USD per month", "plan": "Supabase compute add-on", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_compute_medium": {"value": 60.00, "unit": "USD per month", "plan": "Supabase compute add-on", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_disk_included": {"value": 8, "unit": "GB per project", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_disk_overage": {"value": 0.125, "unit": "USD per GB-month", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_egress_included": {"value": 250, "unit": "GB per month", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_egress_overage": {"value": 0.09, "unit": "USD per GB", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_mau_included": {"value": 100000, "unit": "monthly active users", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "supabase_mau_overage": {"value": 0.00325, "unit": "USD per MAU", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
+    "neon_launch_cu_hour": {"value": 0.106, "unit": "USD per CU-hour", "plan": "Neon Launch", "source": "https://neon.com/pricing", "read_on": "2026-12-01"},
+    "neon_launch_storage": {"value": 0.35, "unit": "USD per GB-month", "plan": "Neon Launch", "source": "https://neon.com/pricing", "read_on": "2026-12-01"},
+    "github_actions_linux_minute": {"value": 0.006, "unit": "USD per minute, standard Linux 2-core runner, private repository", "plan": "GitHub Actions", "source": "https://docs.github.com/en/billing/concepts/product-billing/github-actions", "read_on": "2026-12-01"},
+    "claude_haiku_5_5": {"value": {"input": 0.10, "cache_write_5m": 0.125, "cache_read": 0.01, "output": 0.50}, "unit": "USD per million tokens, prompts up to 100,000 tokens", "plan": "Claude API, Claude Haiku 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_sonnet_5_5": {"value": {"input": 2.00, "cache_write_5m": 2.50, "cache_read": 0.10, "output": 10.00}, "unit": "USD per million tokens", "plan": "Claude API, Claude Sonnet 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_opus_5_5": {"value": {"input": 4.00, "cache_write_5m": 5.00, "cache_read": 0.20, "output": 20.00}, "unit": "USD per million tokens", "plan": "Claude API, Claude Opus 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_batch_discount": {"value": 0.50, "unit": "share of every token price paid on the Batch API", "plan": "Claude API Batch", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"}
+  },
+  "unsuitable_for_production": {
+    "Cloudflare Workers Free": "10 ms CPU and 50 outbound fetches per request (docs/HOSTING.md): a payroll-period file, a posting batch or an integration run cannot finish inside one request.",
+    "Supabase Free": "No automatic backups, and projects pause after 1 week of inactivity (supabase.com/pricing).",
+    "Neon Free": "6 hour restore window capped at 1 GB, 1 GB storage per project (neon.com/pricing).",
+    "Vercel Hobby": "Personal, non-commercial use only (Vercel terms, quoted in hr-kb/docs/ai-native-design.md)."
+  },
+  "stack": {
+    "hosting": "Cloudflare Workers Paid",
+    "database": "Supabase Pro",
+    "documents_and_backups": "Cloudflare R2 Standard",
+    "outbox": "Cloudflare Queues (Workers Paid)",
+    "backup_job": "GitHub Actions",
+    "models": "Claude API"
+  },
+  "pilot_stack": {
+    "note": "A pilot with no real data can run at 0 USD a month on Workers Free, Supabase Free and the R2 free allowance. It is not a production option, so no band uses it.",
+    "tiers": ["Cloudflare Workers Free", "Supabase Free"]
+  },
+  "drivers": {
+    "api_requests_per_employee_month": {"value": 330, "status": "assumed", "note": "15 Worker requests per working day x 22 days. Static pages are free and not counted."},
+    "fixed_requests_per_month": {"value": 50000, "status": "assumed", "note": "Scheduled jobs, integrations and health checks, independent of headcount."},
+    "cpu_ms_per_request": {"value": 4, "status": "assumed", "note": "Informed by the measured 2-7 ms warm for the map MCP tools on Workers (docs/HOSTING.md)."},
+    "outbox_events_per_employee_month": {"value": 30, "status": "assumed", "note": "Workflow and posting events; a hire alone is 20-40 events (hr-kb/docs/ai-native-design.md)."},
+    "queue_ops_per_event": {"value": 3, "status": "assumed", "note": "Write, read and acknowledge."},
+    "egress_kb_per_request": {"value": 20, "status": "assumed", "note": "Database to Worker transfer per API request."},
+    "db_mb_per_employee_year": {"value": 3, "status": "assumed", "note": "HR, time, ledger and audit rows across the three modules."},
+    "retention_years": {"value": 3, "status": "assumed", "note": "Years of data held at the steady state the model reports."},
+    "documents_per_employee_month": {"value": 2.3, "status": "assumed", "note": "Receipts, supplier invoices and customer invoices."},
+    "document_kb": {"value": 300, "status": "assumed", "note": "Average stored PDF or image."},
+    "backup_compression_ratio": {"value": 0.25, "status": "assumed", "note": "Compressed pg_dump size as a share of database size."},
+    "offsite_backup_copies": {"value": 30, "status": "assumed", "note": "Nightly pg_dump to R2 kept for 30 days, on top of Supabase's 7 daily backups."},
+    "backup_job_minutes_per_day": {"value": 3, "status": "assumed", "note": "GitHub Actions minutes for one nightly dump and upload."},
+    "neon_active_hours_per_month": {"value": 300, "status": "assumed", "note": "Business hours plus nightly jobs; Neon scales to zero the rest of the time."}
+  },
+  "compute_by_band": {
+    "status": "assumed",
+    "note": "Supabase compute size each band needs. Not yet load-tested; HR/Finance/PSA load tests should replace this.",
+    "sizes": [
+      {"up_to_headcount": 500, "supabase": "micro", "neon_cu": 0.25},
+      {"up_to_headcount": 1000, "supabase": "small", "neon_cu": 0.5},
+      {"up_to_headcount": 2500, "supabase": "medium", "neon_cu": 1.0}
+    ]
+  },
+  "ai_processes": {
+    "note": "Format AI-012 fills in. Token counts are per call and assumed until AI-011 traces measure them. Set ai_enabled to false for the no-model cost.",
+    "ai_enabled": true,
+    "rows": [
+      {"process": "question_answered", "module": "platform", "per": "employee_month", "instances": 5, "calls_per_instance": 4, "model": "claude_sonnet_5_5", "input": 500, "cache_write": 3000, "cache_read": 6000, "output": 500, "batch": false, "status": "assumed"},
+      {"process": "time_entry", "module": "psa", "per": "employee_month", "instances": 4.33, "calls_per_instance": 1, "model": "claude_haiku_5_5", "input": 2500, "cache_write": 0, "cache_read": 0, "output": 300, "batch": false, "status": "assumed"},
+      {"process": "hire", "module": "hr", "per": "employee_month", "instances": 0.0167, "calls_per_instance": 10, "model": "claude_sonnet_5_5", "input": 8000, "cache_write": 0, "cache_read": 0, "output": 1500, "batch": false, "status": "assumed"},
+      {"process": "expense_report", "module": "finance", "per": "employee_month", "instances": 0.5, "calls_per_instance": 2, "model": "claude_haiku_5_5", "input": 4000, "cache_write": 0, "cache_read": 0, "output": 600, "batch": false, "status": "assumed"},
+      {"process": "supplier_invoice", "module": "finance", "per": "employee_month", "instances": 1.5, "calls_per_instance": 3, "model": "claude_sonnet_5_5", "input": 6000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
+      {"process": "customer_invoice_draft", "module": "finance", "per": "employee_month", "instances": 0.3, "calls_per_instance": 2, "model": "claude_sonnet_5_5", "input": 5000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
+      {"process": "bank_line_matching", "module": "finance", "per": "employee_month", "instances": 0.15, "calls_per_instance": 1, "model": "claude_haiku_5_5", "input": 10000, "cache_write": 0, "cache_read": 0, "output": 2000, "batch": true, "status": "assumed"},
+      {"process": "month_end_close", "module": "finance", "per": "month", "instances": 1, "calls_per_instance": 50, "model": "claude_opus_5_5", "input": 30000, "cache_write": 0, "cache_read": 0, "output": 3000, "batch": false, "status": "assumed"}
+    ]
+  },
+  "rungs": {
+    "assessment_run": {
+      "label": "One assessment run of the check catalogue",
+      "drivers": {
+        "checks": {"value": 62, "status": "measured", "note": "Rows in consultant-in-a-box/check_catalogue.csv."},
+        "workday_calls_per_check": {"value": 3, "status": "assumed"},
+        "workday_calls_per_request": {"value": 45, "status": "measured", "note": "Batch size the health runner uses on Workers Free (docs/HOSTING.md)."},
+        "finding_call": {"value": {"model": "claude_sonnet_5_5", "calls": 62, "input": 6000, "output": 800}, "status": "assumed", "note": "One call per check to write the finding."},
+        "synthesis_call": {"value": {"model": "claude_opus_5_5", "calls": 1, "input": 60000, "output": 6000}, "status": "assumed", "note": "One call to write the report."},
+        "reviewer_hours": {"value": 2, "status": "assumed"}
+      },
+      "note": "Read-only and holds no production data, so it can run on the free Worker plan; infrastructure adds nothing."
+    },
+    "integration_build": {
+      "label": "One integration built",
+      "drivers": {
+        "build_calls": {"value": {"model": "claude_opus_5_5", "calls": 40, "input": 10000, "cache_read": 20000, "output": 4000}, "status": "assumed"},
+        "ci_minutes": {"value": 150, "status": "assumed", "note": "About 30 test runs of 5 minutes."},
+        "reviewer_hours": {"value": 6, "status": "assumed"}
+      }
+    },
+    "integration_run_month": {
+      "label": "One integration run for a month",
+      "drivers": {
+        "runs_per_month": {"value": 32, "status": "assumed", "note": "Two pay-period files plus a daily delta."},
+        "workday_calls_per_run": {"value": 50, "status": "assumed"},
+        "cpu_ms_per_run": {"value": 2000, "status": "assumed"},
+        "snapshot_mb_per_run": {"value": 5, "status": "assumed"},
+        "snapshot_months_kept": {"value": 3, "status": "assumed"},
+        "triage_call": {"value": {"model": "claude_haiku_5_5", "calls": 1, "input": 3000, "output": 300}, "status": "assumed", "note": "One call per run to summarise errors; the run itself is deterministic."}
+      },
+      "note": "Needs Workers Paid: a run makes more than 50 outbound calls and more than 10 ms CPU. The 5 USD base is shared with the app, so it is not added here."
+    },
+    "module_alongside": {
+      "label": "Finance module run beside the existing ledger, per month",
+      "note": "Platform floor for the band (Workers Paid, Supabase Pro and its compute) plus the Finance model calls. Storage is in the floor's included allowances at these bands."
+    },
+    "migration": {
+      "label": "Full migration (one-off)",
+      "drivers": {
+        "mapping_calls": {"value": {"model": "claude_opus_5_5", "calls": 200, "input": 40000, "output": 4000}, "status": "assumed"},
+        "ci_minutes": {"value": 600, "status": "assumed", "note": "Load runs in GitHub Actions, as the Dynamics migration does."},
+        "reviewer_hours": {"value": 40, "status": "assumed"}
+      },
+      "note": "After cut-over the monthly cost is the band total."
+    }
+  },
+  "owner_inputs": {
+    "note": "Open question on FIN-004 in backlog/areas/finance.json. Left empty until the owner supplies figures; never invented.",
+    "workday_subscription_per_employee_year": null,
+    "workday_partner_fees_per_year": null,
+    "operating_staff_cost_per_month": null,
+    "reviewer_hourly_rate": null
+  }
+}
