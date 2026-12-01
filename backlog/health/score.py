@@ -36,8 +36,11 @@ def red_streak(check_id, snapshot, history):
 
 def score(catalogue, snapshot, history=()):
     history = list(history)
+    for c in catalogue:
+        if c["pillar"] not in PILLAR_WEIGHTS or int(c["severity"]) not in SEVERITY_WEIGHT:
+            raise ValueError(f"check {c['id']}: unknown pillar {c['pillar']!r} or severity {c['severity']!r}")
     checks = {c["id"]: c for c in catalogue}
-    pillars, contrib = {}, {}
+    pillars, lost = {}, {}
     for p in PILLAR_WEIGHTS:
         rows = [c for c in catalogue if c["pillar"] == p]
         total_w = earned = scored_w = 0.0
@@ -56,12 +59,14 @@ def score(catalogue, snapshot, history=()):
         pillars[p] = {"health": health, "coverage": scored_w / total_w if total_w else 0.0,
                       "checks": len(rows), "scored": len(weights)}
         for cid, (w, credit) in weights.items():
-            # points this check lost versus a perfect pass, on the 300-850 scale
-            contrib[cid] = -(CEIL - FLOOR) * PILLAR_WEIGHTS[p] * w * (1 - credit) / scored_w
+            lost[cid] = (p, w * (1 - credit) / scored_w)
     live = {p: v for p, v in pillars.items() if v["health"] is not None}
     pw = sum(PILLAR_WEIGHTS[p] for p in live)
     health = sum(PILLAR_WEIGHTS[p] * v["health"] for p, v in live.items()) / pw if pw else 0.0
-    coverage = sum(PILLAR_WEIGHTS[p] * v["coverage"] for p, v in pillars.items())
+    # points each check lost versus a perfect pass, on the 300-850 scale, using the same re-weighting as health
+    contrib = {cid: -(CEIL - FLOOR) * PILLAR_WEIGHTS[p] * share / pw for cid, (p, share) in lost.items()}
+    present = sum(PILLAR_WEIGHTS[p] for p, v in pillars.items() if v["checks"])
+    coverage = sum(PILLAR_WEIGHTS[p] * v["coverage"] for p, v in pillars.items()) / present if present else 0.0
     raw = round(FLOOR + (CEIL - FLOOR) * health)
     sev5_red = sorted(cid for cid, c in checks.items() if int(c["severity"]) == 5
                       and snapshot["results"].get(cid, {}).get("status") == "red")
@@ -90,18 +95,24 @@ def explain(catalogue, prev_snap, cur_snap, history=()):
         sa = prev_snap["results"].get(cid, {}).get("status", "skipped")
         sb = cur_snap["results"].get(cid, {}).get("status", "skipped")
         if abs(d) >= 0.5 or sa != sb:
-            moves.append({"check": cid, "from": sa, "to": sb, "points": round(d, 1)})
+            moves.append({"check": cid, "from": sa, "to": sb, "points": round(d, 1) + 0.0})
     moves.sort(key=lambda m: -abs(m["points"]))
     notes = []
     if a["cap"] != b["cap"]:
-        notes.append(f"cap changed from {a['cap'] or 'none'} to {b['cap'] or 'none'} "
-                     f"(open severity-5 findings: {', '.join(b['capped_by']) or 'none'})")
+        note = f"cap changed from {a['cap'] or 'none'} to {b['cap'] or 'none'}"
+        cleared = sorted(set(a["capped_by"]) - set(b["capped_by"]))
+        new = sorted(set(b["capped_by"]) - set(a["capped_by"]))
+        if cleared:
+            note += f"; lifted because {', '.join(cleared)} no longer red"
+        if new:
+            note += f"; set because {', '.join(new)} turned red"
+        notes.append(note)
     if abs(a["coverage"] - b["coverage"]) >= 0.05:
         notes.append(f"coverage moved from {a['coverage']:.0%} to {b['coverage']:.0%}, which changes how much the "
                      "remaining checks weigh")
     sa, sb = a["score"], b["score"]
     return {"from": sa, "to": sb, "delta": None if sa is None or sb is None else sb - sa,
-            "uncapped_delta": b["uncapped"] - a["uncapped"], "moves": moves, "notes": notes}
+            "uncapped_delta": None if sa is None or sb is None else b["uncapped"] - a["uncapped"], "moves": moves, "notes": notes}
 
 
 if __name__ == "__main__":

@@ -255,7 +255,7 @@
   "risk": "Proxy lets a user act as any other worker; if it is on in production, anyone in the proxy group can approve pay or read records as someone else.",
   "query": {
    "type": "RaaS",
-   "source": "Proxy Access Policy (Manage Proxy Access Policies / View Proxy Access Policy) plus list_user_activity_logs for proxy sessions",
+   "source": "Proxy Access Policy (View Proxy Access Policy) plus list_user_activity_logs for proxy sessions",
    "fields": [
     "proxy_policy_environment",
     "proxy_groups",
@@ -659,7 +659,7 @@
   "risk": "If user activity logging is off or not retained, you cannot show who viewed or changed pay and personal data during an incident or audit.",
   "query": {
    "type": "REST",
-   "source": "list_user_activity_logs (System) and Edit Tenant Setup - System (Enable User Activity Logging)",
+   "source": "list_user_activity_logs (System) and View Tenant Setup - System (User Activity Logging setting)",
    "fields": [
     "user_activity_logging_enabled",
     "activity_log_task",

@@ -26,8 +26,9 @@ it moves when findings are fixed or appear, and every movement comes with the re
 7. **Caps (derogatory marks)**: any open severity-5 red (for example a live SoD conflict on payments, or a
    terminated worker still holding an admin role) caps the score at 669, three or more cap it at 579, whatever
    the average says. A tenant with an open material weakness cannot look "Good".
-8. **Thin file**: if less than 60% of the weighted catalogue ran, the extract is "Not scored". Coverage is always
-   shown next to the score.
+8. **Thin file**: coverage = sum over pillars of (pillar weight x share of that pillar's severity weight that ran),
+   divided by the weights of the pillars that have any checks. Below 60% the extract is "Not scored". Coverage is
+   always shown next to the score.
 
 | Band | Score |
 |---|---|

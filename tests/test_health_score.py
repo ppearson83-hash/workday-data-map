@@ -82,3 +82,28 @@ def test_catalogue_is_well_formed_and_scores():
     assert persona <= covered
     green = {"results": {i: {"status": "green"} for i in ids}}
     assert hs.score(checks, green)["score"] == 850
+
+
+def test_contributions_add_up_when_a_pillar_drops_out():
+    s = snap("r", C1="green", C2="red", D1="amber", D2="green", I1="error")
+    r = hs.score(CAT, s)
+    assert abs(sum(r["contributions"].values()) - (r["uncapped"] - 850)) <= 1
+
+
+def test_coverage_ignores_pillars_with_no_checks():
+    data_only = [c for c in CAT if c["pillar"] == "data"]
+    r = hs.score(data_only, snap("r", D1="green", D2="green"))
+    assert r["coverage"] == 1 and r["score"] == 850
+
+
+def test_unknown_pillar_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        hs.score([{"id": "X", "pillar": "Data", "severity": 3}], snap("r", X="green"))
+
+
+def test_explain_unscored_side_and_cap_lift():
+    e = hs.explain(CAT, snap("a", C1="error"), ALL_GREEN)
+    assert e["delta"] is None and e["uncapped_delta"] is None
+    e = hs.explain(CAT, snap("b", C1="red", C2="green", D1="green", D2="green", I1="green"), ALL_GREEN)
+    assert any("C1 no longer red" in n for n in e["notes"])

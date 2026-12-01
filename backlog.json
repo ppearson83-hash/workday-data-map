@@ -397,7 +397,7 @@
    "priority": "P0",
    "acceptance_criteria": [
     "A results file lists all 87 check ids with a status; checks with no captured source are 'skipped' with the reason, never guessed",
-    "Integration checks reproduce the prototype: HC-I-001 green (0 failed of 29 events), HC-I-011 amber or red (VOIE 4 of 4 runs with warnings), HC-I-018 amber (1 event launched by an implementer account)",
+    "Integration checks reproduce the private prototype check_results in /mnt/project-files/tenant-health/prototype/ (failure rate, repeated warnings per integration system, events launched by implementer accounts)",
     "HC-C-003 and HC-C-004 are evaluated from finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv, with the overlapping BP type ids listed as evidence",
     "The output states score or 'Not scored', coverage per pillar, cap and the four reason codes, and is written only to a private folder that the SEC-003 allow-list test proves is not published",
     "No Workday write was made and no worker personal data is in the snapshot (grep test on the output for names and bank patterns)"
@@ -1036,7 +1036,7 @@
    "effort": "M",
    "priority": "P0",
    "acceptance_criteria": [
-    "Feeding the demo tenant's Security Exception Audit result (25 rows: 1 Critical, 8 Warning, 16 Information) returns HC-C-025 red with counts 1/8/16 and 25 findings, each carrying object id, severity and a hash of the problem text",
+    "Feeding the stored Security Exception Audit result from the private capture returns HC-C-025 with Critical, Warning and Information counts matching that capture, and one finding per row carrying object id, severity and a hash of the problem text",
     "The same rule type, with only a config entry per audit, handles at least 5 different delivered audits (Security, Business Process, Integration, Journal Entry, Payroll Audit Exceptions) from sample exports",
     "Stored evidence holds report name, row counts by severity, object ids and hashes only; a test fails the build if a name, bank number or amount column is written",
     "The importer issues no write, and a report that cannot be read returns status error (not red) with the reason"
@@ -4225,7 +4225,7 @@
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "Run against integration_events_2026-12-01.json, the pack reproduces the prototype check_results exactly (failure rate green, VOIE warnings flagged, 1 implementer-launched event)",
+    "Run against the private prototype integration events capture, the pack reproduces its check_results exactly",
     "ISU, API client and certificate checks store account and client ids only, never secrets or passwords, shown by a test",
     "Every query in the pack uses an operation marked read-only in pipeline/source/workday_api_operations.csv, checked by a CI test",
     "Payroll and bank interfaces are tagged so their failures use the stricter red thresholds in checks.json"
