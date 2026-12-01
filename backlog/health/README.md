@@ -10,4 +10,4 @@ Backlog area `tenant-health` (items TH-001 to TH-017 in `backlog/areas/tenant-he
 | `score.py` | Reference implementation, stdlib only: `python3 backlog/health/score.py checks.json snap1.json snap2.json` prints the time series with "what moved" |
 
 The brief the agents worked from is `backlog/HEALTH_BRIEF.md`. Tests: `tests/test_health_score.py`.
-This folder is excluded from the public site (`.vercelignore`) because some checks cite counts from the demo tenant capture (SEC-003). Run results and snapshots never go in the repo.
+This folder is not in the publish allow-list (`pipeline/publish.json`), so it never reaches the public site; keep it that way because some checks cite counts from the demo tenant capture (SEC-003). Run results and snapshots never go in the repo.
