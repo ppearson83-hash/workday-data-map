@@ -22,7 +22,7 @@ The orchestrator's pick across all areas: .
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | proposed |
-| AI-017 | Serve Finance and the contract ids from the map MCP server, built from the KB manifests | AI/agent platform and MCP | 5 | M | caio, cfo, manager, cio | picked |
+| AI-017 | Serve Finance and the contract ids from the map MCP server, built from the KB manifests | AI/agent platform and MCP | 5 | M | caio, cfo, manager, cio | in_progress |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | proposed |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
@@ -509,7 +509,7 @@ Personas: caio, cio, ceo, cfo. From wishes: CAIO-08, CAIO-16, CAIO-18. Depends o
 
 ### AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** The live server answers for HR and PSA only (kb enum is hr | psa) and uses its own ids ('hr:create_job_requisition', 'staffing_add_additional_job'), while the contract that is now done defines 'create_job_requisition' and 'Staffing.Add_Additional_Job'. The one knowledge base with zero validator errors, Finance, is the one agents cannot reach.
 
