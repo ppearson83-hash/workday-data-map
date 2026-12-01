@@ -14,7 +14,7 @@ The orchestrator's pick across all areas: SEC-002.
 |---|---|---|---|---|---|---|
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | proposed |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
-| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | picked |
+| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | proposed |
 | SEC-001 | Write up the agent identity decision: agents act as the signed-in person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
@@ -33,14 +33,14 @@ The orchestrator's pick across all areas: SEC-002.
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
-| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | picked |
+| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement on catalogue change | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | proposed |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
-| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | picked |
+| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | in_progress |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | proposed |
 
 ## Decisions needed from the owner
@@ -135,7 +135,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot
 
-P0 · value 4 · effort S · build · status picked
+P0 · value 4 · effort S · build · status in_progress
 
 **Problem.** Three builds landed in parallel and each took its own copy. pipeline/source/kb/ holds two different partial copies per area: pipeline/kb.py reads hr-kb, finance-kb and psa-kb (5 to 7 files each), mcp/build_bundle.py reads hr and psa (6 and 9 files, no Finance), and kb/validate.py is run by hand against the full masters on /mnt/project-files and is not in CI. The explorer, the MCP server and the conformance reports can describe three versions of the same facts, and the masters still have no history or review.
 
@@ -849,7 +849,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it
 
-P0 · value 5 · effort M · safeguard · status picked
+P0 · value 5 · effort M · safeguard · status done
 
 **Problem.** vercel.json has no outputDirectory and there is no .vercelignore, so as configured the repository root is the site: backlog/ (wish lists and the open owner decisions), backlog/status/, pipeline/source/ (the catalog export and 3.2 MB of knowledge base copies), kb/reports/ and tests/ sit beside index.html. Nothing checks that the published files hold catalog metadata only, and the Finance copy in pipeline/source/kb/finance-kb/security/bp_security.csv already carries rows with source=tenant read from an implementation tenant.
 
@@ -863,7 +863,7 @@ P0 · value 5 · effort M · safeguard · status picked
 - [ ] README.md states the boundary in one paragraph, and the allow-list check and the scan both run in the pipeline workflow on every push and pull request
 - [ ] The review is done by reading the repository and the build output; nobody probes the live site to find out what is exposed, and anything found already public is reported to the owner with the date it is removed
 
-Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: nothing. Evidence: vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md
+Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: nothing. Evidence: vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md; delivered in PR #12: only an allow-listed folder is published, exposure tests run in CI, and the build thread reported the known tenant and source paths returning 404 in production on 2026-12-01.
 
 ### SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model
 
@@ -1231,7 +1231,7 @@ A small, event-sourced HR core (about 30 tables, one event log, business process
 
 ### HR-020 Load the three blueprint schemas into one Postgres in CI and report every collision
 
-P0 · value 5 · effort S · safeguard · status picked
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** blueprint/hr, blueprint/finance and blueprint/psa schema.sql (35, 30 and 41 tables) declare no schema or search_path and already clash: event_log and org_unit (HR and PSA), bank_account and outbox (HR and Finance), company (PSA and Finance), plus person against PSA's worker and Finance's party. pipeline/blueprint.py only renders the SQL as HTML, so nothing has ever executed it and the shared core is an assumption.
 
@@ -1245,7 +1245,7 @@ P0 · value 5 · effort S · safeguard · status picked
 - [ ] The job runs in .github/workflows on every change under blueprint/ and needs no Supabase-only feature or network secret.
 - [ ] The report also lists the same concept under different names (person, worker, party; bp_task, approval_task; bp_definition, approval_policy) from a committed synonym list, as input for HR-001.
 
-Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-001 pipeline CI (done). Evidence: blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/
+Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-001 pipeline CI (done). Evidence: blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/; delivered in PR #9: blueprint/check/ with a collision report, a baseline of 5 table name clashes across areas (bank_account, company, event_log, org_unit, outbox) and synonyms.csv as input to HR-001.
 
 ### HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries
 
