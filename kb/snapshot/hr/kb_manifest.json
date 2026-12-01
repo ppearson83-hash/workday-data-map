@@ -47,14 +47,15 @@
   {
    "path": "data/bp_op_links.csv",
    "format": "csv",
-   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose bp_type maps to the BP (link_origin=ws_catalog).",
-   "bytes": 22393,
-   "sha256": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
+   "description": "Verified BP -> web service op links: each op named in business_processes_hr matched against web_services_hr (exact/fuzzy/prefix/bp_type candidate/not found), plus catalogue ops whose BP type maps to the BP (link_origin=ws_catalog).",
+   "bytes": 24870,
+   "sha256": "2667f194b97a6a8a9d181de819dd455b6164b82199bf0891f93a44b6718bb769",
    "lines": 87,
    "rows": 86,
    "records_path": null,
    "columns": [
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "link_origin",
     "raw_entry",
     "parsed_segment",
@@ -71,7 +72,7 @@
     "note"
    ],
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "link_origin",
     "raw_entry",
     "parsed_op",
@@ -80,7 +81,7 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     },
@@ -95,13 +96,14 @@
    "path": "data/bp_steps_hr.csv",
    "format": "csv",
    "description": "Typical steps per BP with step type and typical security group.",
-   "bytes": 13226,
-   "sha256": "b972bc86abf64ce0aaa31cd542d246437fafe4f8d19f78e8d56170588a88f5e1",
+   "bytes": 15998,
+   "sha256": "3b73520a4c1e719b196a4a6fdacf45054edc397e06637d6c84376db2e87a39eb",
    "lines": 167,
    "rows": 166,
    "records_path": null,
    "columns": [
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "step_order",
     "step_type",
     "step_name",
@@ -109,13 +111,13 @@
     "optional"
    ],
    "primary_key": [
-    "bp_type",
+    "bp_name",
     "step_order"
    ],
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     },
@@ -172,25 +174,27 @@
    "path": "data/business_processes_hr.csv",
    "format": "csv",
    "description": "Flat version of business_processes_hr.json (pipe-separated lists).",
-   "bytes": 17826,
-   "sha256": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc",
+   "bytes": 20516,
+   "sha256": "85a1b42dce7e83411c40343007f540b2b4ad8efc3f6d61f8147dcb2a56db809e",
    "lines": 41,
    "rows": 40,
    "records_path": null,
    "columns": [
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "hr_area",
     "purpose",
     "subprocesses",
     "objects_touched",
     "web_service_ops",
+    "web_service_ops_raw",
     "initiating_security_groups",
     "approval_security_groups",
     "functional_area",
     "confidence"
    ],
    "primary_key": [
-    "bp_type"
+    "bp_id"
    ],
    "provenance": null,
    "keys": [
@@ -201,7 +205,7 @@
      "separator": " | "
     },
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     },
@@ -223,14 +227,15 @@
    "path": "data/business_processes_hr.json",
    "format": "json",
    "description": "40 HR business processes: purpose, subprocesses, objects read/written, security policy, groups per action, web service ops, steps, sources.",
-   "bytes": 105321,
-   "sha256": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a",
-   "lines": 3719,
+   "bytes": 110504,
+   "sha256": "74e15b2b4ab9df5561b8a02d3b9d8895996c1e74736a12a378d5f021c34b7c57",
+   "lines": 3891,
    "rows": 40,
    "records_path": null,
    "columns": [
+    "bp_id",
+    "bp_name",
     "bp_security_policy",
-    "bp_type",
     "confidence",
     "effective_dating",
     "functional_area",
@@ -245,15 +250,16 @@
     "sources",
     "steps",
     "subprocesses",
-    "web_service_ops"
+    "web_service_ops",
+    "web_service_ops_raw"
    ],
    "primary_key": [
-    "bp_type"
+    "bp_id"
    ],
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     },
@@ -268,16 +274,17 @@
   {
    "path": "data/crosswalk.csv",
    "format": "csv",
-   "description": "Long, faceted crosswalk: one row per (bp_type, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain.",
-   "bytes": 482111,
-   "sha256": "f52d552eb4715b45d9e8c17a27b17331b73fa4ca0afb39b18d6f7612e2017750",
+   "description": "Long, faceted crosswalk: one row per (bp_id, business_object, table, web_service_op, security_domain, security_group, action) where known. facet = data | data_access | api | bp_security | bp_step | functional_area_domain.",
+   "bytes": 515776,
+   "sha256": "6027e8e9be78d083510d33d7d3c1a6d179423b17236e4a33fbcf687c3a016cee",
    "lines": 1826,
    "rows": 1825,
    "records_path": null,
    "columns": [
     "row_id",
     "facet",
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "functional_area",
     "security_policy",
     "business_object",
@@ -303,7 +310,7 @@
    },
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     },
@@ -503,10 +510,10 @@
    "path": "data/kb_graph_edges.csv",
    "format": "csv",
    "description": "Graph edges (src, dst, rel, source, confidence, attributes JSON).",
-   "bytes": 743842,
-   "sha256": "32f58ddd140f427642e6200f8ba4dba577a64fb0eadf59ca95330939e2979ae1",
-   "lines": 6217,
-   "rows": 6216,
+   "bytes": 765947,
+   "sha256": "f3c495692ca2c39198efb71afc3e7e62b65249a4e9cb60c0f81e4927e3f5e0d5",
+   "lines": 6216,
+   "rows": 6215,
    "records_path": null,
    "columns": [
     "src",
@@ -582,8 +589,8 @@
    "path": "data/security_groups_hr.csv",
    "format": "csv",
    "description": "38 typical/delivered security groups with type, constraint, typical domains and BP actions.",
-   "bytes": 13256,
-   "sha256": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+   "bytes": 13403,
+   "sha256": "5d8c355b1a74e8e3160a007525ff8c4035423dd99d837c1f1d68b4e12b6c4a8e",
    "lines": 39,
    "rows": 38,
    "records_path": null,
@@ -593,6 +600,7 @@
     "constrained",
     "scope",
     "typical_domains",
+    "typical_domains_note",
     "typical_bp_actions",
     "source"
    ],
@@ -673,12 +681,13 @@
    "path": "data/web_services_hr.csv",
    "format": "csv",
    "description": "1,670 HR web service operations from Workday's operation catalogue (segment, tool_name, title, type, primary object, BP launched).",
-   "bytes": 367465,
-   "sha256": "85c25740e5143d88142d3ab28bdf5cbc81711db1623cf9b562dcabd19bb218e4",
+   "bytes": 445997,
+   "sha256": "c3c7bd1a514fea9c1b5fe9e44cc23e8ab1f3c6c0facb9b6fb4ec52fcf0ee2cf3",
    "lines": 1671,
    "rows": 1670,
    "records_path": null,
    "columns": [
+    "op_id",
     "segment",
     "tool_name",
     "title",
@@ -686,7 +695,8 @@
     "operation_type",
     "primary_object",
     "launches_bp",
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "read_only",
     "key_op",
     "required_inputs",
@@ -699,8 +709,13 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
+     "multi": false
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
      "multi": false
     }
    ]
@@ -709,14 +724,15 @@
    "path": "data/web_services_key_ops.json",
    "format": "json",
    "description": "24 key operations with request/response section outlines.",
-   "bytes": 47200,
-   "sha256": "5f2218368793da21e75d6d43188c94626198b4b8f7140e1f3364eeb4df5e24fd",
-   "lines": 1171,
+   "bytes": 47963,
+   "sha256": "8c046053307a56c413e8f3474e96e71b09297ffd722c664afcb6bd013e24209a",
+   "lines": 1196,
    "rows": 24,
    "records_path": "operations",
    "columns": [
     "also_in_segments",
-    "bp_type",
+    "bp_id",
+    "bp_name",
     "name",
     "notes",
     "objects_touched",
@@ -735,7 +751,7 @@
    "provenance": null,
    "keys": [
     {
-     "column": "bp_type",
+     "column": "bp_id",
      "kind": "bp_id",
      "multi": false
     }

@@ -55,6 +55,10 @@ doms = q("select * from '$D/domains.parquet' order by domain, table_name, column
 apis = q("select * from '$D/apis.parquet' order by name")
 table_ids = set(tables.table_name)
 op_ids = set(apis.name)
+op_by_key = {}
+for _n, _seg in zip(apis.name, apis.segment):
+    _s = snake(_seg)
+    op_by_key[f"{_s}.{(_n[len(_s) + 1:] if _n.startswith(_s + '_') else _n).lower()}"] = _n
 
 B = {}
 B['tables'] = [dict(id=r.table_name, business_object=r.business_object, area=r.area, subarea=r.subarea,
@@ -82,8 +86,10 @@ def resolve_op(service_dot_op):
     """'Resource_Management.Submit_Project' -> 'resource_management_submit_project' if it exists."""
     if not service_dot_op:
         return None
-    cand = snake(service_dot_op.replace('.', '_'))
-    return cand if cand in op_ids else None
+    # KB contract op_id: <Service>.<Operation>, the Operation being the tool name without
+    # the segment prefix (REST tools like Projects.create_projects_plan_phases keep theirs).
+    service, _, op = service_dot_op.partition('.')
+    return op_by_key.get(f"{snake(service)}.{op.lower()}")
 
 
 # ---------- business processes ---------------------------------------------
@@ -91,7 +97,7 @@ bps = []
 hr = json.load(open(snapshot.path('hr', 'data/business_processes_hr.json')))
 for b in hr:
     sec = b.get('security') or {}
-    bps.append(dict(id='hr:' + snake(b['bp_type']), name=b['bp_type'], kb='hr', area=b.get('hr_area'),
+    bps.append(dict(id='hr:' + b['bp_id'], name=b['bp_name'], kb='hr', area=b.get('hr_area'),
                     purpose=b.get('purpose'), initiators=sec.get('initiate', []), approvers=sec.get('approve', []),
                     viewers=sec.get('view', []), aliases=[], source='workday_docs', groups_source='inferred',
                     confidence=b.get('confidence')))
@@ -101,9 +107,9 @@ alias = pd.read_csv(snapshot.path('psa', 'bp_aliases.csv'))
 for r in pbp.itertuples():
     s = psec.loc[r.bp_id] if r.bp_id in psec.index else None
     bps.append(dict(id='psa:' + r.bp_id, name=r.bp_name, kb='psa', area=r.subdomain, purpose=nn(r.purpose),
-                    initiators=split(s.initiating_groups, ';') if s is not None else split(r.initiators, '|'),
-                    approvers=split(s.approving_groups, ';') if s is not None else [],
-                    viewers=split(s.view_groups, ';') if s is not None else [],
+                    initiators=split(s.initiating_groups, '|') if s is not None else split(r.initiators, '|'),
+                    approvers=split(s.approving_groups, '|') if s is not None else [],
+                    viewers=split(s.view_groups, '|') if s is not None else [],
                     aliases=sorted(alias[alias.canonical_bp_id == r.bp_id].alias_bp_id.tolist()),
                     source='workday_docs' if 'workday_docs' in str(r.source) or 'workday_docs' in str(
                         getattr(s, 'source', '')) else 'inferred',
@@ -120,20 +126,20 @@ chain = []
 edges = pd.read_csv(snapshot.path('hr', 'data/kb_graph_edges.csv'))
 touches = edges[edges.rel == 'touches']
 links = pd.read_csv(snapshot.path('hr', 'data/bp_op_links.csv'))
-links = links[links.op_id.notna() & ~links.status.isin(['no_op_named', 'not_found'])]
+links = links[links.op_id.notna() & links.bp_id.notna() & ~links.status.isin(['no_op_named', 'not_found'])]
 LINK_SRC = {'bp_file': 'workday_docs', 'ws_catalog': 'public_api_directory'}
-for bp_type, g in links.groupby('bp_type', sort=True):
-    tabs = sorted(touches[touches.src == f'bp:{bp_type}'].dst.str[6:].unique())
+for (bp_id, bp_name), g in links.groupby(['bp_id', 'bp_name'], sort=True):
+    tabs = sorted(touches[touches.src == f'bp:{bp_id}'].dst.str[6:].unique())
     for t in tabs or [None]:
         for r in g.itertuples():
-            op_wws = f"{r.matched_segment.replace(' ', '_')}.{r.op_id[3:]}" if isinstance(r.matched_segment, str) else r.op_id[3:]
+            op_wws = r.op_id   # canonical <Service>.<Operation>
             op_link_src = LINK_SRC.get(r.link_origin, 'inferred') if r.confidence != 'low' else 'inferred'
             hops = dict(table='catalog' if t in table_ids else 'inferred',
                         table_to_bp='inferred', bp='workday_docs',
                         bp_to_op=op_link_src,
                         op='public_api_directory' if r.matched_tool_name in op_ids else 'inferred',
                         domains='catalog')
-            chain.append(dict(kb='hr', table=t, bp_id='hr:' + snake(bp_type), bp_name=bp_type, access=None,
+            chain.append(dict(kb='hr', table=t, bp_id='hr:' + bp_id, bp_name=bp_name, access=None,
                               op_id=nn(r.matched_tool_name), op_wws=op_wws, op_confidence=r.confidence,
                               link_status=r.status, domains=tdom.get(t, []), hops=hops,
                               source=weakest(*hops.values())))

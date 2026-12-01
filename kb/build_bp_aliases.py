@@ -63,12 +63,14 @@ def build(hr_kb: Path, psa_kb: Path, finance_kb: Path = None):
     for r in read(psa_kb / "business_processes/business_processes.csv"):
         reg(r["bp_id"], r["bp_name"], "psa", "psa-kb/business_processes/business_processes.csv")
     # HR BP names.
+    # (kb.conform renamed hr-kb's bp_type, a display name, to bp_name next to bp_id.)
+    hr_name = lambda r: r["bp_name"] if "bp_name" in r else r["bp_type"]
     for r in read(hr_kb / "data/business_processes_hr.csv"):
-        bid = bp_id_from_name(r["bp_type"])
-        reg(bid, r["bp_type"], "hr", "hr-kb/data/business_processes_hr.csv")
-        alias("hr", r["bp_type"], "name", "data/business_processes_hr.csv", bid)
+        bid = bp_id_from_name(hr_name(r))
+        reg(bid, hr_name(r), "hr", "hr-kb/data/business_processes_hr.csv")
+        alias("hr", hr_name(r), "name", "data/business_processes_hr.csv", bid)
     for r in read(hr_kb / "data/web_services_hr.csv"):
-        name = r["bp_type"]
+        name = hr_name(r)
         if name in HR_SKIP:
             continue
         bid = HR_NAME_MERGES.get(name) or bp_id_from_name(name)
