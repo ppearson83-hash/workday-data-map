@@ -1,0 +1,59 @@
+name: migrate
+# Tests the Workday -> Business Central pipeline on every change, and runs one pipeline command when a
+# request file under migrate/requests/ is pushed. Request files are the audit trail: who asked for which
+# command, with which arguments, in which commit. Secrets are repository secrets; non-secret settings are one repository variable, so no tenant
+# names or ids are committed.
+on:
+  push:
+    paths: ['migrate/**', '.github/workflows/migrate.yml']
+  pull_request:
+    paths: ['migrate/**', '.github/workflows/migrate.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test migrate/test/migrate.test.js
+      - run: node -e "import('./migrate/src/run.js').then(m => { const c = m.loadConfig(); console.log(c.entities.length + ' entities in load order') })"
+
+  run-request:
+    # One command per push: the newest request file changed in this push. No pull_request runs, so a
+    # fork can never reach the secrets.
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Find the request added by this push
+        id: req
+        run: |
+          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'migrate/requests/*.json' | sort | tail -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          if [ -n "$file" ]; then echo "Request: $file"; cat "$file"; else echo "No new request file in this push."; fi
+      - name: Run the request
+        if: steps.req.outputs.file != ''
+        env:
+          # One repository variable holding the non-secret settings as JSON (tenant ids, hosts, names).
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: node migrate/cli.mjs request "${{ steps.req.outputs.file }}"

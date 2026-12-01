@@ -1,0 +1,56 @@
+{
+  "_about": "Load order and mappings for Workday -> Business Central. Config only: no tenant names, ids or records here, because the repo root is served as the public site. Company and tenant values come from run parameters and environment variables. Every Workday source below is marked verified:false until it has been run against the tenant.",
+  "params": {},
+  "crosswalks": {
+    "currency_to_bc": {}
+  },
+  "entities": [
+    {
+      "id": "currency",
+      "source": { "kind": "rest", "service": "common/v1", "resource": "currencies", "verified": false },
+      "target": { "resource": "currencies", "key": "code" },
+      "fields": [
+        { "dst": "code", "src": "id", "ops": [["code", 10], ["required", "currency code"]] },
+        { "dst": "displayName", "src": "descriptor", "ops": ["trim", ["truncate", 30]] }
+      ]
+    },
+    {
+      "id": "customer",
+      "depends_on": ["currency"],
+      "source": { "kind": "wql", "query": "SELECT customerID, customerName FROM customers", "verified": false },
+      "target": { "resource": "customers", "key": "number", "create_only": [] },
+      "fields": [
+        { "dst": "number", "src": "customerID", "ops": [["code", 20], ["required", "customerID"]] },
+        { "dst": "displayName", "src": "customerName", "ops": ["trim", ["truncate", 100]] }
+      ]
+    },
+    {
+      "id": "vendor",
+      "depends_on": ["currency"],
+      "source": { "kind": "wql", "query": "SELECT supplierID, supplierName FROM suppliers", "verified": false },
+      "target": { "resource": "vendors", "key": "number", "create_only": [] },
+      "fields": [
+        { "dst": "number", "src": "supplierID", "ops": [["code", 20], ["required", "supplierID"]] },
+        { "dst": "displayName", "src": "supplierName", "ops": ["trim", ["truncate", 100]] }
+      ]
+    }
+  ],
+  "history": {
+    "from": "2020-01",
+    "to": "2020-01",
+    "grain": "journal",
+    "doc_prefix": "WD",
+    "batch_prefix": "WD",
+    "source": { "kind": "wql", "query": "SELECT journalNumber, accountingDate, ledgerAccount, ledgerDebitAmount, ledgerCreditAmount, lineMemo, costCenter FROM journalLines(company = {company}, startDate = {period_start}, endDate = {period_end})", "verified": false },
+    "fields": [
+      { "dst": "_line", "src": "_i", "ops": [["required", "line index"]] },
+      { "dst": "account", "src": "ledgerAccount.descriptor", "ops": [["before", ":"], ["code", 20], ["required", "ledger account"]] },
+      { "dst": "postingDate", "src": "accountingDate", "ops": ["date"] },
+      { "dst": "documentNumber", "src": "journalNumber", "ops": [["required", "journal number"], ["concat", "WD-", "$journalNumber"], ["code", 20]] },
+      { "dst": "description", "src": "lineMemo", "ops": ["trim", ["truncate", 100]] },
+      { "dst": "amount", "ops": [["debit_minus_credit", "ledgerDebitAmount", "ledgerCreditAmount"]] },
+      { "dst": "dim:COSTCENTER", "src": "costCenter.descriptor", "ops": [["default", ""]] }
+    ],
+    "control": null
+  }
+}

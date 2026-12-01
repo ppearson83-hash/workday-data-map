@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { code, transformRow, transformAll, money } from '../src/transforms.js';
+import { BcClient } from '../src/bc.js';
+import { WorkdayClient, fillParams } from '../src/workday.js';
+import { planEntity, applyPlan } from '../src/plan.js';
+import { loadPeriod, shapeLines, checkLines, periodsBetween, periodEnd, batchCode } from '../src/journals.js';
+import { reconcilePeriod, reconcileCounts } from '../src/reconcile.js';
+import { fakeBc, bcCfg } from './fake_bc.js';
+
+const customer = { id: 'customer', target: { resource: 'customers', key: 'number' }, fields: [
+  { dst: 'number', src: 'Customer_ID', ops: [['code', 20], ['required', 'Customer_ID']] },
+  { dst: 'displayName', src: 'Customer_Name', ops: ['trim', ['truncate', 100]] },
+  { dst: 'currencyCode', src: 'Currency', ops: [['map', 'currency']] },
+] };
+const ctx = { crosswalks: { currency: { USD: '', GBP: 'GBP' } } };
+const rows = [
+  { Customer_ID: 'cust-001', Customer_Name: '  Acme   Corp ', Currency: 'USD' },
+  { Customer_ID: 'cust-002', Customer_Name: 'Globex', Currency: 'GBP' },
+];
+const client = (fake, opts = {}) => { const c = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: false, sleep: async () => {}, ...opts }); c.companyId = 'co-1'; return c; };
+
+test('code() keeps short codes and makes long ones unique and stable', () => {
+  assert.equal(code('cust-001'), 'CUST-001');
+  const a = code('Customer_With_A_Very_Long_Reference_ID_1'), b = code('Customer_With_A_Very_Long_Reference_ID_2');
+  assert.equal(a.length, 20); assert.notEqual(a, b); assert.equal(a, code('Customer_With_A_Very_Long_Reference_ID_1'));
+  assert.equal(code('ab', 10), 'AB');
+});
+
+test('transformRow maps, rejects with a typed reason, and hashes deterministically', () => {
+  const r = transformRow(customer, rows[0], ctx);
+  assert.deepEqual(r.payload, { number: 'CUST-001', displayName: 'Acme Corp', currencyCode: '' });
+  assert.equal(r.hash, transformRow(customer, { ...rows[0] }, ctx).hash);
+  assert.equal(transformRow(customer, { Customer_Name: 'x', Currency: 'USD' }, ctx).reject.code, 'required');
+  assert.equal(transformRow(customer, { ...rows[0], Currency: 'XXX' }, ctx).reject.code, 'unmapped_value');
+  assert.equal(money('1,234.565'), 1234.57);
+});
+
+test('transformAll flags two different rows that land on the same key', () => {
+  const { records, rejects } = transformAll(customer, [...rows, { ...rows[0], Customer_Name: 'Other' }], ctx);
+  assert.equal(records.length, 2); assert.equal(rejects[0].code, 'duplicate_key');
+});
+
+test('plan then apply creates; second plan is all skips and writes nothing', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  const p1 = await planEntity(customer, rows, bc, ctx);
+  assert.deepEqual([p1.counts.create, p1.counts.update, p1.counts.skip], [2, 0, 0]);
+  const done = await applyPlan(customer, p1, bc);
+  assert.equal(done.create, 2); assert.equal(done.failed.length, 0);
+  const before = fake.writes().length;
+  const p2 = await planEntity(customer, rows, bc, ctx);
+  assert.deepEqual([p2.counts.create, p2.counts.update, p2.counts.skip], [0, 0, 2]);
+  await applyPlan(customer, p2, bc);
+  assert.equal(fake.writes().length, before);
+  const p3 = await planEntity(customer, [{ ...rows[0], Customer_Name: 'Acme Corporation' }, rows[1]], bc, ctx);
+  assert.equal(p3.counts.update, 1); assert.deepEqual(p3.actions.find(a => a.action === 'update').payload, { displayName: 'Acme Corporation' });
+  assert.notEqual(p1.hash, p3.hash);
+});
+
+test('a read-only client refuses writes before any request; writes need the allow-list and the switch', async () => {
+  const fake = fakeBc(); const ro = client(fake, { readOnly: true });
+  await assert.rejects(() => ro.create('customers', { number: 'X' }), /read-only/);
+  assert.equal(fake.log.length, 0);
+  const off = new BcClient({ ...bcCfg, writeEnabled: false }, { fetch: fake.fetch, readOnly: false }); off.companyId = 'co-1';
+  await assert.rejects(() => off.create('customers', {}), /disabled/);
+  const wrongEnv = new BcClient({ ...bcCfg, environment: 'Production' }, { fetch: fake.fetch, readOnly: false }); wrongEnv.companyId = 'co-1';
+  await assert.rejects(() => wrongEnv.create('customers', {}), /MIGRATE_ALLOWED_ENVIRONMENTS/);
+  assert.equal(fake.writes().length, 0);
+});
+
+test('429 is retried', async () => {
+  const fake = fakeBc(); fake.throttleNext(2); const bc = client(fake);
+  assert.deepEqual(await bc.list('customers'), []);
+});
+
+const jan = [
+  { account: '1000', postingDate: '2020-01-10', documentNumber: 'JE-1', description: 'Sale', amount: 100.10, dimensions: { COSTCENTER: 'CC1' } },
+  { account: '4000', postingDate: '2020-01-10', documentNumber: 'JE-1', description: 'Sale', amount: -100.10, dimensions: { COSTCENTER: 'CC1' } },
+  { account: '1000', postingDate: '2020-01-20', documentNumber: 'JE-2', description: 'Rent', amount: -40 },
+  { account: '6000', postingDate: '2020-01-20', documentNumber: 'JE-2', description: 'Rent', amount: 25 },
+  { account: '6000', postingDate: '2020-01-20', documentNumber: 'JE-2', description: 'Rent', amount: 15 },
+];
+const jcfg = { grain: 'journal', doc_prefix: 'JE', batch_prefix: 'WD' };
+
+test('period helpers', () => {
+  assert.deepEqual(periodsBetween('2019-11', '2020-02'), ['2019-11', '2019-12', '2020-01', '2020-02']);
+  assert.equal(periodEnd('2020-02'), '2020-02-29'); assert.equal(batchCode('WD', '2020-01'), 'WD202001');
+});
+
+test('shapeLines nets by journal and by period without losing a cent', () => {
+  const j = shapeLines(jan, { grain: 'journal', period: '2020-01' });
+  assert.equal(j.length, 4); assert.equal(j.reduce((s, l) => s + l.amountCents, 0), 0);
+  const p = shapeLines(jan, { grain: 'period', period: '2020-01' });
+  assert.equal(p.find(l => l.account === '6000').amountCents, 4000); assert.equal(p[0].postingDate, '2020-01-31');
+  assert.equal(checkLines(shapeLines([jan[0]], { grain: 'line' }), '2020-01')[0].code, 'period_unbalanced');
+});
+
+test('loadPeriod posts once, reconciles, and a rerun does not post again', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  const dry = await loadPeriod(bc, '2020-01', jan, jcfg, { dimensionIds: { COSTCENTER: 'dim-1' }, dryRun: true });
+  assert.equal(dry.status, 'would_post'); assert.equal(fake.writes().length, 0);
+  const r = await loadPeriod(bc, '2020-01', jan, jcfg, { dimensionIds: { COSTCENTER: 'dim-1' } });
+  assert.equal(r.status, 'posted'); assert.equal(fake.db.generalLedgerEntries.length, 4); assert.equal(fake.db.dimensionSetLines.length, 2);
+  const writes = fake.writes().length;
+  const again = await loadPeriod(bc, '2020-01', jan, jcfg, { dimensionIds: { COSTCENTER: 'dim-1' } });
+  assert.equal(again.status, 'already_posted'); assert.equal(fake.writes().length, writes);
+  const rec = await reconcilePeriod(bc, '2020-01', [{ account: '1000', debit: 100.10, credit: 40 }, { account: '4000', debit: 0, credit: 100.10 }, { account: '6000', debit: 40, credit: 0 }], { docPrefix: 'JE' });
+  assert.equal(rec.status, 'pass');
+  const bad = await reconcilePeriod(bc, '2020-01', [{ account: '1000', debit: 100.10, credit: 40 }, { account: '4000', debit: 0, credit: 100.10 }, { account: '6000', debit: 41, credit: 0 }], { docPrefix: 'JE' });
+  assert.equal(bad.status, 'fail'); assert.deepEqual(bad.differences, [{ account: '6000', expected: 41, actual: 40, difference: -1 }]);
+});
+
+test('an unbalanced or mis-dated period is rejected with no writes', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  const r = await loadPeriod(bc, '2020-01', jan.slice(0, 4), jcfg);
+  assert.equal(r.status, 'rejected'); assert.ok(r.problems.some(p => p.code === 'period_unbalanced')); assert.equal(fake.writes().length, 0);
+  const r2 = await loadPeriod(bc, '2020-02', jan, jcfg);
+  assert.ok(r2.problems.some(p => p.code === 'date_outside_period'));
+  const r3 = await loadPeriod(bc, '2020-01', jan, jcfg, { knownAccounts: new Set(['1000', '4000']) });
+  assert.ok(r3.problems.some(p => p.code === 'unknown_account'));
+});
+
+test('a failed post leaves an unposted batch that the next run rebuilds, never duplicates', async () => {
+  const fake = fakeBc({ failPostOnce: true }); const bc = client(fake);
+  await assert.rejects(() => loadPeriod(bc, '2020-01', jan, jcfg, { dimensionIds: { COSTCENTER: 'd' } }));
+  assert.equal(fake.db.generalLedgerEntries.length, 0); assert.equal(fake.db.journalLines.length, 4);
+  const r = await loadPeriod(bc, '2020-01', jan, jcfg, { dimensionIds: { COSTCENTER: 'd' } });
+  assert.equal(r.status, 'posted'); assert.equal(fake.db.generalLedgerEntries.length, 4); assert.equal(fake.db.journals.length, 1);
+});
+
+test('reconcileCounts reports what is missing', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  await applyPlan(customer, await planEntity(customer, rows.slice(0, 1), bc, ctx), bc);
+  const r = await reconcileCounts(bc, customer, ['CUST-001', 'CUST-002']);
+  assert.equal(r.status, 'fail'); assert.deepEqual(r.missing_keys, ['CUST-002']);
+});
+
+test('the Workday client can only read', async () => {
+  const calls = [];
+  const f = async (url, o = {}) => { calls.push({ url, method: o.method || 'GET', body: String(o.body || '') }); return { ok: true, status: 200, json: async () => ({ access_token: 'x', expires_in: 3600 }), text: async () => JSON.stringify({ data: [{ a: 1 }], total: 1 }) }; };
+  const wd = new WorkdayClient({ tenantUrl: 'https://h/t', tenant: 't', servicesHost: 's.example', clientId: 'c', clientSecret: 's', refreshToken: 'r', soapVersion: 'v45.0' }, { fetch: f });
+  assert.deepEqual(await wd.wql('SELECT a FROM b'), [{ a: 1 }]);
+  await assert.rejects(() => wd.wql('DELETE x'), /SELECT/);
+  await assert.rejects(() => wd.wql('SELECT a FROM b; SELECT 2'), /SELECT/);
+  await assert.rejects(() => wd.soapGet('Financial_Management', 'Put_Journal'), /Get_/);
+  await assert.rejects(() => wd.soapGet('Financial_Management', 'Get_Journals', { criteriaXml: '<wd:Submit_X_Request/>' }), /criteria/);
+  await assert.rejects(() => wd.rest('common/v1', '../x'), /unsafe/);
+  await assert.rejects(() => wd.send('https://s.example/ccx/api/x', { method: 'POST' }), /refused/);
+  await wd.soapGet('Financial_Management', 'Get_Journals');
+  for (const c of calls) assert.ok(c.method === 'GET' || c.url.includes('/oauth2/') || (c.url.includes('/ccx/service/') && /<wd:Get_Journals_Request/.test(c.body)), c.url);
+  assert.throws(() => fillParams("x = '{company}'", { company: "a' OR 1=1" }), /unsafe/);
+  assert.equal(fillParams('{company}/{period}', { company: 'NLE_USA', period: '2020-01' }), 'NLE_USA/2020-01');
+});
