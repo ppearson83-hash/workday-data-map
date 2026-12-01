@@ -540,7 +540,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-018",

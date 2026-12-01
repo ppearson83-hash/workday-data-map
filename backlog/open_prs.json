@@ -1,20 +1,14 @@
 [
  {
-  "number": 11,
-  "title": "Feed explorer, MCP and validator from one snapshot (MAP-011)",
+  "number": 22,
+  "title": "Workday to Business Central pipeline: core library, CLI and tests",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/11"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
  },
  {
-  "number": 19,
-  "title": "Live tenant MCP: exact data source match for field lookups",
+  "number": 23,
+  "title": "Tenant health: check packs, public checks tab and private score page",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/19"
- },
- {
-  "number": 20,
-  "title": "Run the map, status page and docs locally",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/20"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
  }
 ]
