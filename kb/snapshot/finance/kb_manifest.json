@@ -254,10 +254,10 @@
    "path": "business_processes/business_processes.csv",
    "format": "csv",
    "description": "Finance business processes and BP-like tasks from Workday docs and the demo tenant: steps, objects, policy domain, accounting impact.",
-   "bytes": 70472,
-   "sha256": "8afdc3a311dd7049a8872e38c67266c1077c392e7814d16a202a343311a089f2",
-   "lines": 177,
-   "rows": 176,
+   "bytes": 86738,
+   "sha256": "b33506ab565124039fd60022d14c52fcc6c250df3b75abde00d780877270f4a2",
+   "lines": 269,
+   "rows": 268,
    "records_path": null,
    "columns": [
     "bp_id",
@@ -282,7 +282,8 @@
     "in_tenant",
     "objects_created_api_only",
     "objects_updated_api_only",
-    "objects_read_api_only"
+    "objects_read_api_only",
+    "has_tenant_definition"
    ],
    "primary_key": [
     "bp_id"
@@ -625,9 +626,9 @@
    "path": "index.json",
    "format": "json",
    "description": "Legacy Finance index (join keys, file list, counts). Superseded by kb_manifest.json.",
-   "bytes": 1384,
-   "sha256": "75d35c2eec7abd8703bd28672ba64d463e48828555b3bc7fe075fa34264d55c2",
-   "lines": 67,
+   "bytes": 1619,
+   "sha256": "ef7270e71a215685f80612d52704a2612a16bace04243b82ae9c617790400cc4",
+   "lines": 74,
    "rows": null,
    "records_path": null,
    "columns": [
@@ -645,10 +646,10 @@
    "path": "security/bp_security.csv",
    "format": "csv",
    "description": "BP -> initiating groups (docs) and tenant initiating/approval groups.",
-   "bytes": 18776,
-   "sha256": "3eadd23b667a31f8e45bf949efd071c35a202abcc8b4cf3665387f4ed044ceae",
-   "lines": 177,
-   "rows": 176,
+   "bytes": 26741,
+   "sha256": "b9081ce724e07928fc08ff6538ea6bae6e83e1270ab6b7a798d5eaadae9dc63d",
+   "lines": 269,
+   "rows": 268,
    "records_path": null,
    "columns": [
     "bp_id",
