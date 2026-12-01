@@ -18,14 +18,14 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | SEC-001 | Decide the one agent identity model: own agent principal, rights intersected with the requesting person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-003 | Prove no tenant data reaches the public explorer or knowledge bases | Security and trust | 5 | S | ciso, cio, ceo | proposed |
-| AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | proposed |
+| AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | picked |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio | proposed |
 | HR-002 | Ship Hire and Change Job as events with a dry-run diff | HR system | 5 | M | chro, manager, ceo | proposed |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
-| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | proposed |
-| MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | proposed |
+| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | picked |
+| MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | picked |
 | MAP-003 | Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | Data map and explorer | 5 | M | ceo, cfo, chro, cio | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
@@ -58,7 +58,7 @@ The data map is the single governed, versioned source of truth for Workday table
 
 ### MAP-001 Make the pipeline reproducible: lock file, data manifest, assertion tests, CI
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** pipeline/run.sh names three unpinned packages in a comment, build.py renames 15 columns by position, and the invariants in LESSONS.md (header on row 3, one PK per table, 1,250 tables, 4,571 operations) are untested prose. A rebuild after the next Workday release cannot be checked by anyone but its author.
 
@@ -76,7 +76,7 @@ Personas: cio, caio. From wishes: CIO-05, CAIO-11. Depends on: nothing. Evidence
 
 ### MAP-002 Define one knowledge base manifest and join-key contract, with a validator for HR and PSA
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** hr-kb and psa-kb describe themselves differently: hr-kb/data/manifest.json uses prefixed ids (table:, bp:, op:<Title>), psa-kb/index.json uses bare table names and op_id as Service.Operation, and file names differ (web_services_hr.csv vs operations.csv). An agent or the MCP server cannot follow a chain across both without per-KB special cases.
 
@@ -340,7 +340,7 @@ Any agent or person can ask the map, and later the target system, a question and
 
 ### AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** Agents and people can only reach the map through the browser explorer or raw DuckDB SQL over 1,250 tables and 4,571 operations. Every later agent (schema drafting, migration, KB upkeep) needs a stable tool contract first.
 

@@ -33,7 +33,7 @@
    ],
    "depends_on": [],
    "evidence": "pipeline/run.sh, pipeline/build.py (positional column rename, RULES/OVERRIDES), LESSONS.md invariants; repo has one commit, no tests, no CI",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-002",
@@ -64,7 +64,7 @@
     "MAP-001"
    ],
    "evidence": "psa-kb/index.json (join_keys, counts), psa-kb/README_FOR_AGENTS.md, psa-kb/bp_aliases.csv; hr-kb/data/manifest.json (id_conventions), hr-kb/data/kb_sanity_report.json",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-003",
