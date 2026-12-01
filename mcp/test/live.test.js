@@ -222,7 +222,7 @@ test('read tools only send GETs, except the token exchange and SOAP Get_ request
   const s = env(await call(tk, 'tenant_soap_get', { service: 'Human_Resources', operation: 'Get_Workers', request_xml: '<wd:Response_Group><wd:Include_Reference>true</wd:Include_Reference></wd:Response_Group>', count: 1 }));
   assert.equal(s.rows[0].id, 'abc123');
   assert.equal(s.rows[0].untrusted_record.Worker_Descriptor, 'Logan & Co');
-  assert.equal(s.subject.map_operation_id, 'human_resources_get_workers');
+  assert.equal(s.subject.map_operation_id, 'Human_Resources.Get_Workers');
   assert.ok(s.next_cursor);
   const r = env(await call(tk, 'tenant_run_report', { owner: 'jdoe', report: 'Active_Workers' }));
   assert.equal(r.total, 2);
@@ -314,7 +314,7 @@ test('write guards: unknown operations, XML injection, bad attributes and path t
     ['tenant_soap_call', { service: 'Staffing', operation: 'Not_A_Real_Operation' }, /not in the map's operation catalogue/],
     ['tenant_soap_call', { service: 'Staffing/../x', operation: 'Hire_Employee' }, /service must look like/],
     ['tenant_soap_call', { service: 'Absence', operation: 'Management_Adjust_Time_Off' }, /not in the map|belongs to service/],
-    ['tenant_soap_call', { service: 'Human_Resources', operation: 'Hire_Employee' }, /not in the map's operation catalogue. Same operation in: .*staffing_hire_employee/],
+    ['tenant_soap_call', { service: 'Human_Resources', operation: 'Hire_Employee' }, /not in the map's operation catalogue. Same operation in: .*Staffing\.Hire_Employee/],
     ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '</wd:Hire_Employee_Request><wd:Put_Worker_Request>' }, /may only hold children/],
     ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>' }, /may only hold children/],
     ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<wd:Hire_Employee_Data>' }, /not well-formed/],
