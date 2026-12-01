@@ -852,7 +852,7 @@
     "SEC-002"
    ],
    "evidence": "mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-025",

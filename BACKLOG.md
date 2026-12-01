@@ -22,7 +22,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | picked |
-| AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | picked |
+| AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | in_progress |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | proposed |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
@@ -37,7 +37,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
-| SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | picked |
+| SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | proposed |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
@@ -600,7 +600,7 @@ Personas: caio, cio, ceo, cfo. From wishes: CAIO-08, CAIO-16, CAIO-18. Depends o
 
 ### AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch
 
-P0 · value 5 · effort M · safeguard · status picked
+P0 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Writes are switched on in production at /live/mcp: tenant_soap_call takes any operation in the catalogue (Put_, Submit_, Hire_Employee) and tenant_rest_write takes POST, PUT, PATCH or DELETE on any resource. The only brakes are a client-side destructiveHint prompt and a sentence in the server instructions, which is prompt-level control. SEC-002, decided the same day, makes hire, termination, pay, bank details, role assignment, journals and payments human_only, and it is enforced nowhere on this path; the write path shipped before the registry (AI-004) and the write contract (AI-002) it was meant to run through. Workday's own security still limits each call to what the signed-in person may do (SEC-001), but an assistant signed in as an employee or a manager can attempt anything that person can. Security has parallel wishes on the policy side (which operations sit in which tier, a read-only sign-in, non-production tenants only); this item is the enforcement in mcp/live.js.
 
@@ -1083,7 +1083,7 @@ Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: no
 
 ### SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit
 
-P0 · value 5 · effort M · safeguard · status picked
+P0 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The live tenant server went on with writes on 2026-12-01: tenant_soap_call takes any of the catalogued operations (Put_, Submit_, Hire_Employee and so on) and tenant_rest_write takes POST, PUT, PATCH and DELETE. The only checks are the Workday user's own security, a client-side prompt from a tool annotation and a sentence in the server instructions; the tenant is whatever WORKDAY_TENANT_URL holds. SEC-002 makes pay, hire, termination, bank details, role assignment, journals and payments human_only, but that policy describes the target system and no tier is applied to these tools. No backlog item covered them. Split with the AI platform area: this item owns the policy (which operations are allowed, their tiers, which tenants may receive a write) and its tests; the tool-side guard in mcp/live.js is being proposed there as AI-024 and should be built once, against this policy.
 

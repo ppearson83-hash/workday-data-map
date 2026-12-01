@@ -22,5 +22,11 @@
   "title": "Integration engine: output validation and map version pin (INT-003, INT-012)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
+ },
+ {
+  "number": 35,
+  "title": "Live tenant writes behind a server-side allow-list, preview and off switch (SEC-024, AI-024)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/35"
  }
 ]
