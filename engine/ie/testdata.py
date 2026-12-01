@@ -1,7 +1,7 @@
 """Synthetic Workday report rows (never tenant data). Values are Workday-shaped (ISO dates, descriptors)
 and include the edge cases that break supplier files: apostrophes, commas, quotes, over-long text,
 blank optionals, unmapped reference values and a leaver."""
-import json, random
+import hashlib, json, random
 from xml.sax.saxutils import escape, quoteattr
 
 FIRST = ["Aisha", "Tom", "Siobhán", "Raj", "Emma", "Kwame", "Zoë", "Liam"]
@@ -85,7 +85,7 @@ def to_xml(entries, refs, report_name):
             if v == '':
                 continue  # RaaS omits empty fields entirely
             if refs.get(k):
-                L.append(f'    <wd:{k} wd:Descriptor={quoteattr(v)}><wd:ID wd:type="WID">{abs(hash(v)) % 10**12:032x}</wd:ID></wd:{k}>')
+                L.append(f'    <wd:{k} wd:Descriptor={quoteattr(v)}><wd:ID wd:type="WID">{hashlib.md5(v.encode()).hexdigest()}</wd:ID></wd:{k}>')
             else:
                 L.append(f'    <wd:{k}>{escape(v)}</wd:{k}>')
         L.append('  </wd:Report_Entry>')

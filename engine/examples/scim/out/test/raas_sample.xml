@@ -10,8 +10,8 @@
     <wd:email_work>person0@example.com</wd:email_work>
     <wd:active>Active</wd:active>
     <wd:employee_number>E10021</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">0000000000000000000000073e91f58d</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">0000000000000000000000559bf8efee</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">99920b052c45c3379036d01b5cdac869</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">c482980d384a9d0e7bc39e1140270870</wd:ID></wd:department>
     <wd:manager_id>E10001</wd:manager_id>
   </wd:Report_Entry>
   <wd:Report_Entry>
@@ -24,8 +24,8 @@
     <wd:email_work>person1@example.com</wd:email_work>
     <wd:active>Inactive</wd:active>
     <wd:employee_number>E10022</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">00000000000000000000009e80718c03</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">0000000000000000000000c6c52a4552</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">25490a17131d0dfee606e8fadf2bb7aa</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">13f9301a863ec69f580b3e1284b4025a</wd:ID></wd:department>
     <wd:manager_id>E10002</wd:manager_id>
   </wd:Report_Entry>
   <wd:Report_Entry>
@@ -38,8 +38,8 @@
     <wd:email_work>person2@example.com</wd:email_work>
     <wd:active>1</wd:active>
     <wd:employee_number>E10023</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">000000000000000000000007d684583f</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">0000000000000000000000ccde93990c</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">1fedcd8b46251ab27547e55bd21ea1f7</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">065ab3a28ca4f16f55f103adc7d0226f</wd:ID></wd:department>
     <wd:manager_id>E10001</wd:manager_id>
   </wd:Report_Entry>
   <wd:Report_Entry>
@@ -52,8 +52,8 @@
     <wd:email_work>person3@example.com</wd:email_work>
     <wd:active>Not Known Value</wd:active>
     <wd:employee_number>E10024</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">0000000000000000000000073e91f58d</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">0000000000000000000000559bf8efee</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC100 Finance"><wd:ID wd:type="WID">99920b052c45c3379036d01b5cdac869</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Finance"><wd:ID wd:type="WID">c482980d384a9d0e7bc39e1140270870</wd:ID></wd:department>
     <wd:manager_id>E10002</wd:manager_id>
   </wd:Report_Entry>
   <wd:Report_Entry>
@@ -66,8 +66,8 @@
     <wd:email_work>person4@example.com</wd:email_work>
     <wd:active>Active</wd:active>
     <wd:employee_number>E10025</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">00000000000000000000009e80718c03</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">0000000000000000000000c6c52a4552</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC200 People"><wd:ID wd:type="WID">25490a17131d0dfee606e8fadf2bb7aa</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="People Team"><wd:ID wd:type="WID">13f9301a863ec69f580b3e1284b4025a</wd:ID></wd:department>
     <wd:manager_id>E10001</wd:manager_id>
   </wd:Report_Entry>
   <wd:Report_Entry>
@@ -80,8 +80,8 @@
     <wd:email_work>person5@example.com</wd:email_work>
     <wd:active>Inactive</wd:active>
     <wd:employee_number>E10026</wd:employee_number>
-    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">000000000000000000000007d684583f</wd:ID></wd:cost_center>
-    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">0000000000000000000000ccde93990c</wd:ID></wd:department>
+    <wd:cost_center wd:Descriptor="CC300 Delivery"><wd:ID wd:type="WID">1fedcd8b46251ab27547e55bd21ea1f7</wd:ID></wd:cost_center>
+    <wd:department wd:Descriptor="Delivery"><wd:ID wd:type="WID">065ab3a28ca4f16f55f103adc7d0226f</wd:ID></wd:department>
     <wd:manager_id>E10002</wd:manager_id>
   </wd:Report_Entry>
 </wd:Report_Data>
