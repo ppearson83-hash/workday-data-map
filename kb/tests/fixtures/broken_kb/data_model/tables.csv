@@ -1,0 +1,4 @@
+table_id,business_object,security_domains,source
+worker,Worker,Worker Data: Public Worker Reports,catalog
+position,Position,,catalog
+workerr,Worker (typo),,inferred

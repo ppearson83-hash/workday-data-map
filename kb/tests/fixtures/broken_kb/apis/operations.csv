@@ -1,0 +1,3 @@
+op_id,related_bp_id,primary_table_ids,source
+Staffing.Hire_Employee,hire,worker,public_api_directory
+Human_Resources.Get_Workers,,worker,public_api_directory

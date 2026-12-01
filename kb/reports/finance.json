@@ -1,0 +1,1609 @@
+{
+ "kb": "finance",
+ "contract_version": "1.0",
+ "summary": {
+  "files": 28,
+  "errors": 0,
+  "warnings": 7,
+  "key_columns": 50,
+  "key_rows_failing": 2530
+ },
+ "issues": [
+  {
+   "severity": "warning",
+   "file": "apis/operations.csv",
+   "code": "key_unresolved",
+   "message": "security_domain (domain_id): 7 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "apis/operations_unresolved.csv",
+   "code": "key_unresolved",
+   "message": "security_domain (domain_id): 3 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "business_processes/business_processes.csv",
+   "code": "key_unresolved",
+   "message": "bp_policy_domain (domain_id): 71 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "security/bp_security.csv",
+   "code": "key_unresolved",
+   "message": "bp_policy_domain (domain_id): 71 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "security/domains.csv",
+   "code": "key_unresolved",
+   "message": "domain_id (domain_id): 318 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "security/security_groups.csv",
+   "code": "key_unresolved",
+   "message": "typical_domains (domain_id): 40 rows do not resolve"
+  },
+  {
+   "severity": "warning",
+   "file": "tenant/tenant_domain_permissions.csv",
+   "code": "key_unresolved",
+   "message": "domain_id (domain_id): 2020 rows do not resolve"
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 38,
+   "actual_lines": 38,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "README_FOR_AGENTS.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 16,
+   "actual_lines": 16,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "ai_native_design.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 35,
+   "actual_lines": 35,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/apis.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 84,
+   "actual_lines": 84,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "apis/op_table_map.csv",
+   "format": "csv",
+   "declared_rows": 452,
+   "actual_rows": 452,
+   "declared_lines": 453,
+   "actual_lines": 453,
+   "sha256_ok": true,
+   "primary_key": [
+    "op_id",
+    "table_id",
+    "access"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 452,
+     "rows_empty": 0,
+     "values": 452,
+     "distinct": 452,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 452,
+     "rows_empty": 0,
+     "values": 452,
+     "distinct": 188,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "apis/operations.csv",
+   "format": "csv",
+   "declared_rows": 1395,
+   "actual_rows": 1395,
+   "declared_lines": 1396,
+   "actual_lines": 1396,
+   "sha256_ok": true,
+   "primary_key": [
+    "op_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 1395,
+     "rows_empty": 0,
+     "values": 1395,
+     "distinct": 1395,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 1395,
+     "rows_empty": 943,
+     "values": 452,
+     "distinct": 188,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 1395,
+     "rows_empty": 1346,
+     "values": 49,
+     "distinct": 38,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "security_domain",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 1395,
+     "rows_empty": 1370,
+     "values": 31,
+     "distinct": 17,
+     "format_fail_rows": 0,
+     "unresolved_rows": 7,
+     "fail_rows": 7,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Core Navigation",
+       "count": 1
+      },
+      {
+       "value": "Manage: Related Worktags",
+       "count": 1
+      },
+      {
+       "value": "Opportunity Event",
+       "count": 1
+      },
+      {
+       "value": "Process: Project Billing",
+       "count": 1
+      },
+      {
+       "value": "Set Up: Organization",
+       "count": 1
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 8,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "apis/operations_unresolved.csv",
+   "format": "csv",
+   "declared_rows": 184,
+   "actual_rows": 184,
+   "declared_lines": 185,
+   "actual_lines": 185,
+   "sha256_ok": true,
+   "primary_key": [
+    "candidate_op_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 184,
+     "rows_empty": 150,
+     "values": 34,
+     "distinct": 18,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 184,
+     "rows_empty": 183,
+     "values": 1,
+     "distinct": 1,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "security_domain",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 184,
+     "rows_empty": 169,
+     "values": 24,
+     "distinct": 10,
+     "format_fail_rows": 0,
+     "unresolved_rows": 3,
+     "fail_rows": 3,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Process: Project Billing",
+       "count": 3
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 1,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "business_processes/bp_object_map.csv",
+   "format": "csv",
+   "declared_rows": 305,
+   "actual_rows": 305,
+   "declared_lines": 306,
+   "actual_lines": 306,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id",
+    "table_id",
+    "object_id",
+    "access"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 305,
+     "rows_empty": 0,
+     "values": 305,
+     "distinct": 92,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 305,
+     "rows_empty": 101,
+     "values": 204,
+     "distinct": 61,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "business_processes/business_processes.csv",
+   "format": "csv",
+   "declared_rows": 176,
+   "actual_rows": 176,
+   "declared_lines": 177,
+   "actual_lines": 177,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 176,
+     "rows_empty": 0,
+     "values": 176,
+     "distinct": 176,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "bp_policy_domain",
+     "kind": "domain_id",
+     "multi": false,
+     "separator": null,
+     "rows": 176,
+     "rows_empty": 84,
+     "values": 92,
+     "distinct": 62,
+     "format_fail_rows": 0,
+     "unresolved_rows": 71,
+     "fail_rows": 71,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Process: Purchase Order",
+       "count": 6
+      },
+      {
+       "value": "Process: Customer Invoice",
+       "count": 5
+      },
+      {
+       "value": "Process: Supplier Invoice - Core",
+       "count": 4
+      },
+      {
+       "value": "Process: Award",
+       "count": 3
+      },
+      {
+       "value": "Process: Billing Schedule",
+       "count": 3
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 45,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "initiators",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 13,
+     "values": 338,
+     "distinct": 75,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "objects_created",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 137,
+     "values": 52,
+     "distinct": 40,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "objects_read",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 115,
+     "values": 114,
+     "distinct": 45,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "objects_updated",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 144,
+     "values": 37,
+     "distinct": 20,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "triggers_next",
+     "kind": "bp_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 176,
+     "values": 0,
+     "distinct": 0,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "business_processes/lifecycle.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 148,
+   "actual_lines": 148,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/columns.csv",
+   "format": "csv",
+   "declared_rows": 14180,
+   "actual_rows": 14180,
+   "declared_lines": 14181,
+   "actual_lines": 14181,
+   "sha256_ok": true,
+   "primary_key": [
+    "table_id",
+    "column"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "column_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 14180,
+     "rows_empty": 0,
+     "values": 17916,
+     "distinct": 378,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "reference_tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 14180,
+     "rows_empty": 6227,
+     "values": 11625,
+     "distinct": 808,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 14180,
+     "rows_empty": 0,
+     "values": 14180,
+     "distinct": 684,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "data_model/data_model.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 106,
+   "actual_lines": 106,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/entities.json",
+   "format": "json",
+   "declared_rows": 155,
+   "actual_rows": 155,
+   "declared_lines": 7345,
+   "actual_lines": 7345,
+   "sha256_ok": true,
+   "primary_key": [
+    "id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 155,
+     "rows_empty": 0,
+     "values": 155,
+     "distinct": 155,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "references",
+     "kind": "table_id",
+     "multi": true,
+     "separator": null,
+     "rows": 155,
+     "rows_empty": 84,
+     "values": 584,
+     "distinct": 143,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "data_model/postgres_schema.sql",
+   "format": "sql",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 131,
+   "actual_lines": 131,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "data_model/relationships.csv",
+   "format": "csv",
+   "declared_rows": 11625,
+   "actual_rows": 11625,
+   "declared_lines": 11626,
+   "actual_lines": 11626,
+   "sha256_ok": true,
+   "primary_key": [
+    "from_table",
+    "from_column",
+    "to_table",
+    "to_object"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "from_table",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 11625,
+     "rows_empty": 0,
+     "values": 11625,
+     "distinct": 162,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "to_table",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 11625,
+     "rows_empty": 0,
+     "values": 11625,
+     "distinct": 808,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "data_model/tables.csv",
+   "format": "csv",
+   "declared_rows": 684,
+   "actual_rows": 684,
+   "declared_lines": 685,
+   "actual_lines": 685,
+   "sha256_ok": true,
+   "primary_key": [
+    "table_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "security_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 684,
+     "rows_empty": 1,
+     "values": 1393,
+     "distinct": 466,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 684,
+     "rows_empty": 0,
+     "values": 684,
+     "distinct": 684,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "finance_chain.csv",
+   "format": "csv",
+   "declared_rows": 2156,
+   "actual_rows": 2156,
+   "declared_lines": 2157,
+   "actual_lines": 2157,
+   "sha256_ok": true,
+   "primary_key": [
+    "table_id",
+    "object_id",
+    "bp_id",
+    "bp_access",
+    "op_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_approvers",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 2156,
+     "rows_empty": 2000,
+     "values": 1818,
+     "distinct": 54,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 2156,
+     "rows_empty": 1794,
+     "values": 362,
+     "distinct": 92,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "bp_initiators",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 2156,
+     "rows_empty": 1794,
+     "values": 672,
+     "distinct": 41,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 2156,
+     "rows_empty": 755,
+     "values": 1401,
+     "distinct": 1242,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 2156,
+     "rows_empty": 1128,
+     "values": 2461,
+     "distinct": 466,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 2156,
+     "rows_empty": 1122,
+     "values": 1034,
+     "distinct": 687,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "index.json",
+   "format": "json",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 67,
+   "actual_lines": 67,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "security/bp_security.csv",
+   "format": "csv",
+   "declared_rows": 176,
+   "actual_rows": 176,
+   "declared_lines": 177,
+   "actual_lines": 177,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "approving_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 176,
+     "values": 0,
+     "distinct": 0,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 176,
+     "rows_empty": 0,
+     "values": 176,
+     "distinct": 176,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "bp_policy_domain",
+     "kind": "domain_id",
+     "multi": false,
+     "separator": null,
+     "rows": 176,
+     "rows_empty": 84,
+     "values": 92,
+     "distinct": 62,
+     "format_fail_rows": 0,
+     "unresolved_rows": 71,
+     "fail_rows": 71,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Process: Purchase Order",
+       "count": 6
+      },
+      {
+       "value": "Process: Customer Invoice",
+       "count": 5
+      },
+      {
+       "value": "Process: Supplier Invoice - Core",
+       "count": 4
+      },
+      {
+       "value": "Process: Award",
+       "count": 3
+      },
+      {
+       "value": "Process: Billing Schedule",
+       "count": 3
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 45,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "initiating_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 176,
+     "rows_empty": 84,
+     "values": 150,
+     "distinct": 41,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "security/domains.csv",
+   "format": "csv",
+   "declared_rows": 1008,
+   "actual_rows": 1008,
+   "declared_lines": 1009,
+   "actual_lines": 1009,
+   "sha256_ok": true,
+   "primary_key": [
+    "domain_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false,
+     "separator": null,
+     "rows": 1008,
+     "rows_empty": 0,
+     "values": 1008,
+     "distinct": 1008,
+     "format_fail_rows": 0,
+     "unresolved_rows": 318,
+     "fail_rows": 318,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Access Ad Hoc Payment Bank Account (Segmented)",
+       "count": 1
+      },
+      {
+       "value": "Access Ad Hoc Payment Spend Category (Segmented)",
+       "count": 1
+      },
+      {
+       "value": "Access Create Unrestricted Budget Amendment (Segmented)",
+       "count": 1
+      },
+      {
+       "value": "Access Matching Rule Set (Segmented)",
+       "count": 1
+      },
+      {
+       "value": "Access Plan Type (Segmented)",
+       "count": 1
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 318,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 1008,
+     "rows_empty": 318,
+     "values": 2660,
+     "distinct": 557,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "security/security_groups.csv",
+   "format": "csv",
+   "declared_rows": 51,
+   "actual_rows": 51,
+   "declared_lines": 52,
+   "actual_lines": 52,
+   "sha256_ok": true,
+   "primary_key": [
+    "group_name"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "group_name",
+     "kind": "group_id",
+     "multi": false,
+     "separator": null,
+     "rows": 51,
+     "rows_empty": 0,
+     "values": 51,
+     "distinct": 51,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "typical_domains",
+     "kind": "domain_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 51,
+     "rows_empty": 0,
+     "values": 106,
+     "distinct": 77,
+     "format_fail_rows": 0,
+     "unresolved_rows": 40,
+     "fail_rows": 40,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Process: Requisition",
+       "count": 5
+      },
+      {
+       "value": "Process: Supplier Invoice - Core",
+       "count": 4
+      },
+      {
+       "value": "Process: Award",
+       "count": 3
+      },
+      {
+       "value": "Process: Billing Schedule",
+       "count": 3
+      },
+      {
+       "value": "Process: Customer Invoice",
+       "count": 3
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 51,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "security/table_domain_map.csv",
+   "format": "csv",
+   "declared_rows": 4218,
+   "actual_rows": 4218,
+   "declared_lines": 4219,
+   "actual_lines": 4219,
+   "sha256_ok": true,
+   "primary_key": [
+    "table_id",
+    "domain_id",
+    "level"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false,
+     "separator": null,
+     "rows": 4218,
+     "rows_empty": 0,
+     "values": 4218,
+     "distinct": 690,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 4218,
+     "rows_empty": 0,
+     "values": 4218,
+     "distinct": 684,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "tenant/README_tenant.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 50,
+   "actual_lines": 50,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "tenant/tenant_bp_policies.csv",
+   "format": "csv",
+   "declared_rows": 121,
+   "actual_rows": 121,
+   "declared_lines": 122,
+   "actual_lines": 122,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 121,
+     "rows_empty": 0,
+     "values": 121,
+     "distinct": 121,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "initiating_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 121,
+     "rows_empty": 19,
+     "values": 304,
+     "distinct": 52,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "tenant/tenant_bp_steps.csv",
+   "format": "csv",
+   "declared_rows": 318,
+   "actual_rows": 318,
+   "declared_lines": 319,
+   "actual_lines": 319,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id",
+    "step_order"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 318,
+     "rows_empty": 0,
+     "values": 318,
+     "distinct": 110,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "group_or_subprocess",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 318,
+     "rows_empty": 0,
+     "values": 883,
+     "distinct": 69,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "tenant/tenant_domain_permissions.csv",
+   "format": "csv",
+   "declared_rows": 3429,
+   "actual_rows": 3429,
+   "declared_lines": 3430,
+   "actual_lines": 3430,
+   "sha256_ok": true,
+   "primary_key": [
+    "domain_id",
+    "group_name"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "domain_id",
+     "kind": "domain_id",
+     "multi": false,
+     "separator": null,
+     "rows": 3429,
+     "rows_empty": 0,
+     "values": 3429,
+     "distinct": 528,
+     "format_fail_rows": 0,
+     "unresolved_rows": 2020,
+     "fail_rows": 2020,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [
+      {
+       "value": "Process: Schedule Settlement Run",
+       "count": 12
+      },
+      {
+       "value": "Process: Spend Control and Analysis",
+       "count": 12
+      },
+      {
+       "value": "Process: Spend Control and Analysis (Expenses)",
+       "count": 12
+      },
+      {
+       "value": "Process: Recall Response",
+       "count": 11
+      },
+      {
+       "value": "Process: Recall Response - Close",
+       "count": 11
+      }
+     ],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 318,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "group_name",
+     "kind": "group_id",
+     "multi": false,
+     "separator": null,
+     "rows": 3429,
+     "rows_empty": 0,
+     "values": 3429,
+     "distinct": 130,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "tenant/tenant_security_groups.csv",
+   "format": "csv",
+   "declared_rows": 153,
+   "actual_rows": 153,
+   "declared_lines": 154,
+   "actual_lines": 154,
+   "sha256_ok": true,
+   "primary_key": [
+    "group_name"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "group_name",
+     "kind": "group_id",
+     "multi": false,
+     "separator": null,
+     "rows": 153,
+     "rows_empty": 0,
+     "values": 153,
+     "distinct": 153,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "tenant/tenant_setup_summary.json",
+   "format": "json",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 57,
+   "actual_lines": 57,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  }
+ ]
+}

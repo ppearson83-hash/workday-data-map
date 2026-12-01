@@ -1,0 +1,228 @@
+{
+ "kb": {
+  "id": "finance",
+  "name": "Workday Finance knowledge base",
+  "scope": "finance",
+  "owner_thread": "Build Finance knowledge base",
+  "location": "/mnt/project-files/finance-kb/"
+ },
+ "exclude": [
+  "source/",
+  "scripts/"
+ ],
+ "files": {
+  "README.md": {
+   "description": "Overview of the Finance knowledge base."
+  },
+  "README_FOR_AGENTS.md": {
+   "description": "Id conventions and scope rules for the Finance KB."
+  },
+  "ai_native_design.md": {
+   "description": "What to keep from Workday Financials and how an AI-native, free Finance system replaces the rest."
+  },
+  "index.json": {
+   "description": "Legacy Finance index (join keys, file list, counts). Superseded by kb_manifest.json."
+  },
+  "finance_chain.csv": {
+   "description": "One row per table x BP x op: the Finance data -> BP -> API -> security chain, with docs and tenant groups.",
+   "primary_key": [
+    "table_id",
+    "object_id",
+    "bp_id",
+    "bp_access",
+    "op_id"
+   ]
+  },
+  "apis/apis.md": {
+   "description": "Finance SOAP and REST APIs explained, with AI-native API design notes."
+  },
+  "apis/operations.csv": {
+   "description": "Finance SOAP and REST operations resolving to the API catalog, with tables, related BP and security hints.",
+   "primary_key": [
+    "op_id"
+   ],
+   "keys": {
+    "api_objects": null,
+    "security_domain": {
+     "kind": "domain_id",
+     "multi": true
+    }
+   }
+  },
+  "apis/operations_unresolved.csv": {
+   "description": "Finance operations found in docs/WSDLs/REST lists that are not in data/apis.parquet (legacy or newer endpoints); candidate ids only.",
+   "primary_key": [
+    "candidate_op_id"
+   ],
+   "keys": {
+    "security_domain": {
+     "kind": "domain_id",
+     "multi": true
+    }
+   }
+  },
+  "apis/op_table_map.csv": {
+   "description": "Operation -> catalog table with access (read/write).",
+   "primary_key": [
+    "op_id",
+    "table_id",
+    "access"
+   ]
+  },
+  "business_processes/business_processes.csv": {
+   "description": "Finance business processes and BP-like tasks from Workday docs and the demo tenant: steps, objects, policy domain, accounting impact.",
+   "primary_key": [
+    "bp_id"
+   ],
+   "keys": {
+    "initiators": {
+     "kind": "group_id",
+     "multi": true
+    },
+    "objects_created": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "objects_updated": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "objects_read": {
+     "kind": "table_id",
+     "multi": true
+    },
+    "bp_policy_domain": {
+     "kind": "domain_id"
+    }
+   }
+  },
+  "business_processes/bp_object_map.csv": {
+   "description": "BP -> catalog table (or API-only object_id) with access.",
+   "primary_key": [
+    "bp_id",
+    "table_id",
+    "object_id",
+    "access"
+   ]
+  },
+  "business_processes/lifecycle.md": {
+   "description": "How Workday BPs work and the Finance process chains (P2P, O2C, R2R, expense, assets)."
+  },
+  "data_model/tables.csv": {
+   "description": "684 Finance, shared and PSA-owned catalog tables with subdomain, scope, stub flag and security domains.",
+   "primary_key": [
+    "table_id"
+   ]
+  },
+  "data_model/columns.csv": {
+   "description": "Columns of the Finance tables: type, key, FK reference tables, column-level domains.",
+   "primary_key": [
+    "table_id",
+    "column"
+   ]
+  },
+  "data_model/relationships.csv": {
+   "description": "FK edges from Finance tables (to_object holds targets that are not catalog tables).",
+   "primary_key": [
+    "from_table",
+    "from_column",
+    "to_table",
+    "to_object"
+   ]
+  },
+  "data_model/entities.json": {
+   "description": "Core Finance entities per subdomain with key columns and references.",
+   "primary_key": [
+    "id"
+   ],
+   "keys": {
+    "id": {
+     "kind": "table_id"
+    },
+    "references": {
+     "kind": "table_id",
+     "multi": true
+    }
+   }
+  },
+  "data_model/data_model.md": {
+   "description": "Finance data model explained: counts, patterns, mermaid ER diagram, caveats."
+  },
+  "data_model/postgres_schema.sql": {
+   "description": "Postgres DDL for a free, AI-native Finance core."
+  },
+  "security/domains.csv": {
+   "description": "Security domains on Finance tables (catalog) and in the tenant's Finance functional areas, with tenant groups.",
+   "primary_key": [
+    "domain_id"
+   ]
+  },
+  "security/table_domain_map.csv": {
+   "description": "Table -> security domain (table or column level).",
+   "primary_key": [
+    "table_id",
+    "domain_id",
+    "level"
+   ]
+  },
+  "security/bp_security.csv": {
+   "description": "BP -> initiating groups (docs) and tenant initiating/approval groups.",
+   "primary_key": [
+    "bp_id"
+   ],
+   "keys": {
+    "bp_policy_domain": {
+     "kind": "domain_id"
+    }
+   }
+  },
+  "security/security_groups.csv": {
+   "description": "Finance security groups (delivered defaults) with responsibilities and typical domains.",
+   "primary_key": [
+    "group_name"
+   ]
+  },
+  "tenant/README_tenant.md": {
+   "description": "How the demo tenant was read (read-only, Chrome) and what was and wasn't captured."
+  },
+  "tenant/tenant_domain_permissions.csv": {
+   "description": "Demo tenant domain security: domain x group with View/Modify/Get/Put.",
+   "primary_key": [
+    "domain_id",
+    "group_name"
+   ]
+  },
+  "tenant/tenant_bp_policies.csv": {
+   "description": "Demo tenant BP security policies: initiating, approving, action and view-all groups.",
+   "primary_key": [
+    "bp_id"
+   ],
+   "keys": {
+    "initiating_actions": null,
+    "action_steps": null
+   }
+  },
+  "tenant/tenant_bp_steps.csv": {
+   "description": "Steps implied by tenant BP security policies (who can initiate/act), not definition step order.",
+   "primary_key": [
+    "bp_id",
+    "step_order"
+   ],
+   "keys": {
+    "group_or_subprocess": {
+     "kind": "group_id",
+     "multi": true
+    }
+   }
+  },
+  "tenant/tenant_security_groups.csv": {
+   "description": "Security groups seen in the tenant's Finance policies.",
+   "primary_key": [
+    "group_name"
+   ]
+  },
+  "tenant/tenant_setup_summary.json": {
+   "description": "What the tenant read captured about Finance setup objects."
+  }
+ }
+}
