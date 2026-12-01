@@ -70,6 +70,7 @@ function route() {
   const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
   const view = v || 'overview';
   show(view);
+  if (view === 'map' && conn) import('./map.js').then(m => m.openMap(q, arg));
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
   if (view === 'processes' && arg) { if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); }

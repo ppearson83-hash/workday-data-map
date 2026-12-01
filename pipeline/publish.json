@@ -3,7 +3,8 @@
   "output": "public",
   "files": [
     "index.html",
-    "app.js"
+    "app.js",
+    "map.js"
   ],
   "dirs": {
     "data": [
