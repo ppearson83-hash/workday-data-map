@@ -54,7 +54,7 @@ for area, d in (('Finance', fin), ('PSA', psa)):
         src = clean(r.source)
         if src.startswith('tenant'):
             # Row exists only because the demo tenant has a BP security policy for it: keep the Workday-delivered
-            # BP type name, drop the tenant's group assignments (SEC-003, see pipeline/publish_clearances.json).
+            # BP type name, drop the tenant's group assignments (SEC-003, cleared with its reason in pipeline/publish_clearances.json).
             init, appr, src = '', '', 'Workday-delivered BP type (tenant security groups not published)'
         else:
             init = init or j(r.initiators)

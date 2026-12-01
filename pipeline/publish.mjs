@@ -9,9 +9,12 @@
 // No dependencies: runs on Vercel's build image and in CI.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-const root = path.resolve(args.includes('--root') ? args[args.indexOf('--root') + 1] : path.join(path.dirname(new URL(import.meta.url).pathname), '..'));
+const rootArg = args.includes('--root') ? args[args.indexOf('--root') + 1] : null;
+if (args.includes('--root') && !rootArg) { console.error('usage: node pipeline/publish.mjs [--root <repo dir>]'); process.exit(2); }
+const root = path.resolve(rootArg || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'pipeline/publish.json'), 'utf8'));
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const errors = [];
@@ -21,13 +24,17 @@ if (vercel.outputDirectory !== cfg.output) errors.push(`vercel.json outputDirect
 if (!/pipeline\/publish\.mjs/.test(vercel.buildCommand || '')) errors.push('vercel.json buildCommand must run pipeline/publish.mjs');
 if (fs.existsSync(path.join(root, '.vercelignore'))) errors.push('.vercelignore exists; the allow-list in pipeline/publish.json is the only publish boundary');
 
+if (!/^[a-z][a-z0-9_-]*$/.test(cfg.output) || ['data', 'api', 'pipeline', 'mcp'].includes(cfg.output)) {
+  console.error(`publish.json output must be a plain new folder name, got ${JSON.stringify(cfg.output)}`); process.exit(2);
+}
+for (const f of fs.readdirSync(root)) if (/^middleware\.(js|ts|mjs)$/.test(f)) errors.push(`${f} would deploy as edge middleware; not in the allow-list`);
 const out = path.join(root, cfg.output);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const served = [];
 const copy = (rel) => {
   const src = path.join(root, rel);
-  if (!fs.statSync(src).isFile()) { errors.push(`${rel} is not a regular file`); return; }
+  if (!fs.lstatSync(src).isFile()) { errors.push(`${rel} is not a regular file (symlinks and folders are not published)`); return; }
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   fs.copyFileSync(src, path.join(out, rel));
   served.push(rel);

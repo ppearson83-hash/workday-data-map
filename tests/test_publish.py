@@ -105,3 +105,30 @@ def test_tenant_file_name_fails_the_scan(tmp_path):
     (out / 'data' / 'security_tenant_snapshot.json').write_text('{}')
     s = scan(str(out))
     assert s.returncode == 1 and 'tenant_file' in s.stderr
+
+
+def test_planted_tenant_data_inside_parquet_fails_the_scan(tmp_path):
+    """The served format: dictionary-encoded, struct and schema-metadata values are scanned too."""
+    import pyarrow as pa, pyarrow.parquet as pq
+    assert publish(ROOT).returncode == 0
+    out = tmp_path / 'public'
+    shutil.copytree(os.path.join(ROOT, 'public'), out)
+    t = pa.table({
+        'table_name': pa.array(['worker', 'worker']).dictionary_encode(),
+        'note': pa.array(['ok', 'contact jane.fakeworker@example.com']).dictionary_encode(),
+        'extra': pa.array([{'k': 'x'}, {'k': 'https://acme.wd5.myworkday.com/acme_impl/d/home.htmld'}]),
+    }).replace_schema_metadata({'origin': 'acme.myworkday.com'})
+    pq.write_table(t, out / 'data' / 'tables.parquet')
+    s = scan(str(out))
+    assert s.returncode == 1, s.stdout
+    for rule in ('email', 'tenant_host', 'tenant_name'):
+        assert f'  {rule}' in s.stderr, (rule, s.stderr)
+    assert "[origin]" in s.stderr  # schema metadata hit
+
+
+def test_documentation_urls_are_not_tenant_hosts(tmp_path):
+    out = tmp_path / 'public'
+    out.mkdir()
+    (out / 'doc.json').write_text('{"url": "https://doc.workday.com/en-us/reader/abc"}')
+    s = scan(str(out))
+    assert s.returncode == 0, s.stderr

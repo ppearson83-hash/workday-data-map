@@ -19,19 +19,19 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 RULES = [
     ('email', 'e-mail address', 'value', r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'),
     ('tenant_host', 'Workday tenant host name or tenant URL', 'value',
-     r'(?i)\b(?:[a-z0-9-]+\.)*(?:myworkday(?:gov)?|workday)\.com/[a-z0-9_]+|\b(?:[a-z0-9-]+\.)*wd\d+(?:-impl)?(?:-services\d*)?\.myworkday(?:gov)?\.com\b|\b[a-z0-9-]+\.myworkday(?:gov)?\.com\b'),
+     r'(?i)\b(?:[a-z0-9-]+\.)*myworkday(?:gov)?\.com/[a-z0-9_]+|\b(?:[a-z0-9-]+\.)*wd\d+(?:-impl)?(?:-services\d*)?\.myworkday(?:gov)?\.com\b|\b[a-z0-9-]+\.myworkday(?:gov)?\.com\b'),
     ('tenant_name', 'tenant name such as acme_impl, acme_extdev, acme_preview', 'value',
      r'(?i)\b[a-z0-9]{3,}_(?:impl\d*|extdev|preview|sandbox\d*|gms|dpt\d*)\b'),
     ('workday_id', '32-hex Workday ID (WID) of an instance', 'value', r'\b[0-9a-f]{32}\b'),
     ('tenant_source', 'value that says it was read from a tenant (any field)', 'value',
      r'(?i)\bdemo tenant\b|\bimplementation tenant\b|\bin_tenant\b|\bsecurity policy exists in\b'),
-    ('tenant_provenance', 'source/provenance field that names a tenant', 'source_value', r'(?i)\btenant\b(?! security groups not published)'),
+    ('tenant_provenance', 'source/provenance field that names a tenant', 'source_value', r'(?i)\btenant\b'),
     ('person_field', 'column or key that holds people (worker, employee, user names, e-mail, phone)', 'header',
      r'(?i)^(?:worker|employee|person|user|contact|manager)_?(?:name|id|email|login)$|^(?:first|last|legal|preferred|full|given|family)_?name$|e_?mail|phone|^username$'),
     ('membership', 'column or key that holds security group membership', 'header',
      r'(?i)member|assigned_(?:users|workers|people|persons)|^(?:users|workers)$'),
     ('row_count', 'per-table row or instance count (only a tenant has these)', 'header',
-     r'(?i)(?:row|record|instance|object)_?counts?$|^n_?(?:rows|records|instances)$|^num_rows$'),
+     r'(?i)(?:row|record|instance|object)_?counts?$|^n_?(?:rows|records|instances)$|^num_rows$|^(?:rows|count)$'),
     ('tenant_column', 'tenant_* column or key', 'header', r'(?i)^tenant_|_tenant$'),
     ('tenant_file', "file name that says tenant or snapshot", 'filename', r'(?i)tenant|snapshot'),
 ]
@@ -83,21 +83,26 @@ class Scan:
                 self.hits.append((rid, file, field, m.group(0)[:80], text[:160]))
 
     def table(self, file, tbl):
+        import pyarrow as pa
+        for k, v in (tbl.schema.metadata or {}).items():   # schema metadata (e.g. pandas, custom keys)
+            self.check('header', file, None, k.decode('utf-8', 'replace'))
+            if k != b'pandas':
+                self.check('value', file, k.decode('utf-8', 'replace'), v.decode('utf-8', 'replace'))
         for name in tbl.column_names:
             self.check('header', file, name, name)
-            col = tbl.column(name)
-            if not (str(col.type).startswith(('string', 'large_string')) or 'list' in str(col.type)):
+            t = tbl.column(name).type
+            if pa.types.is_integer(t) or pa.types.is_floating(t) or pa.types.is_boolean(t) or pa.types.is_temporal(t):
                 continue
-            for v in col.to_pylist():
-                for s in (v if isinstance(v, list) else [v]):
-                    self.check('value', file, name, s)
+            # every other type (string, dictionary, list, struct, map) is walked value by value
+            for v in tbl.column(name).to_pylist():
+                self.json(file, v, name)
 
     def json(self, file, obj, field=None):
         if isinstance(obj, dict):
             for k, v in obj.items():
                 self.check('header', file, k, k)
                 self.json(file, v, k)
-        elif isinstance(obj, list):
+        elif isinstance(obj, (list, tuple)):
             for v in obj:
                 self.json(file, v, field)
         elif isinstance(obj, str):
@@ -114,7 +119,8 @@ class Scan:
             rel_inner = rel
         if rel_inner.endswith('.parquet'):
             import pyarrow.parquet as pq
-            self.table(rel, pq.read_table(io.BytesIO(raw)))
+            # read from the path: pq.read_table(BytesIO) can hang at interpreter exit (pyarrow 26)
+            self.table(rel, pq.read_table(path if not rel.endswith('.gz') else pa_buffer(raw)))
         elif rel_inner.endswith('.arrow'):
             import pyarrow.ipc as ipc
             try:
@@ -136,6 +142,11 @@ class Scan:
             text = raw.decode('utf-8', 'replace')
             for line in text.splitlines():
                 self.check('value', rel, None, line)
+
+
+def pa_buffer(raw):
+    import pyarrow as pa
+    return pa.BufferReader(raw)
 
 
 def walk(target):
@@ -166,7 +177,7 @@ def kb_report(kb):
             tcols = [c for c in rows[0] if c and c.lower().startswith('tenant_') or c == 'in_tenant']
             n_src = sum(1 for r in rows if re.search(r'(?i)^tenant\b|;\s*tenant\b', r.get('source') or ''))
             if tcols:
-                out.append((rel, f'tenant columns {", ".join(tcols)}', 'not published; pipeline/kb.py never reads tenant_* columns'))
+                out.append((rel, f'tenant columns {", ".join(tcols)}', 'not published; pipeline/kb.py never reads the tenant group columns'))
             if n_src:
                 out.append((rel, f'{n_src} rows with source=tenant', 'not published; their tenant group assignments are dropped by pipeline/kb.py, only the Workday-delivered BP type name is kept'))
     return out
@@ -178,7 +189,9 @@ def main(argv=None):
     ap.add_argument('--kb', help='knowledge-base copies to report on (not published)')
     ap.add_argument('--clearances', default=os.path.join(ROOT, 'pipeline', 'publish_clearances.json'))
     a = ap.parse_args(argv)
-    targets = a.targets or [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz')]
+    # public/ plus everything the /mcp function bundles (vercel.json includeFiles)
+    targets = a.targets or [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'),
+                            os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'api')]
     for t in targets:
         if not os.path.exists(t):
             print(f'scan_public: {t} does not exist (run node pipeline/publish.mjs first)', file=sys.stderr)

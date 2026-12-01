@@ -6,7 +6,6 @@
     "data": ["*.parquet", "*.arrow", "blueprint.json", "manifest.json"]
   },
   "functions": {
-    "api/mcp.js": "read-only map MCP server; serves mcp/data/map.json.gz",
-    "api/live.js": "live tenant MCP endpoint (PR #8); behind the user's own Workday sign-in, serves no stored tenant data"
+    "api/mcp.js": "read-only map MCP server; serves mcp/data/map.json.gz"
   }
 }
