@@ -48,6 +48,14 @@ def test_no_tenant_files_in_snapshot(kb):
     assert not any("tenant" in p.lower() for p in files)
 
 
+def tenant_keys(obj):
+    if isinstance(obj, dict):
+        return {k for k in obj if str(k).startswith("tenant_")} | set().union(*(tenant_keys(v) for v in obj.values()))
+    if isinstance(obj, list):
+        return set().union(*(tenant_keys(v) for v in obj)) if obj else set()
+    return set()
+
+
 @pytest.mark.parametrize("kb", snapshot.KBS)
 def test_no_tenant_values_in_snapshot(kb):
     d = snapshot.kb_dir(kb)
@@ -58,12 +66,34 @@ def test_no_tenant_values_in_snapshot(kb):
             assert not [c for c in header if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)], p
         for pat, _ in snapshot.REDACT_TEXT:
             assert not re.search(pat, text), p
+        if p.endswith(".json"):
+            assert tenant_keys(json.loads(text)) == set(), p
+        rule = snapshot.REDACT_ROWS.get(kb)
+        if rule and p.endswith(".csv"):
+            import csv as _csv
+            with open(d / p, newline="") as f:
+                assert not [r for r in _csv.DictReader(f) if r.get(rule[0]) == rule[1]], p
+        if p.endswith(".csv"):
+            import csv as _csv
+            with open(d / p, newline="") as f:
+                for r in _csv.reader(f):
+                    for v in r:
+                        if v.startswith("{") and "tenant_" in v:
+                            try:
+                                assert tenant_keys(json.loads(v)) == set(), p
+                            except ValueError:
+                                pass
 
 
 def test_redaction_drops_tenant_columns_and_names():
     raw = b'a,tenant_x,b\n1,"secret, group",2\n'
     out, removed = refresh.redact("x.csv", raw)
     assert out == b"a,b\n1,2\n" and removed == ["column tenant_x"]
+    out, removed = refresh.redact("x.csv", b'id,source,attributes\n1,tenant,{}\n2,docs,"{""a"": 1, ""tenant_n"": 5}"\n', "hr")
+    assert out == b'id,source,attributes\n2,docs,"{""a"": 1}"\n'
+    assert removed == ["1 rows with source=tenant", "key tenant_n in JSON cells"]
+    out, removed = refresh.redact("x.json", b'{"a": {"tenant_rows": 3, "b": 1}}')
+    assert json.loads(out) == {"a": {"b": 1}} and removed == ["key tenant_rows"]
     out, removed = refresh.redact("x.md", b"reports in the demo tenant abc/def_ghi; more")
     assert out == b"reports in the demo tenant (name not copied); more" and removed
 

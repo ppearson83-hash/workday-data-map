@@ -60,7 +60,6 @@
   "operations_soap": 1347,
   "operations_rest": 256,
   "domains": 1008,
-  "tenant_permission_rows": 3628,
   "chain_rows": 2225,
   "chain_rows_with_bp": 362,
   "chain_rows_with_op": 1577

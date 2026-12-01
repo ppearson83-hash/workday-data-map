@@ -3,10 +3,10 @@
  "contract_version": "1.0",
  "summary": {
   "files": 27,
-  "errors": 16,
-  "warnings": 14,
+  "errors": 15,
+  "warnings": 13,
   "key_columns": 39,
-  "key_rows_failing": 26522
+  "key_rows_failing": 8236
  },
  "issues": [
   {
@@ -55,7 +55,7 @@
    "severity": "error",
    "file": "data/crosswalk.csv",
    "code": "key_format",
-   "message": "bp_type (bp_id): 10512 rows not in canonical format"
+   "message": "bp_type (bp_id): 1825 rows not in canonical format"
   },
   {
    "severity": "error",
@@ -74,12 +74,6 @@
    "file": "data/kb_graph_edges.csv",
    "code": "key_format",
    "message": "src (typed_ref): 2928 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "data/kb_graph_edges.csv",
-   "code": "key_unresolved",
-   "message": "src (typed_ref): 5564 rows do not resolve"
   },
   {
    "severity": "error",
@@ -128,12 +122,6 @@
    "file": "data/business_processes_hr.json",
    "code": "no_provenance",
    "message": "no per-row source column (catalog | workday_docs | public_api_directory | tenant | inferred)"
-  },
-  {
-   "severity": "warning",
-   "file": "data/crosswalk.csv",
-   "code": "key_unresolved",
-   "message": "security_domain (domain_id): 4035 rows do not resolve"
   },
   {
    "severity": "warning",
@@ -217,7 +205,7 @@
    "severity": "info",
    "file": "data/crosswalk.csv",
    "code": "alias_fixable",
-   "message": "bp_type: 10512 failing rows can be fixed from kb/bp_aliases.csv"
+   "message": "bp_type: 1825 failing rows can be fixed from kb/bp_aliases.csv"
   },
   {
    "severity": "info",
@@ -987,10 +975,10 @@
   {
    "path": "data/crosswalk.csv",
    "format": "csv",
-   "declared_rows": 10512,
-   "actual_rows": 10512,
-   "declared_lines": 10513,
-   "actual_lines": 10513,
+   "declared_rows": 1825,
+   "actual_rows": 1825,
+   "declared_lines": 1826,
+   "actual_lines": 1826,
    "sha256_ok": true,
    "primary_key": [
     "row_id"
@@ -1005,44 +993,44 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
+     "rows": 1825,
      "rows_empty": 0,
-     "values": 10512,
+     "values": 1825,
      "distinct": 40,
-     "format_fail_rows": 10512,
+     "format_fail_rows": 1825,
      "unresolved_rows": 0,
-     "fail_rows": 10512,
-     "alias_fixable_rows": 10512,
+     "fail_rows": 1825,
+     "alias_fixable_rows": 1825,
      "format_fail_examples": [
+      {
+       "value": "Performance Review (Employee Review)",
+       "reason": "not a canonical bp_id",
+       "count": 132,
+       "canonical": "performance_review"
+      },
+      {
+       "value": "Onboarding",
+       "reason": "not a canonical bp_id",
+       "count": 100,
+       "canonical": "onboarding"
+      },
       {
        "value": "Hire",
        "reason": "not a canonical bp_id",
-       "count": 655,
+       "count": 95,
        "canonical": "hire"
       },
       {
-       "value": "Change Job",
+       "value": "Manage Goals",
        "reason": "not a canonical bp_id",
-       "count": 505,
-       "canonical": "change_job"
+       "count": 92,
+       "canonical": "manage_goals"
       },
       {
-       "value": "Create Position",
+       "value": "Job Application",
        "reason": "not a canonical bp_id",
-       "count": 464,
-       "canonical": "create_position"
-      },
-      {
-       "value": "Contract Contingent Worker",
-       "reason": "not a canonical bp_id",
-       "count": 462,
-       "canonical": "contract_contingent_worker"
-      },
-      {
-       "value": "Offer",
-       "reason": "not a canonical bp_id",
-       "count": 433,
-       "canonical": "offer"
+       "count": 73,
+       "canonical": "job_application"
       }
      ],
      "unresolved_examples": [],
@@ -1096,8 +1084,8 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 10433,
+     "rows": 1825,
+     "rows_empty": 1746,
      "values": 79,
      "distinct": 62,
      "format_fail_rows": 79,
@@ -1141,39 +1129,18 @@
      "kind": "domain_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
+     "rows": 1825,
      "rows_empty": 754,
-     "values": 9758,
-     "distinct": 1127,
+     "values": 1071,
+     "distinct": 200,
      "format_fail_rows": 0,
-     "unresolved_rows": 4035,
-     "fail_rows": 4035,
+     "unresolved_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "AI - Ad Hoc Worker Communications",
-       "count": 12
-      },
-      {
-       "value": "Ad Hoc Worker Communications",
-       "count": 12
-      },
-      {
-       "value": "Audit: Job Architecture Hub",
-       "count": 12
-      },
-      {
-       "value": "Employment Demographics by Location",
-       "count": 12
-      },
-      {
-       "value": "Employment Demographics by Organization",
-       "count": 12
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 769,
+     "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
     {
@@ -1181,10 +1148,10 @@
      "kind": "group_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 6040,
-     "values": 4472,
-     "distinct": 95,
+     "rows": 1825,
+     "rows_empty": 844,
+     "values": 981,
+     "distinct": 37,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "fail_rows": 0,
@@ -1200,9 +1167,9 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 10512,
-     "rows_empty": 6215,
-     "values": 4297,
+     "rows": 1825,
+     "rows_empty": 1019,
+     "values": 806,
      "distinct": 102,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1478,10 +1445,10 @@
   {
    "path": "data/kb_graph_edges.csv",
    "format": "csv",
-   "declared_rows": 14144,
-   "actual_rows": 14144,
-   "declared_lines": 14145,
-   "actual_lines": 14145,
+   "declared_rows": 6216,
+   "actual_rows": 6216,
+   "declared_lines": 6217,
+   "actual_lines": 6217,
    "sha256_ok": true,
    "primary_key": [
     "src",
@@ -1499,10 +1466,10 @@
      "kind": "typed_ref",
      "multi": false,
      "separator": null,
-     "rows": 14144,
+     "rows": 6216,
      "rows_empty": 0,
-     "values": 14144,
-     "distinct": 1055,
+     "values": 6216,
+     "distinct": 904,
      "format_fail_rows": 235,
      "unresolved_rows": 0,
      "fail_rows": 235,
@@ -1670,13 +1637,13 @@
      "kind": "typed_ref",
      "multi": false,
      "separator": null,
-     "rows": 14144,
+     "rows": 6216,
      "rows_empty": 0,
-     "values": 14144,
-     "distinct": 3259,
+     "values": 6216,
+     "distinct": 2256,
      "format_fail_rows": 2928,
-     "unresolved_rows": 5564,
-     "fail_rows": 8492,
+     "unresolved_rows": 0,
+     "fail_rows": 2928,
      "alias_fixable_rows": 1233,
      "format_fail_examples": [
       {
@@ -1710,30 +1677,9 @@
        "canonical": "bp:termination"
       }
      ],
-     "unresolved_examples": [
-      {
-       "value": "domain:Manage: Organization Integration Documents",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Account Provisioning Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Core Connector Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Directory Service Integration Document",
-       "count": 34
-      },
-      {
-       "value": "domain:View: Kronos Employee Extract Integration Document",
-       "count": 34
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 1563,
-     "unresolved_distinct": 769,
+     "unresolved_distinct": 0,
      "alias_suggestions": {
       "bp:Add Additional Job": "bp:add_additional_job",
       "bp:Assign Pay Group": "bp:assign_pay_group",
@@ -2000,8 +1946,8 @@
    "format": "json",
    "declared_rows": null,
    "actual_rows": null,
-   "declared_lines": 276,
-   "actual_lines": 276,
+   "declared_lines": 130,
+   "actual_lines": 130,
    "sha256_ok": true,
    "primary_key": null,
    "pk_duplicates": null,

@@ -39,6 +39,9 @@ EXCLUDE_NAMES = ("*tenant*",)
 # rewrites these text patterns (agreed with SEC-003). in_tenant flags and source=tenant
 # rows stay; they carry no tenant values.
 REDACT_COLUMN_PREFIXES = ("tenant_",)
+# Rows read from the demo tenant (domain x group grants, tenant functional areas) in the HR KB.
+# Finance's source=tenant rows only name Workday-delivered BP types and stay (SEC-003).
+REDACT_ROWS = {"hr": ("source", "tenant")}
 REDACT_TEXT = ((r"(demo tenant) [A-Za-z0-9_-]+/[A-Za-z0-9_-]+", r"\1 (name not copied)"),)
 
 

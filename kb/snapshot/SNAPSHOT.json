@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "8f0fd108ff2bf239fefc5ce723a5f1c494b688d24220fc85c088e23a6ce27908",
-  "manifest_sha256": "4ccf535dba8742f7bc370d908a0f309fa40573089559635fa39b105bde1eb079",
+  "snapshot_sha256": "ee2f1924973a3de71e4246cd465092a7e870f12302775927dccc4831aadda3e2",
+  "manifest_sha256": "4e2983d94af2b96c611b0d7cdc4c45ee53a44c2325960cc2e98b24c41fd51f51",
   "excluded_from_master": [
    "scripts/assemble_finance_kb.py",
    "scripts/build_apis.py",
@@ -93,7 +93,10 @@
    },
    "index.json": {
     "master_sha256": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1",
-    "sha256": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1"
+    "sha256": "75d35c2eec7abd8703bd28672ba64d463e48828555b3bc7fe075fa34264d55c2",
+    "redacted": [
+     "key tenant_permission_rows"
+    ]
    },
    "security/bp_security.csv": {
     "master_sha256": "34bae7889eadc3a1e8f541fe7864431b49aa9155d296a7437f9e59439b4aff50",
@@ -123,8 +126,8 @@
   }
  },
  "hr": {
-  "snapshot_sha256": "fee3dc4943c0a2b0bf7add64031ab34ba84ce70143e2a39a7519b59f075c84b8",
-  "manifest_sha256": "2a26fd573bba755907094fa2dbd9e0f1c8410b9a3b5281dc528645654b8d4dfe",
+  "snapshot_sha256": "0649c754478fab4f0fa0db26cb32c497df1ec79ec85a185ab41bd542e3e6f624",
+  "manifest_sha256": "b0b41ff82b460eb6e8fb57f790fa5bcd17887d13f60a345a49a892cd4b9c96b0",
   "excluded_from_master": [
    "data/security_tenant_snapshot.json",
    "data/tenant_domain_permissions.csv",
@@ -169,7 +172,10 @@
    },
    "data/crosswalk.csv": {
     "master_sha256": "d90167c57014c19d53b1c6670188e5410397d3e1ec2f04941dfc2639e02ef8f6",
-    "sha256": "d90167c57014c19d53b1c6670188e5410397d3e1ec2f04941dfc2639e02ef8f6"
+    "sha256": "f52d552eb4715b45d9e8c17a27b17331b73fa4ca0afb39b18d6f7612e2017750",
+    "redacted": [
+     "8687 rows with source=tenant"
+    ]
    },
    "data/hr_columns.csv": {
     "master_sha256": "2ca38e04a7eccaba5c809c4b566b5f66839015e9fa3c63d241f0dc262d61ebaa",
@@ -189,15 +195,32 @@
    },
    "data/kb_graph_edges.csv": {
     "master_sha256": "861125b36712d98a9fb06a223e5f99b3dd9893b333628542d0127a7b9f1ebbbd",
-    "sha256": "861125b36712d98a9fb06a223e5f99b3dd9893b333628542d0127a7b9f1ebbbd"
+    "sha256": "32f58ddd140f427642e6200f8ba4dba577a64fb0eadf59ca95330939e2979ae1",
+    "redacted": [
+     "7928 rows with source=tenant"
+    ]
    },
    "data/kb_graph_nodes.csv": {
     "master_sha256": "78fccff804321bbe6534cee4ac5f95ebf1c118f9592b7e029d03b9ef81a44ffe",
-    "sha256": "78fccff804321bbe6534cee4ac5f95ebf1c118f9592b7e029d03b9ef81a44ffe"
+    "sha256": "9b6eb0dc415148a3e4a990e594e79224420dad4d9161d1d8e9501722d540b276",
+    "redacted": [
+     "key tenant_allowed_group_types in JSON cells",
+     "key tenant_domain_rows in JSON cells",
+     "key tenant_functional_areas in JSON cells",
+     "key tenant_get in JSON cells",
+     "key tenant_group_count in JSON cells",
+     "key tenant_modify in JSON cells",
+     "key tenant_put in JSON cells",
+     "key tenant_view in JSON cells"
+    ]
    },
    "data/kb_sanity_report.json": {
     "master_sha256": "34572feaf8d9fb71fae546eb3ab570366d586acb4e215b2e357bf73c41a4605f",
-    "sha256": "34572feaf8d9fb71fae546eb3ab570366d586acb4e215b2e357bf73c41a4605f"
+    "sha256": "d8dca50d344e5dfa4be754f2aaa149f70cff09bc21ae2929089b820f270d17ed",
+    "redacted": [
+     "key tenant_domain_match",
+     "key tenant_domains_with_no_group"
+    ]
    },
    "data/manifest.json": {
     "master_sha256": "f566a7cc7feab5bd3ed994e6f20f36688708b8b6b79fb2261d30b1d7b21af6cf",

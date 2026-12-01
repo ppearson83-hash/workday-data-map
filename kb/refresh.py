@@ -39,22 +39,74 @@ def rows(p: Path):
         return max(sum(1 for _ in csv.reader(f)) - 1, 0)
 
 
-def redact(rel: str, raw: bytes):
-    """(bytes to put in the snapshot, list of what was removed) for one master file."""
+def _strip_keys(obj, removed):
+    """Drop tenant_* keys from nested dicts. Returns the cleaned object."""
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            if isinstance(k, str) and k.startswith(snapshot.REDACT_COLUMN_PREFIXES):
+                removed.add(k)
+            else:
+                out[k] = _strip_keys(v, removed)
+        return out
+    if isinstance(obj, list):
+        return [_strip_keys(v, removed) for v in obj]
+    return obj
+
+
+def _clean_cell(v, keys):
+    """A CSV cell holding a JSON object: drop tenant_* keys inside it."""
+    if not (v.startswith("{") and "tenant_" in v):
+        return v
+    try:
+        obj = json.loads(v)
+    except ValueError:
+        return v
+    found = set()
+    obj = _strip_keys(obj, found)
+    if not found:
+        return v
+    keys |= found
+    return json.dumps(obj, ensure_ascii=False)
+
+
+def redact(rel: str, raw: bytes, kb: str = None):
+    """(bytes to put in the snapshot, list of what was removed) for one master file.
+    Drops tenant_* CSV columns, tenant_* keys inside JSON (files and JSON cells),
+    rows whose source is a tenant read (snapshot.REDACT_ROWS), and tenant names in text."""
     removed = []
     if rel.endswith(".csv"):
         text = raw.decode("utf-8")
         rows = list(csv.reader(io.StringIO(text, newline="")))
-        drop = [i for i, c in enumerate(rows[0] if rows else []) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)]
-        if drop:
-            removed = [f"column {rows[0][i]}" for i in drop]
+        if not rows:
+            return raw, removed
+        head = rows[0]
+        drop = [i for i, c in enumerate(head) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)]
+        rule = snapshot.REDACT_ROWS.get(kb)
+        src = head.index(rule[0]) if rule and rule[0] in head else None
+        keys, body, n_rows = set(), [], 0
+        for r in rows[1:]:
+            if src is not None and src < len(r) and r[src] == rule[1]:
+                n_rows += 1
+                continue
+            body.append([_clean_cell(v, keys) for v in r])
+        if drop or keys or n_rows:
+            removed = [f"column {head[i]}" for i in drop]
+            removed += [f"{n_rows} rows with {rule[0]}={rule[1]}"] if n_rows else []
+            removed += [f"key {k} in JSON cells" for k in sorted(keys)]
             buf = io.StringIO()
             w = csv.writer(buf, lineterminator="\r\n" if "\r\n" in text[:4096] else "\n")
-            for r in rows:
+            for r in [head] + body:
                 w.writerow([v for i, v in enumerate(r) if i not in drop])
             raw = buf.getvalue().encode("utf-8")
     elif rel.endswith((".md", ".json", ".sql", ".txt")):
         text = raw.decode("utf-8")
+        if rel.endswith(".json") and '"tenant_' in text:
+            found = set()
+            obj = _strip_keys(json.loads(text), found)
+            if found:
+                removed += [f"key {k}" for k in sorted(found)]
+                text = json.dumps(obj, indent=1, ensure_ascii=False) + "\n"
         for pat, repl in snapshot.REDACT_TEXT:
             text, n = re.subn(pat, repl, text)
             if n:
@@ -64,7 +116,7 @@ def redact(rel: str, raw: bytes):
 
 
 def copied(kb, rel):
-    return redact(rel, (snapshot.MASTERS[kb] / rel).read_bytes())
+    return redact(rel, (snapshot.MASTERS[kb] / rel).read_bytes(), kb)
 
 
 def diff(kb, keep):
