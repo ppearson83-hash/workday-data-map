@@ -1,12 +1,38 @@
 {
+  "buildCommand": "node pipeline/publish.mjs",
+  "outputDirectory": "public",
+  "framework": null,
   "functions": {
-    "api/mcp.js": { "includeFiles": "mcp/{server.js,data/map.json.gz}", "memory": 1024, "maxDuration": 10 }
+    "api/mcp.js": {
+      "includeFiles": "mcp/{server.js,data/map.json.gz}",
+      "memory": 1024,
+      "maxDuration": 10
+    }
   },
   "rewrites": [
-    { "source": "/mcp", "destination": "/api/mcp" }
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    }
   ],
   "headers": [
-    { "source": "/data/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=3600" } ] },
-    { "source": "/data/(.*).arrow", "headers": [ { "key": "Content-Type", "value": "application/vnd.apache.arrow.stream" } ] }
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/data/(.*).arrow",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.apache.arrow.stream"
+        }
+      ]
+    }
   ]
 }

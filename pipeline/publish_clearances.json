@@ -1,0 +1,12 @@
+{
+  "_comment": "SEC-003: hits of pipeline/scan_public.py that are allowed, each with its reason. Add an entry only after checking the value is Workday catalog metadata, not tenant data. Fields: rule, file (glob), field (glob), match (regex on the value), reason.",
+  "clearances": [
+    {
+      "rule": "workday_id",
+      "file": "*",
+      "field": "description",
+      "match": "Valid values:",
+      "reason": "Workday-delivered enumeration WIDs quoted in the catalog's field descriptions (identical in every tenant), not instance data"
+    }
+  ]
+}

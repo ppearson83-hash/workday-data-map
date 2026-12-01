@@ -1,0 +1,107 @@
+"""SEC-003: the public site serves only the allow-listed output folder, and nothing in it is tenant data.
+Needs node (pipeline/publish.mjs) and pyarrow (pipeline/scan_public.py). Run: python -m pytest tests/test_publish.py
+"""
+import json, os, shutil, subprocess, sys
+import pytest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+FIXTURES = os.path.join(ROOT, 'tests', 'fixtures', 'tenant_leak')
+NODE = shutil.which('node')
+pytestmark = pytest.mark.skipif(NODE is None, reason='node is needed to run pipeline/publish.mjs')
+
+
+def publish(root):
+    return subprocess.run([NODE, os.path.join(root, 'pipeline', 'publish.mjs'), '--root', root],
+                          capture_output=True, text=True)
+
+
+def scan(*args):
+    return subprocess.run([sys.executable, os.path.join(ROOT, 'pipeline', 'scan_public.py'), *args],
+                          capture_output=True, text=True, cwd=ROOT)
+
+
+@pytest.fixture
+def repo_copy(tmp_path):
+    """The files the publish step reads, copied so tests can plant strays without touching the repo."""
+    for rel in ('index.html', 'app.js', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
+        os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
+        shutil.copy(os.path.join(ROOT, rel), tmp_path / rel)
+    for d in ('data', 'api'):
+        shutil.copytree(os.path.join(ROOT, d), tmp_path / d)
+    return tmp_path
+
+
+def served(out):
+    return sorted(l.strip().lstrip('/') for l in out.splitlines() if l.startswith('  /'))
+
+
+def test_publish_serves_only_the_allow_list(repo_copy):
+    r = publish(str(repo_copy))
+    assert r.returncode == 0, r.stderr
+    files = served(r.stdout)
+    assert 'index.html' in files and 'app.js' in files and 'data/tables.parquet' in files
+    on_disk = sorted(os.path.relpath(os.path.join(d, f), repo_copy / 'public')
+                     for d, _, fs in os.walk(repo_copy / 'public') for f in fs)
+    assert on_disk == files
+    for f in files:
+        assert not f.startswith(('backlog/', 'pipeline/', 'kb/', 'tests/', 'blueprint/', 'mcp/')), f
+
+
+def test_vercel_serves_the_output_folder():
+    v = json.load(open(os.path.join(ROOT, 'vercel.json')))
+    cfg = json.load(open(os.path.join(ROOT, 'pipeline', 'publish.json')))
+    assert v['outputDirectory'] == cfg['output'] == 'public'
+    assert 'pipeline/publish.mjs' in v['buildCommand']
+    assert not os.path.exists(os.path.join(ROOT, '.vercelignore'))
+
+
+def test_stray_root_file_is_not_published(repo_copy):
+    (repo_copy / 'stray_tenant_export.csv').write_text('worker_name\nJane Fakeworker\n')
+    r = publish(str(repo_copy))
+    assert r.returncode == 0, r.stderr
+    assert 'stray_tenant_export.csv' not in served(r.stdout)
+    assert not (repo_copy / 'public' / 'stray_tenant_export.csv').exists()
+
+
+@pytest.mark.parametrize('rel', ['data/tenant_snapshot.json', 'data/notes.csv', 'api/debug.js'])
+def test_unlisted_file_in_a_published_folder_fails(repo_copy, rel):
+    (repo_copy / rel).write_text('{}')
+    r = publish(str(repo_copy))
+    assert r.returncode == 1
+    assert rel in r.stderr
+
+
+def test_published_files_hold_no_tenant_data():
+    r = publish(ROOT)
+    assert r.returncode == 0, r.stderr
+    s = scan('--kb', os.path.join(ROOT, 'pipeline', 'source', 'kb'))
+    assert s.returncode == 0, s.stdout + s.stderr
+    assert 'No uncleared hits' in s.stdout
+    # every tenant-sourced KB part is listed in the report
+    assert 'finance-kb/security/bp_security.csv: tenant columns' in s.stdout
+
+
+@pytest.mark.parametrize('fixture,rules', [
+    ('worker.csv', ['person_field', 'email']),
+    ('host.json', ['tenant_host', 'tenant_name']),
+    ('row_counts.csv', ['row_count']),
+    ('membership.csv', ['membership']),
+])
+def test_planted_tenant_data_fails_the_scan(tmp_path, fixture, rules):
+    assert publish(ROOT).returncode == 0
+    out = tmp_path / 'public'
+    shutil.copytree(os.path.join(ROOT, 'public'), out)
+    shutil.copy(os.path.join(FIXTURES, fixture), out / 'data' / fixture)
+    s = scan(str(out))
+    assert s.returncode == 1, s.stdout
+    for rule in rules:
+        assert f'  {rule}' in s.stderr, (rule, s.stderr)
+
+
+def test_tenant_file_name_fails_the_scan(tmp_path):
+    assert publish(ROOT).returncode == 0
+    out = tmp_path / 'public'
+    shutil.copytree(os.path.join(ROOT, 'public'), out)
+    (out / 'data' / 'security_tenant_snapshot.json').write_text('{}')
+    s = scan(str(out))
+    assert s.returncode == 1 and 'tenant_file' in s.stderr

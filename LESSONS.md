@@ -63,3 +63,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Publish boundary (SEC-003)
+- Without `outputDirectory` Vercel serves the whole repo root, so every source copy, backlog file and test fixture was public. Serve one built folder from an allow-list and fail the build on any file the list does not name; a deny-list (.vercelignore) misses the next new folder.
+- Tenant data leaked through the build, not just the source copies: pipeline/kb.py preferred `tenant_initiating_groups`/`tenant_approval_groups` over the docs columns, so data/processes.parquet published the demo tenant's BP security policy groups. Check what the pipeline reads, not just which files are served.
+- Under pandas 3 text columns are `str` dtype, not `object`, so a scan that filters on `dtype == object` silently skips them. Scan by Arrow type instead.
+- Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.

@@ -2,7 +2,7 @@
 
 This is the starting point for building a separate HR, Finance or PSA system on a database that costs nothing to run at small scale. It uses Workday's data model, business processes, APIs and security, mapped in this explorer, as **evidence of what a full system needs**. It copies the concepts, not Workday's physical shape, UI or branding.
 
-Each area has its own detailed design (tabs below), written by a separate research thread from the catalog, Workday's API catalog, Workday docs and read-only looks at the demo tenant. This page sets the rules they share.
+Each area has its own detailed design (tabs below), written by a separate research thread from the catalog, Workday's API catalog, Workday docs and read-only looks at a Workday tenant (tenant values are kept out of everything published; see the publish boundary in the repository README). This page sets the rules they share.
 
 ## What the map shows
 
@@ -65,6 +65,6 @@ Then each module adds its own tables: employment, assignment, compensation and t
 
 ## Caveats
 
-- Area grouping of catalog tables is heuristic. Business process and security mappings mix Workday documentation, general knowledge and read-only reads of the demo tenant; each row carries a `source`.
+- Area grouping of catalog tables is heuristic. Business process and security mappings mix Workday documentation, general knowledge and the names of Workday-delivered BP types; security group assignments read from a tenant are not published. Each row carries a `source`.
 - The catalog has no journal, ledger or balance tables. The Finance GL design comes from docs and APIs.
 - Free tiers change; check limits before going live.
