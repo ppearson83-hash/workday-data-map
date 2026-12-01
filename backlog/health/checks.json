@@ -1,0 +1,4181 @@
+{
+ "catalogue_version": "0.1",
+ "scoring_version": "1.0",
+ "generated_from": [
+  "backlog/health/checks/cfo.json",
+  "backlog/health/checks/chro.json",
+  "backlog/health/checks/ciso.json",
+  "backlog/health/checks/cio.json",
+  "backlog/health/checks/payroll.json",
+  "backlog/health/checks/auditor.json"
+ ],
+ "also_from": [
+  "/mnt/project-files/assessment/tenant-native-audits.md",
+  "/mnt/project-files/consultant-in-a-box/check_catalogue.csv"
+ ],
+ "notes": [
+  "Ids: HC-<pillar>-NNN with D = data, C = config, I = integration. Pillar letter is fixed; numbers are never reused.",
+  "existing_ref: two-digit ids (SEC-01, BP-04, PLT-03, DQ-02, FIN-05...) are rows in consultant-in-a-box/check_catalogue.csv; three-digit ids (ASM-016, SEC-009, INT-017...) are backlog items.",
+  "query.type NativeAudit = a delivered Workday exception audit, Tenant Analyzer or Security Health Checkup report, run read-only; rows import as findings by severity Critical/Warning/Information.",
+  "domain adds config_integrity for delivered configuration audits (calculated fields, condition rules, custom reports, organisations, Tenant Analyzer).",
+  "Severity 5 is reserved for material control failures or legal/money exposure; an open severity-5 red caps the score (SCORE.md).",
+  "Evidence holds Workday IDs, counts, bands and hashes only: never names, bank or tax numbers, or pay amounts."
+ ],
+ "checks": [
+  {
+   "id": "HC-C-001",
+   "title": "Terminated workers with an enabled account, a sign-on or retained roles after termination",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "A leaver keeps a working login after termination, so a deprovisioning ITGC fails and any sign-on afterwards is an unauthorised access exception.",
+   "query": {
+    "type": "WQL",
+    "source": "Workers (worker) joined to Workday Accounts (workday_account) and System Account Signons (system_account_signon); SOAP fallback human_resources_get_workday_account and identity_management_get_workday_account_signons",
+    "fields": [
+     "worker.workday_id",
+     "worker.termination_date",
+     "worker.currently_active",
+     "workday_account.workday_id",
+     "workday_account.account_disabled",
+     "workday_account.account_disabled_or_expired",
+     "workday_account.account_expiration_date",
+     "system_account_signon.sign_on_time",
+     "system_account_signon.signon_worker"
+    ],
+    "logic": "Workers terminated in the period where account_disabled_or_expired is false more than 1 business day after termination_date. Second count: sign_on_time later than termination_date. Exclude only accounts with a documented retiree or rehire exemption. Second pass: role_assignment and user-based group assignments held by workers whose termination_date is more than 7 days ago.",
+    "confidence": "high"
+   },
+   "metric": "count of terminated workers with an enabled account after 1 business day, a sign-on after termination, or a role/group assignment after 7 days",
+   "threshold": {
+    "green": "0 on all three counts",
+    "amber": "1-2 enabled accounts or assignments, all removed within 5 days, no sign-ons",
+    "red": "any sign-on after termination, any account enabled after 5 days, or any privileged group still held"
+   },
+   "severity": 5,
+   "evidence": "Worker, account, role_assignment and signon Workday IDs, termination date, day lag, population count of terminations, query hash, extract timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 1 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOX 404 ITGC",
+    "ISO 27001 A.5.18",
+    "SOX 404"
+   ],
+   "tables": [
+    "worker",
+    "workday_account",
+    "system_account_signon",
+    "role_assignment",
+    "security_group"
+   ],
+   "existing_ref": "none in check_catalogue; SEC-016 is the target-system leaver flow",
+   "fix_hint": "HRIS security admin disables accounts through the termination BP subprocess and adds an account-disable step with a 1-day SLA.",
+   "source_checks": [
+    "AUD-HC-01",
+    "CISO-HC-03",
+    "CISO-HC-04"
+   ],
+   "personas": [
+    "auditor",
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-002",
+   "title": "Privileged, implementer and dormant admin access in production",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Implementer or admin accounts that can change configuration and transact break segregation between building and using the system, with no compensating monitoring.",
+   "query": {
+    "type": "WQL",
+    "source": "Workday Accounts (workday_account) joined to security group membership; tenant capture tenant_domain_permissions.csv and tenant_bp_policies.csv for group rights",
+    "fields": [
+     "workday_account.workday_id",
+     "workday_account.is_implementer",
+     "workday_account.one_time_passcode_authentication_exempt",
+     "workday_account.account_disabled",
+     "system_account_signon.multi_factor",
+     "security_group.workday_id",
+     "security_group.administered_by_security_groups"
+    ],
+    "logic": "Count active accounts in Implementers, Security Administrator or any group with Modify on security or BP-administration domains. The finance capture shows Implementers on 349 Modify rows and 214 Put rows, and as initiator on 81 of 121 BP types. Flag accounts that are MFA-exempt or have no sign-on in 90 days. Also run the delivered reports Implementer Workday Accounts and Recent Implementer Signons as a cross-check.",
+    "confidence": "medium"
+   },
+   "metric": "count of privileged accounts outside the approved list, enabled implementer accounts without expiry, dormant (90 day) privileged accounts, and admin groups outside 2-5 members",
+   "threshold": {
+    "green": "all privileged accounts on the approved list, 0 implementer accounts after go-live, 0 dormant, every admin group 2-5 members",
+    "amber": "dormant or over-list accounts explained by a signed firecall log, or implementer accounts expiring within 30 days",
+    "red": "any implementer account without expiry or with a recent production sign-on, any unexplained privileged account, or an admin group with 0-1 members"
+   },
+   "severity": 5,
+   "evidence": "Account and security group Workday IDs, implementer and MFA flags, expiry dates, last sign-on timestamps, member counts per admin group, approved-list version hash, query hash. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC privileged access",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.3",
+    "SOC 2 CC6.2",
+    "SOX 404 ITGC",
+    "ISO 27001 A.5.18",
+    "SOX 404 ITGC (privileged access)"
+   ],
+   "tables": [
+    "workday_account",
+    "security_group",
+    "system_account_signon",
+    "security_policy_permission",
+    "worker"
+   ],
+   "existing_ref": "SEC-05, SEC-07, PLT-06 (check_catalogue); ASM-016",
+   "fix_hint": "The security lead removes Implementers from production after go-live, uses time-boxed firecall accounts, and enforces MFA in the authentication policy.",
+   "source_checks": [
+    "AUD-HC-04",
+    "CISO-HC-02",
+    "CIO-HC-18",
+    "CISO-HC-01",
+    "CISO-HC-18"
+   ],
+   "personas": [
+    "auditor",
+    "ciso",
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-003",
+   "title": "Segregation of duties conflicts in security and business process policies",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "One person able to create and pay, or change and approve their own pay, defeats the core financial control.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_business_process_delegations plus Business Process Security Policies for Functional Area (RaaS)",
+    "fields": [
+     "security_group",
+     "business_process_type",
+     "initiating_action",
+     "approval_step"
+    ],
+    "logic": "Apply the SoD rule set to groups and people holding both sides of a toxic pair; scored from SEC-01 results.",
+    "confidence": "medium"
+   },
+   "metric": "count of money-moving or SOX-relevant BP types where an initiating group can also approve, plus count of people holding an unmitigated high-risk task pair",
+   "threshold": {
+    "green": "0",
+    "amber": "conflicts covered by a documented compensating detective control (HC-D-001 green)",
+    "red": "any unmitigated conflict, or any initiator/approver overlap on journals, supplier invoices, payments or payroll"
+   },
+   "severity": 5,
+   "evidence": "BP type and security group Workday IDs of each conflicting pair, rule id from the SoD rule set, count of accounts holding both sides, policy extract hash, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOX 404 business process controls",
+    "SOC 1 CO segregation of duties",
+    "SOC 2 CC6.1",
+    "COSO Control Activities"
+   ],
+   "tables": [
+    "security_group",
+    "role_assignment",
+    "business_process_type",
+    "business_process_definition"
+   ],
+   "existing_ref": "SEC-01 (check_catalogue); SEC-009; ASM-016",
+   "fix_hint": "Covered by SEC-01 and backlog SEC-009; listed so the score includes it.",
+   "source_checks": [
+    "CISO-HC-20",
+    "AUD-HC-08",
+    "CFO-HC-07"
+   ],
+   "personas": [
+    "ciso",
+    "auditor",
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-C-004",
+   "title": "Key financial, payroll and sensitive HR processes with no approval step or approvals skipped",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "A key process posts or pays with no human approval, because the policy has no approve group, the definition auto-completes, or a condition rule lets transactions route around approval.",
+   "query": {
+    "type": "RaaS",
+    "source": "tenant_bp_policies.csv approve_groups, plus BP definitions (business_process_definition.business_process_steps) for condition rules; event_record for steps that were skipped",
+    "fields": [
+     "bp_id",
+     "approve_groups",
+     "business_process_type.allow_autocomplete",
+     "business_process_type.advanceable",
+     "business_process_type.manually_advanceable_by",
+     "step condition rule",
+     "event_record.step_type",
+     "event_record.status"
+    ],
+    "logic": "Design: in-scope BP types with no approve group. The capture has 37 of 121, including Ad Hoc Bank Transaction Event, Recurring Journal Template Event and Supplier Accounts Match Event. Operation: events in the period where the approval step was skipped by its condition, or was manually advanced. Flag a cluster of amounts just below a condition threshold as possible bypass by splitting.",
+    "confidence": "medium"
+   },
+   "metric": "count of in-scope BP definitions without an independent approval step, plus count of events where approval was skipped by condition or auto-complete",
+   "threshold": {
+    "green": "0 design gaps, and skips explained by rule",
+    "amber": "design gaps with a documented compensating review",
+    "red": "any payment or journal BP without approval, or evidence of threshold splitting"
+   },
+   "severity": 5,
+   "evidence": "BP type and definition Workday IDs, step list hash, condition rule IDs and threshold values, counts of events skipped or manually advanced, amount-band histogram counts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "business_process_definition",
+    "business_process_type",
+    "event_record"
+   ],
+   "existing_ref": "BP-04 (check_catalogue); ASM-017; SEC-03",
+   "fix_hint": "The BP owner adds approval steps to payment and journal BPs, and the controller signs off threshold values each year.",
+   "source_checks": [
+    "AUD-HC-10",
+    "CHRO-HC-17"
+   ],
+   "personas": [
+    "auditor",
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-C-005",
+   "title": "User access review incomplete or not evidenced",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "The quarterly access review does not cover every in-scope group, or has no reviewer sign-off, so the access control is ineffective for the whole quarter.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report on Security Groups (security_group) with members and last-change date; reconciled to the review attestation register held outside Workday",
+    "fields": [
+     "security_group.workday_id",
+     "security_group.context_type",
+     "security_group.inactive",
+     "security_group.workday_owned",
+     "member count",
+     "review_id",
+     "reviewer Workday ID",
+     "review_completed_at",
+     "removals_actioned_at"
+    ],
+    "logic": "In-scope groups are those holding Modify or Put on a finance domain or approve rights on a SOX BP type. The finance capture has 153 groups and 975 View+Modify domain rows. Coverage = groups reviewed in the quarter divided by in-scope groups. Also check that removals were actioned within 10 days of review.",
+    "confidence": "low"
+   },
+   "metric": "% of in-scope security groups with a completed, signed review in the last 92 days, and % of review removals actioned",
+   "threshold": {
+    "green": "100% reviewed within 92 days and all removals actioned",
+    "amber": ">=95% reviewed, review 92-120 days old, or removals late",
+    "red": "<95% reviewed, review older than 120 days, or the reviewed member list does not reconcile to the extract"
+   },
+   "severity": 4,
+   "evidence": "Hash of the group-to-member snapshot given to reviewers, review and reviewer IDs, sign-off dates, removal list IDs with action timestamps, snapshot-to-extract count tie-out. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOC 2 CC4.1",
+    "SOX 404 ITGC"
+   ],
+   "tables": [
+    "security_group",
+    "role_assignment",
+    "workday_account"
+   ],
+   "existing_ref": "ASM-016",
+   "fix_hint": "The control owner runs the review from the hashed extract that this check produces, so the auditor gets completeness and accuracy evidence for the review population.",
+   "source_checks": [
+    "AUD-HC-03",
+    "CISO-HC-16"
+   ],
+   "personas": [
+    "auditor",
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-006",
+   "title": "Security group grants made outside an approved request",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Access is granted without a recorded request and approval, so provisioning cannot be evidenced and an auditor treats every grant in the period as untested.",
+   "query": {
+    "type": "SOAP",
+    "source": "human_resources_get_user-based_security_group_assignments and staffing_get_role_assignments_for_role_assigners, with role_assignment via WQL",
+    "fields": [
+     "security_group.workday_id",
+     "security_group.context_type",
+     "role_assignment.role_name",
+     "role_assignment.role_assigned_to",
+     "role_assignment.created_on",
+     "role_assignment.effective_date",
+     "business process event id of Assign User-Based Security Group or Assign Roles"
+    ],
+    "logic": "New grants to finance- or HR-significant groups created in the period. Flag grants with no completed assignment BP event, or with an event approved by the same person who initiated it. Also flag grants backdated more than 30 days (effective_date earlier than created_on).",
+    "confidence": "medium"
+   },
+   "metric": "% of new privileged or SOX-relevant group grants without an approved request",
+   "threshold": {
+    "green": "0%",
+    "amber": ">0% and <=2%, each with a ticket attached afterwards",
+    "red": ">2%, or any grant to an admin group"
+   },
+   "severity": 4,
+   "evidence": "Group and assignee Workday IDs, grant timestamp, BP event ID or a none marker, initiator and approver IDs, population count of grants. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3"
+   ],
+   "tables": [
+    "security_group",
+    "role_assignment"
+   ],
+   "existing_ref": "SEC-02, SEC-05 (check_catalogue)",
+   "fix_hint": "Security admin routes all grants through the assignment BP with a non-initiator approval step and turns off direct assignment for admins.",
+   "source_checks": [
+    "AUD-HC-02"
+   ],
+   "personas": [
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-C-007",
+   "title": "Security policy changes pending or activated without independent approval",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Domain or BP security policy changes go live without an approved change, or the person who edits a policy also activates it, so an auditor cannot rely on access configuration at any point in the period.",
+   "query": {
+    "type": "RaaS",
+    "source": "delegated audit reports on security policy history (security policy activation timestamps; Security History for Security Policy), plus security_policy_permission and security_operation snapshots diffed between extracts",
+    "fields": [
+     "security_policy_permission.workday_id",
+     "security_policy_permission.security_group",
+     "security_policy_permission.security_operation",
+     "activation timestamp",
+     "activated_by Workday ID",
+     "edited_by Workday ID",
+     "activation comment / change ticket"
+    ],
+    "logic": "List every security policy activation in the period. Flag activations where activated_by equals edited_by, where the comment has no change ticket reference, or that fall outside an approved change window. Also diff permission rows against the previous extract to find changes the history report missed.",
+    "confidence": "medium"
+   },
+   "metric": "count of activations with no ticket or editor = activator, unexplained permission diffs, and pending changes older than 7 days",
+   "threshold": {
+    "green": "0",
+    "amber": "activations ticketed afterwards within 5 days, or 1-2 pending changes under 7 days",
+    "red": "any activation without a ticket, any unexplained diff on a finance, payroll or security domain, or activation by an implementer account"
+   },
+   "severity": 4,
+   "evidence": "Activation IDs and timestamps, editor and activator account IDs, ticket references, hash of the permission diff and of both policy snapshots. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC change management",
+    "SOC 2 CC8.1",
+    "SOC 2 CC6.1"
+   ],
+   "tables": [
+    "security_policy_permission",
+    "security_operation",
+    "security_group",
+    "workday_account"
+   ],
+   "existing_ref": "PLT-06 (check_catalogue); SEC-007",
+   "fix_hint": "Security admin separates the editor and activator roles, requires a ticket ID in the activation comment, and moves changes through Object Transporter from sandbox.",
+   "source_checks": [
+    "AUD-HC-05",
+    "CISO-HC-13"
+   ],
+   "personas": [
+    "auditor",
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-008",
+   "title": "Business process and tenant configuration changed outside change management",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Production setup changed by hand, outside Object Transporter or the ticketing process, is an unreviewed change and an ITGC deficiency.",
+   "query": {
+    "type": "REST",
+    "source": "list_user_activity_logs (System) plus RaaS 'Migration Events' for Object Transporter loads",
+    "fields": [
+     "User",
+     "Task / activity",
+     "Target object",
+     "Request time",
+     "Is implementer",
+     "Migration event reference"
+    ],
+    "logic": "Count setup tasks (Edit/Create on BP definitions, security policies, condition rules, integration systems, tenant setup) in production by non-ISU accounts in the window that do not match a migration event or a change ticket id supplied by the customer.",
+    "confidence": "medium"
+   },
+   "metric": "count of production configuration changes (BP definitions, condition rules, integrations, tenant setup) with no matching ticket or migration event",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 low-risk changes with retrospective approval within 5 days",
+    "red": "any unticketed change to a financial, payroll or security BP, an approval step removed, or more than 5 unticketed changes"
+   },
+   "severity": 4,
+   "evidence": "User activity log entry IDs, task names, target object IDs, account IDs, BP definition before/after hashes, matched ticket or migration event IDs, change-window calendar hash. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 1 CC8.1",
+    "SOC 2 CC8.1",
+    "SOX 404 ITGC change management",
+    "SOC 2 CC7.2",
+    "SOX 404 (process-level controls)"
+   ],
+   "tables": [
+    "workday_account",
+    "business_process_definition",
+    "business_process_type"
+   ],
+   "existing_ref": "PLT-06 (check_catalogue)",
+   "fix_hint": "Change manager reviews each unmatched change, raises retrospective approval or reverses it, and restricts setup domains in production.",
+   "source_checks": [
+    "CIO-HC-16",
+    "AUD-HC-06",
+    "AUD-HC-07",
+    "CIO-HC-17"
+   ],
+   "personas": [
+    "cio",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-C-009",
+   "title": "Business process delegations open-ended or creating self-approval",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "A delegation hands approval rights to the initiator or to someone holding a conflicting role, which bypasses segregation of duties without any security change.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_business_process_delegations (read-only)",
+    "fields": [
+     "delegation id",
+     "delegator Workday ID",
+     "delegate Workday ID",
+     "business process types delegated",
+     "start date",
+     "end date"
+    ],
+    "logic": "Active delegations covering in-scope BP types where the delegate holds an initiating group for the same type, or where the delegation is open-ended or longer than 30 days.",
+    "confidence": "high"
+   },
+   "metric": "count of active conflicting or open-ended delegations on in-scope BPs",
+   "threshold": {
+    "green": "0",
+    "amber": "open-ended delegations without conflict",
+    "red": "any delegation that gives a delegate both initiate and approve on an in-scope BP"
+   },
+   "severity": 4,
+   "evidence": "Delegation IDs, delegator and delegate Workday IDs, BP type IDs, begin and end dates, SoD rule hit id. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC6.1",
+    "SOX 404",
+    "SOC 2 CC6.3"
+   ],
+   "tables": [
+    "business_process_type",
+    "worker"
+   ],
+   "existing_ref": "SEC-01 (check_catalogue)",
+   "fix_hint": "The HRIS admin limits delegation to non-conflicting groups and sets a maximum 30-day duration in the delegation setup.",
+   "source_checks": [
+    "AUD-HC-11",
+    "CISO-HC-08"
+   ],
+   "personas": [
+    "auditor",
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-010",
+   "title": "Key reports changed since validation (IPE integrity)",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "A custom report used as a key report in a control (aged items, access lists, journal listings) is edited, re-sourced or re-filtered after it was validated, so its output is no longer complete and accurate evidence.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report definitions inventory (All Custom Reports style delegated report) plus integrations_get_hide_workday_delivered_report; key report register held with the health catalogue",
+    "fields": [
+     "report definition id",
+     "data source",
+     "filters and prompts",
+     "fields",
+     "owner Workday ID",
+     "last updated timestamp",
+     "last updated by Workday ID",
+     "sharing groups"
+    ],
+    "logic": "For each registered key report, hash the definition (data source, fields, filters, prompts, calculated fields) and compare it with the validated baseline hash. Flag hash changes with no re-validation, owners who are terminated or inactive, and deprecated data sources.",
+    "confidence": "low"
+   },
+   "metric": "count of key reports whose definition hash differs from the validated baseline",
+   "threshold": {
+    "green": "0",
+    "amber": "changed and re-validated, but late",
+    "red": "any key report changed without re-validation"
+   },
+   "severity": 4,
+   "evidence": "Report definition IDs, baseline and current definition hash, changer account ID, change timestamp, row count and control total hash per control run. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 IPE (PCAOB AS 1105)",
+    "SOC 1 CO completeness and accuracy"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-01, PLT-02 (check_catalogue)",
+   "fix_hint": "The report owner locks key reports to a controlled owner group and re-validates after any change. This check records the new baseline hash once it is approved.",
+   "source_checks": [
+    "AUD-HC-18"
+   ],
+   "personas": [
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-C-011",
+   "title": "Interactive accounts not on SSO or exempt from MFA",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Accounts that can sign in with a Workday password and no second factor are open to credential stuffing and phishing.",
+   "query": {
+    "type": "WQL",
+    "source": "Workday Account Signons (system_account_signon) and workday_account",
+    "fields": [
+     "saml_identity_provider",
+     "multi_factor",
+     "required_multi_factor",
+     "multi_factor_type",
+     "one_time_passcode_authentication_exempt",
+     "one_time_passcode_authentication_grace_period_enabled",
+     "is_integration_user"
+    ],
+    "logic": "For non-ISU accounts: share of successful sign-ons in last 30 days where saml_identity_provider is empty AND multi_factor = false; plus count of accounts with one_time_passcode_authentication_exempt = true. Cross-check the authentication policy in Manage Authentication Policies.",
+    "confidence": "medium"
+   },
+   "metric": "% of human sign-ons without SSO or MFA; count of MFA-exempt accounts",
+   "threshold": {
+    "green": "0% and 0 exempt (break-glass accounts named and listed)",
+    "amber": "<2% or exempt accounts all documented break-glass",
+    "red": "any admin account without MFA, or >2% of sign-ons"
+   },
+   "severity": 4,
+   "evidence": "Counts by identity provider and MFA type, exempt account Workday IDs, break-glass register version hash, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "SOX 404 ITGC",
+    "NIST 800-63B"
+   ],
+   "tables": [
+    "system_account_signon",
+    "workday_account",
+    "multi_factor_authentication_type"
+   ],
+   "existing_ref": "SEC-07 (check_catalogue)",
+   "fix_hint": "Identity team enforces SSO with MFA in the authentication policy for every group except named break-glass accounts; SEC-016 is the target-system equivalent.",
+   "source_checks": [
+    "CISO-HC-05"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-012",
+   "title": "Authentication settings and sign-on anomalies",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Long idle sessions and never-expiring passwords leave unattended or stolen sessions usable.",
+   "query": {
+    "type": "WQL",
+    "source": "Workday Accounts (workday_account)",
+    "fields": [
+     "session_timeout_minutes",
+     "days_since_last_password_change",
+     "password_expired",
+     "require_new_password_at_next_sign_in",
+     "is_integration_user"
+    ],
+    "logic": "Count human accounts with session_timeout_minutes > 30; for accounts not on SSO, count with days_since_last_password_change > 365. Tenant-wide password rules read from Maintain Password Rules (manual capture if not reportable).",
+    "confidence": "medium"
+   },
+   "metric": "tenant session timeout, count of stale-password accounts, failed sign-on rate and accounts with more than 20 failures a day",
+   "threshold": {
+    "green": "timeout <=30 min, 0 stale admin passwords, failed sign-on rate <2%",
+    "amber": "1-10 non-admin accounts over limits, or failed rate 2-5%",
+    "red": "tenant timeout >30 min, any admin account over limits, failed rate >5%, or a spray pattern across many accounts"
+   },
+   "severity": 2,
+   "evidence": "Tenant session timeout value, counts of stale-password accounts, daily failed sign-on counts, account IDs above the failure limit, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.5",
+    "SOC 2 CC7.2",
+    "ISO 27001 A.8.16"
+   ],
+   "tables": [
+    "workday_account",
+    "system_account_signon"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Security admin sets a 15-30 min default timeout and removes per-account overrides; password rules only matter for non-SSO accounts.",
+   "source_checks": [
+    "CISO-HC-06",
+    "CISO-HC-15"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-013",
+   "title": "Proxy access enabled in production",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Proxy lets a user act as any other worker; if it is on in production, anyone in the proxy group can approve pay or read records as someone else.",
+   "query": {
+    "type": "RaaS",
+    "source": "Proxy Access Policy (View Proxy Access Policy) plus list_user_activity_logs for proxy sessions",
+    "fields": [
+     "proxy_policy_environment",
+     "proxy_groups",
+     "proxy_target_groups",
+     "activity_log_task",
+     "is_proxy_session"
+    ],
+    "logic": "Flag if a proxy access policy is active in the production tenant, or if any proxy session appears in the user activity log in the last 30 days.",
+    "confidence": "low"
+   },
+   "metric": "proxy policy active in production (yes/no); count of proxy sessions",
+   "threshold": {
+    "green": "no policy, 0 sessions",
+    "amber": "policy active but restricted to a test group with no sessions",
+    "red": "any proxy session in production"
+   },
+   "severity": 4,
+   "evidence": "Proxy policy ID, allowed group IDs, count and IDs of proxy sessions with timestamps. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "SOX 404 ITGC"
+   ],
+   "tables": [
+    "workday_account"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Security admin removes production proxy policies; use non-production tenants for testing as another user.",
+   "source_checks": [
+    "CISO-HC-07"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-014",
+   "title": "Modify or sensitive View access granted to unapproved or broad groups",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Every extra group with Modify on compensation, personal or bank data is a path to change pay or redirect payments without detection.",
+   "query": {
+    "type": "RaaS",
+    "source": "Domain Security Policy Summary",
+    "fields": [
+     "functional_area",
+     "domain",
+     "security_group",
+     "view",
+     "modify",
+     "get",
+     "put"
+    ],
+    "logic": "Rows where modify or put = true on Worker Data: Compensation*, Person Data: Personal Data, Worker Data: Payroll*, Worker Data: Payment Elections and Finance Process: Ad Hoc Bank Transaction*. Demo baseline: 415 Modify rows on sensitive HR domains across 30 groups (incl. Manager on Worker Data: Compensation); bank and payment-election domains were not in the capture.",
+    "confidence": "high"
+   },
+   "metric": "count of groups holding Modify/Put on sensitive domains outside the approved list, plus broad-group (All Users, All Employees) Modify or sensitive View rows",
+   "threshold": {
+    "green": "matches the approved list; broad groups only on Workday-delivered self-service rows",
+    "amber": "1-3 unapproved groups or 1-5 reviewed broad-group exceptions",
+    "red": "any Implementers, Manager or broad group with Modify on a sensitive domain, or any unreviewed All Users Modify"
+   },
+   "severity": 4,
+   "evidence": "Domain, security group IDs and permission flags per exception row, approved-list version hash, report name and run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "GDPR Art 32",
+    "GDPR Art 5(1)(f)"
+   ],
+   "tables": [
+    "security_group",
+    "security_policy_permission",
+    "security_operation"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Security lead keeps an approved-groups list per sensitive domain and removes extra Modify/Put, then activates changes.",
+   "source_checks": [
+    "CISO-HC-11",
+    "CISO-HC-12"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-015",
+   "title": "Unconstrained groups doing organisation-scoped work",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Granting an unconstrained group where a role-based (constrained) group would do gives a regional partner access to the whole company's data.",
+   "query": {
+    "type": "WQL",
+    "source": "Security Groups (security_group)",
+    "fields": [
+     "context_type",
+     "access_rights_to_organizations",
+     "assignable_role",
+     "workday_owned"
+    ],
+    "logic": "Flag unconstrained groups whose name or purpose is org-scoped (Partner, Manager, Country, Region) and that hold Modify on Worker Data domains.",
+    "confidence": "medium"
+   },
+   "metric": "count of unconstrained groups with org-scoped purpose",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 with a documented reason",
+    "red": "any with Modify on Worker Data: Compensation or Person Data"
+   },
+   "severity": 3,
+   "evidence": "Security group IDs, context type, domain names, timestamp. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "GDPR Art 25"
+   ],
+   "tables": [
+    "security_group",
+    "assignable_role",
+    "role_assignment"
+   ],
+   "existing_ref": "SEC-06 (check_catalogue)",
+   "fix_hint": "Security lead replaces with role-based constrained groups assigned on supervisory or company orgs.",
+   "source_checks": [
+    "CISO-HC-10"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-016",
+   "title": "Security group hygiene: empty, single-member groups and assignment sprawl",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Groups with no members or no permissions are noise that hides real access; single-member groups are people disguised as roles.",
+   "query": {
+    "type": "RaaS",
+    "source": "Domain Security Policy Summary plus human_resources_get_user-based_security_group_assignments",
+    "fields": [
+     "security_group",
+     "domains_count",
+     "member_count",
+     "workday_owned",
+     "inactive"
+    ],
+    "logic": "Count active custom groups with 0 or 1 members, or with no domain or BP policy rows. Demo baseline: 58 of 174 HR groups have 2 or fewer domain rows; 40 of 153 Finance groups have no domain rows; 122 HR domains have no group.",
+    "confidence": "high"
+   },
+   "metric": "% of custom groups empty, single-member or permission-less, and count of accounts with more than 10 groups or roles",
+   "threshold": {
+    "green": "<5% and 0 accounts",
+    "amber": "5-15% or 1-5 accounts",
+    "red": ">15% or more than 5 accounts"
+   },
+   "severity": 2,
+   "evidence": "Group IDs with member and permission counts, assignment counts per account ID, timestamp. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOC 2 CC6.3"
+   ],
+   "tables": [
+    "security_group",
+    "security_policy_permission",
+    "role_assignment",
+    "workday_account"
+   ],
+   "existing_ref": "SEC-02, SEC-04 (check_catalogue)",
+   "fix_hint": "Security lead retires or merges empty groups and converts person-shaped groups to role-based groups.",
+   "source_checks": [
+    "CISO-HC-09",
+    "CISO-HC-14"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-017",
+   "title": "Audit trail and user activity logging switched on and retained",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "If user activity logging is off or not retained, you cannot show who viewed or changed pay and personal data during an incident or audit.",
+   "query": {
+    "type": "REST",
+    "source": "list_user_activity_logs (System) and View Tenant Setup - System (User Activity Logging setting)",
+    "fields": [
+     "user_activity_logging_enabled",
+     "activity_log_task",
+     "activity_log_request_time",
+     "business_document_audited"
+    ],
+    "logic": "Flag if the tenant setting is off, or if list_user_activity_logs returns no rows for the last 7 days, or if logs are not exported to the SIEM.",
+    "confidence": "medium"
+   },
+   "metric": "logging enabled (yes/no); days of log data returned",
+   "threshold": {
+    "green": "enabled with >= 7 days of rows and exported",
+    "amber": "enabled, not exported",
+    "red": "disabled or no rows"
+   },
+   "severity": 4,
+   "evidence": "Setting value, row count and date range returned by the activity log read, export job ID, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "SOX 404 ITGC",
+    "GDPR Art 30"
+   ],
+   "tables": [
+    "business_document_audited"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Workday admin enables user activity logging and schedules a daily export to the SIEM.",
+   "source_checks": [
+    "CISO-HC-17"
+   ],
+   "personas": [
+    "ciso"
+   ]
+  },
+  {
+   "id": "HC-C-018",
+   "title": "Ledger account and fiscal calendar setup defects",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "If next year's periods are not built or periods overlap, posting fails at year end or lands in the wrong period.",
+   "query": {
+    "type": "SOAP",
+    "source": "financial_management_get_fiscal_years + financial_management_get_ledger_year_and_ledger_periods",
+    "fields": [
+     "fiscal_year",
+     "fiscal_period.fiscal_period_start_date",
+     "fiscal_period.fiscal_period_end_date",
+     "fiscal_schedule",
+     "company"
+    ],
+    "logic": "Per fiscal schedule: next fiscal year exists 60 days before year end; periods contiguous (no gaps or overlaps); every active company has ledger periods for the current year; year-end close rule present.",
+    "confidence": "high"
+   },
+   "metric": "count of fiscal schedules with a gap, overlap or missing next year, plus count of misconfigured ledger accounts",
+   "threshold": {
+    "green": "0 calendar defects and 0 misconfigured accounts",
+    "amber": "next fiscal year missing with 30-60 days to go, or 1-5 misconfigured accounts",
+    "red": "any calendar gap or overlap, next year missing within 30 days, more than 5 misconfigured accounts, or a retired account used by a posting rule"
+   },
+   "severity": 3,
+   "evidence": "Ledger account IDs and defect type, account set ID, fiscal schedule and company IDs with defect type. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 (ITGC configuration)",
+    "COSO Control Activities"
+   ],
+   "tables": [
+    "fiscal_year",
+    "fiscal_period",
+    "fiscal_schedule",
+    "year_end_close_rule",
+    "company",
+    "ledger_account",
+    "ledger_account_summary",
+    "account_set",
+    "account_posting_rule_set",
+    "account_posting_rule"
+   ],
+   "existing_ref": "FIN-01 (check_catalogue)",
+   "fix_hint": "Controller creates the next fiscal year and ledger periods and fixes the year-end close rule.",
+   "source_checks": [
+    "CFO-HC-16",
+    "CFO-HC-15"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-C-019",
+   "title": "Budget check overrides and self-approved budget amendments",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "If budget checks only warn, or many users can amend budgets without restriction, spend controls exist on paper only.",
+   "query": {
+    "type": "SOAP",
+    "source": "revenue_management_get_budget_check_options_set + financial_management_get_budget_structures",
+    "fields": [
+     "budget check option (error vs warning)",
+     "budget structure",
+     "budget_amendment",
+     "initiator and approver of Budget Amendment Event",
+     "domain Access Create Unrestricted Budget Amendment (Segmented)"
+    ],
+    "logic": "Budget structures with budget check set to warning or none for spend; groups holding Access Create Unrestricted Budget Amendment; count of budget amendments approved by their initiator in the period (tenant capture: Budget Manager initiates and approves Budget Amendment Event).",
+    "confidence": "medium"
+   },
+   "metric": "count of soft-check budget structures plus count of self-approved budget amendments",
+   "threshold": {
+    "green": "hard check on operating budgets, 0 self-approved amendments",
+    "amber": "soft check on non-operating budgets only",
+    "red": "soft check on operating budgets or any self-approved amendment"
+   },
+   "severity": 2,
+   "evidence": "Budget structure IDs, check setting, amendment IDs, initiator and approver IDs. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "tables": [
+    "budget_amendment"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "FP&A owner sets the budget check to error for operating budgets and separates amendment initiator and approver.",
+   "source_checks": [
+    "CFO-HC-17"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-C-020",
+   "title": "Country compliance setup missing for countries in use (consent, purposes, probation and notice rules)",
+   "pillar": "config",
+   "domain": "hr_compliance",
+   "risk": "Countries with workers but no configured consent or processing purposes leave special-category and optional data without a lawful basis record.",
+   "query": {
+    "type": "SOAP",
+    "source": "human_resources_get_active_consent_by_country; human_resources_get_active_consent_processing_purposes",
+    "fields": [
+     "country",
+     "consent_type",
+     "processing_purpose",
+     "active"
+    ],
+    "logic": "Distinct work_address_country of active workers in EU/EEA/UK minus countries that have at least one active consent processing purpose",
+    "confidence": "medium"
+   },
+   "metric": "count of countries with workers but no consent/processing purpose configuration (EU/UK) or no probation and notice rules",
+   "threshold": {
+    "green": "0",
+    "amber": "1 country with fewer than 20 workers",
+    "red": "any country with 20 or more workers"
+   },
+   "severity": 3,
+   "evidence": "Country codes in use, consent configuration IDs, eligibility rule IDs, worker counts per country, timestamp. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "GDPR Art 6",
+    "GDPR Art 9",
+    "GDPR Art 30",
+    "EU Directive 2019/1152 Art 8",
+    "local labour law"
+   ],
+   "tables": [
+    "worker",
+    "employee_contract"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "HRIS with DPO configures consent processing purposes per country.",
+   "source_checks": [
+    "CHRO-HC-07",
+    "CHRO-HC-18"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-C-021",
+   "title": "Pay components without GL mapping or unused",
+   "pillar": "config",
+   "domain": "payroll",
+   "risk": "Earnings and deductions with no posting rule land in a default or suspense account, and dead components clutter setup and invite errors.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_accounting_options",
+    "fields": [
+     "pay component",
+     "account_posting_rule",
+     "ledger_account",
+     "last used period"
+    ],
+    "logic": "List earnings/deductions (earning, deduction) with no account posting rule in financial_management_get_account_posting_rule_sets; separately those with no result in 12 months.",
+    "confidence": "medium"
+   },
+   "metric": "count of active pay components without GL mapping; count unused 12 months",
+   "threshold": {
+    "green": "0 unmapped; < 10% unused",
+    "amber": "1-3 unmapped low value",
+    "red": "> 3 unmapped or any used component unmapped"
+   },
+   "severity": 3,
+   "evidence": "Pay component IDs, posting rule set ID, last used period ID. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "earning",
+    "deduction",
+    "account_posting_rule",
+    "ledger_account"
+   ],
+   "existing_ref": "FIN-01 (check_catalogue)",
+   "fix_hint": "Payroll and finance map each component to a ledger account; inactivate unused components.",
+   "source_checks": [
+    "PAY-HC-13"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-C-022",
+   "title": "Pay groups, period schedules and holiday calendars not maintained",
+   "pillar": "config",
+   "domain": "payroll",
+   "risk": "Pay groups with no future periods or inactive schedules stop payroll from running at year turn.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_period_schedules",
+    "fields": [
+     "period schedule",
+     "pay_group",
+     "last period end date",
+     "inactive"
+    ],
+    "logic": "Active pay groups (view_payroll_payGroups) whose period schedule has fewer than 3 future periods or no periods into next calendar year; pay_group.inactive with workers.",
+    "confidence": "high"
+   },
+   "metric": "count of pay groups with fewer than 3 future periods, plus locations with paid workers lacking a current holiday calendar or statutory pay setup",
+   "threshold": {
+    "green": "0",
+    "amber": "1 pay group with periods ending within 90 days, or 1 location without a calendar",
+    "red": "any pay group ending within 30 days, or more than 1 location or any whole country without a calendar"
+   },
+   "severity": 3,
+   "evidence": "Pay group IDs with last period end date, location and country IDs, holiday calendar IDs and year. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Wage payment laws",
+    "UK Working Time Regulations",
+    "EU Working Time Directive"
+   ],
+   "tables": [
+    "pay_group",
+    "period",
+    "holiday_calendar",
+    "holiday_calendar_event",
+    "worker"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll config generates periods for the next year in Q4.",
+   "source_checks": [
+    "PAY-HC-18",
+    "PAY-HC-17"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-C-023",
+   "title": "Deprecated fields and data sources used by reports and integrations",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Reports and integrations that reference 'Do Not Use' or retiring fields return blanks or fail after the Workday release.",
+   "query": {
+    "type": "REST",
+    "source": "get_wql_data_sources_fields (REST) + custom report definitions inventory",
+    "fields": [
+     "Data source",
+     "Field name",
+     "Field status / label containing 'Do Not Use' or '(Deprecated)'",
+     "Referencing report or integration"
+    ],
+    "logic": "Match fields referenced by custom reports and calculated fields against the deprecated list; the catalog marks external_pay_group_do_not_use and 7 'do not use' columns as a starting list, extended with the release notes.",
+    "confidence": "medium"
+   },
+   "metric": "count of reports/integrations referencing deprecated fields or objects",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 non-integration reports",
+    "red": "any integration or RaaS report referencing a field retiring in the next release"
+   },
+   "severity": 2,
+   "evidence": "Report and integration IDs, field names, release ID. No names, bank, tax or pay values.",
+   "frequency": "at each Workday release",
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "external_pay_group_do_not_use"
+   ],
+   "existing_ref": "PLT-02 (check_catalogue)",
+   "fix_hint": "Report and integration owners replace deprecated fields in the preview tenant before the release goes live.",
+   "source_checks": [
+    "CIO-HC-15"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-024",
+   "title": "Custom Report exception audit, dead and ownerless reports",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Unused and ownerless reports clutter the tenant, expose data to old share lists, and break silently at release time.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report on data source 'All Custom Reports' (fields Report Name, Owner, Last Run/Last Used, Shared With, Used as Web Service)",
+    "fields": [
+     "Report name",
+     "Report owner worker ID",
+     "Owner active",
+     "Last run date",
+     "Enabled as web service",
+     "Shared with groups"
+    ],
+    "logic": "Flag custom reports not run in 12 months, or whose owner is terminated; reports enabled as web service are excluded from 'dead' but included in 'ownerless'. Also run the delivered Custom Report Exception Audit and Custom Reports on Menus exception audit; count rows by severity.",
+    "confidence": "medium"
+   },
+   "metric": "Custom Report Exception Audit Critical/Warning counts, % of custom reports not run in 12 months, count of web-service reports with a terminated owner",
+   "threshold": {
+    "green": "0 Critical, under 20% dead, 0 ownerless web-service reports",
+    "amber": "Warning rows only, 20-40% dead, or ownerless non-web-service reports",
+    "red": "any Critical row, over 40% dead, or any web-service report with a terminated owner"
+   },
+   "severity": 2,
+   "evidence": "Report IDs, owner account IDs, last run dates, Custom Report exception audit row counts by severity, report run timestamp. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "GDPR Art 5(1)(c)"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-01 (check_catalogue)",
+   "fix_hint": "Reporting lead reassigns owners, archives dead reports after a notice period, and removes stale sharing.",
+   "source_checks": [
+    "CIO-HC-14"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-025",
+   "title": "Native: Security Exception Audit",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Workday's own security integrity check reports broken or risky domain and group configuration that nobody has acted on.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Security Exception Audit (domain policy and Security Group Exceptions tabs) (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "policy",
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Import every row as a finding; count Critical and Warning rows across both tabs.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows",
+   "threshold": {
+    "green": "0 Critical and at most 5 Warning rows",
+    "amber": "0 Critical and more than 5 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 4,
+   "evidence": "Report name and version, row count by severity, object Workday IDs, hash of problem text per row, run timestamp. Demo tenant proof run: 25 rows (1 Critical, 8 Warning, 16 Information). No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.3"
+   ],
+   "tables": [
+    "security_group",
+    "security_policy_permission"
+   ],
+   "existing_ref": "SEC-01..07 (check_catalogue); ASM-016",
+   "fix_hint": "Security administrator works the Workday solution text row by row and re-runs the audit.",
+   "source_checks": [],
+   "personas": [
+    "ciso",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-C-026",
+   "title": "Native: View Security Health Checkup",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Tenant-level security settings drift away from Workday's recommended baseline.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "View Security Health Checkup (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "recommendation",
+     "status",
+     "severity",
+     "affected object"
+    ],
+    "logic": "Import each recommendation not met as a finding; count by severity.",
+    "confidence": "medium"
+   },
+   "metric": "count of unmet Critical and Warning recommendations",
+   "threshold": {
+    "green": "0 Critical and at most 3 Warning rows",
+    "amber": "0 Critical and more than 3 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, finding IDs and counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.2"
+   ],
+   "tables": [
+    "security_group"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Security administrator applies the recommendation or records an accepted risk.",
+   "source_checks": [],
+   "personas": [
+    "ciso",
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-027",
+   "title": "Native: Business Process exception audit",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "BP definitions with broken routing, missing roles or invalid conditions stall or misroute approvals.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Business Process Exception Audit (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Count Critical and Warning rows; link each to its BP definition ID.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows",
+   "threshold": {
+    "green": "0 Critical and at most 10 Warning rows",
+    "amber": "0 Critical and more than 10 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, BP definition IDs, row counts by severity, problem text hash, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "business_process_definition",
+    "business_process_type"
+   ],
+   "existing_ref": "BP-01, BP-03 (check_catalogue); ASM-006",
+   "fix_hint": "BP configurator fixes the definition in a sandbox and migrates it under change control.",
+   "source_checks": [],
+   "personas": [
+    "auditor",
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-028",
+   "title": "Native: Calculated Field and Condition Rule exception audits",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Broken calculated fields and condition rules silently change eligibility, routing and report results.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Calculated Field Exception Audit, Report Specific Calculated Field Exception Audit, Condition Rule Exception Audit, Benefits Condition Rule Exception Audit (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Union the four audits; count Critical and Warning rows.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows across the four audits",
+   "threshold": {
+    "green": "0 Critical and at most 20 Warning rows",
+    "amber": "0 Critical and more than 20 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 2,
+   "evidence": "Report names, calculated field and condition rule IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC change management"
+   ],
+   "tables": [
+    "condition_rule"
+   ],
+   "existing_ref": "ASM-006",
+   "fix_hint": "Report writer or BP configurator repairs or retires the field or rule.",
+   "source_checks": [],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-029",
+   "title": "Native: Organization exception audits",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Broken organisation structures break routing, security scoping and costing.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Organization Exception Audit, Organization Type Exception Audit, Organization Assignment Exception Audit, Hierarchies with Duplicates (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Union the audits; count Critical and Warning rows.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows",
+   "threshold": {
+    "green": "0 Critical and at most 20 Warning rows",
+    "amber": "0 Critical and more than 20 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 2,
+   "evidence": "Report names, organization IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Workday DQ taxonomy"
+   ],
+   "tables": [
+    "supervisory_organization",
+    "organization_type",
+    "custom_organization"
+   ],
+   "existing_ref": "ORG-03, DQ-04 (check_catalogue)",
+   "fix_hint": "HRIS fixes the organisation, assignment rule or hierarchy.",
+   "source_checks": [],
+   "personas": [
+    "chro",
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-C-030",
+   "title": "Native: Tenant Analyzer Validations and implementation data errors",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "The tenant departs from Workday's recommended configuration and from its own implementation build without anyone noticing.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Tenant Analyzer Validations (prompt Products; optional Country, Areas, As Of) plus Implementation Task with Data Errors (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "area",
+     "validation",
+     "severity",
+     "result",
+     "recommendation"
+    ],
+    "logic": "Count failed validations by severity per area (payroll, absence, reporting, financials, recruiting); add the count of implementation tasks with data errors as Warning rows.",
+    "confidence": "medium"
+   },
+   "metric": "count of Critical and Warning validations",
+   "threshold": {
+    "green": "0 Critical and at most 10 Warning rows",
+    "amber": "0 Critical and more than 10 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, product and area prompts, validation IDs and counts by severity, Implementation Task with Data Errors task IDs and counts, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "at each Workday release",
+   "frameworks": [
+    "Workday delivery assurance practice"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-04 (check_catalogue); ASM-012",
+   "fix_hint": "Owning functional lead works each failed validation; re-run after each release.",
+   "source_checks": [],
+   "personas": [
+    "cio",
+    "payroll",
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-001",
+   "title": "Completed transactions approved by their own initiator (journals, invoices, pay)",
+   "pillar": "data",
+   "domain": "sox_controls",
+   "risk": "A design overlap was actually used: a person approved their own key transaction, which is a control deviation that must be reported.",
+   "query": {
+    "type": "SOAP",
+    "source": "find_business_process_event and list_business_process_completed_steps (read-only), with event_record via WQL",
+    "fields": [
+     "event_record.workday_id",
+     "event_record.business_process_name",
+     "event_record.step_type",
+     "event_record.completed_by",
+     "event_record.completed_on",
+     "event_record.status",
+     "initiator Workday ID"
+    ],
+    "logic": "Completed events of SOX-relevant types in the period. Flag events where an Approval step's completed_by equals the initiator, or where an approval step completed automatically because the initiator was in the approval group.",
+    "confidence": "medium"
+   },
+   "metric": "count and % of in-scope completed events (manual journals, supplier invoices, payments, pay inputs) approved or posted by their initiator or with no review",
+   "threshold": {
+    "green": "0",
+    "amber": "<=0.5% of events, all below materiality and reviewed afterwards",
+    "red": ">0.5%, any above materiality, or any manual journal posted after close without controller approval"
+   },
+   "severity": 5,
+   "evidence": "Event and journal IDs, BP type, step ID, initiator and approver Workday IDs, completion timestamp, amount band only, population counts by BP type. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO segregation of duties",
+    "SOX 404",
+    "PCAOB AS 2201",
+    "SOC 1",
+    "SOX 404 business process controls (financial close)",
+    "PCAOB AS 2201 management override"
+   ],
+   "tables": [
+    "event_record",
+    "business_process_type",
+    "ledger_account",
+    "ledger_period_status_activity"
+   ],
+   "existing_ref": "BP-04 (check_catalogue); SEC-009; ASM-017",
+   "fix_hint": "The finance controller reviews each flagged event and fixes the design in AUD-HC-08. This check then serves as the detective control.",
+   "source_checks": [
+    "AUD-HC-09",
+    "CFO-HC-06",
+    "AUD-HC-17"
+   ],
+   "personas": [
+    "auditor",
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-002",
+   "title": "Duplicate supplier invoices or payments",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Cash leaves twice for the same obligation, often through an ad hoc payment that bypasses invoice matching.",
+   "query": {
+    "type": "SOAP",
+    "source": "settlement_services_get_payments",
+    "fields": [
+     "supplier_payment.payee_for_reporting_transaction",
+     "supplier_payment.amount_in_payment_currency",
+     "supplier_payment.payment_date",
+     "supplier_payment.payment_reference_id",
+     "supplier_payment.payment_canceled",
+     "ad_hoc_payment.payee_for_reporting_transaction"
+    ],
+    "logic": "Not canceled supplier and ad hoc payments to the same payee with the same amount within 14 days, or with the same payment_reference_id.",
+    "confidence": "medium"
+   },
+   "metric": "count of suspected duplicate invoice pairs and duplicate payments in the period",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 unpaid invoice pairs, or 1-2 small duplicate payments with an open refund",
+    "red": "any paid duplicate invoice, or any duplicate payment above the materiality amount"
+   },
+   "severity": 5,
+   "evidence": "Invoice and payment ID pairs, supplier ID, match rule, amount band, paid flag. No bank details. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "tables": [
+    "supplier_payment",
+    "ad_hoc_payment",
+    "settlement_run",
+    "supplier_invoice_document"
+   ],
+   "existing_ref": "none; FIN-011 builds the prevention in the target system",
+   "fix_hint": "Cash operations recovers the duplicate and adds a duplicate-payment rule to the settlement run.",
+   "source_checks": [
+    "CFO-HC-10",
+    "CFO-HC-09"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-003",
+   "title": "Supplier bank details changed without independent approval or shortly before payment",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "A supplier's settlement bank details are changed without independent verification and approval, which is the classic payment-diversion fraud path.",
+   "query": {
+    "type": "WQL",
+    "source": "Suppliers (procurement_supplier) change history; SOAP resource_management_get_suppliers; supplier_payment for payments after the change",
+    "fields": [
+     "procurement_supplier.workday_id",
+     "procurement_supplier.changes_to_settlement_bank_account",
+     "procurement_supplier.changes_to_payment_details",
+     "procurement_supplier.supplier_change_created_by_1",
+     "procurement_supplier.supplier_change_created_on",
+     "procurement_supplier.supplier_change_version_status",
+     "procurement_supplier.last_updated_by_worker",
+     "supplier_payment.payment_date",
+     "supplier_payment.bank_account_1"
+    ],
+    "logic": "Bank or payment-detail changes in the period. Flag changes with no approved change version, changes approved by the person who requested them, and changes followed by a payment within 7 days without a recorded call-back.",
+    "confidence": "medium"
+   },
+   "metric": "count of supplier bank changes without independent approval, and payments within 30 days of a change without call-back evidence",
+   "threshold": {
+    "green": "0",
+    "amber": "payments within 30 days of a change, all with call-back evidence",
+    "red": "any unapproved or self-approved bank change, or any payment to a changed account without documented verification"
+   },
+   "severity": 5,
+   "evidence": "Supplier IDs, change version IDs, requester and approver IDs, change timestamp, first payment ID after the change. Bank account as a salted hash only. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls (vendor master)",
+    "SOC 1 CO validity",
+    "SOX 404",
+    "COSO Control Activities",
+    "ACFE fraud indicators"
+   ],
+   "tables": [
+    "procurement_supplier",
+    "supplier_payment",
+    "bank_account",
+    "settlement_account",
+    "settlement_run"
+   ],
+   "existing_ref": "ASM-017",
+   "fix_hint": "The AP operations lead puts the supplier change BP behind an approval by someone other than the requester, with a mandatory call-back step on bank changes.",
+   "source_checks": [
+    "AUD-HC-15",
+    "CFO-HC-11"
+   ],
+   "personas": [
+    "auditor",
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-004",
+   "title": "Prior ledger periods open late and unposted journals at period end",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Postings can land in a period already reported, and a slow close hides late adjustments from review.",
+   "query": {
+    "type": "SOAP",
+    "source": "financial_management_get_ledger_year_and_ledger_periods",
+    "fields": [
+     "fiscal_period.fiscal_period_end_date",
+     "ledger_period_status_activity.ledger_period_status",
+     "ledger_period_status_activity.period_close_activity_group_status",
+     "ledger_period_status_activity.last_update_date",
+     "ledger_period_status_activity.last_updated_by"
+    ],
+    "logic": "Per company: periods with fiscal_period_end_date older than close calendar + 10 business days and status not Closed; plus close activity groups not Complete past due; plus periods reopened (status moved back from Closed) in the last 90 days.",
+    "confidence": "medium"
+   },
+   "metric": "count of company-periods open past deadline or reopened, plus count of unposted journals in closed or closing periods",
+   "threshold": {
+    "green": "0 late periods, 0 reopens, 0 unposted journals",
+    "amber": "1-2 late company-periods, 1 documented reopen, or 1-5 unposted journals under materiality",
+    "red": "more than 2 late, any undocumented reopen of a reported period, or more than 5 unposted journals or any above materiality"
+   },
+   "severity": 4,
+   "evidence": "Company and ledger period IDs, period status, journal IDs and status, count of journals by status, amount band only, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities",
+    "SOC 1"
+   ],
+   "tables": [
+    "fiscal_period",
+    "ledger_period_status",
+    "ledger_period_status_activity",
+    "period_close_activity_group_status",
+    "company"
+   ],
+   "existing_ref": "FIN-03 (check_catalogue)",
+   "fix_hint": "Controller closes the period with Close Ledger Period, and the reopen task is restricted to the Accounting Operations Lead with a reason.",
+   "source_checks": [
+    "CFO-HC-01",
+    "CFO-HC-04"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-005",
+   "title": "Account reconciliations not certified by deadline",
+   "pillar": "data",
+   "domain": "sox_controls",
+   "risk": "Balance sheet accounts are reported without a reviewed, certified reconciliation, a classic SOX key-control deficiency.",
+   "query": {
+    "type": "SOAP",
+    "source": "financial_management_get_account_certification_sets + financial_management_get_account_reconciliation_definitions + financial_management_get_reconciling_items",
+    "fields": [
+     "account certification set",
+     "ledger_account",
+     "reconciliation status",
+     "preparer",
+     "reviewer",
+     "certified date",
+     "reconciling item age"
+    ],
+    "logic": "Balance sheet accounts in scope of a certification set whose reconciliation for the last closed period is not Certified by period end + N days; also reconciling items older than 90 days; also preparer = reviewer.",
+    "confidence": "medium"
+   },
+   "metric": "% of in-scope accounts certified on time; count of reconciling items >90 days",
+   "threshold": {
+    "green": "100% on time, 0 items >90 days, preparer never reviewer",
+    "amber": ">=95% on time or items >90 days below 1% of balance",
+    "red": "<95% on time, any high-risk account uncertified, or preparer = reviewer"
+   },
+   "severity": 4,
+   "evidence": "Account certification set IDs, ledger account IDs, period, status, certified date, reconciling item IDs and age buckets. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404",
+    "PCAOB AS 2201",
+    "SOC 1"
+   ],
+   "tables": [
+    "ledger_account",
+    "account_set",
+    "reconciliation_status",
+    "reconciliation_state"
+   ],
+   "existing_ref": "FIN-05 (check_catalogue)",
+   "fix_hint": "Controller assigns owners per account and enforces preparer and reviewer separation in the reconciliation definition.",
+   "source_checks": [
+    "CFO-HC-02"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-006",
+   "title": "Suspense and clearing accounts carrying aged balances",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Unexplained amounts sit in suspense or clearing accounts and can hide misposted cash, fraud or unrecorded liabilities.",
+   "query": {
+    "type": "RaaS",
+    "source": "Trial Balance (standard report, filtered to suspense, clearing, unapplied and default accounts)",
+    "fields": [
+     "ledger_account.identifier",
+     "ledger_account.account_name",
+     "ledger_account.account_set",
+     "company",
+     "ending balance",
+     "balance age"
+    ],
+    "logic": "Ledger accounts whose name or account summary marks them as suspense, clearing, unapplied cash, unallocated or posting-rule default, with a non-zero ending balance at period end; age by the oldest open line.",
+    "confidence": "medium"
+   },
+   "metric": "sum of absolute balances in suspense and clearing accounts, as % of total assets, and count of accounts >30 days",
+   "threshold": {
+    "green": "0 or below materiality and nothing >30 days",
+    "amber": "below 0.1% of assets, nothing >90 days",
+    "red": ">=0.1% of assets or any balance >90 days"
+   },
+   "severity": 3,
+   "evidence": "Company and ledger account IDs, balance as % of total assets, oldest line age bucket, report name and run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "tables": [
+    "ledger_account",
+    "ledger_account_summary",
+    "account_posting_rule"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "General ledger accountant clears or reclasses each balance and fixes the posting rule that sends items to the default account.",
+   "source_checks": [
+    "CFO-HC-03"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-007",
+   "title": "Intercompany balances out of balance",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Due-to and due-from balances that do not net to zero block consolidation and signal one-sided or misdated entries.",
+   "query": {
+    "type": "RaaS",
+    "source": "Trial Balance by intercompany affiliate (standard report) + financial_management_get_intercompany_profiles",
+    "fields": [
+     "company",
+     "intercompany affiliate",
+     "ledger_account.identifier",
+     "ending balance",
+     "currency"
+    ],
+    "logic": "For each company pair, sum intercompany receivable and payable balances in the reporting currency; flag pairs whose net is non-zero beyond an FX tolerance; also companies with intercompany activity but no intercompany profile.",
+    "confidence": "medium"
+   },
+   "metric": "count of company pairs out of balance and total absolute difference",
+   "threshold": {
+    "green": "0 pairs beyond tolerance",
+    "amber": "differences below materiality",
+    "red": "any pair above materiality at period end"
+   },
+   "severity": 3,
+   "evidence": "Company pair IDs, difference band, period ID, report run timestamp. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404",
+    "IFRS 10 / ASC 810 consolidation"
+   ],
+   "tables": [
+    "intercompany_profile",
+    "intercompany_transaction",
+    "company",
+    "customer_invoice_document"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Group accounting matches and books the missing side, then fixes the intercompany profile or balancing rule.",
+   "source_checks": [
+    "CFO-HC-13"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-008",
+   "title": "Duplicate suppliers by name, tax id or bank account",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Duplicate supplier records allow duplicate payments and can hide a fictitious supplier sharing a real one's bank account.",
+   "query": {
+    "type": "SOAP",
+    "source": "resource_management_get_suppliers + financial_management_get_supplier_tax_information",
+    "fields": [
+     "supplier id",
+     "normalised supplier name",
+     "tax id (hashed)",
+     "settlement_account.account_number_masked",
+     "settlement_account.iban",
+     "settlement_account.bank_id",
+     "status"
+    ],
+    "logic": "Group active suppliers by normalised name (case, punctuation, legal suffix stripped), by hashed tax id, and by bank id plus account number; any group with >1 supplier is a hit. Bank matches with a worker's bank account are flagged separately.",
+    "confidence": "medium"
+   },
+   "metric": "count of duplicate supplier groups, split by match type",
+   "threshold": {
+    "green": "0 tax id or bank matches; name matches under 0.5% of suppliers",
+    "amber": "name matches 0.5-2%, no bank matches",
+    "red": "any shared bank account or tax id across active suppliers"
+   },
+   "severity": 3,
+   "evidence": "Supplier IDs per duplicate group, match type, hashed match keys only (no bank or tax numbers). No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities",
+    "ACFE fraud indicators"
+   ],
+   "tables": [
+    "settlement_account",
+    "supplier_request"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Supplier master data team merges or inactivates duplicates and requires a duplicate check on the Supplier Request BP.",
+   "source_checks": [
+    "CFO-HC-08"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-009",
+   "title": "Aged payables and receivables",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Old unpaid supplier invoices mean missed discounts or disputes; old receivables overstate assets and need provisioning.",
+   "query": {
+    "type": "WQL",
+    "source": "supplier invoices and customer invoices (WQL data sources for supplier_invoice_document and customer_invoice_document)",
+    "fields": [
+     "supplier_invoice_document.due_date",
+     "supplier_invoice_document.amount_due_in_base_currency_as_of_reporting_date",
+     "supplier_invoice_document.is_on_hold",
+     "customer_invoice_document.aging_days",
+     "customer_invoice_document.amount_due_with_sign",
+     "customer_invoice_document.dispute_date",
+     "aging_category.from_days"
+    ],
+    "logic": "AP: approved, unpaid invoices past due_date by >60 days or on hold >30 days. AR: open invoices bucketed by aging_category; share over 90 days; disputed items without follow-up.",
+    "confidence": "high"
+   },
+   "metric": "% of open AP value past due >60 days; % of open AR value over 90 days",
+   "threshold": {
+    "green": "AP <2%, AR <5%",
+    "amber": "AP 2-5%, AR 5-10%",
+    "red": "AP >5% or AR >10%"
+   },
+   "severity": 2,
+   "evidence": "Counts and % of open value by age bucket and company; invoice IDs for items over threshold. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "IFRS 9 / ASC 326 expected credit loss"
+   ],
+   "tables": [
+    "supplier_invoice_document",
+    "customer_invoice_document",
+    "aging_category"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "AP lead clears holds and disputes; credit controller works the over-90 list and books the provision.",
+   "source_checks": [
+    "CFO-HC-12"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-010",
+   "title": "Postings missing required worktags",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Spend without cost center or spend category cannot be reported, budgeted or routed to the right approver.",
+   "query": {
+    "type": "WQL",
+    "source": "supplier invoice lines (WQL data source for supplier_invoice_line) + bank_statement_line",
+    "fields": [
+     "supplier_invoice_line.cost_center",
+     "supplier_invoice_line.spend_category_as_worktag",
+     "supplier_invoice_line.invoice_status",
+     "bank_statement_line.bank_account_as_worktag",
+     "bank_statement_line.reconciliation_status_new"
+    ],
+    "logic": "Share of approved supplier invoice lines missing cost center or spend category, and reconciled bank statement lines with no cost center worktag, for the last closed period.",
+    "confidence": "high"
+   },
+   "metric": "% of lines missing a required worktag",
+   "threshold": {
+    "green": "<1%",
+    "amber": "1-3%",
+    "red": ">3%"
+   },
+   "severity": 2,
+   "evidence": "Counts by company and worktag type, sample line IDs. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "COSO Information and Communication"
+   ],
+   "tables": [
+    "supplier_invoice_line",
+    "bank_statement_line",
+    "accounting_worktag_type"
+   ],
+   "existing_ref": "FIN-02 (check_catalogue)",
+   "fix_hint": "Accounting operations makes the worktag required on the account posting rule and fixes the open lines.",
+   "source_checks": [
+    "CFO-HC-14"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-D-011",
+   "title": "Overridden validation warnings and invoice match exceptions",
+   "pillar": "data",
+   "domain": "sox_controls",
+   "risk": "Users click through validation warnings (duplicate invoice, budget exceeded, compensation outside range) on key transactions, so the edit checks the auditor relies on were not effective.",
+   "query": {
+    "type": "RaaS",
+    "source": "Workday delivered Exceptions Audit style report (warnings and critical validations overridden on submitted business processes), filtered to in-scope BP types",
+    "fields": [
+     "event id",
+     "business process type",
+     "validation / condition rule id",
+     "message severity",
+     "overridden_by Workday ID",
+     "override timestamp"
+    ],
+    "logic": "Count warnings overridden on in-scope events in the period, grouped by rule. Flag rules overridden on more than 5% of their firings, and overrides where the person who overrode it also approved the event.",
+    "confidence": "low"
+   },
+   "metric": "overridden warnings per 1,000 in-scope events, plus % of match-exception invoices resolved by override and count overridden by the entry user",
+   "threshold": {
+    "green": "<5 overrides per 1,000 with reasons, <10% match overrides, 0 by the entry user",
+    "amber": "5-20 per 1,000, or 10-25% match overrides",
+    "red": ">20 per 1,000, >25% match overrides, any override by the invoice entry user, or a payment/bank rule overridden without a second approver"
+   },
+   "severity": 3,
+   "evidence": "Event and invoice IDs, validation rule and exception reason IDs, overriding user IDs, timestamps, counts by rule, amount band only. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO validity",
+    "SOX 404 business process controls (P2P)",
+    "SOC 1 CO accuracy"
+   ],
+   "tables": [
+    "event_record",
+    "business_process_type",
+    "supplier_accounts_match_process_event",
+    "supplier_accounts_match_status",
+    "match_exception_reason",
+    "supplier_invoice_document"
+   ],
+   "existing_ref": "ASM-017",
+   "fix_hint": "The process owner turns repeatedly overridden warnings into critical errors, or adds an approval step that triggers when the warning fires.",
+   "source_checks": [
+    "AUD-HC-12",
+    "AUD-HC-13"
+   ],
+   "personas": [
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-D-012",
+   "title": "Rescinded and corrected transactions volume",
+   "pillar": "data",
+   "domain": "sox_controls",
+   "risk": "Completed key transactions are rescinded or corrected after approval, which can undo or alter an approved record outside the normal approval chain.",
+   "query": {
+    "type": "WQL",
+    "source": "correction_event, event_record (status rescinded/corrected), business_process_type.rescindable_by / correctable_by",
+    "fields": [
+     "correction_event.workday_id",
+     "correction_event.corrected_date",
+     "event_record.workday_id",
+     "event_record.business_process_name",
+     "event_record.status",
+     "event_record.completed_by",
+     "business_process_type.rescindable_by",
+     "business_process_type.correctable_by"
+    ],
+    "logic": "Rescinds and corrections per 1,000 completed in-scope events in the period, by BP type. Flag those done by the original initiator, those with no re-approval, and those after period close.",
+    "confidence": "medium"
+   },
+   "metric": "rescinds plus corrections per 1,000 completed in-scope events; count after period close",
+   "threshold": {
+    "green": "<5 per 1,000, none after close",
+    "amber": "5-15 per 1,000, or after close with controller approval",
+    "red": ">15 per 1,000, or any after close without approval"
+   },
+   "severity": 2,
+   "evidence": "Event IDs, BP type, rescind or correct timestamp, actor IDs, period status, counts by type. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "correction_event",
+    "event_record",
+    "business_process_type",
+    "ledger_period_status_activity"
+   ],
+   "existing_ref": "BP-06 (check_catalogue)",
+   "fix_hint": "The BP owner limits rescindable_by and correctable_by to an admin group, and requires approval on the rescind subprocess for financial BPs.",
+   "source_checks": [
+    "AUD-HC-14"
+   ],
+   "personas": [
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-D-013",
+   "title": "Native: Journal Entry Exception Audit",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Journals that break Workday's own posting integrity rules reach the ledger and the close.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Journal Entry Exception Audit (prompt Company, run per company) (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "journal",
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Run per company in scope; count Critical and Warning rows.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows across companies",
+   "threshold": {
+    "green": "0 Critical and at most 5 Warning rows",
+    "amber": "0 Critical and more than 5 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, company prompt, journal IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 business process controls (financial close)"
+   ],
+   "tables": [],
+   "existing_ref": "ASM-016, ASM-017",
+   "fix_hint": "General ledger accountant corrects or reverses the journals before close.",
+   "source_checks": [],
+   "personas": [
+    "cfo",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-D-014",
+   "title": "Active workers missing right-to-work evidence (Form I-9 or local equivalent)",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Employees working in the US without a completed I-9 Section 2 inside three business days of hire expose the company to per-form civil penalties and ICE audit findings.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkers (worker), joined to latest Form I-9",
+    "fields": [
+     "employee_id",
+     "hire_date",
+     "work_address_country",
+     "has_form_i_9",
+     "latest_form_i_9",
+     "form_i_9_s",
+     "currently_active"
+    ],
+    "logic": "currently_active = true AND work_address_country = 'US' AND (has_form_i_9 = false OR latest_form_i_9 is empty) AND hire_date <= today - 3 business days",
+    "confidence": "medium"
+   },
+   "metric": "count of active workers without a completed Form I-9 (US) or right-to-work document (other RTW countries)",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 hires inside their statutory window (10 days US, before start elsewhere)",
+    "red": "more than 3, or any hired beyond the statutory window"
+   },
+   "severity": 5,
+   "evidence": "Worker Workday IDs (restricted output), country, hire month, counts per country, extract timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "I-9 (8 CFR 274a.2)",
+    "IRCA",
+    "UK Immigration, Asylum and Nationality Act 2006",
+    "EU Employer Sanctions Directive 2009/52/EC"
+   ],
+   "tables": [
+    "worker",
+    "form_i_9"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "HR Operations completes Section 2 via the Onboarding I-9 step; add an I-9 overdue alert to Hire.",
+   "source_checks": [
+    "CHRO-HC-01",
+    "CHRO-HC-03"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-015",
+   "title": "Expired or expiring work authorisation",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "A worker whose visa, work permit or I-9 Section 3 document expires without reverification is working illegally, with sponsor-licence and penalty exposure.",
+   "query": {
+    "type": "SOAP",
+    "source": "staffing_get_change_passports_and_visas; human_resources_get_external_form_i-9_section_3",
+    "fields": [
+     "worker",
+     "visas",
+     "passports",
+     "custom_identifier.expiration_date",
+     "national_identifier_interface.expiration_date",
+     "citizenship_status_locale_sensitive"
+    ],
+    "logic": "Active non-citizen workers whose visa / work-permit / RTW custom ID expiration_date < today (expired) or <= today + 90 days (expiring) with no newer document",
+    "confidence": "medium"
+   },
+   "metric": "count of active workers with expired authorisation; count expiring in 90 days",
+   "threshold": {
+    "green": "0 expired; expiring all have a renewal case",
+    "amber": "0 expired; >5 expiring with no renewal action",
+    "red": ">=1 expired"
+   },
+   "severity": 4,
+   "evidence": "Worker IDs, document type, expiry bucket (expired, 30, 60, 90 days), counts per country. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "I-9 reverification",
+    "UK Immigration, Asylum and Nationality Act 2006 s15",
+    "EU Employer Sanctions Directive 2009/52/EC"
+   ],
+   "tables": [
+    "worker",
+    "visa_identifier",
+    "passport_identifier",
+    "custom_identifier",
+    "national_identifier_interface"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry.",
+   "source_checks": [
+    "CHRO-HC-02"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-016",
+   "title": "Data subject requests overdue",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Access or erasure requests answered after one month (extendable to three) are a direct GDPR breach and complaint risk.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report 'Data Subject Requests - Open' over the DSR case or request object (find_request / find_request_type)",
+    "fields": [
+     "request_id",
+     "request_type",
+     "created_on",
+     "status",
+     "due_date",
+     "completed_on"
+    ],
+    "logic": "Open requests of type Access/Erasure/Rectification where today - created_on > 30 days (or > extended due_date)",
+    "confidence": "low"
+   },
+   "metric": "count of open DSRs past 30 days; median days to close",
+   "threshold": {
+    "green": "0 overdue",
+    "amber": "1 overdue < 60 days",
+    "red": "any > 60 days or any erasure overdue"
+   },
+   "severity": 4,
+   "evidence": "Request IDs, request type, age in days, report run timestamp. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "GDPR Art 12(3)",
+    "GDPR Art 15",
+    "GDPR Art 17",
+    "UK GDPR"
+   ],
+   "tables": [],
+   "existing_ref": "SEC-011",
+   "fix_hint": "DPO owns the case queue; if DSRs are tracked outside Workday, record the source and mark the check manual.",
+   "source_checks": [
+    "CHRO-HC-06"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-017",
+   "title": "Former workers and candidates past retention not purged",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Holding former-worker personal data past the documented retention period breaches GDPR storage limitation and inflates breach impact.",
+   "query": {
+    "type": "SOAP",
+    "source": "human_resources_get_former_workers",
+    "fields": [
+     "employee_id",
+     "termination_date",
+     "work_address_country",
+     "person_purged",
+     "terminated"
+    ],
+    "logic": "terminated = true AND person_purged = false AND termination_date < today - retention_years(country) (e.g. 6y UK, 7y US federal, policy table)",
+    "confidence": "medium"
+   },
+   "metric": "count of former workers and candidates held past the retention period, by country and years overdue",
+   "threshold": {
+    "green": "0",
+    "amber": "1-50 records, all under 1 year overdue",
+    "red": "more than 50, or any over 1 year overdue"
+   },
+   "severity": 3,
+   "evidence": "Counts by country and overdue bucket, retention policy version, sample IDs (restricted). No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "GDPR Art 5(1)(e)",
+    "GDPR Art 17",
+    "UK GDPR"
+   ],
+   "tables": [
+    "worker",
+    "candidate",
+    "job_application"
+   ],
+   "existing_ref": "SEC-011",
+   "fix_hint": "DPO approves the purge list; HRIS runs Workday's Purge Worker Data task per retention plan.",
+   "source_checks": [
+    "CHRO-HC-04",
+    "CHRO-HC-05"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-018",
+   "title": "Pay transparency dataset completeness",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Missing gender, grade or pay elements make the UK gender pay gap or EU pay transparency report wrong or unpublishable by the deadline.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees (worker, position)",
+    "fields": [
+     "reporting_gender",
+     "gender",
+     "job_profile",
+     "position.compensation_grade",
+     "total_base_pay_annualized_amount",
+     "work_address_country",
+     "company"
+    ],
+    "logic": "% of in-scope employees (UK 250+ entities, EU entities) missing gender, compensation grade or annualised base pay; categories of equal value not formable",
+    "confidence": "high"
+   },
+   "metric": "% of in-scope employees with incomplete pay transparency attributes",
+   "threshold": {
+    "green": "< 1%",
+    "amber": "1-3%",
+    "red": "> 3% or any entity unable to form worker categories"
+   },
+   "severity": 3,
+   "evidence": "Counts by legal entity and missing attribute, frozen snapshot ID for the reporting year. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "UK Equality Act 2010 (Gender Pay Gap Information) Regulations 2017",
+    "EU Pay Transparency Directive 2023/970"
+   ],
+   "tables": [
+    "worker",
+    "position",
+    "job_profile"
+   ],
+   "existing_ref": "PE-01, PE-03 (check_catalogue); ASM-018",
+   "fix_hint": "Reward team fixes grades; HR Ops back-fills gender via Change Personal Information.",
+   "source_checks": [
+    "CHRO-HC-08"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-019",
+   "title": "Duplicate workers and illogical dates",
+   "pillar": "data",
+   "domain": "data_quality",
+   "risk": "Duplicate persons and impossible dates (termination before hire, future hire active) cause double pay, wrong headcount and failed audits.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkers (worker)",
+    "fields": [
+     "employee_id",
+     "legal_name",
+     "date_of_birth",
+     "national_identifiers",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "continuous_service_date"
+    ],
+    "logic": "Duplicate on (legal_name + date_of_birth) or same national identifier across employee_ids; termination_date < hire_date; hire_date < original_hire_date; age at hire < 16",
+    "confidence": "high"
+   },
+   "metric": "count of duplicate person pairs + count of illogical date records",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5",
+    "red": "> 5 or any duplicate both active"
+   },
+   "severity": 3,
+   "evidence": "Worker ID pairs, rule hit, counts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Workday DQ taxonomy",
+    "SOX 404"
+   ],
+   "tables": [
+    "worker"
+   ],
+   "existing_ref": "DQ-01 (check_catalogue)",
+   "fix_hint": "HRIS merges duplicates / corrects hire via Correct Hire; review Pre-Hire duplicate check settings.",
+   "source_checks": [
+    "CHRO-HC-10"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-020",
+   "title": "Required HR attributes missing or pointing at inactive objects",
+   "pillar": "data",
+   "domain": "data_quality",
+   "risk": "Missing gender, cost centre, location, job profile or manager breaks payroll costing, statutory reporting and BP routing.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees (worker)",
+    "fields": [
+     "gender",
+     "cost_center",
+     "location",
+     "job_profile",
+     "workers_manager",
+     "supervisory_organization"
+    ],
+    "logic": "Active workers where any required attribute is null; report per attribute",
+    "confidence": "high"
+   },
+   "metric": "% of active workers missing a required attribute, plus count of workers or positions on inactive organisations or without a valid job profile",
+   "threshold": {
+    "green": "<0.5% missing, 0 on inactive objects",
+    "amber": "0.5-2% missing, or 1-10 on inactive objects",
+    "red": ">2% missing, more than 10 on inactive objects, or any filled position without a job profile"
+   },
+   "severity": 2,
+   "evidence": "Counts per missing attribute and per inactive object type, worker, position and organization IDs (restricted). No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 (payroll costing)",
+    "Workday DQ taxonomy",
+    "FLSA (exempt status)",
+    "EU Pay Transparency Directive 2023/970"
+   ],
+   "tables": [
+    "worker",
+    "position",
+    "supervisory_organization",
+    "cost_center",
+    "location",
+    "job_profile"
+   ],
+   "existing_ref": "DQ-02, DQ-04, JA-01 (check_catalogue)",
+   "fix_hint": "HRIS fixes via Change Job / Change Organization Assignments; make fields required in BP condition rules.",
+   "source_checks": [
+    "CHRO-HC-09",
+    "CHRO-HC-11",
+    "CHRO-HC-12"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-021",
+   "title": "HR business process events aged in inboxes",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Hires, terminations and comp changes stuck awaiting action mean people unpaid, ex-workers still with access, or late statutory notices.",
+   "query": {
+    "type": "WQL",
+    "source": "Business Process Events (event_record)",
+    "fields": [
+     "business_process_name",
+     "step",
+     "status",
+     "created_on",
+     "due_date",
+     "delayed"
+    ],
+    "logic": "status = In Progress AND today - created_on > 5 business days, split by BP (Hire, Termination, Propose Compensation, Change Job)",
+    "confidence": "high"
+   },
+   "metric": "count of HR BP events awaiting action > 5 days; oldest age",
+   "threshold": {
+    "green": "< 10 and none > 30 days",
+    "amber": "10-50 or any > 30 days",
+    "red": "> 50 or any Termination > 10 days"
+   },
+   "severity": 2,
+   "evidence": "Event IDs, BP type, step, age bucket. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 (timely approvals)",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "event_record",
+    "staffing_event",
+    "business_process_type"
+   ],
+   "existing_ref": "BP-02 (check_catalogue)",
+   "fix_hint": "HR Ops chases approvers; add escalation/delegation on the step.",
+   "source_checks": [
+    "CHRO-HC-13"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-022",
+   "title": "Probation and fixed-term contract end dates passed without outcome",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "A missed probation review or expired fixed-term contract can convert to permanent employment and unfair-dismissal rights by default.",
+   "query": {
+    "type": "SOAP",
+    "source": "staffing_get_probation_periods_for_workers; staffing_get_probation_period_outcomes; human_resources_get_contingent_worker_contract_info",
+    "fields": [
+     "position.probation_end_date",
+     "employee_contract.contract_end_date",
+     "employee_contract.contract_status",
+     "worker.contingent_worker_contract_end_date"
+    ],
+    "logic": "Active workers where probation_end_date < today with no outcome, OR contract_end_date < today with worker still active and no extension",
+    "confidence": "medium"
+   },
+   "metric": "count of workers with passed probation or contract end dates and no action",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 passed by < 14 days",
+    "red": "> 5 or any > 30 days"
+   },
+   "severity": 3,
+   "evidence": "Worker IDs, date type, days overdue bucket. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "EU Fixed-Term Work Directive 1999/70/EC",
+    "EU Transparent and Predictable Working Conditions Directive 2019/1152",
+    "IR35 (contingent)"
+   ],
+   "tables": [
+    "position",
+    "employee_contract",
+    "worker"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Managers record probation outcome; HR Ops extends or ends contracts via Change Contract / End Contingent Worker Contract.",
+   "source_checks": [
+    "CHRO-HC-14"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-023",
+   "title": "Mandatory certifications and training expired",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Workers in regulated roles performing work with lapsed licences or mandatory training creates regulatory, safety and insurance exposure.",
+   "query": {
+    "type": "WQL",
+    "source": "Certifications / Learning Records (certification_qualification, learning_record)",
+    "fields": [
+     "worker",
+     "certification_name",
+     "required",
+     "expiration_date",
+     "learning_record_expiration_date",
+     "lifecycle_status"
+    ],
+    "logic": "Active workers where required = true AND expiration_date < today, or required learning record expired / not completed by due",
+    "confidence": "medium"
+   },
+   "metric": "% of workers in roles requiring a certification with an expired one",
+   "threshold": {
+    "green": "0%",
+    "amber": "< 2% and < 30 days lapsed",
+    "red": ">= 2% or any > 30 days"
+   },
+   "severity": 3,
+   "evidence": "Worker IDs, certification ID, days lapsed bucket. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC1.4",
+    "OSHA / sector regulators",
+    "ISO 27001 A.6.3"
+   ],
+   "tables": [
+    "certification_qualification",
+    "learning_record",
+    "certification",
+    "job_profile"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Managers book renewal; Learning admin sets expiration rules and retraining windows.",
+   "source_checks": [
+    "CHRO-HC-15"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-024",
+   "title": "Compensation outside grade range",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Pay below range minimum or above maximum signals errors, equal-pay risk and unapproved exceptions.",
+   "query": {
+    "type": "WQL",
+    "source": "allPositions (position)",
+    "fields": [
+     "position",
+     "compensation_grade",
+     "pay_range_penetration",
+     "total_base_pay_compa_ratio",
+     "compa_ratio"
+    ],
+    "logic": "Filled positions where pay_range_penetration < 0 or > 1 (below min / above max), excluding approved red-circle reasons",
+    "confidence": "high"
+   },
+   "metric": "% of filled positions paid outside their range",
+   "threshold": {
+    "green": "< 2%",
+    "amber": "2-5%",
+    "red": "> 5% or any below minimum wage"
+   },
+   "severity": 2,
+   "evidence": "Position IDs, grade ID, range penetration bucket; no pay amounts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "EU Pay Transparency Directive 2023/970",
+    "Equal Pay Act"
+   ],
+   "tables": [
+    "position",
+    "compensation_pay_range"
+   ],
+   "existing_ref": "RW-03 (check_catalogue)",
+   "fix_hint": "Reward approves exceptions or corrects pay via Request Compensation Change.",
+   "source_checks": [
+    "CHRO-HC-16"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-D-025",
+   "title": "Pay results not completed or not settled before pay date",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Workers are paid late or not at all because results are stuck in calculation or excluded from the settlement run.",
+   "query": {
+    "type": "WQL",
+    "source": "payroll_payment + settlement_run",
+    "fields": [
+     "payroll_payment.payment_status_for_reporting_transaction",
+     "payroll_payment.payment_date",
+     "payroll_payment.settlement_run",
+     "payroll_payment.payment_canceled",
+     "settlement_run.settlement_run_status",
+     "settlement_run.payroll_payments_count",
+     "settlement_run.pay_groups_within_settlement_run",
+     "worker.payroll_results_completed"
+    ],
+    "logic": "payroll_payment with payment_date <= today and (settlement_run is empty or settlement_run_status not Settled) and payment_canceled = false.",
+    "confidence": "medium"
+   },
+   "metric": "count of payroll payments past pay date and unsettled",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 and in progress",
+    "red": "> 3 or any older than 2 business days"
+   },
+   "severity": 5,
+   "evidence": "Payroll payment IDs, settlement run IDs, status, pay date. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "Wage payment laws"
+   ],
+   "tables": [
+    "payroll_payment",
+    "settlement_run",
+    "worker"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll completes the pay calc and settlement team re-runs settlement; root cause logged.",
+   "source_checks": [
+    "PAY-HC-05"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-026",
+   "title": "Hourly pay below minimum wage",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Paying below statutory minimum wage creates back pay, penalties and reputational damage.",
+   "query": {
+    "type": "SOAP",
+    "source": "list_payroll_minimum_wage_rates",
+    "fields": [
+     "worker id",
+     "work location",
+     "effective hourly rate",
+     "minimum wage rate",
+     "effective date"
+    ],
+    "logic": "Effective hourly rate (base pay / scheduled hours, or contract_pay_rate_for_primary_position) < applicable minimum wage for work location; include withholding local minimum wage from payroll_get_withholding_order_local_minimum_wage_rate.",
+    "confidence": "medium"
+   },
+   "metric": "count of workers paid below applicable minimum wage",
+   "threshold": {
+    "green": "0",
+    "amber": "0 but < 3% headroom for > 1% of workers",
+    "red": "any"
+   },
+   "severity": 5,
+   "evidence": "Worker IDs, location ID, rate-to-minimum ratio only. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "FLSA",
+    "UK National Minimum Wage Act"
+   ],
+   "tables": [
+    "worker",
+    "compensation_step",
+    "holiday_calendar"
+   ],
+   "existing_ref": "RW-03 (check_catalogue)",
+   "fix_hint": "Comp team raises pay before next pay date; payroll processes arrears back pay.",
+   "source_checks": [
+    "PAY-HC-16"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-027",
+   "title": "Worker payment elections changed near pay date or without an approved event",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Payment elections changed just before payday (especially by someone other than the worker) are the main payroll diversion fraud pattern.",
+   "query": {
+    "type": "SOAP",
+    "source": "cash_management_get_payment_election_enrollments",
+    "fields": [
+     "worker id",
+     "settlement_account",
+     "changed moment",
+     "changed by",
+     "pay date"
+    ],
+    "logic": "Payment election changes within 5 days of the next pay date; split self-service vs changed by another user; join pay date from payroll_get_company_payment_dates.",
+    "confidence": "medium"
+   },
+   "metric": "count of payment election or compensation changes within 5 days of pay date made by someone other than the worker, or with no approved event",
+   "threshold": {
+    "green": "0 by others or without an event; self-service changes verified",
+    "amber": "self-service changes near pay date not yet verified",
+    "red": "any change by another user without a ticket, any self-approved compensation change, or more than 1% of payees changed"
+   },
+   "severity": 5,
+   "evidence": "Payment election and event IDs, changed-by account ID, change timestamp, pay date, hash of the before/after value pair. Never account numbers or amounts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC6.1",
+    "SOX 404 business process controls (payroll)",
+    "SOC 1 CO authorisation"
+   ],
+   "tables": [
+    "settlement_account",
+    "worker",
+    "payroll_payment",
+    "staffing_event",
+    "payroll_result",
+    "compensation_package"
+   ],
+   "existing_ref": "SEC-01 (check_catalogue); SEC-010",
+   "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections.",
+   "source_checks": [
+    "PAY-HC-10",
+    "AUD-HC-16"
+   ],
+   "personas": [
+    "payroll",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-D-028",
+   "title": "Pay results with negative or zero net pay",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Workers are underpaid, receive nothing or create employee debt that is not recovered, and the payroll register misstates liabilities.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_results",
+    "fields": [
+     "payroll_result id",
+     "worker id",
+     "pay_group",
+     "period_end_date",
+     "net_amount",
+     "gross_amount",
+     "pay_result_status"
+    ],
+    "logic": "Results in the last completed period with net_amount <= 0 and gross_amount > 0 (exclude reversals and $0 termination checks flagged on purpose).",
+    "confidence": "medium"
+   },
+   "metric": "count of pay results with net <= 0 in the last completed period",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 and each explained",
+    "red": "> 5 or any unexplained"
+   },
+   "severity": 4,
+   "evidence": "Pay result IDs, pay group ID, period ID, sign of net pay only. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "Wage payment laws"
+   ],
+   "tables": [
+    "payroll_result",
+    "worker",
+    "pay_group"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll team reviews each result, corrects inputs or deductions and runs an off-cycle before pay date.",
+   "source_checks": [
+    "PAY-HC-01"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-029",
+   "title": "Payroll inputs and one-time payments without independent approval",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Pay can be added or changed without a second person, so one user can pay themselves or a colleague.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_submit_payroll_inputs",
+    "fields": [
+     "payroll input id",
+     "worker id",
+     "pay component",
+     "entered by",
+     "approved by",
+     "batch id",
+     "one-time payment plan"
+    ],
+    "logic": "Inputs (and compensation_get_one-time_payment_plans OTPs) in the period with no approval step or entered_by = approved_by.",
+    "confidence": "medium"
+   },
+   "metric": "count of inputs/OTPs without independent approval",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 low value",
+    "red": "> 5 or any above the materiality limit"
+   },
+   "severity": 4,
+   "evidence": "Input IDs, entered and approved account IDs, BP definition ID, amount band only. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "worker",
+    "business_process_definition"
+   ],
+   "existing_ref": "BP-04, SEC-01 (check_catalogue)",
+   "fix_hint": "Payroll/BP admin adds an approval step to Request One-Time Payment and payroll input BPs; review the listed items.",
+   "source_checks": [
+    "PAY-HC-06"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-030",
+   "title": "Active paid workers with no pay group or payment election",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Active employees are silently left out of the pay calculation and receive no pay.",
+   "query": {
+    "type": "WQL",
+    "source": "worker",
+    "fields": [
+     "worker.currently_active",
+     "worker.external_pay_group_id",
+     "worker.frequency_payroll",
+     "worker.hire_date",
+     "worker.worker_type"
+    ],
+    "logic": "currently_active = true and employee and no pay group assignment (pay group via Get_Workers payroll data or external_pay_group_id for PECI).",
+    "confidence": "medium"
+   },
+   "metric": "count of active paid workers without a pay group or without a payment election",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 new hires inside the current period",
+    "red": "more than 5, or any hired before the last pay date"
+   },
+   "severity": 4,
+   "evidence": "Worker IDs, hire date, pay group ID, counts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Wage payment laws"
+   ],
+   "tables": [
+    "worker",
+    "pay_group",
+    "settlement_account"
+   ],
+   "existing_ref": "DQ-02 (check_catalogue)",
+   "fix_hint": "HR ops assigns the pay group on the hire/position; payroll checks the onboarding report each period.",
+   "source_checks": [
+    "PAY-HC-07",
+    "PAY-HC-12"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-031",
+   "title": "Tax elections missing or tax jurisdiction mismatched",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Tax is not withheld or is withheld at default rates, exposing employer penalties and worker year-end surprises.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_federal_w-4_tax_election",
+    "fields": [
+     "worker id",
+     "company",
+     "effective date",
+     "election present"
+    ],
+    "logic": "Active paid workers in a pay group with no federal W-4 or state/local election (payroll_get_payroll_usa_state_and_local_tax_elections); GBR: payroll_gbr_get_payee_tax_codes; CAN: TD1.",
+    "confidence": "high"
+   },
+   "metric": "count of active paid workers missing a required tax election, plus count whose tax jurisdiction differs from work or home address",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 missing inside the first pay period, or mismatches up to 1% of paid workers",
+    "red": "any missing after the first pay date, more than 5 missing, or mismatches above 1%"
+   },
+   "severity": 4,
+   "evidence": "Worker IDs, country, missing election type, expected and actual jurisdiction codes. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "IRS W-4",
+    "HMRC RTI",
+    "CRA TD1",
+    "IRS / state tax withholding rules"
+   ],
+   "tables": [
+    "worker",
+    "tax_authority",
+    "payroll_state_authority",
+    "payroll_local_city_authority"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll emails the workers and enters default elections; onboarding makes the tax step mandatory.",
+   "source_checks": [
+    "PAY-HC-08",
+    "PAY-HC-09"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-032",
+   "title": "Several workers paid into the same bank account",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "One account receiving pay for several workers points to ghost employees or diverted pay.",
+   "query": {
+    "type": "WQL",
+    "source": "settlement_account",
+    "fields": [
+     "settlement_account.payee",
+     "settlement_account.bank_id",
+     "settlement_account.account_number_masked",
+     "settlement_account.iban_masked",
+     "settlement_account.inactive"
+    ],
+    "logic": "Group active settlement accounts of worker payees by bank_id + account number (hashed); count groups with > 1 distinct payee.",
+    "confidence": "medium"
+   },
+   "metric": "count of bank accounts shared by more than one worker",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 documented (e.g. spouses)",
+    "red": "> 2 or any undocumented"
+   },
+   "severity": 4,
+   "evidence": "Salted hash of the account key, payee IDs, count. Never the account number. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "settlement_account",
+    "worker"
+   ],
+   "existing_ref": "SEC-010",
+   "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated.",
+   "source_checks": [
+    "PAY-HC-11"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-033",
+   "title": "Payroll accounting not posted to the ledger",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Payroll cost and liabilities are missing from the ledger at close, misstating the financial statements.",
+   "query": {
+    "type": "SOAP",
+    "source": "financial_management_get_journals",
+    "fields": [
+     "journal id",
+     "journal source = Payroll",
+     "accounting_date",
+     "journal status",
+     "company",
+     "period"
+    ],
+    "logic": "Compare payroll results completed in a closed or closing period to payroll-source journals; flag periods with results but no posted journal or posted total <> results total.",
+    "confidence": "medium"
+   },
+   "metric": "count of pay periods with unposted or mismatched payroll accounting",
+   "threshold": {
+    "green": "0",
+    "amber": "1 in the current open period",
+    "red": "any in a closed ledger period"
+   },
+   "severity": 4,
+   "evidence": "Pay period IDs, journal IDs, match flag of totals (hash of both totals, not amounts). No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "payroll_result",
+    "ledger_period_status",
+    "ledger_account"
+   ],
+   "existing_ref": "ASM-017",
+   "fix_hint": "Payroll runs Complete Payroll Accounting; finance confirms posting before closing the period.",
+   "source_checks": [
+    "PAY-HC-14"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-034",
+   "title": "Gross-to-net swing period over period",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "An uncontrolled jump in total gross or net pay goes unnoticed and an overpayment or missed population is paid out.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_results",
+    "fields": [
+     "pay_group",
+     "period",
+     "gross_amount",
+     "net_amount",
+     "headcount_paid"
+    ],
+    "logic": "Sum gross and net per pay group for current vs prior period; flag change % not explained by headcount change.",
+    "confidence": "medium"
+   },
+   "metric": "max % variance in gross or net per pay group vs prior period",
+   "threshold": {
+    "green": "< 3%",
+    "amber": "3-10%",
+    "red": "> 10% or headcount paid differs by > 2% without hires/terms"
+   },
+   "severity": 3,
+   "evidence": "Pay group IDs, period IDs, variance % and paid headcount per pay group; no per-person amounts. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "payroll_result",
+    "pay_group",
+    "worker"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll lead signs off a variance reconciliation per pay group before settlement.",
+   "source_checks": [
+    "PAY-HC-02"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-035",
+   "title": "Retro and off-cycle payment volume",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "High off-cycle volume signals broken on-cycle processing and is a classic route for unapproved or fraudulent payments.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_off-cycle_payments",
+    "fields": [
+     "off-cycle id",
+     "worker id",
+     "off-cycle type",
+     "payment date",
+     "initiated by",
+     "pay_group"
+    ],
+    "logic": "Count off-cycle/manual payments in the period, split by type (manual, on-demand, reversal) and initiator.",
+    "confidence": "high"
+   },
+   "metric": "off-cycle payments per 1,000 paid workers per period, plus % of paid workers with retro and maximum retro age",
+   "threshold": {
+    "green": "<5 off-cycle per 1,000, retro <2% and no older than 1 period",
+    "amber": "5-15 per 1,000, or retro 2-5% or 2-3 periods old",
+    "red": ">15 per 1,000, retro >5% or older than 3 periods, or any manual payment initiated and approved by the same user"
+   },
+   "severity": 3,
+   "evidence": "Off-cycle IDs, type, initiator ID, payment date, retro line count, period IDs. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "payroll_payment",
+    "pay_group",
+    "worker",
+    "payroll_result"
+   ],
+   "existing_ref": "BP-02, BP-04 (check_catalogue)",
+   "fix_hint": "Payroll manager reviews root cause by type and tightens on-cycle cut-offs.",
+   "source_checks": [
+    "PAY-HC-04",
+    "PAY-HC-03"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-036",
+   "title": "Garnishments and deductions in arrears",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Court orders are not honoured in full, creating employer liability, and arrears balances age without recovery.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_involuntary_withholding_orders",
+    "fields": [
+     "order id",
+     "worker id",
+     "order type",
+     "status",
+     "arrears balance",
+     "deduction_recipient"
+    ],
+    "logic": "Active orders where deducted < ordered in the last period or arrears balance > 0 (payroll_get_payroll_balances for arrears); age the balance.",
+    "confidence": "medium"
+   },
+   "metric": "count of active orders with arrears; max arrears age",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 under 2 periods",
+    "red": "> 3 or any over 2 periods"
+   },
+   "severity": 3,
+   "evidence": "Order IDs, period IDs, arrears flag and age bucket. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Federal CCPA wage garnishment",
+    "State garnishment laws"
+   ],
+   "tables": [
+    "withholding_order_worktag",
+    "deduction",
+    "deduction_recipient",
+    "worker"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll reviews protected earnings and catch-up rules and contacts the issuing authority.",
+   "source_checks": [
+    "PAY-HC-15"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-D-037",
+   "title": "Native: Payroll Audit Exceptions",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Pay results Workday itself flags as wrong are paid without review.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Payroll Audit Exceptions / Payroll Audit Exception Summary (also Audit - Country Exceptions for Pay Group) (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "pay result",
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Run for the last completed period per pay group; count Critical and Warning rows.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows in the last completed period",
+   "threshold": {
+    "green": "0 Critical and at most 10 Warning rows",
+    "amber": "0 Critical and more than 10 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, pay run group and period IDs, row counts by severity, pay result IDs, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "payroll_result"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Payroll team clears or explains every exception before pay is confirmed.",
+   "source_checks": [],
+   "personas": [
+    "payroll",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-I-001",
+   "title": "Integration failure rate and consecutive failed runs",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Interfaces to payroll, banks, benefits carriers and the GL fail quietly and downstream parties act on missing or stale data.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_events",
+    "fields": [
+     "Integration_System_Reference",
+     "Integration_Event_Status",
+     "Initiated_DateTime",
+     "Completed_DateTime",
+     "Background_Process_Instance_Status"
+    ],
+    "logic": "Last 30 days, group by integration system; failure rate = events with status Failed/Error/Aborted / all events; ignore systems with <3 runs.",
+    "confidence": "high"
+   },
+   "metric": "% failed events per integration system, plus count of systems whose latest 2 or more runs failed",
+   "threshold": {
+    "green": "no system above 2% and no consecutive failures",
+    "amber": "any system 2-5%, or 1 system with 2 consecutive failures",
+    "red": "any system above 5%, 3 or more consecutive failures, or any payroll or bank interface with a failure unresolved for 2 business days"
+   },
+   "severity": 4,
+   "evidence": "Integration system and event Workday IDs of failures, status counts per system, streak length, last successful event ID, query window, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (computer operations)",
+    "SOC 1 CC7.2",
+    "SOC 2 CC7.2",
+    "SOC 2 CC7.3",
+    "SOX 404 ITGC computer operations"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Integration lead triages failed events in Process Monitor, fixes root cause, re-runs; payroll/bank interfaces escalated same day.",
+   "source_checks": [
+    "CIO-HC-01",
+    "CIO-HC-02",
+    "AUD-HC-19"
+   ],
+   "personas": [
+    "cio",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-I-002",
+   "title": "Payroll interface (PECI/PI) failures",
+   "pillar": "integration",
+   "domain": "payroll",
+   "risk": "Changes do not reach the third-party payroll, so workers are paid wrong or not at all and errors are found by employees.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_events",
+    "fields": [
+     "integration system",
+     "event id",
+     "status",
+     "initiated moment",
+     "error count",
+     "integration_count"
+    ],
+    "logic": "Events for payroll interface systems (payroll_interface_get_worker_effective_change_integration_systems) in the period with status Failed/Completed with Errors, or no successful run since last pay cut-off.",
+    "confidence": "high"
+   },
+   "metric": "% of PECI/PI events failed or with errors in the period",
+   "threshold": {
+    "green": "0%",
+    "amber": "< 5% and re-run green",
+    "red": "> 5% or no successful run before cut-off"
+   },
+   "severity": 4,
+   "evidence": "Integration event IDs, system IDs, status, timestamps. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [
+    "worker"
+   ],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Integration owner triages the error messages and reruns before the vendor cut-off.",
+   "source_checks": [
+    "PAY-HC-19"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-I-003",
+   "title": "Bank statement integration stale or failing",
+   "pillar": "integration",
+   "domain": "finance",
+   "risk": "Without daily statements, bank reconciliation stops and cash fraud or failed payments go unnoticed.",
+   "query": {
+    "type": "SOAP",
+    "source": "cash_management_get_bank_statements + cash_management_get_bank_statement_files + integrations_get_integration_events",
+    "fields": [
+     "bank_account.latest_bank_statement",
+     "bank_account.account_closed",
+     "bank_statement_line.statement_line_date",
+     "bank_statement_line.reconciliation_status_new",
+     "integration event status"
+    ],
+    "logic": "Active bank accounts whose latest statement is older than 2 business days; bank statement integration events failed or with errors in the last 7 days; statement lines unreconciled after 5 business days.",
+    "confidence": "high"
+   },
+   "metric": "count of active bank accounts with stale statements; % of statement lines unreconciled >5 days",
+   "threshold": {
+    "green": "0 stale, <2% unreconciled",
+    "amber": "1 account stale or 2-5% unreconciled",
+    "red": ">1 stale or >5% unreconciled"
+   },
+   "severity": 4,
+   "evidence": "Bank account Workday IDs (not numbers), latest statement date, integration event IDs and status, % lines unreconciled. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [
+    "bank_account",
+    "bank_statement",
+    "bank_statement_line",
+    "reconciliation_status"
+   ],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Treasury and integration owner restore the bank feed and clear unreconciled lines.",
+   "source_checks": [
+    "CFO-HC-18"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-I-004",
+   "title": "Payment file failures and missing bank acknowledgements",
+   "pillar": "integration",
+   "domain": "finance",
+   "risk": "Payments marked paid in Workday but never accepted by the bank leave suppliers unpaid; files changed outside Workday can redirect cash.",
+   "query": {
+    "type": "SOAP",
+    "source": "settlement_services_get_payment_integrations + settlement_services_get_payment_messages + settlement_services_get_settlement_runs",
+    "fields": [
+     "settlement_run.settlement_run_status",
+     "settlement_run.payment_date",
+     "payment_acknowledgement",
+     "payment_status",
+     "integration event status"
+    ],
+    "logic": "Settlement runs with status Error or not Complete; payments sent more than 2 business days ago with no bank acknowledgement or a rejection message; payment integrations whose delivery is not to a secured endpoint.",
+    "confidence": "medium"
+   },
+   "metric": "count of payments without acknowledgement after 2 business days; count of failed settlement runs",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 payments pending with a ticket",
+    "red": ">5 pending or any rejected payment not reissued"
+   },
+   "severity": 4,
+   "evidence": "Settlement run IDs, payment IDs, acknowledgement status, integration event IDs. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [
+    "settlement_run",
+    "settlement_run_event",
+    "payment_acknowledgement",
+    "payment_status",
+    "supplier_payment"
+   ],
+   "existing_ref": "PLT-03 (check_catalogue); INT-017",
+   "fix_hint": "Cash operations reissues or cancels payments and the integration owner fixes the bank connection.",
+   "source_checks": [
+    "CFO-HC-19"
+   ],
+   "personas": [
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-I-005",
+   "title": "Hires completed without a cleared background check",
+   "pillar": "integration",
+   "domain": "hr_compliance",
+   "risk": "If the background check vendor feed fails or is bypassed, people start work unscreened in roles that require screening.",
+   "query": {
+    "type": "SOAP",
+    "source": "recruiting_get_background_check; integrations_get_integration_events",
+    "fields": [
+     "job_application.background_check_event",
+     "job_application.pre_hire",
+     "staffing_event.is_hire_transaction",
+     "background check status",
+     "integration event status"
+    ],
+    "logic": "Hires in the period where job requisition/profile requires screening and background_check_event is missing or not Completed/Cleared; plus failed vendor integration events in 7 days",
+    "confidence": "medium"
+   },
+   "metric": "count of hires without cleared check; count of failed background-check integration runs",
+   "threshold": {
+    "green": "0",
+    "amber": "0 hires, 1-2 failed runs",
+    "red": "any hire without check"
+   },
+   "severity": 4,
+   "evidence": "Hire event IDs, application IDs, integration event IDs, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC1.4",
+    "FCRA",
+    "BS 7858 / sector vetting rules"
+   ],
+   "tables": [
+    "job_application",
+    "background_check_event",
+    "staffing_event"
+   ],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Talent Acquisition holds Ready for Hire until the check clears; Integrations team fixes vendor feed.",
+   "source_checks": [
+    "CHRO-HC-19"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-I-006",
+   "title": "Integration System Users with UI sign-on, no IP limit or broad domains",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "An ISU with a UI session is a shared, non-personal account a human can use to bypass SoD, MFA and audit attribution.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_system_users",
+    "fields": [
+     "Integration_System_User_Reference",
+     "User_Name",
+     "Do_Not_Allow_UI_Sessions",
+     "Session_Timeout_Minutes",
+     "Account_Disabled"
+    ],
+    "logic": "Count ISUs (workday_account.is_integration_user = true) where Do_Not_Allow_UI_Sessions = false and account not disabled; cross-check system_account_signon for any UI sign-ons by ISUs.",
+    "confidence": "high"
+   },
+   "metric": "count of ISUs with UI sessions allowed or a UI sign-on in 90 days, no IP restriction, or Put on sensitive domains",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 non-sensitive ISUs with UI allowed and no UI sign-on",
+    "red": "any ISU with a UI sign-on, sensitive Put without an IP limit, initiating payment BPs with no human approval, or 3 or more flagged"
+   },
+   "severity": 4,
+   "evidence": "ISU account IDs, rule hits, security group IDs, sign-on IDs where present, timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.6",
+    "SOX 404 ITGC privileged access"
+   ],
+   "tables": [
+    "workday_account",
+    "system_account_signon",
+    "security_group"
+   ],
+   "existing_ref": "SEC-07 (check_catalogue); SEC-023",
+   "fix_hint": "Security admin sets 'Do Not Allow UI Sessions' on every ISU and moves any human use to a named personal account.",
+   "source_checks": [
+    "CIO-HC-06",
+    "CISO-HC-19",
+    "AUD-HC-20"
+   ],
+   "personas": [
+    "cio",
+    "ciso",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-I-007",
+   "title": "x509 certificates and integration credentials expiring",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "An expired certificate or SFTP/endpoint credential stops payroll, bank or SSO traffic on a known date that nobody tracked.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report on x509 public keys / integration credentials (task 'View x509 Public Key'; endpoint credentials on integration transport)",
+    "fields": [
+     "Certificate name",
+     "Valid To",
+     "Used by (integration system / SAML / transport)",
+     "Credential last changed"
+    ],
+    "logic": "Count certificates and stored credentials with Valid To within 60 days, or already expired but still referenced by an active integration or SSO setup.",
+    "confidence": "low"
+   },
+   "metric": "count of certificates/credentials expiring within 60 days or expired and in use",
+   "threshold": {
+    "green": "none within 60 days",
+    "amber": "any within 30-60 days",
+    "red": "any within 30 days or expired and still referenced"
+   },
+   "severity": 4,
+   "evidence": "Certificate and credential IDs, valid-to date, referencing integration system IDs. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC7.1",
+    "SOC 2 A1.2"
+   ],
+   "tables": [],
+   "existing_ref": "none",
+   "fix_hint": "Integration lead renews the certificate with the counterparty and rotates it in Workday before expiry, with a calendar reminder at 60 days.",
+   "source_checks": [
+    "CIO-HC-11"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-008",
+   "title": "Unused or orphaned ISUs and undocumented password exemptions",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "Dormant ISUs keep live access to Get/Put domains with nobody watching, a ready-made credential for misuse.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_system_users + identity_management_get_workday_account_signons + integrations_get_integration_systems",
+    "fields": [
+     "User_Name",
+     "Account_Disabled",
+     "Signon_DateTime",
+     "Integration_System_Reference (ISU assigned)"
+    ],
+    "logic": "ISUs that are enabled and either have no successful sign-on in 90 days or are not referenced by any active integration system or API client.",
+    "confidence": "high"
+   },
+   "metric": "count of enabled ISUs unused for 90 days or not linked to an active integration, plus ISUs with undocumented password exemptions or passwords older than 365 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 unused, or documented exemptions not rotated in 12 months",
+    "red": "4 or more unused, any unused ISU with Put on financial or payroll domains, or any undocumented exemption"
+   },
+   "severity": 3,
+   "evidence": "ISU account IDs, last sign-on timestamp, linked integration system IDs, days since password change, exemption flag, register version ID. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.17"
+   ],
+   "tables": [
+    "workday_account",
+    "system_account_signon"
+   ],
+   "existing_ref": "SEC-07 (check_catalogue)",
+   "fix_hint": "Security admin disables the ISU and removes it from its ISSG after the integration owner confirms it is retired.",
+   "source_checks": [
+    "CIO-HC-08",
+    "CIO-HC-07"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-009",
+   "title": "Over-privileged or shared integration security groups",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "An ISSG with Put on many domains, or one ISU serving many integrations, means a single leaked credential can write broadly and failures cannot be attributed.",
+   "query": {
+    "type": "RaaS",
+    "source": "Domain Security Policy Summary (Integration permissions Get/Put columns) + integrations_get_integration_system_users",
+    "fields": [
+     "Security group",
+     "Domain",
+     "Get",
+     "Put",
+     "ISU members"
+    ],
+    "logic": "Per integration system security group: count domains with Put, flag Put on payroll, bank, supplier or security configuration domains; flag ISUs assigned to more than one integration system. Tenant capture shows 'ISSG Automation Integrations' on 46 domain rows and 'Integration Administrator' in 102 BP policies.",
+    "confidence": "medium"
+   },
+   "metric": "count of ISSGs with Put on sensitive domains or more than 25 domains; count of ISUs shared across integrations",
+   "threshold": {
+    "green": "0 and 0",
+    "amber": "ISSGs over 25 domains with Get only, or 1 shared ISU",
+    "red": "any ISSG with Put on bank/payroll/security domains it does not need, or 2+ shared ISUs"
+   },
+   "severity": 3,
+   "evidence": "Integration security group IDs, domain names and Get/Put flags, ISU IDs, report name and run timestamp. No names, bank, tax or pay values.",
+   "frequency": "quarterly",
+   "frameworks": [
+    "SOX 404 ITGC (least privilege)",
+    "SOC 2 CC6.3"
+   ],
+   "tables": [
+    "security_group",
+    "security_policy_permission",
+    "workday_account"
+   ],
+   "existing_ref": "SEC-07 (check_catalogue); SEC-023",
+   "fix_hint": "Security admin splits ISSGs per integration and trims to the domains the integration actually reads or writes (as SEC-023 designs require).",
+   "source_checks": [
+    "CIO-HC-09"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-010",
+   "title": "API clients unused or with non-expiring refresh tokens",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "OAuth clients with refresh tokens that never expire, or that nobody uses, are long-lived keys to tenant data that survive vendor offboarding.",
+   "query": {
+    "type": "REST",
+    "source": "get_oAuthClient_client_details (and RaaS 'View API Clients' for the full client list)",
+    "fields": [
+     "Client ID",
+     "Client name",
+     "Grant type",
+     "Refresh token timeout / Non-expiring refresh tokens",
+     "Scopes (functional areas)",
+     "Last token issue date"
+    ],
+    "logic": "Flag API clients with non-expiring refresh tokens, no token issued in 90 days, or scope covering all functional areas.",
+    "confidence": "low"
+   },
+   "metric": "count of API clients flagged (non-expiring tokens, unused 90 days, or all-scope)",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 unused clients, tokens expiring",
+    "red": "any client with non-expiring refresh tokens and all-scope, or 3+ flagged"
+   },
+   "severity": 3,
+   "evidence": "API client IDs (never secrets), flags, scope count, last-use date. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.6"
+   ],
+   "tables": [],
+   "existing_ref": "SEC-07 (check_catalogue); SEC-020",
+   "fix_hint": "Security admin sets a refresh token timeout, narrows scopes, and deletes clients whose vendor or project has ended.",
+   "source_checks": [
+    "CIO-HC-10"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-011",
+   "title": "Integrations completing with warnings or partial loads",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Events marked complete with warnings drop records silently (skipped workers, rejected rows) so totals no longer reconcile to source.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_event_detail",
+    "fields": [
+     "Integration_Event_Reference",
+     "Integration_Event_Status",
+     "Messages (Severity, Message_Summary)",
+     "Records_Processed",
+     "Records_Failed"
+    ],
+    "logic": "For events in the window with status Completed with Warnings or with error-severity messages, compute share of runs and rows affected per integration system.",
+    "confidence": "medium"
+   },
+   "metric": "% of completed events with warnings per integration system; count of rows reported as failed",
+   "threshold": {
+    "green": "under 5% of runs and 0 failed rows on payroll/bank files",
+    "amber": "5-15% of runs, or any failed rows on non-financial files",
+    "red": "over 15% of runs, or any failed rows on payroll, pension or bank files"
+   },
+   "severity": 3,
+   "evidence": "Event IDs, message severity counts, records processed and failed counts per system. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (computer operations)",
+    "SOC 1 completeness"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-03 (check_catalogue); INT-017",
+   "fix_hint": "Integration owner reviews warnings, fixes source data or mapping, and ties file totals to source totals (see INT-017).",
+   "source_checks": [
+    "CIO-HC-03"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-012",
+   "title": "Stale or disabled integration schedules",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "An interface whose schedule was disabled or stopped firing goes unnoticed because nothing fails; the feed simply stops.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_systems + integrations_get_integration_events",
+    "fields": [
+     "Integration_System_Reference",
+     "Integration_System_Name",
+     "Inactive",
+     "Initiated_DateTime (latest event)"
+    ],
+    "logic": "For each active integration system, take the latest event date; flag systems with no event in 2x their expected cadence (cadence inferred from median gap of last 10 runs, default 35 days). Scheduled Future Process state read via RaaS 'Scheduled Future Processes' if exposed.",
+    "confidence": "medium"
+   },
+   "metric": "count of active integration systems with no run in 2x expected cadence",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 non-critical systems",
+    "red": "any payroll, bank, benefits or GL interface stale, or 3+ systems stale"
+   },
+   "severity": 3,
+   "evidence": "Integration system IDs, last event ID and date, inferred cadence in days. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (job scheduling)",
+    "SOC 2 CC7.1"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Integration admin re-enables or re-creates the scheduled future process, or inactivates the integration system if it is retired.",
+   "source_checks": [
+    "CIO-HC-04"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-013",
+   "title": "EIB and import loads with unresolved errors",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Inbound loads that partly fail leave the tenant with half-applied changes (missing hires, cost centres, supplier records) that look complete.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_import_processes + integrations_get_import_process_messages",
+    "fields": [
+     "Import_Process_Reference",
+     "Status",
+     "Web_Service (target operation)",
+     "Message severity",
+     "Message text",
+     "Initiated_DateTime"
+    ],
+    "logic": "Imports in the window with status Failed or Completed with Errors, counting error-severity messages; flag errors not followed by a successful re-load of the same web service within 7 days.",
+    "confidence": "high"
+   },
+   "metric": "count of import processes with unresolved errors, plus integration-created journals or invoices that skip review",
+   "threshold": {
+    "green": "0 unresolved, integration journals routed to review",
+    "amber": "1-2 with fewer than 10 error rows, reprocessed",
+    "red": "3 or more, any error on payroll, bank, supplier or journal loads, or integration journals that skip review"
+   },
+   "severity": 3,
+   "evidence": "Import process IDs, target web service name, error row counts, reload ID if any, integration security group IDs. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC (data migration / interfaces)",
+    "SOC 1 completeness and accuracy",
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [
+    "integration_worktag_mapping"
+   ],
+   "existing_ref": "none",
+   "fix_hint": "Data load owner corrects the spreadsheet rows, re-runs the EIB, and closes the event with a note.",
+   "source_checks": [
+    "CIO-HC-12",
+    "CFO-HC-20"
+   ],
+   "personas": [
+    "cio",
+    "cfo"
+   ]
+  },
+  {
+   "id": "HC-I-014",
+   "title": "Benefits provider feed failures and stale runs",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "A failed or stale carrier feed leaves new hires uninsured and leavers still covered, creating claims and cost exposure.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_events; integrations_get_integration_systems; benefits_administration_get_benefit_providers",
+    "fields": [
+     "integration_system",
+     "event status",
+     "initiated",
+     "completed",
+     "messages"
+    ],
+    "logic": "For integration systems linked to benefit providers: last successful run age > scheduled interval + 1 day, or any Failed/Completed with Errors in 7 days",
+    "confidence": "medium"
+   },
+   "metric": "count of benefit feeds failed or stale",
+   "threshold": {
+    "green": "0",
+    "amber": "1 feed stale < 3 days",
+    "red": "any failure unresolved > 3 days or feed stale > 7 days"
+   },
+   "severity": 3,
+   "evidence": "Integration event IDs, system IDs, status, last success timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "HIPAA (US)",
+    "ACA",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-03 (check_catalogue)",
+   "fix_hint": "Benefits/Integrations team reruns the feed and reconciles enrolments with the carrier.",
+   "source_checks": [
+    "CHRO-HC-20"
+   ],
+   "personas": [
+    "chro"
+   ]
+  },
+  {
+   "id": "HC-I-015",
+   "title": "PECI audit discrepancies with vendor payroll",
+   "pillar": "integration",
+   "domain": "payroll",
+   "risk": "Records Workday sent and what the vendor paid drift apart, so external payroll is out of sync with the system of record.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_interface_get_payees",
+    "fields": [
+     "payee id",
+     "external_pay_group_id",
+     "external_payroll_entity_id",
+     "payroll_interface_get_external_payroll_inputs input id",
+     "batch status"
+    ],
+    "logic": "Compare active workers in external pay groups (worker.external_pay_group_id) to vendor payees returned; and inputs in payroll_interface_get_batches not acknowledged; count mismatches.",
+    "confidence": "low"
+   },
+   "metric": "count of payee or input mismatches between Workday and vendor",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 explained by timing",
+    "red": "> 5 or any unacknowledged batch older than one period"
+   },
+   "severity": 3,
+   "evidence": "Payee IDs, batch IDs, mismatch type. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "tables": [
+    "worker",
+    "external_pay_group_do_not_use"
+   ],
+   "existing_ref": "PLT-02 (check_catalogue)",
+   "fix_hint": "Payroll and integration owner reconcile with the vendor audit file each period.",
+   "source_checks": [
+    "PAY-HC-20"
+   ],
+   "personas": [
+    "payroll"
+   ]
+  },
+  {
+   "id": "HC-I-016",
+   "title": "Integration worktag mappings incomplete",
+   "pillar": "integration",
+   "domain": "finance",
+   "risk": "Inbound journals and invoices from external systems post to default or suspense worktags when a source value has no mapping.",
+   "query": {
+    "type": "SOAP",
+    "source": "financial_management_get_integration_worktag_mappings + financial_management_get_integration_worktag_mapping_source_systems",
+    "fields": [
+     "integration_worktag_mapping_name",
+     "integration_worktag_mapping_detail (source value, target worktag)",
+     "source system"
+    ],
+    "logic": "Count mapping details with a blank or inactive target worktag, and source values seen in recent journal/invoice loads that have no mapping row.",
+    "confidence": "medium"
+   },
+   "metric": "count of unmapped or inactive-target source values per source system",
+   "threshold": {
+    "green": "0",
+    "amber": "1-10 with no recent postings",
+    "red": "any unmapped value used in the last period, or postings landing in suspense"
+   },
+   "severity": 2,
+   "evidence": "Mapping IDs, hashed source values, target worktag IDs, source system IDs. No names, bank, tax or pay values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 (accuracy of financial reporting)",
+    "SOC 1 completeness and accuracy"
+   ],
+   "tables": [
+    "integration_worktag_mapping",
+    "integration_worktag_mapping_detail"
+   ],
+   "existing_ref": "INT-006",
+   "fix_hint": "Finance systems lead adds mappings or inactivates retired source values and reclasses suspense postings.",
+   "source_checks": [
+    "CIO-HC-20"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-017",
+   "title": "Integration inventory hygiene: owner and version drift",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Nobody responds to failures or supplier format changes, and nobody signs off the mapping, so errors and over-sharing persist.",
+   "query": {
+    "type": "RaaS",
+    "source": "custom report on data source 'Integration Systems' (fields Integration System, Integration Owner/Contact, Last Run) joined to human_resources_get_workers",
+    "fields": [
+     "Integration_System_Name",
+     "Integration owner worker ID",
+     "Worker active status / termination date"
+    ],
+    "logic": "Flag active integration systems where the owner field is blank, or the owner worker is terminated or on leave longer than 30 days.",
+    "confidence": "medium"
+   },
+   "metric": "count of active integration systems with no active owner, plus count on web service versions 2 or more releases behind",
+   "threshold": {
+    "green": "0 ownerless, 0 drifting",
+    "amber": "1-10% ownerless or 1-5 non-critical drifting",
+    "red": "over 10% ownerless, any payroll or bank interface ownerless or on an unsupported version, or 6 or more drifting"
+   },
+   "severity": 2,
+   "evidence": "Integration system IDs, owner account IDs and status code, template IDs, version strings, last deploy dates. No names, bank, tax or pay values.",
+   "frequency": "at each Workday release",
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 2 CC1.3",
+    "SOC 2 CC8.1"
+   ],
+   "tables": [
+    "workday_account"
+   ],
+   "existing_ref": "PLT-03, PLT-02 (check_catalogue); INT-012, INT-015",
+   "fix_hint": "IT integration manager assigns a named owner per interface and records sign-off of the current mapping (INT-015).",
+   "source_checks": [
+    "CIO-HC-05",
+    "CIO-HC-13"
+   ],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-018",
+   "title": "Integrations launched by implementer or personal accounts",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Production interfaces depend on a person's or implementer's login, so they break at leaving and act with human rights.",
+   "query": {
+    "type": "SOAP",
+    "source": "integrations_get_integration_events (read-only), joined to workday_account flags",
+    "fields": [
+     "integration_event.id",
+     "integration_event.initiated_by",
+     "workday_account.is_implementer",
+     "workday_account.integration_system_user"
+    ],
+    "logic": "Count events in the window whose launching account is not an ISU, split implementer vs worker accounts.",
+    "confidence": "medium"
+   },
+   "metric": "count of integration events launched by implementer or worker accounts instead of an ISU",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3 ad hoc runs by a worker account with a ticket",
+    "red": "any scheduled run owned by an implementer account, or more than 3 unexplained runs"
+   },
+   "severity": 3,
+   "evidence": "Integration event IDs, launching account IDs and account type flag (ISU, implementer, worker), counts per system. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC computer operations",
+    "SOC 2 CC6.1"
+   ],
+   "tables": [
+    "workday_account"
+   ],
+   "existing_ref": "PLT-06 (check_catalogue)",
+   "fix_hint": "Integration owner moves the schedule to a named ISU and disables the personal schedule.",
+   "source_checks": [],
+   "personas": [
+    "cio",
+    "ciso",
+    "auditor"
+   ]
+  },
+  {
+   "id": "HC-I-019",
+   "title": "Native: Integration exception audit",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Integration definitions with broken services, transformations or launch parameters fail or send wrong data at the next run.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Integration Exception Audit (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Count Critical and Warning rows; link each to its integration system ID.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows",
+   "threshold": {
+    "green": "0 Critical and at most 5 Warning rows",
+    "amber": "0 Critical and more than 5 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 3,
+   "evidence": "Report name, integration system IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC computer operations",
+    "SOC 2 CC7.2"
+   ],
+   "tables": [],
+   "existing_ref": "PLT-03 (check_catalogue); ASM-006",
+   "fix_hint": "Integration owner fixes the definition and re-runs the audit.",
+   "source_checks": [],
+   "personas": [
+    "cio"
+   ]
+  },
+  {
+   "id": "HC-I-020",
+   "title": "Native: Scheduled Future EIBs and reports owned by inactive or implementer accounts",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Future-dated loads and report deliveries run under the wrong owner or fail silently, changing data or sending it out unreviewed.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Scheduled Future EIBs exception audit and Scheduled Future Reports exception audit (delivered report run read-only (RaaS copy of the delivered report, or Workday MCP run_report); never edited)",
+    "fields": [
+     "scheduled process",
+     "owner",
+     "object",
+     "classification",
+     "severity (Critical/Warning/Information)",
+     "problem",
+     "solution"
+    ],
+    "logic": "Count Critical and Warning rows; flag schedules owned by terminated, disabled or implementer accounts.",
+    "confidence": "high"
+   },
+   "metric": "count of Critical and Warning rows plus schedules owned by inactive or implementer accounts",
+   "threshold": {
+    "green": "0 Critical and at most 3 Warning rows",
+    "amber": "0 Critical and more than 3 Warning rows",
+    "red": "1 or more Critical rows"
+   },
+   "severity": 2,
+   "evidence": "Report names, scheduled process IDs, owner account IDs and status flag, row counts by severity, run timestamp. No names, bank, tax or pay values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC job scheduling",
+    "SOC 2 CC7.1"
+   ],
+   "tables": [
+    "workday_account"
+   ],
+   "existing_ref": "PLT-01 (check_catalogue)",
+   "fix_hint": "Integration owner reassigns or cancels each schedule.",
+   "source_checks": [],
+   "personas": [
+    "cio",
+    "ciso"
+   ]
+  }
+ ],
+ "dropped": [
+  {
+   "id": "CFO-HC-05",
+   "reason": "Manual journal share is an efficiency benchmark, not a control failure; it stays in the assessment (check_catalogue FIN-04) and would move the health score for the wrong reason."
+  },
+  {
+   "id": "CIO-HC-19",
+   "reason": "Release feature adoption is a roadmap metric, not tenant health; covered by check_catalogue PLT-04 and the release diff in ASM-012. Deprecated-field use stays as HC-C (CIO-HC-15)."
+  }
+ ]
+}
