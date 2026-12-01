@@ -34,6 +34,7 @@ export async function check({ bc, wd }) {
   catch (e) { out.business_central = { ok: false, error: String(e.message).slice(0, 200) }; }
   try { await wd.auth(); const ds = await wd.wqlDataSources('journal'); out.workday = { ok: true, journal_data_sources: ds.length }; }
   catch (e) { out.workday = { ok: false, error: String(e.message).slice(0, 200) }; }
+  out.status = out.business_central.ok && out.workday.ok ? 'ok' : 'failed';
   return out;
 }
 
