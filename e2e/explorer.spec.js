@@ -110,8 +110,13 @@ test('health checks tab fits a phone screen', async ({ page }) => {
   await expect(page.locator('#hctable tbody tr[data-id]').first()).toBeVisible();
   await page.locator('#hctable tbody tr[data-id]').first().click();
   await expect(page.locator('#hdetail h2')).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, 'horizontal scroll at phone width').toBeLessThanOrEqual(0);
+  const { overflow, culprits } = await page.evaluate(() => {
+    const w = document.documentElement.clientWidth;
+    const culprits = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > w + 1 && e.offsetParent)
+      .slice(0, 5).map(e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${e.className}: ${Math.round(e.getBoundingClientRect().right)}`);
+    return { overflow: document.documentElement.scrollWidth - w, culprits };
+  });
+  expect(overflow, 'horizontal scroll at phone width: ' + culprits.join(' | ')).toBeLessThanOrEqual(0);
 });
 
 test('blueprint tab renders the published blueprint', async ({ page }) => {
