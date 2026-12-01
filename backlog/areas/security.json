@@ -951,7 +951,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0007_app_role.sql (grants; 'Row-level security policies come with SEC-005'); blueprint/core/design.md ('On Supabase, run grant core_app to authenticated; after migrating'); blueprint/core/tests/test_core.py",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-028",

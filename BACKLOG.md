@@ -17,7 +17,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | picked |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
-| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | picked |
+| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | picked |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
@@ -1011,7 +1011,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables
 
-P0 · value 5 · effort S · safeguard · status picked
+P0 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** HR-001 is on main. Migration 0007 grants core_app select, insert, update and delete on person, person_contact, person_identity (government id), person_sensitive (date of birth, gender, ethnicity, disability) and person_relationship, and the design note tells the reader to run 'grant core_app to authenticated' on Supabase, while row-level security waits for SEC-005, which has not started. Following the published steps gives every signed-in user the whole workforce's special-category data, and AI-002, HR-003, PSA-001 and FIN-005 are about to build on the schema as it stands. No real data is loaded yet; this is the small step that makes the published state safe until the SEC-005 policies exist.
 

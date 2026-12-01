@@ -28,7 +28,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | P0 | picked | yes |
+| 1 | SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | P0 | in_progress | yes |
 | 2 | SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | P0 | picked | waits on SEC-002 |
 | 3 | SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command | P0 | proposed | waits on SEC-001 |
 | 4 | SEC-001 Write up the agent identity decision: agents act as the signed-in person | P1 | proposed | yes |
