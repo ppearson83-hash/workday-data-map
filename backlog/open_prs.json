@@ -1,0 +1,14 @@
+[
+ {
+  "number": 11,
+  "title": "Feed explorer, MCP and validator from one snapshot (MAP-011)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/11"
+ },
+ {
+  "number": 15,
+  "title": "Live tenant MCP: write tools and API client registration",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/15"
+ }
+]

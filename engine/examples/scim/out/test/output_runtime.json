@@ -1,0 +1,154 @@
+{
+  "Resources": [
+    {
+      "externalId": "E10021",
+      "userName": "person0@example.com",
+      "name": {
+        "givenName": "Aisha",
+        "familyName": "O'Neill"
+      },
+      "displayName": "Aisha O'Neill",
+      "title": "Analyst",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person0@example.com"
+        }
+      ],
+      "active": true,
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10021",
+        "costCenter": "CC100 Finance",
+        "department": "Finance",
+        "manager": {
+          "value": "E10001"
+        }
+      }
+    },
+    {
+      "externalId": "E10022",
+      "userName": "person1@example.com",
+      "name": {
+        "givenName": "Tom",
+        "familyName": "Patel"
+      },
+      "displayName": "Tom Patel",
+      "title": "Payroll Manager",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person1@example.com"
+        }
+      ],
+      "active": false,
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10022",
+        "costCenter": "CC200 People",
+        "department": "People Team",
+        "manager": {
+          "value": "E10002"
+        }
+      }
+    },
+    {
+      "externalId": "E10023",
+      "userName": "person2@example.com",
+      "name": {
+        "givenName": "Siobh\u00e1n",
+        "familyName": "Smith-Jones"
+      },
+      "displayName": "Siobh\u00e1n Smith-Jones",
+      "title": "Consultant",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person2@example.com"
+        }
+      ],
+      "active": true,
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10023",
+        "costCenter": "CC300 Delivery",
+        "department": "Delivery",
+        "manager": {
+          "value": "E10001"
+        }
+      }
+    },
+    {
+      "externalId": "E10024",
+      "userName": "person3@example.com",
+      "name": {
+        "givenName": "Raj",
+        "familyName": "Nowak"
+      },
+      "displayName": "Raj Nowak",
+      "title": "Analyst",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person3@example.com"
+        }
+      ],
+      "active": "",
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10024",
+        "costCenter": "CC100 Finance",
+        "department": "Finance",
+        "manager": {
+          "value": "E10002"
+        }
+      }
+    },
+    {
+      "externalId": "E10025",
+      "userName": "person4@example.com",
+      "name": {
+        "givenName": "Emma",
+        "familyName": "MacDonald"
+      },
+      "displayName": "Emma MacDonald",
+      "title": "Payroll Manager",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person4@example.com"
+        }
+      ],
+      "active": true,
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10025",
+        "costCenter": "CC200 People",
+        "department": "People Team",
+        "manager": {
+          "value": "E10001"
+        }
+      }
+    },
+    {
+      "externalId": "E10026",
+      "userName": "person5@example.com",
+      "name": {
+        "givenName": "Kwame",
+        "familyName": "Okafor"
+      },
+      "displayName": "Kwame Okafor",
+      "title": "Consultant",
+      "emails": [
+        {
+          "type": "work",
+          "value": "person5@example.com"
+        }
+      ],
+      "active": false,
+      "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+        "employeeNumber": "E10026",
+        "costCenter": "CC300 Delivery",
+        "department": "Delivery",
+        "manager": {
+          "value": "E10002"
+        }
+      }
+    }
+  ]
+}
