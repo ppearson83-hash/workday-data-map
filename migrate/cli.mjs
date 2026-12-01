@@ -7,7 +7,7 @@
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { readFileSync } from 'node:fs';
-import { loadConfig as readConfig, clients, check, discover, masters, history, reconcile } from './src/run.js';
+import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile } from './src/run.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -29,6 +29,7 @@ export async function run(command, args, env = process.env) {
   const c = clients(env, { write });
   switch (command) {
     case 'check': return check(c);
+    case 'inspect': return inspect(c);
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail });

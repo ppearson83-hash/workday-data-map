@@ -38,6 +38,24 @@ export async function check({ bc, wd }) {
   return out;
 }
 
+// Read-only look at what the target company already has, so setup gaps are known before a load.
+export async function inspect({ bc }) {
+  const co = await bc.useCompany();
+  const out = { company: co?.name || bc.cfg.company };
+  const look = async (name, resource, pick, opts) => {
+    try { const rows = await bc.list(resource, opts); out[name] = { count: rows.length, sample: rows.slice(0, 400).map(pick) }; }
+    catch (e) { out[name] = { error: String(e.message).slice(0, 200) }; }
+  };
+  await look('accounts', 'accounts', a => `${a.number} ${a.displayName} [${a.category}/${a.accountType}${a.directPosting ? '' : '/no direct posting'}${a.blocked ? '/blocked' : ''}]`);
+  await look('dimensions', 'dimensions', d => d.code);
+  await look('accounting_periods', 'accountingPeriods', p => `${p.startingDate}${p.newFiscalYear ? ' FY' : ''}${p.closed ? ' closed' : ''}`);
+  await look('currencies', 'currencies', c => c.code);
+  await look('journals', 'journals', j => `${j.code} (${j.templateDisplayName || ''})`);
+  await look('gl_entries', 'generalLedgerEntries', e => `${e.postingDate} ${e.documentNumber}`, { top: 5 });
+  out.status = 'ok';
+  return out;
+}
+
 // Metadata only: WQL data source names and field names matching a search term.
 export async function discover({ wd }, { search, fields }) {
   const ds = await wd.wqlDataSources(search);
