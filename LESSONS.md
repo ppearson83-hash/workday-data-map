@@ -114,3 +114,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Vercel deployment limit
 - The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
 - vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.
+
+## Finance and contract ids in the map MCP (AI-017)
+- A chain row count only matches its source file if the bundle keeps one row per source row. HR used to expand each process-to-operation link per table (1 link x 13 tables); it now keeps the link and lists `table_ids`.
+- The catalogue has tool names with spaces (`create_Prism Analytics_buckets`), so a contract op_id derived from them is malformed. Fold runs of non-id characters to `_` on both sides of the op key (build_bundle.py `opnorm`, server.js `opKey`) and assert every op id matches the contract regex.
+- The same contract bp_id appears in several knowledge bases (`create_project` is in PSA and Finance), so a business process row id must include the KB (`finance/create_project`), and trace_chain on a process returns every KB's rows unless `kb` is given.
+- A display name can equal an old id (`project_event` is PSA's old id and Finance's "Project Event"). Check the legacy id table before name matching when the input looks like an id, or the old id is answered without the notice.
+- The Finance snapshot has no approve or view groups at all: the master's approvers were tenant reads and kb.refresh drops them. Say so in the answer rather than returning an empty list that looks like "nobody approves".
+- Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
