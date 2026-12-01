@@ -1,0 +1,768 @@
+[
+ {
+  "id": "CIO-HC-01",
+  "persona": "cio",
+  "title": "Integration event failure rate per integration system",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Interfaces to payroll, banks, benefits carriers and the GL fail quietly and downstream parties act on missing or stale data.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_events",
+   "fields": [
+    "Integration_System_Reference",
+    "Integration_Event_Status",
+    "Initiated_DateTime",
+    "Completed_DateTime",
+    "Background_Process_Instance_Status"
+   ],
+   "logic": "Last 30 days, group by integration system; failure rate = events with status Failed/Error/Aborted / all events; ignore systems with <3 runs.",
+   "confidence": "high"
+  },
+  "metric": "% failed events per integration system (worst system and count of systems over threshold)",
+  "threshold": {
+   "green": "no system above 2%",
+   "amber": "any system 2-5%",
+   "red": "any system above 5%, or any payroll/bank interface above 0%"
+  },
+  "severity": 4,
+  "evidence": "integration system WIDs, event WIDs of failures, status counts per system, query window, run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (computer operations)",
+   "SOC 1 CC7.2",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03",
+  "fix_hint": "Integration lead triages failed events in Process Monitor, fixes root cause, re-runs; payroll/bank interfaces escalated same day."
+ },
+ {
+  "id": "CIO-HC-02",
+  "persona": "cio",
+  "title": "Integrations with consecutive failed runs",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "A scheduled interface that has failed several runs in a row means a supplier, bank or payroll vendor has received nothing for days.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_events",
+   "fields": [
+    "Integration_System_Reference",
+    "Integration_Event_Status",
+    "Initiated_DateTime"
+   ],
+   "logic": "Per integration system order events by Initiated_DateTime desc and count the run of Failed/Error statuses before the latest success.",
+   "confidence": "high"
+  },
+  "metric": "count of integration systems whose latest 2+ runs all failed",
+  "threshold": {
+   "green": "0",
+   "amber": "1 system with 2 consecutive failures",
+   "red": "any system with 3+ consecutive failures or any payroll/bank system with 2+"
+  },
+  "severity": 5,
+  "evidence": "integration system WIDs, streak length, WIDs of the failed events, last successful event WID and date",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (computer operations)",
+   "SOC 2 CC7.3"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03",
+  "fix_hint": "Integration owner opens a ticket, fixes the endpoint/credential/data error, and confirms the catch-up run with the receiving party."
+ },
+ {
+  "id": "CIO-HC-03",
+  "persona": "cio",
+  "title": "Integrations completing with warnings or partial loads",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Events marked complete with warnings drop records silently (skipped workers, rejected rows) so totals no longer reconcile to source.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_event_detail",
+   "fields": [
+    "Integration_Event_Reference",
+    "Integration_Event_Status",
+    "Messages (Severity, Message_Summary)",
+    "Records_Processed",
+    "Records_Failed"
+   ],
+   "logic": "For events in the window with status Completed with Warnings or with error-severity messages, compute share of runs and rows affected per integration system.",
+   "confidence": "medium"
+  },
+  "metric": "% of completed events with warnings per integration system; count of rows reported as failed",
+  "threshold": {
+   "green": "under 5% of runs and 0 failed rows on payroll/bank files",
+   "amber": "5-15% of runs, or any failed rows on non-financial files",
+   "red": "over 15% of runs, or any failed rows on payroll, pension or bank files"
+  },
+  "severity": 3,
+  "evidence": "event WIDs, message severity counts, records processed/failed counts per system",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (computer operations)",
+   "SOC 1 completeness"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03; INT-017",
+  "fix_hint": "Integration owner reviews warnings, fixes source data or mapping, and ties file totals to source totals (see INT-017)."
+ },
+ {
+  "id": "CIO-HC-04",
+  "persona": "cio",
+  "title": "Stale or disabled integration schedules",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "An interface whose schedule was disabled or stopped firing goes unnoticed because nothing fails; the feed simply stops.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_systems + integrations_get_integration_events",
+   "fields": [
+    "Integration_System_Reference",
+    "Integration_System_Name",
+    "Inactive",
+    "Initiated_DateTime (latest event)"
+   ],
+   "logic": "For each active integration system, take the latest event date; flag systems with no event in 2x their expected cadence (cadence inferred from median gap of last 10 runs, default 35 days). Scheduled Future Process state read via RaaS 'Scheduled Future Processes' if exposed.",
+   "confidence": "medium"
+  },
+  "metric": "count of active integration systems with no run in 2x expected cadence",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 non-critical systems",
+   "red": "any payroll, bank, benefits or GL interface stale, or 3+ systems stale"
+  },
+  "severity": 4,
+  "evidence": "integration system WIDs, last event WID and date, inferred cadence days, extract timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (job scheduling)",
+   "SOC 2 CC7.1"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-03",
+  "fix_hint": "Integration admin re-enables or re-creates the scheduled future process, or inactivates the integration system if it is retired."
+ },
+ {
+  "id": "CIO-HC-05",
+  "persona": "cio",
+  "title": "Integrations with no owner or a terminated owner",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Nobody responds to failures or supplier format changes, and nobody signs off the mapping, so errors and over-sharing persist.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report on data source 'Integration Systems' (fields Integration System, Integration Owner/Contact, Last Run) joined to human_resources_get_workers",
+   "fields": [
+    "Integration_System_Name",
+    "Integration owner worker ID",
+    "Worker active status / termination date"
+   ],
+   "logic": "Flag active integration systems where the owner field is blank, or the owner worker is terminated or on leave longer than 30 days.",
+   "confidence": "medium"
+  },
+  "metric": "count and % of active integration systems without an active owner",
+  "threshold": {
+   "green": "0%",
+   "amber": "1-10%",
+   "red": "over 10%, or any payroll/bank interface ownerless"
+  },
+  "severity": 3,
+  "evidence": "integration system WIDs, owner worker WIDs only, owner status code, report name and run timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 ITGC (change management)",
+   "SOC 2 CC1.3"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "PLT-03; INT-015",
+  "fix_hint": "IT integration manager assigns a named owner per interface and records sign-off of the current mapping (INT-015)."
+ },
+ {
+  "id": "CIO-HC-06",
+  "persona": "cio",
+  "title": "Integration System Users allowed to sign in to the UI",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "An ISU with a UI session is a shared, non-personal account a human can use to bypass SoD, MFA and audit attribution.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_system_users",
+   "fields": [
+    "Integration_System_User_Reference",
+    "User_Name",
+    "Do_Not_Allow_UI_Sessions",
+    "Session_Timeout_Minutes",
+    "Account_Disabled"
+   ],
+   "logic": "Count ISUs (workday_account.is_integration_user = true) where Do_Not_Allow_UI_Sessions = false and account not disabled; cross-check system_account_signon for any UI sign-ons by ISUs.",
+   "confidence": "high"
+  },
+  "metric": "count of enabled ISUs with UI sessions allowed (plus count with an actual UI sign-on in 90 days)",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 with UI allowed and no UI sign-on",
+   "red": "any ISU with a UI sign-on, or 3+ with UI allowed"
+  },
+  "severity": 5,
+  "evidence": "ISU account WIDs, flag values, sign-on WIDs where present, extract timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (logical access)",
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.2"
+  ],
+  "tables": [
+   "workday_account",
+   "system_account_signon"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "Security admin sets 'Do Not Allow UI Sessions' on every ISU and moves any human use to a named personal account."
+ },
+ {
+  "id": "CIO-HC-07",
+  "persona": "cio",
+  "title": "ISU password policy exemptions not documented",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "ISU passwords that never expire and are not documented as approved exemptions stay valid for years after staff and vendors who knew them leave.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (catalog table workday_account) + integrations_get_integration_system_users",
+   "fields": [
+    "is_integration_user",
+    "days_since_last_password_change",
+    "password_expired",
+    "account_expiration_date",
+    "one_time_passcode_authentication_exempt",
+    "Password_Expiration exemption (ISU)"
+   ],
+   "logic": "ISUs with days_since_last_password_change > 365, or exempt from password expiry, where the ISU is not on the documented exemption register (register supplied by the customer).",
+   "confidence": "medium"
+  },
+  "metric": "count of ISUs with password older than 365 days or undocumented expiry exemption",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 with documented exemption but no rotation in 12 months",
+   "red": "any ISU with undocumented exemption or password older than 2 years"
+  },
+  "severity": 4,
+  "evidence": "ISU account WIDs, days since password change, exemption flag, register version id",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404 ITGC (logical access)",
+   "SOC 2 CC6.1",
+   "ISO 27001 A.5.17"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "Security admin rotates ISU credentials on a schedule (or moves to x509/OAuth) and records each exemption with owner and expiry."
+ },
+ {
+  "id": "CIO-HC-08",
+  "persona": "cio",
+  "title": "Unused or orphaned Integration System Users",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Dormant ISUs keep live access to Get/Put domains with nobody watching, a ready-made credential for misuse.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_system_users + identity_management_get_workday_account_signons + integrations_get_integration_systems",
+   "fields": [
+    "User_Name",
+    "Account_Disabled",
+    "Signon_DateTime",
+    "Integration_System_Reference (ISU assigned)"
+   ],
+   "logic": "ISUs that are enabled and either have no successful sign-on in 90 days or are not referenced by any active integration system or API client.",
+   "confidence": "high"
+  },
+  "metric": "count of enabled ISUs unused for 90 days or not linked to any active integration",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3",
+   "red": "4 or more, or any unused ISU in a security group with Put on financial or payroll domains"
+  },
+  "severity": 4,
+  "evidence": "ISU account WIDs, last sign-on timestamp, linked integration system WIDs (or none)",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 ITGC (logical access)",
+   "SOC 2 CC6.2",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "workday_account",
+   "system_account_signon"
+  ],
+  "existing_ref": "SEC-07",
+  "fix_hint": "Security admin disables the ISU and removes it from its ISSG after the integration owner confirms it is retired."
+ },
+ {
+  "id": "CIO-HC-09",
+  "persona": "cio",
+  "title": "Over-privileged or shared integration security groups",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "An ISSG with Put on many domains, or one ISU serving many integrations, means a single leaked credential can write broadly and failures cannot be attributed.",
+  "query": {
+   "type": "RaaS",
+   "source": "Domain Security Policy Summary (Integration permissions Get/Put columns) + integrations_get_integration_system_users",
+   "fields": [
+    "Security group",
+    "Domain",
+    "Get",
+    "Put",
+    "ISU members"
+   ],
+   "logic": "Per integration system security group: count domains with Put, flag Put on payroll, bank, supplier or security configuration domains; flag ISUs assigned to more than one integration system. Tenant capture shows 'ISSG Automation Integrations' on 46 domain rows and 'Integration Administrator' in 102 BP policies.",
+   "confidence": "medium"
+  },
+  "metric": "count of ISSGs with Put on sensitive domains or more than 25 domains; count of ISUs shared across integrations",
+  "threshold": {
+   "green": "0 and 0",
+   "amber": "ISSGs over 25 domains with Get only, or 1 shared ISU",
+   "red": "any ISSG with Put on bank/payroll/security domains it does not need, or 2+ shared ISUs"
+  },
+  "severity": 4,
+  "evidence": "security group WIDs, domain names and Get/Put flags, ISU WIDs, report name and run timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404 ITGC (least privilege)",
+   "SOC 2 CC6.3"
+  ],
+  "tables": [
+   "security_group",
+   "security_policy_permission",
+   "workday_account"
+  ],
+  "existing_ref": "SEC-07; SEC-023",
+  "fix_hint": "Security admin splits ISSGs per integration and trims to the domains the integration actually reads or writes (as SEC-023 designs require)."
+ },
+ {
+  "id": "CIO-HC-10",
+  "persona": "cio",
+  "title": "API clients unused or with non-expiring refresh tokens",
+  "pillar": "integration",
+  "domain": "security",
+  "risk": "OAuth clients with refresh tokens that never expire, or that nobody uses, are long-lived keys to tenant data that survive vendor offboarding.",
+  "query": {
+   "type": "REST",
+   "source": "get_oAuthClient_client_details (and RaaS 'View API Clients' for the full client list)",
+   "fields": [
+    "Client ID",
+    "Client name",
+    "Grant type",
+    "Refresh token timeout / Non-expiring refresh tokens",
+    "Scopes (functional areas)",
+    "Last token issue date"
+   ],
+   "logic": "Flag API clients with non-expiring refresh tokens, no token issued in 90 days, or scope covering all functional areas.",
+   "confidence": "low"
+  },
+  "metric": "count of API clients flagged (non-expiring tokens, unused 90 days, or all-scope)",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 unused clients, tokens expiring",
+   "red": "any client with non-expiring refresh tokens and all-scope, or 3+ flagged"
+  },
+  "severity": 4,
+  "evidence": "API client ids (not secrets), flags, scope count, last-use date, extract timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 ITGC (logical access)",
+   "SOC 2 CC6.1",
+   "SOC 2 CC6.6"
+  ],
+  "tables": [],
+  "existing_ref": "SEC-07; SEC-020",
+  "fix_hint": "Security admin sets a refresh token timeout, narrows scopes, and deletes clients whose vendor or project has ended."
+ },
+ {
+  "id": "CIO-HC-11",
+  "persona": "cio",
+  "title": "x509 certificates and integration credentials expiring",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "An expired certificate or SFTP/endpoint credential stops payroll, bank or SSO traffic on a known date that nobody tracked.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report on x509 public keys / integration credentials (task 'View x509 Public Key'; endpoint credentials on integration transport)",
+   "fields": [
+    "Certificate name",
+    "Valid To",
+    "Used by (integration system / SAML / transport)",
+    "Credential last changed"
+   ],
+   "logic": "Count certificates and stored credentials with Valid To within 60 days, or already expired but still referenced by an active integration or SSO setup.",
+   "confidence": "low"
+  },
+  "metric": "count of certificates/credentials expiring within 60 days or expired and in use",
+  "threshold": {
+   "green": "none within 60 days",
+   "amber": "any within 30-60 days",
+   "red": "any within 30 days or expired and still referenced"
+  },
+  "severity": 4,
+  "evidence": "certificate names/WIDs, valid-to dates, referencing integration system WIDs",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOC 2 CC7.1",
+   "SOC 2 A1.2"
+  ],
+  "tables": [],
+  "existing_ref": "none",
+  "fix_hint": "Integration lead renews the certificate with the counterparty and rotates it in Workday before expiry, with a calendar reminder at 60 days."
+ },
+ {
+  "id": "CIO-HC-12",
+  "persona": "cio",
+  "title": "EIB and import loads with unresolved errors",
+  "pillar": "integration",
+  "domain": "data_quality",
+  "risk": "Inbound loads that partly fail leave the tenant with half-applied changes (missing hires, cost centres, supplier records) that look complete.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_import_processes + integrations_get_import_process_messages",
+   "fields": [
+    "Import_Process_Reference",
+    "Status",
+    "Web_Service (target operation)",
+    "Message severity",
+    "Message text",
+    "Initiated_DateTime"
+   ],
+   "logic": "Imports in the window with status Failed or Completed with Errors, counting error-severity messages; flag errors not followed by a successful re-load of the same web service within 7 days.",
+   "confidence": "high"
+  },
+  "metric": "count of import processes with unresolved errors and number of error rows",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 with fewer than 10 error rows",
+   "red": "3+ or any with errors on payroll, bank, supplier or journal loads"
+  },
+  "severity": 3,
+  "evidence": "import process WIDs, target web service name, error message counts, re-load WID if any",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (data migration / interfaces)",
+   "SOC 1 completeness and accuracy"
+  ],
+  "tables": [],
+  "existing_ref": "none",
+  "fix_hint": "Data load owner corrects the spreadsheet rows, re-runs the EIB, and closes the event with a note."
+ },
+ {
+  "id": "CIO-HC-13",
+  "persona": "cio",
+  "title": "Studio and connector version drift",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Integrations built on old Workday connector templates or Studio versions break at the next release or miss delivered fixes.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_integration_systems",
+   "fields": [
+    "Integration_System_Name",
+    "Integration_Template_Reference",
+    "Web service version in endpoints",
+    "Studio collection / last deployed date"
+   ],
+   "logic": "Group integration systems by template and web service version; flag versions more than 2 major releases behind current and Studio assemblies not redeployed in 24 months.",
+   "confidence": "low"
+  },
+  "metric": "count of integration systems on web service versions 2+ releases behind or Studio not redeployed in 24 months",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 non-critical",
+   "red": "any payroll/bank integration on an unsupported version or 6+ drifting"
+  },
+  "severity": 3,
+  "evidence": "integration system WIDs, template ids, version strings, last deploy dates",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "SOX 404 ITGC (change management)",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-02; INT-012",
+  "fix_hint": "Integration team plans upgrades in the release window and regression-tests in the preview tenant (pin and test like INT-012)."
+ },
+ {
+  "id": "CIO-HC-14",
+  "persona": "cio",
+  "title": "Dead or ownerless custom reports",
+  "pillar": "config",
+  "domain": "data_quality",
+  "risk": "Unused and ownerless reports clutter the tenant, expose data to old share lists, and break silently at release time.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report on data source 'All Custom Reports' (fields Report Name, Owner, Last Run/Last Used, Shared With, Used as Web Service)",
+   "fields": [
+    "Report name",
+    "Report owner worker ID",
+    "Owner active",
+    "Last run date",
+    "Enabled as web service",
+    "Shared with groups"
+   ],
+   "logic": "Flag custom reports not run in 12 months, or whose owner is terminated; reports enabled as web service are excluded from 'dead' but included in 'ownerless'.",
+   "confidence": "medium"
+  },
+  "metric": "% of custom reports not run in 12 months; count of reports with terminated owner",
+  "threshold": {
+   "green": "under 20% dead and 0 ownerless RaaS reports",
+   "amber": "20-40% dead or ownerless non-RaaS reports",
+   "red": "over 40% dead or any RaaS report with a terminated owner"
+  },
+  "severity": 2,
+  "evidence": "report WIDs, owner worker WIDs, last run dates, report name of the inventory and run timestamp",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404 ITGC (change management)",
+   "GDPR Art 5(1)(c)"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-01",
+  "fix_hint": "Reporting lead reassigns owners, archives dead reports after a notice period, and removes stale sharing."
+ },
+ {
+  "id": "CIO-HC-15",
+  "persona": "cio",
+  "title": "Deprecated fields and data sources used before a release",
+  "pillar": "config",
+  "domain": "data_quality",
+  "risk": "Reports and integrations that reference 'Do Not Use' or retiring fields return blanks or fail after the Workday release.",
+  "query": {
+   "type": "REST",
+   "source": "get_wql_data_sources_fields (REST) + custom report definitions inventory",
+   "fields": [
+    "Data source",
+    "Field name",
+    "Field status / label containing 'Do Not Use' or '(Deprecated)'",
+    "Referencing report or integration"
+   ],
+   "logic": "Match fields referenced by custom reports and calculated fields against the deprecated list; the catalog marks external_pay_group_do_not_use and 7 'do not use' columns as a starting list, extended with the release notes.",
+   "confidence": "medium"
+  },
+  "metric": "count of reports/integrations referencing deprecated fields or objects",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 non-integration reports",
+   "red": "any integration or RaaS report referencing a field retiring in the next release"
+  },
+  "severity": 3,
+  "evidence": "report/integration WIDs, field names, release id",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "SOX 404 ITGC (change management)",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "external_pay_group_do_not_use"
+  ],
+  "existing_ref": "PLT-02",
+  "fix_hint": "Report and integration owners replace deprecated fields in the preview tenant before the release goes live."
+ },
+ {
+  "id": "CIO-HC-16",
+  "persona": "cio",
+  "title": "Configuration changed outside change management",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "Production setup changed by hand, outside Object Transporter or the ticketing process, is an unreviewed change and an ITGC deficiency.",
+  "query": {
+   "type": "REST",
+   "source": "list_user_activity_logs (System) plus RaaS 'Migration Events' for Object Transporter loads",
+   "fields": [
+    "User",
+    "Task / activity",
+    "Target object",
+    "Request time",
+    "Is implementer",
+    "Migration event reference"
+   ],
+   "logic": "Count setup tasks (Edit/Create on BP definitions, security policies, condition rules, integration systems, tenant setup) in production by non-ISU accounts in the window that do not match a migration event or a change ticket id supplied by the customer.",
+   "confidence": "medium"
+  },
+  "metric": "count of production configuration changes without a matching migration event or ticket",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 low-risk changes with retrospective approval",
+   "red": "any change to security policy, BP definition or integration system without a ticket"
+  },
+  "severity": 5,
+  "evidence": "activity log ids, task names, target object WIDs, account WIDs, matched ticket ids",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 ITGC (change management)",
+   "SOC 1 CC8.1",
+   "SOC 2 CC8.1"
+  ],
+  "tables": [
+   "workday_account"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "Change manager reviews each unmatched change, raises retrospective approval or reverses it, and restricts setup domains in production."
+ },
+ {
+  "id": "CIO-HC-17",
+  "persona": "cio",
+  "title": "Business process definitions changed recently without audit",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "An approval step removed or a condition changed on a payment, hire or pay BP lets transactions skip review without anyone noticing.",
+  "query": {
+   "type": "WQL",
+   "source": "business_process_definition + business_process_type, with change dates from list_user_activity_logs",
+   "fields": [
+    "business_process_type",
+    "business_process_steps",
+    "default_definition",
+    "last change date and changed-by account"
+   ],
+   "logic": "Diff BP definitions (step order, step types, approver groups, conditions) against the previous extract; list changed definitions with no matching change ticket. Financial BPs (supplier invoice, payment, journal) and pay BPs weighted first.",
+   "confidence": "medium"
+  },
+  "metric": "count of BP definitions changed since last extract without a ticket",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 changes to non-financial BPs",
+   "red": "any change to a financial, payroll or security BP without a ticket, or an approval step removed"
+  },
+  "severity": 5,
+  "evidence": "BP definition WIDs, hashed step lists before/after, changed-by account WID, change timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404 (process-level controls)",
+   "SOX 404 ITGC (change management)",
+   "SOC 1 CC8.1"
+  ],
+  "tables": [
+   "business_process_definition",
+   "business_process_type"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "BP owner confirms the change against the approved design; controls team re-tests the control if steps were removed."
+ },
+ {
+  "id": "CIO-HC-18",
+  "persona": "cio",
+  "title": "Implementer and admin accounts active in production",
+  "pillar": "config",
+  "domain": "security",
+  "risk": "Implementer or consultant accounts left enabled after go-live can change configuration with broad access and no business owner.",
+  "query": {
+   "type": "WQL",
+   "source": "Workday Accounts (catalog table workday_account)",
+   "fields": [
+    "is_implementer",
+    "account_disabled",
+    "account_expiration_date",
+    "created_on",
+    "worker"
+   ],
+   "logic": "Count enabled accounts with is_implementer = true and no expiration date, or with sign-on in the last 90 days from system_account_signon.",
+   "confidence": "high"
+  },
+  "metric": "count of enabled implementer accounts without an expiry date",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 with an expiry within 30 days",
+   "red": "any without expiry, or any with recent sign-on in production"
+  },
+  "severity": 4,
+  "evidence": "account WIDs, is_implementer flag, expiration dates, last sign-on timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 ITGC (privileged access)",
+   "SOC 2 CC6.2"
+  ],
+  "tables": [
+   "workday_account",
+   "system_account_signon"
+  ],
+  "existing_ref": "PLT-06",
+  "fix_hint": "Security admin disables or time-boxes implementer accounts and grants break-glass access only through a ticket."
+ },
+ {
+  "id": "CIO-HC-19",
+  "persona": "cio",
+  "title": "Release readiness: opt-in features and preview regression",
+  "pillar": "config",
+  "domain": "integration",
+  "risk": "Features that become mandatory at the next release, and delivered value left switched off, both surprise the business on release weekend.",
+  "query": {
+   "type": "RaaS",
+   "source": "Feature release list (external release notes) vs tenant setup / 'Feature Opt-In' report",
+   "fields": [
+    "Feature name",
+    "Release",
+    "Opt-in status",
+    "Mandatory date",
+    "Functional area"
+   ],
+   "logic": "For the last 2 releases count opt-in features that become mandatory within 6 months and are not enabled, and opt-in features in licensed areas not adopted; confirm integration regression run in preview.",
+   "confidence": "low"
+  },
+  "metric": "count of soon-mandatory features not enabled; % of applicable opt-in features adopted",
+  "threshold": {
+   "green": "0 soon-mandatory pending and regression done",
+   "amber": "1-3 pending with a plan",
+   "red": "any mandatory within 90 days without a plan, or no preview regression run"
+  },
+  "severity": 2,
+  "evidence": "feature ids, release id, opt-in status, regression run timestamp",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "SOC 2 CC8.1"
+  ],
+  "tables": [],
+  "existing_ref": "PLT-04",
+  "fix_hint": "Workday product owner reviews opt-ins each release, schedules enablement and runs integration regression in the preview tenant."
+ },
+ {
+  "id": "CIO-HC-20",
+  "persona": "cio",
+  "title": "Integration worktag mappings incomplete",
+  "pillar": "integration",
+  "domain": "finance",
+  "risk": "Inbound journals and invoices from external systems post to default or suspense worktags when a source value has no mapping.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_integration_worktag_mappings + financial_management_get_integration_worktag_mapping_source_systems",
+   "fields": [
+    "integration_worktag_mapping_name",
+    "integration_worktag_mapping_detail (source value, target worktag)",
+    "source system"
+   ],
+   "logic": "Count mapping details with a blank or inactive target worktag, and source values seen in recent journal/invoice loads that have no mapping row.",
+   "confidence": "medium"
+  },
+  "metric": "count of unmapped or inactive-target source values per source system",
+  "threshold": {
+   "green": "0",
+   "amber": "1-10 with no recent postings",
+   "red": "any unmapped value used in the last period, or postings landing in suspense"
+  },
+  "severity": 3,
+  "evidence": "mapping WIDs, source values, target worktag WIDs, source system ids",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 (accuracy of financial reporting)",
+   "SOC 1 completeness and accuracy"
+  ],
+  "tables": [
+   "integration_worktag_mapping",
+   "integration_worktag_mapping_detail"
+  ],
+  "existing_ref": "INT-006",
+  "fix_hint": "Finance systems lead adds mappings or inactivates retired source values and reclasses suspense postings."
+ }
+]
