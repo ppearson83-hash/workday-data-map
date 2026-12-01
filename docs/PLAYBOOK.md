@@ -2,7 +2,7 @@
 
 How to repeat this project with your own Workday tenant (or adapt it to another ERP): turn a data-catalog export into an explorable map of **data → business process → API → security group**, use it as the blueprint for a free-to-run HR, Finance or PSA system, and expose it to AI agents through your own MCP server. The dated story of how it was done the first time is in [BUILD_LOG.md](BUILD_LOG.md); gotchas are in [../LESSONS.md](../LESSONS.md).
 
-The first run took one afternoon of wall-clock time, with the owner mostly answering short questions.
+The first run took about two hours of wall-clock time, with the owner mostly answering short questions.
 
 ---
 
@@ -12,7 +12,7 @@ The first run took one afternoon of wall-clock time, with the owner mostly answe
 |---|---|---|
 | A Workday **data catalog export** (Data Cloud "Core Workday Catalog", xlsx) | Tables, fields, keys, FK references, security domains | Headers are on row 3; multi-value cells split on blank lines. See LESSONS.md. |
 | A **demo or development tenant** you may read | Real security groups, policies and BP definitions, which the catalog lacks | Read-only. Development tenants expire (often after a week); plan around that. |
-| Access to **Workday's public docs** | Business processes, web services, security domains | Every fact keeps a `source` tag: catalog, workday_docs, public_api_directory or inferred. |
+| Access to **Workday's public docs** | Business processes, web services, security domains | Every fact keeps a `source` tag: catalog, workday_docs, public_api_directory, tenant or inferred. |
 | A **GitHub** account and a private repo | Version history; triggers deploys | An agent can create it in your browser; you sign in. |
 | A **Vercel** account | Free static hosting and serverless functions | Hobby plan: the production URL can't be put behind login, so keep tenant data off the site. |
 | A **browser you are signed in to** (Chrome with the Claude extension) | Agents read the tenant UI, create the repo, set up Vercel and the API client through computer use | You type passwords, verification codes and secrets yourself; agents never do. |
@@ -36,7 +36,7 @@ The first run took one afternoon of wall-clock time, with the owner mostly answe
 ### The loop
 
 1. **Research in parallel.** One thread per domain builds a knowledge base (data model, business processes, APIs, security) from the catalog, docs and tenant.
-2. **Agree the contract early.** Fix id formats for tables, processes, operations and domains *before* the research threads start (see `kb/kb-contract.md`). Retrofitting cost the most rework.
+2. **Agree the contract early.** Fix id formats for tables, processes, operations and domains *before* the research threads start (see [kb/kb-contract.md](../kb/kb-contract.md)). Retrofitting cost the most rework.
 3. **Ship a thin explorer fast**, then add one layer (processes, security, blueprint) at a time.
 4. **Backlog from personas.** Personas write wish lists, PMs turn them into items in `backlog/areas/*.json`, a script builds `BACKLOG.md`, `backlog.json` and a status page.
 5. **Pick three, build three.** The owner picks up to three items; each becomes its own thread and PR. Three keeps review in step with building.
@@ -44,14 +44,14 @@ The first run took one afternoon of wall-clock time, with the owner mostly answe
 7. **Tick and refresh.** Mark items done, rebuild the status page. After every three finished items, rerun personas and PMs as a delta: "here is what now exists; what next, and what did we get wrong?"
 8. **Log it.** Each thread writes lessons to project memory and `LESSONS.md` in the same turn it learns them, and appends an iteration to `BUILD_LOG.md`.
 
-Full detail: `backlog/OPERATING_MODEL.md`, `backlog/PERSONA_BRIEF.md`, `backlog/PM_BRIEF.md`.
+Full detail: [OPERATING_MODEL.md](../backlog/OPERATING_MODEL.md), [PERSONA_BRIEF.md](../backlog/PERSONA_BRIEF.md), [PM_BRIEF.md](../backlog/PM_BRIEF.md).
 
 ### Standing rules that paid off
 
 - Tenant access is **read-only**. Use only metadata, query and `Get_` operations.
 - Agents act **as the signed-in person** (OAuth or direct login), never with an identity of their own.
 - **Secrets** go straight into the host's environment settings, typed by the owner.
-- **Public site = metadata only.** Publish an allow-listed folder, not the repo root.
+- **Public site = metadata only.** Publish an allow-listed folder, not the repo root (SEC-003, PR #12, in progress here).
 - When two knowledge bases or personas disagree, write it up as a **decision for the owner**, don't pick silently.
 - Every reply to the owner leads with the outcome or the ask. A "Waiting on you" list sits at the top of the status page.
 
@@ -76,10 +76,10 @@ tenant (read) ──┘                               │
 
 - **Explorer.** `index.html` + `app.js` load Parquet with DuckDB-WASM and run SQL in the browser. No database server, so hosting is free. Keep uncompressed Arrow IPC copies as a fallback, because DuckDB-WASM fetches its Parquet extension from a CDN that some networks block.
 - **Reproducible pipeline.** `requirements.lock` pins exact versions; `data/manifest.json` records source and output hashes (no timestamps). CI rebuilds and fails on any drift in `data/`.
-- **Knowledge base contract.** `kb/kb-contract.md` plus `kb/validate.py`: shared id formats, alias files for process ids, manifests with sha256 per file. Unresolved keys are errors.
+- **Knowledge base contract.** [kb/kb-contract.md](../kb/kb-contract.md) plus `kb/validate.py`: shared id formats, alias files for process ids, manifests with sha256 per file. Unresolved keys are errors.
 - **Map MCP server.** A stateless Streamable HTTP endpoint is just JSON-RPC over POST (`initialize`, `tools/list`, `tools/call`). Tools are intent-shaped: `find_object`, `describe_table`, `trace_chain`, `list_operations_for`, `who_can_see`, `compare_to_target_schema`. The map ships as one gzipped JSON bundle; no DuckDB in the function.
 - **Live tenant MCP.** claude.ai custom connectors need OAuth, so the server proxies to Workday's own sign-in and seals Workday tokens inside its own (stateless). Read-only SOAP guard: the server writes the `Get_*_Request` root element itself. Bind sign-in to the starting browser, rate-limit per token, refuse `.`/`..` in path arguments.
-- **Tests.** pytest for pipeline invariants, node tests for MCP, Playwright smoke tests for the explorer and MCP endpoints after each deploy.
+- **Tests.** pytest for pipeline invariants, node tests for MCP, and Playwright smoke tests for the explorer and MCP endpoints after each deploy (PR #10, not yet merged).
 - **AI-native blueprint.** Event history as source of truth, plain-English meaning on every field, tools for agents instead of fixed screens, security agents can reason about, agent-run processes with human approvals.
 
 ## 4. Step by step
@@ -115,7 +115,7 @@ Paste and adapt. Replace the angle-bracket parts.
 > Here is a data catalog export from our <ERP> and a demo tenant I'm signed in to in Chrome. Build a map of data → business process → API → security group, hosted free on Vercel with Parquet and DuckDB-WASM. The goal is a blueprint for a free-to-run <HR/Finance/PSA> system, designed AI-native rather than copied. Rules: read-only tenant access, metadata only on the public site, keep a lessons-learned log that every thread writes to, and use parallel agents for research.
 
 **Research thread (one per domain)**
-> Build the <domain> knowledge base following kb/kb-contract.md. Cover data model (tables, columns, relationships), business processes with steps and approving groups, API operations mapped to tables and processes, and security domains and groups. Tag every fact with its source (catalog, workday_docs, tenant, inferred). Validate with kb.validate before handing over. Record lessons.
+> Build the <domain> knowledge base following kb/kb-contract.md. Cover data model (tables, columns, relationships), business processes with steps and approving groups, API operations mapped to tables and processes, and security domains and groups. Tag every fact with its source (catalog, workday_docs, public_api_directory, tenant, inferred). Validate with `python3 -m kb.validate <kb folder>` before handing over. Record lessons.
 
 **Persona**
 > You are the <CFO>. Read backlog/PERSONA_BRIEF.md and the knowledge bases. Write your wish list to backlog/wishlists/<persona>.json. Ground each wish in evidence from the knowledge bases. Do not prioritise.

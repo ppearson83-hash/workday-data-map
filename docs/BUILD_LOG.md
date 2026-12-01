@@ -90,7 +90,7 @@ Rules: no secrets, tenant URLs, client ids, personal emails or account names; re
 - **Owner decided SEC-001 (22:08):** agents act as the signed-in person (via OAuth or direct login), not with an identity of their own. The HR and PSA knowledge bases had disagreed on this. SEC-002 (rule-based auto-approval) is still open.
 
 ### 21:56 to 22:11 Tooling
-- **Asked:** does Playwright help? Yes, for repeatable checks after each deploy. Thread *Add Playwright smoke tests*: PR #10 with tests for the explorer and both MCP endpoints, run on PRs, after production deploys and daily.
+- **Asked:** does Playwright help? Yes, for repeatable checks after each deploy. Thread *Add Playwright smoke tests*: PR #10 (open, not yet merged) with tests for the explorer and both MCP endpoints, run on PRs, after production deploys and daily.
 - The Workday CLI installer was downloaded through the owner's Chrome; installing it was left to the owner.
 - "Project status" now opens with a "Waiting on you" section listing what needs the owner.
 - **Asked (22:11):** "create a running log of what we are doing so we can share with other people to do the same." This log and the playbook, PR to follow.

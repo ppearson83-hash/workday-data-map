@@ -33,7 +33,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
-- Vercel: the connector account (ppearson-impl) can't see ppearson83-hash repos. The site is deployed from Phill's personal Vercel ("Phill", Hobby) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
+- Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
 
 ## Backlog loop (personas and product managers)
@@ -61,7 +61,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
 - The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
 - SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
-- Developer console extend tenants expire (this one on 2026-12-08); live tools stop when it does.
+- Developer console extend tenants expire (ours about a week after creation); live tools stop when it does.
 ## Knowledge base contract (kb/)
 - The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
 - MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
