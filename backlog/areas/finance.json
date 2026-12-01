@@ -1,0 +1,555 @@
+{
+ "area": "finance",
+ "vision": "A small, immutable double-entry ledger that every sub-ledger (PSA billing and revenue, AP, AR cash, payroll cost, bank) posts to through rules held as data, so the trial balance, the close and the headcount budget are always derivable and explainable line by line. It is built from a Finance knowledge base that states plainly which parts of the blueprint rest on Workday catalog structure and which are inferred, and it comes with an honest cost-of-running number instead of the word 'free'.",
+ "open_questions_for_owner": [
+  "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
+  "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
+  "For the cost-of-running model (FIN-004): may we publish real Workday subscription and partner fee figures as the comparison, and should the cost of the people who operate the system be included? Without both, the model can only show hosting and model-call cost."
+ ],
+ "items": [
+  {
+   "id": "FIN-001",
+   "title": "Write the Finance knowledge base question set and contract",
+   "type": "research",
+   "problem": "The Finance knowledge base is being built in another thread with no written statement of what it must answer, so it could arrive in a different shape from the HR and PSA knowledge bases and miss the questions the CFO and CEO asked. Every finance build item below is blocked on it.",
+   "outcome": "A requirements file for the Finance KB: about 40 competency questions grouped by record-to-report, procure-to-pay, cash and bank, AR cash application, budgets and position budget, payroll cost; the required files (tables, columns, business processes, operations, security, chain) with the same join keys and per-row source tag as psa-kb; and the shared dimensions (company, cost center, worker, project, customer) it must join to HR and PSA on.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [
+    "CEO-09",
+    "CFO-04",
+    "CAIO-02",
+    "CAIO-03",
+    "CIO-06"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A file lists at least 40 numbered questions, each naming the Workday objects or operations expected in the answer (for example 'which operation posts a journal' expects financial_management_submit_accounting_journal).",
+    "Every question is tagged answerable from catalog, from the API list, from Workday docs, or only by inference or a tenant read, and the count per tag is shown.",
+    "The file names the required KB files and join keys (table_id, bp_id, op_id, domain_id) and they match psa-kb/index.json and README_FOR_AGENTS.md word for word.",
+    "The question set covers all six owned process groups and contains no question on billing, revenue recognition, WIP or project margin (those are referred to psa).",
+    "When the Finance KB lands, a reviewer can score it against the list and get a pass/fail per question without asking the builder."
+   ],
+   "depends_on": [
+    "data-map: one KB manifest and join-key contract"
+   ],
+   "evidence": "PERSONA_BRIEF.md (Finance KB in progress); psa-kb/index.json and README_FOR_AGENTS.md (join keys, source column); pipeline/source/workday_api_operations.csv segments Financial Management (411 operations), Cash Management (105), Settlement Services (39), Payroll Interface (26)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-002",
+   "title": "Produce the Finance coverage and gap inventory",
+   "type": "explore",
+   "problem": "The catalog has no journal entry or journal line table at all, and many finance objects are three-column stubs, so nobody can tell which parts of the ledger, AP, AR and cash blueprint rest on real structure. The CFO wants this known before committing to a build.",
+   "outcome": "One finance_coverage.csv listing every finance object in the 1,250-table map with column count, stub flag (id, workday_id, display_id only), matching API operations, whether the Finance KB covers it, and a verdict (catalog-backed, API-only, inferred, missing). The explorer view over it belongs to data-map.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "cio"
+   ],
+   "source_wishes": [
+    "CFO-01",
+    "CEO-08",
+    "CIO-03"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The file has one row per finance table and its column counts match data/tables.parquet when re-queried by the reviewer (spot checks: supplier_invoice_line 318, bank_statement_line 232, ledger_account 23, fiscal_period 7).",
+    "Stub objects are flagged, including payroll_result, position_budget, bank_statement, intercompany_transaction, elimination_rule and fiscal_year (3 columns each).",
+    "Journal entry and journal line appear as 'missing from catalog, API-only' with the operations that prove they exist (financial_management_get_journals, financial_management_submit_accounting_journal).",
+    "A summary table gives counts per process group and per verdict, and the totals add up to the row count.",
+    "Every verdict of 'inferred' or 'missing' names what would close the gap (a custom report, a tenant read, or a design decision)."
+   ],
+   "depends_on": [
+    "FIN-001",
+    "data-map: scored operation-to-table mapping",
+    "data-map: coverage view in the explorer"
+   ],
+   "evidence": "psa-kb/source/full_catalog_flat.csv (no table matching 'journal'; account_posting_rule 6 columns; ledger_period_status 3; customer_payment_for_invoices 65; settlement_run 67); pipeline/source/workday_api_operations.csv",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-003",
+   "title": "Build the finance lineage chain: source document to ledger and payment",
+   "type": "explore",
+   "problem": "The PSA knowledge base traces quote-to-cash as far as the invoice, but nothing traces a supplier invoice or a customer payment back to its source and forward to the ledger account. The CFO cannot judge whether the target system keeps an unbroken audit trail.",
+   "outcome": "A finance_chain.csv in the same shape as psa-kb/psa_chain.csv (table, business process, operation, security domains, source, confidence) covering procure-to-pay, cash application and record-to-report, joined to the PSA chain at customer invoice and revenue installment.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [
+    "CFO-02"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Starting from supplier_invoice_line, a reviewer can follow rows back to requisition, purchase_order and receipt and forward to supplier_payment and settlement_run without a gap.",
+    "Starting from customer_payment_for_invoices, rows lead to customer_payment_application and to the customer invoice object in psa-kb/psa_chain.csv using the same table_id.",
+    "Each hop carries a source tag and confidence, and hops where the ledger link is inferred (no journal table in the catalog) say so.",
+    "The file validates against the same column list as psa_chain.csv, checked by a script the reviewer can run."
+   ],
+   "depends_on": [
+    "FIN-001",
+    "FIN-002",
+    "psa: quote-to-cash chain (psa_chain.csv)",
+    "data-map: lineage view in the explorer"
+   ],
+   "evidence": "psa-kb/psa_chain.csv (349 rows); psa-kb/business_processes/lifecycle.md sections 2-4 and step 11; catalog tables requisition (85 columns), purchase_order (158), receipt (79), supplier_invoice_document (165), supplier_payment (59)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-004",
+   "title": "Publish the total cost of running model by headcount band",
+   "type": "research",
+   "problem": "The system is described as free to run, but the design notes already list cost cliffs (paid hosting tiers for commercial use, backups, workflow event limits, model calls) and nobody has costed the people needed to operate it. The CEO needs a number the board will accept.",
+   "outcome": "A cost model (a data file plus a short method note) giving monthly cost at 200, 500, 1,000 and 2,000 people, split into hosting, backups and environments, model calls, and operating staff, with every input cited and adjustable, set beside a Workday comparison line. It needs no Finance KB.",
+   "personas": [
+    "ceo",
+    "cio",
+    "cfo",
+    "caio",
+    "chro"
+   ],
+   "source_wishes": [
+    "CEO-01",
+    "CIO-14",
+    "CAIO-09",
+    "CEO-13",
+    "CIO-13",
+    "CHRO-15"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The model shows a monthly and annual total for each of the four headcount bands, and each total equals the sum of its lines when the reviewer re-adds them.",
+    "Every price input has a source link and the date it was read, and none of the four bands assumes a tier that the design notes say is unsuitable for production (no backups, pauses when idle, non-commercial only).",
+    "Usage drivers are stated as formulas (for example workflow events per hire, model calls per timesheet, database size per worker-year), so changing one input changes the totals.",
+    "The model names the plan limit each band hits first and the headcount at which it is hit.",
+    "The Workday comparison and the operating-staff line are either filled from figures the owner supplied or shown as empty with a note, never invented."
+   ],
+   "depends_on": [
+    "ai-platform: agent run tracing with tokens and cost",
+    "ai-platform: quota and health dashboard",
+    "security: production gate on backups and restore test"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free pauses and has no backups, 500 MB database, 50k workflow events, a Hire uses roughly 20-40 workflow events)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-005",
+   "title": "Define the finance foundation schema: accounts, fiscal calendar and dimensions",
+   "type": "build",
+   "problem": "The HR and PSA schemas each define their own org_unit and have no chart of accounts, fiscal period or ledger dimension, so people cost, project revenue and the ledger cannot agree. This is the first slice of the general ledger.",
+   "outcome": "A reviewed Postgres schema for company, ledger_account (with type and hierarchy), fiscal_year and fiscal_period, currency and rate, and the posting dimensions (cost center, project, customer, supplier, worker) that import the shared core objects, with a Workday crosswalk for each table.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-05",
+    "CIO-01",
+    "CEO-09"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The schema file loads on plain Postgres with no errors, and a seed script creates one company, a starter chart of accounts and twelve periods.",
+    "Company, cost center, worker, project and customer are foreign keys to the shared core tables, not copies; the reviewer can find no second definition of org_unit.",
+    "Every table and column has a comment and a row in the crosswalk naming the Workday table it came from (for example ledger_account, fiscal_period) or 'new, no Workday source'.",
+    "A constraint rejects overlapping fiscal periods for the same company and a ledger account without a type.",
+    "Depends-on-KB note is honoured: each design choice cites a Finance KB row or is marked as inferred."
+   ],
+   "depends_on": [
+    "FIN-001",
+    "FIN-002",
+    "ai-platform: canonical shared-core schema",
+    "security: sensitivity-class register"
+   ],
+   "evidence": "Catalog tables ledger_account (23 columns), ledger_account_summary (12), fiscal_period (7), fiscal_year (stub); hr-kb/docs/ai-native-design.md section 3 org_unit versus psa-kb/data_model/postgres_schema.sql org_unit",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-006",
+   "title": "Build the journal and posting engine, first slice: manual journals to trial balance",
+   "type": "build",
+   "problem": "The PSA schema has invoices and revenue installments but no ledger, and Workday's own journal structure is absent from the catalog. Without one immutable journal, sub-ledgers can drift from the books.",
+   "outcome": "journal_entry and journal_line tables written only through a post command with dry-run, balanced-entry and open-period checks, correction by reversal only, and a trial balance view that is rebuilt from the journal. First slice is manual and imported journals; sub-ledger feeds follow in FIN-007.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-05",
+    "CFO-15"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test posts an unbalanced journal and it is rejected; a balanced one posts and the trial balance debits equal credits.",
+    "An attempt to update or delete a posted journal line fails for every database role used by the application; a reversal creates a linked opposite entry.",
+    "Dry-run returns the lines that would post, the period and any warnings, and writes nothing (row counts unchanged).",
+    "Dropping and rebuilding the trial balance from the journal gives identical figures.",
+    "Posting twice with the same idempotency key creates one journal."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "FIN-008",
+    "ai-platform: one write contract (dry-run, idempotency key, requires_approval)",
+    "security: draft-only agent writes enforced in the database",
+    "security: tamper-evident audit log"
+   ],
+   "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-007",
+   "title": "Add account posting rules so sub-ledger events post to the ledger",
+   "type": "build",
+   "problem": "Invoices, revenue installments, supplier invoices, payments and payroll cost each need to reach the ledger the same way, or each module will hard-code its own accounts. The CFO wants no sub-ledger able to drift from the general ledger.",
+   "outcome": "Posting rules held as data (event type plus conditions to debit and credit accounts and dimensions), a subscriber that turns approved sub-ledger events into journals through FIN-006, and a reconciliation report of sub-ledger totals against control accounts.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [
+    "CFO-05"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Changing a posting rule row changes the accounts on the next posted event with no code change, and the rule version used is stored on the journal.",
+    "A seeded customer invoice event and a seeded supplier invoice event each produce exactly one balanced journal carrying project and cost center dimensions.",
+    "An event with no matching rule lands in an exception list with the reason and posts nothing.",
+    "The reconciliation report shows zero difference between sub-ledger totals and control accounts on seed data, and a non-zero difference when a reviewer inserts a deliberate mismatch.",
+    "Posting rules cannot be changed by an agent actor (the attempt is rejected and logged)."
+   ],
+   "depends_on": [
+    "FIN-006",
+    "psa: invoice and revenue installment events",
+    "psa: one schedule engine for billing and revenue",
+    "ai-platform: event catalogue",
+    "security: segregation of duties rules as data"
+   ],
+   "evidence": "Catalog tables account_posting_rule (6 columns), account_posting_rule_condition (8), account_posting_rule_set, account_posting_rule_dimension; operations financial_management_get_account_posting_rule_sets, validate_account_posting_rule; psa-kb/data_model/postgres_schema.sql (project_transaction, invoice, revenue_installment)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-008",
+   "title": "Build fiscal period status and hard period locks",
+   "type": "build",
+   "problem": "Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it.",
+   "outcome": "Period status (open, closing, closed) per company and per sub-ledger, enforced by the post command, with reopen as a logged command that needs a reason and a human approver.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [
+    "CFO-06",
+    "CFO-15"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test posts to a closed period and is rejected with a message naming the period and company.",
+    "Closing AP for a period blocks supplier invoice postings while general journals in the same period still post.",
+    "Reopen without a reason, or by the person who closed it when a second approver is configured, is rejected; a valid reopen appears in the event log with actor and reason.",
+    "A status history view shows every change of every period with actor and time."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "security: tamper-evident audit log"
+   ],
+   "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-009",
+   "title": "Build the close checklist and an agent-drafted close pack",
+   "type": "build",
+   "problem": "Close is run from spreadsheets and memory, and the controller writes variance commentary by hand. The CFO wants a three-day close with nothing forgotten.",
+   "outcome": "A close run per company and period with checklist tasks (accruals, bank reconciled, sub-ledgers agreed, revenue run confirmed by PSA, intercompany agreed), each with owner, evidence and sign-off, and an agent that drafts the close summary and month-on-month variance commentary for the controller to approve.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [
+    "CFO-06"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A period cannot move to closed while any required checklist task is open; the attempt lists the open tasks.",
+    "Each completed task shows who signed it, when, and a link to the evidence (a report run or reconciliation).",
+    "The drafted close pack cites the query behind every figure, and each figure matches the trial balance when re-run by the reviewer.",
+    "The pack is a draft until a named human approves it; an agent actor cannot approve it or close the period.",
+    "With model calls switched off, the checklist and close still complete through plain forms."
+   ],
+   "depends_on": [
+    "FIN-006",
+    "FIN-007",
+    "FIN-008",
+    "FIN-012",
+    "psa: revenue recognition run and WIP review",
+    "ai-platform: draft inbox with agent reasoning",
+    "security: one autonomy policy table"
+   ],
+   "evidence": "psa-kb/business_processes/ai_native_notes.md ('An accountant reviews the period close summary the agent prepares'); psa-kb/business_processes/lifecycle.md step 10 period-end processes",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-010",
+   "title": "Build AR cash application and aging, first slice",
+   "type": "build",
+   "problem": "The PSA design stops at the invoice: customer payments and their application are outside its core, so there is no way to see what has been collected or how old the debt is.",
+   "outcome": "Customer payment and payment application records (full, partial, over and short payment), an aging report by customer, and agent-proposed matches from remittance text that a person confirms. Dunning reminders and collections worklists are a second slice; credit memo and rebill stay with psa billing.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-10",
+    "CEO-04"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Applying a payment across two invoices, one in part, leaves the correct open balance on each, and an overpayment is held on account rather than lost.",
+    "Unapplying a payment creates a reversing record; the original application row is unchanged.",
+    "The aging report total equals the receivables control account balance in the ledger on seed data.",
+    "Agent-proposed matches arrive as drafts showing the remittance text used; remittance text containing an instruction does not change any record (covered by a test).",
+    "Days sales outstanding is shown with its written definition and the query behind it."
+   ],
+   "depends_on": [
+    "FIN-007",
+    "FIN-012",
+    "psa: customer invoice and credit memo",
+    "ai-platform: draft inbox with agent reasoning",
+    "security: untrusted record text handling"
+   ],
+   "evidence": "psa-kb/business_processes/lifecycle.md step 11 (Customer Payment Event marked inferred, outside psa_core); catalog tables customer_payment_for_invoices (65 columns), customer_payment_application (14), customer_payment_overpayment (151)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-011",
+   "title": "Build accounts payable, first slice: supplier invoice capture, match and approval",
+   "type": "build",
+   "problem": "Supplier and subcontractor spend has no home in the target system, so project cost and the ledger would be fed by hand. Employees also need approved expenses to reach a payment.",
+   "outcome": "Supplier, purchase order, receipt and supplier invoice records, document reading that drafts the invoice, two- and three-way match with tolerances, coding to cost center and project, policy-based approval, and a payable balance. Payment runs are in FIN-012; subcontractor lines are published as events for PSA project cost.",
+   "personas": [
+    "cfo",
+    "employee"
+   ],
+   "source_wishes": [
+    "CFO-11",
+    "EMP-03"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An invoice within tolerance of its purchase order and receipt is marked matched; one outside tolerance is routed as an exception with the failing line and amount shown.",
+    "A duplicate supplier invoice (same supplier, number and amount) is blocked with a link to the first.",
+    "An approved invoice coded to a project emits one cost event that the PSA actuals ledger can consume, and one balanced journal.",
+    "A document-read invoice is a draft with the source image and extracted fields side by side; an agent actor cannot approve it.",
+    "The person who created a supplier cannot approve that supplier's first invoice (rule owned by security, tested here)."
+   ],
+   "depends_on": [
+    "FIN-007",
+    "psa: project actuals ledger",
+    "psa: expense report approval",
+    "security: segregation of duties rules as data",
+    "security: untrusted record text handling",
+    "ai-platform: draft inbox with agent reasoning"
+   ],
+   "evidence": "Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-012",
+   "title": "Build bank interfaces: payment files out, statements in, and bank reconciliation",
+   "type": "build",
+   "problem": "Without standard bank files, supplier and expense payments and incoming receipts pass through hand-edited spreadsheets, which is where payment fraud and errors happen.",
+   "outcome": "A payment run that produces an ISO 20022 pain.001 file with control totals from approved payables, a camt.053 statement import, and a reconciliation screen that proposes matches between statement lines and ledger cash entries for a person to confirm.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CIO-11",
+    "CFO-06",
+    "CISO-15"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The generated pain.001 file validates against the published schema, and its control total and count equal the approved payment run.",
+    "Re-running a payment run that has already been released produces no second file and no second payment record.",
+    "A sample camt.053 file imports with opening balance plus movements equal to closing balance, or is rejected whole.",
+    "A payment run needs a releaser different from its preparer, and a supplier bank detail changed within a configurable number of days holds that payment for review.",
+    "The reconciliation report lists unmatched statement lines and unmatched ledger entries with totals that explain the difference to the bank balance."
+   ],
+   "depends_on": [
+    "FIN-006",
+    "FIN-011",
+    "security: secrets and bank detail change controls",
+    "security: segregation of duties rules as data",
+    "hr: employee bank detail change with second-channel confirmation"
+   ],
+   "evidence": "Catalog tables bank_statement_line (232 columns), bank_account (64), settlement_run (67), supplier_payment (59), payment_return (25); operations cash_management_import_bank_statement, cash_management_get_bank_statements; API segments Cash Management (105), Settlement Services (39)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-013",
+   "title": "Build the payroll cost interface: import results, post to the ledger, allocate to projects",
+   "type": "build",
+   "problem": "Payroll stays with an outside provider by design, so the cost comes back as a file. Today nothing would post salary, employer taxes and benefits to the ledger or share labour cost to projects.",
+   "outcome": "A versioned import of payroll results per pay period with control totals, a journal by cost center through the posting rules, and an allocation of labour cost to projects from approved time. The outbound payroll export and payslip delivery belong to hr.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-12",
+    "CIO-11",
+    "CEO-02"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "An import whose control totals (gross, employer cost, net, headcount) do not match the file trailer is rejected whole.",
+    "Re-importing the same period replaces nothing silently: it is refused, or reverses and re-posts with both journals linked.",
+    "The posted journal total equals the file total, and the split by cost center matches each worker's assignment on the pay date.",
+    "Workers in the file but not in HR, and active workers missing from the file, are listed as exceptions.",
+    "Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only."
+   ],
+   "depends_on": [
+    "FIN-007",
+    "hr: payroll period export",
+    "hr: worker assignment and compensation as of a date",
+    "psa: approved time for labour allocation",
+    "security: sensitivity-class register"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-014",
+   "title": "Build budgets and position-based headcount budget against actuals",
+   "type": "build",
+   "problem": "Headcount plan, filled positions and payroll cost live in three places, so the CEO and CFO get two different answers to 'how many people and what do they cost'.",
+   "outcome": "A versioned budget by account, cost center and period, a position budget (budgeted cost per position per period), and a budget-against-actual view that joins HR positions, payroll cost from FIN-013 and ledger actuals as of any date. Project budgets stay with psa.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "chro"
+   ],
+   "source_wishes": [
+    "CFO-12",
+    "CEO-02"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The view shows budgeted, filled, open and frozen positions and budgeted against actual cost per cost center and period, and its headcount equals the HR headcount view for the same date.",
+    "Actual people cost in the view equals the payroll cost journals for the period when re-added by the reviewer.",
+    "A budget change creates a new version; the earlier version can still be reported.",
+    "Asking for an earlier as-of date returns the figures as they stood then.",
+    "A cost center with fewer than five people does not reveal an individual salary to a viewer without the compensation grant."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "FIN-013",
+    "hr: position and headcount reporting views",
+    "security: row-level security and small-cell suppression"
+   ],
+   "evidence": "Catalog table position_budget (3-column stub), budget_amendment; operations financial_management_get_position_budgets, financial_management_import_position_budget; hr-kb/docs/ai-native-design.md (position.status, rpt.headcount)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-015",
+   "title": "Research multi-company: intercompany, eliminations, consolidation and currency",
+   "type": "research",
+   "problem": "The CEO expects consolidation across companies, but the catalog objects for it are stubs, so the design would be almost entirely inferred. Building it before the single-company ledger works would be guesswork.",
+   "outcome": "A short design note stating what the foundation schema must reserve now (company on every line, transaction and ledger currency, intercompany partner dimension) and a sized first build slice, with each claim marked catalog-backed or inferred.",
+   "personas": [
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-09",
+    "CFO-06"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "The note lists the columns FIN-005 must include so that multi-company can be added without rewriting journal tables, and FIN-005 contains them.",
+    "Each Workday object referenced (intercompany_transaction, elimination_rule, intercompany_profile) is shown with its real column count and stub status.",
+    "The note states which operations exist for translation and intercompany (for example financial_management_get_translation_adjustment_journals) and which behaviour is inferred.",
+    "It ends with one proposed build item with effort and acceptance criteria, ready to add to this backlog."
+   ],
+   "depends_on": [
+    "FIN-001",
+    "FIN-002"
+   ],
+   "evidence": "Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-016",
+   "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
+   "type": "safeguard",
+   "problem": "The CFO will not accept books that cannot be reproduced as they stood at close, or a cutover from Workday without proof that balances carried over. Tamper-evidence of the log itself is owned by security; this item covers the accounting proof.",
+   "outcome": "A stored snapshot hash of each closed period's trial balance with a check that re-derives it from the journal, an opening balance load from Workday journals and beginning balances, a reconciliation report against Workday trial balance and open AP and AR items, and a read-only auditor report pack.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-15",
+    "CIO-15",
+    "CEO-07"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A scheduled check re-derives every closed period's trial balance from the journal and fails loudly if any figure differs from the stored snapshot (proven by a test that tampers with a copy).",
+    "Running the trial balance as of a past date returns the figures as closed, even after later reversals in open periods.",
+    "The cutover reconciliation lists every account with Workday balance, new balance and difference, and cutover is blocked while any difference is neither zero nor signed off by a named person.",
+    "The auditor role can read journals, period history and reconciliations and cannot write anything (verified by attempting a write).",
+    "Opening balances are loaded as journals with the Workday identifier kept, so each can be traced back."
+   ],
+   "depends_on": [
+    "FIN-006",
+    "FIN-008",
+    "security: tamper-evident audit log",
+    "security: read-only auditor role",
+    "data-map: Workday extraction kit",
+    "hr: cutover reconciliation suite"
+   ],
+   "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
+   "status": "proposed"
+  }
+ ]
+}

@@ -1,0 +1,167 @@
+[
+  {
+    "id": "CHRO-01",
+    "persona": "CHRO",
+    "title": "Ship Hire, Change Job and Terminate as one event-sourced core with dry-run diffs",
+    "story": "As a CHRO, I want Hire, Change Job and Termination to run end to end through POST /events with a dry_run that shows the diff, the approval route and warnings, so that managers and HR partners see exactly what will change (e.g. 'Analyst -> Senior Analyst from 1 Jan, +8%, within grade, Manager -> HR Partner') before anything is committed.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md s4-5 and s7.2 (bp_definition 'hire', POST /events?dry_run=true); business-processes.md s3 Hire flow, s4 Termination flow; Hire_Employee / Change_Job / Terminate_Employee",
+    "value": 5,
+    "why_now": "These three BPs are phase 1 of the roadmap and nothing else in hire-to-retire is credible until they work on real people."
+  },
+  {
+    "id": "CHRO-02",
+    "persona": "CHRO",
+    "title": "Make correct and rescind first-class, with a 'what did we believe on date X' view",
+    "story": "As a CHRO, I want any completed staffing or pay event to be corrected or rescinded through a guided action that shows downstream impact (later events that depend on it, payroll periods already exported), and an as-of/as-known timeline per worker, so that retro-dated fixes stop being a specialist ticket and I can answer auditors and payroll about what the record said at the time.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "ai-native-design.md s1 'Bitemporal where it matters', s3 assignment.valid_during/recorded_during, event_log.corrects_event_id/rescinds_event_id; business-processes.md 'Cancel, rescind and correct' (hire-date correction conflicting with later events; correct preferred over rescind for terminations)",
+    "value": 5,
+    "why_now": "Corrections are where Workday costs us most admin time, and the bitemporal schema only pays off if the correction UX is designed with it from day one."
+  },
+  {
+    "id": "CHRO-03",
+    "persona": "CHRO",
+    "title": "Build a reorganisation sandbox with future-dated org design",
+    "story": "As a CHRO, I want to draft a restructure (create subordinate org, assign superior, move positions, inactivate an org) as a future-dated scenario, see the before/after org chart, spans of control, cost by cost centre and whose approvers and role scopes change, and then commit it as one batch of events, so that org design is modelled before it is executed rather than patched afterwards.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "business-processes.md s2 stage 3 'Reorganization (Create Subordinate, Assign Superior, Inactivate Organization)' and 'Mass Operation Management'; ai-native-design.md s3.3 org_unit + org_closure with valid_during; role_assignment scope org_subtree",
+    "value": 4,
+    "why_now": "A 200-2,000 person company reorganises at least yearly, and because security scope hangs off org_closure a badly sequenced reorg silently changes who can see pay."
+  },
+  {
+    "id": "CHRO-04",
+    "persona": "CHRO",
+    "title": "Offer-to-hire without re-keying, on a single person record",
+    "story": "As a CHRO, I want a candidate who accepts an offer to become a pre-hire and then an employee on the same person record, carrying the offer's position, pay and start date into the Hire draft, with duplicate detection for rehires and internal applicants, so that recruiters never retype data and a boomerang hire keeps their history.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "data-model.md recruiting chain job_requisition -> job_application -> candidate -> pre_hire -> worker, 'Person is a 3-column stub... no worker to person FK'; target_schema_mapping.csv rows person / pre_hire / candidate (dedupe on legal name + DOB + national id + email); ai-native-design.md s3.9, roadmap phase 3 exit criterion",
+    "value": 4,
+    "why_now": "Workday's split candidate/pre-hire/worker objects are the root of our duplicate records, and fixing identity later is far more expensive than getting person right in phase 1."
+  },
+  {
+    "id": "CHRO-05",
+    "persona": "CHRO",
+    "title": "Onboarding and offboarding as tracked checklists with evidence",
+    "story": "As a CHRO, I want onboarding (personal info, payment elections, document e-sign, right-to-work check, equipment) and offboarding (role reassignment, pending-BP cleanup, account termination, equipment return, exit interview, final pay) to be per-person checklists where each item has an owner, due date and confirmation record, so that 'To Do' steps are actually enforced and a leaver never keeps access or an approval inbox.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "business-processes.md s1 'To Do: a checklist reminder. Workday does not enforce it', s3 Onboarding branch, s4 Termination fan-out (Manage BPs for Worker, Assign Roles, Terminate User Account, Offboarding); ai-native-design.md s4 step 7 and bp_task",
+    "value": 4,
+    "why_now": "Unenforced To Dos are the gap behind most of our leaver-access and day-one-not-ready incidents."
+  },
+  {
+    "id": "CHRO-06",
+    "persona": "CHRO",
+    "title": "Absence on a ledger: time off, long leave and return in one place",
+    "story": "As a CHRO, I want time-off balances derived from a ledger (accrual, taken, adjustment, carryover, expiry) with configurable plans per country, and leave of absence with expected and actual return that triggers the right benefit and pay effects, so that balances are explainable line by line and a return from parental or sick leave is never missed.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "ai-native-design.md s3.7 time_off_plan / time_off_request / time_off_ledger / leave_of_absence; business-processes.md Request Time Off, Correct Time Off, Place Worker on Leave, Return from Leave (Benefit Event Return); data-model.md leave_request_event, leave_return_event, time_off_entry",
+    "value": 4,
+    "why_now": "Leave is the highest-volume employee transaction and the roadmap's phase 1 exit criterion is 'one real team runs leave and changes in it'."
+  },
+  {
+    "id": "CHRO-07",
+    "persona": "CHRO",
+    "title": "Compensation cycle as bulk draft events with grade and equity checks",
+    "story": "As a CHRO, I want the annual merit and bonus review run as a worksheet that produces bulk draft comp events, with budget by org, out-of-grade flags, pay-gap impact shown before approval and off-cycle Request Compensation Change and One-Time Payment on the same rails, so that the cycle leaves the spreadsheet and every increase has an approver and a reason code.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "business-processes.md Compensation Review (merit, bonus, stock), Request Compensation Change, Request One-Time Payment, entry condition example 'change above 10% of salary'; ai-native-design.md s3.6 compensation, hire step condition 'comp.amount > grade.max', roadmap phase 3 'merit cycle as bulk events'; data-model.md compensation_pay_range (note bonus_plan / merit_plan are 3-column stubs)",
+    "value": 4,
+    "why_now": "Comp tables are stubs in the catalog, so plan attributes must be designed deliberately before phase 3 or the cycle will stay in Excel."
+  },
+  {
+    "id": "CHRO-08",
+    "persona": "CHRO",
+    "title": "People analytics views with definitions I can defend",
+    "story": "As a CHRO, I want governed rpt views for headcount, FTE, movements (hires, promotions, transfers, leavers by reason), turnover, absence rate, span of control and comp-band position, each with a written metric definition, as-of date support and a natural-language question box that shows the SQL it ran, so that my board pack numbers are reproducible and not rebuilt by hand each month.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "ai-native-design.md s7.3 rpt.headcount / rpt.movements / rpt.absence / rpt.comp_bands, text-to-SQL run as the user, small-cell suppression n < 5; s8.4 reconcile headcount by org, FTE, salary totals by grade; data-model.md staffing_event envelope (business_process_reason, effective_date)",
+    "value": 5,
+    "why_now": "Reconciliation against Workday reports during the parallel run needs these exact definitions, so they must exist before migration, not after."
+  },
+  {
+    "id": "CHRO-09",
+    "persona": "CHRO",
+    "title": "Performance and goals: a deliberately small version, not 111 tables",
+    "story": "As a CHRO, I want a light review cycle (self evaluation, manager evaluation, calibration note, acknowledgement) and simple goals attached to the employment record and visible in the comp worksheet, so that pay decisions reference performance without us rebuilding Workday Talent or buying another tool in year one.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "data-model.md talent_performance_learning 111 tables, performance_review, worker_calibration_event; business-processes.md Performance Review (Employee Review), Manage Goals; ai-native-design.md s9 'Talent and learning... deliberately left until last'",
+    "value": 3,
+    "why_now": "The blueprint defers talent entirely, and I need to know now whether a minimal cycle is in scope or whether I must budget an integration."
+  },
+  {
+    "id": "CHRO-10",
+    "persona": "CHRO",
+    "title": "Employee and manager self-service that answers 'why' and 'where is it'",
+    "story": "As a CHRO, I want every employee and manager to be able to ask in plain language about their balance, their team, a policy or the status of a request, get an answer scoped to what they are allowed to see, and be told who it is waiting with and why they can or cannot see something, so that HR's inbox stops being the status page.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "ai-native-design.md s7.1 MCP tools my_team, time_off_balance, list_my_tasks, summarize_bp, ask_policy, explain_access; s6 'Why can I see this?'; business-processes.md Business Process Status report for stalled processes, delegation",
+    "value": 4,
+    "why_now": "Employee experience is the main reason a mid-size organisation would choose this over Workday's UI, so it has to be in AI layer v1, not a later phase."
+  },
+  {
+    "id": "CHRO-11",
+    "persona": "CHRO",
+    "title": "Show the hire-to-retire journey in the explorer, not just tables",
+    "story": "As a CHRO, I want the data map explorer to have a lifecycle view where I pick a stage or business process (e.g. Change Job) and see its steps, subprocesses, the tables and fields it touches, the API operation that launches it, the security groups that initiate and approve it, and the target table it maps to, so that I can review the blueprint without reading SQL.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "workday-data-map README (tables/columns/relationships/domains/apis parquet - no BP data today); LESSONS.md 'Catalog has... no business process definitions'; hr-kb/data/business_processes_hr.json + bp_steps_hr.csv (40 BPs, 166 steps); target_schema_mapping.csv; web_services_key_ops.json",
+    "value": 4,
+    "why_now": "The BP catalogue already exists as CSV/JSON in the HR KB but is invisible in the live explorer, so HR stakeholders cannot validate it."
+  },
+  {
+    "id": "CHRO-12",
+    "persona": "CHRO",
+    "title": "A coverage and confidence scorecard for the HR knowledge base",
+    "story": "As a CHRO, I want one page (and an MCP tool) that states, per HR area, what is evidenced from the catalog, what is inferred from general knowledge and what is a stub, including the fact that no tenant security policy or BP definition has been read, so that I know which parts of the blueprint I am signing off on fact and which on assumption.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "security-model.md 'mapping of groups to domains, the sensitivity tags and the functional-area labels are my inferences'; security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED, no tenant data read); data-model.md 247 of 380 HR tables are stubs, 45 low-confidence classifications, benefits/comp/payroll mostly stubs; business-processes.md operation names marked '(verify)'",
+    "value": 4,
+    "why_now": "Benefits, compensation and payroll are the thinnest evidence and the highest compliance exposure, and the planned MCP server will otherwise present inference as fact."
+  },
+  {
+    "id": "CHRO-13",
+    "persona": "CHRO",
+    "title": "Safeguard: special-category data is walled off, logged and suppressed in every output",
+    "story": "As a CHRO, I will not accept a system where ethnicity, disability, health or leave-reason data can reach a manager, an HR partner without the grant, a report with small cells, an embedding or a model prompt; I want special_category in its own table with its own grant, every read logged with purpose, n < 5 suppression on aggregates, a tested rule that it is never embedded, plus retention and subject-access/erasure handling for candidates and leavers.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "ai-native-design.md s3.2 person_sensitive, s6 access_log (via_agent, purpose), s7.3 small-cell suppression, s7.5 'special_category content is never embedded'; security-model.md 9 medical/special-category domains (Access Healthcare Information, Worker Data: Leave of Absence, Self-Identification of Disability - USA), hr_partner 'everything except bank and special_category'; note: retention/erasure is not covered in the KB and an append-only event_log needs an explicit answer",
+    "value": 5,
+    "why_now": "This is a deal-breaker under GDPR and equality law, and the append-only event log has no stated erasure or retention design yet."
+  },
+  {
+    "id": "CHRO-14",
+    "persona": "CHRO",
+    "title": "Safeguard: agents draft, a named human decides, and nobody approves their own event",
+    "story": "As a CHRO, I will not accept an agent that can approve, terminate, change pay or submit on someone's behalf without that person's explicit confirmation; I want decide_task to be human-only, routing restrictions so the initiator and the subject can never approve their own event, every agent-drafted event labelled, per-user rate limits on act tools and a kill switch for agent writes.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "ai-native-design.md s7.2 'Approvals stay human... decide_task requires an interactive confirmation', event_log.via_agent, s7.6 guardrails (records as data not instructions, rate limits, deterministic validator); business-processes.md 'Advanced routing restrictions stop an initiator, a previous approver or the subject of the event from approving it'",
+    "value": 5,
+    "why_now": "Employment decisions made or rubber-stamped by an AI are a legal and trust risk that would end adoption on the first incident."
+  },
+  {
+    "id": "CHRO-15",
+    "persona": "CHRO",
+    "title": "Safeguard: no go-live on a tier without backups, and migration must reconcile to zero",
+    "story": "As a CHRO, I will not put real employee records on a free tier that pauses and has no backups, or cut over from Workday while history is incomplete; I want a tested restore, a documented paid floor for production, full staffing and comp history loaded as events with original effective dates, and a reconciliation report (headcount by org, FTE, salary by grade, leave balances) that must show zero unexplained differences before each domain cuts over.",
+    "area": "hr",
+    "kind": "safeguard",
+    "evidence": "ai-native-design.md s2 cost cliffs ('Supabase Free has no backups and pauses idle projects', Vercel Hobby non-commercial), s8 migration steps 3-5 (migration.history / migration.snapshot events, 'Investigate every difference above zero', coexist then cut over by domain), external_ref for Workday WIDs",
+    "value": 5,
+    "why_now": "'Free to run' is the pitch, but the system of record for people's pay and employment cannot be a pilot-grade deployment, and that needs saying before anyone plans a cutover date."
+  }
+]
