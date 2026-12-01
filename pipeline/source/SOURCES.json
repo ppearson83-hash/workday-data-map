@@ -6,9 +6,5 @@
   "workday_api_operations.csv": {
     "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
     "export_date": "2026-12-01"
-  },
-  "kb/": {
-    "description": "HR, Finance and PSA knowledge bases from the project's research threads (copied from the shared project files hr-kb, finance-kb, psa-kb)",
-    "export_date": "2026-12-01"
   }
 }

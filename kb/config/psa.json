@@ -4,11 +4,12 @@
   "name": "Workday PSA knowledge base",
   "scope": "psa",
   "owner_thread": "Build PSA knowledge base",
-  "location": "/mnt/project-files/psa-kb/"
+  "location": "kb/snapshot/psa/"
  },
  "exclude": [
   "source/",
-  "scripts/"
+  "scripts/",
+  "tenant/"
  ],
  "files": {
   "README.md": {

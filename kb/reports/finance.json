@@ -2,11 +2,11 @@
  "kb": "finance",
  "contract_version": "1.0",
  "summary": {
-  "files": 28,
+  "files": 21,
   "errors": 0,
-  "warnings": 7,
-  "key_columns": 50,
-  "key_rows_failing": 2530
+  "warnings": 6,
+  "key_columns": 42,
+  "key_rows_failing": 510
  },
  "issues": [
   {
@@ -44,28 +44,9 @@
    "file": "security/security_groups.csv",
    "code": "key_unresolved",
    "message": "typical_domains (domain_id): 40 rows do not resolve"
-  },
-  {
-   "severity": "warning",
-   "file": "tenant/tenant_domain_permissions.csv",
-   "code": "key_unresolved",
-   "message": "domain_id (domain_id): 2020 rows do not resolve"
   }
  ],
  "files": [
-  {
-   "path": "README.md",
-   "format": "md",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 38,
-   "actual_lines": 38,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
-  },
   {
    "path": "README_FOR_AGENTS.md",
    "format": "md",
@@ -498,9 +479,9 @@
      "multi": true,
      "separator": " | ",
      "rows": 176,
-     "rows_empty": 13,
-     "values": 338,
-     "distinct": 75,
+     "rows_empty": 84,
+     "values": 150,
+     "distinct": 41,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "fail_rows": 0,
@@ -895,25 +876,6 @@
     "column": "source"
    },
    "keys": [
-    {
-     "column": "bp_approvers",
-     "kind": "group_id",
-     "multi": true,
-     "separator": " | ",
-     "rows": 2156,
-     "rows_empty": 2000,
-     "values": 1818,
-     "distinct": 54,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    },
     {
      "column": "bp_id",
      "kind": "bp_id",
@@ -1350,260 +1312,6 @@
      "alias_suggestions": {}
     }
    ]
-  },
-  {
-   "path": "tenant/README_tenant.md",
-   "format": "md",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 50,
-   "actual_lines": 50,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
-   "path": "tenant/tenant_bp_policies.csv",
-   "format": "csv",
-   "declared_rows": 121,
-   "actual_rows": 121,
-   "declared_lines": 122,
-   "actual_lines": 122,
-   "sha256_ok": true,
-   "primary_key": [
-    "bp_id"
-   ],
-   "pk_duplicates": 0,
-   "provenance": {
-    "column": "source"
-   },
-   "keys": [
-    {
-     "column": "bp_id",
-     "kind": "bp_id",
-     "multi": false,
-     "separator": null,
-     "rows": 121,
-     "rows_empty": 0,
-     "values": 121,
-     "distinct": 121,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    },
-    {
-     "column": "initiating_groups",
-     "kind": "group_id",
-     "multi": true,
-     "separator": " | ",
-     "rows": 121,
-     "rows_empty": 19,
-     "values": 304,
-     "distinct": 52,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "tenant/tenant_bp_steps.csv",
-   "format": "csv",
-   "declared_rows": 318,
-   "actual_rows": 318,
-   "declared_lines": 319,
-   "actual_lines": 319,
-   "sha256_ok": true,
-   "primary_key": [
-    "bp_id",
-    "step_order"
-   ],
-   "pk_duplicates": 0,
-   "provenance": {
-    "column": "source"
-   },
-   "keys": [
-    {
-     "column": "bp_id",
-     "kind": "bp_id",
-     "multi": false,
-     "separator": null,
-     "rows": 318,
-     "rows_empty": 0,
-     "values": 318,
-     "distinct": 110,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    },
-    {
-     "column": "group_or_subprocess",
-     "kind": "group_id",
-     "multi": true,
-     "separator": " | ",
-     "rows": 318,
-     "rows_empty": 0,
-     "values": 883,
-     "distinct": 69,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "tenant/tenant_domain_permissions.csv",
-   "format": "csv",
-   "declared_rows": 3429,
-   "actual_rows": 3429,
-   "declared_lines": 3430,
-   "actual_lines": 3430,
-   "sha256_ok": true,
-   "primary_key": [
-    "domain_id",
-    "group_name"
-   ],
-   "pk_duplicates": 0,
-   "provenance": {
-    "column": "source"
-   },
-   "keys": [
-    {
-     "column": "domain_id",
-     "kind": "domain_id",
-     "multi": false,
-     "separator": null,
-     "rows": 3429,
-     "rows_empty": 0,
-     "values": 3429,
-     "distinct": 528,
-     "format_fail_rows": 0,
-     "unresolved_rows": 2020,
-     "fail_rows": 2020,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "Process: Schedule Settlement Run",
-       "count": 12
-      },
-      {
-       "value": "Process: Spend Control and Analysis",
-       "count": 12
-      },
-      {
-       "value": "Process: Spend Control and Analysis (Expenses)",
-       "count": 12
-      },
-      {
-       "value": "Process: Recall Response",
-       "count": 11
-      },
-      {
-       "value": "Process: Recall Response - Close",
-       "count": 11
-      }
-     ],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 318,
-     "alias_suggestions": {}
-    },
-    {
-     "column": "group_name",
-     "kind": "group_id",
-     "multi": false,
-     "separator": null,
-     "rows": 3429,
-     "rows_empty": 0,
-     "values": 3429,
-     "distinct": 130,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "tenant/tenant_security_groups.csv",
-   "format": "csv",
-   "declared_rows": 153,
-   "actual_rows": 153,
-   "declared_lines": 154,
-   "actual_lines": 154,
-   "sha256_ok": true,
-   "primary_key": [
-    "group_name"
-   ],
-   "pk_duplicates": 0,
-   "provenance": {
-    "column": "source"
-   },
-   "keys": [
-    {
-     "column": "group_name",
-     "kind": "group_id",
-     "multi": false,
-     "separator": null,
-     "rows": 153,
-     "rows_empty": 0,
-     "values": 153,
-     "distinct": 153,
-     "format_fail_rows": 0,
-     "unresolved_rows": 0,
-     "fail_rows": 0,
-     "alias_fixable_rows": 0,
-     "format_fail_examples": [],
-     "unresolved_examples": [],
-     "format_fail_distinct": 0,
-     "unresolved_distinct": 0,
-     "alias_suggestions": {}
-    }
-   ]
-  },
-  {
-   "path": "tenant/tenant_setup_summary.json",
-   "format": "json",
-   "declared_rows": null,
-   "actual_rows": null,
-   "declared_lines": 57,
-   "actual_lines": 57,
-   "sha256_ok": true,
-   "primary_key": null,
-   "pk_duplicates": null,
-   "provenance": null,
-   "keys": []
   }
  ]
 }

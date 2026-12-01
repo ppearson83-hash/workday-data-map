@@ -4,11 +4,12 @@
   "name": "Workday HR knowledge base",
   "scope": "hr",
   "owner_thread": "Build HR knowledge base",
-  "location": "/mnt/project-files/hr-kb/"
+  "location": "kb/snapshot/hr/"
  },
  "exclude": [
   "source/",
-  "scripts/"
+  "scripts/",
+  "tenant/"
  ],
  "files": {
   "README.md": {

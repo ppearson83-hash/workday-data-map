@@ -1,0 +1,177 @@
+bp_id,bp_name,subdomain,initiating_groups,bp_policy_domain,approving_groups,source,in_docs,in_tenant
+form_1099_adjustment,,,,,,tenant,False,True
+form_1099_electronic_filing_run_event,,,,,,tenant,False,True
+account_certification_event,,,,,,tenant,False,True
+accounting_adjustment_event,Accounting Adjustment Event,gl_accounting,Accountant | Accounting Manager,Process: Accounting Adjustment,,workday_docs; tenant,True,True
+accounting_journal_event,Accounting Journal Event,gl_accounting,Accountant | Accounting Manager | Finance Administrator (EIB/integration),Process: Journal Entry,,workday_docs; tenant,True,True
+accounting_journal_intercompany_event,,,,,,tenant,False,True
+accounting_journal_unpost_intercompany_event,,,,,,tenant,False,True
+accounting_journal_unpost_reverse_event,,,,,,tenant,False,True
+ad_hoc_bank_transaction_event,Ad Hoc Bank Transaction Event,banking_settlement,Cash Manager | Accountant,Process: Ad Hoc Bank Transaction,,workday_docs; tenant,True,True
+ad_hoc_bank_transaction_intercompany_event,,,,,,tenant,False,True
+ad_hoc_payment_event,Ad Hoc Payment Event,banking_settlement,Accounts Payable Settlement Specialist,Process: Ad Hoc Payment,,workday_docs,True,False
+advanced_ship_notice_event,,,,,,tenant,False,True
+allocation_finalize_event,,,,,,tenant,False,True
+allocation_finalize_intercompany_event,,,,,,tenant,False,True
+allocation_plan_event,,,,,,tenant,False,True
+allocation_plan_reprocess_event,,,,,,tenant,False,True
+allocation_run,Allocation Run,gl_accounting,Accountant | Accounting Manager,Process: Allocations,,workday_docs; tenant,True,True
+allocation_run_intercompany_event,,,,,,tenant,False,True
+asset_adjustment_event,,,,,,tenant,False,True
+asset_assign_accounting_event,,,,,,tenant,False,True
+asset_cost_adjustment_event,,,,,,tenant,False,True
+asset_cost_adjustment_impairment,Asset Cost Adjustment / Impairment,assets,Asset Accountant,Process: Business Asset Accounting,,workday_docs,True,False
+asset_disposal_event,Asset Disposal Event,assets,Asset Accountant,Process: Business Asset Disposal,,workday_docs,True,False
+asset_impairment_event,,,,,,tenant,False,True
+asset_issue_event,Asset Issue Event,assets,Asset Specialist,Process: Business Asset Tracking,,workday_docs,True,False
+asset_reclassification_event,,,,,,tenant,False,True
+asset_registration_event,Asset Registration Event,assets,Asset Accountant | Asset Specialist,Process: Business Asset Registration,,workday_docs; tenant,True,True
+asset_removal_event,,,,,,tenant,False,True
+asset_removal_retire,Asset Removal / Retire,assets,Asset Accountant,Process: Business Asset Disposal,,workday_docs,True,False
+asset_transfer_event,Asset Transfer Event,assets,Asset Accountant,Process: Business Asset Transfer,,workday_docs,True,False
+asset_useful_life_update_event,,,,,,tenant,False,True
+assign_plan_as_baseline_event,,,,,,tenant,False,True
+average_daily_balance_event,,,,,,tenant,False,True
+award_amendment_event,Award Amendment Event,projects_grants,Award Contract Owner | Grant Manager,Process: Award,,workday_docs,True,False
+award_billing,Award Billing (Grant Billing),projects_grants,Grant Billing Specialist,Process: Billing Schedule,,workday_docs,True,False
+award_closeout_event,Award Closeout Event,projects_grants,Grant Manager,Process: Award,,workday_docs,True,False
+award_costing_indirect_cost_run,Award Costing / Indirect Cost Run,projects_grants,Grants Accountant,Process: Award Costs,,workday_docs,True,False
+award_event,Award Event,projects_grants,Award Contract Owner | Grant Manager | Grants Accountant,Process: Award,,workday_docs,True,False
+award_proposal_event,Award Proposal Event,projects_grants,Grant Manager | Principal Investigator,Process: Award Proposal,,workday_docs,True,False
+backorder_event,Backorder Event,procurement,Buyer,Process: Purchase Order,,workday_docs; tenant,True,True
+bad_debt_write_off_event,Bad Debt Write off Event,ar_customers,Collector | Accounts Receivable Specialist,Process: Customer Write-off,,workday_docs,True,False
+bad_debt_writeoff_event,,,,,,tenant,False,True
+bank_account_event,Bank Account Event,banking_settlement,Treasurer | Finance Administrator,Set Up: Bank Account,,workday_docs,True,False
+bank_account_transfer_event,Bank Account Transfer Event,banking_settlement,Cash Manager | Treasurer,Process: Bank Account Transfer,,workday_docs,True,False
+bank_account_transfer_for_settlement_event,Bank Account Transfer for Settlement Event,banking_settlement,Cash Manager | Settlement Specialist,Process: Bank Account Transfer for Settlement/Settlement,,workday_docs,True,False
+bank_account_transfer_intercompany_event,Bank Account Transfer Intercompany Event,banking_settlement,Cash Manager | Treasurer,Process: Bank Account Transfer,,workday_docs,True,False
+bank_reconciliation,Bank Reconciliation,banking_settlement,Cash Manager | Accountant,Process: Bank Reconciliation,,workday_docs,True,False
+bank_statement_load,Bank Statement Load,banking_settlement,Cash Manager | Finance Integration Administrator,Process: Bank Statement,,workday_docs,True,False
+billing_schedule_amendment_event,Billing Schedule Amendment Event,ar_customers,Customer Billing Specialist,Process: Billing Schedule,,workday_docs,True,False
+billing_schedule_event,Billing Schedule Event,ar_customers,Customer Billing Specialist | Grant Billing Specialist,Process: Billing Schedule,,workday_docs,True,False
+budget_amendment_event,Budget Amendment Event,budgets,Budget Analyst | Budget Manager,Process: Budget Amendment,,workday_docs; tenant,True,True
+budgetary_roll_forward_close_event,,,,,,tenant,False,True
+cash_basis_accounting_event,,,,,,tenant,False,True
+cash_sale_event,Cash Sale Event,banking_settlement,Customer Payment Specialist,Process: Customer Cash Sale Payment,,workday_docs; tenant,True,True
+cash_sale_intercompany_event,Cash Sale Intercompany Event,ar_customers,Customer Payment Specialist | Accountant,Process: Customer Cash Sale Payment,,workday_docs; tenant,True,True
+change_order,Change Order,procurement,Buyer,Process: Purchase Order,,workday_docs; tenant,True,True
+change_purchase_item_spend_category_request,,,,,,tenant,False,True
+check_budget,Check Budget (Financial),budgets,Budget Manager,Process: Budget Override,,workday_docs; tenant,True,True
+company_accounting_details_update,Company Accounting Details Update,gl_accounting,Finance Administrator,Set Up: Company Accounting,,workday_docs,True,False
+consolidated_invoice_email_event,Consolidated Invoice Email Event,ar_customers,Customer Billing Specialist,Process: Customer Invoice,,workday_docs; tenant,True,True
+consolidation,Consolidation (Translate & Consolidate),gl_accounting,Controller | Accounting Manager,Process: Consolidation,,workday_docs,True,False
+create_change_order_from_contingent_worker_contract,,,,,,tenant,False,True
+create_purchase_order_from_contingent_worker_contract,,,,,,tenant,False,True
+create_supplier_contract_schedule_installments_for_receipt,,,,,,tenant,False,True
+credit_card_transaction_load,Credit Card Transaction Load,expenses,Expense Analyst | Finance Integration Administrator,Organization: Manage Central Travel Card Transactions,,workday_docs,True,False
+cta_run_event,,,,,,tenant,False,True
+customer_contract_amendment_event,Customer Contract Amendment Event,ar_customers,Customer Contract Specialist,Process: Customer Contract,,workday_docs,True,False
+customer_contract_event,Customer Contract Event,ar_customers,Customer Contract Specialist | Revenue Accountant,Process: Customer Contract,,workday_docs,True,False
+customer_deposit_event,Customer Deposit Event,banking_settlement,Customer Deposit Specialist,Process: Customer Deposit,,workday_docs; tenant,True,True
+customer_dispute_collection_case,Customer Dispute / Collection Case,ar_customers,Collector,Process: Customer Invoice,,workday_docs,True,False
+customer_event,Customer Event,ar_customers,Customer Billing Specialist | Accounts Receivable Specialist,Set Up: Customer Accounts,,workday_docs,True,False
+customer_invoice_event,Customer Invoice Adjustment Event,ar_customers,Accounts Receivable Specialist | Customer Billing Specialist,Process: Customer Invoice,,workday_docs,True,False
+customer_invoice_email_event,Customer Invoice Email Event,ar_customers,Customer Billing Specialist,Process: Customer Invoice,,workday_docs; tenant,True,True
+customer_invoice_intercompany_event,Customer Invoice Intercompany Event,ar_customers,Accounts Receivable Specialist | Customer Billing Specialist | Accountant,Process: Customer Invoice,,workday_docs; tenant,True,True
+customer_invoice_maintenance_event,Customer Invoice Maintenance Event,ar_customers,Accounts Receivable Specialist | Customer Billing Specialist,Manage: Customer Invoice,,workday_docs; tenant,True,True
+customer_overpayment_event,Customer Overpayment Event,banking_settlement,Customer Payment Specialist,Process: Customer Payment,,workday_docs; tenant,True,True
+customer_payment_application_event,Customer Payment Application Event,banking_settlement,Customer Payment Specialist,Process: Customer Payment Auto-Application,,workday_docs; tenant,True,True
+customer_payment_event,Customer Payment Event,banking_settlement,Customer Payment Specialist | Cash Manager,Process: Customer Payment,,workday_docs,True,False
+customer_refund_document_event,,,,,,tenant,False,True
+customer_refund_event,Customer Refund Event,banking_settlement,Accounts Receivable Specialist,Process: Customer Refund/Payment,,workday_docs; tenant,True,True
+customer_request_event,Customer Request Event,ar_customers,Accounts Receivable Specialist | Customer Billing Specialist,Process: Customer Request,,workday_docs,True,False
+customer_statement_event,Customer Statement Event,ar_customers,Collector | Accounts Receivable Specialist,Reports: Customer Accounts,,workday_docs; tenant,True,True
+depreciate_assets,Depreciate Assets (Depreciation Run),assets,Asset Accountant,Process: Business Asset Depreciation,,workday_docs,True,False
+direct_intercompany_netting_transaction_group_event,,,,,,tenant,False,True
+dock_logging_manifest_event,,,,,,tenant,False,True
+dunning_letter_email_event,,,,,,tenant,False,True
+equity_pickup_event,,,,,,tenant,False,True
+expense_report_event,Expense Report Event,expenses,Employee as Self-Service | Expense Partner | Expense Analyst,Process: Expense Reports,,workday_docs; tenant,True,True
+expense_report_intercompany_event,,,,,,tenant,False,True
+funding_source_reclassification_event,,,,,,tenant,False,True
+goods_delivery_event,,,,,,tenant,False,True
+goods_delivery_group,,,,,,tenant,False,True
+goods_delivery_run,,,,,,tenant,False,True
+grant_event,Grant Event,projects_grants,Grant Manager,Process: Grant,,workday_docs,True,False
+interest_and_late_fee_event,,,,,,tenant,False,True
+internal_service_delivery_event,Internal Service Delivery Event,procurement,Internal Service Provider Specialist,Process: Internal Service Delivery,,workday_docs; tenant,True,True
+internal_service_delivery_intercompany_event,,,,,,tenant,False,True
+ledger_account_event,Ledger Account Event,gl_accounting,Finance Administrator,Set Up: Account Set,,workday_docs,True,False
+mass_change_worker_on_procurement_document,,,,,,tenant,False,True
+mass_maintain_purchase_items_request,,,,,,tenant,False,True
+miscellaneous_payment_request_event,Miscellaneous Payment Request Event,banking_settlement,Accounts Payable Operations Lead | Employee as Self-Service,Process: Miscellaneous Payment Request,,workday_docs,True,False
+netting_transaction_event,,,,,,tenant,False,True
+new_hire_provisioning,,,,,,tenant,False,True
+new_purchase_items_request,,,,,,tenant,False,True
+noncontrolling_interest_group_run_event,,,,,,tenant,False,True
+noncontrolling_interest_run_event,,,,,,tenant,False,True
+opportunity_event,,,,,,tenant,False,True
+payment_election_enrollment_event,,,,,,tenant,False,True
+payment_printing_event,Payment Printing Event,banking_settlement,Settlement Specialist,Process: Settlement,,workday_docs,True,False
+payment_release_event,Payment Release Event,banking_settlement,Settlement Specialist | Treasurer,Process: Settlement,,workday_docs,True,False
+payment_stop_void,Payment Stop / Void,banking_settlement,Settlement Specialist,Process: Settlement,,workday_docs,True,False
+period_close_event,Period Close Event,gl_accounting,Accounting Manager | Controller,Set Up: Period Close,,workday_docs,True,False
+plan_event,Plan Event,budgets,Budget Analyst | Budget Manager,Process: Budget,,workday_docs; tenant,True,True
+position_budget_event,,,,,,tenant,False,True
+position_budget_group,,,,,,tenant,False,True
+prepaid_spend_amortization_event,,,,,,tenant,False,True
+prepaid_spend_amortization_schedule_event,,,,,,tenant,False,True
+print_checks_task,Print Checks Task,banking_settlement,Settlement Specialist,Process: Settlement,,workday_docs,True,False
+procurement_card_transaction_verification_event,Procurement Card Transaction Verification Event,procurement,Procurement Card Holder | Procurement Card Administrator,Process: Procurement Card Transaction Verification,,workday_docs; tenant,True,True
+procurement_card_transaction_verification_intercompany_event,,,,,,tenant,False,True
+procurement_document_mass_action_event,,,,,,tenant,False,True
+procurement_roll_forward,,,,,,tenant,False,True
+project_budget_event,Project Budget Event,projects_grants,Project Manager | Project Accountant,Process: Project Budget,,workday_docs,True,False
+create_project,Project Event,projects_grants,Project Manager | Project Accountant,Process: Project,,workday_docs,True,False
+purchase_item_event,,,,,,tenant,False,True
+purchase_order_acknowledgement_event,,,,,,tenant,False,True
+purchase_order_acknowledgment_event,Purchase Order Acknowledgment Event,procurement,Buyer,Process: Purchase Order,,workday_docs,True,False
+purchase_order_event,Purchase Order Event,procurement,Buyer,Process: Purchase Order,,workday_docs; tenant,True,True
+purchase_order_intercompany_event,,,,,,tenant,False,True
+purchase_order_issue_event,Purchase Order Issue Event,procurement,Buyer,Process: Purchase Order,,workday_docs; tenant,True,True
+purchase_order_xml_issue,Purchase Order XML Issue,procurement,Buyer,Process: Purchase Order,,workday_docs; tenant,True,True
+recall_event,,,,,,tenant,False,True
+recall_reaction,,,,,,tenant,False,True
+recall_response_event,,,,,,tenant,False,True
+receipt,Receipt,procurement,Receiver | Employee as Self-Service | Buyer,Process: Receipt,,workday_docs; tenant,True,True
+receipt_accrual_event,,,,,,tenant,False,True
+receipt_adjustment,,,,,,tenant,False,True
+receivable_repayment_event,Receivable Repayment Event,expenses,Expense Partner,Process: Receivable Repayment,,workday_docs,True,False
+recognize_revenue,Recognize Revenue (Revenue Recognition Run),ar_customers,Revenue Accountant,Process: Revenue Recognition,,workday_docs,True,False
+reconciliation_period_event,,,,,,tenant,False,True
+record_intercompany_receipt_event,Record Intercompany Receipt Event,gl_accounting,Accountant | Settlement Specialist,Process: Intercompany Payment/Settlement,,workday_docs; tenant,True,True
+recurring_journal_generation,Recurring Journal Generation,gl_accounting,Accountant | Accounting Manager,Process: Journal Entry,,workday_docs,True,False
+recurring_journal_template_event,,,,,,tenant,False,True
+recurring_supplier_invoice,,,,,,tenant,False,True
+reopen_procurement_documents_event,,,,,,tenant,False,True
+request_for_quote_award_event,,,,,,tenant,False,True
+request_for_quote_event,Request for Quote Event,procurement,Buyer,Process: Request for Quote,,workday_docs; tenant,True,True
+request_for_quote_response_event,,,,,,tenant,False,True
+requisition_change_event,Requisition Change Event,procurement,Employee as Self-Service | Buyer,Process: Requisition,,workday_docs,True,False
+requisition_event,Requisition Event,procurement,Employee as Self-Service | Buyer,Process: Requisition,,workday_docs; tenant,True,True
+requisition_intercompany_event,,,,,,tenant,False,True
+requisition_sourcing_event,,,,,,tenant,False,True
+return_to_supplier,Return to Supplier,procurement,Receiver | Buyer,Process: Receipt,,workday_docs; tenant,True,True
+revaluation_run_event,,,,,,tenant,False,True
+revenue_recognition_schedule_event,Revenue Recognition Schedule Event,ar_customers,Revenue Accountant,Process: Revenue Recognition,,workday_docs,True,False
+review_credit_card_transaction_event,,,,,,tenant,False,True
+settlement_run_event,Settlement Run Event,banking_settlement,Settlement Specialist | Accounts Payable Settlement Specialist,Process: Settlement,,workday_docs,True,False
+source_from_storage_event,,,,,,tenant,False,True
+spend_authorization_event,Spend Authorization Event,expenses,Employee as Self-Service | Expense Partner,Process: Spend Authorization,,workday_docs; tenant,True,True
+spend_authorization_mass_close_event,,,,,,tenant,False,True
+supplier_accounts_match_event,Supplier Accounts Match Event,ap_suppliers,Accounts Payable Operations Lead | Buyer,Process: Supplier Invoice - Core,,workday_docs; tenant,True,True
+supplier_accounts_match_exception_override_event,,,,,,tenant,False,True
+supplier_change_event,Supplier Change Event,ap_suppliers,Supplier Administrator,Process: Supplier Change,,workday_docs,True,False
+supplier_contract_amendment_event,Supplier Contract Amendment Event,ap_suppliers,Supplier Contract Specialist | Buyer,Process: Supplier Contract,,workday_docs,True,False
+supplier_contract_event,Supplier Contract Event,ap_suppliers,Supplier Contract Specialist | Buyer,Process: Supplier Contract,,workday_docs,True,False
+supplier_event,Supplier Event,ap_suppliers,Supplier Administrator,Process: Supplier Create,,workday_docs,True,False
+supplier_invoice_adjustment_event,Supplier Invoice Adjustment Event,ap_suppliers,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead,Process: Supplier Invoice - Core,,workday_docs,True,False
+supplier_invoice_event,Supplier Invoice Event,ap_suppliers,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead | Accounts Payable Specialist,Process: Supplier Invoice - Core,,workday_docs; tenant,True,True
+supplier_invoice_hold_allow_payment,Supplier Invoice Hold/Allow Payment,ap_suppliers,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead,Process: Supplier Invoice - Core,,workday_docs,True,False
+supplier_invoice_intercompany_event,,,,,,tenant,False,True
+supplier_invoice_request_event,Supplier Invoice Request Event,ap_suppliers,Employee as Self-Service | Accounts Payable Data Entry Specialist,Process: Supplier Invoice Request,,workday_docs; tenant,True,True
+supplier_refund_event,,,,,,tenant,False,True
+supplier_request_event,Supplier Request Event,ap_suppliers,Employee as Self-Service | Buyer,Process: Supplier Request,,workday_docs,True,False
+tax_declaration_netting_transaction_event,,,,,,tenant,False,True
+transaction_match_write_off_event,,,,,,tenant,False,True
+update_supplier_items_event,,,,,,tenant,False,True
