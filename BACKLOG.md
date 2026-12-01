@@ -6,22 +6,22 @@ Iteration 3, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by 
 
 ## Suggested first picks
 
-The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-021, INT-003, INT-012, MAP-023.
+The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-021, INT-003, INT-012, MAP-023, SEC-018, FIN-004, PSA-017, AI-003.
 
 ## Do next (P0)
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
-| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | proposed |
+| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | picked |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
-| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | proposed |
+| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | picked |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | picked |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | picked |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
-| AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | proposed |
+| AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | picked |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | picked |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
@@ -547,7 +547,7 @@ Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-0
 
 ### AI-003 Build the golden-question eval set for the map and run it in CI
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** There is no way to tell whether a change to a tool description, the KB or the model made map answers better or worse. PSA has no evaluation at all and HR only names one as a roadmap exit criterion. The six tools are now live, so the set can be run against the real endpoint, but its ids must be the contract ids or every case is rewritten when AI-017 lands.
 
@@ -1300,7 +1300,7 @@ Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: MAP-010. 
 
 ### SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status picked
 
 **Problem.** MAP-001 made the pipeline the single path from source files to the public data and the MCP bundle, but the workflow only tests: actions are referenced by tag, requirements.lock has no hashes, no path needs a code-owner review, and nothing in the repo makes the Vercel deploy wait for a green build, so a red build can still ship.
 
@@ -1965,7 +1965,7 @@ A consultant logs time in a sentence, and that one approved entry flows through 
 
 ### PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance
 
-P0 · value 5 · effort S · safeguard · status proposed
+P0 · value 5 · effort S · safeguard · status picked
 
 **Problem.** Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up. Since iteration 3 the shared core exists (HR-001 done), and blueprint/core/design.md already names the core table that replaces PSA's company, org_unit, worker, event_log and approval_task; the ownership file must agree with that table and only customer, note, ai_embedding and the outbox remain to be decided.
 
@@ -2304,7 +2304,7 @@ A small, immutable double-entry ledger that every sub-ledger (PSA billing and re
 
 ### FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder
 
-P0 · value 5 · effort S · research · status proposed
+P0 · value 5 · effort S · research · status picked
 
 **Problem.** The product is called free but nothing says what it costs to run, and since iteration 1 two more things are sold before any replacement (an assessment run, a built integration) that have no unit cost at all. The CEO cannot buy the first rung, and the CIO cannot operate an integration, without a number. 'Hosting stays on the free plan' was also recorded with no end condition, so the model must price the day after free: the monthly cost of the paid plan each FIN-025 trigger forces (CEO-29). Whether real Workday subscription and partner fee figures and the cost of operating staff may be published is the owner's call; until then those lines stay empty.
 

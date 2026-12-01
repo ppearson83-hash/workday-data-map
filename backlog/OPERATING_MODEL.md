@@ -64,3 +64,13 @@ python3 backlog/build_backlog.py
 #    outcome, lessons, next). Roles not names, and no secrets, client ids, tenant URLs, emails or account names.
 #    Then regenerate and republish the shareable build log page.
 ```
+
+## Modules
+
+Decided by the owner on 2026-12-01: delivery is split into modules so about eight build threads can run at once without clashing.
+
+- `backlog/modules.json` lists the modules, the folders each owns and which backlog items belong to it. `backlog/MODULES.md` is the generated queue per module, in build order.
+- One build thread per module at a time. A thread edits only its module's folders. A change in another module's folder goes in its own pull request that the owning module's thread reviews.
+- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
+- `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
+- When a module's item merges, the backlog thread sends the coordinator that module's next ready item.

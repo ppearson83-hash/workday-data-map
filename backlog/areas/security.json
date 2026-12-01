@@ -654,7 +654,7 @@
     "SEC-003"
    ],
    "evidence": ".github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-019",

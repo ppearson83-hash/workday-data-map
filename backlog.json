@@ -197,9 +197,9 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
-   "status": "proposed",
+   "status": "picked",
    "area": "finance",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "FIN-018",
@@ -291,9 +291,9 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/psa/schema.sql (41 tables), blueprint/hr/schema.sql (35), blueprint/finance/schema.sql (30); name collisions event_log, org_unit (PSA and HR), company (PSA and Finance); pipeline/blueprint.py only renders the SQL",
-   "status": "proposed",
+   "status": "picked",
    "area": "psa",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "SEC-002",
@@ -522,9 +522,9 @@
     "AI-017"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set ... run it in CI') and roadmap phase 2 exit criteria (>= 90% correct); psa-kb/README.md finding 4 (non-existent names); psa-kb/psa_chain.csv; hr-kb/data/web_services_key_ops.json; kb/kb-contract.md v1.0 (bp_id, op_id forms); finance-kb/finance_chain.csv",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "AI-024",
@@ -4097,9 +4097,9 @@
     "SEC-003"
    ],
    "evidence": ".github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
-   "recommended": false
+   "recommended": true
   },
   {
    "id": "TH-012",
