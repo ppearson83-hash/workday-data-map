@@ -96,3 +96,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
 - Product managers cannot see each other's new items, so the orchestrator has to merge cross-area duplicates afterwards (MAP-020 into SEC-019, AI-021 into MAP-022).
 - The repo root is the published site (no outputDirectory in vercel.json), so anything committed is public, including backlog/, pipeline/source/ and tests/. SEC-003 fixes this.
+
+## Vercel deployment limit
+- The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
+- vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.
