@@ -7,7 +7,7 @@ The contract has four parts:
 1. **Join keys**: one canonical format for `table_id`, `bp_id`, `op_id`, `domain_id` (plus `group_id` and typed references).
 2. **Manifest**: every KB folder has a generated `kb_manifest.json` that lists each file, its row count, hash, primary key, provenance column and which columns carry which keys. Shape: [`schema/kb_manifest.schema.json`](schema/kb_manifest.schema.json).
 3. **Alias table**: [`bp_aliases.csv`](bp_aliases.csv) maps every BP name or id the KBs used to one canonical `bp_id`, and [`bp_registry.csv`](bp_registry.csv) is the canonical BP list.
-4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report. Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md) (Finance conforms: 0 errors).
+4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report. Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md). All three conform (0 errors), and CI fails on any error.
 
 The executable form of the key rules is [`keys.py`](keys.py). If this file and `keys.py` disagree, `keys.py` is what the validator enforces; fix whichever is wrong in the same commit.
 
@@ -34,7 +34,7 @@ A key column holds the bare canonical id. No `table:` or `op:` prefix, no surrou
 
 | KB | File, row | Value in the KB today | bp_id |
 |---|---|---|---|
-| HR | `hr-kb/data/business_processes_hr.csv`, first row | `Create Job Requisition` | `create_job_requisition` |
+| HR | `hr-kb/data/business_processes_hr.csv`, first row | `bp_id` `create_job_requisition` (`bp_name` `Create Job Requisition`) | `create_job_requisition` |
 | PSA | `psa-kb/business_processes/business_processes.csv`, row 2 | `customer_contract_event` | `customer_contract_event` |
 
 The BP display name (`Create Job Requisition`) belongs in a `bp_name` column, not in a key column.
@@ -52,7 +52,7 @@ The BP display name (`Create Job Requisition`) belongs in a `bp_name` column, no
 
 | KB | File, row | Value in the KB today | op_id |
 |---|---|---|---|
-| HR | `hr-kb/data/web_services_hr.csv`, row `absence_management_adjust_time_off` (segment Absence Management, title Adjust Time Off) | `op:Adjust_Time_Off` in the graph | `Absence_Management.Adjust_Time_Off` |
+| HR | `hr-kb/data/web_services_hr.csv`, row `absence_management_adjust_time_off` (segment Absence Management, title Adjust Time Off) | `Absence_Management.Adjust_Time_Off` (`op:Absence_Management.Adjust_Time_Off` in the graph) | `Absence_Management.Adjust_Time_Off` |
 | PSA | `psa-kb/apis/operations.csv`, first row | `Resource_Management.Submit_Project` | `Resource_Management.Submit_Project` |
 
 An operation that is not in `data/apis.parquet` (a newer REST endpoint, a renamed SOAP operation) may still be listed, but it is reported as unresolved until the API catalog includes it.
@@ -74,7 +74,7 @@ The exact Workday security group name (`HR Partner`, `Project Manager`). Same fo
 
 ### Typed references
 
-Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`.
+Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`. An unresolved typed reference has the severity of its kind: `domain:` and `group:` are warnings, `table:`, `bp:` and `op:` errors.
 
 ### Multi-valued cells
 
@@ -139,7 +139,7 @@ One mapping was changed on the way in: psa-kb mapped `assign_roles` to `edit_pro
 
 ```
 python3 -m kb.validate hr|psa|finance [--report-dir kb/reports]     # one snapshot
-python3 -m kb.validate --all --report-dir kb/reports --fail-on integrity   # what CI runs
+python3 -m kb.validate --all --report-dir kb/reports    # what CI runs
 python3 -m kb.validate <kb folder> [--manifest <path>]
 ```
 
@@ -147,7 +147,11 @@ It checks the manifest against the schema, every file's bytes, hash, lines and r
 
 Severity: **error** for a missing or changed file, wrong count, duplicate primary key, a key value in the wrong format, and an unresolved `table_id`, `op_id` or `bp_id`. **Warning** for an unresolved `domain_id` or `group_id`, a non-standard separator, no provenance column, no primary key or description. **Info** for rows the alias table can fix.
 
-Exit code: `0` no errors, `1` errors, `2` manifest unreadable. With `--fail-on integrity` only integrity errors (manifest schema, a file missing, unlisted or changed since the manifest was generated, wrong line or row count) give `1`; content errors stay in the report. CI runs that on every snapshot, regenerates `kb/reports/` and fails if the reports differ from what is committed, so a change in a KB's error count is reviewed in the pull request. The report has no timestamps, so the same input gives the same bytes.
+Exit code: `0` no errors, `1` errors, `2` manifest unreadable. With `--fail-on integrity` only integrity errors (manifest schema, a file missing, unlisted or changed since the manifest was generated, wrong line or row count) give `1`; content errors stay in the report. CI runs the full check (any error fails) on every snapshot, regenerates `kb/reports/` and fails if the reports differ from what is committed, so a change in a KB's warnings is reviewed in the pull request.
+
+### Conforming a KB
+
+`python3 -m kb.conform hr psa` rewrites the HR and PSA masters into contract form (Finance has `finance-kb/scripts/conform_contract.py`); it is idempotent, so run it after any research thread updates a master, then `python3 -m kb.refresh`. What it does: HR `bp_type` display names become `bp_name` next to a canonical `bp_id`; `op:` and `Segment: Operation (note)` references become `<Service>.<Operation>` (the text as written stays in `web_service_ops_raw`); PSA REST paths and renamed SOAP operations get their catalog op_id, and operations not in the catalog move to `apis/operations_unresolved.csv` (`candidate_op_id`), with `op_candidate` on chain rows that named them. The report has no timestamps, so the same input gives the same bytes.
 
 ## Snapshot
 
