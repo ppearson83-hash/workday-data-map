@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) from pipeline/source/ and blueprint/.
+# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from pipeline/source/ and blueprint/.
 # Setup: python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock && . .venv/bin/activate
 # Check: python -m pytest
 set -euo pipefail
@@ -12,4 +12,7 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/kb.py pipeline/source/kb/hr-kb pipeline/source/kb/finance-kb pipeline/source/kb/psa-kb data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
+# MCP server bundle (mcp/data/map.json.gz) and its count check
+"$PY" mcp/build_bundle.py
+"$PY" mcp/test/duckdb_counts.py
 "$PY" pipeline/manifest.py

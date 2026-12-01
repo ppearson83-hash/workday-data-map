@@ -10,7 +10,8 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
 CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/kb.py', 'pipeline/blueprint.py',
-        'pipeline/to_arrow.py', 'pipeline/manifest.py', 'requirements.lock']
+        'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py',
+        'requirements.lock']
 
 def files_under(d):
     """Relative paths of all files under d, sorted, skipping caches."""

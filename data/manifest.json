@@ -3,7 +3,7 @@
   "export_date": "2026-12-01",
   "sources": {
     "kb/": {
-      "sha256": "42ab10fbdedc77500286223bd18b8a4c1b454c4e2641f85391b9cc8bb08f259c",
+      "sha256": "8100714270176f51c908a0cf3fcc509786ef8fe90d9f8262d753a267de4f5990",
       "description": "HR, Finance and PSA knowledge bases from the project's research threads (copied from the shared project files hr-kb, finance-kb, psa-kb)",
       "export_date": "2026-12-01",
       "files": {
@@ -19,13 +19,28 @@
         "hr-kb/data/business_object_map.csv": "c9ea69f8ee57adff3aae86cad4fa3bbbdc1ab0dd89d0a76cc266a8a076bb4c66",
         "hr-kb/data/business_processes_hr.csv": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc",
         "hr-kb/data/security_groups_hr.csv": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+        "hr/bp_op_links.csv": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
+        "hr/business_processes_hr.json": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a",
+        "hr/kb_graph_edges.csv": "3b33af94fac7d5d3f92ab2c02174915368f6ba88f53811a7aa56fc1ec445090e",
+        "hr/security_domains_hr.csv": "e80798c0aee51acb7d7fa8aafd694517c23c4eb9f876d45ab5dc3fd08e0fd442",
+        "hr/security_groups_hr.csv": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+        "hr/target_schema_mapping.csv": "fa50cfcb338e6a564c4c96c731ace0ea53b46e6c9449b4bbf594544ba1b095bb",
         "psa-kb/apis/operations.csv": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
         "psa-kb/bp_aliases.csv": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
         "psa-kb/business_processes/bp_object_map.csv": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b",
         "psa-kb/business_processes/business_processes.csv": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
         "psa-kb/psa_chain.csv": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
         "psa-kb/security/bp_security.csv": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
-        "psa-kb/security/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1"
+        "psa-kb/security/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1",
+        "psa/bp_aliases.csv": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
+        "psa/bp_security.csv": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
+        "psa/business_processes.csv": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
+        "psa/domains.csv": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616",
+        "psa/op_table_map.csv": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b",
+        "psa/operations.csv": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
+        "psa/postgres_schema.sql": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2",
+        "psa/psa_chain.csv": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
+        "psa/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1"
       }
     },
     "workday_api_operations.csv": {
@@ -46,7 +61,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "b874ebb143820a55408926897a5c945cf0573c75a88005c522f9f6c1f774728a",
+    "code_sha256": "f844f5eecfdbd9f08f38409aa78b7f3fa5654225908fe40188bf32d9c4c89448",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -55,6 +70,8 @@
       "pipeline/blueprint.py",
       "pipeline/to_arrow.py",
       "pipeline/manifest.py",
+      "mcp/build_bundle.py",
+      "mcp/test/duckdb_counts.py",
       "requirements.lock"
     ],
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"

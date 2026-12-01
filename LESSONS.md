@@ -42,8 +42,16 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Personas reading both knowledge bases surface contradictions between them (agent identity, auto-approval, two `org_unit` definitions). Treat those as owner decisions, not backlog items to build.
 - pyarrow and duckdb are not installed in fresh cloud sessions, so agents fall back to the catalog CSVs for counts; install them first if an agent needs to query `data/*.parquet`.
 
+## MCP server
+- A stateless Streamable HTTP MCP server is just JSON-RPC over POST: answer `initialize`, `tools/list`, `tools/call`, `ping`; return 202 with no body for notifications and 405 for GET (no SSE). The official SDK client connects to that fine, so no SDK dependency is needed server-side.
+- Ship the map to the function as one gzipped JSON bundle (about 1.3 MB, loads in about 0.1 s, about 50 MB heap) and list it in `vercel.json` `functions.includeFiles`; no DuckDB in the function.
+- Page by bytes as well as by row count: a 380-column table fits about 45 rows in 20 KB.
+- psa_chain.csv op ids that are REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) don't resolve to the operation catalogue; they keep `op_id` null and an `inferred` op hop.
+- DuckDB 2.0 Python relations have no `fetchone()`; use `.fetchall()[0][0]`.
+
 ## Reproducibility
 - With requirements.lock pins (pandas 3.1.2, pyarrow 26.0.1) Parquet and Arrow output is byte-identical across rebuilds, so CI can `git diff --exit-code data/`. A different pyarrow/pandas version changes bytes (pandas metadata) but not content; rebuild and commit data/ when bumping pins.
 - Keep data/manifest.json free of timestamps and git commit ids, or every rebuild drifts. It records a hash of the pipeline code instead; `git log -- pipeline requirements.lock` finds the commit.
 - The drift check really depends on the lock: running pipeline/run.sh with pandas 3.0.5 instead of 3.1.2 changes every Parquet sha256. Always rebuild in a venv from requirements.lock (run.sh uses .venv/bin/python if it exists).
 - requirements.lock is part of the pipeline code hash, so adding a package (even a test-only one) changes data/manifest.json; rebuild in the pinned env and commit both.
+- mcp/build_bundle.py used today's date as built_at, which would drift CI every day; it now uses the source export date from pipeline/source/SOURCES.json. CI also diffs mcp/data/ and runs the node tests.
