@@ -36,7 +36,7 @@ The orchestrator's pick across all areas: .
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement on catalogue change | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | proposed |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
-| INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
+| INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
@@ -2993,7 +2993,7 @@ Turn a supplier's interface spec into a tested integration, its design documents
 
 ### INT-001 Build the spec-to-integration engine core
 
-P0 · value 5 · effort L · build · status in_progress
+P0 · value 5 · effort L · build · status done
 
 **Problem.** Each Workday integration is hand-built from a supplier spec by a consultant.
 
@@ -3006,7 +3006,7 @@ P0 · value 5 · effort L · build · status in_progress
 - [ ] The spec validator rejects a deliberately broken spec
 - [ ] An independent reviewer reproduces both examples from a clean checkout
 
-Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'; delivered in PR #6 (engine run end to end on a UK pension file spec and SCIM).
 
 ### INT-003 Validate JSON and XML output against the spec
 

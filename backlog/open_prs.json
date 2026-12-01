@@ -1,11 +1,5 @@
 [
  {
-  "number": 6,
-  "title": "Integration engine with pension file and SCIM examples (INT-001)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/6"
- },
- {
   "number": 11,
   "title": "Feed explorer, MCP and validator from one snapshot (MAP-011)",
   "state": "Draft",

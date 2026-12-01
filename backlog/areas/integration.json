@@ -28,8 +28,8 @@
     "An independent reviewer reproduces both examples from a clean checkout"
    ],
    "depends_on": [],
-   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress"
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'; delivered in PR #6 (engine run end to end on a UK pension file spec and SCIM).",
+   "status": "done"
   },
   {
    "id": "INT-002",
