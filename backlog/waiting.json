@@ -18,11 +18,5 @@
   "note": "An open question in the integration engine design document.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/6",
   "link_label": "Pull request #6"
- },
- {
-  "title": "Review and merge the backlog updates",
-  "note": "Iteration 2 and the three picked items are in a draft pull request.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/5",
-  "link_label": "Pull request #5"
  }
 ]
