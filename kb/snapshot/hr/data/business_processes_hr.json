@@ -1,6 +1,7 @@
 [
   {
-    "bp_type": "Create Job Requisition",
+    "bp_id": "create_job_requisition",
+    "bp_name": "Create Job Requisition",
     "hr_area": "Recruiting",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Open an approved requisition to fill a new or existing position (or job in job management).",
@@ -59,6 +60,11 @@
       ]
     },
     "web_service_ops": [
+      "Recruiting.Create_Job_Requisition",
+      "Recruiting.Edit_Job_Requisition",
+      "Recruiting.Get_Job_Requisitions"
+    ],
+    "web_service_ops_raw": [
       "Recruiting: Create_Job_Requisition",
       "Recruiting: Edit_Job_Requisition",
       "Recruiting: Get_Job_Requisitions"
@@ -115,7 +121,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Job Application",
+    "bp_id": "job_application",
+    "bp_name": "Job Application",
     "hr_area": "Recruiting",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Candidate pipeline for a requisition: screen, assessment, interview, reference check, offer, background check, ready for hire; or dispositioned (declined/rejected).",
@@ -179,6 +186,12 @@
       ]
     },
     "web_service_ops": [
+      "Recruiting.Put_Candidate",
+      "Recruiting.Move_Candidate",
+      "Recruiting.Get_Candidates",
+      "Recruiting.Put_Applicant"
+    ],
+    "web_service_ops_raw": [
       "Recruiting: Put_Candidate",
       "Recruiting: Move_Candidate",
       "Recruiting: Get_Candidates",
@@ -257,7 +270,8 @@
     "notes": "Recruiting dispositions are a candidate-stage action (Decline/Reject with Disposition Reason) inside Job Application rather than a separate BP type."
   },
   {
-    "bp_type": "Offer",
+    "bp_id": "offer",
+    "bp_name": "Offer",
     "hr_area": "Recruiting",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Prepare, approve and send a job offer (or Employment Agreement) to a candidate; candidate accepts/declines.",
@@ -311,6 +325,9 @@
       ]
     },
     "web_service_ops": [
+      "Recruiting.Move_Candidate"
+    ],
+    "web_service_ops_raw": [
       "Recruiting: Move_Candidate (to Offer stage)",
       "Recruiting: Get_Offers (if enabled)"
     ],
@@ -366,7 +383,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Hire",
+    "bp_id": "hire",
+    "bp_name": "Hire",
     "hr_area": "Staffing",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Bring a pre-hire into the organization as an employee in a position/job in a supervisory organization.",
@@ -445,6 +463,11 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Hire_Employee",
+      "Staffing.Get_Workers",
+      "Recruiting.Put_Applicant"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Hire_Employee",
       "Staffing: Get_Workers (verify)",
       "Human_Resources: Put_Applicant (create pre-hire)"
@@ -544,7 +567,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Onboarding",
+    "bp_id": "onboarding",
+    "bp_name": "Onboarding",
     "hr_area": "Onboarding",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Guide new hires, contingent workers and internal movers through pre-boarding and first-day tasks.",
@@ -604,6 +628,10 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Change_Personal_Information",
+      "Human_Resources.Maintain_Contact_Information"
+    ],
+    "web_service_ops_raw": [
       "None direct; data captured via Human_Resources and Payroll ops (e.g. Change_Personal_Information, Maintain_Contact_Information, Submit_Payment_Election)"
     ],
     "steps": [
@@ -678,7 +706,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Contract Contingent Worker",
+    "bp_id": "contract_contingent_worker",
+    "bp_name": "Contract Contingent Worker",
     "hr_area": "Staffing",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Engage a contingent worker (contractor/consultant) in a position or job.",
@@ -737,6 +766,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Contract_Contingent_Worker"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Contract_Contingent_Worker",
       "Staffing: Edit_Contingent_Worker_Contract (verify name)"
     ],
@@ -785,7 +817,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Create Position",
+    "bp_id": "create_position",
+    "bp_name": "Create Position",
     "hr_area": "Staffing",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Create a headcount slot (position) in a position-management supervisory organization.",
@@ -843,6 +876,10 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Create_Position",
+      "Staffing.Get_Positions"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Create_Position",
       "Staffing: Get_Positions"
     ],
@@ -884,7 +921,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Edit Position Restrictions",
+    "bp_id": "edit_position_restrictions",
+    "bp_name": "Edit Position Restrictions",
     "hr_area": "Staffing",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Change restrictions on an unfilled position (job profiles, locations, worker type, time type, availability).",
@@ -926,6 +964,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Edit_Position_Restrictions"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Edit_Position_Restrictions"
     ],
     "steps": [
@@ -951,7 +992,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Close Position",
+    "bp_id": "close_position",
+    "bp_name": "Close Position",
     "hr_area": "Staffing",
     "lifecycle_stage": "1-Plan & Recruit",
     "purpose": "Close an unfilled position so it can no longer be filled (headcount reduction).",
@@ -996,6 +1038,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Close_Position"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Close_Position"
     ],
     "steps": [
@@ -1021,7 +1066,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Change Organization Assignments for Worker",
+    "bp_id": "change_organization_assignments_for_worker",
+    "bp_name": "Change Organization Assignments for Worker",
     "hr_area": "Organizations",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Change cost center, company, region, custom orgs for a worker's position.",
@@ -1070,6 +1116,10 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Change_Organization_Assignments",
+      "Human_Resources.Get_Workers"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Change_Organization_Assignments (verify)",
       "Human_Resources: Get_Workers"
     ],
@@ -1098,7 +1148,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Reorganization / Assign Superior",
+    "bp_id": "reorganization",
+    "bp_name": "Reorganization / Assign Superior",
     "hr_area": "Organizations",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Restructure supervisory organizations (create subordinate, move under new superior, inactivate org) using a dated reorganization event.",
@@ -1155,6 +1206,10 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Add_Update_Organization",
+      "Staffing.Move_Workers_By_Organization"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Put_Supervisory_Organization / Add_Update_Organization (verify)",
       "Staffing: Move_Workers_by_Organization (verify)"
     ],
@@ -1202,7 +1257,8 @@
     "notes": "Several org tasks (Create Subordinate, Inactivate Organization, Assign Superior) are tasks/BPs with their own policies; verify exact BP type names in tenant."
   },
   {
-    "bp_type": "Change Job",
+    "bp_id": "change_job",
+    "bp_name": "Change Job",
     "hr_area": "Staffing",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Single BP for job changes: transfer, promotion, demotion, lateral move, job/location/data change.",
@@ -1269,6 +1325,10 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Change_Job",
+      "Staffing.Get_Workers"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Change_Job",
       "Staffing: Get_Workers"
     ],
@@ -1344,7 +1404,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Add Additional Job",
+    "bp_id": "add_additional_job",
+    "bp_name": "Add Additional Job",
     "hr_area": "Staffing",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Give a worker a secondary concurrent job/position.",
@@ -1398,6 +1459,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Add_Additional_Job"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Add_Additional_Job"
     ],
     "steps": [
@@ -1430,7 +1494,8 @@
     "notes": ""
   },
   {
-    "bp_type": "End Additional Job",
+    "bp_id": "end_additional_job",
+    "bp_name": "End Additional Job",
     "hr_area": "Staffing",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "End a worker's secondary job without terminating the worker.",
@@ -1478,6 +1543,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.End_Additional_Job"
+    ],
+    "web_service_ops_raw": [
       "Staffing: End_Additional_Job"
     ],
     "steps": [
@@ -1503,7 +1571,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Propose Compensation Hire",
+    "bp_id": "propose_compensation_hire",
+    "bp_name": "Propose Compensation Hire",
     "hr_area": "Compensation",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Set initial compensation (grade, plans, amounts) for a new hire; subprocess of Hire.",
@@ -1549,6 +1618,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Hire_Employee"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Hire_Employee (Propose_Compensation_for_Hire_Sub_Data)"
     ],
     "steps": [
@@ -1575,7 +1647,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Propose Compensation Change",
+    "bp_id": "propose_compensation_change",
+    "bp_name": "Propose Compensation Change",
     "hr_area": "Compensation",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Change compensation as part of a job change (Change Job subprocess).",
@@ -1619,6 +1692,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Change_Job"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Change_Job (Propose_Compensation_Change sub-data)"
     ],
     "steps": [
@@ -1645,7 +1721,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Request Compensation Change",
+    "bp_id": "request_compensation_change",
+    "bp_name": "Request Compensation Change",
     "hr_area": "Compensation",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Off-cycle change to pay (salary adjustment, allowance, plan add/remove) outside a job change.",
@@ -1695,6 +1772,9 @@
       ]
     },
     "web_service_ops": [
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
       "Compensation: Request_Compensation_Change"
     ],
     "steps": [
@@ -1734,7 +1814,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Request One-Time Payment",
+    "bp_id": "request_one_time_payment",
+    "bp_name": "Request One-Time Payment",
     "hr_area": "Compensation",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Pay a one-off amount (spot bonus, sign-on, relocation) through a one-time payment plan.",
@@ -1783,6 +1864,9 @@
       ]
     },
     "web_service_ops": [
+      "Compensation.Request_One-Time_Payment"
+    ],
+    "web_service_ops_raw": [
       "Compensation: Request_One-Time_Payment"
     ],
     "steps": [
@@ -1815,7 +1899,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Compensation Review",
+    "bp_id": "compensation_review",
+    "bp_name": "Compensation Review",
     "hr_area": "Compensation",
     "lifecycle_stage": "4-Develop & Reward",
     "purpose": "Annual/periodic merit, bonus and stock review cycle via compensation review worksheets.",
@@ -1870,6 +1955,9 @@
       ]
     },
     "web_service_ops": [
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
       "Compensation: Get_Compensation_Review... (read; verify)",
       "Mostly configured in UI; results via Request_Compensation_Change"
     ],
@@ -1924,7 +2012,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Request Time Off",
+    "bp_id": "request_time_off",
+    "bp_name": "Request Time Off",
     "hr_area": "Absence",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Worker requests time off against time off plans/balances.",
@@ -1978,6 +2067,10 @@
       ]
     },
     "web_service_ops": [
+      "Absence_Management.Enter_Time_Off",
+      "Absence_Management.Get_Time_Off_Plan_Balances"
+    ],
+    "web_service_ops_raw": [
       "Absence_Management: Enter_Time_Off",
       "Absence_Management: Get_Time_Off_Plan_Balances"
     ],
@@ -2011,7 +2104,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Correct Time Off",
+    "bp_id": "correct_time_off",
+    "bp_name": "Correct Time Off",
     "hr_area": "Absence",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Correct or cancel previously approved time off entries.",
@@ -2057,6 +2151,10 @@
       ]
     },
     "web_service_ops": [
+      "Absence_Management.Adjust_Time_Off",
+      "Absence_Management.Enter_Time_Off"
+    ],
+    "web_service_ops_raw": [
       "Absence_Management: Adjust_Time_Off (verify)",
       "Absence_Management: Enter_Time_Off (with correction)"
     ],
@@ -2083,7 +2181,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Place Worker on Leave",
+    "bp_id": "place_worker_on_leave",
+    "bp_name": "Place Worker on Leave",
     "hr_area": "Absence",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Start a leave of absence (medical, parental, statutory, sabbatical) and its impacts on pay/benefits.",
@@ -2139,6 +2238,9 @@
       ]
     },
     "web_service_ops": [
+      "Absence_Management.Request_Leave_of_Absence"
+    ],
+    "web_service_ops_raw": [
       "Absence_Management: Request_Leave_of_Absence"
     ],
     "steps": [
@@ -2185,7 +2287,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Return from Leave",
+    "bp_id": "return_from_leave",
+    "bp_name": "Return from Leave",
     "hr_area": "Absence",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "End a leave and record actual last day of leave / first day back.",
@@ -2235,6 +2338,9 @@
       ]
     },
     "web_service_ops": [
+      "Absence_Management.Request_Return_from_Leave_of_Absence"
+    ],
+    "web_service_ops_raw": [
       "Absence_Management: Request_Return_from_Leave_of_Absence"
     ],
     "steps": [
@@ -2267,7 +2373,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Benefit Change (Benefit Event)",
+    "bp_id": "benefit_change",
+    "bp_name": "Benefit Change (Benefit Event)",
     "hr_area": "Benefits",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Life-event or system-triggered change to benefit elections (marriage, birth, new hire, job change, leave).",
@@ -2324,7 +2431,8 @@
         "Employee As Self"
       ]
     },
-    "web_service_ops": [
+    "web_service_ops": [],
+    "web_service_ops_raw": [
       "Benefits_Administration: Change_Benefit_Elections (verify)",
       "Benefits_Administration: Get_Benefit_Enrollments (verify)"
     ],
@@ -2372,7 +2480,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Open Enrollment Event",
+    "bp_id": "open_enrollment_event",
+    "bp_name": "Open Enrollment Event",
     "hr_area": "Benefits",
     "lifecycle_stage": "4-Develop & Reward",
     "purpose": "Annual open enrollment for all eligible workers.",
@@ -2417,7 +2526,8 @@
         "Benefits Administrator"
       ]
     },
-    "web_service_ops": [
+    "web_service_ops": [],
+    "web_service_ops_raw": [
       "Benefits_Administration: (enrollment ops; verify)"
     ],
     "steps": [
@@ -2457,7 +2567,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Change Personal Information",
+    "bp_id": "change_personal_information",
+    "bp_name": "Change Personal Information",
     "hr_area": "Personal Data",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Update personal data: DOB, gender, marital status, ethnicity, citizenship, disability, military status.",
@@ -2503,6 +2614,9 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Change_Personal_Information"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Change_Personal_Information"
     ],
     "steps": [
@@ -2529,7 +2643,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Change Legal Name",
+    "bp_id": "change_legal_name",
+    "bp_name": "Change Legal Name",
     "hr_area": "Personal Data",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Change a worker's legal name (marriage, court order).",
@@ -2576,6 +2691,9 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Change_Legal_Name"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Change_Legal_Name"
     ],
     "steps": [
@@ -2608,7 +2726,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Change Preferred Name",
+    "bp_id": "change_preferred_name",
+    "bp_name": "Change Preferred Name",
     "hr_area": "Personal Data",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Change the name displayed in Workday.",
@@ -2649,6 +2768,9 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Change_Preferred_Name"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Change_Preferred_Name"
     ],
     "steps": [
@@ -2667,7 +2789,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Change Contact Information",
+    "bp_id": "change_contact_information",
+    "bp_name": "Change Contact Information",
     "hr_area": "Contact Information",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Update home/work address, phone, email, instant messenger.",
@@ -2713,6 +2836,11 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Maintain_Contact_Information",
+      "Human_Resources.Change_Home_Contact_Information",
+      "Human_Resources.Change_Work_Contact_Information"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Maintain_Contact_Information",
       "Human_Resources: Change_Home_Contact_Information",
       "Human_Resources: Change_Work_Contact_Information"
@@ -2748,7 +2876,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Edit Government IDs",
+    "bp_id": "edit_government_ids",
+    "bp_name": "Edit Government IDs",
     "hr_area": "Personal Data",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Maintain national IDs (SSN/NI), passports, visas, licenses.",
@@ -2792,6 +2921,10 @@
       ]
     },
     "web_service_ops": [
+      "Human_Resources.Change_Government_IDs",
+      "Human_Resources.Change_Passports_and_Visas"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Change_Government_IDs",
       "Human_Resources: Change_Passports_and_Visas"
     ],
@@ -2812,7 +2945,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Edit Worker Additional Data",
+    "bp_id": "edit_worker_additional_data",
+    "bp_name": "Edit Worker Additional Data",
     "hr_area": "Staffing",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Maintain custom objects (tenant-defined extension data) on Worker.",
@@ -2856,6 +2990,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Edit_Worker_Additional_Data"
+    ],
+    "web_service_ops_raw": [
       "Human_Resources: Edit_Worker_Additional_Data",
       "Human_Resources: Get_Worker_Additional_Data"
     ],
@@ -2882,7 +3019,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Performance Review (Employee Review)",
+    "bp_id": "performance_review",
+    "bp_name": "Performance Review (Employee Review)",
     "hr_area": "Talent",
     "lifecycle_stage": "4-Develop & Reward",
     "purpose": "Periodic performance evaluation: self evaluation, manager evaluation, calibration, acknowledgment.",
@@ -2938,6 +3076,9 @@
       ]
     },
     "web_service_ops": [
+      "Performance_Management.Get_Employee_Reviews"
+    ],
+    "web_service_ops_raw": [
       "Talent: Put_Employee_Review (verify)",
       "Talent: Get_Employee_Reviews (verify)"
     ],
@@ -2999,7 +3140,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Manage Goals",
+    "bp_id": "manage_goals",
+    "bp_name": "Manage Goals",
     "hr_area": "Talent",
     "lifecycle_stage": "4-Develop & Reward",
     "purpose": "Create/edit/complete individual goals; cascade organization goals.",
@@ -3046,6 +3188,10 @@
       ]
     },
     "web_service_ops": [
+      "Performance_Management.Manage_Goals",
+      "Human_Resources.Get_Workers"
+    ],
+    "web_service_ops_raw": [
       "Talent: Manage_Goals (verify)",
       "Talent: Get_Workers (goal data)"
     ],
@@ -3072,7 +3218,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Assign Pay Group",
+    "bp_id": "assign_pay_group",
+    "bp_name": "Assign Pay Group",
     "hr_area": "Payroll",
     "lifecycle_stage": "2-Hire & Onboard",
     "purpose": "Assign worker to a pay group (pay frequency/calendar).",
@@ -3120,6 +3267,9 @@
       ]
     },
     "web_service_ops": [
+      "Payroll.Assign_Pay_Group"
+    ],
+    "web_service_ops_raw": [
       "Payroll: Assign_Pay_Group (verify)"
     ],
     "steps": [
@@ -3140,7 +3290,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Payroll Input",
+    "bp_id": "payroll_input",
+    "bp_name": "Payroll Input",
     "hr_area": "Payroll",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Enter one-off/recurring earnings & deductions inputs for a pay period.",
@@ -3186,7 +3337,8 @@
         "Payroll Partner"
       ]
     },
-    "web_service_ops": [
+    "web_service_ops": [],
+    "web_service_ops_raw": [
       "Payroll: Put_Payroll_Input",
       "Payroll: Get_Payroll_Inputs"
     ],
@@ -3213,7 +3365,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Request On-Demand Payment",
+    "bp_id": "request_on_demand_payment",
+    "bp_name": "Request On-Demand Payment",
     "hr_area": "Payroll",
     "lifecycle_stage": "5-Separate",
     "purpose": "Off-cycle/on-demand payment (missed pay, final pay) outside the normal run.",
@@ -3262,6 +3415,9 @@
       ]
     },
     "web_service_ops": [
+      "Payroll.Put_Payroll_Off-cycle_Payment"
+    ],
+    "web_service_ops_raw": [
       "Payroll: Put_Payroll_Off-cycle_Payment (verify)"
     ],
     "steps": [
@@ -3294,7 +3450,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Termination",
+    "bp_id": "termination",
+    "bp_name": "Termination",
     "hr_area": "Staffing",
     "lifecycle_stage": "5-Separate",
     "purpose": "End employment (voluntary resignation, involuntary, retirement, end of fixed term).",
@@ -3360,6 +3517,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Terminate_Employee"
+    ],
+    "web_service_ops_raw": [
       "Staffing: Terminate_Employee"
     ],
     "steps": [
@@ -3457,7 +3617,8 @@
     "notes": ""
   },
   {
-    "bp_type": "End Contingent Worker Contract",
+    "bp_id": "end_contingent_worker_contract",
+    "bp_name": "End Contingent Worker Contract",
     "hr_area": "Staffing",
     "lifecycle_stage": "5-Separate",
     "purpose": "End a contingent worker's contract.",
@@ -3511,6 +3672,9 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.End_Contingent_Worker_Contract"
+    ],
+    "web_service_ops_raw": [
       "Staffing: End_Contingent_Worker_Contract"
     ],
     "steps": [
@@ -3551,7 +3715,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Offboarding",
+    "bp_id": "offboarding",
+    "bp_name": "Offboarding",
     "hr_area": "Onboarding",
     "lifecycle_stage": "5-Separate",
     "purpose": "Checklist of exit tasks (equipment return, knowledge transfer, exit interview).",
@@ -3593,7 +3758,8 @@
         "(launched by parent BP)"
       ]
     },
-    "web_service_ops": [
+    "web_service_ops": [],
+    "web_service_ops_raw": [
       "None direct"
     ],
     "steps": [
@@ -3633,7 +3799,8 @@
     "notes": ""
   },
   {
-    "bp_type": "Mass Operation Management",
+    "bp_id": "mass_operation_management",
+    "bp_name": "Mass Operation Management",
     "hr_area": "Staffing",
     "lifecycle_stage": "3-Manage & Move",
     "purpose": "Initiate a staffing/compensation action for many workers at once (mass change job, mass comp change, mass org assignment).",
@@ -3679,6 +3846,10 @@
       ]
     },
     "web_service_ops": [
+      "Staffing.Change_Job",
+      "Compensation.Request_Compensation_Change"
+    ],
+    "web_service_ops_raw": [
       "Bulk via EIB with Staffing:Change_Job, Compensation:Request_Compensation_Change etc."
     ],
     "steps": [

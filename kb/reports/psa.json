@@ -2,55 +2,13 @@
  "kb": "psa",
  "contract_version": "1.0",
  "summary": {
-  "files": 24,
-  "errors": 7,
-  "warnings": 15,
-  "key_columns": 43,
-  "key_rows_failing": 206
+  "files": 25,
+  "errors": 0,
+  "warnings": 6,
+  "key_columns": 45,
+  "key_rows_failing": 3
  },
  "issues": [
-  {
-   "severity": "error",
-   "file": "apis/op_table_map.csv",
-   "code": "key_unresolved",
-   "message": "op_id (op_id): 90 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "apis/operations.csv",
-   "code": "key_unresolved",
-   "message": "op_id (op_id): 51 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "apis/operations.csv",
-   "code": "key_unresolved",
-   "message": "related_bp_id (bp_id): 11 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "psa_chain.csv",
-   "code": "key_unresolved",
-   "message": "op_id (op_id): 30 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "security/bp_security.csv",
-   "code": "key_unresolved",
-   "message": "bp_id (bp_id): 6 rows do not resolve"
-  },
-  {
-   "severity": "error",
-   "file": "security/security_groups.csv",
-   "code": "key_format",
-   "message": "typical_bps (bp_id): 11 rows not in canonical format"
-  },
-  {
-   "severity": "error",
-   "file": "security/security_groups.csv",
-   "code": "key_unresolved",
-   "message": "typical_bps (bp_id): 6 rows do not resolve"
-  },
   {
    "severity": "warning",
    "file": "apis/op_table_map.csv",
@@ -83,81 +41,9 @@
   },
   {
    "severity": "warning",
-   "file": "psa_chain.csv",
-   "code": "nonstandard_separator",
-   "message": "bp_approvers: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "psa_chain.csv",
-   "code": "nonstandard_separator",
-   "message": "bp_initiators: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/bp_security.csv",
-   "code": "nonstandard_separator",
-   "message": "approving_groups: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/bp_security.csv",
-   "code": "nonstandard_separator",
-   "message": "cancel_rescind_groups: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/bp_security.csv",
-   "code": "nonstandard_separator",
-   "message": "initiating_groups: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/bp_security.csv",
-   "code": "nonstandard_separator",
-   "message": "view_groups: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/domains.csv",
-   "code": "nonstandard_separator",
-   "message": "typical_security_groups: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
    "file": "security/security_groups.csv",
    "code": "key_unresolved",
    "message": "typical_domains (domain_id): 3 rows do not resolve"
-  },
-  {
-   "severity": "warning",
-   "file": "security/security_groups.csv",
-   "code": "nonstandard_separator",
-   "message": "typical_bps: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "warning",
-   "file": "security/security_groups.csv",
-   "code": "nonstandard_separator",
-   "message": "typical_domains: multi-values separated by '; ', contract says ' | '"
-  },
-  {
-   "severity": "info",
-   "file": "apis/operations.csv",
-   "code": "alias_fixable",
-   "message": "related_bp_id: 11 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "security/bp_security.csv",
-   "code": "alias_fixable",
-   "message": "bp_id: 6 failing rows can be fixed from kb/bp_aliases.csv"
-  },
-  {
-   "severity": "info",
-   "file": "security/security_groups.csv",
-   "code": "alias_fixable",
-   "message": "typical_bps: 5 failing rows can be fixed from kb/bp_aliases.csv"
   }
  ],
  "files": [
@@ -216,10 +102,10 @@
   {
    "path": "apis/op_table_map.csv",
    "format": "csv",
-   "declared_rows": 489,
-   "actual_rows": 489,
-   "declared_lines": 490,
-   "actual_lines": 490,
+   "declared_rows": 470,
+   "actual_rows": 470,
+   "declared_lines": 471,
+   "actual_lines": 471,
    "sha256_ok": true,
    "primary_key": [
     "op_id",
@@ -234,39 +120,19 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 489,
+     "rows": 470,
      "rows_empty": 0,
-     "values": 489,
-     "distinct": 216,
+     "values": 470,
+     "distinct": 205,
      "format_fail_rows": 0,
-     "unresolved_rows": 90,
-     "fail_rows": 90,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "projects.POST_projects",
-       "count": 5
-      },
-      {
-       "value": "projects.POST_resourcePlanLines",
-       "count": 5
-      },
-      {
-       "value": "timeTracking.POST_workers_workerTimeBlocks",
-       "count": 5
-      },
-      {
-       "value": "projects.POST_adHocProjectTimeTransactions",
-       "count": 4
-      },
-      {
-       "value": "projects.POST_taskResources",
-       "count": 4
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 50,
+     "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
     {
@@ -274,12 +140,13 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 489,
+     "rows": 470,
      "rows_empty": 0,
-     "values": 489,
+     "values": 470,
      "distinct": 89,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -293,10 +160,10 @@
   {
    "path": "apis/operations.csv",
    "format": "csv",
-   "declared_rows": 223,
-   "actual_rows": 223,
-   "declared_lines": 224,
-   "actual_lines": 224,
+   "declared_rows": 212,
+   "actual_rows": 212,
+   "declared_lines": 213,
+   "actual_lines": 213,
    "sha256_ok": true,
    "primary_key": [
     "op_id"
@@ -311,39 +178,19 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 223,
+     "rows": 212,
      "rows_empty": 0,
-     "values": 223,
-     "distinct": 223,
+     "values": 212,
+     "distinct": 212,
      "format_fail_rows": 0,
-     "unresolved_rows": 51,
-     "fail_rows": 51,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "Resource_Management.Get_Project_Groups",
-       "count": 1
-      },
-      {
-       "value": "Resource_Management.Import_Ad_Hoc_Project_Time_Transactions",
-       "count": 1
-      },
-      {
-       "value": "Resource_Management.Put_Project_Group",
-       "count": 1
-      },
-      {
-       "value": "Resource_Management.Put_Project_Role",
-       "count": 1
-      },
-      {
-       "value": "Revenue_Management.Get_Billing_Installments",
-       "count": 1
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 51,
+     "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
     {
@@ -351,12 +198,13 @@
      "kind": "table_id",
      "multi": true,
      "separator": " | ",
-     "rows": 223,
+     "rows": 212,
      "rows_empty": 7,
-     "values": 489,
+     "values": 470,
      "distinct": 89,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -370,52 +218,78 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 223,
-     "rows_empty": 181,
-     "values": 42,
-     "distinct": 21,
+     "rows": 212,
+     "rows_empty": 172,
+     "values": 40,
+     "distinct": 19,
      "format_fail_rows": 0,
-     "unresolved_rows": 11,
-     "fail_rows": 11,
-     "alias_fixable_rows": 11,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "project_event",
-       "count": 3,
-       "canonical": "create_project"
-      },
-      {
-       "value": "customer_invoice_adjustment_event",
-       "count": 2,
-       "canonical": "customer_invoice_event"
-      },
-      {
-       "value": "project_resource_plan_event",
-       "count": 2,
-       "canonical": "project_resource_plan_line"
-      },
-      {
-       "value": "project_resource_plan_line_event",
-       "count": 2,
-       "canonical": "project_resource_plan_line"
-      },
-      {
-       "value": "percent_complete_event",
-       "count": 1,
-       "canonical": "percent_complete_project_event"
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 6,
-     "alias_suggestions": {
-      "customer_invoice_adjustment_event": "customer_invoice_event",
-      "percent_complete_event": "percent_complete_project_event",
-      "project_event": "create_project",
-      "project_hierarchy_event": "create_project_hierarchy",
-      "project_resource_plan_event": "project_resource_plan_line",
-      "project_resource_plan_line_event": "project_resource_plan_line"
-     }
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "apis/operations_unresolved.csv",
+   "format": "csv",
+   "declared_rows": 8,
+   "actual_rows": 8,
+   "declared_lines": 9,
+   "actual_lines": 9,
+   "sha256_ok": true,
+   "primary_key": [
+    "candidate_op_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | ",
+     "rows": 8,
+     "rows_empty": 0,
+     "values": 12,
+     "distinct": 10,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 8,
+     "rows_empty": 8,
+     "values": 0,
+     "distinct": 0,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
     }
    ]
   },
@@ -444,6 +318,7 @@
      "distinct": 11,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -496,6 +371,7 @@
      "distinct": 36,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -515,6 +391,7 @@
      "distinct": 106,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -552,6 +429,7 @@
      "distinct": 36,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -571,6 +449,7 @@
      "distinct": 20,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -590,6 +469,7 @@
      "distinct": 51,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -609,6 +489,7 @@
      "distinct": 81,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -628,6 +509,7 @@
      "distinct": 19,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -647,6 +529,7 @@
      "distinct": 26,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -696,6 +579,7 @@
      "distinct": 297,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -715,6 +599,7 @@
      "distinct": 479,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -734,6 +619,7 @@
      "distinct": 143,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -784,6 +670,7 @@
      "distinct": 57,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -803,6 +690,7 @@
      "distinct": 47,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -822,6 +710,7 @@
      "distinct": 104,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -874,6 +763,7 @@
      "distinct": 53,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -893,6 +783,7 @@
      "distinct": 479,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -928,6 +819,7 @@
      "distinct": 159,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -947,6 +839,7 @@
      "distinct": 143,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -973,16 +866,17 @@
   {
    "path": "psa_chain.csv",
    "format": "csv",
-   "declared_rows": 349,
-   "actual_rows": 349,
-   "declared_lines": 350,
-   "actual_lines": 350,
+   "declared_rows": 343,
+   "actual_rows": 343,
+   "declared_lines": 344,
+   "actual_lines": 344,
    "sha256_ok": true,
    "primary_key": [
     "table_id",
     "bp_id",
     "bp_access",
-    "op_id"
+    "op_id",
+    "op_candidate"
    ],
    "pk_duplicates": 0,
    "provenance": null,
@@ -991,13 +885,14 @@
      "column": "bp_approvers",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 349,
+     "separator": " | ",
+     "rows": 343,
      "rows_empty": 79,
-     "values": 377,
+     "values": 368,
      "distinct": 26,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1011,12 +906,13 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 349,
+     "rows": 343,
      "rows_empty": 22,
-     "values": 327,
+     "values": 321,
      "distinct": 36,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1029,13 +925,14 @@
      "column": "bp_initiators",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 349,
+     "separator": " | ",
+     "rows": 343,
      "rows_empty": 79,
-     "values": 482,
+     "values": 470,
      "distinct": 24,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1049,39 +946,19 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 349,
+     "rows": 343,
      "rows_empty": 223,
-     "values": 126,
-     "distinct": 34,
+     "values": 120,
+     "distinct": 32,
      "format_fail_rows": 0,
-     "unresolved_rows": 30,
-     "fail_rows": 30,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "projects.POST_resourcePlanLines",
-       "count": 6
-      },
-      {
-       "value": "timeTracking.POST_workers_workerTimeBlocks",
-       "count": 6
-      },
-      {
-       "value": "projects.POST_projects",
-       "count": 5
-      },
-      {
-       "value": "Revenue_Management.Put_Customer_Contract",
-       "count": 3
-      },
-      {
-       "value": "Revenue_Management.Put_Customer_Invoice",
-       "count": 3
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 9,
+     "unresolved_distinct": 0,
      "alias_suggestions": {}
     },
     {
@@ -1089,12 +966,13 @@
      "kind": "domain_id",
      "multi": true,
      "separator": " | ",
-     "rows": 349,
+     "rows": 343,
      "rows_empty": 0,
-     "values": 904,
+     "values": 882,
      "distinct": 143,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1108,12 +986,13 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 349,
+     "rows": 343,
      "rows_empty": 0,
-     "values": 349,
+     "values": 343,
      "distinct": 120,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1127,10 +1006,10 @@
   {
    "path": "security/bp_security.csv",
    "format": "csv",
-   "declared_rows": 26,
-   "actual_rows": 26,
-   "declared_lines": 27,
-   "actual_lines": 27,
+   "declared_rows": 24,
+   "actual_rows": 24,
+   "declared_lines": 25,
+   "actual_lines": 25,
    "sha256_ok": true,
    "primary_key": [
     "bp_id"
@@ -1144,13 +1023,14 @@
      "column": "approving_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 26,
+     "separator": " | ",
+     "rows": 24,
      "rows_empty": 0,
      "values": 37,
      "distinct": 29,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1164,64 +1044,33 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 26,
+     "rows": 24,
      "rows_empty": 0,
-     "values": 26,
-     "distinct": 26,
+     "values": 24,
+     "distinct": 24,
      "format_fail_rows": 0,
-     "unresolved_rows": 6,
-     "fail_rows": 6,
-     "alias_fixable_rows": 6,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
      "format_fail_examples": [],
-     "unresolved_examples": [
-      {
-       "value": "correct_time_entry",
-       "count": 1,
-       "canonical": "enter_time"
-      },
-      {
-       "value": "customer_contract_asset_and_liability_reclassification_journal_event",
-       "count": 1,
-       "canonical": "customer_contract_asset_liability_reclass_journal_event"
-      },
-      {
-       "value": "customer_invoice_adjustment_event",
-       "count": 1,
-       "canonical": "customer_invoice_event"
-      },
-      {
-       "value": "project_plan_event",
-       "count": 1,
-       "canonical": "maintain_project_plan"
-      },
-      {
-       "value": "project_resource_request_event",
-       "count": 1,
-       "canonical": "project_resource_request"
-      }
-     ],
+     "unresolved_examples": [],
      "format_fail_distinct": 0,
-     "unresolved_distinct": 6,
-     "alias_suggestions": {
-      "correct_time_entry": "enter_time",
-      "customer_contract_asset_and_liability_reclassification_journal_event": "customer_contract_asset_liability_reclass_journal_event",
-      "customer_invoice_adjustment_event": "customer_invoice_event",
-      "project_plan_event": "maintain_project_plan",
-      "project_resource_request_event": "project_resource_request",
-      "resource_forecast_event": "resource_forecast_generation"
-     }
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
     },
     {
      "column": "cancel_rescind_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 26,
+     "separator": " | ",
+     "rows": 24,
      "rows_empty": 0,
      "values": 33,
      "distinct": 18,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1234,13 +1083,14 @@
      "column": "initiating_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 26,
+     "separator": " | ",
+     "rows": 24,
      "rows_empty": 0,
      "values": 45,
      "distinct": 27,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1253,13 +1103,14 @@
      "column": "view_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
-     "rows": 26,
+     "separator": " | ",
+     "rows": 24,
      "rows_empty": 0,
-     "values": 71,
+     "values": 67,
      "distinct": 20,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1297,6 +1148,7 @@
      "distinct": 418,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1316,6 +1168,7 @@
      "distinct": 143,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1328,13 +1181,14 @@
      "column": "typical_security_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; ",
+     "separator": " | ",
      "rows": 418,
      "rows_empty": 0,
      "values": 884,
      "distinct": 63,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1385,6 +1239,7 @@
      "distinct": 28,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1397,90 +1252,34 @@
      "column": "typical_bps",
      "kind": "bp_id",
      "multi": true,
-     "separator": "; ",
+     "separator": " | ",
      "rows": 28,
-     "rows_empty": 0,
-     "values": 56,
-     "distinct": 41,
-     "format_fail_rows": 11,
-     "unresolved_rows": 6,
-     "fail_rows": 15,
-     "alias_fixable_rows": 5,
-     "format_fail_examples": [
-      {
-       "value": "expense_report_event (approve)",
-       "reason": "not a canonical bp_id",
-       "count": 2
-      },
-      {
-       "value": "(HR BPs, out of PSA scope)",
-       "reason": "not a canonical bp_id",
-       "count": 1
-      },
-      {
-       "value": "(setup tasks)",
-       "reason": "not a canonical bp_id",
-       "count": 1
-      },
-      {
-       "value": "budget_amendment_event (approve)",
-       "reason": "not a canonical bp_id",
-       "count": 1
-      },
-      {
-       "value": "cancel/rescind/correct on all PSA BPs",
-       "reason": "not a canonical bp_id",
-       "count": 1
-      }
-     ],
-     "unresolved_examples": [
-      {
-       "value": "correct_time_entry",
-       "count": 1,
-       "canonical": "enter_time"
-      },
-      {
-       "value": "customer_contract_asset_and_liability_reclassification_journal_event",
-       "count": 1,
-       "canonical": "customer_contract_asset_liability_reclass_journal_event"
-      },
-      {
-       "value": "customer_invoice_adjustment_event",
-       "count": 1,
-       "canonical": "customer_invoice_event"
-      },
-      {
-       "value": "none",
-       "count": 1
-      },
-      {
-       "value": "project_plan_event",
-       "count": 1,
-       "canonical": "maintain_project_plan"
-      }
-     ],
-     "format_fail_distinct": 14,
-     "unresolved_distinct": 7,
-     "alias_suggestions": {
-      "correct_time_entry": "enter_time",
-      "customer_contract_asset_and_liability_reclassification_journal_event": "customer_contract_asset_liability_reclass_journal_event",
-      "customer_invoice_adjustment_event": "customer_invoice_event",
-      "project_plan_event": "maintain_project_plan",
-      "project_resource_request_event": "project_resource_request",
-      "resource_forecast_event": "resource_forecast_generation"
-     }
+     "rows_empty": 6,
+     "values": 48,
+     "distinct": 24,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
     },
     {
      "column": "typical_domains",
      "kind": "domain_id",
      "multi": true,
-     "separator": "; ",
+     "separator": " | ",
      "rows": 28,
      "rows_empty": 0,
      "values": 87,
      "distinct": 66,
      "format_fail_rows": 0,
      "unresolved_rows": 3,
+     "unresolved_soft_rows": 3,
      "fail_rows": 3,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1533,6 +1332,7 @@
      "distinct": 418,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],
@@ -1552,6 +1352,7 @@
      "distinct": 143,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
      "fail_rows": 0,
      "alias_fixable_rows": 0,
      "format_fail_examples": [],

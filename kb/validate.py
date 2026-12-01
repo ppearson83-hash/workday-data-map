@@ -27,7 +27,7 @@ from collections import Counter
 from pathlib import Path
 
 from kb import snapshot
-from kb.keys import MULTI_SEP, REPO, Resolver, check_format
+from kb.keys import MULTI_SEP, REPO, TYPED_PREFIX, Resolver, check_format
 from kb.gen_manifest import load_records, sha256
 
 csv.field_size_limit(sys.maxsize)
@@ -64,12 +64,23 @@ def split_values(v, sep):
             yield p, None
 
 
+SOFT_KINDS = ("domain_id", "group_id")
+
+
+def soft_unresolved(kind, val):
+    """True when an unresolved value is only a warning: a domain or group name (the
+    catalog does not list every one), also as a typed reference (domain:..., group:...)."""
+    if kind == "typed_ref":
+        kind = TYPED_PREFIX.get(val.split(":", 1)[0], kind)
+    return kind in SOFT_KINDS
+
+
 def check_key(records, key, resolver):
     col, kind = key["column"], key["kind"]
     sep = key.get("separator") if key.get("multi") else None
     st = {"column": col, "kind": kind, "multi": key.get("multi", False), "separator": sep,
           "rows": 0, "rows_empty": 0, "values": 0, "distinct": 0,
-          "format_fail_rows": 0, "unresolved_rows": 0, "fail_rows": 0, "alias_fixable_rows": 0,
+          "format_fail_rows": 0, "unresolved_rows": 0, "unresolved_soft_rows": 0, "fail_rows": 0, "alias_fixable_rows": 0,
           "format_fail_examples": [], "unresolved_examples": []}
     fmt_bad, unres = Counter(), Counter()
     suggestions = {}
@@ -81,6 +92,7 @@ def check_key(records, key, resolver):
             st["rows_empty"] += 1
             continue
         row_fmt = row_unres = row_alias = False
+        row_hard = False
         for val, problem in split_values(v, sep):
             st["values"] += 1
             distinct.add(val)
@@ -96,10 +108,12 @@ def check_key(records, key, resolver):
                 fmt_bad[(val, reason)] += 1
             elif ok is False:
                 row_unres = True
+                row_hard = row_hard or not soft_unresolved(kind, val)
                 unres[val] += 1
         st["alias_fixable_rows"] += row_alias
         st["format_fail_rows"] += row_fmt
         st["unresolved_rows"] += row_unres
+        st["unresolved_soft_rows"] += row_unres and not row_hard
         st["fail_rows"] += row_fmt or row_unres
     st["distinct"] = len(distinct)
     st["format_fail_distinct"] = len(fmt_bad)
@@ -187,8 +201,14 @@ def validate(kb_dir: Path, manifest: dict, resolver: Resolver):
                 # The catalog only lists domains that secure tables/columns; domains that
                 # secure BPs, tasks and web services exist only in a tenant. So an
                 # unresolved domain_id is a warning, every other unresolved key an error.
-                sev = "warning" if k["kind"] in ("domain_id", "group_id") else "error"
-                add(sev, f["path"], "key_unresolved", f"{k['column']} ({k['kind']}): {st['unresolved_rows']} rows do not resolve")
+                # Typed references follow the rule for their prefix's kind.
+                hard = st["unresolved_rows"] - st["unresolved_soft_rows"]
+                if hard:
+                    add("error", f["path"], "key_unresolved", f"{k['column']} ({k['kind']}): {hard} rows do not resolve")
+                if st["unresolved_soft_rows"]:
+                    what = "domain or group names" if k["kind"] == "typed_ref" else ""
+                    add("warning", f["path"], "key_unresolved",
+                        f"{k['column']} ({k['kind']}): {st['unresolved_soft_rows']} rows do not resolve" + (f" ({what})" if what else ""))
             if st["alias_fixable_rows"]:
                 add("info", f["path"], "alias_fixable", f"{k['column']}: {st['alias_fixable_rows']} failing rows can be fixed from kb/bp_aliases.csv")
     errors = sum(i["severity"] == "error" for i in issues)
