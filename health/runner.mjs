@@ -53,7 +53,7 @@ export function render(args, asOf) {
     });
     if (v && typeof v === 'object' && !Array.isArray(v)) {  // nested args, e.g. tenant_run_report params
       const o = {};
-      for (const [k, x] of Object.entries(v)) o[k] = fill(x);
+      for (const [k, x] of Object.entries(v)) Object.defineProperty(o, k, { value: fill(x), enumerable: true, writable: true, configurable: true });
       return o;
     }
     return v;
@@ -92,8 +92,8 @@ function joinSpec(j) {
   if (typeof on === 'string') on = [on, on];
   const how = ok ? (Object.hasOwn(j, 'how') ? j.how : 'inner') : null, prefix = ok ? (Object.hasOwn(j, 'prefix') ? j.prefix : 'j_') : null;
   if (!(ok && Array.isArray(on) && on.length === 2 && on.every((f) => typeof f === 'string')
-    && ['inner', 'left', 'anti'].includes(how) && typeof prefix === 'string')) {
-    throw pyErr('ValueError', 'join needs query {tool, args}, on [left, right], how inner|left|anti, prefix string');
+    && ['inner', 'left', 'anti'].includes(how) && typeof prefix === 'string' && prefix !== '')) {
+    throw pyErr('ValueError', 'join needs query {tool, args}, on [left, right], how inner|left|anti, non-empty prefix string');
   }
   return [j.query, on[0], on[1], how, prefix];
 }
@@ -102,6 +102,7 @@ async function join(rowsIn, chk, call, asOf) {
   const [q, lf, rf, how, prefix] = joinSpec(chk.join);
   const max = Object.hasOwn(chk.join, 'max_rows') ? chk.join.max_rows : Object.hasOwn(chk, 'max_rows') ? chk.max_rows : MAX_ROWS;
   const [total, right] = await rows(call, { ...q, args: render(q.args, asOf) }, max);
+  if (!Number.isInteger(total)) throw pyErr('TypeError', `join query total must be an integer, got ${total}`);
   if (total > right.length) throw joinTruncated(`join query has ${total} rows, fetched ${right.length}`);
   const index = new Map();
   right.forEach((r, i) => { for (const k of joinKeys(get(r, rf))) { if (!index.has(k)) index.set(k, []); index.get(k).push(i); } });

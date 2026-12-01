@@ -47,7 +47,7 @@ When one query can't answer a check (WQL can't join across data sources), a `fai
  "join": {"query": {"tool": "tenant_wql_query", "args": {"query": "SELECT ... FROM allWorkdayAccounts"}},
           "on": ["ranAsSystemUser", "account"],    // [population field, join field]; one string if both are the same
           "how": "inner",                           // "inner" (default), "left" or "anti"
-          "prefix": "acct_",                        // join fields are merged as acct_<field>; default "j_"
+          "prefix": "acct_",                        // join fields are merged as acct_<field>; default "j_"; must not be empty
           "max_rows": 2000},                        // optional; default the check's max_rows, then 2000
  "fail_when": {"field": "acct_isImplementer", "op": "eq", "value": true},
  "metric": "rate", "green_max": 0, "amber_max": 0, "evidence_field": "workdayID"}

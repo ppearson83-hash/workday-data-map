@@ -102,8 +102,8 @@ def _join_spec(j):
     on = [on, on] if isinstance(on, str) else on
     how, prefix = (j.get("how", "inner"), j.get("prefix", "j_")) if ok else (None, None)
     if not (ok and isinstance(on, list) and len(on) == 2 and all(isinstance(f, str) for f in on)
-            and how in ("inner", "left", "anti") and isinstance(prefix, str)):
-        raise ValueError("join needs query {tool, args}, on [left, right], how inner|left|anti, prefix string")
+            and how in ("inner", "left", "anti") and isinstance(prefix, str) and prefix):
+        raise ValueError("join needs query {tool, args}, on [left, right], how inner|left|anti, non-empty prefix string")
     return j["query"], on[0], on[1], how, prefix
 
 
@@ -111,6 +111,8 @@ def _join(rows, chk, call, as_of):
     """Failing population rows after joining the join query's rows (README: Joins). One per population row at most."""
     q, lf, rf, how, prefix = _join_spec(chk["join"])
     total, right = _rows(call, dict(q, args=render(q["args"], as_of)), chk["join"].get("max_rows", chk.get("max_rows", MAX_ROWS)))
+    if isinstance(total, bool) or not isinstance(total, int):
+        raise TypeError(f"join query total must be an integer, got {total!r}")
     if total > len(right):
         raise JoinTruncated(f"join query has {total} rows, fetched {len(right)}")
     index = {}
