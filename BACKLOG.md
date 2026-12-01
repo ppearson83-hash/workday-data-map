@@ -32,7 +32,7 @@ The orchestrator's pick across all areas: SEC-002.
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
-| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | in_progress |
+| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
@@ -843,7 +843,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it
 
-P0 · value 5 · effort M · safeguard · status in_progress
+P0 · value 5 · effort M · safeguard · status done
 
 **Problem.** vercel.json has no outputDirectory and there is no .vercelignore, so as configured the repository root is the site: backlog/ (wish lists and the open owner decisions), backlog/status/, pipeline/source/ (the catalog export and 3.2 MB of knowledge base copies), kb/reports/ and tests/ sit beside index.html. Nothing checks that the published files hold catalog metadata only, and the Finance copy in pipeline/source/kb/finance-kb/security/bp_security.csv already carries rows with source=tenant read from an implementation tenant.
 
@@ -857,7 +857,7 @@ P0 · value 5 · effort M · safeguard · status in_progress
 - [ ] README.md states the boundary in one paragraph, and the allow-list check and the scan both run in the pipeline workflow on every push and pull request
 - [ ] The review is done by reading the repository and the build output; nobody probes the live site to find out what is exposed, and anything found already public is reported to the owner with the date it is removed
 
-Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: nothing. Evidence: vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md
+Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: nothing. Evidence: vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md; delivered in PR #12: only an allow-listed folder is published, exposure tests run in CI, and the build thread reported the known tenant and source paths returning 404 in production on 2026-12-01.
 
 ### SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model
 

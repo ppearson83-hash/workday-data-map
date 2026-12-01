@@ -863,8 +863,8 @@
     "The review is done by reading the repository and the build output; nobody probes the live site to find out what is exposed, and anything found already public is reported to the owner with the date it is removed"
    ],
    "depends_on": [],
-   "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md",
-   "status": "in_progress",
+   "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md; delivered in PR #12: only an allow-listed folder is published, exposure tests run in CI, and the build thread reported the known tenant and source paths returning 404 in production on 2026-12-01.",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
