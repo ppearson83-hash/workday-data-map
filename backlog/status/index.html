@@ -60,6 +60,7 @@ summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px so
 .filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note{color:var(--muted);font-size:13px;margin:0}
 .q{margin:0;padding-left:18px;color:var(--fg);font-size:14px}.q li{margin:2px 0;max-width:75ch}
+.pr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 14px;border-top:1px solid var(--line)}.pr:first-child{border-top:0}.pr a{font-family:var(--mono);font-size:13px;color:var(--accent)}
 .wait{background:var(--prog-soft);border:1px solid var(--prog);border-radius:6px;padding:14px 16px;gap:8px}
 .wait h2{color:var(--prog)}.wait ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 .wait li b{font-weight:600}.wait li span{display:block;color:var(--fg);font-size:14px;max-width:70ch}
@@ -76,6 +77,7 @@ summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px so
   <div class="stats" id="stats"></div>
   <div class="bar" id="bar" role="img" aria-label="Progress"></div>
   <section id="streams"><div class="head"><h2>Workstreams</h2><small>what is running and what has landed</small></div><div class="list" id="streamList"></div></section>
+  <section id="prsec" hidden><div class="head"><h2>Not yet live</h2><small>open pull requests, built but not merged</small></div><div class="list" id="prList"></div></section>
   <section><div class="head"><h2>Backlog</h2><small id="shown"></small></div>
     <div class="filters" id="filters"></div></section>
   <div id="areas" style="display:flex;flex-direction:column;gap:28px"></div>
@@ -122,6 +124,10 @@ function render(){
   const bar=document.getElementById("bar");bar.replaceChildren();
   [["d",n("done")],["p",n("in_progress")]].forEach(([c,v])=>{const i=el("i",c);i.style.width=(100*v/Math.max(1,items.length))+"%";bar.append(i)});
   const sl=document.getElementById("streamList");sl.replaceChildren(...D.workstreams.map(w=>row(w,true)));
+  const pl=document.getElementById("prList");pl.replaceChildren();
+  (D.open_prs||[]).forEach(p=>{const r=el("div","pr");const a=el("a",null,"#"+p.number);if(/^https:\/\//.test(p.link||"")){a.href=p.link;a.target="_blank";a.rel="noopener"}
+    r.append(a,el("span","t",p.title),el("span","pill",p.state));pl.append(r)});
+  document.getElementById("prsec").hidden=!pl.children.length;
   const f=document.getElementById("filters");f.replaceChildren();
   [["all","All"],["P0","Do next"],["open","Not done"],["in_progress","In progress"],["done","Done"]].forEach(([k,l])=>{
     const b=el("button",null,l);b.type="button";b.id="f-"+k;b.setAttribute("aria-pressed",String(filter===k));
