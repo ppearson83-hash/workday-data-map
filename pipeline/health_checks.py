@@ -132,6 +132,12 @@ def main(argv):
             print(f'health_checks scrub: {h[0]} [{h[1]}] {h[2]}: {h[3][:160]!r}', file=sys.stderr)
         sys.exit(f'health_checks: {len(hits)} published values mention the demo tenant capture; fix REWRITES or the catalogue')
     frame(rows).to_parquet(f'{out}/health_checks.parquet', index=False, compression='zstd')
+    if len(argv) > 3:  # trimmed, scrubbed catalogue bundled into the private /health function (never the raw checks.json)
+        cat = json.load(open(src, encoding='utf-8'))
+        trimmed = {'catalogue_version': cat['catalogue_version'], 'source': 'derived by pipeline/health_checks.py',
+                   'checks': [{k: r[k] for k in ('id', 'title', 'pillar', 'domain', 'severity', 'fix_hint')} for r in rows]}
+        with open(argv[3], 'w', encoding='utf-8') as f:
+            json.dump(trimmed, f, indent=1, ensure_ascii=False); f.write('\n')
     print('health_checks:', len(rows), 'checks')
 
 

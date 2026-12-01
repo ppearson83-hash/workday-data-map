@@ -11,7 +11,7 @@ PY="${PYTHON:-python3}"
 # Knowledge bases from the research threads (copied into pipeline/source/kb/)
 "$PY" pipeline/kb.py pipeline/source/kb/hr-kb pipeline/source/kb/finance-kb pipeline/source/kb/psa-kb data
 # Health check catalogue: tenant-free definitions only (scrubbed, fails on any demo tenant capture text)
-"$PY" pipeline/health_checks.py backlog/health/checks.json data
+"$PY" pipeline/health_checks.py backlog/health/checks.json data health/catalogue.json
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # MCP server bundle (mcp/data/map.json.gz) and its count check

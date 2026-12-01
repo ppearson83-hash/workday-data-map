@@ -79,7 +79,7 @@ ul.plain{margin:0;padding-left:18px}
     $('top').hidden = false; $('checkscard').hidden = false;
     $('dtrack').setAttribute('d', arc(1)); $('dtrack').setAttribute('stroke', 'var(--track)');
     var shown = s.score !== null ? s.score : s.uncapped;
-    $('dval').setAttribute('d', arc((shown - 300) / 550)); $('dval').setAttribute('stroke', colour(s.score));
+    $('dval').setAttribute('d', s.coverage > 0 ? arc((shown - 300) / 550) : ''); $('dval').setAttribute('stroke', colour(s.score));
     $('dnum').textContent = s.score !== null ? s.score : '--';
     $('dband').textContent = s.band;
     var f = $('facts'); f.replaceChildren();
@@ -167,7 +167,7 @@ ul.plain{margin:0;padding-left:18px}
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
   $('clear').addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) {} setStatus('History cleared in this browser.'); });
-  run();
+  setStatus('Press Run checks to read your tenant now.');
 })();
 </script></body></html>`;
 }

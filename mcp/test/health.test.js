@@ -157,6 +157,8 @@ test('run: POST JSON from this origin only, rate-limited per session, 401 from W
   assert.equal((await H('run', { headers: { cookie } })).status, 405);
   assert.equal((await run(cookie, {}, { origin: 'https://evil.test' }, OPTS)).status, 403);
   assert.equal((await run(cookie, {}, { 'content-type': 'text/plain' }, OPTS)).status, 415);
+  assert.equal((await run(cookie, {}, { 'content-type': 'text/plain; x=application/json' }, OPTS)).status, 415);
+  assert.equal((await run(cookie, {}, { origin: undefined }, OPTS)).status, 403);
   const codes = [];
   for (let i = 0; i < 5; i++) codes.push((await run(cookie, {}, {}, OPTS)).status);
   assert.deepEqual(codes, [200, 200, 200, 200, 429]);

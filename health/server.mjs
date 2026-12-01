@@ -1,7 +1,7 @@
 // Private, signed-in Tenant health page (TH-014 / TH-012 first slice), served by api/health.js.
 //   GET  /health          page (no valid session: 302 to Workday sign-in, see auth.mjs)
 //   POST /health/run      runs every pack in health/packs/ (not example.json) with runner.mjs through the four
-//                         read tools only, scores the snapshot with score.mjs against backlog/health/checks.json,
+//                         read tools only, scores the snapshot with score.mjs against health/catalogue.json (trimmed, scrubbed copy of the catalogue),
 //                         and returns {snapshot, score, moved, checks}. History comes from the browser in the body
 //                         (statuses only) and is never stored here: the private store is TH-011.
 //   POST /health/signout  clears the session cookie
@@ -22,7 +22,7 @@ export const RUN_LIMIT = { runs: 4, windowMs: 10 * 60_000 };
 const RUN_DEADLINE_MS = 50_000, MAX_CALLS = 400, HISTORY_MAX = 12;
 
 const PACKS_DIR = new URL('./packs/', import.meta.url);
-const CATALOGUE = new URL('../backlog/health/checks.json', import.meta.url);
+const CATALOGUE = new URL('./catalogue.json', import.meta.url);
 export function loadPacks() {
   return fs.readdirSync(PACKS_DIR).filter((f) => f.endsWith('.json') && f !== 'example.json').sort()
     .map((f) => JSON.parse(fs.readFileSync(new URL(f, PACKS_DIR), 'utf8')));
@@ -142,10 +142,10 @@ export async function handleHealth(req, env = process.env, opts = {}) {
   if (route === 'run' || route === 'signout') {
     if (method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST' });
     const origin = req.headers?.origin;
-    if (origin && origin !== cfg.base) return json(403, { error: 'cross_origin' });
+    if (origin ? origin !== cfg.base : req.headers?.['sec-fetch-site'] !== 'same-origin') return json(403, { error: 'cross_origin' });
     if (route === 'signout') return messagePage(200, 'Signed out', 'You are signed out of Tenant health on this browser. Your browser still keeps your earlier snapshots; clear them on the page if you want.', { 'Set-Cookie': [CLEAR_SESSION] });
     if (!session) return json(401, { error: 'sign_in_required' }, hadCookie ? { 'Set-Cookie': [CLEAR_SESSION] } : {});
-    if (!String(req.headers?.['content-type'] || '').includes('application/json')) return json(415, { error: 'json_required' });
+    if (String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') return json(415, { error: 'json_required' });
     let body = req.body;
     if (Buffer.isBuffer(body)) body = body.toString('utf8');
     if (typeof body === 'string') { if (body.length > 200_000) return json(413, { error: 'too_large' }); try { body = body ? JSON.parse(body) : {}; } catch { return json(400, { error: 'bad_json' }); } }
