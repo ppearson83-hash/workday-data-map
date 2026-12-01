@@ -50,4 +50,7 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 # 3. bump backlog/iteration.json, then:
 python3 backlog/build_backlog.py
 # 4. republish backlog/status/index.html with status.json to the Project status page
+# 5. append an "Iteration N" section to docs/BUILD_LOG.md using the template at its top (asked, decided, built with PR numbers,
+#    outcome, lessons, next). Roles not names, and no secrets, client ids, tenant URLs, emails or account names.
+#    Then regenerate and republish the shareable build log page.
 ```
