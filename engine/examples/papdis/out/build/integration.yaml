@@ -32,9 +32,9 @@ security:
   domains:
   - Custom object domain (define with the custom object)
   - 'Person Data: Date of Birth'
-  - 'Person Data: Gender'
   - 'Person Data: Government IDs'
   - 'Person Data: Home Address'
+  - 'Person Data: Reporting Gender'
   - 'Person Data: Work Email'
   - Public Reporting Items
   - 'Reports: Pay Calculation Results for Worker (Results)'

@@ -327,34 +327,34 @@ fields:
   type: enum
   required: M
   alias: gender
-  review:
-  - value map proposed from supplier meanings; confirm against tenant reference values
+  review: []
   concept: person.gender
-  match: hint
+  note: 'Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday''s Reporting Gender exists for binary-only
+    statutory reporting, so use it, falling back to Gender. Any other value is sent blank and listed as an exception for HR to set Reporting Gender;
+    the provider rejects that row until fixed.
+
+    '
+  match: decision
   source:
     kind: workday
     table: worker
-    column: gender
-    raas_field: Gender
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Gender_Reference
-    reference: true
-    ref_tables:
-    - gender
+    column: reporting_gender
+    calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
+    raas_field: Reporting Gender
+    reference: false
+    domain: 'Person Data: Reporting Gender'
     data_type: BIGINT
-    domain: 'Person Data: Gender'
-    confidence: high
     path: Worker
+    confidence: high
   transform:
   - op: trim
   - op: map
     values:
       Male: M
-      M: M
       Female: F
+      M: M
       F: F
     else: ''
-  - op: truncate
-    len: 1
 - record: detail
   field_id: national_insurance_number
   name: NationalInsuranceNumber

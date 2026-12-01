@@ -25,7 +25,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 - Multiple employers in one file only if the recipient accepts it
 
 ## 4. Field mapping
-55 supplier fields. Sources: 18 blank, 2 constant, 7 parameter, 28 workday. **7 need a functional decision or confirmation** (marked ⚠).
+55 supplier fields. Sources: 18 blank, 2 constant, 7 parameter, 28 workday. **6 need a functional decision or confirmation** (marked ⚠).
 
 | # | Supplier field | Req | Meaning | Workday source | Rule |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 14 | Surname | M | Employee's surname. Same character rules as Forename1. | Legal Name - Last Name | trim; truncate(len=35) |
 | 15 | EmployeeId | M | Primary identifier of the employee, unique within the employer's payroll (payroll, HR or RTI number). Must not | Employee ID | trim; truncate(len=35) |
 | 16 | BirthDate | M | Employee's date of birth. Not in the future and not more than 130 years ago. | Date of Birth | date(to=YYYY-MM-DD) |
-| 17 | Gender | M | Employee's current legal gender. | Gender | trim; map(4 values); truncate(len=1) ⚠ |
+| 17 | Gender | M | Employee's current legal gender. | Reporting Gender | trim; map(4 values) |
 | 18 | NationalInsuranceNumber | O | National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporar | Identification Number | remove_chars(chars= ); upper; trim; truncate(len=9) |
 | 19 | Address1 | M | Address line 1. Send the full address every time. | Address Line 1 | trim; truncate(len=35) |
 | 20 | Address2 | M | Address line 2. | Address Line 2 | trim; truncate(len=35) |
@@ -86,7 +86,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 55 | OptOutWindowEndDate | O | Last day of the one-calendar-month statutory opt-out window. | Always blank | none |
 
 ## 5. Value mappings
-**Gender** (Gender)
+**Gender** (Reporting Gender)
 
 | Workday value | Supplier code |
 |---|---|
@@ -107,7 +107,6 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 
 
 ## 6. Decisions and open questions
-- **Gender** (M): value map proposed from supplier meanings; confirm against tenant reference values
 - **ExitReasonCode** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
 - **AssessmentCode** (O): source is a calculated field / custom object not in the core catalog; build and confirm in tenant; value map proposed from supplier meanings; confirm against tenant reference values
 - **EventCode** (M): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
@@ -127,6 +126,8 @@ Decisions already taken (from `decisions.yaml`):
 - `frequency_code`: Pay group frequency is per run, not per worker
 - `tax_period`: UK tax period of the payment date (01-12 / 01-56)
 - `address2`: PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data.
+- `gender`: Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday's Reporting Gender exists for binary-only statutory reporting, so use it, falling back to Gender. Any other value is sent blank and listed as an exception for HR to set Reporting Gender; the provider rejects that row until fixed.
+
 - `exit_date`: {'kind': 'workday', 'table': 'worker', 'column': 'termination_date', 'calculated_field': 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'}
 - `exit_reason_code`: Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
 - `assessment_code`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Assessment Category (custom object)', 'confidence': 'medium'}
@@ -161,9 +162,9 @@ Decisions already taken (from `decisions.yaml`):
 The file carries personal data to a third party. Fields and the Workday security domains that guard them:
 - **Custom object domain (define with the custom object)**: ExitReasonCode, AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate
 - **Person Data: Date of Birth**: BirthDate
-- **Person Data: Gender**: Gender
 - **Person Data: Government IDs**: NationalInsuranceNumber
 - **Person Data: Home Address**: Address1, Address2, Address3, Address4, Postcode, Country
+- **Person Data: Reporting Gender**: Gender
 - **Person Data: Work Email**: EmailAddress
 - **Public Reporting Items**: Title, Forename1, Forename2, Surname
 - **Reports: Pay Calculation Results for Worker (Results)**: EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount

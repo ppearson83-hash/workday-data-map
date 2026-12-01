@@ -55,7 +55,7 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `surname` | Legal Name - Last Name | `worker.legal_name_last_name` |  | Public Reporting Items |
 | `employee_id` | Employee ID | `worker.employee_id` |  | Worker Data: Current Staffing Information |
 | `birth_date` | Date of Birth | `worker.date_of_birth` |  | Person Data: Date of Birth |
-| `gender` | Gender | `worker.gender` | yes | Person Data: Gender |
+| `gender` | Reporting Gender | `worker.reporting_gender` |  | Person Data: Reporting Gender |
 | `national_insurance_number` | Identification Number | `national_identifier_interface.identification_number` |  | Person Data: Government IDs |
 | `address1` | Address Line 1 | `address.address_line_1` |  | Person Data: Home Address |
 | `address2` | Address Line 2 | `address.address_line_2` |  | Person Data: Home Address |
@@ -103,7 +103,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 14 | Surname | `wd:surname` | trim; truncate(len=35) | hint | high |
 | 15 | EmployeeId | `wd:employee_id` | trim; truncate(len=35) | hint | high |
 | 16 | BirthDate | `wd:birth_date` | date(to=YYYY-MM-DD) | hint | high |
-| 17 | Gender | `wd:gender` | trim; map(4 values); truncate(len=1) | hint | high |
+| 17 | Gender | `wd:gender` | trim; map(4 values) | decision | high |
 | 18 | NationalInsuranceNumber | `wd:national_insurance_number` | remove_chars(chars= ); upper; trim; truncate(len=9) | hint | high |
 | 19 | Address1 | `wd:address1` | trim; truncate(len=35) | hint | high |
 | 20 | Address2 | `wd:address2` | trim; truncate(len=35) | decision | high |
@@ -153,9 +153,9 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` needs **Get** on these domains (one domain p
 |---|---|
 | Custom object domain (define with the custom object) | ExitReasonCode, AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate |
 | Person Data: Date of Birth | BirthDate |
-| Person Data: Gender | Gender |
 | Person Data: Government IDs | NationalInsuranceNumber |
 | Person Data: Home Address | Address1, Address2, Address3, Address4, Postcode, Country |
+| Person Data: Reporting Gender | Gender |
 | Person Data: Work Email | EmailAddress |
 | Public Reporting Items | Title, Forename1, Forename2, Surname |
 | Reports: Pay Calculation Results for Worker (Results) | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount |

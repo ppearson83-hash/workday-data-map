@@ -16,6 +16,15 @@ fields:
     source: {kind: workday, table: address, column: address_line_2, calculated_field: "CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)"}
     transform: [{op: trim}, {op: truncate, len: 35}]
     note: "PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data."
+  gender:
+    source: {kind: workday, table: worker, column: reporting_gender, calculated_field: "CF_PAPDIS_Gender: Reporting Gender if set, else Gender"}
+    transform:
+      - {op: trim}
+      - {op: map, values: {Male: M, Female: F, M: M, F: F}, else: ""}
+    note: >
+      Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday's Reporting Gender
+      exists for binary-only statutory reporting, so use it, falling back to Gender. Any other value is sent blank
+      and listed as an exception for HR to set Reporting Gender; the provider rejects that row until fixed.
   exit_date:
     source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
     transform: [{op: date, to: YYYY-MM-DD}]

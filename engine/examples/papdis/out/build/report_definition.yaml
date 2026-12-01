@@ -63,12 +63,12 @@ columns:
   calculated_field: null
   domain: 'Person Data: Date of Birth'
 - xml_alias: gender
-  field: Gender
-  catalog: worker.gender
+  field: Reporting Gender
+  catalog: worker.reporting_gender
   path: Worker
-  reference_field: true
-  calculated_field: null
-  domain: 'Person Data: Gender'
+  reference_field: false
+  calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
+  domain: 'Person Data: Reporting Gender'
 - xml_alias: national_insurance_number
   field: Identification Number
   catalog: national_identifier_interface.identification_number

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from ie import build
 
 EX = os.path.join(os.path.dirname(__file__), '..', 'examples')
-# Known, documented spec violations per example (decisions still open in the FDD)
+# Known, documented spec violations per example: the synthetic 'Not Known Value' row is the agreed Gender exception
 EXPECTED = {'papdis': {('Gender', 'mandatory field is blank')}}
 
 

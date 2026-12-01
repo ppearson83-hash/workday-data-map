@@ -41,13 +41,13 @@ Each example gets an `out/` folder: `FDD.md`, `TDD.md`, `mapping.yaml`, `build/`
 
 | Example | Spec | Format | Pattern chosen | Result |
 |---|---|---|---|---|
-| `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; 1 open decision (Gender: PAPDIS accepts only M/F) |
+| `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; Gender taken from Reporting Gender (PAPDIS accepts only M/F); anything else is reported as an exception |
 | `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; valid SCIM JSON |
 
 The PAPDIS run found three real problems on synthetic data before anyone looked at a tenant: NINOs with spaces
 were cut to 9 characters (fixed once in the concept library, so every future spec gets it), PAPDIS makes `Address2`
 mandatory although many UK addresses have one line (fixed with a calculated-field decision), and Workday gender
-values beyond Male/Female have no PAPDIS code (left open for the client).
+values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, report anything else as an exception).
 
 ## Where AI fits, and where it doesn't
 

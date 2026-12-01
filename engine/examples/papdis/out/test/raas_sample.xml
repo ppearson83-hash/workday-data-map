@@ -7,7 +7,7 @@
     <wd:surname>O'Neill</wd:surname>
     <wd:employee_id>E10021</wd:employee_id>
     <wd:birth_date>1960-01-10</wd:birth_date>
-    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">63889cfb9d3cbe05d1bd2be5cc9953fd</wd:ID></wd:gender>
+    <wd:gender>Male</wd:gender>
     <wd:national_insurance_number>QQ 12 34 56 A</wd:national_insurance_number>
     <wd:address1>1 High Street</wd:address1>
     <wd:address2>Northside</wd:address2>
@@ -32,7 +32,7 @@
     <wd:surname>Patel</wd:surname>
     <wd:employee_id>E10022</wd:employee_id>
     <wd:birth_date>1965-02-11</wd:birth_date>
-    <wd:gender wd:Descriptor="Female"><wd:ID wd:type="WID">b719ce180ec7bd9641fece2f920f4817</wd:ID></wd:gender>
+    <wd:gender>Female</wd:gender>
     <wd:national_insurance_number>QQ 13 34 56 B</wd:national_insurance_number>
     <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
     <wd:address2>Belfast</wd:address2>
@@ -57,7 +57,7 @@
     <wd:surname>Smith-Jones</wd:surname>
     <wd:employee_id>E10023</wd:employee_id>
     <wd:birth_date>1970-03-12</wd:birth_date>
-    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">63889cfb9d3cbe05d1bd2be5cc9953fd</wd:ID></wd:gender>
+    <wd:gender>Male</wd:gender>
     <wd:national_insurance_number>QQ 14 34 56 C</wd:national_insurance_number>
     <wd:address1>The "Old" Rectory</wd:address1>
     <wd:address2>Northside</wd:address2>
@@ -86,7 +86,7 @@
     <wd:surname>Nowak</wd:surname>
     <wd:employee_id>E10024</wd:employee_id>
     <wd:birth_date>1975-04-13</wd:birth_date>
-    <wd:gender wd:Descriptor="Not Known Value"><wd:ID wd:type="WID">bf6c1242247e954b491ca5bb9256ef1e</wd:ID></wd:gender>
+    <wd:gender>Not Known Value</wd:gender>
     <wd:national_insurance_number>QQ 15 34 56 D</wd:national_insurance_number>
     <wd:address1>45 Station Road</wd:address1>
     <wd:address2>Glasgow</wd:address2>
@@ -111,7 +111,7 @@
     <wd:surname>MacDonald</wd:surname>
     <wd:employee_id>E10025</wd:employee_id>
     <wd:birth_date>1980-05-14</wd:birth_date>
-    <wd:gender wd:Descriptor="Male"><wd:ID wd:type="WID">63889cfb9d3cbe05d1bd2be5cc9953fd</wd:ID></wd:gender>
+    <wd:gender>Male</wd:gender>
     <wd:national_insurance_number>QQ 16 34 56 A</wd:national_insurance_number>
     <wd:address1>1 High Street</wd:address1>
     <wd:address2>Northside</wd:address2>
@@ -136,7 +136,7 @@
     <wd:surname>Okafor</wd:surname>
     <wd:employee_id>E10026</wd:employee_id>
     <wd:birth_date>1985-06-15</wd:birth_date>
-    <wd:gender wd:Descriptor="Female"><wd:ID wd:type="WID">b719ce180ec7bd9641fece2f920f4817</wd:ID></wd:gender>
+    <wd:gender>Female</wd:gender>
     <wd:national_insurance_number>QQ 17 34 56 B</wd:national_insurance_number>
     <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
     <wd:address2>Leeds</wd:address2>
