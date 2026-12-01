@@ -382,7 +382,7 @@ async function liveCall(name, a, ctx) {
 async function audited(ctx, tool, info, fn) {
   const line = (outcome) => console.log(JSON.stringify({ audit: 'tenant_write', tool, tenant: ctx.cfg.tenant, session: ctx.session || null, at: new Date().toISOString(), ...info, outcome }));
   try { const out = await fn(); line('ok'); return out; }
-  catch (e) { line(`failed: ${String(e?.message || e).slice(0, 200)}`); throw e; }
+  catch (e) { line(`failed: ${(String(e?.message || '').match(/Workday (?:returned|answered) \d+/) || [e?.name || 'error'])[0]}`); throw e; } // status only: Workday errors can echo submitted values
 }
 function recId(r) {
   const ref = r && typeof r === 'object' && Object.entries(r).find(([k]) => k.endsWith('_Reference'))?.[1];
