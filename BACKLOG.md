@@ -22,11 +22,11 @@ The orchestrator's pick across all areas: .
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | proposed |
-| AI-017 | Serve Finance and the contract ids from the map MCP server, built from the KB manifests | AI/agent platform and MCP | 5 | M | caio, cfo, manager, cio | proposed |
+| AI-017 | Serve Finance and the contract ids from the map MCP server, built from the KB manifests | AI/agent platform and MCP | 5 | M | caio, cfo, manager, cio | picked |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | proposed |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
-| HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | proposed |
+| HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | picked |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
@@ -40,8 +40,8 @@ The orchestrator's pick across all areas: .
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
-| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | in_progress |
-| MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | proposed |
+| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
+| MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | picked |
 
 ## Decisions needed from the owner
 
@@ -132,7 +132,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot
 
-P0 · value 4 · effort S · build · status in_progress
+P0 · value 4 · effort S · build · status done
 
 **Problem.** Three builds landed in parallel and each took its own copy. pipeline/source/kb/ holds two different partial copies per area: pipeline/kb.py reads hr-kb, finance-kb and psa-kb (5 to 7 files each), mcp/build_bundle.py reads hr and psa (6 and 9 files, no Finance), and kb/validate.py is run by hand against the full masters on /mnt/project-files and is not in CI. The explorer, the MCP server and the conformance reports can describe three versions of the same facts, and the masters still have no history or review.
 
@@ -146,11 +146,11 @@ P0 · value 4 · effort S · build · status in_progress
 - [ ] data/manifest.json records the snapshot hash of each knowledge base, and the MCP bundle records the same three hashes (reviewer compares the two files).
 - [ ] The full pipeline and tests run with /mnt/project-files unmounted, and the tenant-data check from SEC-003 passes on the snapshot before it is pushed (finance-kb/tenant/ is not copied unless SEC-003 clears it).
 
-Personas: cio, caio. From wishes: CIO-06, CAIO-03, CAIO-11, CIO-16. Depends on: MAP-002, SEC-003, security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending). Evidence: pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}
+Personas: cio, caio. From wishes: CIO-06, CAIO-03, CAIO-11, CIO-16. Depends on: MAP-002, SEC-003, security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending). Evidence: pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}; delivered in PR #11: explorer, MCP bundle and validator read kb/snapshot/ through kb/snapshot.py.
 
 ### MAP-017 Make the HR and PSA knowledge bases conform to the contract
 
-P0 · value 4 · effort S · build · status proposed
+P0 · value 4 · effort S · build · status picked
 
 **Problem.** The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms. The MCP bundle meanwhile serves its own id forms ('hr:create_job_requisition', 'staffing_add_additional_job'), so an agent cannot pass an id from the server into a KB file.
 
@@ -164,7 +164,7 @@ P0 · value 4 · effort S · build · status proposed
 - [ ] The fixes are also applied to the masters on /mnt/project-files (or the snapshot is declared the master in README), so the next refresh does not reintroduce the errors.
 - [ ] CI fails if a knowledge base stops conforming.
 
-Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011. Evidence: kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract')
+Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011. Evidence: kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.
 
 ### MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)
 
@@ -509,7 +509,7 @@ Personas: caio, cio, ceo, cfo. From wishes: CAIO-08, CAIO-16, CAIO-18. Depends o
 
 ### AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** The live server answers for HR and PSA only (kb enum is hr | psa) and uses its own ids ('hr:create_job_requisition', 'staffing_add_additional_job'), while the contract that is now done defines 'create_job_requisition' and 'Staffing.Add_Additional_Job'. The one knowledge base with zero validator errors, Finance, is the one agents cannot reach.
 
@@ -1246,7 +1246,7 @@ Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-0
 
 ### HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** HR, PSA and Finance each sketch their own idea of a person, a company and a cost center, so nothing built on top can be trusted to join. blueprint/ now holds three schema.sql files (35, 30 and 41 tables) that redefine event_log, org_unit, bank_account, outbox and company differently and are never executed; every other HR item needs one agreed set of tables.
 

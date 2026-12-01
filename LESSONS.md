@@ -111,6 +111,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
 - An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
 
+## Shared core schema (HR-001)
+- The core lives in `blueprint/core/migrations` and the collision check treats it as a fourth area: each area is loaded on top of it (side by side with `search_path=<area>,core,extensions`), so an area redefining a core table shows up as `table:x@core,<area>`.
+- The cloud sandbox can get pgvector after all: `apt-get install -y postgresql-16-pgvector`. Start a throwaway server with `initdb`/`pg_ctl` from `/usr/lib/postgresql/16/bin` as the `postgres` user on a spare port.
+- An append-only table cannot carry a mutable `status` column. `event_log` keeps none; `event_log_status` derives in effect, corrected or rescinded from later events, and a trigger (not only a revoke, and not a `do instead nothing` rule) refuses UPDATE, DELETE and TRUNCATE.
+- PSA's `set_updated_at` loop adds a trigger to every table with `updated_at` in its schema; core tables have no `updated_at` so the loop never touches them when everything shares `public`.
+- `pg_dump` 16.15 writes `\restrict <random token>` lines; strip them before comparing two schema dumps.
+- SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.

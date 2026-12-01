@@ -1,14 +1,26 @@
 [
  {
-  "number": 11,
-  "title": "Feed explorer, MCP and validator from one snapshot (MAP-011)",
+  "number": 22,
+  "title": "Workday to Business Central pipeline: core library, CLI and tests",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/11"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
  },
  {
-  "number": 15,
-  "title": "Live tenant MCP: write tools and API client registration",
+  "number": 23,
+  "title": "Tenant health: check packs, public checks tab and private score page",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/15"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
+ },
+ {
+  "number": 24,
+  "title": "Shared core schema: person, organisation, employment, events (HR-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/24"
+ },
+ {
+  "number": 25,
+  "title": "HR and PSA knowledge bases conform to the KB contract (MAP-017)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25"
  }
 ]
