@@ -148,7 +148,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder | P0 | picked | yes |
+| 1 | FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder | P0 | in_progress | yes |
 | 2 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | proposed | yes |
 | 3 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | proposed | yes |
 | 4 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |

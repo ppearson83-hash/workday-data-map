@@ -138,7 +138,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "FIN-005",
