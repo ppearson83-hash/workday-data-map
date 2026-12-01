@@ -33,7 +33,7 @@
    ],
    "depends_on": [],
    "evidence": "pipeline/run.sh, pipeline/build.py (positional column rename, RULES/OVERRIDES), LESSONS.md invariants; repo has one commit, no tests, no CI",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-002",

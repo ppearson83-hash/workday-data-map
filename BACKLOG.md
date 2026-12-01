@@ -27,7 +27,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | HR-002 | Ship Hire and Change Job as events with a dry-run diff | HR system | 5 | M | chro, manager, ceo | proposed |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
 | INT-002 | Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | Integration build engine | 5 | M | cio, caio | proposed |
-| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | in_progress |
+| MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | in_progress |
 | MAP-003 | Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | Data map and explorer | 5 | M | ceo, cfo, chro, cio | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
@@ -67,7 +67,7 @@ The data map is the single governed, versioned source of truth for Workday table
 
 ### MAP-001 Make the pipeline reproducible: lock file, data manifest, assertion tests, CI
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** pipeline/run.sh names three unpinned packages in a comment, build.py renames 15 columns by position, and the invariants in LESSONS.md (header on row 3, one PK per table, 1,250 tables, 4,571 operations) are untested prose. A rebuild after the next Workday release cannot be checked by anyone but its author.
 
