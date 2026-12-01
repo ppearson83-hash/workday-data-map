@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "d378b0a0f790c1eab0d42b272337c7f6888215ae0fa9eccb1ccb2f16b3ebd37e",
-  "manifest_sha256": "08522dcb4802a7557121194f6d6985fb87d61d1d36d06de19d7dd91e3c67bcf5",
+  "snapshot_sha256": "8f0fd108ff2bf239fefc5ce723a5f1c494b688d24220fc85c088e23a6ce27908",
+  "manifest_sha256": "4ccf535dba8742f7bc370d908a0f309fa40573089559635fa39b105bde1eb079",
   "excluded_from_master": [
    "scripts/assemble_finance_kb.py",
    "scripts/build_apis.py",
@@ -17,28 +17,109 @@
    "tenant/tenant_setup_summary.json"
   ],
   "files": {
-   "README.md": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83",
-   "README_FOR_AGENTS.md": "c08071531206d014f8bcb84ddb965c42ffd9acd3794259d8186fa1a129610298",
-   "ai_native_design.md": "a51a37ed6ab58f44d479624d6b6c393eb5df49cccec0a98a9a419589782e8b51",
-   "apis/apis.md": "0c9e6451aeb1fdafa77dddeca6fe271cc6103cb8a10ff861db150d9e14732d17",
-   "apis/op_table_map.csv": "64a4c5224593f917612dad670a294bb5fdf9b4b0f6bf6e3b57ab06ed4119cf76",
-   "apis/operations.csv": "10596c0094e2b7d3c66d744c419bc2cad025584d27066954eb06c4eb3406d1d3",
-   "apis/operations_unresolved.csv": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96",
-   "business_processes/bp_object_map.csv": "5e2ef5dfc091ba31e22a83307c1353cdd0db057c658de3c5155d55a379c2835d",
-   "business_processes/business_processes.csv": "78ecd94aa1ba73534242ff3857c772118be0313b33a5e4defbb4579e2fd5415a",
-   "business_processes/lifecycle.md": "ece480a1195f2829160ce83897f566bfc8172b86f9cd655e83757195d6768ebb",
-   "data_model/columns.csv": "b5b9eb0adb99e47b9a5b7b5a14de4118ea13ed8021e61f40450423b521ea2fff",
-   "data_model/data_model.md": "1a452c7036886e733250c76c230ed91c556d7c05d7c210224adb432154cb08fb",
-   "data_model/entities.json": "ba91a6c5814c03a8a284c0152e54730dfe4fe47c52b51a19b4d362fd1cc7101c",
-   "data_model/postgres_schema.sql": "f54f8a4a12027362d9490c4c727a3ae8b2b2e4fee5c5f3bda66e726ea2900fed",
-   "data_model/relationships.csv": "fa78cab7ff69faabb2ad2d856a73d2dee0b4f6dd7ce6bf214fe473b1cceb26ab",
-   "data_model/tables.csv": "395d3d293249b7824b4a9d1dfdd41c3f4aabf01a97d96fcee66d47d67c7e62d3",
-   "finance_chain.csv": "1eaae7a109399b8da0c6e6a90a8da1f8754000fb33d6cd08800e4b16365fe79a",
-   "index.json": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1",
-   "security/bp_security.csv": "34bae7889eadc3a1e8f541fe7864431b49aa9155d296a7437f9e59439b4aff50",
-   "security/domains.csv": "232d770c3fc429b5333e93eba36ed5959145a5ea96efe072843a135787fe3555",
-   "security/security_groups.csv": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110",
-   "security/table_domain_map.csv": "867c7bdcb44e4ace34da43a79eec5c089ab657959755751d9260e3ac4797dcef"
+   "README.md": {
+    "master_sha256": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83",
+    "sha256": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83"
+   },
+   "README_FOR_AGENTS.md": {
+    "master_sha256": "c08071531206d014f8bcb84ddb965c42ffd9acd3794259d8186fa1a129610298",
+    "sha256": "5e35811bb8c6ebcf21dfe7be4e0d600a99beed5731d6508c3e532b73b2546ad6",
+    "redacted": [
+     "1 tenant name(s) in text"
+    ]
+   },
+   "ai_native_design.md": {
+    "master_sha256": "a51a37ed6ab58f44d479624d6b6c393eb5df49cccec0a98a9a419589782e8b51",
+    "sha256": "a51a37ed6ab58f44d479624d6b6c393eb5df49cccec0a98a9a419589782e8b51"
+   },
+   "apis/apis.md": {
+    "master_sha256": "0c9e6451aeb1fdafa77dddeca6fe271cc6103cb8a10ff861db150d9e14732d17",
+    "sha256": "0c9e6451aeb1fdafa77dddeca6fe271cc6103cb8a10ff861db150d9e14732d17"
+   },
+   "apis/op_table_map.csv": {
+    "master_sha256": "64a4c5224593f917612dad670a294bb5fdf9b4b0f6bf6e3b57ab06ed4119cf76",
+    "sha256": "64a4c5224593f917612dad670a294bb5fdf9b4b0f6bf6e3b57ab06ed4119cf76"
+   },
+   "apis/operations.csv": {
+    "master_sha256": "10596c0094e2b7d3c66d744c419bc2cad025584d27066954eb06c4eb3406d1d3",
+    "sha256": "10596c0094e2b7d3c66d744c419bc2cad025584d27066954eb06c4eb3406d1d3"
+   },
+   "apis/operations_unresolved.csv": {
+    "master_sha256": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96",
+    "sha256": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96"
+   },
+   "business_processes/bp_object_map.csv": {
+    "master_sha256": "5e2ef5dfc091ba31e22a83307c1353cdd0db057c658de3c5155d55a379c2835d",
+    "sha256": "5e2ef5dfc091ba31e22a83307c1353cdd0db057c658de3c5155d55a379c2835d"
+   },
+   "business_processes/business_processes.csv": {
+    "master_sha256": "78ecd94aa1ba73534242ff3857c772118be0313b33a5e4defbb4579e2fd5415a",
+    "sha256": "78ecd94aa1ba73534242ff3857c772118be0313b33a5e4defbb4579e2fd5415a"
+   },
+   "business_processes/lifecycle.md": {
+    "master_sha256": "ece480a1195f2829160ce83897f566bfc8172b86f9cd655e83757195d6768ebb",
+    "sha256": "ece480a1195f2829160ce83897f566bfc8172b86f9cd655e83757195d6768ebb"
+   },
+   "data_model/columns.csv": {
+    "master_sha256": "b5b9eb0adb99e47b9a5b7b5a14de4118ea13ed8021e61f40450423b521ea2fff",
+    "sha256": "b5b9eb0adb99e47b9a5b7b5a14de4118ea13ed8021e61f40450423b521ea2fff"
+   },
+   "data_model/data_model.md": {
+    "master_sha256": "1a452c7036886e733250c76c230ed91c556d7c05d7c210224adb432154cb08fb",
+    "sha256": "1a452c7036886e733250c76c230ed91c556d7c05d7c210224adb432154cb08fb"
+   },
+   "data_model/entities.json": {
+    "master_sha256": "ba91a6c5814c03a8a284c0152e54730dfe4fe47c52b51a19b4d362fd1cc7101c",
+    "sha256": "ba91a6c5814c03a8a284c0152e54730dfe4fe47c52b51a19b4d362fd1cc7101c"
+   },
+   "data_model/postgres_schema.sql": {
+    "master_sha256": "f54f8a4a12027362d9490c4c727a3ae8b2b2e4fee5c5f3bda66e726ea2900fed",
+    "sha256": "f54f8a4a12027362d9490c4c727a3ae8b2b2e4fee5c5f3bda66e726ea2900fed"
+   },
+   "data_model/relationships.csv": {
+    "master_sha256": "fa78cab7ff69faabb2ad2d856a73d2dee0b4f6dd7ce6bf214fe473b1cceb26ab",
+    "sha256": "fa78cab7ff69faabb2ad2d856a73d2dee0b4f6dd7ce6bf214fe473b1cceb26ab"
+   },
+   "data_model/tables.csv": {
+    "master_sha256": "395d3d293249b7824b4a9d1dfdd41c3f4aabf01a97d96fcee66d47d67c7e62d3",
+    "sha256": "395d3d293249b7824b4a9d1dfdd41c3f4aabf01a97d96fcee66d47d67c7e62d3"
+   },
+   "finance_chain.csv": {
+    "master_sha256": "1eaae7a109399b8da0c6e6a90a8da1f8754000fb33d6cd08800e4b16365fe79a",
+    "sha256": "22614b8b6a08bcc47cac02995edb64d210e483e693f45c31eafb865ceb4718f1",
+    "redacted": [
+     "column tenant_initiating_groups"
+    ]
+   },
+   "index.json": {
+    "master_sha256": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1",
+    "sha256": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1"
+   },
+   "security/bp_security.csv": {
+    "master_sha256": "34bae7889eadc3a1e8f541fe7864431b49aa9155d296a7437f9e59439b4aff50",
+    "sha256": "3eadd23b667a31f8e45bf949efd071c35a202abcc8b4cf3665387f4ed044ceae",
+    "redacted": [
+     "column tenant_initiating_groups",
+     "column tenant_approval_groups",
+     "column tenant_bp_type",
+     "column tenant_functional_area"
+    ]
+   },
+   "security/domains.csv": {
+    "master_sha256": "232d770c3fc429b5333e93eba36ed5959145a5ea96efe072843a135787fe3555",
+    "sha256": "c6eaedc5adc22e75ee49930503d2b16ce8e1164ec1600c0acbe3c16c94485744",
+    "redacted": [
+     "column tenant_groups"
+    ]
+   },
+   "security/security_groups.csv": {
+    "master_sha256": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110",
+    "sha256": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110"
+   },
+   "security/table_domain_map.csv": {
+    "master_sha256": "867c7bdcb44e4ace34da43a79eec5c089ab657959755751d9260e3ac4797dcef",
+    "sha256": "867c7bdcb44e4ace34da43a79eec5c089ab657959755751d9260e3ac4797dcef"
+   }
   }
  },
  "hr": {
@@ -58,33 +139,114 @@
    "source/tenant_domain_security_raw.txt"
   ],
   "files": {
-   "README.md": "ec02acbb2c95344732efb3b6e2e0e3820013839ada0dad8b3bf58289bbdaf4a0",
-   "data/all_tables_classification.csv": "3fe8f6586aa347cdc043f4d303ee916f449fd6ebd480caa0acd4d450e0b5729f",
-   "data/bp_op_links.csv": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
-   "data/bp_steps_hr.csv": "b972bc86abf64ce0aaa31cd542d246437fafe4f8d19f78e8d56170588a88f5e1",
-   "data/business_object_map.csv": "c9ea69f8ee57adff3aae86cad4fa3bbbdc1ab0dd89d0a76cc266a8a076bb4c66",
-   "data/business_processes_hr.csv": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc",
-   "data/business_processes_hr.json": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a",
-   "data/crosswalk.csv": "d90167c57014c19d53b1c6670188e5410397d3e1ec2f04941dfc2639e02ef8f6",
-   "data/hr_columns.csv": "2ca38e04a7eccaba5c809c4b566b5f66839015e9fa3c63d241f0dc262d61ebaa",
-   "data/hr_core_entities.json": "3b3c3928557ad7da761e78b33c8fb9f633ab8df6a32d720d7ec385e77bc23181",
-   "data/hr_relationships.csv": "74fc477f57c8c65e4dc64988ebecc06df676d52196dd51bb528f0f9130909e1f",
-   "data/hr_tables.csv": "da315d49cf8760be6305cdb262bebd890be6ff87e7b74ef339c2d1bee377e7bc",
-   "data/kb_graph_edges.csv": "861125b36712d98a9fb06a223e5f99b3dd9893b333628542d0127a7b9f1ebbbd",
-   "data/kb_graph_nodes.csv": "78fccff804321bbe6534cee4ac5f95ebf1c118f9592b7e029d03b9ef81a44ffe",
-   "data/kb_sanity_report.json": "34572feaf8d9fb71fae546eb3ab570366d586acb4e215b2e357bf73c41a4605f",
-   "data/manifest.json": "f566a7cc7feab5bd3ed994e6f20f36688708b8b6b79fb2261d30b1d7b21af6cf",
-   "data/security_domains_hr.csv": "e80798c0aee51acb7d7fa8aafd694517c23c4eb9f876d45ab5dc3fd08e0fd442",
-   "data/security_groups_hr.csv": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
-   "data/table_security_domains.csv": "b8456ff408a30273986b3c85f03758f73dbe170289af0fe914c63927dcf56c4a",
-   "data/target_schema_mapping.csv": "fa50cfcb338e6a564c4c96c731ace0ea53b46e6c9449b4bbf594544ba1b095bb",
-   "data/web_services_hr.csv": "85c25740e5143d88142d3ab28bdf5cbc81711db1623cf9b562dcabd19bb218e4",
-   "data/web_services_key_ops.json": "5f2218368793da21e75d6d43188c94626198b4b8f7140e1f3364eeb4df5e24fd",
-   "docs/ai-native-design.md": "29c30ebc44c778cc28f6f25185389461192708fb8c22364573f7fe18b61b35cc",
-   "docs/business-processes.md": "7486bce0694f698950bf6b5336abad99c1dcf0cc990ae7b4bc948b139b8e32ee",
-   "docs/data-model.md": "d8fc0e7d278a68bd928e849ec397fa7bdc0d0c2fc1f23de8a97635da3e73891b",
-   "docs/security-model.md": "d7b23faa54b593d94f76651178e971751f863a93f98f204e993ce3048ef3b18c",
-   "docs/web-services.md": "c1712699150e3f9c1de71a6527273b5338bddeb0b8291786c660b6eec4da13a2"
+   "README.md": {
+    "master_sha256": "ec02acbb2c95344732efb3b6e2e0e3820013839ada0dad8b3bf58289bbdaf4a0",
+    "sha256": "ec02acbb2c95344732efb3b6e2e0e3820013839ada0dad8b3bf58289bbdaf4a0"
+   },
+   "data/all_tables_classification.csv": {
+    "master_sha256": "3fe8f6586aa347cdc043f4d303ee916f449fd6ebd480caa0acd4d450e0b5729f",
+    "sha256": "3fe8f6586aa347cdc043f4d303ee916f449fd6ebd480caa0acd4d450e0b5729f"
+   },
+   "data/bp_op_links.csv": {
+    "master_sha256": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6",
+    "sha256": "3b247cefa679f72146d08d00e30509c676d3ef0210f7ac78385e95f4ff0472e6"
+   },
+   "data/bp_steps_hr.csv": {
+    "master_sha256": "b972bc86abf64ce0aaa31cd542d246437fafe4f8d19f78e8d56170588a88f5e1",
+    "sha256": "b972bc86abf64ce0aaa31cd542d246437fafe4f8d19f78e8d56170588a88f5e1"
+   },
+   "data/business_object_map.csv": {
+    "master_sha256": "c9ea69f8ee57adff3aae86cad4fa3bbbdc1ab0dd89d0a76cc266a8a076bb4c66",
+    "sha256": "c9ea69f8ee57adff3aae86cad4fa3bbbdc1ab0dd89d0a76cc266a8a076bb4c66"
+   },
+   "data/business_processes_hr.csv": {
+    "master_sha256": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc",
+    "sha256": "3ea11484811ce455a5c0d2143ea30ae355a247f5dc74bc234cb73128f2fea8dc"
+   },
+   "data/business_processes_hr.json": {
+    "master_sha256": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a",
+    "sha256": "31bd6d200ff3cdafe4e296d2844e60d223c1a5492a05aabfb08c588402a9571a"
+   },
+   "data/crosswalk.csv": {
+    "master_sha256": "d90167c57014c19d53b1c6670188e5410397d3e1ec2f04941dfc2639e02ef8f6",
+    "sha256": "d90167c57014c19d53b1c6670188e5410397d3e1ec2f04941dfc2639e02ef8f6"
+   },
+   "data/hr_columns.csv": {
+    "master_sha256": "2ca38e04a7eccaba5c809c4b566b5f66839015e9fa3c63d241f0dc262d61ebaa",
+    "sha256": "2ca38e04a7eccaba5c809c4b566b5f66839015e9fa3c63d241f0dc262d61ebaa"
+   },
+   "data/hr_core_entities.json": {
+    "master_sha256": "3b3c3928557ad7da761e78b33c8fb9f633ab8df6a32d720d7ec385e77bc23181",
+    "sha256": "3b3c3928557ad7da761e78b33c8fb9f633ab8df6a32d720d7ec385e77bc23181"
+   },
+   "data/hr_relationships.csv": {
+    "master_sha256": "74fc477f57c8c65e4dc64988ebecc06df676d52196dd51bb528f0f9130909e1f",
+    "sha256": "74fc477f57c8c65e4dc64988ebecc06df676d52196dd51bb528f0f9130909e1f"
+   },
+   "data/hr_tables.csv": {
+    "master_sha256": "da315d49cf8760be6305cdb262bebd890be6ff87e7b74ef339c2d1bee377e7bc",
+    "sha256": "da315d49cf8760be6305cdb262bebd890be6ff87e7b74ef339c2d1bee377e7bc"
+   },
+   "data/kb_graph_edges.csv": {
+    "master_sha256": "861125b36712d98a9fb06a223e5f99b3dd9893b333628542d0127a7b9f1ebbbd",
+    "sha256": "861125b36712d98a9fb06a223e5f99b3dd9893b333628542d0127a7b9f1ebbbd"
+   },
+   "data/kb_graph_nodes.csv": {
+    "master_sha256": "78fccff804321bbe6534cee4ac5f95ebf1c118f9592b7e029d03b9ef81a44ffe",
+    "sha256": "78fccff804321bbe6534cee4ac5f95ebf1c118f9592b7e029d03b9ef81a44ffe"
+   },
+   "data/kb_sanity_report.json": {
+    "master_sha256": "34572feaf8d9fb71fae546eb3ab570366d586acb4e215b2e357bf73c41a4605f",
+    "sha256": "34572feaf8d9fb71fae546eb3ab570366d586acb4e215b2e357bf73c41a4605f"
+   },
+   "data/manifest.json": {
+    "master_sha256": "f566a7cc7feab5bd3ed994e6f20f36688708b8b6b79fb2261d30b1d7b21af6cf",
+    "sha256": "f566a7cc7feab5bd3ed994e6f20f36688708b8b6b79fb2261d30b1d7b21af6cf"
+   },
+   "data/security_domains_hr.csv": {
+    "master_sha256": "e80798c0aee51acb7d7fa8aafd694517c23c4eb9f876d45ab5dc3fd08e0fd442",
+    "sha256": "e80798c0aee51acb7d7fa8aafd694517c23c4eb9f876d45ab5dc3fd08e0fd442"
+   },
+   "data/security_groups_hr.csv": {
+    "master_sha256": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a",
+    "sha256": "34cce451b6bd2b54b9d3dff0c0c8359c4ae7c60a5483dff8153a7f4a50c0682a"
+   },
+   "data/table_security_domains.csv": {
+    "master_sha256": "b8456ff408a30273986b3c85f03758f73dbe170289af0fe914c63927dcf56c4a",
+    "sha256": "b8456ff408a30273986b3c85f03758f73dbe170289af0fe914c63927dcf56c4a"
+   },
+   "data/target_schema_mapping.csv": {
+    "master_sha256": "fa50cfcb338e6a564c4c96c731ace0ea53b46e6c9449b4bbf594544ba1b095bb",
+    "sha256": "fa50cfcb338e6a564c4c96c731ace0ea53b46e6c9449b4bbf594544ba1b095bb"
+   },
+   "data/web_services_hr.csv": {
+    "master_sha256": "85c25740e5143d88142d3ab28bdf5cbc81711db1623cf9b562dcabd19bb218e4",
+    "sha256": "85c25740e5143d88142d3ab28bdf5cbc81711db1623cf9b562dcabd19bb218e4"
+   },
+   "data/web_services_key_ops.json": {
+    "master_sha256": "5f2218368793da21e75d6d43188c94626198b4b8f7140e1f3364eeb4df5e24fd",
+    "sha256": "5f2218368793da21e75d6d43188c94626198b4b8f7140e1f3364eeb4df5e24fd"
+   },
+   "docs/ai-native-design.md": {
+    "master_sha256": "29c30ebc44c778cc28f6f25185389461192708fb8c22364573f7fe18b61b35cc",
+    "sha256": "29c30ebc44c778cc28f6f25185389461192708fb8c22364573f7fe18b61b35cc"
+   },
+   "docs/business-processes.md": {
+    "master_sha256": "7486bce0694f698950bf6b5336abad99c1dcf0cc990ae7b4bc948b139b8e32ee",
+    "sha256": "7486bce0694f698950bf6b5336abad99c1dcf0cc990ae7b4bc948b139b8e32ee"
+   },
+   "docs/data-model.md": {
+    "master_sha256": "d8fc0e7d278a68bd928e849ec397fa7bdc0d0c2fc1f23de8a97635da3e73891b",
+    "sha256": "d8fc0e7d278a68bd928e849ec397fa7bdc0d0c2fc1f23de8a97635da3e73891b"
+   },
+   "docs/security-model.md": {
+    "master_sha256": "d7b23faa54b593d94f76651178e971751f863a93f98f204e993ce3048ef3b18c",
+    "sha256": "d7b23faa54b593d94f76651178e971751f863a93f98f204e993ce3048ef3b18c"
+   },
+   "docs/web-services.md": {
+    "master_sha256": "c1712699150e3f9c1de71a6527273b5338bddeb0b8291786c660b6eec4da13a2",
+    "sha256": "c1712699150e3f9c1de71a6527273b5338bddeb0b8291786c660b6eec4da13a2"
+   }
   }
  },
  "psa": {
@@ -98,30 +260,102 @@
    "source/psa_catalog.csv"
   ],
   "files": {
-   "README.md": "7a55c0ad8f399a18a77a823e6a5f2e3e6f89dd3d895168bb2344a02a1fbb909f",
-   "README_FOR_AGENTS.md": "a416b38ed11716aea84132f403049b0b9ccc678f2fb0a01a428a0ffa04c45d04",
-   "apis/api_design_ai_native.md": "3769c558a087987973f56afeb84c2c3f0405f367fb738809e11b736925eaa5c1",
-   "apis/apis.md": "b0c4376f87c60e2d9bb403629b3e7cf73e71674414d8240dc13242607e33bdd2",
-   "apis/op_table_map.csv": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b",
-   "apis/operations.csv": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
-   "bp_aliases.csv": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
-   "business_processes/ai_native_notes.md": "00649dc4b453f00b88df2374f22dba0a88c624f9dc7fa340f5f11a5336dea7ba",
-   "business_processes/bp_object_map.csv": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b",
-   "business_processes/business_processes.csv": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
-   "business_processes/lifecycle.md": "c57da5e468662ca6aa4acac946822872dc26f5a96e0c3da95a1a358ad95e4fb9",
-   "data_model/columns.csv": "dc5fec5750766982134ae71857631ae5587d39ccb92fa3921002f3b4caa837c4",
-   "data_model/data_model.md": "f64041d6a4f88db32bcfbf12c536103e441e674821e5c7b19001f82875d55094",
-   "data_model/entities.json": "fd18e8f01d1c74757f6d0702b2c3a5617d52770028fc34af8e4147a39f043158",
-   "data_model/postgres_schema.sql": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2",
-   "data_model/relationships.csv": "44665d5a0ec6d4f3c1d8a0e28bc846ac1a1498cb22e18095f55ea4f55d447c2e",
-   "data_model/tables.csv": "b596c7fe5c2029caea813402ab316a5a91e10e1b5858423f2f60912b8e55316b",
-   "index.json": "a895a959c979e3f7b263a0de9bca82f76db1eb84e99791f47209512d9dcb39c5",
-   "psa_chain.csv": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
-   "security/bp_security.csv": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
-   "security/domains.csv": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616",
-   "security/security.md": "c17ea79d6af759a29279a753f815271c9075ad05a8a01b1113451c1f3745e506",
-   "security/security_groups.csv": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1",
-   "security/table_domain_map.csv": "c24ce17f5ee110f484db1a915ff111207ec3194656a8cfc085327791f432b239"
+   "README.md": {
+    "master_sha256": "7a55c0ad8f399a18a77a823e6a5f2e3e6f89dd3d895168bb2344a02a1fbb909f",
+    "sha256": "7a55c0ad8f399a18a77a823e6a5f2e3e6f89dd3d895168bb2344a02a1fbb909f"
+   },
+   "README_FOR_AGENTS.md": {
+    "master_sha256": "a416b38ed11716aea84132f403049b0b9ccc678f2fb0a01a428a0ffa04c45d04",
+    "sha256": "a416b38ed11716aea84132f403049b0b9ccc678f2fb0a01a428a0ffa04c45d04"
+   },
+   "apis/api_design_ai_native.md": {
+    "master_sha256": "3769c558a087987973f56afeb84c2c3f0405f367fb738809e11b736925eaa5c1",
+    "sha256": "3769c558a087987973f56afeb84c2c3f0405f367fb738809e11b736925eaa5c1"
+   },
+   "apis/apis.md": {
+    "master_sha256": "b0c4376f87c60e2d9bb403629b3e7cf73e71674414d8240dc13242607e33bdd2",
+    "sha256": "b0c4376f87c60e2d9bb403629b3e7cf73e71674414d8240dc13242607e33bdd2"
+   },
+   "apis/op_table_map.csv": {
+    "master_sha256": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b",
+    "sha256": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b"
+   },
+   "apis/operations.csv": {
+    "master_sha256": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
+    "sha256": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f"
+   },
+   "bp_aliases.csv": {
+    "master_sha256": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c",
+    "sha256": "d1b6f9d90817221dac7667473d405137b2328689f316248630625bf67e72330c"
+   },
+   "business_processes/ai_native_notes.md": {
+    "master_sha256": "00649dc4b453f00b88df2374f22dba0a88c624f9dc7fa340f5f11a5336dea7ba",
+    "sha256": "00649dc4b453f00b88df2374f22dba0a88c624f9dc7fa340f5f11a5336dea7ba"
+   },
+   "business_processes/bp_object_map.csv": {
+    "master_sha256": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b",
+    "sha256": "bbb618d5aa50e234b9644c23bc4ee20d9ed87ca637f05e63a1090563d97a235b"
+   },
+   "business_processes/business_processes.csv": {
+    "master_sha256": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8",
+    "sha256": "6a6eb30a145d1bbfda368408e026cab96c6c5709ec0f92b7a15648751b84c3a8"
+   },
+   "business_processes/lifecycle.md": {
+    "master_sha256": "c57da5e468662ca6aa4acac946822872dc26f5a96e0c3da95a1a358ad95e4fb9",
+    "sha256": "c57da5e468662ca6aa4acac946822872dc26f5a96e0c3da95a1a358ad95e4fb9"
+   },
+   "data_model/columns.csv": {
+    "master_sha256": "dc5fec5750766982134ae71857631ae5587d39ccb92fa3921002f3b4caa837c4",
+    "sha256": "dc5fec5750766982134ae71857631ae5587d39ccb92fa3921002f3b4caa837c4"
+   },
+   "data_model/data_model.md": {
+    "master_sha256": "f64041d6a4f88db32bcfbf12c536103e441e674821e5c7b19001f82875d55094",
+    "sha256": "f64041d6a4f88db32bcfbf12c536103e441e674821e5c7b19001f82875d55094"
+   },
+   "data_model/entities.json": {
+    "master_sha256": "fd18e8f01d1c74757f6d0702b2c3a5617d52770028fc34af8e4147a39f043158",
+    "sha256": "fd18e8f01d1c74757f6d0702b2c3a5617d52770028fc34af8e4147a39f043158"
+   },
+   "data_model/postgres_schema.sql": {
+    "master_sha256": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2",
+    "sha256": "fd70bd34e9962e279dc733b183347e235d56d072ac6d15b7e4239de0f3e889c2"
+   },
+   "data_model/relationships.csv": {
+    "master_sha256": "44665d5a0ec6d4f3c1d8a0e28bc846ac1a1498cb22e18095f55ea4f55d447c2e",
+    "sha256": "44665d5a0ec6d4f3c1d8a0e28bc846ac1a1498cb22e18095f55ea4f55d447c2e"
+   },
+   "data_model/tables.csv": {
+    "master_sha256": "b596c7fe5c2029caea813402ab316a5a91e10e1b5858423f2f60912b8e55316b",
+    "sha256": "b596c7fe5c2029caea813402ab316a5a91e10e1b5858423f2f60912b8e55316b"
+   },
+   "index.json": {
+    "master_sha256": "a895a959c979e3f7b263a0de9bca82f76db1eb84e99791f47209512d9dcb39c5",
+    "sha256": "a895a959c979e3f7b263a0de9bca82f76db1eb84e99791f47209512d9dcb39c5"
+   },
+   "psa_chain.csv": {
+    "master_sha256": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
+    "sha256": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b"
+   },
+   "security/bp_security.csv": {
+    "master_sha256": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
+    "sha256": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c"
+   },
+   "security/domains.csv": {
+    "master_sha256": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616",
+    "sha256": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616"
+   },
+   "security/security.md": {
+    "master_sha256": "c17ea79d6af759a29279a753f815271c9075ad05a8a01b1113451c1f3745e506",
+    "sha256": "c17ea79d6af759a29279a753f815271c9075ad05a8a01b1113451c1f3745e506"
+   },
+   "security/security_groups.csv": {
+    "master_sha256": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1",
+    "sha256": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1"
+   },
+   "security/table_domain_map.csv": {
+    "master_sha256": "c24ce17f5ee110f484db1a915ff111207ec3194656a8cfc085327791f432b239",
+    "sha256": "c24ce17f5ee110f484db1a915ff111207ec3194656a8cfc085327791f432b239"
+   }
   }
  }
 }

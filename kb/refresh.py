@@ -5,7 +5,8 @@
     python3 -m kb.refresh --check         # compare only; exit 1 if a master differs from the snapshot
 
 For each KB: copies every master file except the excluded ones (kb.snapshot.excluded:
-source/, scripts/, tenant data) into kb/snapshot/<kb>/, removes snapshot files the
+source/, scripts/, tenant data) into kb/snapshot/<kb>/, dropping tenant_* CSV columns and
+the demo tenant's name from text (kb.snapshot.REDACT_*), removes snapshot files the
 master no longer has, regenerates kb/snapshot/<kb>/kb_manifest.json from
 kb/config/<kb>.json, and rewrites kb/snapshot/SNAPSHOT.json (the hash list).
 Then rerun pipeline/run.sh and the validator, and commit the lot in one pull request
@@ -13,7 +14,8 @@ so the diff is reviewed."""
 import argparse
 import csv
 import json
-import shutil
+import io
+import re
 import sys
 from pathlib import Path
 
@@ -37,13 +39,41 @@ def rows(p: Path):
         return max(sum(1 for _ in csv.reader(f)) - 1, 0)
 
 
+def redact(rel: str, raw: bytes):
+    """(bytes to put in the snapshot, list of what was removed) for one master file."""
+    removed = []
+    if rel.endswith(".csv"):
+        text = raw.decode("utf-8")
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+        drop = [i for i, c in enumerate(rows[0] if rows else []) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)]
+        if drop:
+            removed = [f"column {rows[0][i]}" for i in drop]
+            buf = io.StringIO()
+            w = csv.writer(buf, lineterminator="\r\n" if "\r\n" in text[:4096] else "\n")
+            for r in rows:
+                w.writerow([v for i, v in enumerate(r) if i not in drop])
+            raw = buf.getvalue().encode("utf-8")
+    elif rel.endswith((".md", ".json", ".sql", ".txt")):
+        text = raw.decode("utf-8")
+        for pat, repl in snapshot.REDACT_TEXT:
+            text, n = re.subn(pat, repl, text)
+            if n:
+                removed.append(f"{n} tenant name(s) in text")
+        raw = text.encode("utf-8")
+    return raw, removed
+
+
+def copied(kb, rel):
+    return redact(rel, (snapshot.MASTERS[kb] / rel).read_bytes())
+
+
 def diff(kb, keep):
-    """(added, removed, changed) between the master files to keep and the snapshot."""
-    m, d = snapshot.MASTERS[kb], snapshot.kb_dir(kb)
+    """(added, removed, changed) between the master files to keep (after redaction) and the snapshot."""
+    d = snapshot.kb_dir(kb)
     have = set(snapshot.files_on_disk(d)) - {"kb_manifest.json"} if d.is_dir() else set()
     added = sorted(set(keep) - have)
     removed = sorted(have - set(keep))
-    changed = sorted(p for p in set(keep) & have if snapshot.sha256(m / p) != snapshot.sha256(d / p))
+    changed = sorted(p for p in set(keep) & have if copied(kb, p)[0] != (d / p).read_bytes())
     return added, removed, changed
 
 
@@ -64,12 +94,21 @@ def describe(kb, added, removed, changed, skipped):
 def write_hash_list(kbs):
     hl = snapshot.hash_list() if snapshot.HASH_LIST.exists() else {}
     for kb in kbs:
-        d = snapshot.kb_dir(kb)
+        d, m = snapshot.kb_dir(kb), snapshot.MASTERS[kb]
+        files = {}
+        for p in snapshot.files_on_disk(d):
+            if p == "kb_manifest.json":
+                continue
+            e = {"master_sha256": snapshot.sha256(m / p), "sha256": snapshot.sha256(d / p)}
+            red = copied(kb, p)[1]
+            if red:
+                e["redacted"] = red
+            files[p] = e
         hl[kb] = {
             "snapshot_sha256": snapshot.tree_sha(d),
             "manifest_sha256": snapshot.sha256(d / "kb_manifest.json"),
             "excluded_from_master": master_files(kb)[1],
-            "files": {p: snapshot.sha256(d / p) for p in snapshot.files_on_disk(d) if p != "kb_manifest.json"},
+            "files": files,
         }
     hl = dict(sorted(hl.items()))
     snapshot.HASH_LIST.write_text(json.dumps(hl, indent=1) + "\n")
@@ -83,7 +122,7 @@ def refresh(kb):
         (d / p).unlink()
     for p in keep:
         (d / p).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(m / p, d / p)
+        (d / p).write_bytes(copied(kb, p)[0])
     for sub in sorted((x for x in d.rglob("*") if x.is_dir()), reverse=True):
         if not any(sub.iterdir()):
             sub.rmdir()
@@ -94,7 +133,7 @@ def refresh(kb):
 def check_hash_list(kb):
     """Problems between the committed hash list and the master folder."""
     keep, _ = master_files(kb)
-    entry = snapshot.hash_list().get(kb, {}).get("files", {})
+    entry = {p: e["master_sha256"] for p, e in snapshot.hash_list().get(kb, {}).get("files", {}).items()}
     m = snapshot.MASTERS[kb]
     master = {p: snapshot.sha256(m / p) for p in keep}
     return [f"{kb}/{p}: hash list and master differ" for p in sorted(set(master) | set(entry))

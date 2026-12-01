@@ -35,6 +35,11 @@ MASTERS = {
 # a customer tenant (SEC-003: tenant records must not reach the public repo or site).
 EXCLUDE_DIRS = ("source/", "scripts/", "tenant/")
 EXCLUDE_NAMES = ("*tenant*",)
+# Tenant values inside files that are copied: kb.refresh drops these CSV columns and
+# rewrites these text patterns (agreed with SEC-003). in_tenant flags and source=tenant
+# rows stay; they carry no tenant values.
+REDACT_COLUMN_PREFIXES = ("tenant_",)
+REDACT_TEXT = ((r"(demo tenant) [A-Za-z0-9_-]+/[A-Za-z0-9_-]+", r"\1 (name not copied)"),)
 
 
 def excluded(rel: str) -> bool:

@@ -29,7 +29,8 @@ def test_manifest_is_regenerated_from_the_snapshot(kb):
 def test_hash_list_matches_snapshot(kb):
     entry = snapshot.hash_list()[kb]
     d = snapshot.kb_dir(kb)
-    assert entry["files"] == {p: snapshot.sha256(d / p) for p in snapshot.files_on_disk(d) if p != "kb_manifest.json"}
+    assert {p: e["sha256"] for p, e in entry["files"].items()} == {
+        p: snapshot.sha256(d / p) for p in snapshot.files_on_disk(d) if p != "kb_manifest.json"}
     assert entry["snapshot_sha256"] == snapshot.snapshot_sha(kb)
     assert entry["manifest_sha256"] == snapshot.sha256(snapshot.manifest_path(kb))
 
@@ -45,6 +46,26 @@ def test_no_tenant_files_in_snapshot(kb):
     files = snapshot.files_on_disk(snapshot.kb_dir(kb))
     assert [p for p in files if snapshot.excluded(p)] == []
     assert not any("tenant" in p.lower() for p in files)
+
+
+@pytest.mark.parametrize("kb", snapshot.KBS)
+def test_no_tenant_values_in_snapshot(kb):
+    d = snapshot.kb_dir(kb)
+    for p in snapshot.files_on_disk(d):
+        text = (d / p).read_text(errors="replace")
+        if p.endswith(".csv"):
+            header = text.split("\n", 1)[0].split(",")
+            assert not [c for c in header if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)], p
+        for pat, _ in snapshot.REDACT_TEXT:
+            assert not re.search(pat, text), p
+
+
+def test_redaction_drops_tenant_columns_and_names():
+    raw = b'a,tenant_x,b\n1,"secret, group",2\n'
+    out, removed = refresh.redact("x.csv", raw)
+    assert out == b"a,b\n1,2\n" and removed == ["column tenant_x"]
+    out, removed = refresh.redact("x.md", b"reports in the demo tenant abc/def_ghi; more")
+    assert out == b"reports in the demo tenant (name not copied); more" and removed
 
 
 @pytest.mark.skipif(not MASTERS_MOUNTED, reason="KB masters not mounted (CI); kb.refresh --check covers this locally")

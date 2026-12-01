@@ -12,5 +12,5 @@ Subdomains: company_org, gl_accounting, worktags, ap_suppliers, ar_customers, ba
 Scope column: finance_core | shared_context (worker, location, currency...) | psa_owned (billing, revenue recognition, customer contracts, projects: design these in psa-kb).
 Every row carries source = catalog | workday_docs | public_api_directory | tenant | inferred.
 Tables flagged table_in_catalog=false (e.g. journal_entry, ledger) exist only as API/doc objects; the catalog has no GL journal or balance tables.
-Tenant data (tenant/, tenant_* columns) comes from read-only reports in the demo tenant odpimpl/zjgldxrbhk_extdev; group lists there are truncated after ~5 names per domain.
+Tenant data (tenant/, tenant_* columns) comes from read-only reports in the demo tenant (name not copied); group lists there are truncated after ~5 names per domain.
 /mnt/project-files is a network mount: write only in your own subfolder, re-read files ~10s after writing.
