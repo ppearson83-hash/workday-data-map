@@ -1,5 +1,11 @@
 [
  {
+  "title": "Vercel has paused deployments for about 24 hours",
+  "note": "The free plan's daily deployment limit was reached at about 22:45 UTC on 1 December because every push to every working branch made a preview. Merges to main will not go live until the limit resets, unless you upgrade the Vercel plan. Previews for working branches are being switched off so it does not recur.",
+  "link": "https://vercel.com/phill3?upgradeToPro=build-rate-limit",
+  "link_label": "Vercel plan"
+ },
+ {
   "title": "Create the Workday API client and add four Vercel environment variables",
   "note": "The live tenant connection for the map MCP is built and cannot be switched on until this is done.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/15",
