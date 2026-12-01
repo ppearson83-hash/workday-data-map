@@ -10,5 +10,11 @@
   "title": "Tenant health: check packs, public checks tab and private score page",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
+ },
+ {
+  "number": 30,
+  "title": "Assessment: synthetic tenant, check engine and people pack (ASM-001, ASM-002, ASM-019)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/30"
  }
 ]

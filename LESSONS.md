@@ -141,3 +141,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
 
 - Vercel rate limit: one green "Deployment has completed" status on main does not mean the daily limit has reset; later merges the same evening were rate limited again. Check the status of the newest main commit before saying the pause is over.
+
+## Backlog iteration 3
+- Delta refresh (8 personas, 5 to 7 new wishes each, then 9 product managers) took about 10 minutes. A shared delta brief file (backlog/PM_DELTA_3.md) plus a one-line role prompt was enough.
+- "Take only wishes whose area equals your key" stops double claims. Overlap between neighbouring areas (SEC-024..028 and AI-024..028) still happens; link them with depends_on after the run.
+- Personas reading the actual code on main found real gaps (open grants on sensitive person tables, client-set audit fields, live writes without a server-side guard). Point personas at what shipped, not only at the backlog.
+- A mid-run status change by the orchestrator to an area file is safe only after that area's product manager has finished.
