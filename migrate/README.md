@@ -49,6 +49,15 @@ Non-secret settings, as environment variables or as one JSON value in `MIGRATE_S
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
 
+`MIGRATE_PARAMS` (a JSON object, inside `MIGRATE_SETTINGS` or on its own) carries tenant-specific run
+parameters that the config refers to as `{name}`: `company` and `posted_status` are Workday instance ids
+used by the journal line query. They stay out of the repo.
+
+Journal lines come from WQL `journalLines(dataSourceFilter=journalLinesForBusinessView)`; without a data
+source filter that source returns a WQL error. Operational journals have no journal number, so documents
+are numbered per period in (date, journal id) order and the Workday journal id is kept as the external
+document number.
+
 ## What does not map
 
 Business Central has no home for positions, compensation, benefits, payroll, talent, Workday security

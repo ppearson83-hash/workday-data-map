@@ -7,7 +7,7 @@
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { readFileSync } from 'node:fs';
-import { loadConfig, clients, check, discover, masters, history, reconcile } from './src/run.js';
+import { loadConfig as readConfig, clients, check, discover, masters, history, reconcile } from './src/run.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -23,6 +23,9 @@ export async function run(command, args, env = process.env) {
   // MIGRATE_SETTINGS is optional JSON of non-secret settings; explicit environment variables win.
   if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...env };
   const write = args.apply === true || args.apply === 'true';
+  // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
+  const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
+  const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
   const c = clients(env, { write });
   switch (command) {
     case 'check': return check(c);

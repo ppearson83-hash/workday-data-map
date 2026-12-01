@@ -74,8 +74,17 @@ export async function periodLines(wd, cfg, period, extra = {}) {
   const lines = records.map(r => {
     const p = r.payload, dimensions = {};
     for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[k.slice(4)] = code(v, 20);
-    return { account: p.account, postingDate: p.postingDate, documentNumber: p.documentNumber, description: p.description, amount: p.amount, dimensions };
+    return { account: p.account, postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
   });
+  // Sources with no usable journal number: number the period's journals 1..n in (date, source key) order.
+  // The same extract always gives the same numbers, and the source key is kept as the external document number.
+  if (h.doc_sequence) {
+    const first = new Map();
+    for (const l of lines) if (!first.has(l.externalDocumentNumber) || l.postingDate < first.get(l.externalDocumentNumber)) first.set(l.externalDocumentNumber, l.postingDate);
+    const order = [...first].sort((a, b) => (a[1] + a[0] < b[1] + b[0] ? -1 : 1)).map(([k]) => k);
+    const seq = new Map(order.map((k, i) => [k, `${h.doc_prefix || 'WD'}-${period.replace('-', '')}-${String(i + 1).padStart(5, '0')}`]));
+    for (const l of lines) l.documentNumber = seq.get(l.externalDocumentNumber);
+  }
   return { lines, rejects };
 }
 

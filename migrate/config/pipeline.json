@@ -7,49 +7,229 @@
   "entities": [
     {
       "id": "currency",
-      "source": { "kind": "rest", "service": "common/v1", "resource": "currencies", "verified": false },
-      "target": { "resource": "currencies", "key": "code" },
+      "source": {
+        "kind": "rest",
+        "service": "common/v1",
+        "resource": "currencies",
+        "verified": false
+      },
+      "target": {
+        "resource": "currencies",
+        "key": "code"
+      },
       "fields": [
-        { "dst": "code", "src": "id", "ops": [["code", 10], ["required", "currency code"]] },
-        { "dst": "displayName", "src": "descriptor", "ops": ["trim", ["truncate", 30]] }
+        {
+          "dst": "code",
+          "src": "id",
+          "ops": [
+            [
+              "code",
+              10
+            ],
+            [
+              "required",
+              "currency code"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "descriptor",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        }
       ]
     },
     {
       "id": "customer",
-      "depends_on": ["currency"],
-      "source": { "kind": "wql", "query": "SELECT customerID, customerName FROM customers", "verified": false },
-      "target": { "resource": "customers", "key": "number", "create_only": [] },
+      "depends_on": [
+        "currency"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT customerID, customerName FROM customers",
+        "verified": false,
+        "note": "no WQL data source named customers in the tenant; find the source with discover"
+      },
+      "target": {
+        "resource": "customers",
+        "key": "number",
+        "create_only": []
+      },
       "fields": [
-        { "dst": "number", "src": "customerID", "ops": [["code", 20], ["required", "customerID"]] },
-        { "dst": "displayName", "src": "customerName", "ops": ["trim", ["truncate", 100]] }
+        {
+          "dst": "number",
+          "src": "customerID",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "customerID"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "customerName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        }
       ]
     },
     {
       "id": "vendor",
-      "depends_on": ["currency"],
-      "source": { "kind": "wql", "query": "SELECT supplierID, supplierName FROM suppliers", "verified": false },
-      "target": { "resource": "vendors", "key": "number", "create_only": [] },
+      "depends_on": [
+        "currency"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT supplierID, supplierName FROM suppliers1",
+        "verified": false,
+        "note": "data source exists; this field list failed once, re-check the aliases with discover"
+      },
+      "target": {
+        "resource": "vendors",
+        "key": "number",
+        "create_only": []
+      },
       "fields": [
-        { "dst": "number", "src": "supplierID", "ops": [["code", 20], ["required", "supplierID"]] },
-        { "dst": "displayName", "src": "supplierName", "ops": ["trim", ["truncate", 100]] }
+        {
+          "dst": "number",
+          "src": "supplierID",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "supplierID"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "supplierName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        }
       ]
     }
   ],
   "history": {
-    "from": "2020-01",
-    "to": "2020-01",
+    "from": "2021-10",
+    "to": "2021-10",
     "grain": "journal",
     "doc_prefix": "WD",
     "batch_prefix": "WD",
-    "source": { "kind": "wql", "query": "SELECT journalNumber, accountingDate, ledgerAccount, ledgerDebitAmount, ledgerCreditAmount, lineMemo, costCenter FROM journalLines(company = {company}, startDate = {period_start}, endDate = {period_end})", "verified": false },
+    "doc_sequence": true,
+    "source": {
+      "kind": "wql",
+      "verified": true,
+      "note": "Run parameters company and posted_status are Workday ids from MIGRATE_PARAMS. Operational journals have no journal number, so documents are numbered per period (doc_sequence) and the Workday journal id is kept as the external document number.",
+      "query": "SELECT workdayID, journal, accountingDate, cf_RPTLRVJournalLineLedgerAccountID, ledgerBudgetDebitAmount, ledgerBudgetCreditAmount, lineMemo, journalSource, cf_RPTLRVJournalLineCostCenterRefID FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"{period_start}\" AND accountingDate <= \"{period_end}\" ORDER BY accountingDate ASC, workdayID ASC"
+    },
     "fields": [
-      { "dst": "_line", "src": "_i", "ops": [["required", "line index"]] },
-      { "dst": "account", "src": "ledgerAccount.descriptor", "ops": [["before", ":"], ["code", 20], ["required", "ledger account"]] },
-      { "dst": "postingDate", "src": "accountingDate", "ops": ["date"] },
-      { "dst": "documentNumber", "src": "journalNumber", "ops": [["required", "journal number"], ["concat", "WD-", "$journalNumber"], ["code", 20]] },
-      { "dst": "description", "src": "lineMemo", "ops": ["trim", ["truncate", 100]] },
-      { "dst": "amount", "ops": [["debit_minus_credit", "ledgerDebitAmount", "ledgerCreditAmount"]] },
-      { "dst": "dim:COSTCENTER", "src": "costCenter.descriptor", "ops": [["default", ""]] }
+      {
+        "dst": "_line",
+        "src": "workdayID",
+        "ops": [
+          [
+            "required",
+            "line id"
+          ]
+        ]
+      },
+      {
+        "dst": "account",
+        "src": "cf_RPTLRVJournalLineLedgerAccountID",
+        "ops": [
+          [
+            "code",
+            20
+          ],
+          [
+            "required",
+            "ledger account"
+          ]
+        ]
+      },
+      {
+        "dst": "postingDate",
+        "src": "accountingDate",
+        "ops": [
+          "date"
+        ]
+      },
+      {
+        "dst": "journalKey",
+        "src": "journal.id",
+        "ops": [
+          [
+            "required",
+            "journal id"
+          ]
+        ]
+      },
+      {
+        "dst": "documentNumber",
+        "src": "journal.id",
+        "ops": [
+          [
+            "code",
+            20
+          ]
+        ]
+      },
+      {
+        "dst": "description",
+        "src": "lineMemo",
+        "ops": [
+          "trim",
+          [
+            "truncate",
+            100
+          ]
+        ]
+      },
+      {
+        "dst": "amount",
+        "ops": [
+          [
+            "debit_minus_credit",
+            "ledgerBudgetDebitAmount",
+            "ledgerBudgetCreditAmount"
+          ]
+        ]
+      },
+      {
+        "dst": "dim:COSTCENTER",
+        "src": "cf_RPTLRVJournalLineCostCenterRefID",
+        "ops": [
+          [
+            "default",
+            ""
+          ]
+        ]
+      }
     ],
     "control": null
   }

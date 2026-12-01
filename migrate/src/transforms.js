@@ -35,6 +35,8 @@ export function code(value, max = 20) {
 }
 
 const num = v => {
+  // WQL currency fields can arrive as { value, currency }.
+  if (v && typeof v === 'object' && 'value' in v) v = v.value;
   if (v == null || v === '') return 0;
   const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''));
   if (!Number.isFinite(n)) throw new Reject('not_a_number', str(v));

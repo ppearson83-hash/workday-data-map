@@ -151,3 +151,26 @@ test('the Workday client can only read', async () => {
   assert.throws(() => fillParams("x = '{company}'", { company: "a' OR 1=1" }), /unsafe/);
   assert.equal(fillParams('{company}/{period}', { company: 'NLE_USA', period: '2020-01' }), 'NLE_USA/2020-01');
 });
+
+test('journals without a number are numbered per period in a stable order, keeping the source id', async () => {
+  const { periodLines, loadConfig } = await import('../src/run.js');
+  const cfg = loadConfig(); cfg.params = { company: 'c1', posted_status: 's1' };
+  const row = (id, j, date, acct, dr, cr) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct,
+    ledgerBudgetDebitAmount: { value: String(dr), currency: 'USD' }, ledgerBudgetCreditAmount: String(cr), cf_RPTLRVJournalLineCostCenterRefID: acct === '6000' ? '34000' : undefined });
+  const rows = [row('l3', 'jb', '2021-10-05', '6000', 10.1, 0), row('l4', 'jb', '2021-10-05', '2000', 0, 10.1), row('l1', 'ja', '2021-10-09', '6000', 5, 0), row('l2', 'ja', '2021-10-09', '2000', 0, 5)];
+  let asked;
+  const wd = { wql: async q => { asked = q; return rows; } };
+  const a = await periodLines(wd, cfg, '2021-10');
+  assert.match(asked, /company in \(c1\).*journalStatus in \(s1\).*"2021-10-01".*"2021-10-31"/);
+  assert.equal(a.rejects.length, 0);
+  const docs = ls => Object.fromEntries(ls.map(l => [l.externalDocumentNumber, l.documentNumber]));
+  assert.deepEqual(docs(a.lines), { jb: 'WD-202110-00001', ja: 'WD-202110-00002' });
+  assert.deepEqual(a.lines.find(l => l.account === '6000').dimensions, { COSTCENTER: '34000' });
+  wd.wql = async () => [...rows].reverse();
+  const b = await periodLines(wd, cfg, '2021-10');
+  assert.deepEqual(docs(b.lines), docs(a.lines));
+  const shaped = shapeLines(a.lines, { grain: 'journal', period: '2021-10' });
+  assert.deepEqual(checkLines(shaped, '2021-10'), []);
+  assert.equal(shaped[0].externalDocumentNumber, 'jb');
+  assert.equal(shaped.length, 4);
+});

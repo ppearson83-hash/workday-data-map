@@ -22,7 +22,7 @@ export function shapeLines(lines, { grain = 'journal', period, docPrefix = 'WD' 
     const doc = grain === 'period' ? `${docPrefix}-${period}` : l.documentNumber;
     const date = grain === 'period' ? periodEnd(period) : l.postingDate;
     const k = JSON.stringify([doc, date, l.account, dims]);
-    const g = groups.get(k) || { account: l.account, postingDate: date, documentNumber: doc, description: grain === 'period' ? `Workday net change ${period}` : l.description, dimensions: Object.fromEntries(dims), amountCents: 0 };
+    const g = groups.get(k) || { account: l.account, postingDate: date, documentNumber: doc, externalDocumentNumber: grain === 'period' ? doc : l.externalDocumentNumber, description: grain === 'period' ? `Workday net change ${period}` : l.description, dimensions: Object.fromEntries(dims), amountCents: 0 };
     g.amountCents += cents(l.amount);
     groups.set(k, g);
   }
@@ -77,7 +77,7 @@ export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, kn
   for (const l of shaped) {
     const line = await bc.create(`journals(${journal.id})/journalLines`, {
       accountType: 'G/L Account', accountNumber: l.account, postingDate: l.postingDate, documentNumber: String(l.documentNumber).slice(0, 20),
-      externalDocumentNumber: String(l.documentNumber).slice(0, 35), amount: l.amountCents / 100, description: String(l.description || '').slice(0, 100),
+      externalDocumentNumber: String(l.externalDocumentNumber || l.documentNumber).slice(0, 35), amount: l.amountCents / 100, description: String(l.description || '').slice(0, 100),
     });
     for (const [dim, value] of Object.entries(l.dimensions || {})) {
       if (!dimensionIds[dim]) throw new Error(`dimension "${dim}" is not set up in Business Central`);
