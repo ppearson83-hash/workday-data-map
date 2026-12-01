@@ -53,4 +53,4 @@ python -m pytest       # check the invariants and the manifest
 
 Area grouping is heuristic (regex over security domains and table names, plus overrides) in `pipeline/build.py`. Edit `RULES` / `OVERRIDES` and rerun.
 
-See `LESSONS.md` for gotchas.
+See `LESSONS.md` for gotchas. How this was built, and how to repeat it: `docs/PLAYBOOK.md` and `docs/BUILD_LOG.md`.
