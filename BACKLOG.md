@@ -14,7 +14,7 @@ The orchestrator's pick across all areas: SEC-003, MAP-011, HR-020, SEC-001, SEC
 |---|---|---|---|---|---|---|
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | proposed |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
-| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | proposed |
+| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | picked |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | proposed |
 | SEC-001 | Decide the one agent identity model: own agent principal, rights intersected with the requesting person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
@@ -32,12 +32,12 @@ The orchestrator's pick across all areas: SEC-003, MAP-011, HR-020, SEC-001, SEC
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
-| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | proposed |
+| SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | picked |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | proposed |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | proposed |
-| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | proposed |
+| MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | picked |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | proposed |
 
 ## Decisions needed from the owner
@@ -130,7 +130,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot
 
-P0 · value 4 · effort S · build · status proposed
+P0 · value 4 · effort S · build · status picked
 
 **Problem.** Three builds landed in parallel and each took its own copy. pipeline/source/kb/ holds two different partial copies per area: pipeline/kb.py reads hr-kb, finance-kb and psa-kb (5 to 7 files each), mcp/build_bundle.py reads hr and psa (6 and 9 files, no Finance), and kb/validate.py is run by hand against the full masters on /mnt/project-files and is not in CI. The explorer, the MCP server and the conformance reports can describe three versions of the same facts, and the masters still have no history or review.
 
@@ -844,7 +844,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it
 
-P0 · value 5 · effort M · safeguard · status proposed
+P0 · value 5 · effort M · safeguard · status picked
 
 **Problem.** vercel.json has no outputDirectory and there is no .vercelignore, so as configured the repository root is the site: backlog/ (wish lists and the open owner decisions), backlog/status/, pipeline/source/ (the catalog export and 3.2 MB of knowledge base copies), kb/reports/ and tests/ sit beside index.html. Nothing checks that the published files hold catalog metadata only, and the Finance copy in pipeline/source/kb/finance-kb/security/bp_security.csv already carries rows with source=tenant read from an implementation tenant.
 
@@ -1226,7 +1226,7 @@ A small, event-sourced HR core (about 30 tables, one event log, business process
 
 ### HR-020 Load the three blueprint schemas into one Postgres in CI and report every collision
 
-P0 · value 5 · effort S · safeguard · status proposed
+P0 · value 5 · effort S · safeguard · status picked
 
 **Problem.** blueprint/hr, blueprint/finance and blueprint/psa schema.sql (35, 30 and 41 tables) declare no schema or search_path and already clash: event_log and org_unit (HR and PSA), bank_account and outbox (HR and Finance), company (PSA and Finance), plus person against PSA's worker and Finance's party. pipeline/blueprint.py only renders the SQL as HTML, so nothing has ever executed it and the shared core is an assumption.
 

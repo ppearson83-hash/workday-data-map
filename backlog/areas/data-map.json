@@ -378,7 +378,7 @@
     "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
    "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-012",

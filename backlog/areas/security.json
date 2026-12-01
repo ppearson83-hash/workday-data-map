@@ -112,7 +112,7 @@
    ],
    "depends_on": [],
    "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-004",
