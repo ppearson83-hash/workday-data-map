@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const SIZE_LIMIT_BYTES = 20000;     // max bytes of one tool result's JSON text
-export const RATE_LIMIT = { requests: 60, windowMs: 60_000 }; // per client IP, per server instance
+export const SIZE_LIMIT_BYTES = 20000;     // max bytes of one HTTP response body (the tool result is JSON text inside JSON-RPC)
+export const RATE_LIMIT = { requests: 60, windowMs: 60_000, globalRequests: 1200 }; // per client IP and per server instance
 export const DEFAULT_LIMIT = 50, MAX_LIMIT = 200;
 const DESC_MAX = 400;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -231,7 +231,7 @@ function whoCanSee(m, a) {
 
 function compareTarget(m, a) {
   const kbOk = r => !a.kb || r.kb === a.kb;
-  const shape = r => ({ id: r.id, kb: r.kb, workday_table: r.workday_table, workday_table_in_catalog: r.workday_table_in_catalog, target_table: r.target_table, untrusted_notes: trunc(r.notes), transform: trunc(r.transform), phase: r.phase, source: r.source });
+  const shape = r => ({ id: r.id, kb: r.kb, workday_table: r.workday_table, workday_table_in_catalog: r.workday_table_in_catalog, target_table: r.target_table, untrusted_notes: trunc(r.notes), untrusted_transform: trunc(r.transform), phase: r.phase, source: r.source });
   if (a.mode === 'unmapped') {
     const area = a.area || 'HR';
     const mapped = new Set(m.B.target_schema.filter(kbOk).map(r => r.workday_table));
@@ -267,7 +267,7 @@ function dec(s) { try { return JSON.parse(Buffer.from(s, 'base64url').toString('
 function validate(tool, a) {
   const schema = tool.inputSchema;
   if (a === null || typeof a !== 'object' || Array.isArray(a)) throw new ToolError('arguments must be an object.');
-  for (const k of Object.keys(a)) if (!schema.properties[k]) throw new ToolError(`Unknown argument "${k}". Allowed: ${Object.keys(schema.properties).join(', ')}.`);
+  for (const k of Object.keys(a)) if (!Object.hasOwn(schema.properties, k)) throw new ToolError(`Unknown argument "${k}". Allowed: ${Object.keys(schema.properties).join(', ')}.`);
   for (const k of schema.required || []) if (a[k] === undefined || a[k] === '') throw new ToolError(`Missing required argument "${k}".`);
   for (const [k, v] of Object.entries(a)) {
     const p = schema.properties[k];
@@ -288,7 +288,7 @@ export function callTool(name, args = {}, m = loadMap()) {
   let offset = 0;
   if (args.cursor) {
     const c = dec(args.cursor);
-    if (!c || c.h !== h || !Number.isInteger(c.o) || c.o < 0) throw new ToolError('cursor does not belong to this call; repeat the same arguments with the cursor you were given.');
+    if (!c || c.h !== h || c.v !== m.version || !Number.isInteger(c.o) || c.o < 0) throw new ToolError('cursor does not belong to this call or this map version; repeat the same arguments with the cursor you were given, or start again without a cursor.');
     offset = c.o;
   }
   const limit = args.limit || DEFAULT_LIMIT;
@@ -299,16 +299,18 @@ export function callTool(name, args = {}, m = loadMap()) {
   }
   const untrusted = [...new Set(rows.flatMap(r => Object.keys(r).filter(k => k.startsWith('untrusted_'))))];
   const env = { tool: name, map_version: m.version, subject: subject ? { ...subject, map_version: m.version } : null, total: rows.length, offset, returned: 0, next_cursor: null, size_limit_bytes: SIZE_LIMIT_BYTES, untrusted_fields: untrusted, notice: untrusted.length ? UNTRUSTED_NOTICE : undefined, rows: [] };
-  const base = JSON.stringify(env).length + 200; // headroom for next_cursor and counts
+  // Budget in bytes as the row will appear on the wire: UTF-8, JSON-escaped inside the JSON-RPC text field.
+  const wire = o => Buffer.byteLength(JSON.stringify(JSON.stringify(o)), 'utf8');
+  const base = wire(env) + 600; // JSON-RPC wrapper, next_cursor and counts
   let size = base, i = offset;
   while (i < rows.length && env.rows.length < limit) {
-    const s = JSON.stringify(rows[i]).length + 1;
+    const s = wire(rows[i]) - 1;
     if (size + s > SIZE_LIMIT_BYTES && env.rows.length) break;
     if (size + s > SIZE_LIMIT_BYTES) throw new Error('internal: single row exceeds size limit');
     env.rows.push(rows[i]); size += s; i++;
   }
   env.returned = env.rows.length;
-  if (i < rows.length) env.next_cursor = enc({ h, o: i });
+  if (i < rows.length) env.next_cursor = enc({ h, v: m.version, o: i });
   return env;
 }
 
@@ -332,7 +334,7 @@ export function handleRpc(msg) {
     case 'tools/call': {
       try {
         const env = callTool(p.name, p.arguments || {});
-        return rpcResult(msg.id, { content: [{ type: 'text', text: JSON.stringify(env) }], structuredContent: env, isError: false });
+        return rpcResult(msg.id, { content: [{ type: 'text', text: JSON.stringify(env) }], isError: false });
       } catch (e) {
         if (e instanceof ToolError) return rpcResult(msg.id, { content: [{ type: 'text', text: e.message }], isError: true });
         console.error(e);
@@ -345,15 +347,22 @@ export function handleRpc(msg) {
   }
 }
 
-// rate limiter: fixed window per key, in memory (per server instance)
+// rate limiter: fixed window per client key plus one global window, in memory (per server instance)
 const hits = new Map();
+let globalWin = { start: 0, n: 0 };
 export function rateLimited(key, n = 1, now = Date.now()) {
+  if (now - globalWin.start >= RATE_LIMIT.windowMs) globalWin = { start: now, n: 0 };
+  globalWin.n += n;
+  if (globalWin.n > RATE_LIMIT.globalRequests) return true;
   let w = hits.get(key);
-  if (!w || now - w.start >= RATE_LIMIT.windowMs) { if (hits.size > 10000) hits.clear(); w = { start: now, n: 0 }; hits.set(key, w); }
+  if (!w || now - w.start >= RATE_LIMIT.windowMs) {
+    if (!w && hits.size >= 10000) for (const [k, v] of hits) if (now - v.start >= RATE_LIMIT.windowMs) hits.delete(k); // evict only expired windows
+    w = { start: now, n: 0 }; hits.set(key, w);
+  }
   w.n += n;
   return w.n > RATE_LIMIT.requests;
 }
-export function _resetRateLimit() { hits.clear(); }
+export function _resetRateLimit() { hits.clear(); globalWin = { start: 0, n: 0 }; }
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Authorization', 'Access-Control-Expose-Headers': 'Mcp-Session-Id' };
 
@@ -369,12 +378,8 @@ export function handleHttp({ method, body, ip }) {
     if (String(body).length > 64_000) return json(413, rpcError(null, -32600, 'Request too large'));
     try { msg = JSON.parse(String(body)); } catch { return json(400, rpcError(null, -32700, 'Parse error')); }
   }
-  if (rateLimited(ip || 'unknown', Array.isArray(msg) ? Math.max(msg.length, 1) : 1)) return json(429, rpcError(null, -32029, `Rate limit exceeded: ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowMs / 1000} s per client. Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) });
-  if (Array.isArray(msg)) {
-    if (msg.length > 20) return json(400, rpcError(null, -32600, 'Batch too large'));
-    const out = msg.map(handleRpc).filter(Boolean);
-    return out.length ? json(200, out) : { status: 202, headers: CORS, body: '' };
-  }
+  if (Array.isArray(msg)) return json(400, rpcError(null, -32600, 'Batch requests are not supported; send one JSON-RPC message per request.'));
+  if (rateLimited(ip || 'unknown')) return json(429, rpcError(msg?.id, -32029, `Rate limit exceeded: ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowMs / 1000} s per client. Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) });
   const out = handleRpc(msg);
   return out ? json(200, out) : { status: 202, headers: CORS, body: '' };
 }

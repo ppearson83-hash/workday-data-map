@@ -21,7 +21,7 @@ There is no tool that takes SQL, and nothing writes.
 
 ## Contract
 
-Every tool result is one JSON envelope (also sent as `structuredContent`):
+Every tool result is one JSON envelope, sent as the text of a single `text` content item:
 
 ```json
 { "tool": "trace_chain", "map_version": "map-ed087c3a5e", "subject": {...}, "total": 92, "offset": 0, "returned": 39,
@@ -34,10 +34,10 @@ Every tool result is one JSON envelope (also sent as `structuredContent`):
   - `workday_docs`: stated in Workday documentation, as recorded by the knowledge base authors
   - `inferred`: name matching, heuristics or general knowledge. Verify before relying on it.
   A chain row takes the weakest source of its hops; `hops` gives each hop's source. Table-to-process links are inferred (via business object names), so every chain row is `inferred` overall.
-- **Size limit:** a result's JSON is at most 20,000 bytes. `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit.
-- **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it. `total` is the full match count, and paging to the end returns exactly `total` rows.
+- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
+- **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
-- **Rate limit:** 60 requests per minute per client IP (a batch counts each message). Over the limit you get HTTP 429 with JSON-RPC error `-32029` and `Retry-After`. The counter is held in memory per server instance, so it is best-effort; a Vercel firewall rule can make it global.
+- **Rate limit:** 60 requests per minute per client IP, and 1,200 per minute per server instance in total. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. The client IP is taken from Vercel's `x-real-ip`. Counters live in memory per server instance, so the limit is best-effort; a Vercel firewall rule would make it global.
 - **map_version** is a hash of the bundle, so it changes whenever the data does.
 
 ## Data
@@ -53,4 +53,4 @@ python3 mcp/test/duckdb_counts.py  # expected row counts straight from DuckDB ov
 npm test                           # node --test, no npm install needed
 ```
 
-The suite checks: exactly six read-only tools; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every page is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.
+The suite checks: exactly six read-only tools; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.

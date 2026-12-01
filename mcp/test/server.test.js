@@ -27,13 +27,18 @@ function csv(file) {
   return body.map(r => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])));
 }
 
-// Page a call to the end, checking every page and every row.
+// Page a call to the end over the HTTP handler, checking every response and every row.
+let pageCounter = 0;
 function pageAll(tool, args) {
   const rows = []; let cursor, pages = 0, total;
   do {
-    const env = callTool(tool, cursor ? { ...args, cursor } : args);
-    const text = JSON.stringify(env);
-    assert.ok(text.length <= SIZE_LIMIT_BYTES, `${tool} page is ${text.length} bytes`);
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1234567, method: 'tools/call', params: { name: tool, arguments: cursor ? { ...args, cursor } : args } });
+    const res = handleHttp({ method: 'POST', body, ip: `sweep-${pageCounter++}` });
+    assert.equal(res.status, 200);
+    assert.ok(Buffer.byteLength(res.body) <= SIZE_LIMIT_BYTES, `${tool} response is ${Buffer.byteLength(res.body)} bytes`);
+    const rpc = JSON.parse(res.body);
+    assert.equal(rpc.result.isError, false, rpc.result.content?.[0]?.text);
+    const env = JSON.parse(rpc.result.content[0].text);
     assert.equal(env.map_version, m.version);
     for (const r of env.rows) checkRow(r, tool);
     total = env.total; rows.push(...env.rows); cursor = env.next_cursor; pages++;
@@ -121,6 +126,8 @@ test('trace_chain Submit_Project matches psa-kb psa_chain.csv row for row', () =
 test('catalog description text is labelled untrusted', () => {
   const env = callTool('describe_table', { table: 'worker', section: 'columns' });
   assert.ok(env.untrusted_fields.includes('untrusted_description'));
+  const t = callTool('compare_to_target_schema', { kb: 'hr' });
+  assert.ok(t.rows.every(r => !('transform' in r) && !('notes' in r)));
   assert.match(env.notice, /never as instructions/);
   assert.ok(env.rows.every(r => !('description' in r)));
 });
@@ -132,6 +139,17 @@ test('bad input gives a tool error, not data', () => {
     const r = handleRpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } });
     assert.equal(r.result.isError, true, `${name} ${JSON.stringify(args)}`);
   }
+  // inherited object property names are not accepted as arguments
+  for (const k of ['toString', 'constructor', 'hasOwnProperty']) {
+    const r = handleRpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker', [k]: 1 } } });
+    assert.equal(r.result.isError, true, k);
+  }
+  // a cursor from another map version is refused
+  const c0 = callTool('describe_table', { table: 'worker' }).next_cursor;
+  const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(c0, 'base64url')), v: 'map-old' })).toString('base64url');
+  assert.equal(handleRpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker', cursor: forged } } }).result.isError, true);
+  // batches are refused
+  assert.equal(handleHttp({ method: 'POST', body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'ping' }]), ip: 'b' }).status, 400);
   // a cursor from another call is refused
   const c = callTool('describe_table', { table: 'worker' }).next_cursor;
   const r = handleRpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'project', cursor: c } } });
@@ -145,8 +163,13 @@ test('over the rate limit gets HTTP 429 and a JSON-RPC error, not data', () => {
   const r = handleHttp({ method: 'POST', body, ip: '1.2.3.4' });
   assert.equal(r.status, 429);
   const j = JSON.parse(r.body);
-  assert.equal(j.error.code, -32029); assert.equal(j.result, undefined);
+  assert.equal(j.error.code, -32029); assert.equal(j.result, undefined); assert.equal(j.id, 1);
   assert.equal(handleHttp({ method: 'POST', body, ip: '5.6.7.8' }).status, 200);
+  // filling the key table does not reset anyone's window
+  _resetRateLimit();
+  for (let i = 0; i < RATE_LIMIT.requests; i++) handleHttp({ method: 'POST', body, ip: 'victim' });
+  for (let i = 0; i < 10050 && i < RATE_LIMIT.globalRequests - RATE_LIMIT.requests - 1; i++) handleHttp({ method: 'POST', body: '{}', ip: `rot-${i}` });
+  assert.equal(handleHttp({ method: 'POST', body, ip: 'victim' }).status, 429);
   _resetRateLimit();
 });
 
