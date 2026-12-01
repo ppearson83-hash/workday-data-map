@@ -81,7 +81,9 @@ export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, kn
     });
     for (const [dim, value] of Object.entries(l.dimensions || {})) {
       if (!dimensionIds[dim]) throw new Error(`dimension "${dim}" is not set up in Business Central`);
-      await bc.create(`journalLines(${line.id})/dimensionSetLines`, { id: dimensionIds[dim], parentId: line.id, parentType: 'Journal Line', valueCode: value });
+      // The parent is already named by the URL; this version of the API rejects parentType as read-only.
+      await bc.create(`journalLines(${line.id})/dimensionSetLines`, { id: dimensionIds[dim], parentId: line.id, valueCode: value })
+        .catch(e => { if (e.status !== 400 || !/read-only/i.test(e.message)) throw e; return bc.create(`journalLines(${line.id})/dimensionSetLines`, { id: dimensionIds[dim], valueCode: value }); });
     }
   }
   await bc.action('journals', journal.id, 'post');
