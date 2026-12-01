@@ -63,3 +63,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
+
+## Backlog iteration 2
+- Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
+- After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
+- Product managers cannot see each other's new items, so the orchestrator has to merge cross-area duplicates afterwards (MAP-020 into SEC-019, AI-021 into MAP-022).
+- The repo root is the published site (no outputDirectory in vercel.json), so anything committed is public, including backlog/, pipeline/source/ and tests/. SEC-003 fixes this.

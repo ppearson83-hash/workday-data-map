@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CFO-16",
+    "persona": "CFO",
+    "title": "Load the Finance knowledge base into the map MCP server, with tenant-read facts kept apart from inferred ones",
+    "story": "As a CFO, I want trace_chain, who_can_see and compare_to_target_schema to answer for Finance (for example 'who can initiate and who can approve an Accounting Journal Event' or 'what does a supplier invoice touch on its way to payment'), with each group marked as read from the tenant or taken from Workday docs, so that my controller and auditor can question the Finance blueprint the same way HR and PSA can be questioned today.",
+    "area": "ai-platform",
+    "kind": "explore",
+    "evidence": "mcp/README.md: the bundle is built from 'copies of the HR and PSA knowledge bases' only and trace_chain is tested for Hire and Submit_Project. finance-kb/finance_chain.csv (2,156 rows) already has the columns needed and separates bp_initiators (docs) from tenant_initiating_groups (tenant); finance-kb passes kb/validate.py with 0 errors while HR has 16 and PSA 7.",
+    "value": 4,
+    "why_now": "Finance is the only knowledge base that already meets the contract, so it is the cheapest one to add and the one the server cannot answer for.",
+    "reacts_to": "AI-001, MAP-002, finance-kb/finance_chain.csv"
+  },
+  {
+    "id": "CFO-17",
+    "persona": "CFO",
+    "title": "Safeguard: close the control holes in the published Finance schema before anyone builds on it",
+    "story": "As a CFO, I refuse to accept the Finance schema as a starting point until a control test suite runs against blueprint/finance/schema.sql itself and passes, so that the first build does not inherit books that can be unbalanced, silently unchanged or attributed to the wrong actor.",
+    "area": "finance",
+    "kind": "safeguard",
+    "evidence": "blueprint/finance/schema.sql and finance-kb/data_model/postgres_schema.sql: (1) nothing forces a journal's debits to equal its credits; (2) immutability is 'create rule ... do instead nothing', which ignores an update without raising an error, and the journal header is not protected at all; (3) journal.posted_by_type defaults to 'human', so an agent write that omits the field is recorded as a person; (4) reconciliation_match.matched_by_type defaults to 'agent' and confirmed_by may be null; (5) no rule stops posting into a fiscal_period whose status is 'closed'; (6) payment.state is free text and party_bank_account has no history, validity dates or approval.",
+    "value": 5,
+    "why_now": "The schema is now published in the repo as the Finance blueprint, and FIN-005 and FIN-006 will copy it unless the defects are listed against the file.",
+    "reacts_to": "blueprint/finance/schema.sql, FIN-005, FIN-006, CFO-15"
+  },
+  {
+    "id": "CFO-18",
+    "persona": "CFO",
+    "title": "Correction: add indirect tax (VAT or sales tax) to the Finance scope, or state in writing that it is out",
+    "story": "As a CFO, I want tax codes with rates and effective dates, tax lines on supplier and customer invoices, tax control accounts fed by posting rules and a VAT return report that ties to those accounts, so that the system can produce a legal invoice and a tax return; iteration 1 got this wrong because I asked for the ledger, AP, AR and close and never mentioned tax.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "finance-kb/README.md key finding 1: 'all tax tables' are id-only stubs (about 28 tax-named rows in data_model/tables.csv), so the catalog gives no structure. The target schema carries only party.tax_id and a free-text document_line.tax_code: no tax code table, no rate, no tax amount, no recoverability flag. No item in backlog/areas/finance.json mentions tax or VAT.",
+    "value": 5,
+    "why_now": "FIN-005 fixes the foundation schema next, and tax lines are far cheaper to design in than to add after documents and posting rules exist.",
+    "reacts_to": "CFO-05, CFO-10, CFO-11, FIN-005, FIN-007"
+  },
+  {
+    "id": "CFO-19",
+    "persona": "CFO",
+    "title": "Run the security and control checks now on the Finance tenant capture and publish the first real findings",
+    "story": "As a CFO, I want checks SEC-01, SEC-03, SEC-05, BP-04 and PLT-06 run against the captured Finance policies and domain permissions, with each finding citing its rows, so that the assessment proves itself on real setup data before the connector or the synthetic tenant exists and I can see what a controls report from this product looks like.",
+    "area": "assessment",
+    "kind": "explore",
+    "evidence": "finance-kb/tenant/: 124 BP security policies, 318 policy steps and 3,628 domain permission rows over 640 domains. Findings visible by eye: Accountant is both an initiating group and an approving group on Accounting Journal Event (finance_chain.csv row 1); Implementers appears on 425 domain rows and 331 BP policy mentions; 975 domain rows grant View and Modify together; 83 domains have no group; Recurring Journal Template Event shows no approving group. Limits to state on the report: BP definitions were not opened and 289 group lists are truncated. This is a demo tenant, so it is safe to show.",
+    "value": 4,
+    "why_now": "The capture exists today and needs no Workday consent, while ASM-001 and ASM-004 are both still proposed; SEC-009's first slice lists only the PSA and HR processes.",
+    "reacts_to": "consultant-in-a-box/check_catalogue.csv (SEC-01, SEC-03, SEC-05, BP-04, PLT-06), SEC-009, ASM-002"
+  },
+  {
+    "id": "CFO-20",
+    "persona": "CFO",
+    "title": "Give the assessment a real Finance controls pack: payables, receivables and cash, with read paths from the Finance knowledge base",
+    "story": "As a CFO, I want the Finance pack widened from six setup and close checks to the checks an auditor runs first (duplicate supplier invoices and payments, supplier bank details changed shortly before a payment, payment runs prepared and released by one person, match exception overrides by volume and approver, aged receivables and unapplied cash, days sales and days payables outstanding, manual journals posted late or into prior periods, budget check overrides), each naming the operation or report that supplies the data, so that the assessment finds money at risk and not only untidy setup.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "check_catalogue.csv has 6 Finance checks out of 62 and none on AP, AR, bank or budgets. FIN-03, FIN-04 and FIN-05 give their data as 'stub in catalog' or 'not in catalog'; the Finance KB now names the sources: journals through Financial_Management.Get_Journals (journal source separates manual from operational), ledger_period_status_activity (8 columns), the 'Set Up: Account Certifications' domain on ledger_account, Supplier Accounts Match Exception Override Event, Check Budget, customer_payment_application and bank_statement_line (232 columns).",
+    "value": 4,
+    "why_now": "The catalogue was written before the Finance knowledge base, so its Finance rows are the thinnest pack and their read sources can now be corrected from evidence.",
+    "reacts_to": "consultant-in-a-box/check_catalogue.csv (FIN-01 to FIN-06), ASM-011, finance-kb/apis/operations.csv"
+  },
+  {
+    "id": "CFO-21",
+    "persona": "CFO",
+    "title": "Safeguard: no payroll, pension or bank file leaves the integration engine without totals tied to the source and a named finance sign-off",
+    "story": "As a CFO, I refuse to accept a generated file that carries money or bank details unless the run record shows record count and amount totals reconciled to the source figures (pay results, the approved payment run or the ledger control account), a refusal to produce the same period twice, masked bank and national insurance values in test output, and a named finance owner who accepted every 'agreed blank' field and open decision, so that a mapping error cannot become a wrong payment or a wrong pension contribution; and I want the bank payment and statement files of FIN-012 and the payroll import of FIN-013 built as engine specifications, not as a second hand-written file layer.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "integration-engine/ENGINE_README.md: the PAPDIS pension example has 55 fields of which 18 are 'agreed blank' and 1 decision is open, contribution amounts depend on pay result lines the catalog cannot supply (INT-010), and tests compare the two build targets with each other and with the spec, not with a source total. INT-004 checks that a trailer matches the detail rows only. FIN-012 already asks for pain.001 and camt.053 and FIN-013 for a payroll import with trailer control totals, written before the engine existed; INT-011 leaves a bank file as one option of two.",
+    "value": 5,
+    "why_now": "INT-001 is in progress and its first worked example is a money file, so the control record has to be part of the engine core and not added per interface later.",
+    "reacts_to": "INT-001, INT-004, INT-011, FIN-012, FIN-013, integration-engine/PAPDIS_FDD.md"
+  },
+  {
+    "id": "CFO-22",
+    "persona": "CFO",
+    "title": "Correction: resolve finance approvers from the transaction's dimensions, with dated role holders and a vacancy report",
+    "story": "As a CFO, I want each cost center, project, fund and region value to carry dated role assignments (manager, budget owner, approver) and each document line routed to the holder for its own dimensions, with a stated fallback and a report of values that have no holder, so that approvals follow budget responsibility and do not stall or default to an administrator; iteration 1 got this wrong because I asked for maker-checker between named roles and assumed a fixed approver per process.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "finance-kb/README.md key finding 3 and tenant/README_tenant.md: approving groups on journals, supplier invoices, budgets and plans are Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager and Management Chain, resolved from worktags. The target schema has approval_policy(rule jsonb) and dimension_value but no link from a dimension value to a role holder; lines can be split across dimensions (line_dimension with share < 1), so one invoice can need several approvers. Assessment check BP-03 (steps routed to roles with no assignee) is the same failure seen from the Workday side.",
+    "value": 4,
+    "why_now": "FIN-005 defines dimensions and the shared core defines role_assignment in the same cycle, and the owner is about to decide auto-approval (SEC-002), which needs to know who the human approver would have been.",
+    "reacts_to": "CFO-14, FIN-005, SEC-002, finance-kb/tenant/tenant_bp_policies.csv"
+  }
+]

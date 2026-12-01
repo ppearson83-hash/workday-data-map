@@ -35,7 +35,7 @@ json.dump(out, open(os.path.join(ROOT, "backlog.json"), "w"), indent=1, ensure_a
 L = ["# Backlog", "",
      f"Iteration {meta['iteration']}, generated {out['generated']} by `backlog/build_backlog.py`. Do not edit by hand: "
      "edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).", "",
-     f"{len(items)} items from {len(wishes)} persona wishes (8 personas, 8 product areas). "
+     f"{len(items)} items from {len(wishes)} persona wishes (8 personas, 8 product areas, 2 iterations). "
      "Status values: proposed, picked, in_progress, done, parked.", "",
      "## Suggested first picks", "", "The orchestrator's pick across all areas: " + ", ".join(meta_rec) + ".", "",
      "## Do next (P0)", "", "| Id | Item | Area | Value | Effort | Personas | Status |", "|---|---|---|---|---|---|---|"]

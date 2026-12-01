@@ -1,0 +1,86 @@
+[
+  {
+    "id": "MGR-16",
+    "persona": "people manager and project manager",
+    "title": "Publish manager task cards generated from the live map MCP",
+    "story": "As a line manager still on Workday today, I want one static page per task I actually do (move someone to my team, change pay, approve a timesheet, raise a requisition, staff a project) that lists the steps in order, who approves each step, which data I will be asked for and what I am not allowed to see, generated from the live MCP tools rather than written by hand, so that I have something I can open this month, before any of the target system exists.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "mcp/README.md tools trace_chain (start = business process such as Hire), who_can_see (a process's initiate / approve / view groups) and list_operations_for; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time. Everything needed is already served at /mcp, but only to people who can drive an MCP client.",
+    "value": 4,
+    "why_now": "The MCP server is the only thing that is live, and it is useless to a manager until its answers are rendered as a page I can read in two minutes.",
+    "reacts_to": "AI-001 (done) and my own MGR-12, which asked for this as a chat answer and got a developer tool"
+  },
+  {
+    "id": "MGR-17",
+    "persona": "people manager and project manager",
+    "title": "Show each manager the findings about their own team first, as a one-page team sheet",
+    "story": "As a manager whose team will be scored by the assessment, I want a private one-page sheet for my own supervisory organisation (my span and layer, vacant positions and how long they have been open, workers missing cost centre, location, job profile or grade, and items aged in my inbox) built from the same extract and the same rules as the board pack, and delivered to me before or with the leadership view, so that I can fix what is mine and challenge what is wrong instead of first hearing about it in a restructuring meeting.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "consultant-in-a-box/check_catalogue.csv checks ORG-01 (spans), ORG-05 (vacancy and acting-manager load), DQ-02 (missing mandatory attributes), BP-02 (stuck items by step); all four are marked supported or partial and read from human_resources_get_organizations, staffing_get_positions and WQL. Today every ASM item outputs to leadership (ASM-010 board pack); none outputs to the manager being measured.",
+    "value": 5,
+    "why_now": "ASM-001 and ASM-002 are P0, so the first findings will exist soon, and the first audience decides whether managers treat this as help or as surveillance.",
+    "reacts_to": "ASM-002, ASM-010 and check_catalogue.csv ORG-01 / ORG-05 / DQ-02 / BP-02"
+  },
+  {
+    "id": "MGR-18",
+    "persona": "people manager and project manager",
+    "title": "Let span and cost-of-management checks count project load and take a manager's annotation",
+    "story": "As a manager with 5 direct reports who also approves time and staffing for 14 people on client projects, I want ORG-01 and ORG-04 to report my line span and my project span side by side, to let me or HR tag a team as task-based, player-coach or interim with a reason, and to print that tag next to the finding, so that I am not listed as 'narrow span, candidate for delayering' by a rule that only reads supervisory_organization.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "check_catalogue.csv ORG-01 threshold 'span <3 narrow, >15 wide (unless task-based)' with data_needed limited to supervisory_organization.supervisory_manager and worker.number_of_direct_reports; ORG-04 'manager:IC ratio worse than 1:8'. The 'unless task-based' exception has no data source. psa-kb project roles and resource plan lines carry the project-side reporting the check ignores.",
+    "value": 4,
+    "why_now": "ASM-015 already plans what-if span modelling, and modelling a reorganisation on a span number that ignores project managers will produce wrong answers with real consequences.",
+    "reacts_to": "check_catalogue.csv ORG-01 and ORG-04; ASM-015"
+  },
+  {
+    "id": "MGR-19",
+    "persona": "people manager and project manager",
+    "title": "Attribute cycle time and data-quality findings to whoever could actually act",
+    "story": "As a manager, I want BP-02 to split each process's elapsed time into time waiting on me, time waiting on HR or finance partners and time waiting on the employee, to exclude days when I was on approved leave with no delegate available, and DQ-02 to assign each missing attribute to the role that is permitted to edit it, so that my team's score reflects the two days a request sat with me and not the nine days it sat in a partner queue, or a gender field only the employee can fill in.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "check_catalogue.csv BP-02 (threshold 'inbox items aged >5 business days or >P90 for the step', map_support partial) and DQ-02 (workers missing gender, cost centre, location, job profile, grade); gaps.csv G9 (event layer needed for cycle time). mcp who_can_see already answers which groups can edit a column, so owner attribution can be derived from the map rather than guessed.",
+    "value": 4,
+    "why_now": "ASM-011 will define the event layer for cycle time, and if step ownership is not captured in that design the attribution cannot be added afterwards.",
+    "reacts_to": "check_catalogue.csv BP-02 and DQ-02; ASM-011; ASM-008"
+  },
+  {
+    "id": "MGR-20",
+    "persona": "people manager and project manager",
+    "title": "Stop the assessment flagging rule-completed time approval as a missing control",
+    "story": "As a project manager who asked in iteration 1 for in-policy time and expenses to complete on their own, I want check BP-04 to tell apart a step with no control from a step completed by a named, versioned rule with the reason logged and an exception route to me, and I want the amount limit under which that is acceptable written down once, so that the system we build is not failed by our own assessment and I am not handed back fifty rubber-stamp approvals a week to make a finding go away.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "check_catalogue.csv BP-04 'Auto-approval or initiator = approver on money events', threshold 'any', basis 'Heuristic + SOX'; backlog PSA-004 (approve time by rule) and SEC-002 (autonomy policy, undecided). Iteration 1 got this wrong because MGR-02 and MGR-13 treated auto-approval as only a trust question between me and the agent; BP-04 shows it is also an audit finding, and expenses are a money event.",
+    "value": 5,
+    "why_now": "SEC-002 is still open, and the owner should decide it knowing that one answer makes PSA-004 an automatic BP-04 finding.",
+    "reacts_to": "check_catalogue.csv BP-04; SEC-002; PSA-004; corrects MGR-02"
+  },
+  {
+    "id": "MGR-21",
+    "persona": "people manager and project manager",
+    "title": "Show cost-centre budget, commitments and remaining at the moment I approve spend",
+    "story": "As the cost centre manager for my team, I want every requisition, expense report and spend authorization that routes to me to show the cost centre's budget, actuals, open commitments (approved requisitions and purchase orders not yet invoiced) and what would remain after this item, with the Check Budget result stated in words, so that I approve knowing the number instead of approving blind and learning at month end that I overspent.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "finance-kb lifecycle (blueprint/finance/lifecycle.md): Requisition Event 'runs Check Budget', Expense Report Event 'manager / cost center approval, with Check Budget', Spend Authorization Event; blueprint/finance/design.md principle 4 'Approvals go to Cost Center Manager of the line's cost center'. Iteration 1 got this wrong because MGR-08 only asked for project budgets; the Finance KB shows I hold a second budget as a role on an organisation, and FIN-014 reports budget against actuals without commitments and outside the approval step.",
+    "value": 4,
+    "why_now": "HR-003 is designing the inbox payload now and FIN-014 the budget model, and the remaining-after-this figure needs both to agree on commitments.",
+    "reacts_to": "finance-kb lifecycle.md (Check Budget, cost center approval); FIN-014; HR-003; corrects MGR-08"
+  },
+  {
+    "id": "MGR-22",
+    "persona": "people manager and project manager",
+    "title": "Extend trace_chain to Finance so a manager task can be followed into spend",
+    "story": "As a manager whose everyday tasks cross all three areas (an expense report is an HR approval, a project cost and a ledger posting), I want trace_chain and who_can_see to accept Finance business processes such as Requisition Event and Expense Report Event, and to mark each row with the knowledge base it came from, so that the task cards and any assistant can describe a purchase or an expense end to end instead of stopping where the HR and PSA knowledge bases stop.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "mcp/README.md: trace_chain returns rows 'from the HR and PSA knowledge bases' and its kb argument has no finance value; finance-kb finance_chain.csv and kb_manifest.json exist and the Finance KB passes kb/validate.py with 0 errors, so it is the cleanest of the three to load.",
+    "value": 3,
+    "why_now": "The Finance KB arrived after the MCP bundle was built, and it validates cleanly today while HR and PSA still carry errors.",
+    "reacts_to": "AI-001 (done); finance-kb finance_chain.csv; MAP-002 validator report"
+  }
+]

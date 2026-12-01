@@ -1,8 +1,9 @@
 {
  "area": "integration",
- "vision": "Turn a supplier's interface spec into a tested Workday integration and its design documents without a consultant writing it by hand. The same engine later builds integrations for the free system.",
+ "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and the same engine produces the migration extracts.",
  "open_questions_for_owner": [
-  "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?"
+  "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
+  "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?"
  ],
  "items": [
   {
@@ -38,19 +39,25 @@
    "outcome": "Adapters that produce a valid Interface Spec Model from OpenAPI, XSD and CSV field tables, plus a prompt or skill that drafts one from a PDF for human review.",
    "personas": [
     "cio",
-    "caio"
+    "caio",
+    "ciso"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CISO-21"
+   ],
    "value": 5,
    "effort": "M",
-   "priority": "P0",
+   "priority": "P1",
    "acceptance_criteria": [
     "One real OpenAPI file, one XSD and one CSV field table each convert to a spec that passes the validator",
     "The PDF route marks every field it was unsure of",
-    "Converted specs for PAPDIS and SCIM match the hand-written ones except for listed differences"
+    "Converted specs for PAPDIS and SCIM match the hand-written ones except for listed differences",
+    "No sample file reaches a model or the repo until it has passed the security area's real-data check; a seeded file holding a National Insurance number and bank details is refused in the test run",
+    "Every file under examples/ and out/test/ is regenerated from a seed by one command and matches the committed copy"
    ],
    "depends_on": [
-    "INT-001"
+    "INT-001",
+    "security: ingest rejection of real data (CISO-21)"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -63,7 +70,8 @@
    "outcome": "Output validation for JSON and XML with the same pass or fail report as CSV.",
    "personas": [
     "cio",
-    "ciso"
+    "ciso",
+    "employee"
    ],
    "source_wishes": [],
    "value": 4,
@@ -71,7 +79,8 @@
    "priority": "P0",
    "acceptance_criteria": [
     "The SCIM example output is validated against its schema in the test run",
-    "A deliberately wrong field type fails the run with the field named"
+    "A deliberately wrong field type fails the run with the field named",
+    "The validation report has the same shape for CSV, JSON and XML, so the minimisation check (INT-016) and the run record (INT-017) can read one format"
    ],
    "depends_on": [
     "INT-001"
@@ -89,13 +98,16 @@
     "cfo",
     "cio"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CFO-21"
+   ],
    "value": 4,
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
     "An example file has a header, detail rows and a trailer whose count and total match the details",
-    "Changing a detail row changes the trailer total in the test"
+    "Changing a detail row changes the trailer total in the test",
+    "The trailer count and total are computed from the detail rows by both build targets and the two agree byte for byte"
    ],
    "depends_on": [
     "INT-001"
@@ -120,11 +132,13 @@
    "acceptance_criteria": [
     "Two runs over changed synthetic data emit only the changed records",
     "A removed worker produces the record the spec defines for leavers",
-    "Snapshots hold no data on the public site"
+    "Snapshots hold no data on the public site",
+    "The snapshot location is the one named in INT-020 and the run fails if it points inside the repo or the public site"
    ],
    "depends_on": [
     "INT-001",
-    "assessment: ASM-005"
+    "assessment: ASM-005",
+    "INT-020"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -137,43 +151,58 @@
    "outcome": "Value maps checked against the reference values in the demo tenant, read through Phill's Chrome.",
    "personas": [
     "cio",
-    "chro"
+    "chro",
+    "employee"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CHRO-20",
+    "EMP-18"
+   ],
    "value": 3,
    "effort": "S",
    "priority": "P1",
    "acceptance_criteria": [
     "Each value map in the two examples is marked confirmed or corrected with the tenant value",
-    "No tenant worker data is stored, only reference value names"
+    "No tenant worker data is stored, only reference value names",
+    "Any tenant value with no supplier code is listed and raised as an open decision in the register (INT-013), never given a default"
    ],
    "depends_on": [
-    "INT-001"
+    "INT-001",
+    "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
   },
   {
    "id": "INT-007",
-   "title": "Expose the engine stages as tools on the map MCP server",
+   "title": "Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint",
    "type": "build",
-   "problem": "The engine can only be driven from the command line.",
-   "outcome": "MCP tools for resolve, pick pattern, compile and validate, so an agent can build an integration in conversation.",
+   "problem": "The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only.",
+   "outcome": "MCP tools for resolve, pick pattern, compile and validate on a server with sign-in and an audit trail, so an agent can build an integration in conversation without a spec or decisions file passing through the public endpoint.",
    "personas": [
     "caio",
-    "cio"
+    "cio",
+    "ciso"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CAIO-21",
+    "CISO-17"
+   ],
    "value": 4,
    "effort": "M",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "Each stage is callable as a tool and returns the same result as the command line",
-    "Tools are read-only against the map and write only to the caller's output"
+    "Tools are read-only against the map, write only to the caller's output and accept a spec only from a signed-in caller",
+    "No engine tool is registered on the anonymous /mcp endpoint; the existing test that asserts exactly six read-only tools still passes unchanged",
+    "Every tool call is logged against a signed-in caller and each result carries the map_version from INT-012"
    ],
    "depends_on": [
     "INT-001",
-    "ai-platform: AI-001"
+    "INT-012",
+    "security: anonymous /mcp stays metadata-only rule (CAIO-21, CISO-17)",
+    "ai-platform: signed-in MCP server host",
+    "security: SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -186,17 +215,22 @@
    "outcome": "One-step export of both documents to an editable document format.",
    "personas": [
     "cio",
-    "ceo"
+    "ceo",
+    "employee"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "EMP-16"
+   ],
    "value": 3,
    "effort": "S",
    "priority": "P2",
    "acceptance_criteria": [
-    "Both documents for the PAPDIS example export with tables and headings intact"
+    "Both documents for the PAPDIS example export with tables and headings intact",
+    "The staff sheet and disclosure record from INT-014 export by the same step"
    ],
    "depends_on": [
-    "INT-001"
+    "INT-001",
+    "INT-014"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -218,7 +252,8 @@
    "priority": "P2",
    "acceptance_criteria": [
     "One inbound example produces a load file or request that validates against the Workday operation's schema",
-    "Nothing is submitted to a tenant without an explicit human step"
+    "Nothing is submitted to a tenant without an explicit human step",
+    "Inbound loads carry a record count and control total checked before the human step"
    ],
    "depends_on": [
     "INT-001",
@@ -238,13 +273,16 @@
     "cfo",
     "cio"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CFO-21"
+   ],
    "value": 3,
    "effort": "M",
    "priority": "P2",
    "acceptance_criteria": [
     "Each new concept names the report or operation that returns it",
-    "The PAPDIS example resolves every field without a manual override"
+    "The PAPDIS example resolves every field without a manual override",
+    "Pension contribution amounts in the PAPDIS example are sourced from a pay result concept, so INT-017 can reconcile them to a source total"
    ],
    "depends_on": [
     "INT-001",
@@ -263,18 +301,312 @@
     "cfo",
     "cio"
    ],
-   "source_wishes": [],
+   "source_wishes": [
+    "CFO-21"
+   ],
    "value": 3,
    "effort": "M",
    "priority": "P2",
    "acceptance_criteria": [
     "The example runs from spec to validated output with one command",
-    "Field positions and padding are checked by the validator"
+    "Field positions and padding are checked by the validator",
+    "The example is a bank payment or payroll file that FIN-012 or FIN-013 can adopt as its spec, so finance does not hand-write a second file layer",
+    "Bank account and government id values in committed test output are masked or plainly synthetic"
    ],
    "depends_on": [
-    "INT-004"
+    "INT-004",
+    "INT-017"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-012",
+   "title": "Pin the engine to a map version and run its examples in CI",
+   "type": "build",
+   "problem": "The engine reads data/*.parquet directly with no recorded map version and CI does not know engine/ exists, so a catalog refresh can silently make a delivered integration stale.",
+   "outcome": "Every mapping.yaml, FDD and TDD carries the map_version and data/manifest.json hashes it was built from, and the pipeline workflow rebuilds and tests the PAPDIS and SCIM examples whenever data/ or engine/ changes.",
+   "personas": [
+    "cio",
+    "caio",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CIO-18"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "mapping.yaml, FDD.md and TDD.md for both examples show the same map_version that the live MCP server reports for that data/ commit",
+    ".github/workflows/pipeline.yml runs the engine build and tests/test_examples.py on any change under data/ or engine/",
+    "A pull request that renames a catalog column used by PAPDIS fails CI and names the affected field and example",
+    "Engine dependencies are installed from the lock file, not an unpinned pip install"
+   ],
+   "depends_on": [
+    "INT-001",
+    "data-map: MAP-001"
+   ],
+   "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-013",
+   "title": "Keep a decision register and never recode a value the supplier format cannot carry",
+   "type": "safeguard",
+   "problem": "The PAPDIS example has an open gender decision (only M or F accepted) and the default() transform could close such a gap silently for every person affected.",
+   "outcome": "A register of unrepresentable-value decisions with a named HR owner, reason, legal basis and the supplier's written answer, reused by every interface to the same code set; the build stops on an unmapped value and each run reports how many people a decision affected.",
+   "personas": [
+    "chro",
+    "employee",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CHRO-20",
+    "EMP-18"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The PAPDIS build fails while the gender decision has no named owner and no recorded outcome, and passes once one is recorded",
+    "A value map with an unmapped source value fails the test stage; default() on a value-mapped personal field is rejected by the spec validator unless a register entry allows it",
+    "A second example using the same code set picks up the existing decision without a new decisions.yaml entry",
+    "The run record gives the count of people affected by each decision and no names",
+    "The FDD lists each decision with its owner, reason and date"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "ENGINE_README.md worked examples (1 open decision: Gender); PAPDIS_FDD.md EventCode default(value=0); decisions.yaml",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-014",
+   "title": "Generate a disclosure record and a plain-language staff sheet from every mapping",
+   "type": "build",
+   "problem": "The FDD and TDD are written for consultants; neither HR nor an employee can see in two minutes which personal fields a supplier receives.",
+   "outcome": "From the same mapping.yaml: a disclosure record at the top of the FDD (recipient, purpose, frequency, each personal field with sensitivity class and special-category flag, fields left blank, retention at the recipient), a one-page staff sheet in plain language, and one register across all built integrations of which supplier receives which fields.",
+   "personas": [
+    "employee",
+    "chro",
+    "ciso",
+    "ceo"
+   ],
+   "source_wishes": [
+    "EMP-16",
+    "CHRO-21"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Building PAPDIS and SCIM each emits DISCLOSURE.md and STAFF_SHEET.md beside FDD.md, and the fields listed equal the sourced fields in mapping.yaml exactly (a test compares them)",
+    "The staff sheet uses no Workday object names or field codes, lists the 18 fields left blank for PAPDIS and says where to correct a wrong value",
+    "A register file lists supplier by field for every example and is rebuilt by the same command",
+    "Sensitivity classes come from one source shared with the security area, with any field that has no class shown as unclassified, not omitted"
+   ],
+   "depends_on": [
+    "INT-001",
+    "security: SEC-004",
+    "security: least-privilege generated security design (CISO-22)"
+   ],
+   "evidence": "ENGINE_README.md stage 6 DOCUMENT; PAPDIS_FDD.md section 4 (55 fields, 28 from Workday, 18 agreed blank)",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-015",
+   "title": "Refuse to run an interface without a named owner sign-off on its current mapping",
+   "type": "safeguard",
+   "problem": "A passing test is the only gate before people or money data goes to a supplier; nobody accountable has accepted the fields sent, the agreed blanks or the open decisions.",
+   "outcome": "A sign-off file tied to the hash of mapping.yaml, naming the HR owner (and a finance owner for files carrying money or bank details); the runtime refuses to run without a matching sign-off and any mapping change voids it.",
+   "personas": [
+    "chro",
+    "cfo",
+    "ciso",
+    "employee"
+   ],
+   "source_wishes": [
+    "CHRO-21",
+    "CFO-21"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The runtime exits with an error naming the missing sign-off when run on an unsigned mapping, in both examples",
+    "Adding one field to a signed mapping changes the hash and the next run is refused",
+    "An interface whose spec carries amounts or bank details needs a finance owner as well as an HR owner, and one person cannot be the only sign-off for both",
+    "The sign-off records who, when, the mapping hash and the list of agreed blanks and decisions accepted; synthetic test runs are exempt and marked as such",
+    "The TDD deployment checklist states that the Workday-side build (EIB and XSLT) must not be deployed before sign-off, since the engine cannot enforce that inside the tenant"
+   ],
+   "depends_on": [
+    "INT-014",
+    "INT-013"
+   ],
+   "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-016",
+   "title": "Fail the build when a mapping sends more than the supplier requires",
+   "type": "safeguard",
+   "problem": "The test stage checks mandatory fields, lengths, codes and formats but not minimisation: PAPDIS sends optional National Insurance number, extra address lines, country and email because the format has a column for them.",
+   "outcome": "Optional supplier fields are blank by default; populating one needs a named reason in decisions.yaml, and a special-category, bank or government id field that the spec does not make mandatory fails the build.",
+   "personas": [
+    "employee",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [
+    "EMP-17"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Rebuilding PAPDIS without new decisions leaves every optional field blank and reports which ones changed",
+    "An optional field populated with no reason in decisions.yaml fails the test stage with the field named",
+    "A government id or special-category field sent where the spec marks it optional fails even with a reason, unless the sign-off in INT-015 lists it",
+    "The check runs on CSV, JSON and XML output through the INT-003 report"
+   ],
+   "depends_on": [
+    "INT-001",
+    "INT-003",
+    "security: SEC-004"
+   ],
+   "evidence": "PAPDIS_FDD.md: NationalInsuranceNumber (O), Address3/4 (O), Country (O), EmailAddress (O) sourced from Workday; ENGINE_README.md stage 5 TEST",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-017",
+   "title": "Tie payroll, pension and bank files to source totals and refuse a duplicate period",
+   "type": "safeguard",
+   "problem": "Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice.",
+   "outcome": "Each run of a money-carrying interface writes a run record with record count and amount totals reconciled to a declared source total, refuses a period already produced unless explicitly re-issued, and masks bank and National Insurance values in test output.",
+   "personas": [
+    "cfo",
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [
+    "CFO-21"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The spec model lets an interface declare its control source (pay results total, approved payment run or ledger control account) and the run record shows source total, file total and difference",
+    "A run whose totals differ from the source by any amount fails and writes no deliverable file",
+    "Running the same period twice is refused with the first run's id; a re-issue needs a named person and reason in the run record",
+    "Committed test output shows masked bank account and National Insurance values",
+    "The run record is the evidence the finance owner signs in INT-015"
+   ],
+   "depends_on": [
+    "INT-004",
+    "INT-010",
+    "INT-015",
+    "finance: FIN-012",
+    "finance: FIN-013"
+   ],
+   "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-018",
+   "title": "Build a second target from the same spec: source fields from the blueprint schema",
+   "type": "build",
+   "problem": "Every integration built today resolves only to Workday columns, so each one is more sunk cost tying the customer to Workday.",
+   "outcome": "First slice: the concept library gains a second source binding to blueprint/hr/schema.sql, and the SCIM example builds from the same spec.yaml against the blueprint schema with output identical to the Workday build on equivalent synthetic data.",
+   "personas": [
+    "ceo",
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [
+    "CEO-18"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each concept used by SCIM has a blueprint table and column binding, and concepts with no blueprint source are listed, not guessed",
+    "One command builds SCIM for target workday and target blueprint from an unchanged spec.yaml",
+    "Both outputs validate against the SCIM schema and are byte identical for the same synthetic people",
+    "A coverage report shows, for PAPDIS, which of the 28 Workday-sourced fields have a blueprint source today"
+   ],
+   "depends_on": [
+    "INT-001",
+    "INT-003",
+    "hr: HR-001"
+   ],
+   "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-019",
+   "title": "Use the engine as the migration extractor: target table in, Workday extract out",
+   "type": "build",
+   "problem": "Migration loads are planned in HR, PSA and the map without the engine, and hr-kb target_schema_mapping.csv is a second hand-kept mapping of the same thing.",
+   "outcome": "First slice: one blueprint HR table (person or employment) expressed as an interface spec, giving its mapping, report definition, synthetic extract test and mapping document from the normal resolve, build and test stages, with unresolved target columns listed.",
+   "personas": [
+    "cio",
+    "ceo",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CIO-19"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "An adapter turns a table in blueprint/hr/schema.sql into a spec.yaml that passes the spec validator",
+    "The build produces a report definition and a load file whose columns and types match the table, tested on synthetic data",
+    "Every target column is marked sourced, constant, derived or no Workday source, and the result is compared with the matching rows of target_schema_mapping.csv with differences listed",
+    "No tenant extract is committed; the example runs on seeded data only"
+   ],
+   "depends_on": [
+    "INT-001",
+    "INT-012",
+    "data-map: MAP-009",
+    "hr: HR-008"
+   ],
+   "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-020",
+   "title": "Decide where generated integrations run, and price it",
+   "type": "research",
+   "problem": "integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file.",
+   "outcome": "A short decision paper and a reference deployment: scheduler, secret store for SFTP and HTTPS credentials, private snapshot storage, run log and alerting, with monthly cost per integration, and the SCIM or PAPDIS example running on it against synthetic data.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ciso",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CIO-22"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The paper compares at least two hosts (one customer-owned, one hosted by us) on cost per integration per month, secret handling and where worker data rests",
+    "One example runs on a schedule on the chosen host from a clean checkout, with credentials read from a secret store and none in the repo",
+    "A failed run raises an alert and leaves a run log entry; the log holds counts and hashes, not personal data",
+    "The cost figure is fed to the running-cost model so integration runs are counted there"
+   ],
+   "depends_on": [
+    "INT-001",
+    "assessment: ASM-005",
+    "finance: FIN-004",
+    "ai-platform: AI-012"
+   ],
+   "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
    "status": "proposed"
   }
  ]

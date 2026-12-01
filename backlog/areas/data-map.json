@@ -1,10 +1,11 @@
 {
  "area": "data-map",
- "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. The explorer and the datasets behind it let a non-technical leader see coverage, gaps and lifecycle chains, and give the MCP server and migration work one contract to read.",
+ "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. One knowledge base snapshot under one contract feeds the explorer, the MCP server, the assessment and the integration engine, and the explorer lets leaders, managers and employees read coverage, gaps and lifecycle chains without SQL.",
  "open_questions_for_owner": [
-  "Do the HR and PSA knowledge bases move into this repo, and is that repo (and the live site) public or private? This decides MAP-011 and how strict the pre-publish leak check must be.",
-  "Will you grant Workday tenant consent to read business process definitions and security policies (currently WORKDAY_CONSENT_REQUIRED)? Without it initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard."
+  "Partial copies of the HR, PSA and Finance knowledge bases are now committed under pipeline/source/kb. Is this repo (and the live site) public or private, and is the repo snapshot or the /mnt/project-files copy the master? This decides MAP-011 and how strict the pre-publish leak check must be.",
+  "Will you grant Workday tenant consent to read HR and PSA business process definitions and security policies (currently WORKDAY_CONSENT_REQUIRED; only Finance has a demo-tenant capture)? Without it HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
+  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard.",
+  "Who gives the legal sign-off on publishing and selling content derived from Workday Education course manuals and from a partner demo or implementation tenant (MAP-020)? Until someone does, those rows are 'rights unknown' and the gate would block the Finance tenant capture from the public site."
  ],
  "items": [
   {
@@ -70,7 +71,7 @@
    "id": "MAP-003",
    "title": "Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)",
    "type": "explore",
-   "problem": "Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, no tenant security policy or BP definition has been read, and key finance objects are 3-column stubs or absent. CEO, CFO and CHRO all asked for this before they sign anything.",
+   "problem": "Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, 515 of 684 Finance tables are id-only stubs with no journal, ledger or balance table at all, and only the Finance knowledge base holds anything read from a tenant. CEO, CFO and CHRO all asked for this before they sign anything.",
    "outcome": "A generated data/coverage.parquet (one row per table: area, column count, stub flag, has mapped API operation, in which KB, KB confidence) and an explorer Coverage view with per-area and per-sub-area totals, a drill-down table list, and a fixed banner stating what has not been read from a tenant.",
    "personas": [
     "ceo",
@@ -85,27 +86,27 @@
    ],
    "value": 5,
    "effort": "M",
-   "priority": "P0",
+   "priority": "P1",
    "acceptance_criteria": [
     "data/coverage.parquet has exactly 1,250 rows and a stub flag whose definition (n_columns <= 3) is written in the README; the reviewer's own DuckDB count of stubs per area matches the numbers shown in the view.",
     "The Coverage view shows, for each of HR, Finance, PSA: tables, stub tables, tables with at least one mapped API operation, tables present in a KB; clicking a number lists the tables behind it.",
     "Filtering to Finance lists the 3-column stubs the CFO named (e.g. bank_statement, fiscal_year, ledger_period_status) flagged as stub, and shows 0 tables matching 'journal' with an explicit 'not in catalog' note.",
-    "The view carries a visible statement that group-to-domain mappings and BP step flows are inferred and that no tenant policy has been read, linked to the KB file that says so.",
-    "Finance rows show 'KB: not built' rather than blank, and the view still renders when the Finance KB is absent."
+    "The view states, per area, what was read from a tenant and what was not: HR and PSA group-to-domain mappings and BP step flows are inferred; Finance has a demo-tenant capture (finance-kb/tenant/) that is shown as a separate 'tenant' count and never merged into the inferred count. Each statement links to the KB file that says so.",
+    "All three areas show a KB conformance figure taken from kb/reports/<kb>.json (errors and warnings), and the view still renders when a KB snapshot is absent, showing 'KB: not loaded' rather than blank."
    ],
    "depends_on": [
     "MAP-001",
-    "finance: Finance knowledge base (later enrichment only)"
+    "MAP-011"
    ],
-   "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7",
+   "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7; finance-kb/README.md key finding 1 (515 of 684 stubs, no ledger tables), kb/reports/{hr,psa,finance}.json",
    "status": "proposed"
   },
   {
    "id": "MAP-004",
-   "title": "Carry source and confidence on every published row",
+   "title": "Carry source and confidence on every published row, per hop, with an evidence grade on chain rows",
    "type": "build",
-   "problem": "PSA rows carry a source column and op_confidence, HR rows carry confidence on some files, and the explorer Parquet carries neither, so a name-matched operation or a guessed approver group reads as fact. The MCP server can only return provenance that the data already holds.",
-   "outcome": "Every relationship-like dataset the explorer and KBs publish (apis-to-tables, table-to-BP, BP-to-op, domain-to-group) has `source` (catalog | workday_docs | public_api_directory | inferred | tenant) and `confidence` (high | medium | low) columns, enforced by the MAP-002 validator, and the explorer shows them as a badge.",
+   "problem": "The explorer's process datasets carry one free-text source per process and an often empty confidence, and the MCP bundle tags all 1,008 chain rows 'inferred' because a row takes the weakest source of its hops and table_to_bp is always inferred. A tag with one value across a whole dataset carries no information: a documented process-to-operation link reads the same as a name-match guess.",
+   "outcome": "Every relationship-like dataset the explorer and KBs publish (apis-to-tables, table-to-BP, BP-to-op, domain-to-group) has `source` (catalog | workday_docs | public_api_directory | inferred | tenant) and `confidence` (high | medium | low) columns, enforced by the KB validator and shown as a badge. Chain rows keep one source per hop (table, table_to_bp, bp, bp_to_op, op, domains) and an `evidence_grade` computed from them by a rule written in kb/kb-contract.md, so consumers can sort and filter instead of distrusting every row equally.",
    "personas": [
     "caio",
     "cfo",
@@ -117,21 +118,24 @@
     "CFO-04",
     "CIO-06",
     "CIO-08",
-    "CEO-15"
+    "CEO-15",
+    "CAIO-17"
    ],
    "value": 5,
    "effort": "M",
-   "priority": "P1",
+   "priority": "P0",
    "acceptance_criteria": [
-    "The contract lists the allowed values for source and confidence, and the validator fails any contracted file with a null or unlisted value.",
-    "`select source, confidence, count(*)` on each contracted file returns no null group; the reviewer runs this in the explorer SQL tab.",
-    "Rows derived from the catalog export are tagged catalog; rows produced by pipeline/apis.py name matching are tagged inferred; no row is tagged tenant.",
-    "In the explorer table detail, each API operation and each KB-derived link shows a visible source/confidence badge."
+    "kb/kb-contract.md lists the allowed values for source and confidence, the per-hop source columns for chain rows and the evidence_grade rule; kb.validate fails any contracted file with a null or unlisted value.",
+    "`select source, confidence, count(*)` on each published relationship dataset returns no null or empty-string group; the reviewer runs this in the explorer SQL tab.",
+    "No published dataset collapses a chain row to its weakest hop: `select evidence_grade, count(*)` over chain rows returns at least three distinct grades, and a row with a documented BP-to-operation link (psa_chain op_confidence = high, link_status = exact_same_segment) grades higher than a name-match row.",
+    "Rows derived from the catalog export are tagged catalog; rows produced by pipeline/apis.py name matching are tagged inferred; `tenant` appears only on rows that come from finance-kb/tenant/ and on no HR or PSA row.",
+    "In the explorer process and table detail, each API operation and each KB-derived link shows a visible source/confidence badge, and the process list can be sorted by grade."
    ],
    "depends_on": [
-    "MAP-002"
+    "MAP-002",
+    "MAP-011"
    ],
-   "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py",
+   "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py; mcp/README.md ('a chain row takes the weakest source of its hops'), mcp/data/map.json.gz (1,008 chain rows all inferred); pipeline/kb.py (confidence='' on Finance and PSA process rows)",
    "status": "proposed"
   },
   {
@@ -166,9 +170,9 @@
   },
   {
    "id": "MAP-006",
-   "title": "Reconcile the HR and PSA knowledge bases and report every disagreement",
+   "title": "Reconcile the HR, PSA and Finance knowledge bases and report every disagreement",
    "type": "research",
-   "problem": "The two KBs were built separately over the same catalog and overlap on worker, organisation, time and security objects. Where they classify a table, name a BP or map a domain differently, the shared-core schema and the MCP will inherit the contradiction silently.",
+   "problem": "The knowledge bases were built separately over the same catalog and overlap on worker, organisation, time, expense, supplier and security objects. Where they classify a table, name a BP or map a domain differently, the shared-core schema and the MCP will inherit the contradiction silently. Finance arrived after iteration 1 and is the only one with tenant-read security, so it will disagree with the inferred HR and PSA mappings.",
    "outcome": "A generated reconciliation report (CSV plus a short markdown summary) listing tables claimed by both KBs with their classifications, BP ids that differ only by alias, operations with conflicting table links or confidence, and domains with conflicting sensitivity or group mappings, each with a proposed resolution column left for a human.",
    "personas": [
     "caio",
@@ -186,10 +190,13 @@
     "The report is produced by a script in the repo from the two KBs, and rerunning it gives byte-identical output.",
     "It lists every table present in both hr-kb/data/hr_tables.csv and psa-kb/data_model/tables.csv with both classifications side by side; the reviewer can confirm the overlap count with a join.",
     "Each disagreement row has a type (table_area, bp_alias, op_link, domain_mapping), both values, and both source files.",
-    "The summary states totals per type and names the five highest-impact conflicts by inbound link count."
+    "The summary states totals per type and names the five highest-impact conflicts by inbound link count.",
+    "The Finance knowledge base is a third input: every table or domain claimed by Finance and by HR or PSA is listed, and a disagreement between a tenant-read Finance value and an inferred HR or PSA value is typed 'tenant_vs_inferred'."
    ],
    "depends_on": [
-    "MAP-002"
+    "MAP-002",
+    "MAP-011",
+    "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
    "status": "proposed"
@@ -198,8 +205,8 @@
    "id": "MAP-007",
    "title": "Publish one chain dataset: table to business process to operation to security domain",
    "type": "build",
-   "problem": "The chain exists for PSA as psa_chain.csv (349 rows) and for HR as crosswalk.csv and graph edges in a different shape; the explorer holds no business process data at all. Every 'what does Change Job touch' question, in the explorer or over MCP, needs this one joined dataset.",
-   "outcome": "data/business_processes.parquet, data/bp_steps.parquet and data/chain.parquet built by the pipeline from the contracted KBs, covering the 40 HR and 36 PSA business processes with canonical ids, source and confidence, documented in README as the dataset the MCP trace tool reads.",
+   "problem": "The pipeline now publishes processes, process_tables, process_apis and process_steps (243 processes across HR, Finance and PSA), but there is still no single joined chain: no security-domain hop, ids are not the contract's (the MCP bundle uses 'hr:create_job_requisition' and 'staffing_add_additional_job'), and mcp/build_bundle.py builds its own 1,008-row chain from a different copy of the KBs with no Finance rows, although finance_chain.csv has 2,156. Every 'what does Change Job touch' or 'follow this expense into spend' question needs one dataset.",
+   "outcome": "data/chain.parquet built by the pipeline from the single KB snapshot, covering HR, PSA and Finance with contract ids (bp_id, op_id, table_id, domain_id), a kb column, per-hop source and evidence grade from MAP-004, and documented in README as the one dataset the explorer and the MCP trace tool read. The existing process_* files either become views of it or are shown to agree with it.",
    "personas": [
     "caio",
     "cio",
@@ -212,32 +219,34 @@
     "CIO-08",
     "MGR-12",
     "CEO-15",
-    "CHRO-11"
+    "CHRO-11",
+    "MGR-22"
    ],
    "value": 5,
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "chain.parquet has the columns table_id, bp_id, bp_access, op_id, domain_id, initiators, approvers, source, confidence, kb; every table_id resolves to tables.parquet (anti-join returns 0 rows).",
-    "The PSA slice reproduces psa_chain.csv: 349 chain rows, 126 with an operation, matching psa-kb/index.json counts.",
-    "Querying bp 'Change Job' in the explorer SQL tab returns its steps, at least one table, its launching operation and its security domains in one query pasted in the README.",
-    "Initiator and approver values carry source = inferred, and no row carries source = tenant.",
-    "The files are listed in data/manifest.json with row counts and are covered by the pipeline tests."
+    "chain.parquet has the columns table_id, bp_id, bp_access, op_id, domain_id, initiators, approvers, kb, the per-hop source columns and evidence_grade; every table_id resolves to tables.parquet and every bp_id to kb/bp_registry.csv (anti-joins return 0 rows).",
+    "The PSA slice reproduces psa_chain.csv (349 rows, 126 with an operation) and the Finance slice reproduces finance_chain.csv (2,156 rows); the counts match each KB's index.json.",
+    "Every bp_id and op_id is in contract form (for example 'create_job_requisition', 'Staffing.Add_Additional_Job'); `python3 -m kb.validate` run over chain.parquet's key columns reports 0 format failures.",
+    "Tracing a Finance process (Expense Report Event or Requisition Event) in the explorer SQL tab returns its tables, operation and security domains in one query pasted in the README, each row naming the kb it came from.",
+    "process_tables.parquet and process_apis.parquet agree with chain.parquet (a test asserts the distinct bp-table and bp-op pairs are equal), and all files are in data/manifest.json with row counts."
    ],
    "depends_on": [
     "MAP-002",
     "MAP-004",
-    "ai-platform: map MCP server (consumer)"
+    "MAP-011",
+    "MAP-017"
    ],
-   "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv",
+   "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
    "status": "proposed"
   },
   {
    "id": "MAP-008",
-   "title": "Add a business process and lifecycle view to the explorer",
+   "title": "Finish the business process and lifecycle view in the explorer",
    "type": "explore",
-   "problem": "The explorer shows tables, security and SQL only. A CHRO or manager cannot review hire-to-retire or 'what happens when I promote someone' without reading SQL or CSV files.",
-   "outcome": "A Processes tab: pick a lifecycle stage or business process and see its steps and subprocesses, the tables and fields it touches, the launching operation, who initiates and approves (flagged inferred), and the target table it maps to, with deep links to the table detail.",
+   "problem": "A Processes tab now exists (list, search, area filter, steps, initiators, approvers, tables, operations, shareable #processes/<id> links), built alongside the pipeline work. It still has no lifecycle grouping, shows initiator and approver groups without saying they are inferred, has no security domains or target table, and is not covered by any browser test, so a CHRO or manager cannot yet review hire-to-retire end to end or trust what they see.",
+   "outcome": "The Processes tab groups processes by lifecycle stage, shows security domains and the target table per process, marks every inferred value, and is covered by a browser test.",
    "personas": [
     "chro",
     "manager",
@@ -254,24 +263,25 @@
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "The Processes tab lists all 40 HR and 36 PSA business processes, grouped by lifecycle stage, with a search box.",
-    "Opening Change Job shows its ordered steps, touched tables as links that open the existing table detail, the launching operation, and initiator/approver groups each marked 'inferred, not read from tenant'.",
+    "The Processes tab lists every business process in processes.parquet (HR, PSA and Finance), can be grouped by lifecycle stage, and the count shown per area equals `select area, count(*) from proc group by 1`.",
+    "Opening Change Job shows its ordered steps, touched tables as links, the launching operation, its security domains, the target table it maps to, and initiator/approver groups each marked with their source ('inferred, not read from tenant' for HR and PSA).",
+    "Opening a Finance process shows which values come from the demo-tenant capture and which are inferred.",
     "Each process has a shareable URL that reopens the same process on reload.",
-    "A Playwright test in CI opens the tab, selects one HR and one PSA process, and asserts steps and at least one table link render."
+    "A Playwright test in CI opens the tab, selects one HR, one PSA and one Finance process, and asserts steps and at least one table link render."
    ],
    "depends_on": [
     "MAP-007",
     "MAP-013"
    ],
-   "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql)",
+   "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
    "status": "proposed"
   },
   {
    "id": "MAP-009",
    "title": "Publish a migration field-coverage report: which target columns have no Workday source",
    "type": "explore",
-   "problem": "Target tables are mapped to Workday objects in prose, but nobody can see per column whether a web service operation, a custom report, a Data Lake table or nothing feeds it. PSA already found no bulk read API for billable transactions and that project is id-only in the catalog.",
-   "outcome": "A generated data/migration_coverage.parquet (target_table, target_column, workday source object, feed type: web_service | raas_report | data_lake | none, op_id, source, confidence) for the HR and PSA target schemas, and an explorer view with per-table percentages and a 'needs custom report' worklist.",
+   "problem": "Target tables are mapped to Workday objects in prose, but nobody can see per column whether a web service operation, a custom report, a Data Lake table or nothing feeds it. Iteration 1 assumed catalog columns are the source side; the Finance KB shows that is wrong: journals, balances, assets and tax are API-only and 515 of 684 Finance catalog tables are id-only stubs, so a catalog-based report would show Finance as mostly unsourced, which is false.",
+   "outcome": "A generated data/migration_coverage.parquet (target_table, target_column, workday source object, feed type: web_service | raas_report | data_lake | none, op_id, response field, source, confidence) for the HR, PSA and Finance target schemas, measured against API response fields (MAP-019) where the catalog has no table, and an explorer view with per-table percentages and a 'needs custom report' worklist.",
    "personas": [
     "cio",
     "ceo",
@@ -280,25 +290,30 @@
    "source_wishes": [
     "CIO-03",
     "CEO-07",
-    "CHRO-15"
+    "CHRO-15",
+    "CIO-20"
    ],
    "value": 5,
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "Every column in psa-kb/data_model/postgres_schema.sql and every target table in hr-kb/data/target_schema_mapping.csv appears in the report exactly once (reviewer compares counts).",
+    "Every column in psa-kb/data_model/postgres_schema.sql, every target table in hr-kb/data/target_schema_mapping.csv and every column in blueprint/finance/schema.sql appears in the report exactly once (reviewer compares counts).",
     "Each row has a feed type from the fixed list; rows with feed type 'none' are listed in a separate worklist with a count per target table.",
     "The PSA gaps already documented (time sheet, rate sheet lines, billable transactions bulk read) appear as 'none' or 'raas_report', not as web_service.",
     "The explorer view shows percent of columns covered per target table and sorts worst first.",
-    "Rows fed by a data_lake table use dl_eligible from columns.parquet and say so in the source column."
+    "Rows fed by a data_lake table use dl_eligible from columns.parquet and say so in the source column.",
+    "Finance target columns for journals, balances, assets and tax are matched against API response fields from MAP-019, not catalog columns; the report states for each area how many columns were matched to a catalog column, to an API field, or to nothing."
    ],
    "depends_on": [
     "MAP-005",
     "MAP-002",
-    "hr: target schema",
-    "psa: target schema"
+    "MAP-019",
+    "HR-001",
+    "PSA-001",
+    "FIN-005",
+    "psa: PSA-015 (PSA migration source map; this report is its generated form, agree one owner)"
    ],
-   "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only)",
+   "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
    "status": "proposed"
   },
   {
@@ -326,17 +341,17 @@
    ],
    "depends_on": [
     "MAP-001",
-    "security: explorer CSP (can tighten to self once this lands)"
+    "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
    "status": "proposed"
   },
   {
    "id": "MAP-011",
-   "title": "Bring the knowledge bases into version control beside the explorer",
+   "title": "Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot",
    "type": "build",
-   "problem": "The HR and PSA KBs live on a network mount outside any repo, so changes have no history, no review and no diff, and the explorer pipeline cannot depend on them reproducibly.",
-   "outcome": "The KBs (data, docs, scripts, sources) committed under one versioned location with the MAP-002 manifest at each root, a CHANGELOG, and the pipeline reading them from the repo path; the validator runs in CI on every change.",
+   "problem": "Three builds landed in parallel and each took its own copy. pipeline/source/kb/ holds two different partial copies per area: pipeline/kb.py reads hr-kb, finance-kb and psa-kb (5 to 7 files each), mcp/build_bundle.py reads hr and psa (6 and 9 files, no Finance), and kb/validate.py is run by hand against the full masters on /mnt/project-files and is not in CI. The explorer, the MCP server and the conformance reports can describe three versions of the same facts, and the masters still have no history or review.",
+   "outcome": "One pinned snapshot of each knowledge base (HR, PSA, Finance) in the repo with its kb_manifest.json and a hash list, one loader module that pipeline/kb.py, mcp/build_bundle.py and kb/validate.py all import, the duplicate folders deleted, a refresh script that re-copies from the masters and shows the diff, and the validator running in CI on the snapshot.",
    "personas": [
     "cio",
     "caio"
@@ -344,22 +359,25 @@
    "source_wishes": [
     "CIO-06",
     "CAIO-03",
-    "CAIO-11"
+    "CAIO-11",
+    "CIO-16"
    ],
    "value": 4,
    "effort": "S",
-   "priority": "P1",
+   "priority": "P0",
    "acceptance_criteria": [
-    "hr-kb and psa-kb are present in version control with file hashes equal to the network-mount copies at the import commit (hash list committed).",
-    "CI runs the MAP-002 validator on both KBs for every pull request touching them.",
-    "The explorer pipeline builds chain and coverage data from the in-repo path with the network mount unmounted.",
-    "The security tenant-data-leak check passes on the imported files before the first push to any public remote."
+    "pipeline/source/kb/ (or its successor) has exactly one folder per knowledge base; `grep -rn \"source/kb\\|project-files\"` over pipeline/, mcp/ and kb/ finds path references only inside the one loader module.",
+    "Each snapshot folder carries kb_manifest.json; the validator checks every listed file's sha256, and a committed hash list equals the /mnt/project-files masters at the import commit.",
+    "The CI workflow runs `python3 -m kb.validate` on all three snapshots and regenerates kb/reports/; a pull request that changes a snapshot file without updating its manifest fails.",
+    "data/manifest.json records the snapshot hash of each knowledge base, and the MCP bundle records the same three hashes (reviewer compares the two files).",
+    "The full pipeline and tests run with /mnt/project-files unmounted, and the tenant-data check from SEC-003 passes on the snapshot before it is pushed (finance-kb/tenant/ is not copied unless SEC-003 clears it)."
    ],
    "depends_on": [
     "MAP-002",
-    "security: tenant-data-leak check before publish"
+    "SEC-003",
+    "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
-   "evidence": "/mnt/project-files/hr-kb/ (data, docs, scripts, source), /mnt/project-files/psa-kb/ (index.json, scripts, source); hr-kb/data/security_tenant_snapshot.json",
+   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
    "status": "proposed"
   },
   {
@@ -367,7 +385,7 @@
    "title": "Add a security crosswalk view: Workday domain to target role, sensitivity class and policy",
    "type": "explore",
    "problem": "The blueprint collapses about 1,072 Workday domains into nine roles and eight sensitivity classes, but reviewers cannot see the mapping line by line or find domains with no target. Employees want to check nothing about them becomes more visible.",
-   "outcome": "An explorer view where picking a domain or table shows its inferred sensitivity tag, target role and scope, the proposed policy text, an 'inferred, not read from tenant' flag, and a list of domains with no target mapping. Data-map builds the view; the mapping content comes from security.",
+   "outcome": "An explorer view where picking a domain or table shows its inferred sensitivity tag, target role and scope, the proposed policy text, an 'inferred, not read from tenant' flag, and a list of domains with no target mapping. Data-map builds the view; the mapping content comes from security. The plain-language employee reading of the same data is MAP-021.",
    "personas": [
     "ciso",
     "employee",
@@ -389,8 +407,8 @@
    ],
    "depends_on": [
     "MAP-004",
-    "security: sensitivity-class register",
-    "security: role and RLS model"
+    "SEC-004",
+    "SEC-005"
    ],
    "evidence": "data/domains.parquet; hr-kb/data/security_domains_hr.csv, table_security_domains.csv, docs/security-model.md; psa-kb/security/domains.csv, table_domain_map.csv (1,023 rows)",
    "status": "proposed"
@@ -399,7 +417,7 @@
    "id": "MAP-013",
    "title": "Refactor the explorer so new views plug in without touching the core",
    "type": "build",
-   "problem": "app.js is one 238-line module with views wired inline; coverage, process, migration and security-crosswalk views are all queued behind it and will collide if added ad hoc.",
+   "problem": "app.js is one 301-line module with six views wired inline (overview, tables, security, processes, blueprint, SQL); coverage, migration, security-crosswalk, task-card and worker-data views are all queued behind it and will collide if added ad hoc.",
    "outcome": "A small view registry (one file per view, shared query helper and table renderer, URL hash routing) with the existing five tabs moved onto it unchanged in behaviour.",
    "personas": [
     "cio"
@@ -414,7 +432,7 @@
    "acceptance_criteria": [
     "Each existing tab lives in its own file and registers through one documented function; adding a stub view requires changes in exactly one new file plus one registry line.",
     "Every tab and a selected table have a URL that restores the same state on reload.",
-    "The five existing tabs show the same row counts before and after (screenshots or a Playwright assertion committed).",
+    "The existing tabs (including Processes) show the same row counts before and after (screenshots or a Playwright assertion committed).",
     "No new runtime dependency is added (package manifest diff shows none)."
    ],
    "depends_on": [],
@@ -449,8 +467,9 @@
     "MAP-001",
     "MAP-002",
     "MAP-011",
-    "ai-platform: eval suite rerun on KB change",
-    "ai-platform: scheduled agent runtime"
+    "AI-003",
+    "AI-015",
+    "integration: engine pinned to map version (CIO-18, consumer of this diff)"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
    "status": "proposed"
@@ -459,8 +478,8 @@
    "id": "MAP-015",
    "title": "Add an order-to-cash and procure-to-pay lineage view",
    "type": "explore",
-   "problem": "A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain; procure-to-pay exists only as raw catalog tables until the Finance KB lands.",
-   "outcome": "First slice: a lineage view for the PSA quote-to-cash chain (time_block to billable transaction to customer_invoice_line) drawn from chain and relationships data, showing business process, operation and domain at each hop, with procure-to-pay shown as 'awaiting Finance KB'.",
+   "problem": "A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain and procure-to-pay now exists in the Finance chain (finance_chain.csv), but neither is drawn, and the catalog has no ledger tables to end the path on.",
+   "outcome": "First slice: a lineage view for the PSA quote-to-cash chain (time_block to billable transaction to customer_invoice_line) and the Finance procure-to-pay chain (requisition to supplier invoice to payment), drawn from chain and relationships data, showing business process, operation and domain at each hop, with the ledger posting hop shown as 'API-only, no catalog table'.",
    "personas": [
     "cfo",
     "ceo"
@@ -476,12 +495,12 @@
     "Selecting customer_invoice_line shows upstream and downstream hops, each hop naming the FK column that joins it, taken from relationships.parquet.",
     "Each hop displays its business process, operation and security domains with source and confidence, or 'none known'.",
     "A hop with no FK evidence is drawn as a broken link and counted in a 'gaps in the audit trail' list.",
-    "Procure-to-pay is listed with its raw tables and a clear 'not yet evidenced' label rather than omitted."
+    "Procure-to-pay is drawn from the Finance chain rows; the journal/ledger hop is shown with the operation that carries it (Financial_Management.Submit_Accounting_Journal) and an explicit 'no catalog table' label rather than omitted."
    ],
    "depends_on": [
     "MAP-007",
     "MAP-008",
-    "finance: Finance knowledge base (P2P and ledger chain)"
+    "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
    "status": "proposed"
@@ -512,7 +531,8 @@
    "depends_on": [
     "MAP-005",
     "MAP-009",
-    "ai-platform: import_from_workday runner (owner to be confirmed)"
+    "HR-008",
+    "integration: engine as migration extractor (CIO-19, id pending)"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
    "status": "proposed"
@@ -521,7 +541,7 @@
    "id": "MAP-017",
    "title": "Make the HR and PSA knowledge bases conform to the contract",
    "type": "build",
-   "problem": "The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms.",
+   "problem": "The validator from MAP-002 reports 16 errors in the HR knowledge base (business processes keyed by display name, operations written without a service) and 7 in PSA (REST operation ids and renamed SOAP operations that do not resolve). The HR operation list has no op_id column, so it cannot be checked at all. Finance conforms. The MCP bundle meanwhile serves its own id forms ('hr:create_job_requisition', 'staffing_add_additional_job'), so an agent cannot pass an id from the server into a KB file.",
    "outcome": "All three knowledge bases pass the contract validator, so the MCP server and explorer can join them without alias files.",
    "personas": [
     "cio",
@@ -535,15 +555,149 @@
    "effort": "S",
    "priority": "P0",
    "acceptance_criteria": [
-    "The validator reports 0 errors for hr-kb, psa-kb and the Finance knowledge base",
-    "web_services_hr.csv has an op_id column that the validator checks",
-    "Business process ids are fixed from kb/bp_aliases.csv, with the mapping committed",
-    "CI fails if a knowledge base stops conforming"
+    "`python3 -m kb.validate` reports 0 errors for the HR, PSA and Finance snapshots in the repo; the regenerated kb/reports/*.md are committed.",
+    "web_services_hr.csv has an op_id column in contract form (Service.Operation) that the validator checks.",
+    "Business process ids are fixed from kb/bp_aliases.csv, with the mapping committed; no bp_id column in any snapshot file holds a display name.",
+    "The fixes are also applied to the masters on /mnt/project-files (or the snapshot is declared the master in README), so the next refresh does not reintroduce the errors.",
+    "CI fails if a knowledge base stops conforming."
    ],
    "depends_on": [
-    "MAP-002"
+    "MAP-002",
+    "MAP-011"
    ],
-   "evidence": "MAP-002 validator output (PR #4)",
+   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract')",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-018",
+   "title": "Put the assessment check catalogue and the integration concept library under the KB contract",
+   "type": "build",
+   "problem": "check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code.",
+   "outcome": "Both files ship a kb_manifest.json and pass kb.validate: the check catalogue's data needs are table_id and column keys and its read sources are op_id (WQL and report sources get their own typed reference kind in the contract), map_support is computed by the validator, and conformance reports for both sit beside the three KB reports.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [
+    "CAIO-19"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "kb/kb-contract.md gains a minor version that defines the key kinds needed (column reference table_id.column, and a typed reference for WQL data sources and custom reports); existing KB reports still pass unchanged.",
+    "`python3 -m kb.validate` runs on the check catalogue and on the concept library and writes kb/reports/assessment.md and kb/reports/integration.md with 0 format failures.",
+    "For every check, the report shows the count of data_needed columns that resolve to columns.parquet and read sources that resolve to apis.parquet; a computed map_support column is compared with the hand-written one and every disagreement is listed.",
+    "Every one of the 127 concepts resolves to a table_id, column or op_id in the map, or is listed as unresolved; the count matches the engine's own check.",
+    "A reviewer can run one SQL query in the explorer that joins a check (for example ORG-01) to its tables and their security domains."
+   ],
+   "depends_on": [
+    "MAP-002",
+    "MAP-011",
+    "assessment: ASM-002 (should adopt the keyed catalogue before check SQL is written)",
+    "integration: INT-001 (owns concepts.yaml; engine is in draft PR #6)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-019",
+   "title": "Add an API field layer: request and response fields for the essential migration operations",
+   "type": "explore",
+   "problem": "The map knows operation names but not what they return. For Finance this hides the real source side: there is no journal, ledger or balance table in the catalog, journals are API-only (Financial_Management.Submit_Accounting_Journal, Get_Journals), and operation-to-table mapping finds a catalog table for about 31% of operations. Migration coverage and the cutover reconciliation have nothing to trace to.",
+   "outcome": "First slice: data/api_fields.parquet (op_id, direction request | response, field path, type, required, source) for the essential Finance migration operations listed in blueprint/finance/apis.md, taken from the public Workday web service definitions, with the same source labels as the rest of the map and shown in the explorer's operation detail. HR and PSA operations follow in a second slice.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CIO-20"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every operation named in blueprint/finance/apis.md as essential for migration has at least one response field row, or is listed in a 'definition not found' worklist with the reason.",
+    "Each row carries source = public_api_directory (or workday_docs) and the version of the service definition it was read from; no row comes from a tenant response.",
+    "Every op_id resolves to apis.parquet (anti-join returns 0 rows) and the file is in data/manifest.json with a row count and a pipeline test.",
+    "The reviewer can run one query in the SQL tab that lists the response fields of Get_Journals and see debit, credit, ledger account and period fields.",
+    "README states which operations are covered, and that field lists describe the published interface, not what a given tenant has configured."
+   ],
+   "depends_on": [
+    "MAP-002",
+    "MAP-004",
+    "finance: FIN-002 (coverage and gap inventory names the operations that matter)"
+   ],
+   "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-021",
+   "title": "Publish plain-language 'data about a worker' pages for employees",
+   "type": "explore",
+   "problem": "Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk.",
+   "outcome": "First slice: a generated explorer view with one page per topic for about eight topics (pay, bank details, absence, home address, national id, performance, time entries, emergency contact). Each page says in plain words which objects hold the data, which security domains and groups can see it (marked inferred or tenant-read), and, once integration mappings are published, which built integrations send it out. Each page has a shareable link and no SQL.",
+   "personas": [
+    "employee",
+    "manager",
+    "chro"
+   ],
+   "source_wishes": [
+    "EMP-22",
+    "EMP-15"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Topic pages are generated from a committed topic file (topic, table_ids, column patterns) and the map data, not hand-written; rerunning the generator gives byte-identical output.",
+    "Each page lists the tables and the security groups with view or modify access, and every group or domain line shows its source ('inferred, not read from your tenant' unless tenant-read).",
+    "The reading age of the fixed text is checked: no page uses 'domain', 'business object' or 'RLS' without a one-line explanation, and a reviewer who is not an architect can answer 'who can see my bank details' from the page alone.",
+    "Each topic has a URL that reopens the same page on reload.",
+    "The 'sent to suppliers' section shows 'no integrations published yet' until an engine mapping is available, and never lists a real person's data."
+   ],
+   "depends_on": [
+    "MAP-004",
+    "MAP-007",
+    "MAP-013",
+    "ai-platform: worker-centred MCP answer wrapping who_can_see and trace_chain (EMP-22 tool half, id pending)",
+    "integration: published per-integration mapping (EMP-16, id pending)"
+   ],
+   "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-022",
+   "title": "Publish manager task cards generated from the map",
+   "type": "explore",
+   "problem": "A manager asked for 'what happens when I move someone to my team' as an answer and got a developer tool: everything needed (steps, who approves, data asked for, what they may not see) is in the map and served at /mcp, but only to people who can drive an MCP client.",
+   "outcome": "First slice: one static, printable card per task for five tasks (move someone to my team, change pay, approve a timesheet, raise a requisition, staff a project), generated at build time from the chain dataset: steps in order, who approves each step, the data the manager is asked for, and what the manager cannot see, with every inferred value marked. Cards for spend tasks follow once Finance is in the chain.",
+   "personas": [
+    "chro",
+    "employee",
+    "manager"
+   ],
+   "source_wishes": [
+    "EMP-22",
+    "MGR-12",
+    "MGR-16"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Cards are generated by a script from a committed task file (task name to bp_id list) and the published data; no card text about steps or approvers is hand-written, and rerunning gives byte-identical output.",
+    "Each of the five cards shows ordered steps, the approving group per step, the fields requested, and a 'you will not see' list taken from security domains the manager groups lack; each line shows its source.",
+    "Every card carries a banner 'based on Workday as delivered and on inference, not on your company's configuration' unless the row is tenant-read, plus the map version it was built from.",
+    "A card reads in under two minutes: it fits one printed page, and each has a shareable URL.",
+    "A test asserts every bp_id in the task file exists in processes.parquet and that every card has at least one step and one approver or an explicit 'not mapped'."
+   ],
+   "depends_on": [
+    "MAP-007",
+    "MAP-004",
+    "MAP-013"
+   ],
+   "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
    "status": "proposed"
   }
  ]
