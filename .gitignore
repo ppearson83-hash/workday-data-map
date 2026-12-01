@@ -7,3 +7,5 @@ public/
 playwright-report/
 test-results/
 .wrangler/
+tenant-captures/
+capture/out/

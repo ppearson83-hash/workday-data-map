@@ -8,7 +8,7 @@ request are possible: the OAuth token call and HTTP GET on /ccx/api/wql/v1 (WQL 
 artifact; the owner's session copies it to the private project store. Nothing is committed.
 
 usage: bulk.py <request.json> <out_dir>
-request: {"items": [{"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
+request: {"items": [{"name", "catalog": true} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
                      {"name", "report": "owner/Report_Name", "params"?: {}}]}
 """
 import base64, datetime, gzip, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -96,7 +96,16 @@ def run(req, out):
         started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         rec = {"name": it["name"], "captured_at": started}
         try:
-            if "report" in it:
+            if it.get("catalog"):
+                rec["kind"] = "wql_data_sources"
+                rows, off = [], 0
+                while True:
+                    data = c.get(f"api/wql/v1/{c.s['tenant']}/dataSources", {"limit": 100, "offset": off}).get("data") or []
+                    rows += data; off += 100
+                    if len(data) < 100:
+                        break
+                parts = [(None, len(rows), rows)]
+            elif "report" in it:
                 rec["kind"], rec["report"], rec["params"] = "raas", it["report"], it.get("params", {})
                 total, rows = c.report(it["report"], it.get("params", {}))
                 parts = [(None, total, rows)]

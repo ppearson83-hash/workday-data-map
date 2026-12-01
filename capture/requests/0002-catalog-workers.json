@@ -1,0 +1,29 @@
+{
+ "purpose": "TH-018 bulk capture 2: data source catalogue and worker/position sources",
+ "items": [
+  {
+   "name": "wql_data_sources_catalog",
+   "catalog": true
+  },
+  {
+   "name": "all_workers",
+   "source": "allWorkers",
+   "fields": "*"
+  },
+  {
+   "name": "all_positions",
+   "source": "allPositions",
+   "fields": "*"
+  },
+  {
+   "name": "settlement_runs",
+   "source": "settlementRuns",
+   "fields": "*"
+  },
+  {
+   "name": "all_contingent_workers",
+   "source": "allContingentWorkers",
+   "fields": "*"
+  }
+ ]
+}
