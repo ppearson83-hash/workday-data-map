@@ -4,3 +4,5 @@ node_modules/
 .venv/
 .pytest_cache/
 public/
+playwright-report/
+test-results/

@@ -1,11 +1,20 @@
 {
   "_comment": "SEC-003 publish boundary. Only these files reach the public Vercel site. pipeline/publish.mjs copies them into the output folder and fails on anything else. Change this list only in a reviewed PR, and run pipeline/scan_public.py on the result.",
   "output": "public",
-  "files": ["index.html", "app.js"],
+  "files": [
+    "index.html",
+    "app.js"
+  ],
   "dirs": {
-    "data": ["*.parquet", "*.arrow", "blueprint.json", "manifest.json"]
+    "data": [
+      "*.parquet",
+      "*.arrow",
+      "blueprint.json",
+      "manifest.json"
+    ]
   },
   "functions": {
-    "api/mcp.js": "read-only map MCP server; serves mcp/data/map.json.gz"
+    "api/mcp.js": "read-only map MCP server; serves mcp/data/map.json.gz",
+    "api/live.js": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data"
   }
 }

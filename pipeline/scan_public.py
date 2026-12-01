@@ -190,8 +190,8 @@ def main(argv=None):
     ap.add_argument('--clearances', default=os.path.join(ROOT, 'pipeline', 'publish_clearances.json'))
     a = ap.parse_args(argv)
     # public/ plus everything the /mcp function bundles (vercel.json includeFiles)
-    targets = a.targets or [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'),
-                            os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'api')]
+    targets = a.targets or [t for t in [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'),
+                            os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'mcp', 'live.js'), os.path.join(ROOT, 'api')] if os.path.exists(t)]
     for t in targets:
         if not os.path.exists(t):
             print(f'scan_public: {t} does not exist (run node pipeline/publish.mjs first)', file=sys.stderr)

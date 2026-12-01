@@ -167,13 +167,14 @@ create table access_log (id bigserial primary key, at timestamptz default now(),
 create table doc_chunk (id bigserial primary key, source text, title text, chunk text,
   sensitivity_class text not null default 'internal', org_scope uuid, embedding vector(1536));
 
+-- Example queries (illustrative, not DDL; $1 is a bind parameter):
 -- "What was Jane's job on 2025-06-30, as we know it today?"
-select * from assignment
-where employment_id = $1 and valid_during @> date '2025-06-30' and upper_inf(recorded_during);
+-- select * from assignment
+-- where employment_id = $1 and valid_during @> date '2025-06-30' and upper_inf(recorded_during);
 
 -- "...as we believed it on 2025-07-15 (before a later correction)?"  -> audit / payroll reconciliation
-select * from assignment
-where employment_id = $1 and valid_during @> date '2025-06-30' and recorded_during @> timestamptz '2025-07-15';
+-- select * from assignment
+-- where employment_id = $1 and valid_during @> date '2025-06-30' and recorded_during @> timestamptz '2025-07-15';
 
 -- Future-dated changes are just ranges starting in the future; "current worker" is a view:
 create view worker_current as

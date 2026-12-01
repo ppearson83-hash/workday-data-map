@@ -27,6 +27,13 @@
       "file": "*data/manifest.json",
       "field": "rows",
       "reason": "Row counts of the map's own published files and of the catalog/KB source files (catalog-sized: tables, columns, operations), not counts of tenant instances"
+    },
+    {
+      "rule": "tenant_source",
+      "file": "mcp/live.js",
+      "field": "",
+      "match": "demo tenant",
+      "reason": "Prose in the live endpoint's code (server title, instructions, metadata) that names the demo tenant as a concept; the file holds no tenant values, and the tenant host and credentials come from Vercel environment variables at runtime"
     }
   ]
 }

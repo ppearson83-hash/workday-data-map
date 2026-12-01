@@ -33,7 +33,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
-- Vercel: the connector account (ppearson-impl) can't see ppearson83-hash repos. The site is deployed from Phill's personal Vercel ("Phill", Hobby) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
+- Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
 
 ## Backlog loop (personas and product managers)
@@ -56,6 +56,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - requirements.lock is part of the pipeline code hash, so adding a package (even a test-only one) changes data/manifest.json; rebuild in the pinned env and commit both.
 - mcp/build_bundle.py used today's date as built_at, which would drift CI every day; it now uses the source export date from pipeline/source/SOURCES.json. CI also diffs mcp/data/ and runs the node tests.
 
+## Live tenant endpoint
+- Extend development tenants get API clients from the developer.workday.com console, not the tenant's "Register API Client for Integrations" task. They are authorization-code clients (redirect URI and CORS domain required) and dev tenants are authorized automatically. The tenant task "View API Clients" shows the REST, token and authorize endpoints.
+- claude.ai custom connectors can't send a static bearer header, so a protected MCP needs OAuth with dynamic client registration. Proxying to Workday's own sign-in avoids running a login of our own; sealing the Workday tokens inside our tokens (AES-GCM, key via HKDF from the client secret) keeps the Vercel function stateless.
+- The repo root is served as the static site, so tenant URLs and secrets go in Vercel environment variables only.
+- SOAP read-only guard: write the Get_X_Request root element server-side and reject request XML that could close it or add declarations; Workday dispatches on the root element.
+- Developer console extend tenants expire (ours about a week after creation); live tools stop when it does.
 ## Knowledge base contract (kb/)
 - The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
 - MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
@@ -69,3 +75,24 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Tenant data leaked through the build, not just the source copies: pipeline/kb.py preferred `tenant_initiating_groups`/`tenant_approval_groups` over the docs columns, so data/processes.parquet published the demo tenant's BP security policy groups. Check what the pipeline reads, not just which files are served.
 - Under pandas 3 text columns are `str` dtype, not `object`, so a scan that filters on `dtype == object` silently skips them. Scan by Arrow type instead.
 - Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
+## Smoke tests (Playwright)
+- Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
+- Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
+- Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
+- The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
+
+## Blueprint schemas (HR-020)
+- The three blueprint `schema.sql` files had never been executed. HR's had example queries with `$1` that stop psql; they are now comments. `blueprint/check/run.sh` loads all three and must stay green.
+- Load each area into its own Postgres schema (`PGOPTIONS='-c search_path=hr,extensions'`) with the extensions pre-created in a shared `extensions` schema; then one catalog query finds every clash, where loading into `public` stops at the first.
+- Strip `--` comments before scanning SQL for `create extension`: PSA mentions `vector` only in a comment.
+- HR needs pgvector, which plain `postgres:16` lacks; `pgvector/pgvector:<ver>-pg16` is plain Postgres plus that one extension. The cloud sandbox has Postgres 16 but no Docker and no pgvector, so test locally with `vector(1536)` swapped for `real[]` via `--schema-dir` and let CI run the real file.
+- `data/manifest.json` hashes `blueprint/` except `blueprint/check/`. Editing `blueprint/{hr,finance,psa}` changes `data/blueprint.json` and that hash; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
+- Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
+- An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
+
+## Backlog iteration 2
+- Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
+- After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
+- Product managers cannot see each other's new items, so the orchestrator has to merge cross-area duplicates afterwards (MAP-020 into SEC-019, AI-021 into MAP-022).
+- The repo root is the published site (no outputDirectory in vercel.json), so anything committed is public, including backlog/, pipeline/source/ and tests/. SEC-003 fixes this.

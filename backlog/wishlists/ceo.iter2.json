@@ -1,0 +1,74 @@
+[
+  {
+    "id": "CEO-16",
+    "persona": "CEO",
+    "title": "Publish an adoption ladder: assess, integrate, run alongside, migrate, with time and cost per rung",
+    "story": "As a CEO, I want one page that defines the product as four rungs I can stop on (run the assessment on our Workday tenant, build integrations with the engine, run one module alongside Workday, migrate), each with its entry condition, what I get, the measured time to first value and the cost per unit (one assessment run, one integration built), so that I can buy the first rung in a week without committing to replace Workday. Iteration 1 got this wrong: CEO-07 and CEO-14 treated the product as a replacement with a 90 day cutover as the first proof, and the assessment and engine now give value while we stay on Workday.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "consultant-in-a-box/check_catalogue.csv (62 checks; 24 'supported' by the map today, 27 'partial', 11 'not_in_map') and gaps.csv G14 ('turns one-off review into subscription'); integration-engine/ENGINE_README.md (PAPDIS 55/55 fields, SCIM 12/12, knowledge/patterns.yaml carries effort per pattern); BACKLOG.md open owner questions for assessment ('separate product or front door') and integration ('product in its own right')",
+    "value": 5,
+    "why_now": "Two new areas were added without restating what the product is, and FIN-004 and AI-012 only cost the replacement system, not an assessment run or an integration.",
+    "reacts_to": "CEO-07, CEO-14, FIN-004, AI-012, backlog areas assessment and integration"
+  },
+  {
+    "id": "CEO-17",
+    "persona": "CEO",
+    "title": "End every assessment with a priced stay, fix or leave verdict per finding",
+    "story": "As a CEO, I want each assessment finding to carry an annual money estimate as a range and one of three verdicts (fix in Workday by configuration, fix only with partner work, cannot be fixed without leaving), rolled up to a single page that says what staying costs and what leaving would recover, so that the assessment tells me whether to migrate at all rather than assuming I should.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "consultant-in-a-box/check_catalogue.csv: ORG-04 'Cost of management' (McKinsey 10-15% managerial cost saving), the 'replaces_consulting_service' column (Spans & layers study, Security review, FDM health check), packs Platform health and Operating model; gaps.csv G7 'Consultants sell the fix not the finding' and G8 board pack",
+    "value": 5,
+    "why_now": "ASM-008 plans the fix and ASM-010 scores maturity, but neither puts money on a finding or says whether the fix needs us to leave Workday, which is the only question my board asks.",
+    "reacts_to": "ASM-008, ASM-010, consultant-in-a-box/check_catalogue.csv"
+  },
+  {
+    "id": "CEO-18",
+    "persona": "CEO",
+    "title": "Make every engine integration retarget to the free system from the same spec",
+    "story": "As a CEO, I want the integration engine to build a second target from the same spec.yaml and mapping.yaml, sourcing fields from the blueprint Postgres schema instead of Workday columns, with the same byte-for-byte output test against the supplier spec, so that each integration we build on Workday today is an asset that moves with us and not more sunk cost tying us to Workday.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "integration-engine/ENGINE_README.md: Resolve maps 'field -> concept -> Workday column' via knowledge/concepts.yaml, Build emits Workday-only targets (EIB, Document Transformation XSLT, RaaS) plus integration.yaml on a generic runtime; examples/papdis and examples/scim; blueprint/hr/schema.sql and blueprint/finance/schema.sql as the missing second source",
+    "value": 5,
+    "why_now": "INT-001 is in progress and the concept library is the one place to add a second source cheaply; after ten supplier specs are resolved to Workday columns only, the engine has deepened the lock-in I asked in CEO-11 to avoid.",
+    "reacts_to": "INT-001, CEO-11, SEC-015"
+  },
+  {
+    "id": "CEO-19",
+    "persona": "CEO",
+    "title": "Offer Finance as a layer over our existing ledger before asking us to replace it",
+    "story": "As a CEO, I want the Finance module to ship first in a 'keep your ledger' mode, where PSA billing, payroll cost and approvals post journals out to the accounting package we already run and read balances back, with the built-in ledger as a later option, so that we get project margin and one approvals inbox in months without betting statutory accounts on a new ledger. Iteration 1 got this wrong: CEO-09 asked for Finance 'to the same standard as HR and PSA', and the Finance KB shows the catalog cannot support that claim.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "finance-kb/README.md key finding 1 ('structure without the ledger: no journal, ledger or balance tables, and 515 of 684 Finance tables (75%) are id-only stubs', journals API-only via Financial_Management.Submit_Accounting_Journal) and the note that billing and revenue recognition are psa_owned; blueprint/finance/schema.sql (~30 tables)",
+    "value": 4,
+    "why_now": "FIN-005 and FIN-006 are about to fix the foundation schema and posting engine around an owned ledger, and the posting interface needs to allow an external ledger before that is built.",
+    "reacts_to": "CEO-09, finance-kb/README.md, FIN-006, FIN-013"
+  },
+  {
+    "id": "CEO-20",
+    "persona": "CEO",
+    "title": "Clear the rights to publish and sell before anything is offered to a customer",
+    "story": "As a CEO, I refuse to adopt or resell this until there is a provenance and rights register that lists, for every published dataset, knowledge base file and blueprint document, where it came from (Workday catalog export, doc.workday.com, Workday Education course manuals, public WSDL, reads from a partner's demo or implementation tenant), under what terms we may publish or commercialise it, and what was removed or rewritten as a result, with a named legal sign-off and a licence file for our own work, so that the product cannot be taken down or the company sued after we depend on it.",
+    "area": "data-map",
+    "kind": "safeguard",
+    "evidence": "finance-kb/README.md ('Built ... from the Core Workday Catalog export, doc.workday.com (incl. Workday Education course manuals) ... and read-only security reports in the demo tenant') and finance-kb/tenant/ (3,628 domain permission rows, 124 BP policies, 153 security groups); mcp/ server live at /mcp serving the map publicly; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding')",
+    "value": 5,
+    "why_now": "The map is now served to any AI client over MCP and the Finance KB added course-manual and tenant-derived content; SEC-003 checks for customer data and MAP-004 records the source, but nothing records whether we have the right to publish it.",
+    "reacts_to": "AI-001, finance-kb/README.md, SEC-003, MAP-004"
+  },
+  {
+    "id": "CEO-21",
+    "persona": "CEO",
+    "title": "No savings figure or people recommendation reaches the board without basis, size fit and a named reviewer",
+    "story": "As a CEO, I refuse a board pack in which a headline saving rests on a heuristic or on a large-enterprise benchmark, so I want every money figure shown as a range with its basis (regulation, benchmark, practice or heuristic) and a flag for whether the benchmark population fits an organisation of our size, heuristics excluded from the total, findings on checks the map only partly supports marked as such, and any finding that points at named managers or teams (manager of one, vacant manager posts, function ratios) held until a named person in HR or Finance has reviewed it.",
+    "area": "assessment",
+    "kind": "safeguard",
+    "evidence": "consultant-in-a-box/check_catalogue.csv threshold_basis column: 19 of 62 checks are 'Heuristic', 14 'Practice', only 3 'Regulation'; ORG-01 and ORG-02 use McKinsey, Bain and Gallup archetypes, ORG-06 uses SHRM median 1.98 HR staff per 100 and a Gartner projection; map_support is 'partial' on 27 checks",
+    "value": 4,
+    "why_now": "ASM-002 builds the check engine next and ASM-010 generates a board pack 'with no free-text claims lacking a finding', which stops invented claims but not a confident number built on a rule of thumb.",
+    "reacts_to": "ASM-002, ASM-007, ASM-010"
+  }
+]
