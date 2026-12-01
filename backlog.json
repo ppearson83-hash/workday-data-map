@@ -667,7 +667,7 @@
     "MAP-001"
    ],
    "evidence": "psa-kb/index.json (join_keys, counts), psa-kb/README_FOR_AGENTS.md, psa-kb/bp_aliases.csv; hr-kb/data/manifest.json (id_conventions), hr-kb/data/kb_sanity_report.json",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": true
   },
