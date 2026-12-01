@@ -1,0 +1,167 @@
+[
+  {
+    "id": "EMP-01",
+    "persona": "employee",
+    "title": "Log my time by just saying it",
+    "story": "As an employee (a consultant who logs time to client projects), I want to type or dictate '4h on Acme discovery yesterday, 2h internal training' and get a pre-filled timesheet drawn from my assignments that I confirm as a diff, so that Friday timesheets take one minute and land on the right project and task.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "/mnt/project-files/psa-kb/apis/api_design_ai_native.md MCP tool log_time (entries[] or free_text) and submit_timesheet; /mnt/project-files/psa-kb/business_processes/ai_native_notes.md row enter_time / review_project_time; replaces Import_Reported_Time_Blocks and REST workerTimeBlocks",
+    "value": 5,
+    "why_now": "Time entry is the one thing every consultant does every week, so it is the fastest proof the system is better than Workday."
+  },
+  {
+    "id": "EMP-02",
+    "persona": "employee",
+    "title": "Tell me why my time or expense was bounced, and let me fix it in place",
+    "story": "As an employee (a consultant who logs time to client projects), I want a rejected or anomaly-flagged time entry or expense to come back with the rule that fired in plain words (wrong project, over plan hours, weekend spike, policy limit) and a one-tap corrected draft, so that I am not guessing what my project manager wants.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "/mnt/project-files/psa-kb/business_processes/ai_native_notes.md ('one rules table', 'Why is this waiting on me?'); /mnt/project-files/psa-kb/security/security.md workflow_rule table; events time_entry.submitted|approved|rejected in api_design_ai_native.md",
+    "value": 4,
+    "why_now": "Auto-approval with exception routing only earns trust if the exceptions explain themselves from day one."
+  },
+  {
+    "id": "EMP-03",
+    "persona": "employee",
+    "title": "Photograph a receipt and get a finished expense line",
+    "story": "As an employee (a consultant who logs time to client projects), I want to snap a receipt on my phone and have the amount, date, category and project worktag proposed (from my calendar and assignment), with policy checks shown inline before I submit, so that I claim expenses the same day instead of at month end.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "/mnt/project-files/psa-kb/business_processes/ai_native_notes.md row expense_report_event; consultant role in /mnt/project-files/psa-kb/security/security.md (Self-Service: Expense Report). Reimbursement and payment side belongs to the Finance KB, which is not available yet, so that part is reasoned from general knowledge.",
+    "value": 4,
+    "why_now": "Expenses feed billable items and client invoices, so late claims are revenue leakage as well as an annoyance to me."
+  },
+  {
+    "id": "EMP-04",
+    "persona": "employee",
+    "title": "Request time off in a sentence and see the knock-on effects first",
+    "story": "As an employee (a consultant who logs time to client projects), I want to say 'I need the week of 14 July off' and see my balance after the request, who approves it, and which project bookings and forecast hours it collides with, before I confirm, so that I never book leave that silently breaks a client commitment.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md: time_off_request, time_off_ledger (balance = sum(ledger)), MCP tools request_time_off and time_off_balance, POST /events?dry_run=true; /mnt/project-files/psa-kb/apis/api_design_ai_native.md /time-off (read-mostly, synced from HR) and find_available_people",
+    "value": 5,
+    "why_now": "Time off sits on the HR/PSA seam, and the dry-run diff is already in the design, so this is cheap to do properly in the MVP."
+  },
+  {
+    "id": "EMP-05",
+    "persona": "employee",
+    "title": "Show me my balance as a ledger I can check",
+    "story": "As an employee (a consultant who logs time to client projects), I want my time-off balance shown as dated ledger lines (accrual, taken, adjustment, carryover, expiry) with a projected balance at any future date, so that I can verify the number myself instead of emailing HR.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md section 3.7 time_off_ledger entry_type and time_off_plan.accrual_rule / carryover_rule; Workday Get_Time_Off_Plan_Balances",
+    "value": 4,
+    "why_now": "Balances are the most common HR question, and the ledger model already makes the answer explainable for free."
+  },
+  {
+    "id": "EMP-06",
+    "persona": "employee",
+    "title": "Change my own bank details safely",
+    "story": "As an employee (a consultant who logs time to client projects), I want to update my bank account myself with an effective date, see exactly which pay run it first applies to, and have the change held until I re-authenticate and confirm through a second channel, with a notice to my old contact details, so that neither I nor a fraudster can redirect my salary by accident or by chat.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md bank_account (class: bank, valid_during), employee_self grants in security-model.md section 5 ('own contact, bank, personal data'), onboarding 'payment elections' in business-processes.md, GET /exports/payroll",
+    "value": 5,
+    "why_now": "Bank detail changes are the classic payroll fraud route, and self-service plus an AI front end widens that door unless it is designed in now."
+  },
+  {
+    "id": "EMP-07",
+    "persona": "employee",
+    "title": "Give me my payslips even though payroll is not built here",
+    "story": "As an employee (a consultant who logs time to client projects), I want each payslip the payroll provider produces to land in my own document area, readable on my phone, with a plain-language 'what changed since last month and why' line tied to my own events (pay change, unpaid leave, expense reimbursement), so that I do not need a second login to another system.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/security-model.md (Employee As Self: payslips); ai-native-design.md phase 5 'Payroll by export. Do not build a payroll engine', GET /exports/payroll, event_log. The return feed from the provider is not in the HR KB; reasoned from general knowledge until the Finance KB exists.",
+    "value": 4,
+    "why_now": "The roadmap exports to payroll but says nothing about results coming back, and a system without payslips will not feel like my HR system."
+  },
+  {
+    "id": "EMP-08",
+    "persona": "employee",
+    "title": "Onboard me from my phone before day one",
+    "story": "As an employee (a consultant who logs time to client projects), I want a pre-hire checklist I can finish on my phone before my start date (personal details, emergency contacts, bank, government ID, contract e-sign), where each answer is saved as I go and I can ask 'what is this for and who sees it' on any field, so that day one is client work and not forms.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md hire bp_definition step onboarding (type todo, role employee_self, checklist onboarding.default), employment.status pre_hire, person_identity, person_relationship; business-processes.md onboarding node; Workday Onboarding_Setup, Edit_Government_IDs, Emergency_Contacts, Pre-Hire As Self",
+    "value": 4,
+    "why_now": "Hire is in the MVP, and the onboarding todo is its only employee-facing step, so first impressions depend on it."
+  },
+  {
+    "id": "EMP-09",
+    "persona": "employee",
+    "title": "One 'My data' page: everything held about me, and who can see it",
+    "story": "As an employee (a consultant who logs time to client projects), I want a single view of every record about me grouped by sensitivity class (contact, employment, compensation, bank, gov_id, special_category), each with the roles and named people who can read it and why, plus an export of the lot, so that I can trust the system and exercise my data rights without a ticket.",
+    "area": "security",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md section 6 ('Why can I see this?' chain role_assignment -> scope -> role_grant), field_sensitivity table, MCP tool explain_access(target); the eight sensitivity classes",
+    "value": 5,
+    "why_now": "The design already stores access as rows, so turning explain_access around to face the employee is nearly free and is a real difference from Workday."
+  },
+  {
+    "id": "EMP-10",
+    "persona": "employee",
+    "title": "Show me who actually looked at my sensitive data, including AI",
+    "story": "As an employee (a consultant who logs time to client projects), I want to see the access_log entries for my own compensation, bank, government ID and special-category records: who or which agent read them, when, and the stated purpose, with a way to query one I do not recognise, so that the audit trail protects me and not only the company.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md access_log (person_id, via_agent, action, classes, purpose) and section 6 Audit; /mnt/project-files/psa-kb/security/security.md section 3 agent audit",
+    "value": 5,
+    "why_now": "I will not accept an AI-native HR system where reads of my pay and health data by agents are logged but invisible to me."
+  },
+  {
+    "id": "EMP-11",
+    "persona": "employee",
+    "title": "Never let an agent act as me without my confirmation, and never let it approve",
+    "story": "As an employee (a consultant who logs time to client projects), I want every write an assistant makes in my name to stop at a diff I confirm, to be marked via_agent in my history, to be undoable by me while pending, and I want agents barred from deciding tasks and from changing bank details or resigning for me from a chat, email or document they read, so that a prompt injection or a misheard sentence cannot change my pay or my job.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md section 7 (draft, confirm, route; decide_task needs interactive confirmation; text treated as data); /mnt/project-files/psa-kb/security/security.md section 3 (actor_type='agent', on_behalf_of, draft by default, human actor enforced by trigger). Note the two KBs differ: HR forwards my JWT, PSA gives the agent its own principal with the intersection of rights. I want the PSA rule everywhere.",
+    "value": 5,
+    "why_now": "The HR and PSA designs disagree on agent identity, and that must be settled before the first act tool ships."
+  },
+  {
+    "id": "EMP-12",
+    "persona": "employee",
+    "title": "Keep my special-category data and private notes out of models and out of staffing",
+    "story": "As an employee (a consultant who logs time to client projects), I want a hard rule, visible to me, that my health, disability, ethnicity, leave reasons and the development goals I record are never embedded, never sent to a model without the specific grant, and never used to rank me for or against a project, and I want to see and correct the skills, availability and goals that staffing ranking does use, so that the matching agent cannot quietly disadvantage me.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md section 7 items 5 and 6 (special_category never embedded, gateway redacts gov_id and bank, small-cell suppression n<5), person_sensitive, leave_of_absence; /mnt/project-files/psa-kb/business_processes/ai_native_notes.md row project_resource_request ('ranks candidates by skills, availability, cost, development goals and client history, and explains each match')",
+    "value": 5,
+    "why_now": "Ranking people by 'development goals and client history' is already written into the PSA notes with no employee-side control."
+  },
+  {
+    "id": "EMP-13",
+    "persona": "employee",
+    "title": "Let me own my skills profile and see why I was or was not staffed",
+    "story": "As an employee (a consultant who logs time to client projects), I want to maintain my skills, certifications and the kind of work I want next, have the system suggest additions from projects I delivered (which I accept or reject), and see the explanation whenever I am proposed for or passed over on a resource request, so that my career is not decided by stale data.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "/mnt/project-files/psa-kb/apis/api_design_ai_native.md find_available_people (skills[]) and assign_resource; ai_native_notes.md project_resource_request; /mnt/project-files/hr-kb/docs/data-model.md WORKER-SKILL active_skills, web-services.md Talent Profile/Skills (116 ops). The HR roadmap leaves talent until last, so this needs a thin skills table earlier.",
+    "value": 4,
+    "why_now": "PSA staffing depends on skills from day one, while the HR roadmap defers talent to the end, and that gap lands on me."
+  },
+  {
+    "id": "EMP-14",
+    "persona": "employee",
+    "title": "Ask anything about me or policy in plain language, with sources",
+    "story": "As an employee (a consultant who logs time to client projects), I want to ask 'how many days do I carry over', 'what is my notice period', 'what am I booked on in March' or 'who approves my expenses' and get an answer from my own records and the handbook with the source row or policy paragraph linked, and an honest 'I cannot see that' when it is out of my scope, so that I stop raising tickets.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "/mnt/project-files/hr-kb/docs/ai-native-design.md MCP tools ask_policy, time_off_balance, run_report(question), doc_chunk with sensitivity_class and org_scope filtered before ranking, rpt.* views run as the user; /mnt/project-files/psa-kb/apis/api_design_ai_native.md read tools with human labels",
+    "value": 4,
+    "why_now": "Read-only questions are the lowest-risk AI feature and the one that makes employees open the system voluntarily."
+  },
+  {
+    "id": "EMP-15",
+    "persona": "employee",
+    "title": "Publish a plain-language 'what this field means and who sees it' glossary from the map",
+    "story": "As an employee (a consultant who logs time to client projects), I want the explorer and the read-only MCP server to offer an employee view: for any Workday self-service field or domain (for example Self-Service: Time Calendar, Worker Data: Leave of Absence) show the plain meaning, its sensitivity class in the new system and which of the nine roles can read it, so that I can check before migration that nothing about me becomes more visible than it is in Workday today.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "/mnt/project-files/hr-kb/docs/security-model.md (84 Self-Service domains, Worker Data twins, sensitivity tags marked as inferred), data/table_security_domains.csv, data/target_schema_mapping.csv; explorer security domains in /home/user/workday-data-map/README.md",
+    "value": 3,
+    "why_now": "Collapsing 438 HR domains into about 8 classes will widen some access, and employees and their representatives will ask where before go-live."
+  }
+]

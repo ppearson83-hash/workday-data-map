@@ -1,0 +1,167 @@
+[
+  {
+    "id": "CAIO-01",
+    "persona": "Chief AI Officer",
+    "title": "Ship the read-only map MCP server with six intent tools, not a SQL passthrough",
+    "story": "As a Chief AI Officer, I want a read-only MCP server over the data map that exposes a handful of task-shaped tools (find_object, describe_table, trace_chain from table to business process to operation to security domain, list_operations_for, who_can_see, compare_to_target_schema) with compact, labelled responses and cursor paging, so that any agent can answer 'what does Hire touch and who may see it' in one or two calls instead of paging through 4,571 operations or writing DuckDB SQL against 19.3k columns.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "README.md (data/tables|columns|relationships|domains|apis.parquet); psa-kb/psa_chain.csv (349 chain rows, the exact shape trace_chain should return); LESSONS.md note that Workday MCP needs search_tools with limit 1500 to page 4,571 tools",
+    "value": 5,
+    "why_now": "It is the planned next step, and every later agent (schema drafting, migration, KB upkeep) depends on its tool contract being right the first time."
+  },
+  {
+    "id": "CAIO-02",
+    "persona": "Chief AI Officer",
+    "title": "Carry provenance and confidence on every fact the agents read",
+    "story": "As a Chief AI Officer, I want every row the MCP server and knowledge bases return to carry a source tag (catalog, workday_docs, public_api_directory, inferred, tenant) and a confidence value, and I want the tools to return them by default, so that an agent says 'inferred, not read from a tenant' instead of presenting a guessed approver group or a name-matched API operation as fact.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "psa-kb/README_FOR_AGENTS.md rule 'mark every fact with source = catalog | workday_docs | public_api_directory | inferred'; psa_chain.csv op_confidence column; hr-kb/docs/security-model.md admits group-to-domain mapping is inference because the tenant returned WORKDAY_CONSENT_REQUIRED; LESSONS.md: only about 57% of operations map to a table by name",
+    "value": 5,
+    "why_now": "The HR KB does not tag sources the way the PSA KB does, and once agents consume both the untagged guesses become indistinguishable from catalog facts."
+  },
+  {
+    "id": "CAIO-03",
+    "persona": "Chief AI Officer",
+    "title": "Unify the three knowledge bases under one agent-readable manifest and join-key contract",
+    "story": "As a Chief AI Officer, I want the HR, PSA and (when it lands) Finance knowledge bases to share one index.json manifest, one set of join keys (table_id, bp_id, op_id as Service.Operation, domain_id as the exact Workday domain name) and one alias table, validated by a CI check, so that an agent can follow a chain across HR and PSA (worker to project_resource_plan_line to time entry to billing line) without per-KB special cases.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "psa-kb/index.json and README_FOR_AGENTS.md (join_keys, counts) and bp_aliases.csv exist; hr-kb has no equivalent manifest and uses different file names (web_services_hr.csv vs operations.csv, security_domains_hr.csv vs domains.csv)",
+    "value": 4,
+    "why_now": "Finance KB is still being written, so this is the last cheap moment to make it conform instead of retrofitting a third layout."
+  },
+  {
+    "id": "CAIO-04",
+    "persona": "Chief AI Officer",
+    "title": "Add hybrid semantic search over tables, columns, processes and operations",
+    "story": "As a Chief AI Officer, I want embeddings for every table, column description, business process and API operation, combined with keyword search and exposed both in the explorer and as an MCP search tool, with the embedding model name and dimension stored beside each vector, so that 'where is notice period held' or 'what is the Workday word for bench' finds the right object, and so that we can change embedding model without a schema rewrite.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 3 hard-codes doc_chunk.embedding vector(1536) and section 7.4 loads hr_tables.csv / hr_columns.csv into doc_chunk; data/columns.parquet has a description per column; explorer today is name search over DuckDB-WASM only",
+    "value": 4,
+    "why_now": "A fixed 1536-wide column silently commits us to one vendor's embedding model before any retrieval quality has been measured."
+  },
+  {
+    "id": "CAIO-05",
+    "persona": "Chief AI Officer",
+    "title": "Generate MCP tool schemas, API validation and docs from one command registry",
+    "story": "As a Chief AI Officer, I want a single command registry (bp_definition.input_schema in HR, the equivalent for PSA and Finance) to generate the MCP tool definitions, the REST validators, the tool descriptions and the human documentation, with a lint that fails any tool over about 30 input fields or without examples, so that tools never drift from the API and a new process version reaches agents with no hand-written schema.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 ('schemas for the act tools are generated from bp_definition.input_schema', under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 lists 19 hand-specified tools with no stated generator",
+    "value": 5,
+    "why_now": "HR and PSA designs already disagree on how tools are defined, and the registry must exist before the first act tool is written."
+  },
+  {
+    "id": "CAIO-06",
+    "persona": "Chief AI Officer",
+    "title": "Make one write contract for every act tool: dry-run diff, idempotency key, requires_approval",
+    "story": "As a Chief AI Officer, I want every mutating tool across HR, PSA and Finance to share one contract (dry_run returns a human-readable diff, routing and warnings; submit needs the dry-run token plus an idempotency key; the response states requires_approval and the resulting event id), so that agent retries, timeouts and parallel workers can never double-hire a person, double-log time or issue two invoices.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 5 (POST /events?dry_run=true) and section 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md ('every write supports dry_run: true and returns a diff + requires_approval', POST /{resource}:batch with idempotency key per row)",
+    "value": 5,
+    "why_now": "Both KBs describe the pattern in slightly different words, and three slightly different write contracts is how agent platforms become unsafe."
+  },
+  {
+    "id": "CAIO-07",
+    "persona": "Chief AI Officer",
+    "title": "Give drafts a first-class home: one exception inbox with the agent's reasoning attached",
+    "story": "As a Chief AI Officer, I want agent-drafted work (a pre-filled timesheet, a contract drafted from a signed SOW, a proposed job change, a draft invoice with narrative) to land as a draft object in one human inbox with the diff, the policy checks that passed or failed, the evidence the agent used and a one-click accept, edit or reject, so that people review exceptions with context and every edit a human makes becomes labelled training and evaluation data.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "psa-kb/business_processes/ai_native_notes.md ('agents draft, people approve exceptions', 'one human inbox with the agent's reasoning', per-process rows for enter_time, customer_contract_event, customer_invoice_proposal_event); hr-kb ai-native-design.md bp_task / GET /tasks?mine",
+    "value": 5,
+    "why_now": "The draft-and-approve loop is the product's central promise and the cheapest source of ground truth for evaluating agents."
+  },
+  {
+    "id": "CAIO-08",
+    "persona": "Chief AI Officer",
+    "title": "Stand up an agent evaluation and regression suite that gates every release",
+    "story": "As a Chief AI Officer, I want a versioned evaluation suite (golden questions over the map with expected tables and chains, text-to-SQL cases over rpt views with expected SQL or results, act-tool scenarios scored on the dry-run diff, red-team cases for scope leaks and injected instructions) that runs in CI on every prompt, tool-schema, model or KB change and publishes a scorecard, so that we can swap models or reword a tool description and know within minutes what broke.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set of HR questions with expected answers or SQL, and run it in CI') and roadmap phase 2 exit criteria ('eval set >= 90% correct, no out-of-scope rows in red-team tests'); psa-kb has no eval mention at all; psa_chain.csv and web_services_key_ops.json are ready-made answer keys",
+    "value": 5,
+    "why_now": "The 90 percent exit criterion already exists on paper but there is no dataset, harness or owner behind it."
+  },
+  {
+    "id": "CAIO-09",
+    "persona": "Chief AI Officer",
+    "title": "Trace every agent run: tools called, rows touched, tokens, cost and outcome",
+    "story": "As a Chief AI Officer, I want each agent run to produce a trace keyed to the event log (requesting person, via_agent, model and version, prompt and tool-schema version, each tool call with latency and row counts, tokens and cost, whether the draft was accepted, edited or rejected) with a dashboard and per-tenant and per-user budgets, so that I can report cost per accepted draft by process, spot a tool that agents misuse, and keep a system sold as free to run from being quietly expensive in model calls.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md schema: event_log.via_agent, access_log(via_agent, purpose), 'model calls should go through a gateway that logs prompts' and the 'cost cliffs' section, which covers Supabase and Vercel limits but not model spend; psa-kb event envelope actor:{type:user|agent} and causation_id",
+    "value": 4,
+    "why_now": "Free-tier limits are documented to the megabyte while model cost, the only variable that scales with agent usage, has no budget or meter."
+  },
+  {
+    "id": "CAIO-10",
+    "persona": "Chief AI Officer",
+    "title": "Route work by tier of model, with a no-model fallback for every process",
+    "story": "As a Chief AI Officer, I want a model routing policy per task class (small or local model for receipt and timesheet extraction and classification, mid-tier for drafting and text-to-SQL, top-tier only for contract reading and multi-step planning), set in configuration and measured by the evaluation suite, and I want every process to remain completable through plain forms with model calls switched off, so that a 300-person organisation can run on a tiny budget or fully offline and is never locked to one provider.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "psa-kb/business_processes/ai_native_notes.md ('LLM calls are optional and can be swapped for a local model'); hr-kb ai-native-design.md 'fully offline, zero-cost alternative' section; task mix in ai_native_notes.md ranges from expense_report_event receipt reading to customer_contract_event SOW drafting",
+    "value": 4,
+    "why_now": "The KBs promise optional and swappable models, but nothing defines which tasks need which tier or proves the system works with models off."
+  },
+  {
+    "id": "CAIO-11",
+    "persona": "Chief AI Officer",
+    "title": "Let scheduled agents keep the knowledge bases fresh by opening reviewed pull requests",
+    "story": "As a Chief AI Officer, I want scheduled agents that re-read the Workday MCP catalog and the catalog export on each release, diff them against the knowledge bases, re-check doc.workday.com citations, flag stale counts and broken join keys, and open a pull request with the proposed changes and a rerun of the evaluation suite, so that the map does not rot between Workday releases and no agent edits the knowledge bases without a human merge.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'), psa-kb/index.json generated date and counts, pipeline/run.sh rebuild from pipeline/source/, LESSONS.md Workday MCP paging notes, hr-kb/scripts and psa-kb/scripts",
+    "value": 4,
+    "why_now": "All three assets are a single-day snapshot built by hand-run sessions, and Workday ships two feature releases a year."
+  },
+  {
+    "id": "CAIO-12",
+    "persona": "Chief AI Officer",
+    "title": "Serve the target system's own metadata to agents as a live semantic layer",
+    "story": "As a Chief AI Officer, I want the target system to expose its own catalog (tables, columns, COMMENT ON text, sensitivity class, effective-dating rules, command registry, routing rules table, Workday crosswalk) through a describe tool and through the explorer, filtered to what the caller may see, so that agents ground text-to-SQL and explanations ('why is this waiting on me?') in current metadata instead of stale prompt text, and customers can see their system mapped the same way Workday is.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands with COMMENT ON every column) and 7.4 (catalog view, 'the AI's map is the same document humans read'), hr-kb/data/target_schema_mapping.csv; psa-kb ai_native_notes.md 'one rules table ... which an LLM can read and explain'; psa-kb/data_model/postgres_schema.sql",
+    "value": 4,
+    "why_now": "Metadata is the agents' context, and writing it as comments and registry rows during schema creation costs almost nothing compared with back-filling later."
+  },
+  {
+    "id": "CAIO-13",
+    "persona": "Chief AI Officer",
+    "title": "Refuse any agent path that holds its own keys: agents act as the requesting person, always",
+    "story": "As a Chief AI Officer, I want it to be structurally impossible for an interactive agent to use a service-role key or bypass row-level security, with the MCP server forwarding the user's token, the unattended integration_agent role holding narrow named grants and no decide rights, sensitive classes excluded from embeddings and model context unless the caller holds the grant, and a red-team test in CI proving it, so that an agent can never show a manager a salary, a national id or special-category data that the manager could not open directly.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key'), section 6 (integration_agent, access_log for reads of compensation, bank, gov_id, special_category) and 7.5 (filter on grants before similarity ranking); hr-kb/docs/security-model.md (18,869 of 19,331 columns in a different domain from their table; worker has 183 column security domains); psa-kb/security/security.md column-level note on joins to HR",
+    "value": 5,
+    "why_now": "This is a deal-breaker: one leaked compensation field through a retrieval path ends adoption, and Workday's field-level model is the bar we are compared against."
+  },
+  {
+    "id": "CAIO-14",
+    "persona": "Chief AI Officer",
+    "title": "Refuse silent auto-approval: one written autonomy policy, enforced in code, across HR, PSA and Finance",
+    "story": "As a Chief AI Officer, I want a single autonomy policy table that states per command whether an agent may only draft, may auto-complete under a named deterministic rule and threshold, or may never decide, with human-only decisions enforced server-side, every auto-completion logged with the rule that passed, sampled for human review, and a kill switch per process, so that no agent loop can approve its own draft, and anything touching pay, termination, invoices sent to customers or revenue recognition has a named accountable person.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "Conflict between KBs: hr-kb/docs/ai-native-design.md section 7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/apis/api_design_ai_native.md approve_time tool and ai_native_notes.md auto-approval for enter_time, customer_invoice_event under a threshold and revenue_recognition_* 'with no separate approval'; psa-kb/security/bp_security.csv approving groups",
+    "value": 5,
+    "why_now": "This is a deal-breaker: the HR and PSA designs currently contradict each other on whether agents can approve, and Finance will inherit whichever default is not written down."
+  },
+  {
+    "id": "CAIO-15",
+    "persona": "Chief AI Officer",
+    "title": "Refuse to treat record text as instructions: isolate untrusted content and validate every proposed write",
+    "story": "As a Chief AI Officer, I want all text that originates in records and documents (time entry notes, expense receipts, SOW and MSA PDFs, candidate CVs, remittance advice, even knowledge-base rows and artifact comments) passed to models as labelled data with no authority, every model-proposed write checked by the same deterministic validator the API uses, gov_id and bank values redacted at the model gateway, per-user rate limits on act tools, and an injection corpus in the regression suite, so that a sentence planted in a receipt or a CV cannot change a bank account, approve time or exfiltrate a pay list.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md agent reads signed SOW or MSA PDFs, receipts, remittances and time notes, with no injection guardrail stated for PSA; hr-kb recruiting flow candidate to pre_hire",
+    "value": 5,
+    "why_now": "The PSA design feeds more third-party documents to agents than HR does yet states no guardrail, and Finance (supplier invoices, remittances) will add more."
+  }
+]

@@ -25,3 +25,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
+
+## Backlog loop (personas and product managers)
+- Give every persona and PM agent one shared brief file plus a two-line role prompt; outputs then share a schema and merge with a script (`backlog/build_backlog.py`).
+- Tell each PM what it owns and what neighbours own, or the same item appears in several areas (shared core schema and approvals inbox were each claimed twice in iteration 1).
+- Personas reading both knowledge bases surface contradictions between them (agent identity, auto-approval, two `org_unit` definitions). Treat those as owner decisions, not backlog items to build.
+- pyarrow and duckdb are not installed in fresh cloud sessions, so agents fall back to the catalog CSVs for counts; install them first if an agent needs to query `data/*.parquet`.
