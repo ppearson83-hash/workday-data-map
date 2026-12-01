@@ -70,11 +70,19 @@
     "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
     "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?"
    ]
+  },
+  {
+   "key": "integration",
+   "name": "Integration build engine",
+   "vision": "Turn a supplier's interface spec into a tested Workday integration and its design documents without a consultant writing it by hand. The same engine later builds integrations for the free system.",
+   "open_questions_for_owner": [
+    "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?"
+   ]
   }
  ],
  "counts": {
   "wishes": 120,
-  "items": 109,
+  "items": 120,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": []
  },
@@ -609,6 +617,33 @@
    "recommended": false
   },
   {
+   "id": "INT-002",
+   "title": "Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs",
+   "type": "build",
+   "problem": "Specs arrive as OpenAPI, XSD, CSV field tables or PDFs, and are typed into the spec model by hand.",
+   "outcome": "Adapters that produce a valid Interface Spec Model from OpenAPI, XSD and CSV field tables, plus a prompt or skill that drafts one from a PDF for human review.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "One real OpenAPI file, one XSD and one CSV field table each convert to a spec that passes the validator",
+    "The PDF route marks every field it was unsure of",
+    "Converted specs for PAPDIS and SCIM match the hand-written ones except for listed differences"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-001",
    "title": "Make the pipeline reproducible: lock file, data manifest, assertion tests, CI",
    "type": "build",
@@ -844,6 +879,59 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv",
    "status": "proposed",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "INT-001",
+   "title": "Build the spec-to-integration engine core",
+   "type": "build",
+   "problem": "Each Workday integration is hand-built from a supplier spec by a consultant.",
+   "outcome": "An engine that turns an interface spec into a working outbound integration: spec model, 127-concept library, 13 patterns and 12 rules, resolver, pattern picker, XSLT compiler with a generic runtime, synthetic tests, spec validator and generated functional and technical design documents, with PAPDIS and SCIM examples.",
+   "personas": [
+    "cio",
+    "caio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "PR #6 is merged with engine/README.md describing each stage",
+    "The PAPDIS and SCIM examples run end to end from spec to output with one command each",
+    "The spec validator rejects a deliberately broken spec",
+    "An independent reviewer reproduces both examples from a clean checkout"
+   ],
+   "depends_on": [],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-003",
+   "title": "Validate JSON and XML output against the spec",
+   "type": "build",
+   "problem": "Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.",
+   "outcome": "Output validation for JSON and XML with the same pass or fail report as CSV.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The SCIM example output is validated against its schema in the test run",
+    "A deliberately wrong field type fails the run with the field named"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
    "recommended": false
   },
   {
@@ -2389,6 +2477,87 @@
    "recommended": false
   },
   {
+   "id": "INT-004",
+   "title": "Support header and trailer records in the XSLT compiler",
+   "type": "build",
+   "problem": "Bank and payroll files need header and trailer records with counts and control totals.",
+   "outcome": "Multi-record output with computed counts and totals.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "An example file has a header, detail rows and a trailer whose count and total match the details",
+    "Changing a detail row changes the trailer total in the test"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-005",
+   "title": "Add snapshot diffing to the runtime for true deltas",
+   "type": "build",
+   "problem": "Report-pull integrations resend everything because the runtime has no memory of the last run.",
+   "outcome": "The runtime stores the last snapshot and emits only adds, changes and removals.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two runs over changed synthetic data emit only the changed records",
+    "A removed worker produces the record the spec defines for leavers",
+    "Snapshots hold no data on the public site"
+   ],
+   "depends_on": [
+    "INT-001",
+    "assessment: ASM-005"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-007",
+   "title": "Expose the engine stages as tools on the map MCP server",
+   "type": "build",
+   "problem": "The engine can only be driven from the command line.",
+   "outcome": "MCP tools for resolve, pick pattern, compile and validate, so an agent can build an integration in conversation.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each stage is callable as a tool and returns the same result as the command line",
+    "Tools are read-only against the map and write only to the caller's output"
+   ],
+   "depends_on": [
+    "INT-001",
+    "ai-platform: AI-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-005",
    "title": "Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist",
    "type": "build",
@@ -2634,6 +2803,32 @@
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "INT-006",
+   "title": "Confirm value maps against tenant reference values",
+   "type": "explore",
+   "problem": "Value maps for gender, pay frequency and similar are assumed from documentation.",
+   "outcome": "Value maps checked against the reference values in the demo tenant, read through Phill's Chrome.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each value map in the two examples is marked confirmed or corrected with the tenant value",
+    "No tenant worker data is stored, only reference value names"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
    "recommended": false
   },
   {
@@ -3348,6 +3543,34 @@
    "recommended": false
   },
   {
+   "id": "INT-009",
+   "title": "Support the inbound direction: supplier to Workday",
+   "type": "build",
+   "problem": "The engine only builds outbound integrations.",
+   "outcome": "Inbound specs compiled to EIB or web service loads, with a dry-run.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "One inbound example produces a load file or request that validates against the Workday operation's schema",
+    "Nothing is submitted to a tenant without an explicit human step"
+   ],
+   "depends_on": [
+    "INT-001",
+    "security: SEC-002"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-015",
    "title": "Add an order-to-cash and procure-to-pay lineage view",
    "type": "explore",
@@ -3493,6 +3716,31 @@
    "recommended": false
   },
   {
+   "id": "INT-008",
+   "title": "Export the generated design documents to Claude Docs or Word",
+   "type": "build",
+   "problem": "Generated functional and technical designs are Markdown files, which customers do not sign off.",
+   "outcome": "One-step export of both documents to an editable document format.",
+   "personas": [
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Both documents for the PAPDIS example export with tables and headings intact"
+   ],
+   "depends_on": [
+    "INT-001"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "ASM-010",
    "title": "Score maturity and operating model, and generate a board pack",
    "type": "build",
@@ -3552,6 +3800,60 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
    "status": "proposed",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "INT-010",
+   "title": "Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail",
+   "type": "explore",
+   "problem": "These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.",
+   "outcome": "Concepts added with their read source and a source tag.",
+   "personas": [
+    "chro",
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each new concept names the report or operation that returns it",
+    "The PAPDIS example resolves every field without a manual override"
+   ],
+   "depends_on": [
+    "INT-001",
+    "assessment: ASM-006"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-011",
+   "title": "Add a third example: a fixed-width benefits carrier or bank file",
+   "type": "build",
+   "problem": "Both examples are delimited or JSON; fixed-width files are the common hard case.",
+   "outcome": "A fixed-width example with header and trailer, built end to end.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The example runs from spec to validated output with one command",
+    "Field positions and padding are checked by the validator"
+   ],
+   "depends_on": [
+    "INT-004"
+   ],
+   "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
    "recommended": false
   },
   {

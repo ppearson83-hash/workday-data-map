@@ -2,7 +2,7 @@
 
 Iteration 1, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-109 items from 120 persona wishes (8 personas, 7 product areas). Status values: proposed, picked, in_progress, done, parked.
+120 items from 120 persona wishes (8 personas, 8 product areas). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -26,6 +26,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio | proposed |
 | HR-002 | Ship Hire and Change Job as events with a dry-run diff | HR system | 5 | M | chro, manager, ceo | proposed |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
+| INT-002 | Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | Integration build engine | 5 | M | cio, caio | proposed |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | in_progress |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | in_progress |
 | MAP-003 | Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | Data map and explorer | 5 | M | ceo, cfo, chro, cio | proposed |
@@ -33,6 +34,8 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | PSA-003 | Build the billable transaction hub with rating, explain_rate and get_unbilled | PSA system | 5 | M | cfo, ceo, manager | proposed |
 | ASM-002 | Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first) | Setup and operating model assessment | 5 | L | chro, ceo, cfo, manager | proposed |
+| INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | in_progress |
+| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso | proposed |
 
 ## Decisions needed from the owner
 
@@ -56,6 +59,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 - **Finance system**: For the cost-of-running model (FIN-004): may we publish real Workday subscription and partner fee figures as the comparison, and should the cost of the people who operate the system be included? Without both, the model can only show hosting and model-call cost.
 - **Setup and operating model assessment**: Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?
 - **Setup and operating model assessment**: Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?
+- **Integration build engine**: Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?
 
 ## Data map and explorer
 
@@ -1985,4 +1989,177 @@ P3 · value 2 · effort L · build · status proposed
 - [ ] A pay equity remediation budget is produced for a chosen target gap
 
 Personas: ceo, cfo, chro. From wishes: . Depends on: ASM-002, ASM-003. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv
+
+
+## Integration build engine
+
+Turn a supplier's interface spec into a tested Workday integration and its design documents without a consultant writing it by hand. The same engine later builds integrations for the free system.
+
+### INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs
+
+P0 · value 5 · effort M · build · status proposed
+
+**Problem.** Specs arrive as OpenAPI, XSD, CSV field tables or PDFs, and are typed into the spec model by hand.
+
+**Outcome.** Adapters that produce a valid Interface Spec Model from OpenAPI, XSD and CSV field tables, plus a prompt or skill that drafts one from a PDF for human review.
+
+**Acceptance criteria**
+
+- [ ] One real OpenAPI file, one XSD and one CSV field table each convert to a spec that passes the validator
+- [ ] The PDF route marks every field it was unsure of
+- [ ] Converted specs for PAPDIS and SCIM match the hand-written ones except for listed differences
+
+Personas: cio, caio. From wishes: . Depends on: INT-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-001 Build the spec-to-integration engine core
+
+P0 · value 5 · effort L · build · status in_progress
+
+**Problem.** Each Workday integration is hand-built from a supplier spec by a consultant.
+
+**Outcome.** An engine that turns an interface spec into a working outbound integration: spec model, 127-concept library, 13 patterns and 12 rules, resolver, pattern picker, XSLT compiler with a generic runtime, synthetic tests, spec validator and generated functional and technical design documents, with PAPDIS and SCIM examples.
+
+**Acceptance criteria**
+
+- [ ] PR #6 is merged with engine/README.md describing each stage
+- [ ] The PAPDIS and SCIM examples run end to end from spec to output with one command each
+- [ ] The spec validator rejects a deliberately broken spec
+- [ ] An independent reviewer reproduces both examples from a clean checkout
+
+Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-003 Validate JSON and XML output against the spec
+
+P0 · value 4 · effort S · build · status proposed
+
+**Problem.** Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.
+
+**Outcome.** Output validation for JSON and XML with the same pass or fail report as CSV.
+
+**Acceptance criteria**
+
+- [ ] The SCIM example output is validated against its schema in the test run
+- [ ] A deliberately wrong field type fails the run with the field named
+
+Personas: cio, ciso. From wishes: . Depends on: INT-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-004 Support header and trailer records in the XSLT compiler
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** Bank and payroll files need header and trailer records with counts and control totals.
+
+**Outcome.** Multi-record output with computed counts and totals.
+
+**Acceptance criteria**
+
+- [ ] An example file has a header, detail rows and a trailer whose count and total match the details
+- [ ] Changing a detail row changes the trailer total in the test
+
+Personas: cfo, cio. From wishes: . Depends on: INT-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-005 Add snapshot diffing to the runtime for true deltas
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** Report-pull integrations resend everything because the runtime has no memory of the last run.
+
+**Outcome.** The runtime stores the last snapshot and emits only adds, changes and removals.
+
+**Acceptance criteria**
+
+- [ ] Two runs over changed synthetic data emit only the changed records
+- [ ] A removed worker produces the record the spec defines for leavers
+- [ ] Snapshots hold no data on the public site
+
+Personas: cio, cfo. From wishes: . Depends on: INT-001, assessment: ASM-005. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-007 Expose the engine stages as tools on the map MCP server
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The engine can only be driven from the command line.
+
+**Outcome.** MCP tools for resolve, pick pattern, compile and validate, so an agent can build an integration in conversation.
+
+**Acceptance criteria**
+
+- [ ] Each stage is callable as a tool and returns the same result as the command line
+- [ ] Tools are read-only against the map and write only to the caller's output
+
+Personas: caio, cio. From wishes: . Depends on: INT-001, ai-platform: AI-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-006 Confirm value maps against tenant reference values
+
+P1 · value 3 · effort S · explore · status proposed
+
+**Problem.** Value maps for gender, pay frequency and similar are assumed from documentation.
+
+**Outcome.** Value maps checked against the reference values in the demo tenant, read through Phill's Chrome.
+
+**Acceptance criteria**
+
+- [ ] Each value map in the two examples is marked confirmed or corrected with the tenant value
+- [ ] No tenant worker data is stored, only reference value names
+
+Personas: cio, chro. From wishes: . Depends on: INT-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-009 Support the inbound direction: supplier to Workday
+
+P2 · value 4 · effort L · build · status proposed
+
+**Problem.** The engine only builds outbound integrations.
+
+**Outcome.** Inbound specs compiled to EIB or web service loads, with a dry-run.
+
+**Acceptance criteria**
+
+- [ ] One inbound example produces a load file or request that validates against the Workday operation's schema
+- [ ] Nothing is submitted to a tenant without an explicit human step
+
+Personas: cio, chro, cfo. From wishes: . Depends on: INT-001, security: SEC-002. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-008 Export the generated design documents to Claude Docs or Word
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** Generated functional and technical designs are Markdown files, which customers do not sign off.
+
+**Outcome.** One-step export of both documents to an editable document format.
+
+**Acceptance criteria**
+
+- [ ] Both documents for the PAPDIS example export with tables and headings intact
+
+Personas: cio, ceo. From wishes: . Depends on: INT-001. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
+
+P2 · value 3 · effort M · explore · status proposed
+
+**Problem.** These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.
+
+**Outcome.** Concepts added with their read source and a source tag.
+
+**Acceptance criteria**
+
+- [ ] Each new concept names the report or operation that returns it
+- [ ] The PAPDIS example resolves every field without a manual override
+
+Personas: chro, cfo, cio. From wishes: . Depends on: INT-001, assessment: ASM-006. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-011 Add a third example: a fixed-width benefits carrier or bank file
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Both examples are delimited or JSON; fixed-width files are the common hard case.
+
+**Outcome.** A fixed-width example with header and trailer, built end to end.
+
+**Acceptance criteria**
+
+- [ ] The example runs from spec to validated output with one command
+- [ ] Field positions and padding are checked by the validator
+
+Personas: cfo, cio. From wishes: . Depends on: INT-004. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
 

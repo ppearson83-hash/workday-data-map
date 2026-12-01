@@ -33,5 +33,10 @@
   "title": "Automated setup and operating model assessment",
   "status": "in_progress",
   "note": "A catalogue of 62 checks in 11 packs and 15 product gaps is written; 24 checks are already supported by the map. The gaps are now backlog items ASM-001 to ASM-015."
+ },
+ {
+  "title": "Spec-to-integration build engine",
+  "status": "in_progress",
+  "note": "Engine core is built and in review (backlog item INT-001): spec model, 127 concepts, 13 patterns, XSLT compiler, tests and generated design documents, with PAPDIS and SCIM examples. Ten follow-up items are in the backlog."
  }
 ]
