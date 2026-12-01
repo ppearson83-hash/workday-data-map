@@ -34,7 +34,7 @@ export function loadMap(file) {
     dg: by(B.domain_groups, 'domain'),
     op: new Map(B.operations.map(o => [o.id, o])),
     opByKey: new Map(B.operations.map(o => [opKey(o.id), o])),
-    opByCatalog: new Map(B.operations.map(o => [o.catalog_name, o])),
+    opByCatalog: new Map(B.operations.map(o => [o.catalog_name.toLowerCase(), o])),
     bp: new Map(B.business_processes.map(b => [b.id, b])),
     chainByTable: new Map(),
     targetByWd: by(B.target_schema, 'workday_table'),
@@ -86,6 +86,8 @@ function findBp(m, s) {
   if (!id) for (const b of m.B.business_processes) if ((!kb || b.kb === kb) && (b.bp_id === key || norm(b.name) === q)) { id = b.bp_id; break; }
   if (!id) for (const b of m.B.business_processes) if ((!kb || b.kb === kb) && b.bp_id === sn) { id = b.bp_id; break; }
   if (!id && old[sn]) { id = old[sn]; legacy = true; }
+  const oldKb = (m.B.meta.legacy_bp_ids_by_kb || {})[kb] || {};
+  if (!id && kb && oldKb[sn]) { id = oldKb[sn]; legacy = true; }
   if (!id) return null;
   const rows = m.B.business_processes.filter(b => b.bp_id === id && (!kb || b.kb === kb));
   if (!rows.length) return null;

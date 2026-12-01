@@ -85,7 +85,7 @@ KB_FILES = {  # what the bundle reads from each snapshot (every file must be lis
            'data/web_services_hr.csv'],
     'psa': ['business_processes/business_processes.csv', 'security/bp_security.csv', 'psa_chain.csv',
             'security/domains.csv', 'security/security_groups.csv', 'data_model/postgres_schema.sql',
-            'apis/operations.csv'],
+            'apis/operations.csv', 'bp_aliases.csv'],
     'finance': ['business_processes/business_processes.csv', 'security/bp_security.csv', 'finance_chain.csv',
                 'security/security_groups.csv', 'data_model/postgres_schema.sql', 'apis/operations.csv'],
 }
@@ -237,7 +237,13 @@ for r in pbp.itertuples():
                     groups_source='inferred', confidence=None))
 fbp = kb_csv('finance', 'business_processes/business_processes.csv')
 fsec = kb_csv('finance', 'security/bp_security.csv').set_index('bp_id')
+# BP types the Finance KB knows only from a tenant read are left out of the bundle (no SEC-003 clearance
+# covers mcp/data/map.json.gz for them). None of them is in finance_chain.csv.
+F_TENANT_ONLY = {r.bp_id for r in fbp.itertuples()
+                 if not in_docs(r.source) and fsec.loc[r.bp_id].in_docs != 'True'}
 for r in fbp.itertuples():
+    if r.bp_id in F_TENANT_ONLY:
+        continue
     s = fsec.loc[r.bp_id]
     bp_from = origins(r.source)
     grp_from = origins(s.source)
@@ -260,7 +266,11 @@ B['business_processes'] = bps
 # HR ids were snake_case of the display name, PSA ids its own aliases (kb/bp_aliases.csv, alias_kind=id).
 LEGACY_BP = {snake(b['name']): b['bp_id'] for b in bps if b['kb'] == 'hr' and snake(b['name']) != b['bp_id']}
 LEGACY_BP.update({r.alias: r.canonical_bp_id for r in _al.itertuples() if r.alias_kind == 'id' and r.alias != r.canonical_bp_id})
+# Iteration 1 PSA ids came from psa/bp_aliases.csv, scoped to PSA ('psa:assign_roles' meant edit_project).
+LEGACY_BP_KB = {'psa': {r.alias_bp_id: canon_bp('psa', r.canonical_bp_id) for r in kb_csv('psa', 'bp_aliases.csv').itertuples()
+                        if r.canonical_bp_id and r.alias_bp_id != canon_bp('psa', r.canonical_bp_id)}}
 bp_name = {(b['kb'], b['bp_id']): b['name'] for b in bps}
+assert not F_TENANT_ONLY & set(kb_csv('finance', 'finance_chain.csv').bp_id), 'a tenant-only Finance BP is in the chain'
 bp_src = {(b['kb'], b['bp_id']): b['source'] for b in bps}
 
 # ---------- chains: table -> business process -> operation -> security domain ----
@@ -277,6 +287,8 @@ for r in kb_csv('hr', 'data/bp_op_links.csv').itertuples():
     tabs = sorted(touches[touches.src == f'bp:{r.bp_type}'].dst.str[6:].unique())
     seg = r.matched_segment or r.parsed_segment
     op = f"{service(seg)}.{r.op_id[3:]}" if r.op_id.startswith('op:') and seg else None
+    if r.matched_tool_name in CAT_SEG:   # the KB matched a catalog tool: use that tool's contract op_id
+        op = contract_op(r.matched_tool_name)[0]
     cat = catalog_op(op)
     has_op = r.status not in ('no_op_named', 'not_found') and op
     hops = dict(table='catalog' if tabs and all(t in table_ids for t in tabs) else 'inferred', table_to_bp='inferred',
@@ -401,7 +413,9 @@ B['meta'] = dict(map_version=f'map-{digest}', # Source export date, not today's 
                  contract_version=keys.CONTRACT_VERSION,  # ids follow kb/kb-contract.md
                  kb_chain_rows=CHAIN_COUNTS,               # bundle chain rows per KB == rows of its chain file (manifest)
                  kb_validator_errors=KB_ERRORS,
-                 legacy_bp_ids=dict(sorted(LEGACY_BP.items())),            # from kb/reports/<kb>.json; rows say kb_conformant  # same values as data/manifest.json knowledge_bases.*.sha256
+                 legacy_bp_ids=dict(sorted(LEGACY_BP.items())),
+                 legacy_bp_ids_by_kb={k: dict(sorted(v.items())) for k, v in LEGACY_BP_KB.items()},
+                 finance_bps_not_in_docs_left_out=len(F_TENANT_ONLY),            # from kb/reports/<kb>.json; rows say kb_conformant  # same values as data/manifest.json knowledge_bases.*.sha256
                  sources=dict(catalog='Workday Data Cloud Core Workday Catalog export (data/*.parquet)',
                               public_api_directory='Workday web service operation catalogue (data/apis.parquet)',
                               workday_docs='Stated in Workday documentation per the HR, PSA and Finance knowledge bases',

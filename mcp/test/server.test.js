@@ -181,6 +181,8 @@ test('Finance and PSA ids appear character for character in their contract files
   // every bp_id the server returns is in the contract registry
   const reg = new Set(csv('kb/bp_registry.csv').map(r => r.bp_id));
   for (const b of m.B.business_processes) assert.ok(reg.has(b.bp_id), b.id);
+  // every chain op_id the bundle resolved names an operation row (find_object ids work in trace_chain)
+  for (const c of m.B.chain) if (c.catalog_op) assert.ok(c.kb !== 'hr' || m.idx.op.has(c.op_id), `${c.id}: ${c.op_id}`);
   // every operation id is in contract form and resolves back to its catalog tool
   for (const o of m.B.operations) assert.match(o.id, /^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*\.[A-Za-z][A-Za-z0-9_-]*$/, o.id);
 });
@@ -194,6 +196,8 @@ test('iteration 1 ids still work and name the contract id to use instead', () =>
     ['trace_chain', { start: 'recruiting_create_job_requisition' }, 'Recruiting.Create_Job_Requisition'],
     ['who_can_see', { target: 'hr:hire' }, 'hire'],
     ['list_operations_for', { target: 'psa:create_project' }, 'create_project'],
+    ['trace_chain', { start: 'psa:assign_roles' }, 'edit_project'],
+    ['trace_chain', { start: 'edit_absenceManagement_workers_correctTimeOffEntry' }, 'Time_Off_and_Leave.Edit_AbsenceManagement_Workers_CorrectTimeOffEntry'],
   ]) {
     const env = callTool(tool, args);
     assert.ok(env.total > 0, `${tool} ${JSON.stringify(args)} returned nothing`);
