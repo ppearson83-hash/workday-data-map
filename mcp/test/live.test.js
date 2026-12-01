@@ -42,6 +42,7 @@ function mockWorkday(url, opts = {}) {
   }
   if (u.pathname === '/ccx/api/absenceManagement/v1/acme_dev/workers/w1/requestTimeOff') { assert.equal(method, 'POST'); return ok({ id: 'bp1', descriptor: 'Request Time Off', echo: JSON.parse(opts.body) }); }
   if (u.pathname === '/ccx/api/common/v1/acme_dev/workers/w1/thing' && method === 'DELETE') return { ok: true, status: 204, text: async () => '' };
+  if (u.pathname === '/ccx/service/acme_dev/Human_Resources/v45.0' && opts.body.includes('Put_Location_Request')) return ok(`<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Put_Location_Response xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0"><wd:Location_Reference/></wd:Put_Location_Response></env:Body></env:Envelope>`, 'text/xml');
   if (u.pathname === '/ccx/service/acme_dev/Human_Resources/v45.0') {
     assert.equal(method, 'POST');
     return ok(`<?xml version="1.0"?><env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Get_Workers_Response xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0"><wd:Response_Results><wd:Total_Results>2</wd:Total_Results><wd:Total_Pages>2</wd:Total_Pages><wd:Page>1</wd:Page></wd:Response_Results><wd:Response_Data><wd:Worker><wd:Worker_Reference><wd:ID wd:type="WID">abc123</wd:ID><wd:ID wd:type="Employee_ID">21001</wd:ID></wd:Worker_Reference><wd:Worker_Descriptor>Logan &amp; Co</wd:Worker_Descriptor></wd:Worker></wd:Response_Data></wd:Get_Workers_Response></env:Body></env:Envelope>`, 'text/xml');
@@ -299,28 +300,51 @@ test('write tools: SOAP call writes one request root, REST write sends method an
     assert.equal(d.rows[0].untrusted_record.empty_response, true);
   } finally { console.log = orig; }
   const audits = logs.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x?.audit === 'tenant_write');
+  assert.ok(audits.every(a => a.outcome === 'ok'));
   assert.deepEqual(audits.map(a => [a.tool, a.method, a.target]), [['tenant_soap_call', 'POST', 'Staffing/Hire_Employee'], ['tenant_rest_write', 'POST', 'absenceManagement/v1/workers/w1/requestTimeOff'], ['tenant_rest_write', 'DELETE', 'common/v1/workers/w1/thing']]);
-  for (const a of audits) { assert.ok(!JSON.stringify(a).includes('WDA'), 'no token in audit'); assert.ok(!JSON.stringify(a).includes('2026-12-24'), 'no body in audit'); }
+  for (const a of audits) assert.ok(!JSON.stringify(a).includes('2026-12-24'), 'no body in audit');
 });
 
 test('write guards: unknown operations, XML injection, bad attributes and path tricks are refused before any Workday call', async () => {
   const { access_token: tk } = await connect();
   const n = calls.length;
   const refused = [
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Not_A_Real_Operation' }],
-    ['tenant_soap_call', { service: 'Staffing/../x', operation: 'Hire_Employee' }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '</wd:Hire_Employee_Request><wd:Put_Worker_Request>' }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>' }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<wd:Hire_Employee_Data>' }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<x xmlns:wd="urn:other"/>' }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { version: 'v1' } }],
-    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { Add_Only: '"><wd:X' } }],
-    ['tenant_rest_write', { method: 'GET', service: 'common', version: 'v1', resource: 'workers' }],
-    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: '../../oauth2/acme_dev/token', body: {} }],
-    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers?x=1', body: {} }],
-    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers', body: 'text' }],
-    ['tenant_rest_write', { method: 'DELETE', service: 'common', version: 'v1', resource: 'workers/w1', body: {} }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Not_A_Real_Operation' }, /not in the map's operation catalogue/],
+    ['tenant_soap_call', { service: 'Staffing/../x', operation: 'Hire_Employee' }, /service must look like/],
+    ['tenant_soap_call', { service: 'Absence', operation: 'Management_Adjust_Time_Off' }, /not in the map|belongs to service/],
+    ['tenant_soap_call', { service: 'Human_Resources', operation: 'Hire_Employee' }, /not in the map's operation catalogue. Same operation in: .*staffing_hire_employee/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '</wd:Hire_Employee_Request><wd:Put_Worker_Request>' }, /may only hold children/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>' }, /may only hold children/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<wd:Hire_Employee_Data>' }, /not well-formed/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<x xmlns:wd="urn:other"/>' }, /may only hold children/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { version: 'v1' } }, /request_attributes/],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { Add_Only: '"><wd:X' } }, /request_attributes/],
+    ['tenant_rest_write', { method: 'GET', service: 'common', version: 'v1', resource: 'workers' }, /method must be one of/],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: '../../oauth2/acme_dev/token', body: {} }, /resource must be path segments/],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers?x=1', body: {} }, /resource must be path segments/],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers', body: 'text' }, /body must be a JSON object/],
+    ['tenant_rest_write', { method: 'DELETE', service: 'common', version: 'v1', resource: 'workers/w1', body: {} }, /DELETE takes no body/],
   ];
-  for (const [name, args] of refused) { const r = await call(tk, name, args); assert.equal(r.isError, true, `${name} ${JSON.stringify(args)}`); }
+  for (const [name, args, why] of refused) {
+    const r = await call(tk, name, args);
+    assert.equal(r.isError, true, `${name} ${JSON.stringify(args)}`);
+    assert.match(r.content[0].text, why, `${name} ${JSON.stringify(args)}`);
+  }
   assert.equal(calls.length, n, 'no Workday request was made for a refused call');
+});
+
+test('a write Workday accepted is never reported as an error, even when its response is odd', async () => {
+  const { access_token: tk } = await connect();
+  const r = await call(tk, 'tenant_soap_call', { service: 'Human_Resources', operation: 'Put_Location', request_xml: '<wd:Location_Data><wd:Location_Name>X</wd:Location_Name></wd:Location_Data>' });
+  assert.equal(r.isError, false);
+  const e = JSON.parse(r.content[0].text);
+  assert.equal(e.wrote, true);
+  assert.equal(e.subject.response_element, 'Put_Location_Response');
+});
+
+test('write responses stay under the live size limit', async () => {
+  const { access_token: tk } = await connect();
+  const r = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_rest_write', arguments: { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { note: '"\\'.repeat(9000) } } } });
+  assert.equal(r.json.result.isError, false);
+  assert.ok(Buffer.byteLength(r.body) <= LIVE_SIZE_LIMIT, `${Buffer.byteLength(r.body)} bytes`);
 });

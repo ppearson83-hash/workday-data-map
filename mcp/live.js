@@ -131,13 +131,13 @@ export function xmlToJson(xml) {
 const seg = /^[A-Za-z0-9_.~-]+$/;
 const liveAnn = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const writeAnn = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
-const WRITE_XML_MAX = 60_000, WRITE_JSON_MAX = 60_000;
+const WRITE_XML_MAX = 40_000, WRITE_JSON_MAX = 40_000; // the request body cap (parseBody) is 64,000 characters including JSON-RPC escaping
 const pageProps = { limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Rows per page (default 50). A page also stops before the size limit.' }, cursor: { type: 'string', description: 'next_cursor from the previous page of the same call.' } };
 const strMap = { type: 'object', additionalProperties: { type: 'string' }, description: 'Query parameters as strings.' };
 
 export const LIVE_TOOLS = [
   { name: 'tenant_info', title: 'Live tenant connection',
-    description: 'Which Workday tenant the live tools read, whether the sign-in works, and the read-only rules. Call first if a live tool fails.',
+    description: 'Which Workday tenant the live tools read, whether the sign-in works, and the read and write rules. Call first if a live tool fails.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { title: 'Tenant info', ...liveAnn } },
   { name: 'tenant_wql_data_sources', title: 'Find WQL data sources',
     description: 'Search the live tenant\'s WQL data sources by name (e.g. "workers", "projects", "journal lines"). Returns each source\'s alias, which WQL queries use in FROM, plus map_tables: catalog tables with the same name (use describe_table on them).',
@@ -206,7 +206,11 @@ function envelope(name, a, ctx, { subject, rows, offset, total, workdayHasMore }
   for (const r of rows) {
     if (env.rows.length >= limit) break;
     let row = r, s = wire(row) - 1;
-    if (s > LIVE_SIZE_LIMIT - 2000) { const t = JSON.stringify(r.untrusted_record); row = { ...r, untrusted_record: undefined, truncated: true, untrusted_record_json_prefix: t.slice(0, LIVE_SIZE_LIMIT / 3) }; s = wire(row) - 1; }
+    if (s > LIVE_SIZE_LIMIT - 2000) {
+      const t = JSON.stringify(r.untrusted_record);
+      let n = Math.floor(LIVE_SIZE_LIMIT / 3);
+      do { row = { ...r, untrusted_record: undefined, truncated: true, untrusted_record_json_prefix: t.slice(0, n) }; s = wire(row) - 1; n = Math.floor(n * 0.7); } while (size + s > LIVE_SIZE_LIMIT && n > 100);
+    }
     if (size + s > LIVE_SIZE_LIMIT && env.rows.length) break;
     env.rows.push(row); size += s;
   }
@@ -322,6 +326,7 @@ async function liveCall(name, a, ctx) {
     if (!/^[A-Z][A-Za-z0-9_]*$/.test(a.operation)) throw new ToolError('operation must look like Put_Location or Hire_Employee.');
     const opId = `${a.service}_${a.operation}`.toLowerCase();
     const op = m.idx.op.get(opId);
+    if (op && op.segment.replace(/ /g, '_') !== a.service) throw new ToolError(`${a.operation} belongs to service "${op.segment.replace(/ /g, '_')}", not "${a.service}".`);
     if (!op) {
       const alts = m.B.operations.filter(o => o.id.endsWith('_' + a.operation.toLowerCase())).slice(0, 5).map(o => o.id);
       throw new ToolError(`${a.service}/${a.operation} is not in the map's operation catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (service = the id before the operation, in Title_Case).' : ' Use list_operations_for or find_object to find it.'}`);
@@ -335,12 +340,18 @@ async function liveCall(name, a, ctx) {
     if (!balanced(inner)) throw new ToolError('request_xml is not well-formed (every element must close).');
     const attrXml = attrs.map(([k, v]) => ` wd:${k}="${v}"`).join('');
     const env = `<?xml version="1.0" encoding="UTF-8"?><soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:wd="urn:com.workday/bsvc"><soapenv:Body><wd:${a.operation}_Request wd:version="${version}"${attrXml}>${inner}</wd:${a.operation}_Request></soapenv:Body></soapenv:Envelope>`;
-    audit(ctx, name, { method: 'POST', target: `${a.service}/${a.operation}`, bytes: env.length });
-    const xml = await wd(ctx, `${S}/ccx/service/${T}/${a.service}/${version}`, { method: 'POST', body: env, headers: { 'Content-Type': 'text/xml; charset=utf-8', Accept: 'text/xml' } });
-    const body = xmlToJson(xml)?.Envelope?.Body || {};
-    const [respName, resp] = Object.entries(body)[0] || [null, {}];
-    const rows = [{ ...rowOf(resp, 0), id: recId(resp) || respName || 'response' }];
-    return { ...envelope(name, { limit: 1 }, ctx, { subject: { as: 'soap_call', operation: `${a.service}/${a.operation}`, map_operation_id: op.id, read_only: op.read_only === true, response_element: respName }, rows, offset: 0, total: 1 }), wrote: op.read_only !== true };
+    const wrote = op.read_only !== true;
+    const info = { method: 'POST', target: `${a.service}/${a.operation}`, read_only_op: !wrote, bytes: Buffer.byteLength(env) };
+    const xml = await audited(ctx, name, info, () => wd(ctx, `${S}/ccx/service/${T}/${a.service}/${version}`, { method: 'POST', body: env, headers: { 'Content-Type': 'text/xml; charset=utf-8', Accept: 'text/xml' } }));
+    const subject = { as: 'soap_call', operation: `${a.service}/${a.operation}`, map_operation_id: op.id, read_only: !wrote };
+    try {
+      const body = xmlToJson(xml)?.Envelope?.Body || {};
+      const [respName, resp] = Object.entries(body)[0] || [null, {}];
+      const rows = [{ ...rowOf(resp, 0), id: recId(resp) || respName || 'response' }];
+      return { ...envelope(name, { limit: 1 }, ctx, { subject: { ...subject, response_element: respName }, rows, offset: 0, total: 1 }), wrote };
+    } catch (e) { // Workday already accepted the call: never turn that into an error that invites a retry
+      return { ...envelope(name, { limit: 1 }, ctx, { subject, rows: [rowOf({ raw_response_prefix: String(xml).slice(0, 8000), parse_error: String(e?.message || e).slice(0, 200) }, 0)], offset: 0, total: 1 }), wrote };
+    }
   }
 
   if (name === 'tenant_rest_write') {
@@ -351,8 +362,7 @@ async function liveCall(name, a, ctx) {
     if (a.method === 'DELETE' && a.body !== undefined) throw new ToolError('DELETE takes no body.');
     const q = new URLSearchParams({ ...(a.params || {}) }).toString();
     const path = `${a.service}/${a.version}/${parts.join('/')}`;
-    audit(ctx, name, { method: a.method, target: path });
-    const text = await wd(ctx, `${S}/ccx/api/${a.service}/${a.version}/${T}/${parts.join('/')}${q ? '?' + q : ''}`, { method: a.method, body: a.body === undefined ? undefined : JSON.stringify(a.body), headers: a.body === undefined ? {} : { 'Content-Type': 'application/json' } });
+    const text = await audited(ctx, name, { method: a.method, target: path }, () => wd(ctx, `${S}/ccx/api/${a.service}/${a.version}/${T}/${parts.join('/')}${q ? '?' + q : ''}`, { method: a.method, body: a.body === undefined ? undefined : JSON.stringify(a.body), headers: a.body === undefined ? {} : { 'Content-Type': 'application/json' } }));
     let rec; try { rec = text ? JSON.parse(text) : { status: 'ok', empty_response: true }; } catch { rec = { raw: text.slice(0, 4000) }; }
     return { ...envelope(name, { limit: 1 }, ctx, { subject: { as: 'rest_write', method: a.method, path }, rows: [rowOf(rec, 0)], offset: 0, total: 1 }), wrote: true };
   }
@@ -367,13 +377,16 @@ async function liveCall(name, a, ctx) {
   }
   throw new ToolError(`Unknown tool "${name}".`);
 }
-// One log line per write (no request body, no tokens) so Vercel's runtime logs show who changed what.
-function audit(ctx, tool, info) {
-  console.log(JSON.stringify({ audit: 'tenant_write', tool, tenant: ctx.cfg.tenant, session: ctx.session || null, at: new Date().toISOString(), ...info }));
+// One log line per write call, after Workday answers, with the outcome (no request body, no tokens).
+// `session` is a hash of the Workday access token: it groups calls within one sign-in hour, it does not name a person.
+async function audited(ctx, tool, info, fn) {
+  const line = (outcome) => console.log(JSON.stringify({ audit: 'tenant_write', tool, tenant: ctx.cfg.tenant, session: ctx.session || null, at: new Date().toISOString(), ...info, outcome }));
+  try { const out = await fn(); line('ok'); return out; }
+  catch (e) { line(`failed: ${String(e?.message || e).slice(0, 200)}`); throw e; }
 }
 function recId(r) {
   const ref = r && typeof r === 'object' && Object.entries(r).find(([k]) => k.endsWith('_Reference'))?.[1];
-  const ids = ref && (Array.isArray(ref.ID) ? ref.ID : [ref.ID]);
+  const ids = ref && typeof ref === 'object' ? [].concat(ref.ID) : [];
   const wid = ids?.find(x => x && typeof x === 'object' && x.WID);
   return wid?.WID || null;
 }
@@ -436,8 +449,8 @@ export function metadata(cfg) {
   return {
     as: { issuer: cfg.base, authorization_endpoint: `${cfg.base}/oauth/authorize`, token_endpoint: `${cfg.base}/oauth/token`, registration_endpoint: `${cfg.base}/oauth/register`,
       response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'],
-      token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['tenant.read'] },
-    pr: { resource: `${cfg.base}/live/mcp`, authorization_servers: [cfg.base], scopes_supported: ['tenant.read'], bearer_methods_supported: ['header'], resource_name: 'Workday data map + live demo tenant (read-only)' },
+      token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['tenant.read', 'tenant.write'] },
+    pr: { resource: `${cfg.base}/live/mcp`, authorization_servers: [cfg.base], scopes_supported: ['tenant.read', 'tenant.write'], bearer_methods_supported: ['header'], resource_name: 'Workday data map + live demo tenant (read and write)' },
   };
 }
 const s256 = v => createHash('sha256').update(v).digest('base64url');
@@ -508,7 +521,7 @@ export async function handleLive(req, env = process.env) {
     const issue = (cid, wa, we, wr) => {
       const now = Math.floor(Date.now() / 1000);
       const ttl = Math.max(60, Math.min(ACCESS_TTL, we - now));
-      const out = { access_token: seal(cfg, 'access', { c: s256(cid).slice(0, 16), wa, we }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read' };
+      const out = { access_token: seal(cfg, 'access', { c: s256(cid).slice(0, 16), wa, we }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write' };
       if (wr) out.refresh_token = seal(cfg, 'refresh', { c: s256(cid).slice(0, 16), wr }, REFRESH_TTL);
       return json(200, out);
     };
@@ -526,14 +539,14 @@ export async function handleLive(req, env = process.env) {
       try { t = await workdayToken(cfg, { grant_type: 'refresh_token', refresh_token: rt.wr }); }
       catch (e) { return oauthErr(400, 'invalid_grant', 'Workday would not refresh the sign-in. Reconnect to sign in again.'); }
       const now = Math.floor(Date.now() / 1000), ttl = Math.max(60, Math.min(ACCESS_TTL, t.wdExp - now));
-      return json(200, { access_token: seal(cfg, 'access', { c: rt.c, wa: t.access, we: t.wdExp }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read', refresh_token: seal(cfg, 'refresh', { c: rt.c, wr: t.refresh || rt.wr }, REFRESH_TTL) });
+      return json(200, { access_token: seal(cfg, 'access', { c: rt.c, wa: t.access, we: t.wdExp }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write', refresh_token: seal(cfg, 'refresh', { c: rt.c, wr: t.refresh || rt.wr }, REFRESH_TTL) });
     }
     return oauthErr(400, 'unsupported_grant_type', 'authorization_code or refresh_token.');
   }
 
   if (route === 'mcp') {
     const challenge = (error) => json(401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in required: add this server in Claude and sign in to Workday.' } },
-      { 'WWW-Authenticate': `Bearer ${error ? `error="${error}", ` : ''}resource_metadata="${cfg.base}/.well-known/oauth-protected-resource/live/mcp", scope="tenant.read"` });
+      { 'WWW-Authenticate': `Bearer ${error ? `error="${error}", ` : ''}resource_metadata="${cfg.base}/.well-known/oauth-protected-resource/live/mcp", scope="tenant.read tenant.write"` });
     const auth = String(req.headers?.authorization || '');
     const m = auth.match(/^Bearer\s+([A-Za-z0-9_-]+)$/);
     if (!m) return challenge();

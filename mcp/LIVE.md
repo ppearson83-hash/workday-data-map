@@ -38,7 +38,10 @@ Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https:/
 - Every call runs as the signed-in Workday user (decision SEC-001), so the tenant's own security decides what each person may change.
 - Write tools are annotated `readOnlyHint: false, destructiveHint: true`, so Claude clients ask before each call; the server instructions also tell Claude to say what will change and get a go-ahead first.
 - The server still writes the SOAP envelope and request root itself and applies the same `request_xml` checks as the read tool, so one call is exactly one operation.
-- Each write logs one JSON line (`audit: "tenant_write"`, tool, method, target, a session hash, time) to the Vercel runtime logs. No request body or token is logged.
+- Each write call logs one JSON line after Workday answers (`audit: "tenant_write"`, tool, method, target, outcome, time, and a session hash that groups calls within one sign-in hour but does not name a person) to the Vercel runtime logs. No request body or token is logged.
+- `tenant_soap_call` checks that the operation belongs to the named service in the catalogue. A write that Workday accepted is never reported as an error, even if its response can't be parsed, so Claude is not tempted to retry it.
+- Write arguments are capped at 40 KB (`request_xml`, `body`); responses are cut to fit 48 KB.
+- OAuth scope advertised to Claude: `tenant.read tenant.write`.
 
 ### Read tools stay read-only
 
