@@ -6,7 +6,7 @@ Iteration 2, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by 
 
 ## Suggested first picks
 
-The orchestrator's pick across all areas: SEC-003, MAP-011, HR-020, SEC-001, SEC-002.
+The orchestrator's pick across all areas: SEC-002.
 
 ## Do next (P0)
 
@@ -16,7 +16,7 @@ The orchestrator's pick across all areas: SEC-003, MAP-011, HR-020, SEC-001, SEC
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | picked |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | proposed |
-| SEC-001 | Decide the one agent identity model: own agent principal, rights intersected with the requesting person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
+| SEC-001 | Write up the agent identity decision: agents act as the signed-in person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
@@ -51,7 +51,6 @@ The orchestrator's pick across all areas: SEC-003, MAP-011, HR-020, SEC-001, SEC
 - **AI/agent platform and MCP**: What monthly model-spend ceiling should a 500-person organisation be designed for (including zero)? This sets default budgets, routing tiers and the cost calculator.
 - **AI/agent platform and MCP**: May the anonymous map MCP server keep a miss log of normalised query text (no IP address, no raw free text), published as counts? Without it the eval set is written by hand with no input from real use.
 - **Security and trust**: Autonomy: do you accept the proposed line that deterministic rules (never a model) may auto-complete in-policy time entries and expenses with sampling and a kill switch, while pay, employment changes, bank details, customer invoices, revenue recognition, journals and payments are always decided by a named human? This overrules the PSA KB's auto-approved invoices and revenue.
-- **Security and trust**: Agent identity: do you accept every agent as its own principal with rights intersected with the requesting person (PSA KB model, needs a token-minting step and custom claims in RLS) in place of simply forwarding the user's JWT (HR KB model, simpler but the agent is indistinguishable from the person in policy and cannot be scoped down or revoked on its own)?
 - **Security and trust**: Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?
 - **Security and trust**: Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?
 - **HR system**: Which organisation is the first real team for the phase 1 exit test (leave and job changes run in the system), and may we read its Workday tenant for the migration and reconciliation work? The HR knowledge base so far holds catalog metadata only (security_tenant_snapshot.json shows WORKDAY_CONSENT_REQUIRED).
@@ -806,21 +805,21 @@ Personas: ceo, caio, cio, manager. From wishes: CEO-14. Depends on: HR-001, HR-0
 
 Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.
 
-### SEC-001 Decide the one agent identity model: own agent principal, rights intersected with the requesting person
+### SEC-001 Write up the agent identity decision: agents act as the signed-in person
 
 P0 · value 5 · effort S · research · status proposed
 
-**Problem.** The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice.
+**Problem.** Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice.
 
-**Outcome.** A one-page decision record (proposed: every agent is its own principal with actor_type=agent on a short-lived token that carries on_behalf_of, named scopes and expiry; effective rights = the person's RLS rights AND the agent's scopes, never the union; interactive agents get that token minted from the user's session, unattended jobs use a narrow integration_agent with named grants and no decide rights; no agent path ever holds the service-role key) plus the token claim schema and the audit columns it implies.
+**Outcome.** The decision record at backlog/decisions/SEC-001-agent-identity.md is completed with a truth table, the PSA knowledge base is edited to agree, and the audit and unattended-job points are settled.
 
 **Acceptance criteria**
 
-- [ ] A decision record exists in the repo stating the chosen model, the rejected alternative and why, and names the passages in both KBs that must be edited to agree
-- [ ] The record contains a claim schema (sub, actor_type, agent_id, on_behalf_of, scopes, exp) and a truth table of at least 6 cases (e.g. manager + agent with time:draft reading a non-report's salary) each with the expected allow/deny
-- [ ] The record states how an unattended job is identified and lists what it can never do (decide, read special_category, use service-role)
-- [ ] Each truth-table case is written so that it can be copied into the RLS leak test suite (SEC-005) unchanged
-- [ ] Owner sign-off is recorded in the file (name and date)
+- [ ] The decision record states the chosen model (agent uses the signed-in person's session), the rejected alternative and why, and Phill's sign-off with date
+- [ ] psa-kb/security/security.md section 3 is rewritten to the signed-in-person model and the contract validator still passes
+- [ ] The record has a truth table of at least 6 cases (for example a manager's agent reading a non-report's salary), each with the expected allow or deny, written so it can be copied into the leak test suite (SEC-005) unchanged
+- [ ] The record states how a write made through an agent is marked in the audit trail (proposed: a via_agent column set by the tool layer)
+- [ ] The record states how an unattended job is identified and what it can never do (decide, read special category data, use the service-role key)
 
 Personas: caio, ciso, ceo, employee, manager. From wishes: CAIO-13, CISO-04, CEO-12, EMP-11. Depends on: nothing. Evidence: hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)
 

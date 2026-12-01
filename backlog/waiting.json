@@ -10,10 +10,6 @@
   "note": "The live tenant connection and the assessment work both stop when it expires."
  },
  {
-  "title": "Decide the agent identity model (SEC-001)",
-  "note": "Either agents act as the signed-in person, or each agent has its own identity with its own permissions. The HR and PSA knowledge bases currently disagree, and every write feature depends on the answer."
- },
- {
   "title": "Decide the auto-approval policy (SEC-002)",
   "note": "Either only people approve, or rules may complete low-risk steps. The knowledge bases disagree on this too."
  },

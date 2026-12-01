@@ -30,7 +30,6 @@
    "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
    "open_questions_for_owner": [
     "Autonomy: do you accept the proposed line that deterministic rules (never a model) may auto-complete in-policy time entries and expenses with sampling and a kill switch, while pay, employment changes, bank details, customer invoices, revenue recognition, journals and payments are always decided by a named human? This overrules the PSA KB's auto-approved invoices and revenue.",
-    "Agent identity: do you accept every agent as its own principal with rights intersected with the requesting person (PSA KB model, needs a token-minting step and custom claims in RLS) in place of simply forwarding the user's JWT (HR KB model, simpler but the agent is indistinguishable from the person in policy and cannot be scoped down or revoked on its own)?",
     "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
     "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
    ]
@@ -194,7 +193,7 @@
    "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/",
    "status": "picked",
    "area": "hr",
-   "recommended": true
+   "recommended": false
   },
   {
    "id": "PSA-017",
@@ -228,10 +227,10 @@
   },
   {
    "id": "SEC-001",
-   "title": "Decide the one agent identity model: own agent principal, rights intersected with the requesting person",
+   "title": "Write up the agent identity decision: agents act as the signed-in person",
    "type": "research",
-   "problem": "The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice.",
-   "outcome": "A one-page decision record (proposed: every agent is its own principal with actor_type=agent on a short-lived token that carries on_behalf_of, named scopes and expiry; effective rights = the person's RLS rights AND the agent's scopes, never the union; interactive agents get that token minted from the user's session, unattended jobs use a narrow integration_agent with named grants and no decide rights; no agent path ever holds the service-role key) plus the token claim schema and the audit columns it implies.",
+   "problem": "Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice.",
+   "outcome": "The decision record at backlog/decisions/SEC-001-agent-identity.md is completed with a truth table, the PSA knowledge base is edited to agree, and the audit and unattended-job points are settled.",
    "personas": [
     "caio",
     "ciso",
@@ -249,17 +248,17 @@
    "effort": "S",
    "priority": "P0",
    "acceptance_criteria": [
-    "A decision record exists in the repo stating the chosen model, the rejected alternative and why, and names the passages in both KBs that must be edited to agree",
-    "The record contains a claim schema (sub, actor_type, agent_id, on_behalf_of, scopes, exp) and a truth table of at least 6 cases (e.g. manager + agent with time:draft reading a non-report's salary) each with the expected allow/deny",
-    "The record states how an unattended job is identified and lists what it can never do (decide, read special_category, use service-role)",
-    "Each truth-table case is written so that it can be copied into the RLS leak test suite (SEC-005) unchanged",
-    "Owner sign-off is recorded in the file (name and date)"
+    "The decision record states the chosen model (agent uses the signed-in person's session), the rejected alternative and why, and Phill's sign-off with date",
+    "psa-kb/security/security.md section 3 is rewritten to the signed-in-person model and the contract validator still passes",
+    "The record has a truth table of at least 6 cases (for example a manager's agent reading a non-report's salary), each with the expected allow or deny, written so it can be copied into the leak test suite (SEC-005) unchanged",
+    "The record states how a write made through an agent is marked in the audit trail (proposed: a via_agent column set by the tool layer)",
+    "The record states how an unattended job is identified and what it can never do (decide, read special category data, use the service-role key)"
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
    "status": "proposed",
    "area": "security",
-   "recommended": true
+   "recommended": false
   },
   {
    "id": "SEC-002",
@@ -867,7 +866,7 @@
    "evidence": "vercel.json (functions, rewrites and headers only; no outputDirectory), no .vercelignore, .gitignore; pipeline/source/SOURCES.json; pipeline/source/kb/finance-kb/security/bp_security.csv (source=tenant rows) read by pipeline/kb.py; hr-kb/data/security_tenant_snapshot.json; LESSONS.md",
    "status": "picked",
    "area": "security",
-   "recommended": true
+   "recommended": false
   },
   {
    "id": "INT-001",
@@ -1021,7 +1020,7 @@
    "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
    "status": "picked",
    "area": "data-map",
-   "recommended": true
+   "recommended": false
   },
   {
    "id": "MAP-017",
