@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CIO-16",
+    "persona": "CIO",
+    "title": "Feed the explorer, the MCP bundle and the validator from one knowledge base snapshot",
+    "story": "As a CIO, I want one pinned copy of each knowledge base in the repo, read through one loader by pipeline/kb.py, mcp/build_bundle.py and kb/validate.py, so that the explorer, the MCP server and the conformance reports cannot describe three different versions of the same facts.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "pipeline/source/kb/ holds two different partial copies per area: mcp/build_bundle.py reads kb/hr and kb/psa, pipeline/run.sh passes kb/hr-kb, kb/finance-kb and kb/psa-kb to pipeline/kb.py, and kb/validate.py is run by hand against /mnt/project-files (not in .github/workflows/pipeline.yml). Finance is in the explorer but absent from the MCP server: trace_chain and who_can_see only accept kb = hr | psa, although finance-kb/finance_chain.csv has 2,156 chain rows and passes the contract with 0 errors.",
+    "value": 5,
+    "why_now": "Three builds landed in parallel and each took its own copy; every later item (MAP-017, INT-007, AI-003) inherits whichever copy it happens to read.",
+    "reacts_to": "AI-001, MAP-001, MAP-002, MAP-011"
+  },
+  {
+    "id": "CIO-17",
+    "persona": "CIO",
+    "title": "Load the three blueprint schemas into one Postgres in CI and fail on collisions",
+    "story": "As a CIO, I want CI to apply blueprint/hr, blueprint/finance and blueprint/psa schema.sql to one empty Postgres and report every clashing table, type and foreign key, so that the shared core is decided by a failing build now and not discovered at the first migration.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "blueprint/*/schema.sql (35, 30 and 41 tables). None declares its own schema or search_path, and the names already collide: event_log and org_unit (HR and PSA), bank_account and outbox (HR and Finance), company (PSA and Finance). pipeline/blueprint.py only renders the SQL as HTML; nothing ever executes it.",
+    "value": 5,
+    "why_now": "The Finance schema did not exist in iteration 1; with three in the repo the check is one small CI job and gives HR-001 a concrete list of conflicts to resolve.",
+    "reacts_to": "blueprint/, CIO-01, HR-001"
+  },
+  {
+    "id": "CIO-18",
+    "persona": "CIO",
+    "title": "Pin the integration engine to a map version and rebuild its examples when the map changes",
+    "story": "As a CIO, I want the engine to read the map through the same versioned contract as the MCP server, stamp map_version and the data/manifest.json hashes into every mapping.yaml, FDD and TDD, and re-run the PAPDIS and SCIM examples in CI whenever data/ changes, so that a Workday catalog refresh shows me which delivered integrations are now stale.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "integration-engine/ENGINE_README.md: the engine reads ../data/*.parquet directly and keeps its own knowledge/concepts.yaml (127 concepts 'verified against the map') with no recorded map version. mcp/server.js already puts map_version on every row and data/manifest.json hashes every output, but .github/workflows/pipeline.yml knows nothing about engine/ (draft PR #6). INT-007 would put engine stages on the MCP server without a shared version id.",
+    "value": 4,
+    "why_now": "PR #6 is still a draft, so the coupling can be set before the engine merges and before INT-007 joins the two.",
+    "reacts_to": "INT-001, INT-007, MAP-001"
+  },
+  {
+    "id": "CIO-19",
+    "persona": "CIO",
+    "title": "Use the integration engine as the migration extractor: target schema in, Workday extract out",
+    "story": "As a CIO, I want each target table in blueprint/*/schema.sql fed to the engine as an interface spec, so that the migration extracts, their mapping documents and their tests come from the same resolve, build and test stages as supplier integrations, and I maintain one mapping tool, not two.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "ENGINE_README.md stages 2 to 5 (field to concept to Workday column, cheapest pattern, report_definition.yaml, synthetic extract compared byte for byte) are what iteration 1 CIO-02 asked for as a separate extraction kit. The integration area's open question asks whether the engine serves migration; HR-008, PSA-016 and MAP-016 plan migration loads without naming the engine. hr-kb/data/target_schema_mapping.csv (52 rows) is a second, hand-kept mapping of the same thing.",
+    "value": 5,
+    "why_now": "Iteration 1 got this wrong by asking for a bespoke extraction kit; the engine now exists and answering the owner's open question this way removes a whole build.",
+    "reacts_to": "CIO-02, INT-001, HR-008, MAP-016"
+  },
+  {
+    "id": "CIO-20",
+    "persona": "CIO",
+    "title": "Record API response fields for the finance migration operations, because the catalog has no ledger",
+    "story": "As a CIO, I want the request and response field lists of the essential finance operations captured as a map layer with the same source labels, so that migration coverage for journals, balances, assets and tax is measured against what the APIs return and not against catalog tables that are empty stubs.",
+    "area": "finance",
+    "kind": "explore",
+    "evidence": "finance-kb/README.md key finding 1: no journal, ledger or balance tables, and 515 of 684 Finance tables are id-only stubs; journals are API-only (Financial_Management.Submit_Accounting_Journal, Get_Journals); op to table mapping hits a catalog table for about 31% of operations. blueprint/finance/apis.md lists the essential migration operations and the load order ending in opening balances as journals. Iteration 1 CIO-02 and CIO-03 (now MAP-009) assumed catalog columns are the source side.",
+    "value": 5,
+    "why_now": "Without this layer the MAP-009 field-coverage report will show Finance as mostly unsourced, which is false, and the cutover reconciliation in FIN-016 has nothing to trace to.",
+    "reacts_to": "finance-kb/README.md, CIO-03, MAP-009"
+  },
+  {
+    "id": "CIO-21",
+    "persona": "CIO",
+    "title": "Gate MCP releases on CI and prove the server runs off Vercel",
+    "story": "As a CIO, I want production deploys to wait for the pipeline workflow, a post-deploy check that calls the live /mcp and compares its map_version with the committed bundle, and a CI job that serves mcp/server.js from a plain Node process, so that a broken or stale map cannot go live silently and the hosting choice stays reversible.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": ".github/workflows/pipeline.yml only tests; Vercel deploys each push on its own, so a red build can still ship. The rate limit in mcp/server.js is in memory per instance (mcp/README.md calls it best-effort) and trusts x-real-ip. vercel.json ties the function to includeFiles, 1024 MB and 10 s. The live URL is on Vercel Hobby, which is non-commercial, and the anonymous-or-sign-in question is still open. handleHttp is already platform-neutral, so the portability test is cheap.",
+    "value": 4,
+    "why_now": "Agents and the integration engine are about to depend on this endpoint; I will not accept a dependency with no release gate, no uptime check and no second place to run.",
+    "reacts_to": "AI-001, CIO-08, SEC-015"
+  },
+  {
+    "id": "CIO-22",
+    "persona": "CIO",
+    "title": "Decide where generated integrations run, and price it",
+    "story": "As a CIO, I want a named home for the engine's generic runtime (schedule, secrets for SFTP and HTTPS targets, snapshot storage for deltas, run log and alerting) with its monthly cost per integration, so that an integration.yaml is something I can operate and not only a file that passed a test.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "ENGINE_README.md: integration.yaml 'runs on the generic runtime outside Workday' and the TDD 'ends with a manual deployment checklist', with no host named. The PAPDIS example delivers CSV to SFTP per pay period and SCIM is a delta pull; INT-005 adds snapshots that hold worker data. The only compute in the repo is a Vercel function capped at 10 s (vercel.json), which cannot run a payroll-period file. FIN-004 and AI-012 cost the target system, not integration runs.",
+    "value": 4,
+    "why_now": "I refuse to accept pension and identity feeds carrying NINOs and bank-adjacent data from an unowned runtime; the choice must be made before INT-005 stores the first snapshot.",
+    "reacts_to": "INT-001, INT-005, FIN-004"
+  }
+]

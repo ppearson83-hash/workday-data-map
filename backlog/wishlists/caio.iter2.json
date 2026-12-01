@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CAIO-16",
+    "persona": "caio",
+    "title": "Rebuild the MCP bundle from the KB manifests so Finance and contract ids are served",
+    "story": "As a Chief AI Officer, I want the map MCP server to build its bundle from each knowledge base's kb_manifest.json and to emit the contract's join keys, so that an agent can trace a Finance chain and pass an id from the server straight into any KB file without a per-KB translation step.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "mcp/server.js: trace_chain and who_can_see take kb enum ['hr','psa'] only and the description says 'from the HR and PSA knowledge bases'; bundle has 76 business processes and 1,008 chain rows, none from Finance. Business process ids are 'hr:create_job_requisition' and chain op_id is 'staffing_add_additional_job', while kb/kb-contract.md v1.0 defines bp_id 'create_job_requisition' and op_id 'Staffing.Add_Additional_Job'. /mnt/project-files/finance-kb/ has kb_manifest.json and finance_chain.csv and conforms with 0 errors (kb/reports/finance.md). mcp/README.md says 'When MAP-002 lands, ids here move to that contract'; MAP-002 is done and no item does the move.",
+    "value": 5,
+    "why_now": "The only knowledge base that fully conforms to the contract is the one agents cannot reach, and AI-003's golden questions would otherwise be written against ids that are about to change.",
+    "reacts_to": "AI-001, MAP-002, finance-kb/kb_manifest.json, mcp/README.md 'Data' section"
+  },
+  {
+    "id": "CAIO-17",
+    "persona": "caio",
+    "title": "Stop collapsing chain provenance to the weakest hop: grade rows and let agents filter",
+    "story": "As a Chief AI Officer, I want each chain row to carry an evidence grade computed from its hops (for example how many of table, table_to_bp, bp, bp_to_op, op, domains are not inferred) and every list tool to accept a minimum grade and sort by it, so that an agent can separate a documented process-to-operation link from a name-match guess instead of being told to distrust all of them equally.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "mcp/data/map.json.gz: all 1,008 chain rows have source 'inferred' because 'a chain row takes the weakest source of its hops' (mcp/README.md) and table_to_bp is always inferred; the useful signal sits in hops and op_confidence ('high', link_status 'exact_same_segment'), which no tool can filter or sort on. Server instructions say 'treat inferred rows as leads to verify', which here means every row. describe_table section=operations and list_operations_for return name_match rows with the same 'inferred' tag as KB-linked rows.",
+    "value": 5,
+    "why_now": "Iteration 1 got this wrong: CAIO-02 asked for a source on every fact and got it, but a tag that has one value across a whole tool carries no information, and MAP-004 as written would repeat that at row level.",
+    "reacts_to": "CAIO-02 (correction), AI-001, MAP-004"
+  },
+  {
+    "id": "CAIO-18",
+    "persona": "caio",
+    "title": "Return typed results and record anonymous tool misses to feed the eval set",
+    "story": "As a Chief AI Officer, I want each of the six tools to declare an outputSchema and return structuredContent beside the text, and the server to keep an anonymous count of calls, empty results, tool errors and paging depth by tool and normalised query, so that clients can validate results without parsing a JSON string and the questions agents actually fail on become golden-question cases.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "mcp/server.js returns the envelope only as one text content item; there is no outputSchema or structuredContent although the server negotiates protocol 2025-06-18 and 2025-11-25, which support both. Nothing is logged: a find_object miss (exact, prefix, contains matching only) or an 'Unknown table ... Did you mean' ToolError leaves no trace. A trace_chain for a common process returns total 92 with about 39 rows per 20,000-byte page, so agents page two or three times and nobody can see whether they do. AI-003 writes 60 golden questions by hand with no input from real use.",
+    "value": 4,
+    "why_now": "The server is live and anonymous today, so every week without a miss log is a week of free eval data thrown away; logging must store no IP address and no raw free text beyond the normalised query.",
+    "reacts_to": "AI-001, AI-003"
+  },
+  {
+    "id": "CAIO-19",
+    "persona": "caio",
+    "title": "Put the check catalogue and the engine's concept library under the KB contract",
+    "story": "As a Chief AI Officer, I want check_catalogue.csv (62 checks) and the integration engine's knowledge/concepts.yaml (127 concepts) to ship a kb_manifest.json and pass kb.validate, with data_needed as table_id and column keys and read_source as op_id, so that an agent can join a check or a concept to its tables, operations and security domains with the same keys as HR, PSA and Finance.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv: read_source holds mixed free text such as 'human_resources_get_organizations; WQL allActiveEmployees' and 'WQL; core_implementation_service_get_role-based_security_groups', and data_needed holds 'supervisory_organization.supervisory_manager, worker_count', none in the contract's op_id ('Human_Resources.Get_Organizations') or typed form. map_support is a hand-written label (supported, partial, not_in_map) that the validator could compute. /mnt/project-files/integration-engine/ENGINE_README.md says the 127 concepts are 'all verified against the map' but the check is inside the engine, not kb/validate.py. kb/kb-contract.md says the contract covers 'HR, PSA, Finance, and any later one'.",
+    "value": 4,
+    "why_now": "ASM-002 and INT-001 are about to harden these files into code; fixing keys after the check SQL and the resolver depend on the free-text form costs far more than doing it first.",
+    "reacts_to": "MAP-002, ASM-002, INT-001, consultant-in-a-box/check_catalogue.csv"
+  },
+  {
+    "id": "CAIO-20",
+    "persona": "caio",
+    "title": "Expose the check catalogue to agents as plan tools: what a check needs, reads and may reveal",
+    "story": "As a Chief AI Officer, I want read-only tools list_checks and explain_check that return, for a check id, its threshold and threshold basis, the tables and columns it needs, the operations or WQL sources that supply them, the security domains those require and its map support, so that an agent can tell a customer which checks their integration user could run today and what access to request before any tenant data is touched.",
+    "area": "assessment",
+    "kind": "build",
+    "evidence": "check_catalogue.csv columns check_id, threshold, threshold_basis, data_needed, read_source, map_support (for example ORG-01 spans of control: 'span <3 narrow, >15 wide', basis 'Benchmark (McKinsey archetypes, Bain, Gallup)'); gaps.csv G1 (read-only tenant connector) and G4 (916 of 1,250 catalog tables are ID-only stubs). who_can_see already answers the domain half for a table. The assessment area has 15 items and none gives an agent a tool; INT-007 does this only for the integration engine.",
+    "value": 4,
+    "why_now": "This is metadata only, so it can ship on the existing server before ASM-001, ASM-002 or tenant consent, and it turns the catalogue from a spreadsheet into the scoping step of every assessment.",
+    "reacts_to": "ASM-002, ASM-004, INT-007, consultant-in-a-box/gaps.csv G1"
+  },
+  {
+    "id": "CAIO-21",
+    "persona": "caio",
+    "title": "Refuse to add working tools to the anonymous map server: keep it metadata-only by test",
+    "story": "As a Chief AI Officer, I want the public /mcp endpoint held to tools that take only ids and short queries and return only published map rows, with engine stages, check runs and anything that accepts a customer document or tenant extract served from a separate signed-in server, so that a supplier spec, a decisions file or a finding about real people never passes through an endpoint with no sign-in and no audit trail.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "INT-007 says 'Expose the engine stages as tools on the map MCP server' (resolve, pick pattern, compile, validate), which means caller-supplied spec.yaml on a server whose README states 'No sign-in', whose rate limit is 'in memory per server instance, so the limit is best-effort', whose request body cap is 64,000 bytes and response cap 20,000 bytes (api/mcp.js, mcp/server.js). mcp/test/server.test.js already asserts 'exactly six read-only tools, none takes SQL'; that test should become a standing rule on argument types (no file, document or free-text payload above 100 characters) and not be loosened to fit new tools. The owner question 'open to anyone or sign-in only' is still undecided.",
+    "value": 5,
+    "why_now": "INT-001 is in progress and INT-007 is next in line; the first tool that takes a customer file sets the precedent for every tool after it.",
+    "reacts_to": "INT-007, AI-001, ASM-005"
+  },
+  {
+    "id": "CAIO-22",
+    "persona": "caio",
+    "title": "Run the persona and PM loop through the MCP server, and validate wishes by machine",
+    "story": "As a Chief AI Officer, I want persona and product manager agents to gather evidence through the map MCP tools, a validator to check each wishlist file (schema, id sequence, reacts_to names a real item or file, evidence ids resolve against the map, near-duplicate of an existing backlog item flagged), and each persona to be handed a ledger of what happened to its earlier wishes with the PM's reason, so that the loop tests our own tools on every refresh and persona effort goes into new asks instead of rediscovering the backlog.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md tell personas to read KB files on a network mount ('never search the whole folder') and never mention the live /mcp endpoint; the only wish check is 'python3 -m json.tool'. 'Do not repeat a wish already covered by a backlog item' is enforced by the persona reading 121 items. backlog.json records source_wishes (CAIO-09 was split across FIN-004, SEC-007 and AI-011) but gives no reason and no 'declined' state, and backlog/OPERATING_MODEL.md has a reviewer for builds but none for wishes or PM ranking. This persona found the Finance gap in CAIO-16 only by reading server.js, which no brief asked for.",
+    "value": 3,
+    "why_now": "Iteration 2 is the first refresh, so the cost of every later refresh is set by what this one leaves manual; eight personas using the server is also the cheapest source of the miss log in CAIO-18.",
+    "reacts_to": "backlog/OPERATING_MODEL.md, backlog/ITERATION_2.md, AI-001, AI-003"
+  }
+]

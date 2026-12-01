@@ -53,7 +53,7 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 
 Without them `/live/mcp` answers 503 and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
 
-The Workday API client (developer.workday.com, API Clients) needs redirect URI `https://workday-data-map.vercel.app/oauth/workday/callback`, CORS domain `https://workday-data-map.vercel.app`, and the functional-area scopes you want to read (System is needed for WQL).
+The Workday API client must be registered in the tenant itself (task Register API Client, Authorization Code Grant; a developer.workday.com console client gave the auth gateway an Internal Server Error on our Extend dev tenant). It needs redirect URI `https://workday-data-map.vercel.app/oauth/workday/callback`, CORS domain `https://workday-data-map.vercel.app`, and the functional-area scopes you want to read (System is needed for WQL).
 
 ## Adding it to Claude
 
