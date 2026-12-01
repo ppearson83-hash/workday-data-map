@@ -1,0 +1,53 @@
+workday_table_or_object,target_table,target_columns_notes,transform_rule,phase
+worker,person + employment + assignment + org_assignment + compensation (+ person_contact/person_identity/person_sensitive/bank_account),380 cols split by sensitivity class; *_current fields become worker_current view; FK[] history arrays dropped (history lives in event_log/projections),"Split: personal fields->person/satellites by column_domains (Person Data: ID->person_identity, Home Address->person_contact, Ethnicity/Disability->person_sensitive); staffing fields->assignment as of cutover; keep WID in external_ref",1
+person,person,Workday stub (3 cols); becomes the real identity hub; no worker->person FK in Workday so derive,Create one person per worker/pre_hire/candidate; dedupe on legal name+DOB+national id+email,1
+pre_hire,person + employment(status=pre_hire),Pre-hire = employment row before hire_date; legal_name/preferred_name to person,Match to existing person; employment.status='pre_hire'; link worker via employment.id,1
+candidate,person + application,Candidate is a role of person; prospect fields -> application.attrs,Upsert person by email; one application per job_application,3
+staffing_event,event_log (+ assignment/org_assignment versions),business_process_name->event_type; effective_date; *_proposed->payload; *_previous->previous; transaction_status->status,Replay in effective_date order as migration.history events; handlers build assignment ranges,1
+supervisory_organization,org_unit (org_type=supervisory) + org_closure,superior_organization->parent_id; supervisory_manager->manager_position_id,Load all orgs then compute closure; inactive->valid_during upper bound,1
+company,org_unit (org_type=company),Finance attrs (ship_to/bill_to) dropped or kept in attrs,Load as root org_units; worker company membership -> org_assignment,1
+cost_center,org_unit (org_type=cost_center),superior_organization->parent_id,Load; worker cost_center -> org_assignment,1
+region,org_unit (org_type=region),Hierarchy via parent_id,Load; worker region -> org_assignment,1
+location,org_unit (org_type=location),Address/time zone into attrs; superior_location->parent_id,Load; assignment.location_id,1
+location_hierarchy,org_unit (org_type=location) parents,Folded into location tree,Load as parent nodes of locations,1
+custom_organization,org_unit (org_type=custom),Custom org type label into attrs.subtype,Load; memberships -> org_assignment,2
+matrix_organization,org_unit (org_type=matrix),Dotted-line structure; does not drive security by default,Load; memberships -> org_assignment,2
+pay_group,org_unit (org_type=pay_group),Used by payroll export; Assign Pay Group subprocess -> org_assignment,Load; worker pay_group -> org_assignment,1
+job_profile,job_profile,job_family/management_level/job_level/compensation_grade flattened to codes; skills -> attrs or junction,Direct map by Job_Profile_ID; arrays unnested,1
+job_family,ref_code(domain=job_family),job_family_group into attrs.group,Load as ref codes,1
+job_category,ref_code(domain=job_category),,Load as ref codes,1
+management_level,ref_code(domain=management_level),,Load as ref codes,1
+worker_type,ref_code(domain=worker_type),employee|contingent (+subtypes in attrs),Load as ref codes,1
+time_type,ref_code(domain=time_type),full_time|part_time,Load as ref codes,1
+position,position,241 cols -> ~10; restrictions (position_restrictions/hiring_restrictions) into attrs,"Map Position_ID->public_id; worker filling it derived from assignment, not stored",1
+compensation_pay_range,"ref_code(domain=pay_grade) attrs{min,mid,max,currency,frequency}",Grade/range used for validation conditions,Load segments into attrs,3
+compensation_basis,compensation (component rows),Workday stub; basis = sum of components,Not loaded as table; derived,3
+compensation_package,ref_code(domain=comp_package),Stub,Load codes only,3
+bonus_plan,ref_code(domain=comp_plan) attrs.type=bonus,Stub in catalog; design attrs from docs,Load codes; target % via compensation component=bonus_target,3
+merit_plan,ref_code(domain=comp_plan) attrs.type=merit,Stub,Load codes; merit cycle = bulk request_comp_change events,3
+stock_grant,compensation (component=equity) or equity_grant table,"grant_date, shares, vesting into payload/attrs",Load as events comp.equity_granted,4
+compensation_review_process,bp_instance (bp_type=comp_review) + event_log,Cycle = parent bp_instance; worksheet lines = child request_comp_change,History only; load as events,3
+time_off_plan,time_off_plan,Stub; accrual/carryover rules designed from policy docs,Load codes; rules authored,1
+time_off_entry,time_off_ledger (entry_type=taken) + time_off_request,units/time_off_date/reason,Group consecutive entries into requests; each day -> ledger row,1
+time_off_event,event_log (time_off.requested/approved) + bp_instance,transaction_status->status,Load history as events linked to requests,1
+time_off_plan_balance,time_off_ledger (entry_type=adjustment opening balance),"Balance becomes derived sum, not stored",One opening-balance ledger row per worker/plan at cutover; reconcile,1
+leave_request_event,leave_of_absence + event_log,"leave_type, expected dates, reason",Load as leave.started events,4
+leave_return_event,leave_of_absence.actual_return + event_log,,Load as leave.returned events,4
+health_care_election,benefit_election (plan_type=health),Stub; coverage/dependents from Get_Workers benefit groups,Load current elections with valid_during,4
+insurance_election,benefit_election (plan_type=insurance),Stub,As above,4
+retirement_savings_election,benefit_election (plan_type=retirement),Stub; contribution % in attrs,As above,4
+dependent,person + person_relationship,Dependents are persons; DOB to person_sensitive,Create person + relationship(type=dependent),4
+beneficiary,person_relationship(type=beneficiary),Stub,Load from benefit data,4
+job_requisition,requisition,primary_recruiter/hiring_manager -> employment ids; hiring requirements into attrs,Open reqs only at cutover; closed reqs as history events,3
+job_posting_details,requisition.posting (jsonb),"job_description, posting site, dates",Fold into requisition,3
+job_application,application,stage/disposition; staffing_event link -> hire event,Open applications only; history optional,3
+employee_contract,employment.attrs or employment_contract table,"contract_type/status/start/end, minimum_weekly_hours",Load current contract per employment,2
+business_process_definition,bp_definition,Steps re-authored as JSON; not migrated mechanically,Author from business_processes_hr.json + tenant review,1
+security_group,role_assignment / role (9 roles),Role-based groups -> scoped roles on org_unit; user-based -> role scope all,Map each group to nearest role; review with HR,1
+security domains (table/column),field_sensitivity,"1,072 domains -> 8 classes","Classify columns via column_domains regex (Compensation->compensation, ID Information->gov_id, Ethnicity/Disability/Medical->special_category, Payment Election->bank, Home Contact->contact)",1
+payroll_result,exports/payroll (out of scope to build),Stub; payroll stays with provider,Not migrated; keep in Workday/provider archive,5
+payroll_payment,exports/payroll (archive only),,Not migrated,5
+performance_review,event_log (talent.review_completed) or talent module later,rating + period,Optional history load,later
+goal,goal (later talent module),,Optional,later
+skill,ref_code(domain=skill) + person_skill,Stub,Load codes; person skills later,later
+union / collective_agreement,ref_code(domain=union / collective_agreement),Stubs,Load codes; membership on employment.attrs,2

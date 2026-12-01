@@ -1,0 +1,20 @@
+alias_bp_id,canonical_bp_id,used_in,note
+project_event,create_project,apis,Submit_Project launches Create/Edit Project approval
+project_hierarchy_event,create_project_hierarchy,apis,
+percent_complete_event,percent_complete_project_event,apis,
+project_resource_plan_event,project_resource_plan_line,apis,
+project_resource_plan_line_event,project_resource_plan_line,apis,
+project_resource_request_event,project_resource_request,security,
+project_plan_event,maintain_project_plan,security,plan maintenance is a task; budget plans use plan_event
+resource_forecast_event,resource_forecast_generation,security,
+correct_time_entry,enter_time,security,correction of reported time
+customer_contract_asset_and_liability_reclassification_journal_event,customer_contract_asset_liability_reclass_journal_event,security,
+assign_roles,edit_project,security,project role assignment happens on the project
+customer_invoice_adjustment_event,customer_invoice_event,apis+security,adjustment variant of customer invoice
+customer_event,,apis,non-PSA (customer master)
+opportunity_event,,apis,non-PSA (CRM)
+intercompany_contract_event,,apis,non-PSA
+assign_work_schedule,,apis,HR time; non-PSA
+correct_time_off,,apis,absence; non-PSA
+request_time_off,,apis+security,absence; non-PSA
+time_request_event,,apis,absence; non-PSA

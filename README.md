@@ -22,6 +22,10 @@ Parquet is the source of truth; open it with DuckDB, pandas, Polars, etc.
 select area, subarea, count(*) from 'data/tables.parquet' group by all;
 ```
 
+## MCP server
+
+Agents can query the map through a read-only MCP endpoint at `https://workday-data-map.vercel.app/mcp` with six tools (find_object, describe_table, trace_chain, list_operations_for, who_can_see, compare_to_target_schema). See `mcp/README.md`.
+
 ## Rebuild
 
 `pipeline/run.sh` regenerates `data/` from `pipeline/source/` (the Data Cloud catalog export and the API operation list).

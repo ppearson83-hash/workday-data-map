@@ -1,0 +1,262 @@
+[
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "worker",
+   "section": "columns"
+  },
+  "count": 380
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "worker",
+   "section": "relationships_out"
+  },
+  "count": 233
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "worker",
+   "section": "relationships_in"
+  },
+  "count": 435
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "worker",
+   "section": "domains"
+  },
+  "count": 573
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "worker",
+   "section": "operations"
+  },
+  "count": 192
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "project",
+   "section": "columns"
+  },
+  "count": 3
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "project",
+   "section": "relationships_out"
+  },
+  "count": 0
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "project",
+   "section": "relationships_in"
+  },
+  "count": 77
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "project",
+   "section": "domains"
+  },
+  "count": 1
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "project",
+   "section": "operations"
+  },
+  "count": 57
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_contract",
+   "section": "columns"
+  },
+  "count": 116
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_contract",
+   "section": "relationships_out"
+  },
+  "count": 82
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_contract",
+   "section": "relationships_in"
+  },
+  "count": 54
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_contract",
+   "section": "domains"
+  },
+  "count": 4
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_contract",
+   "section": "operations"
+  },
+  "count": 14
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "job_requisition",
+   "section": "columns"
+  },
+  "count": 93
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "job_requisition",
+   "section": "relationships_out"
+  },
+  "count": 92
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "job_requisition",
+   "section": "relationships_in"
+  },
+  "count": 39
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "job_requisition",
+   "section": "domains"
+  },
+  "count": 209
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "job_requisition",
+   "section": "operations"
+  },
+  "count": 13
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "position_restrictions",
+   "section": "columns"
+  },
+  "count": 148
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "position_restrictions",
+   "section": "relationships_out"
+  },
+  "count": 144
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "position_restrictions",
+   "section": "relationships_in"
+  },
+  "count": 67
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "position_restrictions",
+   "section": "domains"
+  },
+  "count": 68
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "position_restrictions",
+   "section": "operations"
+  },
+  "count": 4
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_invoice",
+   "section": "columns"
+  },
+  "count": 0
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_invoice",
+   "section": "relationships_out"
+  },
+  "count": 0
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_invoice",
+   "section": "relationships_in"
+  },
+  "count": 0
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_invoice",
+   "section": "domains"
+  },
+  "count": 0
+ },
+ {
+  "tool": "describe_table",
+  "args": {
+   "table": "customer_invoice",
+   "section": "operations"
+  },
+  "count": 0
+ },
+ {
+  "tool": "find_object",
+  "args": {
+   "query": "worker",
+   "kinds": [
+    "table"
+   ]
+  },
+  "count": 7
+ },
+ {
+  "tool": "find_object",
+  "args": {
+   "query": "hire date",
+   "kinds": [
+    "column"
+   ]
+  },
+  "count": 14
+ }
+]
