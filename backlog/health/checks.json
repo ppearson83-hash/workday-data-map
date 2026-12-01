@@ -362,7 +362,7 @@
    "risk": "Domain or BP security policy changes go live without an approved change, or the person who edits a policy also activates it, so an auditor cannot rely on access configuration at any point in the period.",
    "query": {
     "type": "RaaS",
-    "source": "delegated audit reports on security policy history (Activate Pending Security Policy Changes timestamps; Security History for Security Policy), plus security_policy_permission and security_operation snapshots diffed between extracts",
+    "source": "delegated audit reports on security policy history (security policy activation timestamps; Security History for Security Policy), plus security_policy_permission and security_operation snapshots diffed between extracts",
     "fields": [
      "security_policy_permission.workday_id",
      "security_policy_permission.security_group",

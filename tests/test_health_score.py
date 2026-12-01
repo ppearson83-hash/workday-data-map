@@ -107,3 +107,11 @@ def test_explain_unscored_side_and_cap_lift():
     assert e["delta"] is None and e["uncapped_delta"] is None
     e = hs.explain(CAT, snap("b", C1="red", C2="green", D1="green", D2="green", I1="green"), ALL_GREEN)
     assert any("C1 no longer red" in n for n in e["notes"])
+
+
+def test_bad_severity_and_status_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        hs.score([{"id": "X", "pillar": "data", "severity": 3.7}], snap("r", X="green"))
+    with pytest.raises(ValueError):
+        hs.score(CAT, snap("r", C1="GREEN"))

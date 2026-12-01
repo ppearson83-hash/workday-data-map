@@ -14,6 +14,7 @@ FLOOR, CEIL = 300, 850
 PILLAR_WEIGHTS = {"config": 0.40, "data": 0.35, "integration": 0.25}
 SEVERITY_WEIGHT = {1: 1, 2: 2, 3: 4, 4: 7, 5: 10}          # audit-grade findings dominate
 STATUS_CREDIT = {"green": 1.0, "amber": 0.5, "red": 0.0}     # error/skipped: not scored, lowers coverage
+VALID_STATUS = set(STATUS_CREDIT) | {"error", "skipped"}
 REPEAT_AFTER, REPEAT_MULT = 3, 1.5                           # red in 3+ consecutive extracts weighs 1.5x
 MIN_COVERAGE = 0.6                                           # below this the score is "not scored" (thin file)
 CAPS = [(3, 579), (1, 669)]                                  # open severity-5 reds -> score cannot exceed
@@ -37,8 +38,13 @@ def red_streak(check_id, snapshot, history):
 def score(catalogue, snapshot, history=()):
     history = list(history)
     for c in catalogue:
-        if c["pillar"] not in PILLAR_WEIGHTS or int(c["severity"]) not in SEVERITY_WEIGHT:
-            raise ValueError(f"check {c['id']}: unknown pillar {c['pillar']!r} or severity {c['severity']!r}")
+        sev = c["severity"]
+        if c["pillar"] not in PILLAR_WEIGHTS or isinstance(sev, bool) or not isinstance(sev, int) \
+                or sev not in SEVERITY_WEIGHT:
+            raise ValueError(f"check {c['id']}: unknown pillar {c['pillar']!r} or severity {sev!r}")
+    for cid, r in snapshot["results"].items():
+        if r.get("status") not in VALID_STATUS:
+            raise ValueError(f"check {cid}: unknown status {r.get('status')!r}")
     checks = {c["id"]: c for c in catalogue}
     pillars, lost = {}, {}
     for p in PILLAR_WEIGHTS:

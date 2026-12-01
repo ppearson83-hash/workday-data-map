@@ -496,7 +496,7 @@
   "risk": "Pending edits activate later in someone else's change, and activations without a comment or ticket break change-management evidence.",
   "query": {
    "type": "RaaS",
-   "source": "Activate Pending Security Policy Changes (pending list) and security policy activation history (View Security Timestamp / Security Policy Change History)",
+   "source": "pending security policy changes (view only, from the security policy change history) and security policy activation history (View Security Timestamp / Security Policy Change History)",
    "fields": [
     "policy",
     "changed_by",
