@@ -1,7 +1,7 @@
 import pandas as pd, re, json, sys, collections, os
 src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-df = pd.read_excel(src, header=2) if src.endswith('.xlsx') else pd.read_pickle(src)
+df = pd.read_excel(src, header=2)
 # Rename by header text, not position, so a reordered or renamed column in a new export fails loudly.
 HEADERS = {
  'Catalog':'catalog', 'Schema':'schema', 'Table':'table', 'Business Object for Table':'business_object',

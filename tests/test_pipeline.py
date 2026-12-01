@@ -80,7 +80,7 @@ def test_exactly_one_pk_per_table():
     bad_pk = q("select count(*) from 'tables.parquet' where pk is null or pk = '' or pk like '%,%'")[0][0]
     assert bad_pk == 0, f'{bad_pk} rows in tables.parquet have an empty or multi-column pk'
 
-def test_4571_operations():
+def test_operation_count_reconciles_to_4571_catalogue():
     n = q("select count(*) from 'apis.parquet'")[0][0]
     assert n == EXPECTED_OPERATIONS, (
         f'apis.parquet has {n} operations, expected {EXPECTED_OPERATIONS} '
