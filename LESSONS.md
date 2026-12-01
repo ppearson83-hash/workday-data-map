@@ -133,3 +133,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
+
+## People assessment engine (assessment/, ASM-001/002)
+- WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
+- Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
+- CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
+- Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
