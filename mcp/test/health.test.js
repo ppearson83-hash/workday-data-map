@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { _setFetch, seal, config, healthReadTool, handleLive } from '../live.js';
 import { _resetRateLimit } from '../server.js';
 import { handleHealth, _resetRunLimit, loadPacks, READ_TOOLS, parseHistory } from '../../health/server.mjs';
+import { runCheck, fixtureCall } from '../../health/runner.mjs';
 import { healthCallback, isHealthState, SESSION_COOKIE, BIND_COOKIE } from '../../health/auth.mjs';
 
 const ENV = { WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test' };
@@ -181,5 +182,27 @@ test('signout clears the cookie; unconfigured server answers 503', async () => {
 test('the page runs every pack except example.json, and packs use read tools only', () => {
   const packs = loadPacks();
   assert.ok(packs.every((p) => p.pack !== 'example'));
-  for (const p of packs) for (const c of p.checks) for (const q of [c.population, c.failing].filter(Boolean)) assert.ok(READ_TOOLS.has(q.tool), `${p.pack} ${c.id} ${q.tool}`);
+  for (const p of packs) for (const c of p.checks) for (const q of [c.population, c.failing, c.join?.query].filter(Boolean)) assert.ok(READ_TOOLS.has(q.tool), `${p.pack} ${c.id} ${q.tool}`);
+});
+
+test('runner join: anti by instance id (lists match on any id), inner/left merge prefixed fields, guards', async () => {
+  const left = [{ id: 'a', w: { descriptor: 'x', id: '1' } }, { id: 'b', w: { id: '2' } }, { id: 'c', w: [{ id: '9' }, { id: '3' }] }, { id: 'd', w: null }, { id: 'e', w: 1 }];
+  const right = [{ k: [{ id: '1' }, { id: '5' }], flag: true }, { k: { id: '3' }, flag: false }, { k: '1', flag: false }];
+  const fx = (total = right.length) => fixtureCall({ responses: [{ tool: 'tenant_rest_get', match: '/left', total: left.length, rows: left }, { tool: 'tenant_wql_query', match: 'right', total, rows: right }] });
+  const chk = (join, extra = {}) => ({ id: 'J', population: { tool: 'tenant_rest_get', args: { path: '/left' } }, join: { query: { tool: 'tenant_wql_query', args: { query: 'right' } }, ...join }, metric: 'count', green_max: 0, amber_max: 1, evidence_field: 'id', ...extra });
+  const anti = await runCheck(chk({ on: ['w', 'k'], how: 'anti' }), fx(), '2026-12-01');
+  assert.deepEqual([anti.status, anti.failing, anti.population], ['red', 3, 5]); // b, d, and e (number 1 never matches "1")
+  const inner = await runCheck(chk({ on: ['w', 'k'], how: 'inner', prefix: 'r_' }, { fail_when: { field: 'r_flag', op: 'eq', value: true }, metric: 'rate' }), fx(), '2026-12-01');
+  assert.deepEqual([inner.status, inner.failing, inner.metric], ['amber', 1, 0.2]); // a matches two rows, one has flag; rate over population
+  const lft = await runCheck(chk({ on: ['w', 'k'], how: 'left', prefix: 'r_' }, { fail_when: { field: 'r_flag', op: 'empty' } }), fx(), '2026-12-01');
+  assert.equal(lft.failing, 3);
+  assert.equal((await runCheck(chk({ on: ['w', 'k'], how: 'anti' }), fx(99), '2026-12-01')).detail, 'JoinTruncated');
+  assert.equal((await runCheck(chk({ on: ['w', 'k'], how: 'outer' }), fx(), '2026-12-01')).detail, 'ValueError');
+  assert.equal((await runCheck(chk({ on: 'w', query: { tool: 'tenant_soap_get', args: {} } }), fx(), '2026-12-01')).status, 'skipped');
+});
+
+test('render fills nested report params like runner.py', async () => {
+  const { render } = await import('../../health/runner.mjs');
+  assert.deepEqual(render({ owner: 'o', params: { From: '{{as_of-30d}}', To: '{{as_of}}', n: 3 } }, '2026-12-01'),
+    { owner: 'o', params: { From: '2026-11-01', To: '2026-12-01', n: 3 } });
 });

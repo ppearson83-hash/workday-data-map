@@ -10,6 +10,9 @@ export const MAX_ROWS = 2000;
 /** Thrown by `call` when a tool is not available (gives status 'skipped'). */
 export class Unavailable extends Error { constructor(msg) { super(msg); this.name = 'Unavailable'; } }
 
+/** The join query has more rows than max_rows: matching against part of it would give wrong results. */
+const joinTruncated = (msg) => pyErr('JoinTruncated', msg);
+
 const keyOf = (obj, k) => { if (!Object.hasOwn(obj, k)) throw pyErr('KeyError', `'${k}'`); return obj[k]; };
 const get = (row, k) => {
   if (row === null || typeof row !== 'object' || Array.isArray(row)) throw pyErr('AttributeError', "object has no attribute 'get'");
@@ -42,14 +45,21 @@ const TOKEN = /\{\{as_of(?:-(\p{Nd}+)d)?\}\}/gu;
 /** Fill {{as_of}} and {{as_of-30d}} tokens in string args with ISO dates relative to the run date (as runner.py render). */
 export function render(args, asOf) {
   const d0 = isoDate(asOf);
-  const out = {};
-  for (const [k, v] of Object.entries(args)) {
-    out[k] = typeof v === 'string' ? v.replace(TOKEN, (_, n) => {
+  const fill = (v) => {
+    if (typeof v === 'string') return v.replace(TOKEN, (_, n) => {
       const days = n ? unicodeDigitsInt(n) : 0;
       if (days > 999999999) throw pyErr('OverflowError', 'days out of range');
       return isoFromOrdinal(d0 - days);
-    }) : v;
-  }
+    });
+    if (v && typeof v === 'object' && !Array.isArray(v)) {  // nested args, e.g. tenant_run_report params
+      const o = {};
+      for (const [k, x] of Object.entries(v)) o[k] = fill(x);
+      return o;
+    }
+    return v;
+  };
+  const out = {};
+  for (const [k, v] of Object.entries(args)) out[k] = fill(v);
   return out;
 }
 
@@ -65,11 +75,62 @@ async function rows(call, q, maxRows) {
   }
 }
 
+// Join key of one value (as runner.py _key): an instance {descriptor, id} counts by its id; strings and numbers are typed.
+function joinKey(v) {
+  if (v !== null && typeof v === 'object' && !Array.isArray(v)) v = Object.hasOwn(v, 'id') ? v.id : null;
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  if (typeof v === 'string') return 's:' + v;
+  if (typeof v === 'number') return 'n:' + (Number.isInteger(v) ? BigInt(v).toString() : pyStr(v));
+  return null;
+}
+const joinKeys = (v) => new Set((Array.isArray(v) ? v : [v]).map(joinKey).filter((k) => k !== null));
+
+function joinSpec(j) {
+  const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const ok = isObj(j) && isObj(j.query ?? null) && typeof j.query.tool === 'string' && isObj(j.query.args ?? null);
+  let on = ok ? (Object.hasOwn(j, 'on') ? j.on : null) : null;
+  if (typeof on === 'string') on = [on, on];
+  const how = ok ? (Object.hasOwn(j, 'how') ? j.how : 'inner') : null, prefix = ok ? (Object.hasOwn(j, 'prefix') ? j.prefix : 'j_') : null;
+  if (!(ok && Array.isArray(on) && on.length === 2 && on.every((f) => typeof f === 'string')
+    && ['inner', 'left', 'anti'].includes(how) && typeof prefix === 'string')) {
+    throw pyErr('ValueError', 'join needs query {tool, args}, on [left, right], how inner|left|anti, prefix string');
+  }
+  return [j.query, on[0], on[1], how, prefix];
+}
+
+async function join(rowsIn, chk, call, asOf) {
+  const [q, lf, rf, how, prefix] = joinSpec(chk.join);
+  const max = Object.hasOwn(chk.join, 'max_rows') ? chk.join.max_rows : Object.hasOwn(chk, 'max_rows') ? chk.max_rows : MAX_ROWS;
+  const [total, right] = await rows(call, { ...q, args: render(q.args, asOf) }, max);
+  if (total > right.length) throw joinTruncated(`join query has ${total} rows, fetched ${right.length}`);
+  const index = new Map();
+  right.forEach((r, i) => { for (const k of joinKeys(get(r, rf))) { if (!index.has(k)) index.set(k, []); index.get(k).push(i); } });
+  const rule = chk.fail_when ?? null, bad = [];
+  for (const row of rowsIn) {
+    const hitSet = new Set();
+    for (const k of joinKeys(get(row, lf))) for (const i of index.get(k) ?? []) hitSet.add(i);
+    const hits = [...hitSet].sort((a, b) => a - b);
+    let cands;
+    if (how === 'anti') cands = hits.length ? [] : [row];
+    else if (hits.length) {
+      cands = hits.map((i) => {
+        const m = { ...row }; // right rows are objects: get(r, rf) above already refused anything else
+        for (const [k, v] of Object.entries(right[i])) Object.defineProperty(m, prefix + k, { value: v, enumerable: true, writable: true, configurable: true });
+        return m;
+      });
+    } else cands = how === 'left' ? [row] : [];
+    const hit = cands.find((c) => rule === null || matches(c, rule, asOf));
+    if (hit !== undefined) bad.push(hit);
+  }
+  return bad;
+}
+
 export async function runCheck(chk, call, asOf) {
   chk = Object.fromEntries(Object.entries(chk).map(([k, v]) => [k, ['population', 'failing'].includes(k) ? { ...v, args: render(keyOf(v, 'args'), asOf) } : v]));
   const res = { id: chk.id, status: 'error', metric: null, population: null, failing: null, evidence: [] };
   let pop, failing, bad;
   try {
+    if (Object.hasOwn(chk, 'failing') && Object.hasOwn(chk, 'join')) throw pyErr('ValueError', 'join works on population rows (fail_when), not on a failing query');
     if (Object.hasOwn(chk, 'failing')) {
       const page = await call(keyOf(chk.failing, 'tool'), { ...keyOf(chk.failing, 'args'), limit: Object.hasOwn(chk, 'evidence_limit') ? chk.evidence_limit : 50 });
       failing = keyOf(page, 'total'); bad = keyOf(page, 'rows');
@@ -77,8 +138,11 @@ export async function runCheck(chk, call, asOf) {
     } else {
       let all;
       [pop, all] = await rows(call, keyOf(chk, 'population'), Object.hasOwn(chk, 'max_rows') ? chk.max_rows : MAX_ROWS);
-      const rule = keyOf(chk, 'fail_when');
-      bad = all.filter((r) => matches(r, rule, asOf));
+      if (Object.hasOwn(chk, 'join')) bad = await join(all, chk, call, asOf);
+      else {
+        const rule = keyOf(chk, 'fail_when');
+        bad = all.filter((r) => matches(r, rule, asOf));
+      }
       failing = bad.length;
     }
   } catch (e) {

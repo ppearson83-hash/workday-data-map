@@ -10,6 +10,10 @@ class Unavailable(Exception):
     """Raised by `call` when a tool is not available (gives status 'skipped')."""
 
 
+class JoinTruncated(Exception):
+    """The join query has more rows than max_rows: matching against part of it would give wrong results."""
+
+
 def _date(v):
     return datetime.date.fromisoformat(str(v)[:10])
 
@@ -51,7 +55,13 @@ def render(args, as_of):
     """Fill {{as_of}} and {{as_of-30d}} tokens in string args with ISO dates relative to the run date."""
     d0 = _date(as_of)
     sub = lambda m: (d0 - datetime.timedelta(days=int(m.group(1) or 0))).isoformat()
-    return {k: _TOKEN.sub(sub, v) if isinstance(v, str) else v for k, v in args.items()}
+    def fill(v):
+        if isinstance(v, str):
+            return _TOKEN.sub(sub, v)
+        if isinstance(v, dict):  # nested args, e.g. tenant_run_report params
+            return {k: fill(x) for k, x in v.items()}
+        return v
+    return {k: fill(v) for k, v in args.items()}
 
 
 def _rows(call, q, max_rows):
@@ -66,10 +76,68 @@ def _rows(call, q, max_rows):
         args = dict(q["args"], limit=200, cursor=page["next_cursor"])
 
 
+def _key(v):
+    """Join key of one value: an instance {descriptor, id} counts by its id. Strings and numbers are typed, so "1"
+    never matches 1; None, "", booleans, lists and objects without an id give no key."""
+    if isinstance(v, dict):
+        v = v.get("id")
+    if v is None or v == "" or isinstance(v, bool):
+        return None
+    if isinstance(v, str):
+        return "s:" + v
+    if isinstance(v, (int, float)):
+        return "n:" + (str(int(v)) if float(v).is_integer() else repr(float(v)))
+    return None
+
+
+def _keys(v):
+    """Join keys of a field value; a list (multi-instance field) gives each item's key."""
+    return {k for k in map(_key, v if isinstance(v, list) else [v]) if k is not None}
+
+
+def _join_spec(j):
+    ok = isinstance(j, dict) and isinstance(j.get("query"), dict) and isinstance(j["query"].get("tool"), str) \
+        and isinstance(j["query"].get("args"), dict)
+    on = j.get("on") if ok else None
+    on = [on, on] if isinstance(on, str) else on
+    how, prefix = (j.get("how", "inner"), j.get("prefix", "j_")) if ok else (None, None)
+    if not (ok and isinstance(on, list) and len(on) == 2 and all(isinstance(f, str) for f in on)
+            and how in ("inner", "left", "anti") and isinstance(prefix, str)):
+        raise ValueError("join needs query {tool, args}, on [left, right], how inner|left|anti, prefix string")
+    return j["query"], on[0], on[1], how, prefix
+
+
+def _join(rows, chk, call, as_of):
+    """Failing population rows after joining the join query's rows (README: Joins). One per population row at most."""
+    q, lf, rf, how, prefix = _join_spec(chk["join"])
+    total, right = _rows(call, dict(q, args=render(q["args"], as_of)), chk["join"].get("max_rows", chk.get("max_rows", MAX_ROWS)))
+    if total > len(right):
+        raise JoinTruncated(f"join query has {total} rows, fetched {len(right)}")
+    index = {}
+    for i, r in enumerate(right):
+        for k in _keys(r.get(rf)):
+            index.setdefault(k, []).append(i)
+    rule, bad = chk.get("fail_when"), []
+    for row in rows:
+        hits = sorted({i for k in _keys(row.get(lf)) for i in index.get(k, ())})
+        if how == "anti":
+            cands = [] if hits else [row]
+        elif hits:
+            cands = [{**row, **{prefix + k: v for k, v in right[i].items()}} for i in hits]
+        else:
+            cands = [row] if how == "left" else []
+        hit = next((c for c in cands if rule is None or matches(c, rule, as_of)), None)
+        if hit is not None:
+            bad.append(hit)
+    return bad
+
+
 def run_check(chk, call, as_of):
     chk = {k: (dict(v, args=render(v["args"], as_of)) if k in ("population", "failing") else v) for k, v in chk.items()}
     res = {"id": chk["id"], "status": "error", "metric": None, "population": None, "failing": None, "evidence": []}
     try:
+        if "failing" in chk and "join" in chk:
+            raise ValueError("join works on population rows (fail_when), not on a failing query")
         if "failing" in chk:
             page = call(chk["failing"]["tool"], dict(chk["failing"]["args"], limit=chk.get("evidence_limit", 50)))
             failing, bad = page["total"], page["rows"]
@@ -77,7 +145,10 @@ def run_check(chk, call, as_of):
                 if "population" in chk else None
         else:
             pop, rows = _rows(call, chk["population"], chk.get("max_rows", MAX_ROWS))
-            bad = [r for r in rows if matches(r, chk["fail_when"], as_of)]
+            if "join" in chk:
+                bad = _join(rows, chk, call, as_of)
+            else:
+                bad = [r for r in rows if matches(r, chk["fail_when"], as_of)]
             failing = len(bad)
     except Unavailable:
         res["status"] = "skipped"

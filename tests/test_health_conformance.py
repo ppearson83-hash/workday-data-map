@@ -120,6 +120,47 @@ def test_runner_mjs_matches_on_evidence_metrics_and_render(tmp_path):
     assert py_run({"pack": "e", "checks": checks[1:2]}, dict(fx, as_of="soon")) == {"crash": "ValueError"}
 
 
+def test_runner_mjs_matches_on_joins(tmp_path):
+    # join keys of every shape on both sides, each how, rules over merged fields, malformed specs and guards
+    vals = [None, "", "1", 1, 1.0, 2.5, True, False, "x", {"id": "1"}, {"id": 1}, {"descriptor": "d"}, {"id": None},
+            [{"id": "1"}, {"id": "x"}], [1, "x"], [], [[1]], {"id": [1]}, 1e20, -0.0, "inf"]
+    left = [{"id": f"l{i}", "k": v} for i, v in enumerate(vals)] + [{"id": "nok"}]
+    right = [{"k": v, "n": i, "flag": i % 3 == 0} for i, v in enumerate(vals)]
+    rq = {"tool": "t", "args": {"q": "right"}}
+    joins = [dict(on=on, how=how, **extra) for on in (["k", "k"], "k", ["id", "k"]) for how in ("anti", "inner", "left")
+             for extra in ({}, {"prefix": "r_"}, {"prefix": ""})]
+    joins += [{"on": ["k"]}, {"on": "k", "how": "outer"}, {"on": "k", "prefix": None}, {"on": [1, "k"]}, {"on": "k", "how": None},
+              {"on": "k", "max_rows": 3}, {"on": "k", "query": {"tool": "t"}}, {"on": "k", "query": {"tool": "t", "args": {"q": "short"}}},
+              {"on": "k", "query": {"tool": "gone", "args": {}}}, {"on": "k", "query": {"tool": "t", "args": {"q": "boom"}}},
+              {"on": "k", "query": {"tool": "t", "args": {"q": "odd"}}}, {"on": "k", "query": None}, {"how": "anti"}]
+    rules = [None, {"field": "r_flag", "op": "eq", "value": True}, {"field": "n", "op": "gt", "value": 4},
+             {"field": "flag", "op": "empty"}]
+    checks = []
+    for i, j in enumerate(joins):
+        for m, rule in enumerate(rules):
+            c = {"id": f"J{i}-{m}", "population": {"tool": "t", "args": {"q": "left"}}, "join": dict({"query": rq}, **j),
+                 "metric": "rate" if m % 2 else "count", "green_max": 0, "amber_max": 3, "evidence_field": "id"}
+            if rule is not None:
+                c["fail_when"] = rule
+            checks.append(c)
+    checks += [{"id": "JF", "failing": rq, "join": {"query": rq, "on": "k"}, "metric": "count", "green_max": 0, "amber_max": 0},
+               {"id": "JS", "population": {"tool": "t", "args": {"q": "left"}}, "join": "k", "metric": "count", "green_max": 0, "amber_max": 0}]
+    responses = [{"tool": "t", "match": "left", "total": len(left), "rows": left},
+                 {"tool": "t", "match": "right", "total": len(right), "rows": right},
+                 {"tool": "t", "match": "short", "total": 99, "rows": right},
+                 {"tool": "t", "match": "boom", "error": "HTTP 500"},
+                 {"tool": "t", "match": "odd", "total": 2, "rows": [{"k": "1"}, ["not", "a", "row"]]}]
+    fx = {"as_of": "2026-12-01", "responses": responses}
+    pack = {"pack": "j", "checks": checks}
+    js, py = js_run(tmp_path, pack, fx), py_run(pack, fx)
+    assert "crash" not in py
+    for a, b in zip(js["results"], py["results"]):
+        assert a == b, a["id"]
+    assert len(js["results"]) == len(py["results"])
+    assert {r["status"] for r in py["results"]} == {"green", "amber", "red", "error", "skipped"}
+    assert {r.get("detail") for r in py["results"]} >= {"ValueError", "JoinTruncated", "RuntimeError", "AttributeError"}
+
+
 def _score_cases():
     CAT, snap, G = ts.CAT, ts.snap, ts.ALL_GREEN
     real = json.load(open(os.path.join(ROOT, "backlog", "health", "checks.json")))["checks"]

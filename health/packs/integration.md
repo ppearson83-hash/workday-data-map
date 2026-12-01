@@ -46,7 +46,11 @@ The fixture `health/fixtures/integration.json` is synthetic.
   operation in the map, and the RaaS "View API Clients" report would need a custom web-service report.
 - **HC-I-013 (EIB/import load errors):** `Get_Import_Processes` requires `Request_References` and
   `Get_Import_Process_Messages` requires `Request_Criteria`, so neither lists records. There is no WQL import-process data source.
-- **HC-I-009 (ISSG privileges) and HC-I-019 (Integration Exception Audit):** these need a delivered or custom RaaS
-  report, and none is web-service enabled for `tenant_run_report`.
+- **HC-I-009 (ISSG privileges):** this needs a delivered or custom RaaS report, and none is web-service enabled for
+  `tenant_run_report`.
+- **HC-I-019 (Integration Exception Audit):** the delivered audit is a task-based report and cannot be copied
+  (Copy Standard Report to Custom Report does not list it). The pack instead runs a web-service copy of the delivered
+  Integration Messages report and counts Error/Critical messages in the 30-day window. The owner and report name in
+  the pack are specific to the demo tenant.
 - **HC-I-002, 003, 004, 005, 014, 015, 016:** these are domain-specific (payroll, bank, payment, background check,
   benefits, PECI, worktag) and belong to other packs or need payroll/bank tagging first (TH-007 acceptance criterion).

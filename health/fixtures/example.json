@@ -7,9 +7,30 @@
     {"id": "e2", "status": "Failed", "sent": "2026-11-30"},
     {"id": "e3", "status": "Completed with Warnings", "sent": "2026-11-01"},
     {"id": "e4", "status": "Completed with Warnings", "sent": "2026-11-29"}]},
+  {"tool": "tenant_rest_get", "match": "/example/terminations", "total": 4, "rows": [
+    {"id": "t1", "worker": {"descriptor": "Synthetic Worker 1", "id": "w1"}},
+    {"id": "t2", "worker": {"descriptor": "Synthetic Worker 2", "id": "w2"}},
+    {"id": "t3", "worker": {"descriptor": "Synthetic Worker 3", "id": "w3"}},
+    {"id": "t4", "worker": null}]},
+  {"tool": "tenant_rest_get", "match": "/example/offboarding", "total": 2, "rows": [
+    {"workers": [{"descriptor": "Synthetic Worker 1", "id": "w1"}, {"descriptor": "Synthetic Worker 9", "id": "w9"}]},
+    {"workers": [{"descriptor": "Synthetic Worker 3", "id": "w3"}]}]},
+  {"tool": "tenant_rest_get", "match": "/example/runs", "total": 4, "rows": [
+    {"id": "r1", "ranAs": {"descriptor": "synthetic_user_1", "id": "u1"}},
+    {"id": "r2", "ranAs": {"descriptor": "synthetic_user_2", "id": "u2"}},
+    {"id": "r3", "ranAs": {"descriptor": "synthetic_user_3", "id": "u3"}},
+    {"id": "r4", "ranAs": {"descriptor": "synthetic_user_4", "id": "u4"}}]},
+  {"tool": "tenant_rest_get", "match": "/example/accounts", "total": 3, "rows": [
+    {"account": {"descriptor": "synthetic_user_1", "id": "u1"}, "isImplementer": true, "isIntegrationUser": false},
+    {"account": {"descriptor": "synthetic_user_2", "id": "u2"}, "isImplementer": false, "isIntegrationUser": true},
+    {"account": {"descriptor": "synthetic_user_3", "id": "u3"}, "isImplementer": false, "isIntegrationUser": false}]},
   {"tool": "tenant_run_report", "match": "", "unavailable": true},
   {"tool": "tenant_soap_get", "match": "", "error": "HTTP 500"}
  ],
  "expected": {"HC-D-001": {"status": "amber", "failing": 2, "population": 79},
               "HC-I-001": {"status": "red", "failing": 2, "population": 4},
-              "HC-C-001": {"status": "skipped"}, "HC-C-002": {"status": "error"}}}
+              "HC-C-001": {"status": "skipped"}, "HC-C-002": {"status": "error"},
+              "HC-C-003": {"status": "red", "failing": 2, "population": 4},
+              "HC-I-018": {"status": "red", "failing": 2, "population": 4, "metric": 0.5},
+              "HC-I-019": {"status": "amber", "failing": 3, "population": 4},
+              "HC-C-004": {"status": "skipped"}, "HC-C-005": {"status": "error"}}}
