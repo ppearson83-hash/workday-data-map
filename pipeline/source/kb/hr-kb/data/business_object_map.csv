@@ -1,0 +1,316 @@
+business_object_raw,business_object,bo_id,table,in_hr_tables,table_business_object,match_method,confidence,source,note
+Academic Appointment,Academic Appointment,bo:Academic Appointment,worker,true,Worker,column_prefix,low,web_services_hr.primary_object,1 columns starting academic_appointment_
+Additional Worker Job / Position,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Additional Worker Job / Position,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Beneficiaries,Beneficiary,bo:Beneficiary,beneficiary,true,Beneficiary,curated,high,business_processes_hr.objects_read,
+Benefit Election / Plan,Benefit Election,bo:Benefit Election,health_care_election,true,Health Care Election,curated,medium,web_services_hr.primary_object,
+Benefit Election / Plan,Benefit Election,bo:Benefit Election,insurance_election,true,Insurance Election,curated,medium,web_services_hr.primary_object,
+Benefit Election / Plan,Benefit Election,bo:Benefit Election,retirement_savings_election,true,Retirement Savings Election,curated,medium,web_services_hr.primary_object,
+Benefit Election / Plan,Benefit Election,bo:Benefit Election,health_savings_account_election,true,Health Savings Account Election,curated,medium,web_services_hr.primary_object,
+Benefit Election / Plan,Benefit Plan,bo:Benefit Plan,,,,not_found,,web_services_hr.primary_object,no table in the catalog (curated as gap)
+Benefit Elections,Benefit Election,bo:Benefit Election,health_care_election,true,Health Care Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections,Benefit Election,bo:Benefit Election,insurance_election,true,Insurance Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections,Benefit Election,bo:Benefit Election,retirement_savings_election,true,Retirement Savings Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections,Benefit Election,bo:Benefit Election,health_savings_account_election,true,Health Savings Account Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections (next plan year),Benefit Election,bo:Benefit Election,health_care_election,true,Health Care Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections (next plan year),Benefit Election,bo:Benefit Election,insurance_election,true,Insurance Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections (next plan year),Benefit Election,bo:Benefit Election,retirement_savings_election,true,Retirement Savings Election,curated,medium,business_processes_hr.objects_written,
+Benefit Elections (next plan year),Benefit Election,bo:Benefit Election,health_savings_account_election,true,Health Savings Account Election,curated,medium,business_processes_hr.objects_written,
+Benefit Event,Benefit Event,bo:Benefit Event,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Benefit Groups,Benefit Group,bo:Benefit Group,benefit_group,true,Benefit Group,curated,high,business_processes_hr.objects_read,
+Benefit Plans,Benefit Plan,bo:Benefit Plan,,,,not_found,,business_processes_hr.objects_read,no table in the catalog (curated as gap)
+Bonus payments,Bonus Payment,bo:Bonus Payment,bonus_plan,true,Bonus Plan,curated,low,business_processes_hr.objects_written,
+Business Process Event,Business Process Event,bo:Business Process Event,staffing_event,true,Staffing Event,curated,medium,web_services_hr.primary_object,
+Business Process Event,Business Process Event,bo:Business Process Event,event_record,true,Event Record,curated,low,web_services_hr.primary_object,
+Business Process Event,Business Process Event,bo:Business Process Event,correction_event,true,Correction Event,curated,low,web_services_hr.primary_object,
+Candidate,Candidate,bo:Candidate,candidate,true,Candidate,curated,high,business_processes_hr.objects_read; web_services_hr.primary_object,
+Candidate,Candidate,bo:Candidate,job_application,true,Job Application,curated,medium,business_processes_hr.objects_read; web_services_hr.primary_object,stage/disposition live on application
+"Candidate (stage, disposition)",Candidate,bo:Candidate,candidate,true,Candidate,curated,high,business_processes_hr.objects_written,
+"Candidate (stage, disposition)",Candidate,bo:Candidate,job_application,true,Job Application,curated,medium,business_processes_hr.objects_written,stage/disposition live on application
+Collective Agreement / Union,Collective Agreement,bo:Collective Agreement,collective_agreement,true,Collective Agreement,curated,high,web_services_hr.primary_object,
+Collective Agreement / Union,Collective Agreement,bo:Collective Agreement,union,true,Union,curated,medium,web_services_hr.primary_object,
+Comments,Comment,bo:Comment,comment,true,Comment,curated,medium,business_processes_hr.objects_written,
+Company,Company,bo:Company,company,true,Company,curated,high,business_processes_hr.objects_read,
+Compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,worker,true,Worker,curated,low,web_services_hr.primary_object,comp columns on worker; no assignment table in catalog
+Compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,position,true,Position,curated,low,web_services_hr.primary_object,all_compensation_plan_assignment_details column
+Compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,web_services_hr.primary_object,
+Compensation Grade,Compensation Grade,bo:Compensation Grade,compensation_pay_range,true,Compensation Pay Range,curated,medium,business_processes_hr.objects_read,compensation_grade columns reference compensation_pay_range
+Compensation Grade/Plan,Compensation Grade,bo:Compensation Grade,compensation_pay_range,true,Compensation Pay Range,curated,medium,business_processes_hr.objects_read,compensation_grade columns reference compensation_pay_range
+Compensation Grade/Plan,Compensation Plan,bo:Compensation Plan,bonus_plan,true,Bonus Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Grade/Plan,Compensation Plan,bo:Compensation Plan,merit_plan,true,Merit Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Grade/Plan,Compensation Plan,bo:Compensation Plan,stock_plan,true,Stock Plan,curated,low,business_processes_hr.objects_read,
+Compensation Grade/Plan,Compensation Plan,bo:Compensation Plan,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_read,
+Compensation Grade/Profile assignment,Compensation Grade,bo:Compensation Grade,compensation_pay_range,true,Compensation Pay Range,curated,medium,business_processes_hr.objects_written,compensation_grade columns reference compensation_pay_range
+Compensation Package/Grade/Plan,Compensation Package,bo:Compensation Package,compensation_package,true,Compensation Package,curated,high,business_processes_hr.objects_read,
+Compensation Package/Grade/Plan,Compensation Grade,bo:Compensation Grade,compensation_pay_range,true,Compensation Pay Range,curated,medium,business_processes_hr.objects_read,compensation_grade columns reference compensation_pay_range
+Compensation Package/Grade/Plan,Compensation Plan,bo:Compensation Plan,bonus_plan,true,Bonus Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Package/Grade/Plan,Compensation Plan,bo:Compensation Plan,merit_plan,true,Merit Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Package/Grade/Plan,Compensation Plan,bo:Compensation Plan,stock_plan,true,Stock Plan,curated,low,business_processes_hr.objects_read,
+Compensation Package/Grade/Plan,Compensation Plan,bo:Compensation Plan,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_read,
+Compensation Plan,Compensation Plan,bo:Compensation Plan,bonus_plan,true,Bonus Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Plan,Compensation Plan,bo:Compensation Plan,merit_plan,true,Merit Plan,curated,medium,business_processes_hr.objects_read,plan stub
+Compensation Plan,Compensation Plan,bo:Compensation Plan,stock_plan,true,Stock Plan,curated,low,business_processes_hr.objects_read,
+Compensation Plan,Compensation Plan,bo:Compensation Plan,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_read,
+Compensation Plan / Award,Compensation Plan,bo:Compensation Plan,bonus_plan,true,Bonus Plan,curated,medium,web_services_hr.primary_object,plan stub
+Compensation Plan / Award,Compensation Plan,bo:Compensation Plan,merit_plan,true,Merit Plan,curated,medium,web_services_hr.primary_object,plan stub
+Compensation Plan / Award,Compensation Plan,bo:Compensation Plan,stock_plan,true,Stock Plan,curated,low,web_services_hr.primary_object,
+Compensation Plan / Award,Compensation Plan,bo:Compensation Plan,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,web_services_hr.primary_object,
+Compensation Plan Assignment,Compensation Plan Assignment,bo:Compensation Plan Assignment,worker,true,Worker,curated,low,business_processes_hr.objects_read; business_processes_hr.objects_written,comp columns on worker; no assignment table in catalog
+Compensation Plan Assignment,Compensation Plan Assignment,bo:Compensation Plan Assignment,position,true,Position,curated,low,business_processes_hr.objects_read; business_processes_hr.objects_written,all_compensation_plan_assignment_details column
+Compensation Plan Assignment,Compensation Plan Assignment,bo:Compensation Plan Assignment,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Compensation Plan Assignment (additional job),Compensation Plan Assignment,bo:Compensation Plan Assignment,worker,true,Worker,curated,low,business_processes_hr.objects_written,comp columns on worker; no assignment table in catalog
+Compensation Plan Assignment (additional job),Compensation Plan Assignment,bo:Compensation Plan Assignment,position,true,Position,curated,low,business_processes_hr.objects_written,all_compensation_plan_assignment_details column
+Compensation Plan Assignment (additional job),Compensation Plan Assignment,bo:Compensation Plan Assignment,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_written,
+Compensation Plan Assignment (new row),Compensation Plan Assignment,bo:Compensation Plan Assignment,worker,true,Worker,curated,low,business_processes_hr.objects_written,comp columns on worker; no assignment table in catalog
+Compensation Plan Assignment (new row),Compensation Plan Assignment,bo:Compensation Plan Assignment,position,true,Position,curated,low,business_processes_hr.objects_written,all_compensation_plan_assignment_details column
+Compensation Plan Assignment (new row),Compensation Plan Assignment,bo:Compensation Plan Assignment,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_written,
+"Compensation Review Process (eligibility rules, budgets, guidelines)",Compensation Review Process,bo:Compensation Review Process,compensation_review_process,true,Compensation Review Process,curated,high,business_processes_hr.objects_read,
+"Compensation Review Process (eligibility rules, budgets, guidelines)",Compensation Review Process,bo:Compensation Review Process,compensation_review_participation_organization_details,true,Compensation Review Participation Organization Details,curated,medium,business_processes_hr.objects_read,
+Compensation Review Worksheet,Compensation Review Process,bo:Compensation Review Process,compensation_review_process,true,Compensation Review Process,curated,high,business_processes_hr.objects_written,
+Compensation Review Worksheet,Compensation Review Process,bo:Compensation Review Process,compensation_review_participation_organization_details,true,Compensation Review Participation Organization Details,curated,medium,business_processes_hr.objects_written,
+Competencies,Competency,bo:Competency,competency,true,Competency,curated,high,business_processes_hr.objects_read,
+Competencies,Competency,bo:Competency,competency_qualification,true,Competency,curated,medium,business_processes_hr.objects_read,
+Configuration / Reference Data,,,,,,not_an_object,,web_services_hr.primary_object,"generic label, not mapped"
+Contact Information,Contact Information,bo:Contact Information,address,true,Address,curated,high,business_processes_hr.objects_written; web_services_hr.primary_object,
+Contact Information,Contact Information,bo:Contact Information,phone_interface,true,Phone Interface,curated,high,business_processes_hr.objects_written; web_services_hr.primary_object,
+Contact Information,Contact Information,bo:Contact Information,internet_email_address,true,Internet Email Address,curated,high,business_processes_hr.objects_written; web_services_hr.primary_object,
+Contact Information,Contact Information,bo:Contact Information,web_address,true,Web Address,curated,medium,business_processes_hr.objects_written; web_services_hr.primary_object,
+Contact Information,Contact Information,bo:Contact Information,emergency_contact,true,Emergency Contact,curated,medium,business_processes_hr.objects_written; web_services_hr.primary_object,
+Contract,Worker Contract,bo:Worker Contract,employee_contract,true,Employee Contract,curated,medium,business_processes_hr.objects_read,employee contracts; contingent contract data is on worker
+Contract,Worker Contract,bo:Worker Contract,worker,true,Worker,curated,low,business_processes_hr.objects_read,
+Contract (ended),Worker Contract,bo:Worker Contract,employee_contract,true,Employee Contract,curated,medium,business_processes_hr.objects_written,employee contracts; contingent contract data is on worker
+Contract (ended),Worker Contract,bo:Worker Contract,worker,true,Worker,curated,low,business_processes_hr.objects_written,
+"Contract (start/end date, pay rate, supplier)",Worker Contract,bo:Worker Contract,employee_contract,true,Employee Contract,curated,medium,business_processes_hr.objects_written,employee contracts; contingent contract data is on worker
+"Contract (start/end date, pay rate, supplier)",Worker Contract,bo:Worker Contract,worker,true,Worker,curated,low,business_processes_hr.objects_written,
+Cost Center,Cost Center,bo:Cost Center,cost_center,true,Cost Center,curated,high,business_processes_hr.objects_read,
+Custom Object definition,Custom Object,bo:Custom Object,,,,not_found,,business_processes_hr.objects_read,no table in the catalog (curated as gap)
+Custom Object instance,Custom Object,bo:Custom Object,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Custom Organizations,Custom Organization,bo:Custom Organization,custom_organization,true,Custom Organization,curated,high,business_processes_hr.objects_read,
+Default organization assignments,Organization Assignment,bo:Organization Assignment,position,true,Position,curated,medium,business_processes_hr.objects_written,default org assignments on position
+Default organization assignments,Organization Assignment,bo:Organization Assignment,company,true,Company,curated,low,business_processes_hr.objects_written,
+Default organization assignments,Organization Assignment,bo:Organization Assignment,cost_center,true,Cost Center,curated,low,business_processes_hr.objects_written,
+Default organization assignments,Organization Assignment,bo:Organization Assignment,region,true,Region,curated,low,business_processes_hr.objects_written,
+Default organization assignments,Organization Assignment,bo:Organization Assignment,custom_organization,true,Custom Organization,curated,low,business_processes_hr.objects_written,
+Dependents,Dependent,bo:Dependent,dependent,true,Dependent,curated,high,business_processes_hr.objects_read,
+Dependents/Beneficiaries coverage,Dependent,bo:Dependent,dependent,true,Dependent,curated,high,business_processes_hr.objects_written,
+Dependents/Beneficiaries coverage,Beneficiary,bo:Beneficiary,beneficiary,true,Beneficiary,curated,high,business_processes_hr.objects_written,
+Document Templates,Document,bo:Document,,,,not_found,,business_processes_hr.objects_read,no table in the catalog (curated as gap)
+Document acknowledgements,Document,bo:Document,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Eligibility rules,Eligibility Rule,bo:Eligibility Rule,eligibility,true,Eligibility,curated,low,business_processes_hr.objects_read,
+Eligibility rules,Eligibility Rule,bo:Eligibility Rule,condition_rule,true,Condition Rule,curated,low,business_processes_hr.objects_read,
+Employee Review,Employee Review,bo:Employee Review,performance_review,true,Performance Review,curated,high,business_processes_hr.objects_written,
+"Employment Data (hire date, worker type, time type)",Employment Data,bo:Employment Data,worker,true,Worker,curated,medium,business_processes_hr.objects_written,"hire date, worker type, time type, service dates on worker"
+Event Rules,Eligibility Rule,bo:Eligibility Rule,eligibility,true,Eligibility,curated,low,business_processes_hr.objects_read,
+Event Rules,Eligibility Rule,bo:Eligibility Rule,condition_rule,true,Condition Rule,curated,low,business_processes_hr.objects_read,
+Flex Team,Flex Team,bo:Flex Team,,,,not_found,,web_services_hr.primary_object,no table in the catalog
+Goal,Goal,bo:Goal,goal,true,Goal,curated,high,web_services_hr.primary_object,
+Goal,Goal,bo:Goal,goal_category,true,Goal Category,curated,medium,web_services_hr.primary_object,
+Goals,Goal,bo:Goal,goal,true,Goal,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Goals,Goal,bo:Goal,goal_category,true,Goal Category,curated,medium,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Government ID,Government ID,bo:Government ID,government_identifier,true,Government Identifier,curated,high,business_processes_hr.objects_written,
+Government ID,Government ID,bo:Government ID,national_identifier_interface,true,National Identifier Interface,curated,high,business_processes_hr.objects_written,
+Government ID,Government ID,bo:Government ID,license_identifier,true,License Identifier,curated,medium,business_processes_hr.objects_written,
+Government ID,Government ID,bo:Government ID,custom_identifier,true,Custom Identifier,curated,low,business_processes_hr.objects_written,
+Government IDs,Government ID,bo:Government ID,government_identifier,true,Government Identifier,curated,high,business_processes_hr.objects_written,
+Government IDs,Government ID,bo:Government ID,national_identifier_interface,true,National Identifier Interface,curated,high,business_processes_hr.objects_written,
+Government IDs,Government ID,bo:Government ID,license_identifier,true,License Identifier,curated,medium,business_processes_hr.objects_written,
+Government IDs,Government ID,bo:Government ID,custom_identifier,true,Custom Identifier,curated,low,business_processes_hr.objects_written,
+Holiday Calendar,Holiday Calendar,bo:Holiday Calendar,holiday_calendar,true,Holiday Calendar,curated,high,business_processes_hr.objects_read,
+Holiday Calendar,Holiday Calendar,bo:Holiday Calendar,holiday_calendar_event,true,Holiday Calendar Event,curated,medium,business_processes_hr.objects_read,
+Home/Work Contact Information,Contact Information,bo:Contact Information,address,true,Address,curated,high,business_processes_hr.objects_written,
+Home/Work Contact Information,Contact Information,bo:Contact Information,phone_interface,true,Phone Interface,curated,high,business_processes_hr.objects_written,
+Home/Work Contact Information,Contact Information,bo:Contact Information,internet_email_address,true,Internet Email Address,curated,high,business_processes_hr.objects_written,
+Home/Work Contact Information,Contact Information,bo:Contact Information,web_address,true,Web Address,curated,medium,business_processes_hr.objects_written,
+Home/Work Contact Information,Contact Information,bo:Contact Information,emergency_contact,true,Emergency Contact,curated,medium,business_processes_hr.objects_written,
+Interview Feedback,Interview,bo:Interview,interview,true,Interview,curated,high,business_processes_hr.objects_written,
+Job Application,Job Application,bo:Job Application,job_application,true,Job Application,curated,high,business_processes_hr.objects_written,
+Job Application,Job Application,bo:Job Application,job_application_event,true,Job Application Event,curated,high,business_processes_hr.objects_written,
+Job Posting,Job Posting,bo:Job Posting,job_posting_details,true,Job Posting Details,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Job Posting,Job Posting,bo:Job Posting,job_posting_anchor,true,Job Posting Anchor,curated,medium,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Job Posting,Job Posting,bo:Job Posting,job_posting_site,true,Job Posting Site,curated,medium,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Job Posting,Job Posting,bo:Job Posting,post_job_event,true,Post Job Event,curated,medium,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Job Profile,Job Profile,bo:Job Profile,job_profile,true,Job Profile,curated,high,business_processes_hr.objects_read; web_services_hr.primary_object,
+Job Profile,Job Profile,bo:Job Profile,job_family,true,Job Family,curated,low,business_processes_hr.objects_read; web_services_hr.primary_object,classification
+Job Profile,Job Profile,bo:Job Profile,job_level,true,Job Level,curated,low,business_processes_hr.objects_read; web_services_hr.primary_object,
+Job Profile assignment,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Job Profile assignment,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Job Requisition,Job Requisition,bo:Job Requisition,job_requisition,true,Job Requisition,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Job Requisition,Job Requisition,bo:Job Requisition,job_requisition_event,true,Job Requisition Event,curated,medium,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Journey,Journey,bo:Journey,journey,true,Journey,curated,high,web_services_hr.primary_object,
+Journey,Journey,bo:Journey,journey_step,true,Journey Step,curated,medium,web_services_hr.primary_object,
+Learning,Learning,bo:Learning,learning_content,true,Learning Content,curated,high,web_services_hr.primary_object,
+Learning,Learning,bo:Learning,learning_record,true,Learning Record,curated,high,web_services_hr.primary_object,
+Learning,Learning,bo:Learning,learner_assignment,true,Learner Assignment,curated,medium,web_services_hr.primary_object,
+Leave Family,Leave Type,bo:Leave Type,leave_type_reason,true,Leave Type Reason,curated,medium,business_processes_hr.objects_read,
+Leave Family,Leave Type,bo:Leave Type,event_classification_subcategory,true,Event Classification Subcategory,curated,medium,business_processes_hr.objects_read,leave_type columns reference it
+Leave Type,Leave Type,bo:Leave Type,leave_type_reason,true,Leave Type Reason,curated,medium,business_processes_hr.objects_read,
+Leave Type,Leave Type,bo:Leave Type,event_classification_subcategory,true,Event Classification Subcategory,curated,medium,business_processes_hr.objects_read,leave_type columns reference it
+Leave event (actual end),Leave of Absence,bo:Leave of Absence,leave_request_event,true,Leave Request Event,curated,high,business_processes_hr.objects_written,
+Leave event (actual end),Leave of Absence,bo:Leave of Absence,leave_return_event,true,Leave Return Event,curated,high,business_processes_hr.objects_written,
+Leave of Absence,Leave of Absence,bo:Leave of Absence,leave_request_event,true,Leave Request Event,curated,high,web_services_hr.primary_object,
+Leave of Absence,Leave of Absence,bo:Leave of Absence,leave_return_event,true,Leave Return Event,curated,high,web_services_hr.primary_object,
+Leave of Absence event,Leave of Absence,bo:Leave of Absence,leave_request_event,true,Leave Request Event,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Leave of Absence event,Leave of Absence,bo:Leave of Absence,leave_return_event,true,Leave Return Event,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Legal Name,Legal Name,bo:Legal Name,worker,true,Worker,curated,medium,business_processes_hr.objects_written,legal_name_* columns
+Legal Name,Legal Name,bo:Legal Name,pre_hire,true,Pre-Hire,curated,medium,business_processes_hr.objects_written,legal_name_* columns
+Location,Location,bo:Location,location,true,Location,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Location / Calendar,Location,bo:Location,location,true,Location,curated,high,web_services_hr.primary_object,
+Offboarding tasks,Offboarding Task,bo:Offboarding Task,to_do,true,To Do,curated,low,business_processes_hr.objects_written,
+Offboarding tasks,Offboarding Task,bo:Offboarding Task,checklist,true,Checklist,curated,low,business_processes_hr.objects_written,
+Offer,Offer,bo:Offer,offer_employment_agreement,true,Offer/Employment Agreement,curated,high,business_processes_hr.objects_written,
+Offer letter document,Document,bo:Document,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Onboarding Content,Onboarding Plan,bo:Onboarding Plan,onboarding_plan,true,Onboarding Plan,curated,high,web_services_hr.primary_object,
+Onboarding Content,Onboarding Plan,bo:Onboarding Plan,onboarding_plan_assignment,true,Onboarding Plan Assignment,curated,high,web_services_hr.primary_object,
+Onboarding Content,Onboarding Plan,bo:Onboarding Plan,onboarding_business_process,true,Onboarding Business Process,curated,medium,web_services_hr.primary_object,
+Onboarding Plan,Onboarding Plan,bo:Onboarding Plan,onboarding_plan,true,Onboarding Plan,curated,high,business_processes_hr.objects_read,
+Onboarding Plan,Onboarding Plan,bo:Onboarding Plan,onboarding_plan_assignment,true,Onboarding Plan Assignment,curated,high,business_processes_hr.objects_read,
+Onboarding Plan,Onboarding Plan,bo:Onboarding Plan,onboarding_business_process,true,Onboarding Business Process,curated,medium,business_processes_hr.objects_read,
+Onboarding Plan Assignment,Onboarding Plan Assignment,bo:Onboarding Plan Assignment,onboarding_plan_assignment,true,Onboarding Plan Assignment,curated,high,business_processes_hr.objects_written,
+One-Time Payment,One-Time Payment,bo:One-Time Payment,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+One-Time Payment Plan,One-Time Payment,bo:One-Time Payment,,,,not_found,,business_processes_hr.objects_read,no table in the catalog (curated as gap)
+Organization,Organization,bo:Organization,supervisory_organization,true,Supervisory Organization,curated,medium,web_services_hr.primary_object,
+Organization,Organization,bo:Organization,company,true,Company,curated,medium,web_services_hr.primary_object,
+Organization,Organization,bo:Organization,cost_center,true,Cost Center,curated,medium,web_services_hr.primary_object,
+Organization,Organization,bo:Organization,region,true,Region,curated,medium,web_services_hr.primary_object,
+Organization,Organization,bo:Organization,custom_organization,true,Custom Organization,curated,medium,web_services_hr.primary_object,
+Organization,Organization,bo:Organization,matrix_organization,true,Matrix Organization,curated,medium,web_services_hr.primary_object,
+Organization Assignments,Organization Assignment,bo:Organization Assignment,position,true,Position,curated,medium,business_processes_hr.objects_written,default org assignments on position
+Organization Assignments,Organization Assignment,bo:Organization Assignment,company,true,Company,curated,low,business_processes_hr.objects_written,
+Organization Assignments,Organization Assignment,bo:Organization Assignment,cost_center,true,Cost Center,curated,low,business_processes_hr.objects_written,
+Organization Assignments,Organization Assignment,bo:Organization Assignment,region,true,Region,curated,low,business_processes_hr.objects_written,
+Organization Assignments,Organization Assignment,bo:Organization Assignment,custom_organization,true,Custom Organization,curated,low,business_processes_hr.objects_written,
+Organization Assignments (on position),Organization Assignment,bo:Organization Assignment,position,true,Position,curated,medium,business_processes_hr.objects_written,default org assignments on position
+Organization Assignments (on position),Organization Assignment,bo:Organization Assignment,company,true,Company,curated,low,business_processes_hr.objects_written,
+Organization Assignments (on position),Organization Assignment,bo:Organization Assignment,cost_center,true,Cost Center,curated,low,business_processes_hr.objects_written,
+Organization Assignments (on position),Organization Assignment,bo:Organization Assignment,region,true,Region,curated,low,business_processes_hr.objects_written,
+Organization Assignments (on position),Organization Assignment,bo:Organization Assignment,custom_organization,true,Custom Organization,curated,low,business_processes_hr.objects_written,
+Organization Goals,Goal,bo:Goal,goal,true,Goal,curated,high,business_processes_hr.objects_read,
+Organization Goals,Goal,bo:Goal,goal_category,true,Goal Category,curated,medium,business_processes_hr.objects_read,
+Organization Hierarchy,Supervisory Organization,bo:Supervisory Organization,supervisory_organization,true,Supervisory Organization,curated,high,business_processes_hr.objects_read,
+Organization roles,Role Assignment,bo:Role Assignment,role_assignment,true,Role Assignment,curated,high,business_processes_hr.objects_written,
+Organization roles,Role Assignment,bo:Role Assignment,assignable_role,true,Assignable Role,curated,medium,business_processes_hr.objects_written,
+Passports and Visas,Passport and Visa,bo:Passport and Visa,passport_identifier,true,Passport Identifier,curated,high,business_processes_hr.objects_written,
+Passports and Visas,Passport and Visa,bo:Passport and Visa,visa_identifier,true,Visa Identifier,curated,high,business_processes_hr.objects_written,
+Pay Component,Pay Component,bo:Pay Component,earning,true,Earning,curated,high,business_processes_hr.objects_read,
+Pay Component,Pay Component,bo:Pay Component,deduction,true,Deduction,curated,high,business_processes_hr.objects_read,
+Pay Components,Pay Component,bo:Pay Component,earning,true,Earning,curated,high,business_processes_hr.objects_read,
+Pay Components,Pay Component,bo:Pay Component,deduction,true,Deduction,curated,high,business_processes_hr.objects_read,
+Pay Group,Pay Group,bo:Pay Group,pay_group,true,Pay Group,curated,high,business_processes_hr.objects_read,
+Pay Group Assignment,Pay Group Assignment,bo:Pay Group Assignment,pay_group,true,Pay Group,curated,medium,business_processes_hr.objects_written,
+Pay Group Assignment,Pay Group Assignment,bo:Pay Group Assignment,position,true,Position,curated,medium,business_processes_hr.objects_written,pay_group column on position
+Pay Period,Pay Period,bo:Pay Period,period,true,Period,curated,medium,business_processes_hr.objects_read,
+Payment Elections,Payment Election,bo:Payment Election,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Payroll,Payroll Result,bo:Payroll Result,payroll_result,true,Payroll Result,curated,high,web_services_hr.primary_object,
+Payroll,Payroll Result,bo:Payroll Result,payroll_payment,true,Payroll Payment,curated,medium,web_services_hr.primary_object,
+Payroll Input,Payroll Input,bo:Payroll Input,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Payroll Result (off-cycle),Payroll Result,bo:Payroll Result,payroll_result,true,Payroll Result,curated,high,business_processes_hr.objects_written,
+Payroll Result (off-cycle),Payroll Result,bo:Payroll Result,payroll_payment,true,Payroll Payment,curated,medium,business_processes_hr.objects_written,
+Per-worker events,Business Process Event,bo:Business Process Event,staffing_event,true,Staffing Event,curated,medium,business_processes_hr.objects_written,
+Per-worker events,Business Process Event,bo:Business Process Event,event_record,true,Event Record,curated,low,business_processes_hr.objects_written,
+Per-worker events,Business Process Event,bo:Business Process Event,correction_event,true,Correction Event,curated,low,business_processes_hr.objects_written,
+Performance Rating,Performance Rating,bo:Performance Rating,rating_scale,true,Rating Scale,curated,low,business_processes_hr.objects_read,
+Performance Rating,Performance Rating,bo:Performance Rating,numeric_rating,true,Numeric Rating,curated,low,business_processes_hr.objects_read,
+Performance Review / Feedback,Employee Review,bo:Employee Review,performance_review,true,Performance Review,curated,high,web_services_hr.primary_object,
+Period Schedule,Pay Period,bo:Pay Period,period,true,Period,curated,medium,business_processes_hr.objects_read,
+Person / Personal Data,Personal Data,bo:Personal Data,worker,true,Worker,curated,medium,web_services_hr.primary_object,personal columns on worker
+Person / Personal Data,Personal Data,bo:Personal Data,person,true,Person,curated,low,web_services_hr.primary_object,3-col stub
+Person / Personal Data,Personal Data,bo:Personal Data,gender,true,Gender,curated,low,web_services_hr.primary_object,lookup
+Person / Personal Data,Personal Data,bo:Personal Data,ethnicity,true,Ethnicity,curated,low,web_services_hr.primary_object,lookup
+Person / Personal Data,Personal Data,bo:Personal Data,marital_status,true,Marital Status,curated,low,web_services_hr.primary_object,lookup
+Person / Personal Data,Personal Data,bo:Personal Data,citizenship_status,true,Citizenship Status,curated,low,web_services_hr.primary_object,lookup
+Person / Personal Data,Personal Data,bo:Personal Data,military_service,true,Military Service,curated,low,web_services_hr.primary_object,
+Personal Data,Personal Data,bo:Personal Data,worker,true,Worker,curated,medium,business_processes_hr.objects_written,personal columns on worker
+Personal Data,Personal Data,bo:Personal Data,person,true,Person,curated,low,business_processes_hr.objects_written,3-col stub
+Personal Data,Personal Data,bo:Personal Data,gender,true,Gender,curated,low,business_processes_hr.objects_written,lookup
+Personal Data,Personal Data,bo:Personal Data,ethnicity,true,Ethnicity,curated,low,business_processes_hr.objects_written,lookup
+Personal Data,Personal Data,bo:Personal Data,marital_status,true,Marital Status,curated,low,business_processes_hr.objects_written,lookup
+Personal Data,Personal Data,bo:Personal Data,citizenship_status,true,Citizenship Status,curated,low,business_processes_hr.objects_written,lookup
+Personal Data,Personal Data,bo:Personal Data,military_service,true,Military Service,curated,low,business_processes_hr.objects_written,
+Position,Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Position (closed),Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_written,
+Position (link),Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_written,
+Position (vacated or closed),Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_written,
+Position (vacated),Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_written,
+Position (vacated/closed),Position,bo:Position,position,true,Position,curated,high,business_processes_hr.objects_written,
+Position Restrictions,Position Restrictions,bo:Position Restrictions,position_restrictions,true,Position Restrictions,curated,high,business_processes_hr.objects_written,
+Pre-Hire,Pre-Hire,bo:Pre-Hire,pre_hire,true,Pre-Hire,curated,high,business_processes_hr.objects_read,
+Pre-Hire (Applicant),Pre-Hire,bo:Pre-Hire,pre_hire,true,Pre-Hire,curated,high,business_processes_hr.objects_read,
+Preferred Name,Preferred Name,bo:Preferred Name,worker,true,Worker,curated,medium,business_processes_hr.objects_written,preferred_name_* columns
+Preferred Name,Preferred Name,bo:Preferred Name,pre_hire,true,Pre-Hire,curated,medium,business_processes_hr.objects_written,
+Proposed compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,worker,true,Worker,curated,low,business_processes_hr.objects_written,comp columns on worker; no assignment table in catalog
+Proposed compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,position,true,Position,curated,low,business_processes_hr.objects_written,all_compensation_plan_assignment_details column
+Proposed compensation,Compensation Plan Assignment,bo:Compensation Plan Assignment,future_payment_plan_assignment,true,Future Payment Plan Assignment,curated,low,business_processes_hr.objects_written,
+Questionnaire,Questionnaire,bo:Questionnaire,questionnaire,true,Questionnaire,curated,high,business_processes_hr.objects_read,
+Questionnaire,Questionnaire,bo:Questionnaire,questionnaire_response,true,Questionnaire Response,curated,medium,business_processes_hr.objects_read,
+Ratings,Performance Rating,bo:Performance Rating,rating_scale,true,Rating Scale,curated,low,business_processes_hr.objects_written,
+Ratings,Performance Rating,bo:Performance Rating,numeric_rating,true,Numeric Rating,curated,low,business_processes_hr.objects_written,
+Region,Region,bo:Region,region,true,Region,curated,high,business_processes_hr.objects_read,
+Review Template,Review Template,bo:Review Template,,,,not_found,,business_processes_hr.objects_read,no table in the catalog (curated as gap)
+Role Assignment,Role Assignment,bo:Role Assignment,role_assignment,true,Role Assignment,curated,high,web_services_hr.primary_object,
+Role Assignment,Role Assignment,bo:Role Assignment,assignable_role,true,Assignable Role,curated,medium,web_services_hr.primary_object,
+Role assignments,Role Assignment,bo:Role Assignment,role_assignment,true,Role Assignment,curated,high,business_processes_hr.objects_written,
+Role assignments,Role Assignment,bo:Role Assignment,assignable_role,true,Assignable Role,curated,medium,business_processes_hr.objects_written,
+Safety Incident,Safety Incident,bo:Safety Incident,,,,not_found,,web_services_hr.primary_object,no table in the catalog
+Service Dates,Employment Data,bo:Employment Data,worker,true,Worker,curated,medium,business_processes_hr.objects_written,"hire date, worker type, time type, service dates on worker"
+Staffing Model,Staffing Model,bo:Staffing Model,supervisory_organization,true,Supervisory Organization,curated,low,business_processes_hr.objects_read,staffing model is an attribute of the sup org
+Stock grants,Stock Grant,bo:Stock Grant,stock_grant,true,Stock Grant,curated,high,business_processes_hr.objects_written,
+Stock grants,Stock Grant,bo:Stock Grant,stock_plan,true,Stock Plan,curated,medium,business_processes_hr.objects_written,
+Succession / Talent,Succession Plan,bo:Succession Plan,succession_plan,true,Succession Plan,curated,high,web_services_hr.primary_object,
+Succession / Talent,Succession Plan,bo:Succession Plan,succession_plan_candidate,true,Succession Plan Candidate,curated,high,web_services_hr.primary_object,
+Succession / Talent,Succession Plan,bo:Succession Plan,succession_pool,true,Succession Pool,curated,medium,web_services_hr.primary_object,
+Superior link,Supervisory Organization,bo:Supervisory Organization,supervisory_organization,true,Supervisory Organization,curated,high,business_processes_hr.objects_written,
+Supervisory Organization,Supervisory Organization,bo:Supervisory Organization,supervisory_organization,true,Supervisory Organization,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written; web_services_hr.primary_object,
+Supervisory assignment,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Supervisory assignment,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Supplier,Supplier,bo:Supplier,procurement_supplier,false,Supplier,curated,medium,business_processes_hr.objects_read,non-HR table
+Talent Profile / Skills,Skill,bo:Skill,skill,true,Skill,curated,high,web_services_hr.primary_object,
+Talent Profile / Skills,Skill,bo:Skill,person_skill_source_category,true,Person Skill Source Category,curated,low,web_services_hr.primary_object,
+Talent Profile / Skills,Skill,bo:Skill,skill_level,true,Skill Level,curated,medium,web_services_hr.primary_object,
+Target values,,,,,,not_an_object,,business_processes_hr.objects_read,"generic label, not mapped"
+Tax Elections,Tax Election,bo:Tax Election,,,,not_found,,business_processes_hr.objects_written,no table in the catalog (curated as gap)
+Termination Categories,Termination Reason,bo:Termination Reason,local_termination_reason,true,Local Termination Reason,curated,medium,business_processes_hr.objects_read,
+Termination Categories,Termination Reason,bo:Termination Reason,event_classification_subcategory,true,Event Classification Subcategory,curated,medium,business_processes_hr.objects_read,reasons are event classification subcategories
+Termination Reasons (Maintain Termination Categories),Termination Reason,bo:Termination Reason,local_termination_reason,true,Local Termination Reason,curated,medium,business_processes_hr.objects_read,
+Termination Reasons (Maintain Termination Categories),Termination Reason,bo:Termination Reason,event_classification_subcategory,true,Event Classification Subcategory,curated,medium,business_processes_hr.objects_read,reasons are event classification subcategories
+"Termination event (reason, regrettable, eligible for rehire)",Termination Event,bo:Termination Event,staffing_event,true,Staffing Event,curated,medium,business_processes_hr.objects_written,
+"Termination event (reason, regrettable, eligible for rehire)",Termination Event,bo:Termination Event,worker,true,Worker,curated,low,business_processes_hr.objects_written,termination columns on worker
+Time Entry,Time Entry,bo:Time Entry,time_block,true,Time Block,curated,high,web_services_hr.primary_object,
+Time Entry,Time Entry,bo:Time Entry,time_clock_event,true,Time Clock Event,curated,medium,web_services_hr.primary_object,
+Time Off / Absence,Time Off Entry,bo:Time Off Entry,time_off_entry,true,Time Off Entry,curated,high,web_services_hr.primary_object,
+Time Off / Absence,Time Off Entry,bo:Time Off Entry,time_off_event,true,Time Off Event,curated,high,web_services_hr.primary_object,
+Time Off Entry,Time Off Entry,bo:Time Off Entry,time_off_entry,true,Time Off Entry,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Time Off Entry,Time Off Entry,bo:Time Off Entry,time_off_event,true,Time Off Event,curated,high,business_processes_hr.objects_read; business_processes_hr.objects_written,
+Time Off Entry (adjusted),Time Off Entry,bo:Time Off Entry,time_off_entry,true,Time Off Entry,curated,high,business_processes_hr.objects_written,
+Time Off Entry (adjusted),Time Off Entry,bo:Time Off Entry,time_off_event,true,Time Off Event,curated,high,business_processes_hr.objects_written,
+Time Off Plan,Time Off Plan,bo:Time Off Plan,time_off_plan,true,Time Off Plan,curated,high,business_processes_hr.objects_read,
+Time Off Plan Balance,Time Off Plan Balance,bo:Time Off Plan Balance,time_off_plan_balance,true,Time Off Plan Balance,curated,high,business_processes_hr.objects_read,
+Time Off Plan Balance (derived),Time Off Plan Balance,bo:Time Off Plan Balance,time_off_plan_balance,true,Time Off Plan Balance,curated,high,business_processes_hr.objects_written,
+Work Schedule,Work Schedule Calendar,bo:Work Schedule Calendar,work_schedule_calendar,true,Work Schedule Calendar,curated,high,web_services_hr.primary_object,
+Work Schedule,Work Schedule Calendar,bo:Work Schedule Calendar,work_shift,true,Work Shift,curated,low,web_services_hr.primary_object,
+Work Schedule,Work Schedule Calendar,bo:Work Schedule Calendar,schedule_shift,true,Schedule Shift,curated,low,web_services_hr.primary_object,
+Work Schedule Calendar,Work Schedule Calendar,bo:Work Schedule Calendar,work_schedule_calendar,true,Work Schedule Calendar,curated,high,business_processes_hr.objects_read,
+Work Schedule Calendar,Work Schedule Calendar,bo:Work Schedule Calendar,work_shift,true,Work Shift,curated,low,business_processes_hr.objects_read,
+Work Schedule Calendar,Work Schedule Calendar,bo:Work Schedule Calendar,schedule_shift,true,Schedule Shift,curated,low,business_processes_hr.objects_read,
+Workday Account,Workday Account,bo:Workday Account,workday_account,true,Workday Account,curated,high,business_processes_hr.objects_written,
+Workday Account (disabled),Workday Account,bo:Workday Account,workday_account,true,Workday Account,curated,high,business_processes_hr.objects_written,
+Workday Account / Security,Workday Account,bo:Workday Account,workday_account,true,Workday Account,curated,high,web_services_hr.primary_object,
+Worker,Worker,bo:Worker,worker,true,Worker,curated,high,business_processes_hr.objects_read; web_services_hr.primary_object,
+Worker (Contingent Worker),Worker,bo:Worker,worker,true,Worker,curated,high,business_processes_hr.objects_written,
+Worker (Contingent),Worker,bo:Worker,worker,true,Worker,curated,high,business_processes_hr.objects_read,
+Worker (Employee),Worker,bo:Worker,worker,true,Worker,curated,high,business_processes_hr.objects_written,
+Worker Contract,Worker Contract,bo:Worker Contract,employee_contract,true,Employee Contract,curated,medium,web_services_hr.primary_object,employee contracts; contingent contract data is on worker
+Worker Contract,Worker Contract,bo:Worker Contract,worker,true,Worker,curated,low,web_services_hr.primary_object,
+Worker Job (ended),Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Worker Job (ended),Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Worker Job / Position,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Worker Job / Position,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Worker Job / Position assignment,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Worker Job / Position assignment,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Worker Status (terminated),Worker Status,bo:Worker Status,worker,true,Worker,curated,medium,business_processes_hr.objects_written,status columns on worker
+Worker set (report/selection),Worker,bo:Worker,worker,true,Worker,curated,high,business_processes_hr.objects_read,
+Worker status,Worker Status,bo:Worker Status,worker,true,Worker,curated,medium,business_processes_hr.objects_written,status columns on worker
+Worker status (active),Worker Status,bo:Worker Status,worker,true,Worker,curated,medium,business_processes_hr.objects_written,status columns on worker
+Worker status (on leave),Worker Status,bo:Worker Status,worker,true,Worker,curated,medium,business_processes_hr.objects_written,status columns on worker
+Worker supervisory assignment,Worker Job,bo:Worker Job,worker,true,Worker,curated,medium,business_processes_hr.objects_written,job/position assignment columns on worker
+Worker supervisory assignment,Worker Job,bo:Worker Job,position,true,Position,curated,medium,business_processes_hr.objects_written,
+Workforce Plan,Workforce Plan,bo:Workforce Plan,,,,not_found,,web_services_hr.primary_object,no table in the catalog

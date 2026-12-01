@@ -1,0 +1,133 @@
+<title>Project status</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. Summary strip, then workstreams, then the backlog grouped by product area as tick lists. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#17202b; --muted:#5d6978; --line:#dde2e8;
+  --accent:#1f5f8b; --accent-soft:#e3eef6;
+  --done:#1f7a4d; --done-soft:#e0f2e8; --prog:#a35b00; --prog-soft:#fbeed8; --park:#7a8491;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --surface:#182029; --fg:#e7ecf1; --muted:#98a4b2; --line:#2a3541;
+  --accent:#7db8e0; --accent-soft:#1c3345;
+  --done:#62c796; --done-soft:#173427; --prog:#e9ae5a; --prog-soft:#3a2c14; --park:#7f8b98; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --surface:#182029; --fg:#e7ecf1; --muted:#98a4b2; --line:#2a3541;
+  --accent:#7db8e0; --accent-soft:#1c3345;
+  --done:#62c796; --done-soft:#173427; --prog:#e9ae5a; --prog-soft:#3a2c14; --park:#7f8b98; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:920px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-size:28px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:18px;font-weight:600;margin:0}
+.chain{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.02em;margin:0 0 6px}
+.sub{color:var(--muted);margin:6px 0 0;max-width:65ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.stat b{display:block;font-family:var(--display);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.bar .d{background:var(--done)}.bar .p{background:var(--prog)}
+section{display:flex;flex-direction:column;gap:10px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.head small{color:var(--muted);font-variant-numeric:tabular-nums}
+.vision{color:var(--muted);margin:0;max-width:70ch;font-size:14px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+details{border-top:1px solid var(--line)}details:first-child{border-top:0}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 14px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.box{width:18px;height:18px;border:2px solid var(--muted);border-radius:4px;margin-top:2px;display:grid;place-items:center;font-size:12px;line-height:1;font-weight:700}
+.s-done .box{background:var(--done);border-color:var(--done);color:var(--surface)}
+.s-in_progress .box{border-color:var(--prog);background:linear-gradient(90deg,var(--prog) 50%,transparent 50%)}
+.s-picked .box{border-color:var(--accent)}
+.s-parked .box{border-style:dashed;border-color:var(--park)}
+.s-done .t{color:var(--muted);text-decoration:line-through}
+.t{font-weight:500;overflow-wrap:anywhere}
+.id{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:8px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pill{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.P0{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
+.pill.in_progress{background:var(--prog-soft);color:var(--prog);border-color:transparent;font-weight:600}
+.pill.done{background:var(--done-soft);color:var(--done);border-color:transparent;font-weight:600}
+.pill.picked{color:var(--accent);border-color:var(--accent)}
+.body{padding:2px 14px 14px 46px;color:var(--fg);font-size:14px;display:flex;flex-direction:column;gap:8px}
+.body p{margin:0;max-width:70ch}.body ul{margin:0;padding-left:18px}.body .k{color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{font:inherit;font-size:13px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{color:var(--muted);font-size:13px;margin:0}
+.q{margin:0;padding-left:18px;color:var(--fg);font-size:14px}.q li{margin:2px 0;max-width:75ch}
+@media (max-width:560px){summary{grid-template-columns:22px minmax(0,1fr)}.meta{grid-column:2;justify-content:flex-start}.body{padding-left:14px}}
+</style>
+<div class="wrap">
+  <header>
+    <p class="chain">data → business process → API → security</p>
+    <h1>Project status</h1>
+    <p class="sub" id="sub">Loading the working backlog.</p>
+  </header>
+  <div class="stats" id="stats"></div>
+  <div class="bar" id="bar" role="img" aria-label="Progress"></div>
+  <section id="streams"><div class="head"><h2>Workstreams</h2><small>what is running and what has landed</small></div><div class="list" id="streamList"></div></section>
+  <section><div class="head"><h2>Backlog</h2><small id="shown"></small></div>
+    <div class="filters" id="filters"></div></section>
+  <div id="areas" style="display:flex;flex-direction:column;gap:28px"></div>
+  <section id="qsec" hidden><div class="head"><h2>Decisions waiting on Phill</h2></div><ul class="q" id="qs"></ul></section>
+  <p class="note" id="foot"></p>
+</div>
+<script>
+const LABEL={proposed:"Proposed",picked:"Picked",in_progress:"In progress",done:"Done",parked:"Parked"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let DATA=null,filter="all";
+function row(i,isStream){
+  const d=el("details","s-"+i.status),s=el("summary");
+  s.append(el("span","box",i.status==="done"?"✓":""));
+  const t=el("span","t");if(i.id)t.append(el("span","id",i.id));t.append(document.createTextNode(i.title));s.append(t);
+  const m=el("span","meta");
+  if(i.status!=="proposed")m.append(el("span","pill "+i.status,LABEL[i.status]||i.status));
+  if(i.recommended&&i.status==="proposed")m.append(el("span","pill picked","Suggested first"));
+  if(i.priority)m.append(el("span","pill "+i.priority,i.priority));
+  if(i.effort)m.append(el("span","pill","value "+i.value+" · effort "+i.effort));
+  s.append(m);d.append(s);
+  const b=el("div","body");
+  if(isStream){b.append(el("p",null,i.note||""));}
+  else{
+    b.append(el("p",null,i.problem));
+    const o=el("p");o.append(el("span","k","Outcome: "),document.createTextNode(i.outcome));b.append(o);
+    b.append(el("p","k","Done when"));
+    const u=el("ul");(i.acceptance_criteria||[]).forEach(c=>u.append(el("li",null,c)));b.append(u);
+    const p=el("p","k","Wanted by "+(i.personas||[]).join(", ")+((i.depends_on||[]).length?". Depends on "+i.depends_on.join(", "):"")+".");b.append(p);
+  }
+  d.append(b);return d;
+}
+function render(){
+  const D=DATA,items=D.items,n=s=>items.filter(i=>i.status===s).length;
+  document.getElementById("sub").textContent=D.summary;
+  const st=document.getElementById("stats");st.replaceChildren();
+  [[items.length,"backlog items"],[n("done"),"done"],[n("in_progress"),"in progress"],[n("picked"),"picked next"],[items.filter(i=>i.priority==="P0").length,"marked do next"]]
+    .forEach(([v,l])=>{const c=el("div","stat");c.append(el("b",null,v),el("span",null,l));st.append(c)});
+  const bar=document.getElementById("bar");bar.replaceChildren();
+  [["d",n("done")],["p",n("in_progress")]].forEach(([c,v])=>{const i=el("i",c);i.style.width=(100*v/Math.max(1,items.length))+"%";bar.append(i)});
+  const sl=document.getElementById("streamList");sl.replaceChildren(...D.workstreams.map(w=>row(w,true)));
+  const f=document.getElementById("filters");f.replaceChildren();
+  [["all","All"],["P0","Do next"],["open","Not done"],["in_progress","In progress"],["done","Done"]].forEach(([k,l])=>{
+    const b=el("button",null,l);b.type="button";b.id="f-"+k;b.setAttribute("aria-pressed",String(filter===k));
+    b.onclick=()=>{filter=k;try{localStorage.setItem("ps-filter",k)}catch(e){}render()};f.append(b)});
+  const keep=i=>filter==="all"||(filter==="P0"&&i.priority==="P0")||(filter==="open"&&i.status!=="done")||i.status===filter;
+  const A=document.getElementById("areas");A.replaceChildren();let shown=0;
+  D.areas.forEach(a=>{
+    const all=items.filter(i=>i.area===a.key),its=all.filter(keep);if(!its.length)return;shown+=its.length;
+    const s=el("section"),h=el("div","head");h.append(el("h2",null,a.name),el("small",null,all.filter(i=>i.status==="done").length+" of "+all.length+" done"));
+    const l=el("div","list");l.append(...its.map(i=>row(i,false)));
+    s.append(h,el("p","vision",a.vision),l);A.append(s)});
+  document.getElementById("shown").textContent=shown+" of "+items.length+" shown";
+  const qs=document.getElementById("qs");qs.replaceChildren();
+  D.areas.forEach(a=>(a.open_questions_for_owner||[]).forEach(q=>{const li=el("li");li.append(el("span","k",a.name+": "),document.createTextNode(q));qs.append(li)}));
+  document.getElementById("qsec").hidden=!qs.children.length;
+  document.getElementById("foot").textContent="Iteration "+D.iteration+", updated "+D.updated+". Source: backlog.json in the workday-data-map repository. Select an item to see its acceptance criteria.";
+}
+try{filter=localStorage.getItem("ps-filter")||"all"}catch(e){}
+fetch("status.json").then(r=>r.json()).then(d=>{DATA=d;render()}).catch(()=>{document.getElementById("sub").textContent="The backlog data could not be loaded. Reload the page to try again."});
+</script>
