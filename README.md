@@ -32,7 +32,20 @@ Agents can query the map through a read-only MCP endpoint at `https://workday-da
 
 ## Rebuild
 
-`pipeline/run.sh` regenerates `data/` from `pipeline/source/`: the Data Cloud catalog export, the API operation list, and the HR / Finance / PSA knowledge bases built by the research threads (`pipeline/source/kb/`, copied from the project's shared files).
+`pipeline/run.sh` regenerates `data/` from `pipeline/source/`: the Data Cloud catalog export, the API operation list, and the HR / Finance / PSA knowledge bases built by the research threads (`pipeline/source/kb/`, copied from the project's shared files). It also renders `blueprint/` into `data/blueprint.json`, then writes `data/manifest.json`.
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock
+. .venv/bin/activate
+pipeline/run.sh        # rebuild data/ (Parquet, Arrow, manifest.json)
+python -m pytest       # check the invariants and the manifest
+```
+
+- `requirements.lock` pins every package to an exact version. With those pins the build is byte-for-byte reproducible.
+- `data/manifest.json` records the sha256 of every source file (and export date per source), a hash of `blueprint/`, the row count and sha256 of every output, and a hash of the pipeline code + lock file.
+- `pipeline/source/SOURCES.json` holds the export date and origin of each source file. A new source file needs an entry there.
+- `tests/test_pipeline.py` asserts the invariants in `LESSONS.md` (header row 3, one PK per table, 1,250 tables, operation count, FK targets exist, Parquet = Arrow, manifest matches). Expected counts are constants at the top of the file; change them in the same commit as new source exports.
+- CI (`.github/workflows/pipeline.yml`) runs the tests, rebuilds `data/`, and fails if the rebuild differs from what is committed.
 
 ## Blueprint
 

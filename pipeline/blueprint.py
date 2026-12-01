@@ -1,4 +1,4 @@
-"""Render blueprint/*.md into data/blueprint.json for the Blueprint tab. Needs: pip install markdown"""
+"""Render blueprint/*.md into data/blueprint.json for the Blueprint tab (markdown is pinned in requirements.lock)."""
 import markdown, json, os, html, glob
 md = lambda p: markdown.markdown(open(p).read(), extensions=['tables', 'fenced_code', 'sane_lists'])
 AREAS = [('hr','HR'), ('finance','Finance'), ('psa','PSA')]
