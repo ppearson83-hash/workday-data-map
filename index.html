@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workday Data Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f5;--panel:#ffffff;--ink:#1c1c1a;--muted:#6b6b66;--line:#e4e3de;--accent:#2f5fd0;--accent-soft:#e8eefc;
+  --hr:#2f8f6b;--fin:#2f5fd0;--psa:#b5651d;--stu:#8a5cc2;--plat:#7a7a74;--shared:#a39e8f;
+  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141413;--panel:#1d1d1b;--ink:#ecebe6;--muted:#9c9b94;--line:#2e2e2b;--accent:#7ea2ff;--accent-soft:#1f2a44;
+  --hr:#4fc395;--fin:#7ea2ff;--psa:#e39a55;--stu:#b892ea;--plat:#a3a39c;--shared:#8b877b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
+header .sub{color:var(--muted);font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
+nav button.on{background:var(--accent-soft);color:var(--accent)}
+main{padding:20px;max-width:1400px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.status{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 4px;font-size:14px}
+.card .big{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.area-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.sublist{list-style:none;padding:0;margin:8px 0 0}
+.sublist li{display:flex;justify-content:space-between;padding:3px 0;border-top:1px dashed var(--line);cursor:pointer}
+.sublist li:hover{color:var(--accent)}
+.split{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 200px);overflow:auto}
+.list .row{padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.list .row:hover,.list .row.sel{background:var(--accent-soft)}
+.list .row small{color:var(--muted)}
+.controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+input[type=search]{flex:1;min-width:160px}
+textarea{width:100%;font-family:var(--mono);font-size:13px;min-height:120px}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
+.mono{font-family:var(--mono);font-size:12.5px}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px;position:sticky;top:0;background:var(--panel)}
+table.data td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.tablewrap{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--accent-soft);color:var(--accent);margin:1px 2px 1px 0;white-space:nowrap}
+.pill.k{background:transparent;border:1px solid var(--line);color:var(--muted)}
+a.tl{color:var(--accent);cursor:pointer;text-decoration:none}a.tl:hover{text-decoration:underline}
+.detail h2{margin:0;font-size:20px}
+.detail .meta{color:var(--muted);margin:4px 0 12px}
+.tabs2{display:flex;gap:4px;margin:12px 0 8px;flex-wrap:wrap}
+.tabs2 button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;font:500 12.5px var(--sans)}
+.tabs2 button.on{border-color:var(--accent);color:var(--accent)}
+svg text{fill:var(--ink);font:11px var(--sans)}
+.graphwrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;color:var(--muted);margin:12px 0}
+.desc{color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Workday Data Map</h1>
+    <div class="sub" id="status">Loading DuckDB…</div>
+  </div>
+  <nav id="nav">
+    <button data-v="overview" class="on">Overview</button>
+    <button data-v="tables">Tables</button>
+    <button data-v="security">Security domains</button>
+    <button data-v="blueprint">Blueprint</button>
+    <button data-v="sql">SQL</button>
+  </nav>
+</header>
+<main>
+  <section class="view on" id="v-overview">
+    <div class="note">Built from the Workday Data Cloud "Core Workday Catalog" (1,250 tables, about 19k columns). Each table is grouped into an area (HR, Finance, PSA, Student, Platform, Shared) by matching its security domains and name; the grouping is a heuristic and can be refined. Click a sub-area to browse its tables.</div>
+    <div class="grid" id="areas"></div>
+    <h3 style="margin-top:24px">Most connected tables</h3>
+    <p class="desc">Tables other tables point at most often. These are the backbone of any replacement system.</p>
+    <div class="tablewrap" id="hubs"></div>
+  </section>
+
+  <section class="view" id="v-tables">
+    <div class="split">
+      <div>
+        <div class="controls">
+          <input type="search" id="tq" placeholder="Search tables, fields, descriptions">
+          <select id="tarea"><option value="">All areas</option></select>
+        </div>
+        <div class="status" id="tcount"></div>
+        <div class="list" id="tlist"></div>
+      </div>
+      <div class="detail" id="tdetail"><p class="desc">Pick a table on the left.</p></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-security">
+    <div class="note">Security domains from the catalog. "Process:" domains secure business process data, "Set Up:" secure configuration, "Manage:"/"Self-Service:"/"Reports:" secure tasks and reporting. Security group membership is configured in the tenant and is not in this export.</div>
+    <div class="split">
+      <div>
+        <div class="controls">
+          <input type="search" id="dq" placeholder="Search domains">
+          <select id="dkind"><option value="">All kinds</option></select>
+        </div>
+        <div class="status" id="dcount"></div>
+        <div class="list" id="dlist"></div>
+      </div>
+      <div class="detail" id="ddetail"><p class="desc">Pick a domain on the left.</p></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-blueprint">
+    <div id="bp"></div>
+  </section>
+
+  <section class="view" id="v-sql">
+    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>.</p>
+    <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
+from tbl group by all order by area, tables desc;</textarea>
+    <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>
+    <div class="tablewrap" id="sqlout"></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
