@@ -1,7 +1,10 @@
 // SEC-003 regression check: once the site serves only public/ (pipeline/publish.json), these known
-// non-public paths must not be served. Fixed list only: the SEC-003 spec rules out probing to discover exposure.
+// non-public paths must not be served. Locally, e2e/serve.mjs serves public/ once it exists, like Vercel. Fixed list only: the SEC-003 spec rules out probing to discover exposure.
 import { test, expect } from '@playwright/test';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const PUBLISH = fileURLToPath(new URL('../pipeline/publish.json', import.meta.url));
 
 const NOT_PUBLIC = [
   '/pipeline/source/kb/finance-kb/security/bp_security.csv',
@@ -17,7 +20,7 @@ const NOT_PUBLIC = [
 const PUBLIC = ['/', '/index.html', '/app.js', '/data/manifest.json', '/data/blueprint.json', '/data/tables.parquet', '/data/tables.arrow'];
 
 test.describe('only published files are served', () => {
-  test.skip(!existsSync('pipeline/publish.json'), 'SEC-003 (publish only public/) has not landed in this checkout');
+  test.skip(!existsSync(PUBLISH), 'SEC-003 (publish only public/) has not landed in this checkout');
 
   for (const p of NOT_PUBLIC) test(`not served: ${p}`, async ({ request }) => {
     const res = await request.get(p, { maxRedirects: 0 });

@@ -7,19 +7,22 @@ test('overview shows area cards and the most connected tables', async ({ page })
   expect(n).toBeGreaterThan(15_000);
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
-  expect(await page.locator('#hubs tbody tr').count()).toBeGreaterThan(5);
+  await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
 });
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {
   await openExplorer(page);
   await page.locator('#nav button[data-v="tables"]').click();
   await expect(page.locator('#v-tables')).toBeVisible();
+  await expect(page.locator('#tcount')).toHaveText('400+ tables');
   await page.locator('#tq').fill('worker');
+  await expect(page.locator('#tcount')).not.toHaveText('400+ tables');
   const first = page.locator('#tlist .row').first();
-  await expect(first).toBeVisible();
+  await expect(first).toContainText(/worker/i);
+  const id = await first.getAttribute('data-t');
   await first.click();
-  await expect(page).toHaveURL(/#tables\//);
-  await expect(page.locator('#tdetail h2')).not.toBeEmpty();
+  await expect(page).toHaveURL(new RegExp(`#tables/${id}$`));
+  await expect(page.locator('#tdetail .meta')).toContainText(id);
   await expect(page.locator('#tdetail .meta')).toContainText('columns');
   expect(await page.locator('#tdetail tbody tr').count()).toBeGreaterThan(0);
 });
@@ -27,14 +30,27 @@ test('tables tab searches and opens a table with its columns', async ({ page }) 
 test('processes tab lists HR, Finance and PSA processes and opens one', async ({ page }) => {
   await openExplorer(page);
   await page.locator('#nav button[data-v="processes"]').click();
+  const count = async () => Number((await page.locator('#pcount').textContent()).match(/^(\d+)/)[1]);
+  await expect(page.locator('#pcount')).toHaveText(/^\d+ processes$/);
+  const all = await count();
+  let sum = 0;
   for (const area of ['HR', 'Finance', 'PSA']) {
+    const before = await page.locator('#pcount').textContent();
     await page.locator('#parea').selectOption(area);
-    await expect(page.locator('#plist .row').first()).toBeVisible();
+    await expect(page.locator('#pcount')).not.toHaveText(before);
+    const n = await count();
+    expect(n, `${area} processes`).toBeGreaterThan(0);
+    expect(n).toBeLessThan(all);
+    sum += n;
   }
+  expect(sum).toBe(all);
   await page.locator('#parea').selectOption('');
-  await page.locator('#plist .row').first().click();
+  await expect(page.locator('#pcount')).toHaveText(`${all} processes`);
+  const first = page.locator('#plist .row').first();
+  const name = (await first.locator('span').first().innerText()).split('\n')[0].trim();
+  await first.click();
   await expect(page).toHaveURL(/#processes\//);
-  await expect(page.locator('#pdetail h2')).not.toBeEmpty();
+  await expect(page.locator('#pdetail h2')).toHaveText(name);
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
 });
 
@@ -42,13 +58,16 @@ test('security tab lists domains and security groups', async ({ page }) => {
   await openExplorer(page);
   await page.locator('#nav button[data-v="security"]').click();
   await expect(page.locator('#dlist .row').first()).toBeVisible();
+  const dom = await page.locator('#dlist .row').first().getAttribute('data-d');
   await page.locator('#dlist .row').first().click();
-  await expect(page.locator('#ddetail h2')).not.toBeEmpty();
-  await expect(page.locator('#ddetail')).toContainText('tables');
+  await expect(page.locator('#ddetail h2')).toHaveText(dom);
+  await expect(page.locator('#ddetail tbody tr').first()).toBeVisible();
   await page.locator('#dkind').selectOption('__groups');
-  await expect(page.locator('#dlist .row[data-g]').first()).toBeVisible();
-  await page.locator('#dlist .row[data-g]').first().click();
-  await expect(page.locator('#ddetail h2')).not.toBeEmpty();
+  const group = page.locator('#dlist .row[data-g]').first();
+  await expect(group).toBeVisible();
+  const gname = (await group.getAttribute('data-g')).split('|')[0];
+  await group.click();
+  await expect(page.locator('#ddetail h2')).toHaveText(gname);
 });
 
 test('blueprint tab renders the published blueprint', async ({ page }) => {
@@ -73,7 +92,6 @@ test('SQL tab runs the default query and an example', async ({ page }) => {
 
 test('falls back to Arrow when the Parquet extension host is blocked', async ({ page }) => {
   await page.route('https://extensions.duckdb.org/**', route => route.abort());
-  await openExplorer(page);
-  await expect(page.locator('#status')).toContainText('(Arrow)');
+  await openExplorer(page, '', { mode: 'Arrow' });
   await expect(page.locator('#areas .card')).toHaveCount(6);
 });

@@ -29,8 +29,12 @@ export const test = base.extend({
 });
 export { expect };
 
-// Open the explorer and wait until DuckDB has loaded every table and the views have rendered.
-export async function openExplorer(page, hash = '') {
+// Open the explorer and wait until DuckDB has loaded every table and the list views have rendered.
+// Expects the Parquet path; E2E_ALLOW_ARROW=1 also accepts the Arrow fallback (sandboxes that block extensions.duckdb.org).
+export const ALLOW_ARROW = !!process.env.E2E_ALLOW_ARROW;
+export async function openExplorer(page, hash = '', { mode = ALLOW_ARROW ? '(Parquet|Arrow)' : 'Parquet' } = {}) {
   await page.goto('/' + (hash ? '#' + hash : ''));
-  await expect(page.locator('#status')).toHaveText(/[\d,]+ columns loaded in \d+ ms · DuckDB in your browser \((Parquet|Arrow)\)/, { timeout: 60_000 });
+  await expect(page.locator('#status')).toHaveText(new RegExp(`[\\d,]+ columns loaded in \\d+ ms · DuckDB in your browser \\(${mode}\\)`), { timeout: 60_000 });
+  // init() sets #status before rendering the views; wait for the last lists to fill.
+  for (const sel of ['#hubs tbody tr', '#tlist .row', '#plist .row', '#dlist .row']) await expect(page.locator(sel).first()).toBeAttached();
 }

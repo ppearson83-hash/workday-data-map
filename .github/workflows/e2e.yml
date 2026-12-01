@@ -37,10 +37,12 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium
       - name: Choose target
         id: target
+        env:
+          BASE_URL_INPUT: ${{ inputs.base_url }}
         run: |
           case "${{ github.event_name }}" in
             pull_request) url="" ;;
-            workflow_dispatch) url="${{ inputs.base_url }}" ;;
+            workflow_dispatch) url="$BASE_URL_INPUT" ;;
             *) url="$PRODUCTION_URL" ;;
           esac
           echo "url=$url" >> "$GITHUB_OUTPUT"

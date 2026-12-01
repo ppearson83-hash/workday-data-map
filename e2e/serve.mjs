@@ -1,12 +1,14 @@
 // Local stand-in for the Vercel deployment, used by the Playwright smoke tests on pull requests:
 // serves the repo root as static files and routes /mcp and /api/mcp to the same handler Vercel runs.
 import http from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/mcp.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// After SEC-003 Vercel serves only public/ (built from pipeline/publish.json); mirror that when it exists.
+const ROOT = process.env.STATIC_ROOT ? path.resolve(process.env.STATIC_ROOT) : existsSync(path.join(REPO, 'public')) ? path.join(REPO, 'public') : REPO;
 const PORT = Number(process.env.PORT || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.css': 'text/css', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.parquet': 'application/octet-stream',
@@ -15,7 +17,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/mcp' || url.pathname === '/api/mcp') return handler(req, res);
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400, { 'content-type': 'text/plain' }); return res.end('bad request'); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.resolve(ROOT, '.' + rel);
   const inside = file.startsWith(ROOT + path.sep);
