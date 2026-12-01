@@ -1,0 +1,834 @@
+[
+ {
+  "id": "CFO-HC-01",
+  "persona": "cfo",
+  "title": "Prior ledger periods still open or close activities late",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Postings can land in a period already reported, and a slow close hides late adjustments from review.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_ledger_year_and_ledger_periods",
+   "fields": [
+    "fiscal_period.fiscal_period_end_date",
+    "ledger_period_status_activity.ledger_period_status",
+    "ledger_period_status_activity.period_close_activity_group_status",
+    "ledger_period_status_activity.last_update_date",
+    "ledger_period_status_activity.last_updated_by"
+   ],
+   "logic": "Per company: periods with fiscal_period_end_date older than close calendar + 10 business days and status not Closed; plus close activity groups not Complete past due; plus periods reopened (status moved back from Closed) in the last 90 days.",
+   "confidence": "medium"
+  },
+  "metric": "count of company-periods open past deadline, late close activity groups and reopens",
+  "threshold": {
+   "green": "0 open past deadline, 0 reopens",
+   "amber": "1-2 company-periods late or 1 documented reopen",
+   "red": ">2 late, or any undocumented reopen of a reported period"
+  },
+  "severity": 5,
+  "evidence": "company id, ledger period id, status, last_update_date, last_updated_by worker id, run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities",
+   "SOC 1"
+  ],
+  "tables": [
+   "fiscal_period",
+   "ledger_period_status",
+   "ledger_period_status_activity",
+   "period_close_activity_group_status",
+   "company"
+  ],
+  "existing_ref": "FIN-03 (close cycle time benchmark; this check is the control view)",
+  "fix_hint": "Controller closes the period with Close Ledger Period, and the reopen task is restricted to the Accounting Operations Lead with a reason."
+ },
+ {
+  "id": "CFO-HC-02",
+  "persona": "cfo",
+  "title": "Account reconciliations not certified by deadline",
+  "pillar": "data",
+  "domain": "sox_controls",
+  "risk": "Balance sheet accounts are reported without a reviewed, certified reconciliation, a classic SOX key-control deficiency.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_account_certification_sets + financial_management_get_account_reconciliation_definitions + financial_management_get_reconciling_items",
+   "fields": [
+    "account certification set",
+    "ledger_account",
+    "reconciliation status",
+    "preparer",
+    "reviewer",
+    "certified date",
+    "reconciling item age"
+   ],
+   "logic": "Balance sheet accounts in scope of a certification set whose reconciliation for the last closed period is not Certified by period end + N days; also reconciling items older than 90 days; also preparer = reviewer.",
+   "confidence": "medium"
+  },
+  "metric": "% of in-scope accounts certified on time; count of reconciling items >90 days",
+  "threshold": {
+   "green": "100% on time, 0 items >90 days, preparer never reviewer",
+   "amber": ">=95% on time or items >90 days below 1% of balance",
+   "red": "<95% on time, any high-risk account uncertified, or preparer = reviewer"
+  },
+  "severity": 5,
+  "evidence": "account certification set id, ledger_account id, period, status, certified date, item ids and ages",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404",
+   "PCAOB AS 2201",
+   "SOC 1"
+  ],
+  "tables": [
+   "ledger_account",
+   "account_set",
+   "reconciliation_status",
+   "reconciliation_state"
+  ],
+  "existing_ref": "FIN-05",
+  "fix_hint": "Controller assigns owners per account and enforces preparer and reviewer separation in the reconciliation definition."
+ },
+ {
+  "id": "CFO-HC-03",
+  "persona": "cfo",
+  "title": "Suspense and clearing accounts carrying aged balances",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Unexplained amounts sit in suspense or clearing accounts and can hide misposted cash, fraud or unrecorded liabilities.",
+  "query": {
+   "type": "RaaS",
+   "source": "Trial Balance (standard report, filtered to suspense, clearing, unapplied and default accounts)",
+   "fields": [
+    "ledger_account.identifier",
+    "ledger_account.account_name",
+    "ledger_account.account_set",
+    "company",
+    "ending balance",
+    "balance age"
+   ],
+   "logic": "Ledger accounts whose name or account summary marks them as suspense, clearing, unapplied cash, unallocated or posting-rule default, with a non-zero ending balance at period end; age by the oldest open line.",
+   "confidence": "medium"
+  },
+  "metric": "sum of absolute balances in suspense and clearing accounts, as % of total assets, and count of accounts >30 days",
+  "threshold": {
+   "green": "0 or below materiality and nothing >30 days",
+   "amber": "below 0.1% of assets, nothing >90 days",
+   "red": ">=0.1% of assets or any balance >90 days"
+  },
+  "severity": 4,
+  "evidence": "company id, ledger_account id, balance, oldest line date, report name and run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities"
+  ],
+  "tables": [
+   "ledger_account",
+   "ledger_account_summary",
+   "account_posting_rule"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "General ledger accountant clears or reclasses each balance and fixes the posting rule that sends items to the default account."
+ },
+ {
+  "id": "CFO-HC-04",
+  "persona": "cfo",
+  "title": "Unposted and in-progress journals at period end",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Journals sitting in draft or awaiting approval are missing from reported results, or get approved after the period is reported.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_journals",
+   "fields": [
+    "journal id",
+    "journal status",
+    "accounting date",
+    "journal source",
+    "company",
+    "created moment",
+    "total debits"
+   ],
+   "logic": "Journals with status Draft, In Progress or Submitted (not Posted, not Canceled) whose accounting date is in a closed or closing period; age by days since creation.",
+   "confidence": "high"
+  },
+  "metric": "count and total value of unposted journals in closed or closing periods",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 journals under materiality",
+   "red": ">5 journals or any above materiality"
+  },
+  "severity": 4,
+  "evidence": "journal ids, status, accounting date, journal source, amount, run timestamp",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1"
+  ],
+  "tables": [
+   "fiscal_period",
+   "ledger_period_status"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Accounting operations lead posts, cancels or re-dates each journal before the period is closed."
+ },
+ {
+  "id": "CFO-HC-05",
+  "persona": "cfo",
+  "title": "Manual journal share",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "A high share of hand-keyed journals raises error and override risk and slows close.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_journals + financial_management_get_journal_sources",
+   "fields": [
+    "journal id",
+    "journal source",
+    "posted amount",
+    "created moment"
+   ],
+   "logic": "Share of posted journal lines (count and value) whose journal source is Manual Journal or Spreadsheet Upload versus system sources.",
+   "confidence": "high"
+  },
+  "metric": "% of posted journal value that is manual",
+  "threshold": {
+   "green": "<=5%",
+   "amber": "5-15%",
+   "red": ">15%"
+  },
+  "severity": 3,
+  "evidence": "counts and sums by journal source per period; no line detail",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities"
+  ],
+  "tables": [],
+  "existing_ref": "FIN-04",
+  "fix_hint": "Controller converts recurring manual entries to recurring journal templates or allocations."
+ },
+ {
+  "id": "CFO-HC-06",
+  "persona": "cfo",
+  "title": "Journals posted and approved by the same person",
+  "pillar": "data",
+  "domain": "sox_controls",
+  "risk": "One person can create and approve their own entry, defeating the journal review control that auditors test first.",
+  "query": {
+   "type": "RaaS",
+   "source": "custom report on Journals with business process history (Accounting Journal Event: initiator and Review Journal step completer)",
+   "fields": [
+    "journal id",
+    "initiator worker id",
+    "approver worker id",
+    "accounting date",
+    "amount",
+    "journal source"
+   ],
+   "logic": "Posted journals where the Accounting Journal Event initiator equals the worker who completed the Review Journal step, or where the event was auto-approved, excluding system sources.",
+   "confidence": "medium"
+  },
+  "metric": "count and value of self-approved or auto-approved manual journals",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 below materiality with documented review",
+   "red": ">3 or any above materiality"
+  },
+  "severity": 5,
+  "evidence": "journal ids, initiator and approver worker ids, step completed moment, amount",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "PCAOB AS 2201",
+   "SOC 1"
+  ],
+  "tables": [],
+  "existing_ref": "BP-04",
+  "fix_hint": "Controller adds a condition to the Accounting Journal Event so the initiator cannot complete Review Journal, then reviews the hits."
+ },
+ {
+  "id": "CFO-HC-07",
+  "persona": "cfo",
+  "title": "Journal BP policy lets the initiating group also approve",
+  "pillar": "config",
+  "domain": "sox_controls",
+  "risk": "If the same security group can create and approve journals, segregation of duties depends on luck rather than configuration.",
+  "query": {
+   "type": "RaaS",
+   "source": "Business Process Security Policies for Functional Area (Financial Accounting)",
+   "fields": [
+    "bp_id",
+    "initiating_groups",
+    "approve_groups",
+    "action_steps"
+   ],
+   "logic": "For accounting_journal_event, accounting_journal_unpost_reverse_event, supplier_invoice_event, supplier_refund_event and budget_amendment_event: intersect initiating groups with approve groups. Tenant capture shows Accountant initiates and approves Accounting Journal Event, and Accounts Payable Settlement Specialist initiates and approves Supplier Refund Event.",
+   "confidence": "high"
+  },
+  "metric": "count of money-moving BP types where an initiating group is also an approving group",
+  "threshold": {
+   "green": "0",
+   "amber": "1 with a documented compensating control",
+   "red": ">1, or any on journals or payments"
+  },
+  "severity": 5,
+  "evidence": "bp type, overlapping group names, report name and run timestamp",
+  "frequency": "at each Workday release",
+  "frameworks": [
+   "SOX 404",
+   "SOC 2 CC6.1",
+   "COSO Control Activities"
+  ],
+  "tables": [],
+  "existing_ref": "SEC-01 / BP-04",
+  "fix_hint": "Security administrator removes the initiating group from the approve step or adds an initiator-not-approver condition."
+ },
+ {
+  "id": "CFO-HC-08",
+  "persona": "cfo",
+  "title": "Duplicate suppliers by name, tax id or bank account",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Duplicate supplier records allow duplicate payments and can hide a fictitious supplier sharing a real one's bank account.",
+  "query": {
+   "type": "SOAP",
+   "source": "resource_management_get_suppliers + financial_management_get_supplier_tax_information",
+   "fields": [
+    "supplier id",
+    "normalised supplier name",
+    "tax id (hashed)",
+    "settlement_account.account_number_masked",
+    "settlement_account.iban",
+    "settlement_account.bank_id",
+    "status"
+   ],
+   "logic": "Group active suppliers by normalised name (case, punctuation, legal suffix stripped), by hashed tax id, and by bank id plus account number; any group with >1 supplier is a hit. Bank matches with a worker's bank account are flagged separately.",
+   "confidence": "medium"
+  },
+  "metric": "count of duplicate supplier groups, split by match type",
+  "threshold": {
+   "green": "0 tax id or bank matches; name matches under 0.5% of suppliers",
+   "amber": "name matches 0.5-2%, no bank matches",
+   "red": "any shared bank account or tax id across active suppliers"
+  },
+  "severity": 4,
+  "evidence": "supplier ids per group, match type, hashed keys only (no bank or tax numbers stored)",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities",
+   "ACFE fraud indicators"
+  ],
+  "tables": [
+   "settlement_account",
+   "supplier_request"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Supplier master data team merges or inactivates duplicates and requires a duplicate check on the Supplier Request BP."
+ },
+ {
+  "id": "CFO-HC-09",
+  "persona": "cfo",
+  "title": "Duplicate supplier invoices",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "The same invoice entered twice is paid twice; recovery depends on the supplier's goodwill.",
+  "query": {
+   "type": "WQL",
+   "source": "supplier invoices (WQL data source for supplier_invoice_document)",
+   "fields": [
+    "supplier_invoice_document.supplier",
+    "supplier_invoice_document.suppliers_invoice_number",
+    "supplier_invoice_document.invoice_date",
+    "supplier_invoice_document.net_invoice_amount",
+    "supplier_invoice_document.company",
+    "supplier_invoice_document.invoice_status",
+    "supplier_invoice_document.is_canceled"
+   ],
+   "logic": "Not canceled invoices grouped by supplier + normalised suppliers_invoice_number (strip spaces, leading zeros, punctuation); second pass by supplier + net_invoice_amount + invoice_date within 7 days.",
+   "confidence": "medium"
+  },
+  "metric": "count and value of suspected duplicate invoice pairs",
+  "threshold": {
+   "green": "0",
+   "amber": "1-3 pairs, none paid",
+   "red": "any paid duplicate pair"
+  },
+  "severity": 5,
+  "evidence": "supplier invoice ids per pair, match rule, amounts, paid flag",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities"
+  ],
+  "tables": [
+   "supplier_invoice_document"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Accounts payable puts unpaid duplicates on hold and cancels them; for paid ones raises a supplier refund."
+ },
+ {
+  "id": "CFO-HC-10",
+  "persona": "cfo",
+  "title": "Duplicate supplier payments",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Cash leaves twice for the same obligation, often through an ad hoc payment that bypasses invoice matching.",
+  "query": {
+   "type": "SOAP",
+   "source": "settlement_services_get_payments",
+   "fields": [
+    "supplier_payment.payee_for_reporting_transaction",
+    "supplier_payment.amount_in_payment_currency",
+    "supplier_payment.payment_date",
+    "supplier_payment.payment_reference_id",
+    "supplier_payment.payment_canceled",
+    "ad_hoc_payment.payee_for_reporting_transaction"
+   ],
+   "logic": "Not canceled supplier and ad hoc payments to the same payee with the same amount within 14 days, or with the same payment_reference_id.",
+   "confidence": "medium"
+  },
+  "metric": "count and value of suspected duplicate payments",
+  "threshold": {
+   "green": "0",
+   "amber": "1-2 below 5k with an open refund",
+   "red": ">2 or any above 5k"
+  },
+  "severity": 5,
+  "evidence": "payment ids per pair, payee id, amount, dates",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities"
+  ],
+  "tables": [
+   "supplier_payment",
+   "ad_hoc_payment",
+   "settlement_run"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Cash operations recovers the duplicate and adds a duplicate-payment rule to the settlement run."
+ },
+ {
+  "id": "CFO-HC-11",
+  "persona": "cfo",
+  "title": "Supplier bank details changed shortly before payment",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "A changed bank account followed by a payment is the signature of payment-redirection fraud.",
+  "query": {
+   "type": "SOAP",
+   "source": "resource_management_get_suppliers + settlement_services_get_payments",
+   "fields": [
+    "settlement_account.created_moment",
+    "settlement_account.payee",
+    "settlement_account.inactive",
+    "supplier_payment.pay_to_settlement_bank_account",
+    "supplier_payment.payment_date",
+    "supplier_payment.amount_in_payment_currency"
+   ],
+   "logic": "Payments whose pay_to_settlement_bank_account was created or changed in the 30 days before payment_date, especially changes made via the supplier portal (Process: Supplier Portal - Contact and Banking) or with no call-back evidence.",
+   "confidence": "medium"
+  },
+  "metric": "count and value of payments to bank accounts changed within 30 days",
+  "threshold": {
+   "green": "0 without verification",
+   "amber": "any, all with call-back evidence",
+   "red": "any without documented independent verification"
+  },
+  "severity": 5,
+  "evidence": "payment ids, settlement account id, change moment, changing user id or portal flag, amount",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities",
+   "ACFE fraud indicators"
+  ],
+  "tables": [
+   "settlement_account",
+   "supplier_payment",
+   "settlement_run"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "AP master data verifies by call-back to a known number and the supplier change BP holds payment until verified."
+ },
+ {
+  "id": "CFO-HC-12",
+  "persona": "cfo",
+  "title": "Aged payables and receivables",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Old unpaid supplier invoices mean missed discounts or disputes; old receivables overstate assets and need provisioning.",
+  "query": {
+   "type": "WQL",
+   "source": "supplier invoices and customer invoices (WQL data sources for supplier_invoice_document and customer_invoice_document)",
+   "fields": [
+    "supplier_invoice_document.due_date",
+    "supplier_invoice_document.amount_due_in_base_currency_as_of_reporting_date",
+    "supplier_invoice_document.is_on_hold",
+    "customer_invoice_document.aging_days",
+    "customer_invoice_document.amount_due_with_sign",
+    "customer_invoice_document.dispute_date",
+    "aging_category.from_days"
+   ],
+   "logic": "AP: approved, unpaid invoices past due_date by >60 days or on hold >30 days. AR: open invoices bucketed by aging_category; share over 90 days; disputed items without follow-up.",
+   "confidence": "high"
+  },
+  "metric": "% of open AP value past due >60 days; % of open AR value over 90 days",
+  "threshold": {
+   "green": "AP <2%, AR <5%",
+   "amber": "AP 2-5%, AR 5-10%",
+   "red": "AP >5% or AR >10%"
+  },
+  "severity": 3,
+  "evidence": "counts and sums by bucket and company; invoice ids for items over threshold",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "IFRS 9 / ASC 326 expected credit loss"
+  ],
+  "tables": [
+   "supplier_invoice_document",
+   "customer_invoice_document",
+   "aging_category"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "AP lead clears holds and disputes; credit controller works the over-90 list and books the provision."
+ },
+ {
+  "id": "CFO-HC-13",
+  "persona": "cfo",
+  "title": "Intercompany balances out of balance",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Due-to and due-from balances that do not net to zero block consolidation and signal one-sided or misdated entries.",
+  "query": {
+   "type": "RaaS",
+   "source": "Trial Balance by intercompany affiliate (standard report) + financial_management_get_intercompany_profiles",
+   "fields": [
+    "company",
+    "intercompany affiliate",
+    "ledger_account.identifier",
+    "ending balance",
+    "currency"
+   ],
+   "logic": "For each company pair, sum intercompany receivable and payable balances in the reporting currency; flag pairs whose net is non-zero beyond an FX tolerance; also companies with intercompany activity but no intercompany profile.",
+   "confidence": "medium"
+  },
+  "metric": "count of company pairs out of balance and total absolute difference",
+  "threshold": {
+   "green": "0 pairs beyond tolerance",
+   "amber": "differences below materiality",
+   "red": "any pair above materiality at period end"
+  },
+  "severity": 4,
+  "evidence": "company pair ids, balances, difference, period, report run timestamp",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404",
+   "IFRS 10 / ASC 810 consolidation"
+  ],
+  "tables": [
+   "intercompany_profile",
+   "intercompany_transaction",
+   "company",
+   "customer_invoice_document"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Group accounting matches and books the missing side, then fixes the intercompany profile or balancing rule."
+ },
+ {
+  "id": "CFO-HC-14",
+  "persona": "cfo",
+  "title": "Postings missing required worktags",
+  "pillar": "data",
+  "domain": "finance",
+  "risk": "Spend without cost center or spend category cannot be reported, budgeted or routed to the right approver.",
+  "query": {
+   "type": "WQL",
+   "source": "supplier invoice lines (WQL data source for supplier_invoice_line) + bank_statement_line",
+   "fields": [
+    "supplier_invoice_line.cost_center",
+    "supplier_invoice_line.spend_category_as_worktag",
+    "supplier_invoice_line.invoice_status",
+    "bank_statement_line.bank_account_as_worktag",
+    "bank_statement_line.reconciliation_status_new"
+   ],
+   "logic": "Share of approved supplier invoice lines missing cost center or spend category, and reconciled bank statement lines with no cost center worktag, for the last closed period.",
+   "confidence": "high"
+  },
+  "metric": "% of lines missing a required worktag",
+  "threshold": {
+   "green": "<1%",
+   "amber": "1-3%",
+   "red": ">3%"
+  },
+  "severity": 3,
+  "evidence": "counts by company and worktag type; line ids for samples only",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "COSO Information and Communication"
+  ],
+  "tables": [
+   "supplier_invoice_line",
+   "bank_statement_line",
+   "accounting_worktag_type"
+  ],
+  "existing_ref": "FIN-02 (config side: worktag restrictions)",
+  "fix_hint": "Accounting operations makes the worktag required on the account posting rule and fixes the open lines."
+ },
+ {
+  "id": "CFO-HC-15",
+  "persona": "cfo",
+  "title": "Ledger account setup hygiene",
+  "pillar": "config",
+  "domain": "finance",
+  "risk": "Retired or unclassified accounts that still receive postings, or an account set that drifts by company, break the trial balance and the close.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_account_sets + financial_management_get_ledger_account_summaries + financial_management_get_account_posting_rule_sets",
+   "fields": [
+    "ledger_account.retired",
+    "ledger_account.account_set",
+    "ledger_account.ledger_account_type",
+    "ledger_account.ledger_account_normal_credit_or_debit_balance",
+    "ledger_account.default_for_account_posting_rule",
+    "ledger_account.company_restrictions"
+   ],
+   "logic": "Flag retired accounts still used as a posting-rule default or target, accounts not in any ledger account summary, accounts missing a type or normal balance, and companies on a non-standard account set.",
+   "confidence": "medium"
+  },
+  "metric": "count of misconfigured ledger accounts; count of accounts total",
+  "threshold": {
+   "green": "0 misconfigured",
+   "amber": "1-5",
+   "red": ">5, or any retired account used by a posting rule"
+  },
+  "severity": 3,
+  "evidence": "ledger_account ids, defect type, account set id",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404 (ITGC configuration)",
+   "COSO Control Activities"
+  ],
+  "tables": [
+   "ledger_account",
+   "ledger_account_summary",
+   "account_set",
+   "account_posting_rule_set",
+   "account_posting_rule"
+  ],
+  "existing_ref": "FIN-01 (account sprawl)",
+  "fix_hint": "GL owner repoints posting rules, adds the account to a summary and retires unused accounts."
+ },
+ {
+  "id": "CFO-HC-16",
+  "persona": "cfo",
+  "title": "Fiscal calendar complete and consistent",
+  "pillar": "config",
+  "domain": "finance",
+  "risk": "If next year's periods are not built or periods overlap, posting fails at year end or lands in the wrong period.",
+  "query": {
+   "type": "SOAP",
+   "source": "financial_management_get_fiscal_years + financial_management_get_ledger_year_and_ledger_periods",
+   "fields": [
+    "fiscal_year",
+    "fiscal_period.fiscal_period_start_date",
+    "fiscal_period.fiscal_period_end_date",
+    "fiscal_schedule",
+    "company"
+   ],
+   "logic": "Per fiscal schedule: next fiscal year exists 60 days before year end; periods contiguous (no gaps or overlaps); every active company has ledger periods for the current year; year-end close rule present.",
+   "confidence": "high"
+  },
+  "metric": "count of fiscal schedules or companies with a calendar defect",
+  "threshold": {
+   "green": "0",
+   "amber": "next year missing with 30-60 days to go",
+   "red": "any gap or overlap, or next year missing within 30 days"
+  },
+  "severity": 4,
+  "evidence": "fiscal schedule id, company id, defect type, dates",
+  "frequency": "monthly",
+  "frameworks": [
+   "SOX 404 (ITGC configuration)"
+  ],
+  "tables": [
+   "fiscal_year",
+   "fiscal_period",
+   "fiscal_schedule",
+   "year_end_close_rule",
+   "company"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "Controller creates the next fiscal year and ledger periods and fixes the year-end close rule."
+ },
+ {
+  "id": "CFO-HC-17",
+  "persona": "cfo",
+  "title": "Budget check overrides and unrestricted amendments",
+  "pillar": "config",
+  "domain": "finance",
+  "risk": "If budget checks only warn, or many users can amend budgets without restriction, spend controls exist on paper only.",
+  "query": {
+   "type": "SOAP",
+   "source": "revenue_management_get_budget_check_options_set + financial_management_get_budget_structures",
+   "fields": [
+    "budget check option (error vs warning)",
+    "budget structure",
+    "budget_amendment",
+    "initiator and approver of Budget Amendment Event",
+    "domain Access Create Unrestricted Budget Amendment (Segmented)"
+   ],
+   "logic": "Budget structures with budget check set to warning or none for spend; groups holding Access Create Unrestricted Budget Amendment; count of budget amendments approved by their initiator in the period (tenant capture: Budget Manager initiates and approves Budget Amendment Event).",
+   "confidence": "medium"
+  },
+  "metric": "count of soft-check budget structures plus count of self-approved budget amendments",
+  "threshold": {
+   "green": "hard check on operating budgets, 0 self-approved amendments",
+   "amber": "soft check on non-operating budgets only",
+   "red": "soft check on operating budgets or any self-approved amendment"
+  },
+  "severity": 3,
+  "evidence": "budget structure ids, check setting, amendment ids, group names",
+  "frequency": "quarterly",
+  "frameworks": [
+   "SOX 404",
+   "COSO Control Activities"
+  ],
+  "tables": [
+   "budget_amendment"
+  ],
+  "existing_ref": "none",
+  "fix_hint": "FP&A owner sets the budget check to error for operating budgets and separates amendment initiator and approver."
+ },
+ {
+  "id": "CFO-HC-18",
+  "persona": "cfo",
+  "title": "Bank statement integration stale or failing",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Without daily statements, bank reconciliation stops and cash fraud or failed payments go unnoticed.",
+  "query": {
+   "type": "SOAP",
+   "source": "cash_management_get_bank_statements + cash_management_get_bank_statement_files + integrations_get_integration_events",
+   "fields": [
+    "bank_account.latest_bank_statement",
+    "bank_account.account_closed",
+    "bank_statement_line.statement_line_date",
+    "bank_statement_line.reconciliation_status_new",
+    "integration event status"
+   ],
+   "logic": "Active bank accounts whose latest statement is older than 2 business days; bank statement integration events failed or with errors in the last 7 days; statement lines unreconciled after 5 business days.",
+   "confidence": "high"
+  },
+  "metric": "count of active bank accounts with stale statements; % of statement lines unreconciled >5 days",
+  "threshold": {
+   "green": "0 stale, <2% unreconciled",
+   "amber": "1 account stale or 2-5% unreconciled",
+   "red": ">1 stale or >5% unreconciled"
+  },
+  "severity": 4,
+  "evidence": "bank account ids, latest statement date, integration event ids and status",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [
+   "bank_account",
+   "bank_statement",
+   "bank_statement_line",
+   "reconciliation_status"
+  ],
+  "existing_ref": "PLT-03 (generic integration failures)",
+  "fix_hint": "Treasury and integration owner restore the bank feed and clear unreconciled lines."
+ },
+ {
+  "id": "CFO-HC-19",
+  "persona": "cfo",
+  "title": "Payment file integration failures and missing bank acknowledgements",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Payments marked paid in Workday but never accepted by the bank leave suppliers unpaid; files changed outside Workday can redirect cash.",
+  "query": {
+   "type": "SOAP",
+   "source": "settlement_services_get_payment_integrations + settlement_services_get_payment_messages + settlement_services_get_settlement_runs",
+   "fields": [
+    "settlement_run.settlement_run_status",
+    "settlement_run.payment_date",
+    "payment_acknowledgement",
+    "payment_status",
+    "integration event status"
+   ],
+   "logic": "Settlement runs with status Error or not Complete; payments sent more than 2 business days ago with no bank acknowledgement or a rejection message; payment integrations whose delivery is not to a secured endpoint.",
+   "confidence": "medium"
+  },
+  "metric": "count of payments without acknowledgement after 2 business days; count of failed settlement runs",
+  "threshold": {
+   "green": "0",
+   "amber": "1-5 payments pending with a ticket",
+   "red": ">5 pending or any rejected payment not reissued"
+  },
+  "severity": 4,
+  "evidence": "settlement run ids, payment ids, acknowledgement status, integration event ids",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 1",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [
+   "settlement_run",
+   "settlement_run_event",
+   "payment_acknowledgement",
+   "payment_status",
+   "supplier_payment"
+  ],
+  "existing_ref": "PLT-03 (generic integration failures)",
+  "fix_hint": "Cash operations reissues or cancels payments and the integration owner fixes the bank connection."
+ },
+ {
+  "id": "CFO-HC-20",
+  "persona": "cfo",
+  "title": "Journal and supplier invoice imports failing or run by broad integration accounts",
+  "pillar": "integration",
+  "domain": "integration",
+  "risk": "Failed imports silently drop entries from the ledger, and integration users that can both post and import journals bypass review.",
+  "query": {
+   "type": "SOAP",
+   "source": "integrations_get_import_processes + integrations_get_import_process_messages + integrations_get_integration_events",
+   "fields": [
+    "import process status",
+    "import process messages",
+    "web service (Import_Accounting_Journal, Import_Supplier_Invoice)",
+    "integration system user",
+    "domain Process: Journals - Core Put groups"
+   ],
+   "logic": "Import processes for accounting journals and supplier invoices with errors or partial completion in the last 30 days; integration security groups with Put on Process: Journals - Core (tenant capture: ISSG Automation Integrations and Integration Administrator) and initiation of Accounting Journal Event.",
+   "confidence": "medium"
+  },
+  "metric": "count of failed or partial imports; count of integration groups able to post journals without review",
+  "threshold": {
+   "green": "0 failed, journals from integrations routed to Review Journal",
+   "amber": "1-2 failed and reprocessed",
+   "red": "any unreprocessed failure, or integration-created journals that skip review"
+  },
+  "severity": 4,
+  "evidence": "import process ids, status, error counts, integration group names",
+  "frequency": "per extract",
+  "frameworks": [
+   "SOX 404",
+   "SOC 2 CC6.1",
+   "SOC 2 CC7.2"
+  ],
+  "tables": [
+   "integration_worktag_mapping"
+  ],
+  "existing_ref": "SEC-07 (integration system users)",
+  "fix_hint": "Integration owner reprocesses failures; security admin narrows ISU groups and routes imported journals through Review Journal."
+ }
+]
