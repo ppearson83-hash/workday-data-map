@@ -56,6 +56,8 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
    - Text: `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_CLIENT_ID` (same values as on Vercel),
      `PUBLIC_BASE_URL` = the workers.dev URL.
    - Secret: `WORKDAY_CLIENT_SECRET`, pasted by the owner. `keep_vars: true` keeps these across deploys.
+   - Text (writes, optional): `WRITE_TENANTS` = `<tenant>=demo` to allow the allow-listed writes on that
+     non-production tenant (empty: read-only); `LIVE_WRITES` = `off` is the off switch. See mcp/LIVE.md "Writes".
 
 ## Cut-over (live MCP)
 
