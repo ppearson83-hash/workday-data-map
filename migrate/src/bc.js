@@ -39,6 +39,11 @@ export class BcClient {
     this.token = { value: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
     return this.token.value;
   }
+  // Non-secret claims of the current token, for diagnosing a rejected sign-in (which app, which API, which roles).
+  claims() {
+    try { const c = JSON.parse(Buffer.from(this.token.value.split('.')[1], 'base64url').toString()); return { aud: c.aud, appid: c.appid || c.azp, tid: c.tid, roles: c.roles || [] }; }
+    catch { return null; }
+  }
   base(api = 'v2.0') { return `${API}/${this.cfg.tenant}/${encodeURIComponent(this.cfg.environment)}/api/${api}`; }
   async request(method, url, { body, headers = {}, raw = false } = {}) {
     this.assertWritable(method);
