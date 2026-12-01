@@ -1,0 +1,167 @@
+bp_type,step_order,step_type,step_name,typical_security_group,optional
+Create Job Requisition,a,initiation,Create Job Requisition,Manager,false
+Create Job Requisition,b,approval,Approve requisition (management chain),Manager,false
+Create Job Requisition,c,approval,HR / budget approval,HR Partner,true
+Create Job Requisition,d,subprocess,"Assign Roles (Recruiter, Hiring Manager)",Recruiter,true
+Create Job Requisition,e,to-do,Post job to career site,Recruiter,true
+Create Job Requisition,f,notification,Notify recruiter requisition open,Recruiter,false
+Job Application,a,initiation,Apply / add candidate,Candidate or Recruiter,false
+Job Application,b,review,Screen (move forward or disposition),Recruiter,false
+Job Application,c,subprocess,Assessment,Recruiter,true
+Job Application,d,subprocess,"Interview (schedule, feedback)",Recruiting Coordinator / Interviewers,true
+Job Application,e,subprocess,Reference Check,Recruiter,true
+Job Application,f,subprocess,Offer,Recruiter,false
+Job Application,g,subprocess,Background Check,Recruiter,true
+Job Application,h,review,Ready for Hire,Recruiter,false
+Job Application,i,subprocess,Hire,HR Partner,false
+Offer,a,initiation,Initiate offer,Recruiter,false
+Offer,b,subprocess,Propose Compensation Offer,Recruiter,false
+Offer,c,approval,Offer approval (Compensation / Manager),Compensation Partner,false
+Offer,d,subprocess,Generate offer letter,Recruiter,false
+Offer,e,review,Candidate reviews and signs offer,Candidate (Pre-Hire),false
+Offer,f,notification,Notify recruiter of acceptance,Recruiter,false
+Hire,a,initiation,Hire Employee,HR Partner,false
+Hire,b,subprocess,Propose Compensation Hire,HR Partner,false
+Hire,c,subprocess,Change Organization Assignments for Worker,HR Partner,false
+Hire,d,subprocess,Assign Pay Group,Payroll Partner,false
+Hire,e,subprocess,Edit Government IDs,HR Partner,true
+Hire,f,approval,Consolidated approval (Manager / HR / Compensation),Manager,false
+Hire,g,integration,Create Workday Account (service step),Business Process Execution User,false
+Hire,h,subprocess,Onboarding,Employee As Self,false
+Hire,i,subprocess,Benefit Event - New Hire,Employee As Self,true
+Hire,j,integration,Third-party payroll / IT provisioning integration,Integration System User,true
+Hire,k,to-do,Prepare workspace / equipment,IT Support / Facilities,true
+Hire,l,notification,Notify manager and HR of completed hire,Manager,false
+Onboarding,a,initiation,Onboarding (auto from parent),Business Process Execution User,false
+Onboarding,b,integration,Onboarding Plan Assignment (service),Business Process Execution User,false
+Onboarding,c,to-do,Personal info / contact / emergency contacts tasks,Pre-Hire As Self / Employee As Self,false
+Onboarding,d,subprocess,Payment and withholding elections,Employee As Self,false
+Onboarding,e,review,Review Documents (policies e-sign),Employee As Self,false
+Onboarding,f,subprocess,Complete Form I-9 (US),Employee As Self,true
+Onboarding,g,subprocess,Change Benefit Elections,Employee As Self,true
+Onboarding,h,to-do,Manager welcome / buddy assignment,Manager,true
+Onboarding,i,integration,E-Verify / IT provisioning,Integration System User,true
+Contract Contingent Worker,a,initiation,Contract Contingent Worker,HR Partner,false
+Contract Contingent Worker,b,subprocess,Change Organization Assignments for Worker,HR Partner,false
+Contract Contingent Worker,c,approval,Manager / HR approval,Manager,false
+Contract Contingent Worker,d,integration,Create Workday Account (service step),Business Process Execution User,false
+Contract Contingent Worker,e,subprocess,Onboarding (contingent),Contingent Worker As Self,true
+Create Position,a,initiation,Create Position,Manager,false
+Create Position,b,subprocess,Edit Position Restrictions,HR Partner,true
+Create Position,c,subprocess,Assign Organizations to Position,HR Partner,true
+Create Position,d,approval,Budget / HR approval,HR Partner,false
+Edit Position Restrictions,a,initiation,Edit Position Restrictions,HR Partner,false
+Edit Position Restrictions,b,approval,HR approval,HR Partner,true
+Close Position,a,initiation,Close Position,HR Partner,false
+Close Position,b,approval,HR approval,HR Partner,true
+Change Organization Assignments for Worker,a,initiation,Change Organization Assignments,HR Partner,false
+Change Organization Assignments for Worker,b,approval,Cost Center Manager approval,Cost Center Manager,true
+Reorganization / Assign Superior,a,initiation,Create Reorganization,HR Administrator,false
+Reorganization / Assign Superior,b,subprocess,Create Subordinate / Assign Superior,HR Administrator,false
+Reorganization / Assign Superior,c,subprocess,Assign Roles (Manager),HR Administrator,false
+Reorganization / Assign Superior,d,approval,HR approval,HR Partner,true
+Reorganization / Assign Superior,e,subprocess,Inactivate Organization,HR Administrator,true
+Change Job,a,initiation,Change Job (reason: transfer/promotion/demotion/lateral),Manager,false
+Change Job,b,approval,Proposed manager approval (transfer),Manager,true
+Change Job,c,subprocess,Change Organization Assignments for Worker,HR Partner,false
+Change Job,d,subprocess,Propose Compensation Change,Manager,false
+Change Job,e,approval,Compensation approval,Compensation Partner,true
+Change Job,f,approval,HR Partner approval,HR Partner,false
+Change Job,g,subprocess,Assign Pay Group,Payroll Partner,true
+Change Job,h,subprocess,Onboarding (internal mover),Employee As Self,true
+Change Job,i,notification,Notify worker / managers,Employee As Self,false
+Add Additional Job,a,initiation,Add Additional Job,HR Partner,false
+Add Additional Job,b,subprocess,Propose Compensation,HR Partner,false
+Add Additional Job,c,approval,Manager / HR approval,Manager,false
+End Additional Job,a,initiation,End Additional Job,HR Partner,false
+End Additional Job,b,approval,HR approval,HR Partner,true
+Propose Compensation Hire,a,initiation,Propose Compensation (from Hire),HR Partner,false
+Propose Compensation Hire,b,approval,Compensation approval,Compensation Partner,true
+Propose Compensation Change,a,initiation,Propose Compensation Change,Manager,false
+Propose Compensation Change,b,approval,Compensation approval,Compensation Partner,true
+Request Compensation Change,a,initiation,Request Compensation Change,Manager,false
+Request Compensation Change,b,approval,Manager chain approval,Manager,true
+Request Compensation Change,c,approval,Compensation Partner approval,Compensation Partner,false
+Request Compensation Change,d,notification,Notify payroll,Payroll Partner,true
+Request One-Time Payment,a,initiation,Request One-Time Payment,Manager,false
+Request One-Time Payment,b,approval,Compensation approval,Compensation Partner,false
+Request One-Time Payment,c,notification,Notify payroll,Payroll Partner,true
+Compensation Review,a,initiation,Start Compensation Review,Compensation Administrator,false
+Compensation Review,b,to-do,Managers propose merit/bonus in worksheet,Manager,false
+Compensation Review,c,approval,Approval chain up org hierarchy,Manager,false
+Compensation Review,d,approval,Compensation Partner final review,Compensation Partner,false
+Compensation Review,e,integration,Finalize: create compensation changes,Business Process Execution User,false
+Compensation Review,f,notification,Compensation statements to workers,Employee As Self,true
+Request Time Off,a,initiation,Request Time Off,Employee As Self,false
+Request Time Off,b,approval,Manager approval,Manager,false
+Request Time Off,c,notification,Notify worker,Employee As Self,false
+Correct Time Off,a,initiation,Correct Time Off,Employee As Self,false
+Correct Time Off,b,approval,Manager approval,Manager,true
+Place Worker on Leave,a,initiation,Request Leave of Absence,Employee As Self,false
+Place Worker on Leave,b,approval,Manager approval,Manager,true
+Place Worker on Leave,c,approval,Absence Partner approval,Absence Partner,false
+Place Worker on Leave,d,subprocess,Benefit Event - Leave,Benefits Partner,true
+Place Worker on Leave,e,to-do,Payroll impact review,Payroll Partner,true
+Return from Leave,a,initiation,Return from Leave,Absence Partner,false
+Return from Leave,b,approval,Absence Partner approval,Absence Partner,true
+Return from Leave,c,subprocess,Benefit Event - Return,Benefits Partner,true
+Benefit Change (Benefit Event),a,initiation,Change Benefits (life event),Employee As Self,false
+Benefit Change (Benefit Event),b,review,Review documents / evidence,Benefits Partner,true
+Benefit Change (Benefit Event),c,subprocess,Change Benefit Elections,Employee As Self,false
+Benefit Change (Benefit Event),d,approval,Benefits Partner approval,Benefits Partner,true
+Benefit Change (Benefit Event),e,integration,Carrier feed,Integration System User,true
+Open Enrollment Event,a,initiation,Start Open Enrollment,Benefits Administrator,false
+Open Enrollment Event,b,subprocess,Change Benefit Elections,Employee As Self,false
+Open Enrollment Event,c,approval,Benefits review,Benefits Partner,true
+Open Enrollment Event,d,integration,Carrier feeds,Integration System User,true
+Change Personal Information,a,initiation,Change Personal Information,Employee As Self,false
+Change Personal Information,b,approval,HR Partner approval,HR Partner,true
+Change Legal Name,a,initiation,Change Legal Name,Employee As Self,false
+Change Legal Name,b,approval,HR Partner approval,HR Partner,false
+Change Legal Name,c,integration,Payroll/tax update,Integration System User,true
+Change Preferred Name,a,initiation,Change Preferred Name,Employee As Self,false
+Change Contact Information,a,initiation,Change Contact Information,Employee As Self,false
+Change Contact Information,b,approval,HR approval (address),HR Partner,true
+Change Contact Information,c,integration,Payroll tax jurisdiction update,Integration System User,true
+Edit Government IDs,a,initiation,Edit Government IDs,HR Partner,false
+Edit Worker Additional Data,a,initiation,Edit Worker Additional Data,HR Partner,false
+Edit Worker Additional Data,b,approval,HR approval,HR Partner,true
+Performance Review (Employee Review),a,initiation,Start Performance Review,Manager,false
+Performance Review (Employee Review),b,to-do,Self evaluation,Employee As Self,false
+Performance Review (Employee Review),c,subprocess,Get Feedback,Manager,true
+Performance Review (Employee Review),d,review,Manager evaluation,Manager,false
+Performance Review (Employee Review),e,approval,Next-level manager / HR approval,HR Partner,true
+Performance Review (Employee Review),f,review,Calibration,Talent Administrator,true
+Performance Review (Employee Review),g,review,Employee acknowledgment,Employee As Self,false
+Manage Goals,a,initiation,Manage Goals,Employee As Self,false
+Manage Goals,b,approval,Manager approval,Manager,true
+Assign Pay Group,a,initiation,Assign Pay Group,Payroll Partner,false
+Payroll Input,a,initiation,Add Payroll Input,Payroll Partner,false
+Payroll Input,b,approval,Payroll review,Payroll Partner,true
+Request On-Demand Payment,a,initiation,Request On-Demand Payment,Payroll Partner,false
+Request On-Demand Payment,b,approval,Payroll Administrator approval,Payroll Administrator,false
+Request On-Demand Payment,c,integration,Calculate & complete off-cycle result,Business Process Execution User,false
+Termination,a,initiation,Terminate Employee / Submit Resignation,Manager,false
+Termination,b,review,Review Worker Initiated Termination,Manager,true
+Termination,c,approval,HR Partner approval,HR Partner,false
+Termination,d,subprocess,Manage Business Processes for Worker (cancel pending),HR Partner,true
+Termination,e,subprocess,Assign Roles (reassign managed roles),HR Partner,false
+Termination,f,subprocess,Benefit Event - Termination,Benefits Partner,true
+Termination,g,subprocess,Request One-Time Payment (payout/severance),Compensation Partner,true
+Termination,h,to-do,Exit interview questionnaire,Employee As Self,true
+Termination,i,to-do,Collect equipment / revoke access,IT Support,true
+Termination,j,integration,Terminate User Account (service step),Business Process Execution User,false
+Termination,k,integration,Payroll / IT deprovisioning integration,Integration System User,true
+Termination,l,notification,"Notify payroll, IT and manager",Payroll Partner,false
+End Contingent Worker Contract,a,initiation,End Contingent Worker Contract,Manager,false
+End Contingent Worker Contract,b,approval,HR Partner approval,HR Partner,true
+End Contingent Worker Contract,c,subprocess,Assign Roles,HR Partner,true
+End Contingent Worker Contract,d,integration,Terminate User Account (service step),Business Process Execution User,false
+Offboarding,a,initiation,Offboarding (auto),Business Process Execution User,false
+Offboarding,b,to-do,Return equipment,Employee As Self,true
+Offboarding,c,to-do,Knowledge transfer,Manager,true
+Offboarding,d,to-do,Revoke facilities/IT access,IT Support,true
+Mass Operation Management,a,initiation,Create Mass Operation,HR Administrator,false
+Mass Operation Management,b,review,Review member list,HR Partner,false
+Mass Operation Management,c,approval,Approve mass operation,HR Partner,false
+Mass Operation Management,d,integration,Launch per-worker sub-events,Business Process Execution User,false
