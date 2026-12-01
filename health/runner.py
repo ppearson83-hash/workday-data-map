@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a health pack against a `call(tool, args) -> {"total": int, "rows": [dict, ...]}` function.
 Stdlib only. The JS twin (runner.mjs) must agree on every fixture. Format: health/README.md."""
-import datetime, hashlib, json, sys
+import datetime, hashlib, json, re, sys
 
 MAX_ROWS = 2000
 
@@ -44,6 +44,16 @@ def matches(row, rule, as_of):
     raise ValueError(f"unknown op {op}")
 
 
+_TOKEN = re.compile(r"\{\{as_of(?:-(\d+)d)?\}\}")
+
+
+def render(args, as_of):
+    """Fill {{as_of}} and {{as_of-30d}} tokens in string args with ISO dates relative to the run date."""
+    d0 = _date(as_of)
+    sub = lambda m: (d0 - datetime.timedelta(days=int(m.group(1) or 0))).isoformat()
+    return {k: _TOKEN.sub(sub, v) if isinstance(v, str) else v for k, v in args.items()}
+
+
 def _rows(call, q, max_rows):
     args = dict(q["args"], limit=200)
     out, total = [], None
@@ -57,6 +67,7 @@ def _rows(call, q, max_rows):
 
 
 def run_check(chk, call, as_of):
+    chk = {k: (dict(v, args=render(v["args"], as_of)) if k in ("population", "failing") else v) for k, v in chk.items()}
     res = {"id": chk["id"], "status": "error", "metric": None, "population": None, "failing": None, "evidence": []}
     try:
         if "failing" in chk:

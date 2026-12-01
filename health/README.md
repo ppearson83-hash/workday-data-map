@@ -33,4 +33,5 @@ Rules:
 - `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
+- Dates in query args: write `{{as_of}}` or `{{as_of-30d}}`; the runner fills in ISO dates relative to the run date.
 - Field names are what the live tool returns inside `untrusted_record`.

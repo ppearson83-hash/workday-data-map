@@ -1,0 +1,172 @@
+"""The JS twins (health/runner.mjs, health/score.mjs) must give exactly what the Python originals give.
+Runs node on every health/fixtures/*.json, on edge-case packs built here, and on the score.py test cases."""
+import glob, importlib.util, json, os, shutil, subprocess
+
+import pytest
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(NODE is None, reason="node is not installed")
+
+
+def _load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *rel.split("/")))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+hr = _load("health_runner_c", "health/runner.py")
+hs = _load("health_score_c", "backlog/health/score.py")
+ts = _load("health_score_tests_c", "tests/test_health_score.py")
+
+
+def node(*args):
+    out = subprocess.run([NODE, *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def py_run(pack, fx):
+    try:
+        return hr.run_pack(pack, hr.fixture_call(fx), fx.get("as_of", "2026-12-01"))
+    except Exception as e:  # a crash outside a check's try must crash both
+        return {"crash": type(e).__name__}
+
+
+def js_run(tmp_path, pack, fx):
+    p, f = tmp_path / "pack.json", tmp_path / "fx.json"
+    p.write_text(json.dumps(pack)); f.write_text(json.dumps(fx))
+    out = subprocess.run([NODE, "health/runner.mjs", str(p), str(f)], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    if out.returncode:
+        return {"crash": out.stderr.strip().splitlines()[-1] if out.stderr.strip() else "?"}
+    return json.loads(out.stdout)
+
+
+@pytest.mark.parametrize("fx_path", sorted(glob.glob(os.path.join(ROOT, "health", "fixtures", "*.json"))))
+def test_runner_mjs_matches_runner_py_on_fixtures(fx_path):
+    fx = json.load(open(fx_path))
+    pack_path = os.path.join(ROOT, "health", "packs", fx["pack"] + ".json")
+    assert node("health/runner.mjs", pack_path, fx_path) == py_run(json.load(open(pack_path)), fx)
+
+
+# rows x rules: every op, Python equality quirks (1 == 1.0 == True), membership on lists/strings/dicts,
+# float() and int() parsing, date.fromisoformat formats, and errors (which become status "error" + detail).
+ROWS = [{"id": f"r{i}", "v": v} for i, v in enumerate([
+    None, "", [], {}, 0, 1, 1.5, True, False, "1", " 2.5 ", "1_000", "1e3", "inf", "nan", "abc", "x1",
+    [1, 2], {"a": 1}, "2026-11-30", "20261101", "2026-W40-3", "2026W401", "2026-W40", "2026-11-30T10:00:00Z",
+    "2026-13-01", "2026-02-29", "2024-02-29", "2026-11", "0000-01-01", 20261101, "２０２６-11-30", -3, 1e20, 0.1 + 0.2])]
+VALUES = {
+    "eq": [None, 1, 1.0, True, "1", [1, 2], {"a": 1}, ""],
+    "in": [[1, "1", None], "abc1", {"1": 0}, None, 5, [[1, 2]]],
+    "gt": [0, "0.5", True, None, "x", "1_0"],
+    "older_than_days": [0, 30, "30", 7.9, -60, None, "x"],
+}
+
+
+def _rule_cases():
+    out = []
+    for op in ["empty", "not_empty"]:
+        out.append({"field": "v", "op": op})
+    for op, vals in [("eq", VALUES["eq"]), ("ne", VALUES["eq"]), ("in", VALUES["in"]), ("not_in", VALUES["in"]),
+                     ("gt", VALUES["gt"]), ("lt", VALUES["gt"]), ("older_than_days", VALUES["older_than_days"])]:
+        out += [{"field": "v", "op": op, "value": v} for v in vals]
+    out += [{"field": "v", "op": "bogus"}, {"op": "eq"}, {"field": "v"}, {"all": []}, {"any": []},
+            {"any": [{"field": "v", "op": "empty"}, {"field": "v", "op": "gt", "value": 1}]}]
+    return out
+
+
+def test_runner_mjs_matches_runner_py_on_edge_cases(tmp_path):
+    # one check per (rule, row), so one bad row's error does not hide the others; one node run for all
+    checks = [{"id": f"X{i}-{j}", "population": {"tool": "tenant_rest_get", "args": {"p": f"<{row['id']}>"}},
+               "fail_when": rule, "metric": "count", "green_max": 0, "amber_max": 0, "evidence_field": "v"}
+              for i, rule in enumerate(_rule_cases()) for j, row in enumerate(ROWS)]
+    fx = {"as_of": "2026-12-01", "responses": [{"tool": "tenant_rest_get", "match": f"<{r['id']}>", "total": 1, "rows": [r]} for r in ROWS]}
+    pack = {"pack": "edge", "checks": checks}
+    js, py = js_run(tmp_path, pack, fx), py_run(pack, fx)
+    assert "crash" not in py
+    for a, b in zip(js["results"], py["results"]):
+        assert a == b, a["id"]
+    assert len(js["results"]) == len(py["results"])
+    assert {r["status"] for r in py["results"]} == {"green", "red", "error"}
+
+
+def test_runner_mjs_matches_on_evidence_metrics_and_render(tmp_path):
+    rows = [{"id": v} for v in ["a", "é", "😀", 7, 2.5, 1e-7, 1e17, True, None, "", 0, [1, "a"], {"k": "v"}]]
+    checks = [
+        {"id": "E", "population": {"tool": "t", "args": {"q": "all"}}, "fail_when": {"field": "id", "op": "not_empty"},
+         "metric": "rate", "green_max": 0, "amber_max": 0.5, "evidence_field": "id"},
+        {"id": "R1", "failing": {"tool": "t", "args": {"q": "fail since {{as_of-30d}} to {{as_of}} {{as_of-0d}} {{as_of-1}}", "n": 3}},
+         "population": {"tool": "t", "args": {"q": "pop {{as_of-400d}}"}}, "metric": "rate", "green_max": 0.1, "amber_max": 0.2},
+        {"id": "R2", "failing": {"tool": "t", "args": {"q": "fail {{as_of-٣d}}"}}, "metric": "count", "green_max": 0, "amber_max": 9},
+        {"id": "M", "failing": {"tool": "t", "args": {"q": "third"}}, "population": {"tool": "t", "args": {"q": "three"}},
+         "metric": "rate", "green_max": 0.33335, "amber_max": 1},
+        {"id": "N", "fail_when": {"field": "id", "op": "empty"}, "metric": "count", "green_max": 0, "amber_max": 0},
+        {"id": "U", "failing": {"tool": "missing", "args": {}}, "metric": "count", "green_max": 0, "amber_max": 0},
+    ]
+    responses = [
+        {"tool": "t", "match": "2026-11-01 to 2026-12-01 2026-12-01 {{as_of-1}}", "total": 3, "rows": []},
+        {"tool": "t", "match": "pop 2025-10-27", "total": 9, "rows": []},
+        {"tool": "t", "match": "fail 2026-11-28", "total": 4, "rows": []},
+        {"tool": "t", "match": "third", "total": 1, "rows": []},
+        {"tool": "t", "match": "three", "total": 3, "rows": []},
+        {"tool": "t", "match": "all", "total": 13, "rows": rows},
+    ]
+    fx = {"as_of": "2026-12-01", "responses": responses}
+    js, py = js_run(tmp_path, {"pack": "e", "checks": checks}, fx), py_run({"pack": "e", "checks": checks}, fx)
+    assert js == py
+    assert {r["id"]: r["status"] for r in py["results"]} == {"E": "red", "R1": "red", "R2": "amber", "M": "green", "N": "error", "U": "skipped"}
+    # a bad as_of breaks render before any call, in both
+    assert js_run(tmp_path, {"pack": "e", "checks": checks[1:2]}, dict(fx, as_of="soon"))["crash"]
+    assert py_run({"pack": "e", "checks": checks[1:2]}, dict(fx, as_of="soon")) == {"crash": "ValueError"}
+
+
+def _score_cases():
+    CAT, snap, G = ts.CAT, ts.snap, ts.ALL_GREEN
+    real = json.load(open(os.path.join(ROOT, "backlog", "health", "checks.json")))["checks"]
+    ids = [c["id"] for c in real]
+    statuses = ["green", "amber", "red", "error", "skipped"]
+    real_snaps = [{"run_id": f"x{k}", "results": {cid: {"status": statuses[(i * 7 + k * 3) % 5]} for i, cid in enumerate(ids)}}
+                  for k in range(4)]
+    s = lambda i: snap(f"r{i}", C1="green", C2="green", D1="red", D2="green", I1="green")
+    cases = [
+        ("score", [CAT, G]),
+        ("score", [CAT, snap("r", C1="red", C2="red", D1="red", D2="red", I1="red")]),
+        ("score", [CAT, snap("r", C1="red", C2="green", D1="green", D2="green", I1="green")]),
+        ("score", [CAT, snap("r", D2="green")]),
+        ("score", [CAT, snap("r", C1="green", C2="green", D1="green", D2="error", I1="green")]),
+        ("score", [CAT, s(0)]), ("score", [CAT, s(2), [s(0), s(1)]]),
+        ("explain", [CAT, snap("r1", C1="green", C2="red", D1="amber", D2="green", I1="red"),
+                     snap("r2", C1="green", C2="red", D1="green", D2="green", I1="green")]),
+        ("score", [CAT, snap("r", C1="green", C2="red", D1="red", D2="red", I1="green")]),
+        ("score", [real, {"results": {i: {"status": "green"} for i in ids}}]),
+        ("score", [CAT, snap("r", C1="green", C2="red", D1="amber", D2="green", I1="error")]),
+        ("score", [[c for c in CAT if c["pillar"] == "data"], snap("r", D1="green", D2="green")]),
+        ("score", [[{"id": "X", "pillar": "Data", "severity": 3}], snap("r", X="green")]),
+        ("explain", [CAT, snap("a", C1="error"), G]),
+        ("explain", [CAT, snap("b", C1="red", C2="green", D1="green", D2="green", I1="green"), G]),
+        ("score", [[{"id": "X", "pillar": "data", "severity": 3.7}], snap("r", X="green")]),
+        ("score", [CAT, snap("r", C1="GREEN")]),
+        ("score", [[{"id": "X", "pillar": "data", "severity": True}], snap("r", X="green")]),
+        ("explain", [CAT, G, snap("c", C1="red", C2="red", D1="red", D2="amber", I1="error"), [G, G]]),
+    ]
+    for k in range(1, 4):
+        cases.append(("score", [real, real_snaps[k], real_snaps[:k]]))
+        cases.append(("explain", [real, real_snaps[k - 1], real_snaps[k], real_snaps[:k - 1]]))
+    return cases
+
+
+def test_score_mjs_matches_score_py(tmp_path):
+    cases = _score_cases()
+    want = []
+    for fn, args in cases:
+        try:
+            want.append(getattr(hs, fn)(*args))
+        except ValueError as e:
+            want.append({"error": type(e).__name__})
+    p = tmp_path / "cases.json"
+    p.write_text(json.dumps([{"fn": fn, "args": args} for fn, args in cases]))
+    got = node("health/score.mjs", "--cases", str(p))
+    want = json.loads(json.dumps(want))  # tuples -> lists, as the JS side sees them
+    for i, (g, w) in enumerate(zip(got, want)):
+        assert g == w, (i, cases[i][0])
+    assert len(got) == len(want)

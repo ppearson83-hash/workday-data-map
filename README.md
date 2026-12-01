@@ -20,6 +20,7 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
 | `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table, process to API operation, ordered steps |
 | `data/security_groups.parquet` | Security groups per area with typical domains and processes |
+| `data/health_checks.parquet` | Health check catalogue (from `backlog/health/checks.json`): pillar, domain, severity, metric, thresholds, query type and source, frameworks, tables. Tenant-free fields only; `pipeline/health_checks.py` fails the build if text from the demo tenant capture gets through |
 | `data/blueprint.json` | Rendered Blueprint tab (from `blueprint/*.md`) |
 | `data/*.arrow` | Same data as Arrow IPC, used only if the browser can't load DuckDB's Parquet extension |
 

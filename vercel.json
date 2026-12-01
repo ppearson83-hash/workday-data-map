@@ -12,9 +12,26 @@
       "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}",
       "memory": 1024,
       "maxDuration": 30
+    },
+    "api/health.js": {
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/*.json,backlog/health/checks.json}",
+      "memory": 1024,
+      "maxDuration": 60
     }
   },
   "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/api/health?route=page"
+    },
+    {
+      "source": "/health/run",
+      "destination": "/api/health?route=run"
+    },
+    {
+      "source": "/health/signout",
+      "destination": "/api/health?route=signout"
+    },
     {
       "source": "/mcp",
       "destination": "/api/mcp"
