@@ -43,5 +43,10 @@
   "title": "Live tenant connection for the map MCP",
   "status": "in_progress",
   "note": "Adds seven read-only tenant tools behind Workday sign-in (backlog item ASM-004). Waiting on Phill to create an API client and set four Vercel environment variables. The demo tenant expires on 8 December 2026."
+ },
+ {
+  "title": "Browser smoke tests for the explorer and the MCP endpoint",
+  "status": "in_progress",
+  "note": "Draft pull request #10. Tests all six explorer tabs, the public MCP endpoint and a check that nothing outside the allow-list is published, which switches on when SEC-003 lands. Runs on pull requests, after each deploy and daily."
  }
 ]
