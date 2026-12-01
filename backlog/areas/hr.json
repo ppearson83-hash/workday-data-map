@@ -4,20 +4,22 @@
  "open_questions_for_owner": [
   "Which organisation is the first real team for the phase 1 exit test (leave and job changes run in the system), and may we read its Workday tenant for the migration and reconciliation work? The HR knowledge base so far holds catalog metadata only (security_tenant_snapshot.json shows WORKDAY_CONSENT_REQUIRED).",
   "Which identity provider and which payroll provider do we build against first (Entra ID or Google; which payroll bureau file format)? HR-009 and HR-010 cannot be accepted without one named target each.",
-  "Is the HR knowledge base schema (ai-native-design.md section 3: person, employment, org_unit with org_closure, event_log) the canonical shared core that PSA and Finance must adopt, or do you want a neutral merge with the PSA schema (41 tables in psa-kb/data_model/postgres_schema.sql) before HR-001 starts?"
+  "Is the HR knowledge base schema (ai-native-design.md section 3: person, employment, org_unit with org_closure, event_log) the canonical shared core that PSA and Finance must adopt, or do you want a neutral merge with the PSA schema (41 tables in psa-kb/data_model/postgres_schema.sql) before HR-001 starts?",
+  "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store."
  ],
  "items": [
   {
    "id": "HR-001",
    "title": "Publish the shared core schema: person, organisation, employment, event log and as-of queries",
    "type": "build",
-   "problem": "HR, PSA and Finance each sketch their own idea of a person, a company and a cost center, so nothing built on top can be trusted to join. Nothing in the target system exists yet; every other HR item needs these tables.",
+   "problem": "HR, PSA and Finance each sketch their own idea of a person, a company and a cost center, so nothing built on top can be trusted to join. blueprint/ now holds three schema.sql files (35, 30 and 41 tables) that redefine event_log, org_unit, bank_account, outbox and company differently and are never executed; every other HR item needs one agreed set of tables.",
    "outcome": "One versioned Postgres migration set (design sections 3.1 to 3.5 and 3.10 to 3.11: ref_code, person and its sensitivity-split satellites, external_ref, org_unit and org_closure, job_profile, position, employment, bitemporal assignment and org_assignment, event_log, bp_definition, bp_instance, bp_task, outbox) with a seeded demo organisation, the worker_current view and an as-of function, published as the canonical definition other areas import.",
    "personas": [
     "caio",
     "ceo",
     "chro",
-    "cio"
+    "cio",
+    "cfo"
    ],
    "source_wishes": [
     "CAIO-12",
@@ -31,16 +33,19 @@
    "acceptance_criteria": [
     "Running the migrations on an empty plain Postgres database (no Supabase-only features required) completes without error, and a second run is a no-op.",
     "A seed script creates a demo organisation of at least 200 people with a supervisory tree at least 4 levels deep, companies and cost centers; row counts are printed and match a committed expected-counts file.",
-    "A test inserts two overlapping current assignment versions for one employment and the database rejects it; a second test shows UPDATE and DELETE on event_log are refused for the application role.",
+    "A test inserts two overlapping current assignment versions for one employment and the database rejects it; a second test shows UPDATE and DELETE on event_log raise an error for the application role (today blueprint/hr/schema.sql line 135 states this only as a comment, and a silent 'do instead nothing' rule does not count).",
     "The as-of function returns different, expected rows for the same employment at two business dates and at two recorded-at timestamps (the 'as we believed it on' query in the design).",
-    "A single schema document lists every shared table with its owner area, and the PSA and Finance PMs' items reference these table names rather than their own person or org tables."
+    "A single schema document lists every shared table with its owner area, and the HR-020 collision baseline is empty: blueprint/hr, blueprint/finance and blueprint/psa schema.sql load into one Postgres in CI with event_log, org_unit, outbox, company and bank_account each defined once."
    ],
    "depends_on": [
-    "security: sensitivity-class register and deny-by-default RLS test suite",
-    "ai-platform: single command registry and write contract",
-    "psa: adopt shared person and org_unit tables"
+    "HR-020",
+    "security: SEC-004 sensitivity-class register",
+    "security: SEC-005 deny-by-default RLS test suite",
+    "ai-platform: AI-002 write contract",
+    "psa: PSA-001 adopts shared person and org_unit tables",
+    "finance: FIN-005 adopts shared company, org_unit, outbox and dated role holders on org units (CFO-22)"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 3 (DDL sketch) and 'Effective dating and as-of queries'; roadmap phase 0; hr-kb/data/target_schema_mapping.csv",
+   "evidence": "blueprint/hr/schema.sql (35 tables; event_log append-only is a comment only) and blueprint/README.md 'One shared core, three modules'; hr-kb/docs/ai-native-design.md section 3 (DDL sketch) and 'Effective dating and as-of queries'; roadmap phase 0; hr-kb/data/target_schema_mapping.csv",
    "status": "proposed"
   },
   {
@@ -62,19 +67,20 @@
    ],
    "value": 5,
    "effort": "M",
-   "priority": "P0",
+   "priority": "P1",
    "acceptance_criteria": [
     "A dry run of a job change on the demo data returns the diff, the effective date, the approval route and any warnings, and a query before and after shows no rows changed in event_log, assignment or compensation.",
     "Submitting a hire and completing its approval creates exactly one worker.hired event plus employment, assignment and org_assignment rows that carry that event id; resubmitting with the same idempotency key creates nothing new.",
     "A change effective next month leaves worker_current unchanged today and the as-of query for next month returns the new job.",
-    "A hire with pay above the grade maximum shows an out-of-grade warning and an extra approver in the dry run; a back-dated change shows a back-dated warning.",
+    "A hire with pay above the grade maximum shows an out-of-grade warning and an extra approver in the dry run; a back-dated change shows a back-dated warning; every warning carries a rule id, the threshold used and a severity, in the format HR-019 and ASM-002 share.",
     "A direct INSERT into assignment by the application role is refused; the only write path is the event command."
    ],
    "depends_on": [
     "HR-001",
     "HR-003",
-    "ai-platform: single command registry and write contract (dry run, idempotency key, requires_approval)",
-    "security: bp_policy initiate and approve checks, self-approval block"
+    "ai-platform: AI-002 write contract (dry run, idempotency key, requires_approval)",
+    "security: SEC-005 bp_policy initiate and approve checks",
+    "security: SEC-009 self-approval block"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
    "status": "proposed"
@@ -84,13 +90,14 @@
    "title": "Build the unified approvals inbox with dated delegation",
    "type": "build",
    "problem": "Approvals sit in separate HR and project screens and stall when the approver is away; six personas asked for one place to decide. Every process in HR, PSA and Finance needs somewhere to send a task.",
-   "outcome": "One inbox over bp_task (GET /tasks?mine, POST /tasks/{id}/decide) that any area can post tasks to, showing a short summary and the diff per item, usable at phone width, with delegation to a named person for a date range recorded on every decision taken under it.",
+   "outcome": "One inbox over bp_task (GET /tasks?mine, POST /tasks/{id}/decide) that any area can post tasks to, showing a short summary and the diff per item plus an optional context panel supplied by the posting area (for example budget, commitments and remaining from Finance), usable at phone width, with delegation to a named person for a date range recorded on every decision taken under it.",
    "personas": [
     "caio",
     "ceo",
     "chro",
     "employee",
-    "manager"
+    "manager",
+    "cfo"
    ],
    "source_wishes": [
     "CAIO-07",
@@ -98,25 +105,29 @@
     "CEO-10",
     "CHRO-10",
     "MGR-01",
-    "MGR-11"
+    "MGR-11",
+    "MGR-21",
+    "MGR-19"
    ],
    "value": 5,
    "effort": "M",
    "priority": "P0",
    "acceptance_criteria": [
-    "A task created by an HR process and a task posted through the documented task interface by a non-HR test process both appear in the same assignee's inbox with summary, diff and who has already approved.",
-    "Approve, deny and send-back each write an event with the decider and timestamp; the instance advances or stops accordingly.",
+    "A task created by an HR process and a task posted through the documented task interface by a non-HR test process both appear in the same assignee's inbox with summary, diff and who has already approved; the test process also posts a context panel (label, figures, plain-words result) and it is shown beside the diff unchanged, with the inbox computing none of it.",
+    "Approve, deny and send-back each write an event with the decider, the timestamp, the step's owning role and who the task was waiting on (approver, HR or finance partner, employee); the instance advances or stops accordingly, and a query returns elapsed time per waiting party for one instance.",
     "With a delegation from A to B for a date range, B sees and can decide A's tasks inside the range only; the decision records both B and 'on behalf of A'; outside the range B sees none.",
     "The initiator and the subject of an event cannot decide its task, and a delegation that would let someone approve their own request is refused.",
     "The inbox page has no horizontal scroll at 375 px width and a decision takes no more than two taps from the list."
    ],
    "depends_on": [
     "HR-001",
-    "security: self-approval and segregation-of-duties rules",
-    "security: autonomy policy (human-only decide_task)",
-    "ai-platform: summarize_bp and list_my_tasks tools",
-    "psa: time, expense and resource tasks posted to the inbox",
-    "finance: invoice and journal approvals posted to the inbox"
+    "security: SEC-009 self-approval and segregation-of-duties rules",
+    "security: SEC-002 autonomy policy decision (human-only decide_task), enforced by SEC-006",
+    "ai-platform: AI-004 command registry (summarize_bp and list_my_tasks tools)",
+    "psa: PSA-004 time and expense tasks posted to the inbox",
+    "finance: FIN-011 invoice approvals and FIN-006 journal approvals posted to the inbox",
+    "finance: FIN-014 budget, commitments and remaining supplied as the context panel (MGR-21)",
+    "assessment: ASM-011 reads waiting-party data for cycle time (MGR-19)"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
    "status": "proposed"
@@ -149,7 +160,7 @@
    "depends_on": [
     "HR-001",
     "HR-002",
-    "security: bp_policy correct and rescind rights",
+    "security: SEC-005 bp_policy correct and rescind rights",
     "HR-010"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
@@ -185,8 +196,8 @@
    "depends_on": [
     "HR-001",
     "HR-003",
-    "psa: booking and forecast collision check for time off",
-    "ai-platform: request_time_off and time_off_balance tools"
+    "psa: PSA-011 booking and forecast collision check for time off",
+    "ai-platform: AI-004 command registry (request_time_off and time_off_balance tools)"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_plan, time_off_request, time_off_ledger; balance = sum(ledger)); hr-kb/docs/business-processes.md Request Time Off and Correct Time Off; roadmap phase 1",
    "status": "proposed"
@@ -217,15 +228,14 @@
     "After a termination completes, a query shows zero open bp_task rows assigned to the leaver and each former task has a new assignee with the reassignment recorded.",
     "The hire process creates an onboarding checklist and the terminate process an offboarding checklist; each item shows owner, due date and status in one view, and overdue items are listed for HR.",
     "A pre-hire signed in as themselves can complete personal details, emergency contact and bank items at 375 px width, progress is saved per item, and they cannot see any other person's record.",
-    "An offboarding checklist cannot be marked complete while the account de-provisioning item is unconfirmed.",
+    "An offboarding checklist cannot be marked complete while the account de-provisioning item is unconfirmed; until HR-009 automates it, a named person confirms it by hand and that confirmation is recorded.",
     "Terminate dry run shows last day, notice warnings and the list of tasks and roles that will be reassigned, with no rows changed."
    ],
    "depends_on": [
     "HR-002",
     "HR-003",
-    "HR-009",
     "HR-010",
-    "security: role reassignment on leaver"
+    "security: SEC-016 role reassignment on leaver"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
    "status": "proposed"
@@ -262,9 +272,10 @@
    "depends_on": [
     "HR-001",
     "HR-002",
-    "security: RLS on rpt views and small-cell suppression",
-    "ai-platform: text-to-SQL over rpt views and saved reports",
-    "finance: position and headcount budget versus actual, loaded people cost"
+    "security: SEC-005 RLS on rpt views",
+    "security: SEC-010 small-cell suppression",
+    "ai-platform: AI-009 plain-language questions over rpt views",
+    "finance: FIN-014 position and headcount budget versus actual"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
    "status": "proposed"
@@ -274,7 +285,7 @@
    "title": "Load current-state HR data from Workday and reconcile it",
    "type": "build",
    "problem": "Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday.",
-   "outcome": "A repeatable loader that takes staged Workday extracts (workers as of a date, organisations, positions, job profiles, reference data), maps them through target_schema_mapping.csv, keeps Workday ids in external_ref, writes migration.snapshot events through the normal handlers, and produces a reconciliation report against Workday totals.",
+   "outcome": "A repeatable loader that takes staged Workday extracts (workers as of a date, organisations, positions, job profiles, reference data), maps them through target_schema_mapping.csv, keeps Workday ids in external_ref, writes migration.snapshot events through the normal handlers, and produces a reconciliation report against Workday totals. Each extract is defined per target table in a form the integration engine can take as an interface spec, so migration and supplier interfaces share one mapping tool if the integration area accepts CIO-19.",
    "personas": [
     "ceo",
     "chro",
@@ -284,7 +295,8 @@
     "CEO-07",
     "CHRO-15",
     "CIO-15",
-    "CIO-02"
+    "CIO-02",
+    "CIO-19"
    ],
    "value": 5,
    "effort": "L",
@@ -300,9 +312,11 @@
     "HR-001",
     "HR-002",
     "HR-007",
-    "data-map: resumable Workday extraction kit and stg_ landing",
-    "data-map: migration coverage report (target fields with no API source)",
-    "security: no tenant data in the public explorer or knowledge bases"
+    "integration: engine as migration extractor (CIO-19, no item id yet; INT-001 in progress)",
+    "data-map: MAP-016 dependency-ordered extraction plan",
+    "data-map: MAP-009 migration field-coverage report",
+    "data-map: MAP-017 HR knowledge base conforms to the contract (16 validator errors today)",
+    "security: SEC-003 no tenant data in the public explorer or knowledge bases"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
    "status": "proposed"
@@ -312,7 +326,7 @@
    "title": "Sign in through the company directory and drive accounts from HR events",
    "type": "build",
    "problem": "HR should be the source of truth for who has access, yet the hire process only raises an unhandled 'provision.account' topic and a leaver's account depends on someone remembering.",
-   "outcome": "Single sign-on through one named identity provider linked to person.auth_user_id, and an outbox handler that creates, updates and disables directory accounts through SCIM on hire, job change and termination, with a reconciliation report of HR status against directory status.",
+   "outcome": "Single sign-on through one named identity provider linked to person.auth_user_id, and an outbox handler that creates, updates and disables directory accounts through SCIM on hire, job change and termination, built from the integration engine's SCIM example mapping (12 of 12 fields resolved) and not a second hand-written connector, with a reconciliation report of HR status against directory status. SEC-016 owns the MFA and admin sign-in policy; this item owns the HR events that drive it.",
    "personas": [
     "cio",
     "ciso",
@@ -324,7 +338,7 @@
    ],
    "value": 4,
    "effort": "M",
-   "priority": "P1",
+   "priority": "P2",
    "acceptance_criteria": [
     "A person can sign in only through the configured identity provider; password sign-in is disabled and an unknown directory user gets no person record and no data.",
     "Completing a hire in a test tenant creates the directory account, and completing a termination disables it on the termination date; both calls are visible in the outbox with their result.",
@@ -335,10 +349,12 @@
     "HR-001",
     "HR-002",
     "HR-006",
-    "security: MFA and admin sign-in policy",
-    "security: agent identity and service-role key handling"
+    "integration: INT-001 engine core (SCIM example)",
+    "integration: personal data disclosure sign-off before an HR interface runs (CHRO-21, no item id yet)",
+    "security: SEC-016 SSO with enforced MFA and SCIM provisioning",
+    "security: SEC-001 agent identity decision"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0",
+   "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)",
    "status": "proposed"
   },
   {
@@ -364,7 +380,7 @@
    "acceptance_criteria": [
     "Exporting the same period twice gives byte-identical files; after a correction event the rerun shows only that delta and the earlier export record is kept.",
     "The file's control totals (employee count, starters, leavers, total base pay) match an independent query over the rpt views for the period.",
-    "The file validates against the named provider's published format using their validator or a committed schema check.",
+    "The file is produced from an integration engine spec and mapping sourced from the target schema (not hand-written export code) and validates against the named provider's published format using their validator or a committed schema check.",
     "A change effective after the period cut-off is excluded and listed in a 'next period' section of the export report.",
     "An imported payslip is visible to its owner and to payroll_admin only; a manager querying it gets nothing."
    ],
@@ -373,10 +389,14 @@
     "HR-004",
     "HR-005",
     "HR-012",
-    "finance: payroll results posting to the ledger and labour cost allocation",
-    "security: bank class grants and sensitive-read logging"
+    "integration: INT-001 engine core, INT-003 output validation, INT-004 header and trailer records",
+    "integration: build from the blueprint schema as a second source (CEO-18, no item id yet)",
+    "integration: source-tied totals and finance sign-off on money files (CFO-21, no item id yet)",
+    "integration: disclosure sign-off (CHRO-21) and decision register for values a supplier cannot carry, starting with gender (CHRO-20, EMP-18)",
+    "finance: FIN-013 payroll results posting to the ledger and labour cost allocation",
+    "security: SEC-010 bank class wall and SEC-008 sensitive-read logging"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 5 (GET /exports/payroll?period=) and roadmap phase 5 ('Do not build a payroll engine'); hr-kb/docs/security-model.md (Employee As Self: payslips)",
+   "evidence": "hr-kb/docs/ai-native-design.md section 5 (GET /exports/payroll?period=) and roadmap phase 5 ('Do not build a payroll engine'); hr-kb/docs/security-model.md (Employee As Self: payslips); /mnt/project-files/integration-engine/PAPDIS_FDD.md (55 fields, 18 agreed blank, 1 open decision on gender); /mnt/project-files/integration-engine/PAPDIS_FDD.md (55 fields, 18 agreed blank, 1 open decision on gender)",
    "status": "proposed"
   },
   {
@@ -410,9 +430,9 @@
     "HR-001",
     "HR-003",
     "HR-005",
-    "security: 'My data' page, explain_access and sensitive-read log visible to the employee",
-    "security: autonomy policy (no agent bank changes)",
-    "ai-platform: ask_policy and self-service question tools"
+    "security: SEC-011 'My data' page and SEC-008 sensitive-read log visible to the employee",
+    "security: SEC-006 autonomy enforcement (no agent bank changes)",
+    "ai-platform: AI-009 plain-language self-service questions"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
    "status": "proposed"
@@ -422,7 +442,7 @@
    "title": "Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts",
    "type": "build",
    "problem": "The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check.",
-   "outcome": "Compensation components and pay grades, request_comp_change and one-time payment on the same event rails, and a merit worksheet per org that produces bulk draft events with budget by org, out-of-grade flags and a pay-gap impact summary before approval. First slice: grades plus request_comp_change; the worksheet follows.",
+   "outcome": "Compensation components and pay grades, request_comp_change and one-time payment on the same event rails, and a merit worksheet per org that produces bulk draft events with budget by org, out-of-grade flags and a pay-gap impact summary by worker category of equal value (HR-017; grade alone is not the comparator) before approval. First slice: grades plus request_comp_change; the worksheet follows.",
    "personas": [
     "chro",
     "manager",
@@ -430,14 +450,15 @@
    ],
    "source_wishes": [
     "CHRO-07",
-    "MGR-04"
+    "MGR-04",
+    "CHRO-16"
    ],
    "value": 4,
    "effort": "L",
    "priority": "P2",
    "acceptance_criteria": [
     "A pay change above the grade maximum or above a configured percentage routes to an extra approver, shown in the dry run before submission.",
-    "The merit worksheet for one org produces one draft event per person; nothing changes in compensation until the batch is approved, and each resulting event has an approver and a reason code.",
+    "The merit worksheet for one org produces one draft event per person; nothing changes in compensation until the batch is approved, each resulting event has an approver and a reason code, and the pay-gap impact summary is grouped by worker category with cohorts under the SEC-010 minimum suppressed.",
     "The worksheet shows budget, proposed spend and remaining amount per org, and refuses submission over budget without a recorded override.",
     "A manager sees pay only for their own org subtree in the worksheet; a test as another manager returns no rows."
    ],
@@ -445,8 +466,10 @@
     "HR-001",
     "HR-002",
     "HR-003",
-    "security: compensation class grants and RLS",
-    "finance: merit budget by cost center"
+    "HR-017",
+    "security: SEC-005 compensation class grants and RLS",
+    "security: SEC-010 small-cell suppression",
+    "finance: FIN-014 merit budget by cost center"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.6 (compensation) and roadmap phase 3; hr-kb/docs/business-processes.md Compensation Review, Request Compensation Change, Request One-Time Payment",
    "status": "proposed"
@@ -463,7 +486,8 @@
    ],
    "source_wishes": [
     "CHRO-04",
-    "MGR-03"
+    "MGR-03",
+    "CHRO-18"
    ],
    "value": 3,
    "effort": "L",
@@ -472,16 +496,18 @@
     "Moving an application to 'ready for hire' opens a hire dry run whose position, pay and start date equal the offer, with no field re-entered.",
     "After the hire completes, the application, the employment and the person share one person id.",
     "Entering a candidate whose email or government id matches a former employee prompts a match, and accepting it attaches the new employment to the existing person with prior history visible.",
-    "A recruiter can read applications only for requisitions in their scope; a test as another recruiter returns nothing."
+    "A recruiter can read applications only for requisitions in their scope; a test as another recruiter returns nothing.",
+    "A requisition with no pay range cannot move to 'posted' (the refusal names the missing range), and the candidate and application records have no pay-history field: a schema test fails if one is added."
    ],
    "depends_on": [
     "HR-001",
     "HR-002",
     "HR-012",
-    "security: recruiter role with requisition scope",
-    "security: candidate retention and erasure"
+    "HR-017",
+    "security: SEC-005 recruiter role with requisition scope",
+    "security: SEC-011 candidate retention and erasure"
    ],
-   "evidence": "hr-kb/docs/data-model.md recruiting chain (job_requisition, job_application, candidate, pre_hire, worker; person stub); ai-native-design.md section 3.9 and roadmap phase 3 exit test 'Offer to hire without re-keying'",
+   "evidence": "hr-kb/docs/data-model.md recruiting chain (job_requisition, job_application, candidate, pre_hire, worker; person stub); ai-native-design.md section 3.9 and roadmap phase 3 exit test 'Offer to hire without re-keying'; blueprint/hr/schema.sql requisition (posting jsonb, no pay range column); check_catalogue.csv PE-04; blueprint/hr/schema.sql requisition (posting jsonb, no pay range column); check_catalogue.csv PE-04",
    "status": "proposed"
   },
   {
@@ -495,14 +521,15 @@
     "ceo"
    ],
    "source_wishes": [
-    "CHRO-03"
+    "CHRO-03",
+    "CHRO-19"
    ],
    "value": 3,
    "effort": "L",
    "priority": "P2",
    "acceptance_criteria": [
     "A scenario can be created, edited and discarded with no rows changed in org_unit, org_closure or assignment.",
-    "The comparison lists every employment whose manager, supervisory org or approver changes, with before and after values.",
+    "The comparison lists every employment whose manager, supervisory org or approver changes, with before and after values, and shows the HR-019 warnings the scenario would create (manager of one, unit with no manager, vacant manager position).",
     "Committing writes all events with the same effective date in one transaction; a forced failure on one row leaves nothing committed.",
     "After commit, the org chart as of the day before the effective date still shows the old structure."
    ],
@@ -511,7 +538,8 @@
     "HR-002",
     "HR-004",
     "HR-007",
-    "security: role scope recalculation on org change"
+    "HR-019",
+    "security: SEC-005 role scope recalculation on org change"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
    "status": "proposed"
@@ -549,8 +577,8 @@
     "HR-004",
     "HR-005",
     "HR-012",
-    "security: backup and tested restore before production data",
-    "data-map: resumable Workday extraction kit and stg_ landing"
+    "security: SEC-014 backup and tested restore before production data",
+    "data-map: MAP-016 dependency-ordered extraction plan"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 3 to 5 (migration.history and migration.snapshot events, reconcile, coexist then cut over by domain) and section 2 cost cliffs",
    "status": "proposed"
@@ -581,11 +609,147 @@
    ],
    "depends_on": [
     "HR-012",
-    "security: special-category and private-notes exclusion from models",
-    "psa: skills profile used for staffing"
+    "security: SEC-010 special-category and private-notes exclusion from models",
+    "psa: PSA-010 skills profile used for staffing"
    ],
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed"
+  },
+  {
+   "id": "HR-017",
+   "title": "Hold worker categories of equal value as a versioned object and gate job profile activation",
+   "type": "build",
+   "problem": "Iteration 1 treated grade as the pay comparator (CHRO-07). The directive's comparator is a category of work of equal value, and blueprint/hr/schema.sql job_profile has free-text, nullable job_family, management_level and pay_grade with no category at all, so any gap figure would be computed on groups nobody can defend.",
+   "outcome": "A worker_category table (code, name, the four objective criteria: skills, effort, responsibility, working conditions, with the scoring note, valid_during) and a dated job_profile to category assignment, exactly one per profile at any date; a job profile cannot be activated without family, grade, management level and category; an as-of view gives each employment its category.",
+   "personas": [
+    "chro",
+    "employee",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CHRO-16"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Activating a job profile with any of family, grade, management level or category missing is refused and the refusal names the missing field; a query for active profiles missing any of the four returns zero rows on the demo data (check JA-01 has nothing to find).",
+    "A database constraint rejects a second category assignment for one job profile over an overlapping date range.",
+    "Each category row stores the four criteria and who approved it; changing a category's criteria or a profile's assignment adds a new dated version through an event and leaves the earlier version readable.",
+    "The as-of view returns a different category for one demo employment at two dates, either side of a reassignment, and every active employment on the demo data has exactly one category today."
+   ],
+   "depends_on": [
+    "HR-001",
+    "assessment: ASM-002 check engine reads the same category definition for PE-02 and PE-03",
+    "assessment: ASM-009 regulation packs"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (stated in the wish, not in the knowledge base); blueprint/hr/schema.sql job_profile (lines 45 to 48)",
+   "status": "proposed"
+  },
+  {
+   "id": "HR-018",
+   "title": "Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes",
+   "type": "build",
+   "problem": "The assessment backlog produces the employer's pay gap report, but nothing serves the individual duties, which apply from transposition and not from the first report: a worker's right to their own pay level and their category's averages within two months, published progression criteria, and a joint assessment when a category gap reaches 5%.",
+   "outcome": "First slice: a request_pay_information process on the event rails that returns a one-page statement (own pay level, grade range and position in it, average pay by sex for the worker's category), with small cohorts routed to an HR task and not answered automatically, and a two-month due date tracked in the inbox. Second slice: pay progression criteria published per category on the 'me' page, and a joint pay assessment case with an owner and due date, opened when a category shows an unexplained gap at or over the threshold. Pay range on requisitions and no pay-history field are in HR-013.",
+   "personas": [
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [
+    "CHRO-18",
+    "EMP-21"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An employee signed in as themselves submits the request and receives a statement showing their pay level, their grade range and position in it, and the average pay by sex for their category; asking for another person's statement returns nothing.",
+    "When either sex in the category has fewer workers than the suppression minimum set by SEC-010 and ASM-003, no average is shown; the request becomes an HR task and the employee sees that a person will answer and by when.",
+    "Every request carries a due date two months after submission; a view lists open requests by days remaining and overdue ones, and each answer is an event recording who or what answered and when.",
+    "The averages on the statement equal the result of the documented rpt query for that category and date, which a reviewer can run; the statement states its as-of date and the definition of pay used (base only, or base plus variable and benefits in kind).",
+    "On demo data with a planted 6% unexplained gap in one category, a joint pay assessment case is opened with an owner and due date; a category at 4% opens none; the threshold is configuration, not code."
+   ],
+   "depends_on": [
+    "HR-017",
+    "HR-012",
+    "HR-011",
+    "HR-003",
+    "HR-007",
+    "assessment: ASM-002 adjusted gap by category (PE-02) as the single calculation",
+    "assessment: ASM-003 small-cohort and special-category privacy rule",
+    "assessment: ASM-009 regulation packs with effective dates",
+    "security: SEC-010 small-cell suppression",
+    "security: SEC-008 sensitive-read logging"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-02 (5% trigger), PE-03, PE-04, RW-03; Directive (EU) 2023/970 Art 5, 6, 7 and 10 (stated in the wishes, not in the knowledge base); backlog ASM-009 covers employer measures only",
+   "status": "proposed"
+  },
+  {
+   "id": "HR-019",
+   "title": "Run the people-side check rules as live warnings in every dry run",
+   "type": "build",
+   "problem": "The assessment will find managers of one, units with no manager, pay outside range and incomplete job profiles after the fact, while the target system's dry run could stop them being created. ASM-002 and HR-002 are about to be built with separate rule formats.",
+   "outcome": "One rule format agreed with the assessment area (check id, SQL or predicate over the shared schema, threshold from config, severity) and a dry-run hook that evaluates the proposed after-state against the people-side rules (ORG-01, ORG-03, ORG-05, RW-03, RW-04, JA-01, DQ-01) and prints each hit in the diff with its check id and threshold. First slice: Hire and Change Job; Terminate and the reorganisation scenario join when HR-006 and HR-014 exist. The engine and the rule library stay with the assessment area; this item is the hook and the mapping of rules onto the target schema.",
+   "personas": [
+    "chro",
+    "manager",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CHRO-19"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A committed rule file used by the dry run carries the same check ids and thresholds as the assessment catalogue; a test fails if a check id in the hook is missing from check_catalogue.csv or its threshold differs from the assessment config.",
+    "On demo data, a job change dry run that would leave a manager with one direct report shows an ORG-01 warning with the threshold; a hire above the incumbent median for the profile shows RW-04; a termination dated before the hire date shows DQ-01 as a blocking error.",
+    "Changing a threshold in config changes the dry-run result with no code change, and the same change alters the assessment run's result for that check on the same data.",
+    "Warnings never change data and never block by themselves unless the rule's severity is 'error'; submitting past a warning records the warning ids and the submitter's reason on the event.",
+    "A manager sees only warnings computed from rows they are allowed to read: an RW-04 warning shown to a manager without the compensation grant says a pay rule was triggered and names the approver who can see it, with no pay figure."
+   ],
+   "depends_on": [
+    "HR-002",
+    "HR-001",
+    "assessment: ASM-002 check engine and shared rule format",
+    "assessment: ASM-007 versioned thresholds with source tags",
+    "security: SEC-005 RLS on the rows a warning reads",
+    "HR-017 (for JA-01)"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-03, ORG-05, JA-01, RW-03, RW-04, DQ-01 and gaps.csv G3 (rules as SQL with thresholds); hr-kb/docs/ai-native-design.md section 5 (POST /events?dry_run=true)",
+   "status": "proposed"
+  },
+  {
+   "id": "HR-020",
+   "title": "Load the three blueprint schemas into one Postgres in CI and report every collision",
+   "type": "safeguard",
+   "problem": "blueprint/hr, blueprint/finance and blueprint/psa schema.sql (35, 30 and 41 tables) declare no schema or search_path and already clash: event_log and org_unit (HR and PSA), bank_account and outbox (HR and Finance), company (PSA and Finance), plus person against PSA's worker and Finance's party. pipeline/blueprint.py only renders the SQL as HTML, so nothing has ever executed it and the shared core is an assumption.",
+   "outcome": "A CI job that applies each schema.sql alone and then all three together to an empty Postgres, and writes a committed collision report (clashing table, type, function and foreign key names, with the columns each side declares) and a baseline file of known collisions that may only shrink. HR-001 resolves the list; this item makes it visible and stops it growing.",
+   "personas": [
+    "cio",
+    "caio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [
+    "CIO-17"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "One documented command starts an empty plain Postgres (the same image CI uses), applies each of the three schema.sql files alone and reports pass or the first failing statement with file and line for each.",
+    "The combined run produces a committed report naming every clashing object; it lists at least event_log, org_unit, bank_account, outbox and company, each with the differing column lists side by side.",
+    "CI fails when a collision appears that is not in the committed baseline, and fails when a baseline entry no longer collides until it is removed, so the baseline can only shrink; a reviewer can see this by adding a duplicate table name in a branch.",
+    "The job runs in .github/workflows on every change under blueprint/ and needs no Supabase-only feature or network secret.",
+    "The report also lists the same concept under different names (person, worker, party; bp_task, approval_task; bp_definition, approval_policy) from a committed synonym list, as input for HR-001."
+   ],
+   "depends_on": [
+    "data-map: MAP-001 pipeline CI (done)"
+   ],
+   "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/",
+   "status": "picked"
   }
  ]
 }

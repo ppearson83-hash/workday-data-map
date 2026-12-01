@@ -3,9 +3,9 @@
 Area files are the source of truth for items; edit those (or let a PM agent), then rerun."""
 import json, glob, os, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment"]
+ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment", "integration"]
 NAMES = {"data-map": "Data map and explorer", "ai-platform": "AI/agent platform and MCP", "security": "Security and trust",
-         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment"}
+         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment", "integration": "Integration build engine"}
 EFF = {"S": 1, "M": 2, "L": 3, "XL": 4}
 areas = {}
 for p in glob.glob(os.path.join(ROOT, "backlog/areas/*.json")):
@@ -35,7 +35,7 @@ json.dump(out, open(os.path.join(ROOT, "backlog.json"), "w"), indent=1, ensure_a
 L = ["# Backlog", "",
      f"Iteration {meta['iteration']}, generated {out['generated']} by `backlog/build_backlog.py`. Do not edit by hand: "
      "edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).", "",
-     f"{len(items)} items from {len(wishes)} persona wishes (8 personas, 7 product areas). "
+     f"{len(items)} items from {len(wishes)} persona wishes (8 personas, 8 product areas, 2 iterations). "
      "Status values: proposed, picked, in_progress, done, parked.", "",
      "## Suggested first picks", "", "The orchestrator's pick across all areas: " + ", ".join(meta_rec) + ".", "",
      "## Do next (P0)", "", "| Id | Item | Area | Value | Effort | Personas | Status |", "|---|---|---|---|---|---|---|"]
@@ -61,9 +61,10 @@ print(json.dumps(out["counts"], indent=1)); print({p: sum(1 for i in items if i[
 
 # Data for the "Project status" artifact (backlog/status/index.html fetches status.json)
 ws = json.load(open(os.path.join(ROOT, "backlog/workstreams.json")))
+waiting = json.load(open(os.path.join(ROOT, "backlog/waiting.json")))
 done = sum(1 for i in items if i.get("status") == "done")
 status = {"updated": out["generated"], "iteration": out["iteration"],
           "summary": f"{len(items)} backlog items across {len(out['areas'])} product areas, drawn from {len(wishes)} wishes by 8 personas. {done} done so far.",
-          "workstreams": ws, "areas": out["areas"],
+          "workstreams": ws, "waiting": waiting, "areas": out["areas"],
           "items": [{k: i.get(k) for k in ("id","title","area","type","problem","outcome","personas","value","effort","priority","acceptance_criteria","depends_on","recommended")} | {"status": i.get("status", "proposed")} for i in items]}
 json.dump(status, open(os.path.join(ROOT, "backlog/status/status.json"), "w"), ensure_ascii=False)
