@@ -116,6 +116,14 @@ def write_hash_list(kbs):
 
 def refresh(kb):
     keep, _ = master_files(kb)
+    # Guard against an empty or half-synced master wiping the snapshot.
+    if not (snapshot.MASTERS[kb] / "kb_manifest.json").is_file() or not keep:
+        raise SystemExit(f"{kb}: master has no kb_manifest.json or no files to copy; refusing to refresh")
+    have = set(snapshot.files_on_disk(snapshot.kb_dir(kb))) - {"kb_manifest.json"} if snapshot.kb_dir(kb).is_dir() else set()
+    gone = have - set(keep)
+    if have and len(gone) > len(have) // 2:
+        raise SystemExit(f"{kb}: master is missing {len(gone)} of {len(have)} snapshot files; refusing to refresh "
+                         "(check the master, then delete the files from the snapshot by hand if intended)")
     m, d = snapshot.MASTERS[kb], snapshot.kb_dir(kb)
     d.mkdir(parents=True, exist_ok=True)
     for p in set(snapshot.files_on_disk(d)) - set(keep) - {"kb_manifest.json"}:

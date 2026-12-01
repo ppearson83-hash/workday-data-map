@@ -274,11 +274,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.all == bool(a.kb_dir):
         ap.error("give one KB folder or snapshot id, or --all")
+    if a.all and a.manifest:
+        ap.error("--manifest applies to one KB, not --all")
     targets = list(snapshot.KBS) if a.all else [a.kb_dir]
     resolver = Resolver(a.data_dir, a.bp_registry)
     worst = 0
     for t in targets:
-        kb_dir = snapshot.kb_dir(t) if t in snapshot.KBS and not Path(t).is_dir() else Path(t)
+        kb_dir = snapshot.kb_dir(t) if t in snapshot.KBS else Path(t)   # a bare id always means the snapshot
         mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
         worst = max(worst, run_one(kb_dir, mpath, resolver, a.report_dir, a.fail_on))
     return worst
