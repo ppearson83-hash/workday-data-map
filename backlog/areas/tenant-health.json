@@ -2,9 +2,7 @@
  "area": "tenant-health",
  "vision": "Give every Workday tenant owner one honest, evidenced number (the Tenant Health Score, 300 to 850) built from read-only checks across data, configuration and integrations, so they can watch health improve extract by extract and show an auditor why it moved. Reuse the assessment engine, Workday's own delivered audits and the map, and keep every snapshot private, hash-chained and free of personal data.",
  "open_questions_for_owner": [
-  "Are the pillar weights config 40%, data 35%, integration 25% and the caps (one open severity-5 red caps at 669, three at 579) the ones you want boards to see, or should a customer be allowed to tune them?",
-  "Should Workday's native exception audits (Security Exception Audit, Tenant Analyzer and the other 20+ audits, 10 checks in the catalogue) count toward the score from day one, or be shown beside it as information until their thresholds are calibrated on more than the demo tenant?",
-  "The demo tenant expires on 2026-12-08: may we run the read-only proof checks on it before then (through your signed-in browser or the Workday MCP once consent is given), and may its score be shown outside the project with the tenant unnamed?"
+  "May the demo tenant's health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday's native audits from day one, were taken as proposed on 2026-12-01 under the owner's standing approval.)"
  ],
  "items": [
   {
@@ -190,7 +188,7 @@
     "ASM-016"
    ],
    "evidence": "persona checks AUD-HC-01..11, CISO-HC-01..20, CIO-HC-16..18; check_catalogue SEC-01..07, PLT-06",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-006",
@@ -229,7 +227,7 @@
     "ASM-016"
    ],
    "evidence": "persona checks CFO-HC-01..20, AUD-HC-09, 12, 13, 15, 17; check_catalogue FIN-01..05",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-007",
@@ -271,7 +269,7 @@
     "SEC-023"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; persona checks CIO-HC-01..13, CISO-HC-19, PAY-HC-19..20",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-008",
@@ -449,7 +447,7 @@
     "TH-011"
    ],
    "evidence": "score.py explain(); SCORE.md 'What moved the score' and 'Reason codes'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-013",
@@ -512,7 +510,7 @@
     "ASM-005"
    ],
    "evidence": "backlog/status/status.json and index.html; SEC-003",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-015",

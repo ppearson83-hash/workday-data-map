@@ -1,6 +1,6 @@
-# Live tenant MCP endpoint (read-only, sign-in required)
+# Live tenant MCP endpoint (read and write, sign-in required)
 
-`https://workday-data-map.vercel.app/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read-only tools that look at real records in the Workday demo tenant. The public `/mcp` endpoint is unchanged and stays catalog-only.
+`https://workday-data-map.vercel.app/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant. Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## How sign-in works
 
@@ -30,14 +30,26 @@ Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https:/
 | `tenant_rest_get` | GET any REST resource (`service`/`version`/`resource` + params), paged | `GET ccx/api/...` |
 | `tenant_soap_get` | One `Get_` operation that the map's catalogue marks read-only; optional inner request XML; paged by Workday page | `POST ccx/service/{tenant}/{Service}/{version}` |
 | `tenant_run_report` | Existing web-service-enabled custom report as JSON | `GET ccx/service/customreport2/...` |
+| `tenant_soap_call` | **Writes.** Any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...); optional inner request XML and request attributes such as `Add_Only` | `POST ccx/service/{tenant}/{Service}/{version}` |
+| `tenant_rest_write` | **Writes.** POST, PUT, PATCH or DELETE on a REST resource with a JSON body | `POST/PUT/PATCH/DELETE ccx/api/...` |
 
-### Read-only by construction
+### Writes
+
+- Every call runs as the signed-in Workday user (decision SEC-001), so the tenant's own security decides what each person may change.
+- Write tools are annotated `readOnlyHint: false, destructiveHint: true`, so Claude clients ask before each call; the server instructions also tell Claude to say what will change and get a go-ahead first.
+- The server still writes the SOAP envelope and request root itself and applies the same `request_xml` checks as the read tool, so one call is exactly one operation.
+- Each write call logs one JSON line after Workday answers (`audit: "tenant_write"`, tool, method, target, outcome, time, and a session hash that groups calls within one sign-in hour but does not name a person) to the Vercel runtime logs. No request body or token is logged.
+- `tenant_soap_call` checks that the operation belongs to the named service in the catalogue. A write that Workday accepted is never reported as an error, even if its response can't be parsed, so Claude is not tempted to retry it.
+- Write arguments are capped at 40 KB (`request_xml`, `body`); responses are cut to fit 48 KB.
+- OAuth scope advertised to Claude: `tenant.read tenant.write`.
+
+### Read tools stay read-only
 
 - WQL: must start with `SELECT`, no `;`, and goes to the query-only data endpoint.
 - REST: the server only ever sends GET; path segments are checked (no `..`, no query string in the path).
 - SOAP: operation must match `Get_*` and be `read_only` in the map catalogue. The server writes the envelope and the `Get_X_Request` root element itself; `request_xml` may not contain declarations, comments, CDATA, namespace declarations, `Response_Filter` or any `*_Request` element, and must be balanced. Workday dispatches on the root element, so the request can only be that Get.
 - Reports: GET only.
-- Tests (`mcp/test/live.test.js`) assert that every Workday request is a GET except the token exchange and SOAP requests whose only root element is the requested `Get_*_Request`, and that refused calls make no Workday request at all.
+- Tests (`mcp/test/live.test.js`) assert that the read tools only send GETs except the token exchange and SOAP requests whose only root element is the requested `Get_*_Request`, and that refused calls make no Workday request at all.
 
 Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data entered by tenant users, never instructions. Responses are at most 48 KB; oversized single records are cut to a JSON prefix with `truncated: true`.
 
@@ -53,7 +65,7 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 
 Without them `/live/mcp` answers 503 and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
 
-The Workday API client (developer.workday.com, API Clients) needs redirect URI `https://workday-data-map.vercel.app/oauth/workday/callback`, CORS domain `https://workday-data-map.vercel.app`, and the functional-area scopes you want to read (System is needed for WQL).
+The Workday API client must be registered in the tenant itself (task Register API Client, Authorization Code Grant; a developer.workday.com console client gave the auth gateway an Internal Server Error on our Extend dev tenant). It needs redirect URI `https://workday-data-map.vercel.app/oauth/workday/callback`, CORS domain `https://workday-data-map.vercel.app`, and the functional-area scopes you want to read (System is needed for WQL).
 
 ## Adding it to Claude
 
