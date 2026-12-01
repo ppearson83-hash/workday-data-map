@@ -26,5 +26,17 @@
       "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
       "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/*.json,health/catalogue.json}"
     }
+  },
+  "worker": {
+    "main": "worker/index.js",
+    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js and mcp/data/map.json.gz"
+  },
+  "headers": {
+    "/data/*": {
+      "Cache-Control": "public, max-age=3600"
+    },
+    "/data/*.arrow": {
+      "Content-Type": "application/vnd.apache.arrow.stream"
+    }
   }
 }

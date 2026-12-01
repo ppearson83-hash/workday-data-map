@@ -22,9 +22,9 @@ steps = pd.read_csv(snapshot.path('hr', 'data/bp_steps_hr.csv'))
 bom = pd.read_csv(snapshot.path('hr', 'data/business_object_map.csv'))
 bom_map = {str(b).lower(): t for b, t in zip(bom.business_object, bom.table) if isinstance(t, str)}
 for r in h.itertuples():
-    bp = snake(r.bp_type)
-    st = steps[steps.bp_type == r.bp_type].sort_values('step_order')
-    P.append(dict(bp_id=bp, name=r.bp_type, area='HR', subarea=clean(r.hr_area), purpose=clean(r.purpose),
+    bp = r.bp_id   # canonical bp_id (KB contract); bp_name is the display name
+    st = steps[steps.bp_id == bp].sort_values('step_order')
+    P.append(dict(bp_id=bp, name=r.bp_name, area='HR', subarea=clean(r.hr_area), purpose=clean(r.purpose),
         initiators=j(r.initiating_security_groups), approvers=j(r.approval_security_groups),
         steps=' > '.join(st.step_name.astype(str)) or clean(r.subprocesses), source='hr-kb: docs/general knowledge', confidence=clean(r.confidence)))
     for o in split(r.objects_touched):
@@ -34,8 +34,8 @@ for r in h.itertuples():
     for _, s in st.iterrows():
         S.append(dict(bp_id=bp, step_order=str(s.step_order), step_type=clean(s.step_type), step_name=clean(s.step_name), group=clean(s.typical_security_group)))
 links = pd.read_csv(snapshot.path('hr', 'data/bp_op_links.csv'))
-for r in links[links.matched_tool_name.notna() & links.confidence.isin(['high','medium'])].itertuples():
-    A.append(dict(bp_id=snake(r.bp_type), op_id=f"{r.matched_segment.replace(' ','_')}.{r.matched_title.replace(' ','_')}"))
+for r in links[links.op_id.notna() & links.bp_id.notna() & links.confidence.isin(['high','medium'])].itertuples():
+    A.append(dict(bp_id=r.bp_id, op_id=r.op_id))
 for r in pd.read_csv(snapshot.path('hr', 'data/security_groups_hr.csv')).itertuples():
     G.append(dict(group_name=r.group_name, area='HR', group_type=clean(r.group_type), typical_domains=j(r.typical_domains), typical_processes=j(r.typical_bp_actions), source='hr-kb'))
 

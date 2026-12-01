@@ -29,9 +29,10 @@ jobs:
       - name: Test committed data
         run: python -m pytest -q
       - name: Validate the knowledge base snapshots
-        # Fails if a snapshot file changed without its kb_manifest.json (integrity errors).
-        # Content errors are tracked in kb/reports/, checked for drift below.
-        run: python -m kb.validate --all --report-dir kb/reports --fail-on integrity
+        # Fails on any contract error: a snapshot file changed without its kb_manifest.json
+        # (integrity) or a key that is malformed or does not resolve (content, MAP-017).
+        # Warnings stay in kb/reports/, checked for drift below.
+        run: python -m kb.validate --all --report-dir kb/reports
       - name: Rebuild data from sources
         run: pipeline/run.sh
       - name: Fail on drift between committed and rebuilt data

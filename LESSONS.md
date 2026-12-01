@@ -27,9 +27,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Knowledge bases (research threads)
 - Each thread chose its own business-process ids; PSA and Finance ship `bp_aliases.csv` to map variants to canonical ids. Apply it before joining, and drop aliases whose canonical id is empty.
-- HR uses BP display names (`bp_type`), Finance/PSA use snake_case `bp_id`; snake_case the HR names to join.
-- HR `web_service_ops` is free text with notes ("verify)", "None direct"); use `bp_op_links.csv` matched ops instead.
+- HR used BP display names (`bp_type`); since MAP-017 every HR file has `bp_name` plus a canonical `bp_id`, so join on `bp_id` in every KB.
+- HR `web_service_ops` was free text with notes ("verify)", "None direct"); it now holds only exact matches from `bp_op_links.csv`, and the text as written is in `web_service_ops_raw`.
 - More DuckDB reserved words to avoid as aliases: `access`, `group` (quote as "group").
+
+- Conforming a KB (MAP-017): fix the masters with an idempotent script (`python3 -m kb.conform hr psa`), never the snapshot, or the next `kb.refresh` undoes it. Back the masters up first; they are shared project files with no history.
+- REST catalog tool names don't follow one pattern (`find_project`, `create_timeTracking_workers_workerTimeBlock`, `update_timeTracking_workers_worker_time_block`), so method+path to op_id needs a checked hand map on top of the `<verb>_<api>_<path>` guess.
+- Renaming an op to its current name can make two chain rows identical (old `Put_Customer_Contract` row vs existing `Submit_Customer_Contract` row); dedupe keeping the higher confidence.
+- A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
+- The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
@@ -53,7 +59,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A stateless Streamable HTTP MCP server is just JSON-RPC over POST: answer `initialize`, `tools/list`, `tools/call`, `ping`; return 202 with no body for notifications and 405 for GET (no SSE). The official SDK client connects to that fine, so no SDK dependency is needed server-side.
 - Ship the map to the function as one gzipped JSON bundle (about 1.3 MB, loads in about 0.1 s, about 50 MB heap) and list it in `vercel.json` `functions.includeFiles`; no DuckDB in the function.
 - Page by bytes as well as by row count: a 380-column table fits about 45 rows in 20 KB.
-- psa_chain.csv op ids that are REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) don't resolve to the operation catalogue; they keep `op_id` null and an `inferred` op hop.
+- psa_chain.csv op ids that were REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) are now catalog op_ids (`Projects.create_projects_projects`, `Revenue_Management.Submit_Customer_Contract`); the 8 the catalog lacks keep `op_id` empty and the text in `op_candidate`.
 - DuckDB 2.0 Python relations have no `fetchone()`; use `.fetchall()[0][0]`.
 
 ## Reproducibility
@@ -105,6 +111,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
 - An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
 
+## Shared core schema (HR-001)
+- The core lives in `blueprint/core/migrations` and the collision check treats it as a fourth area: each area is loaded on top of it (side by side with `search_path=<area>,core,extensions`), so an area redefining a core table shows up as `table:x@core,<area>`.
+- The cloud sandbox can get pgvector after all: `apt-get install -y postgresql-16-pgvector`. Start a throwaway server with `initdb`/`pg_ctl` from `/usr/lib/postgresql/16/bin` as the `postgres` user on a spare port.
+- An append-only table cannot carry a mutable `status` column. `event_log` keeps none; `event_log_status` derives in effect, corrected or rescinded from later events, and a trigger (not only a revoke, and not a `do instead nothing` rule) refuses UPDATE, DELETE and TRUNCATE.
+- PSA's `set_updated_at` loop adds a trigger to every table with `updated_at` in its schema; core tables have no `updated_at` so the loop never touches them when everything shares `public`.
+- `pg_dump` 16.15 writes `\restrict <random token>` lines; strip them before comparing two schema dumps.
+- SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
@@ -114,3 +129,21 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Vercel deployment limit
 - The Hobby plan caps deployments per day. With many threads pushing, every push to every branch made a preview deployment and the cap was hit on 2026-12-01, which also blocks production deploys for 24 hours.
 - vercel.json now sets git.deploymentEnabled {"claude/*": false}, so working branches make no preview deployments. Only main deploys. Batch pushes anyway.
+
+## Finance and contract ids in the map MCP (AI-017)
+- A chain row count only matches its source file if the bundle keeps one row per source row. HR used to expand each process-to-operation link per table (1 link x 13 tables); it now keeps the link and lists `table_ids`.
+- The catalogue has tool names with spaces (`create_Prism Analytics_buckets`), so a contract op_id derived from them is malformed. Fold runs of non-id characters to `_` on both sides of the op key (build_bundle.py `opnorm`, server.js `opKey`) and assert every op id matches the contract regex.
+- The same contract bp_id appears in several knowledge bases (`create_project` is in PSA and Finance), so a business process row id must include the KB (`finance/create_project`), and trace_chain on a process returns every KB's rows unless `kb` is given.
+- A display name can equal an old id (`project_event` is PSA's old id and Finance's "Project Event"). Check the legacy id table before name matching when the input looks like an id, or the old id is answered without the notice.
+- The Finance snapshot has no approve or view groups at all: the master's approvers were tenant reads and kb.refresh drops them. Say so in the answer rather than returning an empty list that looks like "nobody approves".
+- Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
+- `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
+- A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
+
+## Moving to Cloudflare Workers (free)
+- Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
+- Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
+- `wrangler dev` runs the real Workers runtime (workerd) in the cloud sandbox; installing wrangler from npm works there. Test OAuth routes with dummy `--var` values and a sealed token made in Node with the same secret.
+- Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
+- Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
+- The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.

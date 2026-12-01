@@ -565,7 +565,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -712,7 +712,7 @@
     "finance: FIN-005 adopts shared company, org_unit, outbox and dated role holders on org units (CFO-22)"
    ],
    "evidence": "blueprint/hr/schema.sql (35 tables; event_log append-only is a comment only) and blueprint/README.md 'One shared core, three modules'; hr-kb/docs/ai-native-design.md section 3 (DDL sketch) and 'Effective dating and as-of queries'; roadmap phase 0; hr-kb/data/target_schema_mapping.csv",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -1196,8 +1196,8 @@
     "SEC-003",
     "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
-   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
-   "status": "in_progress",
+   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}; delivered in PR #11: explorer, MCP bundle and validator read kb/snapshot/ through kb/snapshot.py.",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -1229,8 +1229,8 @@
     "MAP-002",
     "MAP-011"
    ],
-   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract')",
-   "status": "proposed",
+   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },

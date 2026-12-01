@@ -1,15 +1,12 @@
 -- Free-to-run, AI-native Finance core schema (Postgres). Blueprint derived from the Workday Finance KB.
 -- Design: append-only ledger, dimensions as rows (not 137 worktag columns), one party table, typed documents,
 -- generic workflow state + policy-as-code, bitemporal master data, actor_type on every audit row.
+-- Loads on top of the shared core (blueprint/core, HR-001): blueprint/core/migrate.sh first, then this file.
 
 create extension if not exists pgcrypto;
 
 -- ---------- reference / setup ----------
-create table currency (code char(3) primary key, name text not null, minor_units int not null default 2);
-create table company (
-  id uuid primary key default gen_random_uuid(), code text unique not null, name text not null,
-  base_currency char(3) not null references currency, parent_id uuid references company,   -- company hierarchy
-  valid_from date not null default current_date, valid_to date, external_ids jsonb not null default '{}');
+-- currency and company are in the shared core (blueprint/core, HR-001), applied before this file.
 create table fiscal_period (
   id uuid primary key default gen_random_uuid(), company_id uuid not null references company,
   year int not null, period int not null, starts_on date not null, ends_on date not null,
@@ -116,8 +113,7 @@ create table workflow_event (  -- append-only state transitions for every docume
   id bigserial primary key, document_id uuid not null references document, from_state text, to_state text not null,
   action text not null, actor uuid, actor_type text not null check (actor_type in ('human','agent','system')),
   policy_id text references approval_policy, comment text, at timestamptz not null default now());
-create table outbox (id bigserial primary key, event_type text not null, subject_id uuid not null, payload jsonb not null,
-  created_at timestamptz not null default now(), delivered_at timestamptz);
+-- outbox is in the shared core (HR-001): topic = event type, processed_at = delivered.
 create table audit_log (id bigserial primary key, table_name text not null, row_id uuid, action text not null,
   actor uuid, actor_type text not null, before jsonb, after jsonb, at timestamptz not null default now());
 

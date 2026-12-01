@@ -94,3 +94,11 @@ Rules: no secrets, tenant URLs, client ids, personal emails or account names; re
 - The Workday CLI installer was downloaded through the owner's Chrome; installing it was left to the owner.
 - "Project status" now opens with a "Waiting on you" section listing what needs the owner.
 - **Asked (22:11):** "create a running log of what we are doing so we can share with other people to do the same." This log and the playbook, PR to follow.
+
+## Iteration 2: close the exposure, then foundations (2026-12-01)
+**Asked:** the owner picked "Close exposure, then foundations" from the three proposed picks, then gave standing approval to take the recommended option on open decisions.
+**Decided:** agents act as the signed-in person (owner, SEC-001). Autonomy policy in three tiers, rules never models for low-risk steps and a person for anything touching money or employment (recommended option, SEC-002). Only the main branch deploys; test locally or in CI; batch pushes (owner).
+**Built:** SEC-003 publish only an allow-listed folder (PR #12). HR-020 load all three blueprint schemas in one database in CI (PR #9). MAP-011 one knowledge base snapshot feeds the explorer, the MCP bundle and the validator (PR #11). INT-001 integration engine (PR #6). Browser smoke tests (PR #10). A ninth backlog area, Tenant health (PR #16). Project status gained "Waiting on you" and "Not yet live" sections.
+**Outcome:** 183 backlog items in 9 areas, 7 done. The site no longer publishes the repository root; source and tenant-derived files return 404. Five table name clashes between the HR, PSA and Finance schemas are now listed and baselined.
+**Lessons:** a free hosting plan caps deployments per day and every push to every branch counted, so previews were switched off for working branches. A second publish boundary file broke the first one's check, so run the publish script before every pull request. Give each parallel agent its own scratch file names.
+**Next:** HR-001 shared core schema, AI-017 Finance and contract ids in the map MCP, MAP-017 make the HR and PSA knowledge bases conform. Then a persona and product manager refresh.

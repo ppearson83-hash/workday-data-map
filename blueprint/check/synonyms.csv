@@ -1,9 +1,10 @@
-concept,hr,finance,psa,note
-Person or party,person,party,worker|customer,"The shared core says one party/person table. HR person is a human; Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers."
-Approval task,bp_task,,approval_task,An approval or to-do step that a person or agent decides on.
-Process or approval definition,bp_definition,approval_policy,,"Versioned rules for who initiates and approves; HR also has bp_policy for security."
-Process instance and history,bp_instance|event_log,workflow_event,event_log,"Append-only history of state changes; event_log clashes by name between HR and PSA."
-Audit trail,access_log,audit_log,,HR logs reads by humans and agents; Finance logs row changes.
-Counterparty bank account,bank_account,party_bank_account,,"HR bank_account is a person's pay account, which is Finance party_bank_account; Finance bank_account is the company's own account."
-AI knowledge chunks,doc_chunk,,ai_embedding,"Text plus embedding for retrieval; HR uses pgvector, PSA uses real[] with an optional pgvector upgrade."
-Customer invoice,,document,invoice,"Finance holds invoices as document rows with doc_type customer_invoice; PSA has its own invoice table."
+concept,core,hr,finance,psa,note
+Person or party,person,,party,worker|customer,"The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers. PSA-001 points worker at person and employment; FIN-005 links worker payees to person."
+Approval task,bp_task,,,approval_task,"An approval or to-do step that a person or agent decides on. PSA approval_task maps onto the core bp_task (PSA-001, HR-003)."
+Process or approval definition,bp_definition,bp_policy,approval_policy,,"Versioned rules for who initiates and approves; HR bp_policy holds who may initiate or approve. Finance approval_policy rows become bp_definition rows (FIN-005)."
+Process instance and history,bp_instance|event_log,,workflow_event,,"Append-only history of state changes. The core event_log replaced HR's and PSA's (HR-001); Finance workflow_event is document state history that FIN-005 can write as event_log rows."
+Audit trail,,access_log,audit_log,,HR logs reads by humans and agents; Finance logs row changes.
+Counterparty bank account,,person_bank_account,party_bank_account,,"HR person_bank_account is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account."
+Cost center,org_unit,,dimension_value,,"The core keeps cost centers as org_unit rows with org_type cost_center; Finance keeps them as dimension_value rows with dimension_type cost_center. FIN-005 maps one onto the other."
+AI knowledge chunks,,doc_chunk,,ai_embedding,"Text plus embedding for retrieval; HR uses pgvector, PSA uses real[] with an optional pgvector upgrade."
+Customer invoice,,,document,invoice,"Finance holds invoices as document rows with doc_type customer_invoice; PSA has its own invoice table."

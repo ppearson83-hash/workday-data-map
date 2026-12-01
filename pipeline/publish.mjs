@@ -52,6 +52,29 @@ for (const [dir, pats] of Object.entries(cfg.dirs)) {
   }
 }
 
+// Cloudflare Workers (docs/HOSTING.md): wrangler.jsonc must serve exactly the output folder as static assets, and its
+// Worker entry must be the allow-listed one (it bundles only what it imports; nothing bundled is served as a file). _headers is generated, not copied from the repo.
+const wranglerFile = path.join(root, 'wrangler.jsonc');
+// wrangler prefers wrangler.json, then wrangler.jsonc, then wrangler.toml, and deploy can be redirected by
+// .wrangler/deploy/config.json: only wrangler.jsonc may exist, so this check sees the config wrangler uses.
+for (const f of ['wrangler.json', 'wrangler.toml', '.wrangler/deploy/config.json'])
+  if (fs.existsSync(path.join(root, f))) errors.push(`${f} exists; wrangler.jsonc must be the only Cloudflare config`);
+if (!fs.existsSync(wranglerFile) && fs.existsSync(path.join(root, 'worker'))) errors.push('worker/ exists but wrangler.jsonc is missing');
+if (fs.existsSync(wranglerFile)) {
+  let w = null;
+  try { w = JSON.parse(fs.readFileSync(wranglerFile, 'utf8').replace(/^\s*\/\/.*$/gm, '')); } catch (e) { errors.push(`wrangler.jsonc does not parse: ${e.message}`); }
+  if (w) {
+    if (w.assets?.directory !== cfg.output) errors.push(`wrangler.jsonc assets.directory is ${JSON.stringify(w.assets?.directory)}, expected "${cfg.output}"`);
+    const wk = cfg.worker || {};
+    if (w.main !== wk.main) errors.push(`wrangler.jsonc main is ${JSON.stringify(w.main)}; the allow-list (publish.json worker.main) says ${JSON.stringify(wk.main)}`);
+    if (w.find_additional_modules) errors.push('wrangler.jsonc find_additional_modules must stay off: the Worker bundles only what worker/index.js imports');
+  }
+  for (const f of fs.existsSync(path.join(root, 'worker')) ? fs.readdirSync(path.join(root, 'worker')) : [])
+    if (`worker/${f}` !== cfg.worker?.main) errors.push(`worker/${f} is not the allow-listed Worker entry`);
+  const hdr = Object.entries(cfg.headers || {}).map(([p, hs]) => `${p}\n${Object.entries(hs).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`).join('\n');
+  if (hdr) { fs.writeFileSync(path.join(out, '_headers'), hdr + '\n'); served.push('_headers (Cloudflare header rules, not served)'); }
+}
+
 const fnAllowed = Object.keys(cfg.functions);
 const fnFiles = fs.existsSync(path.join(root, 'api')) ? fs.readdirSync(path.join(root, 'api')).filter((f) => !f.startsWith('.')).map((f) => `api/${f}`) : [];
 for (const f of fnFiles) if (!fnAllowed.includes(f)) errors.push(`${f} would be deployed as a serverless function but is not in the allow-list`);

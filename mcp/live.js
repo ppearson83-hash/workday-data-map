@@ -152,7 +152,7 @@ export const LIVE_TOOLS = [
     description: 'HTTP GET on a Workday REST API resource in the live tenant, e.g. service "common", version "v1", resource "workers" (or "workers/{id}/directReports"). GET only. Collections page with next_cursor.',
     inputSchema: { type: 'object', properties: { service: { type: 'string', maxLength: 60, description: 'REST service, e.g. common, staffing, absenceManagement, projects, customerAccounts.' }, version: { type: 'string', maxLength: 10, description: 'e.g. v1, v6.' }, resource: { type: 'string', maxLength: 300, description: 'Path after the tenant, e.g. "workers" or "workers/3aa5.../jobs".' }, params: strMap, ...pageProps }, required: ['service', 'version', 'resource'], additionalProperties: false }, annotations: { title: 'REST GET', ...liveAnn } },
   { name: 'tenant_soap_get', title: 'Call a SOAP Get_ operation',
-    description: 'Call one read-only Workday web service Get_ operation in the live tenant, e.g. service "Human_Resources", operation "Get_Workers". The operation must be a read operation in the map\'s operation catalogue (list_operations_for gives ids like human_resources_get_workers). request_xml is optional inner XML for the request (e.g. <wd:Request_Criteria>...</wd:Request_Criteria>, <wd:Response_Group>...</wd:Response_Group>), in namespace prefix wd. Paging is done for you.',
+    description: 'Call one read-only Workday web service Get_ operation in the live tenant, e.g. service "Human_Resources", operation "Get_Workers". The operation must be a read operation in the map\'s operation catalogue (list_operations_for gives op_ids like Human_Resources.Get_Workers: service before the dot, operation after). request_xml is optional inner XML for the request (e.g. <wd:Request_Criteria>...</wd:Request_Criteria>, <wd:Response_Group>...</wd:Response_Group>), in namespace prefix wd. Paging is done for you.',
     inputSchema: { type: 'object', properties: { service: { type: 'string', maxLength: 60, description: 'e.g. Human_Resources, Staffing, Resource_Management, Financial_Management.' }, operation: { type: 'string', maxLength: 100, description: 'e.g. Get_Workers, Get_Projects.' }, request_xml: { type: 'string', maxLength: 6000, description: 'Optional children of the request element, using the wd: prefix.' }, version: { type: 'string', maxLength: 10, description: `Web service version (default ${SOAP_VERSION}).` }, count: { type: 'integer', minimum: 1, maximum: 100, description: 'Records per Workday page (default 25).' }, cursor: pageProps.cursor }, required: ['service', 'operation'], additionalProperties: false }, annotations: { title: 'SOAP Get_', ...liveAnn } },
   { name: 'tenant_run_report', title: 'Run a custom report',
     description: 'Run an existing web-service-enabled custom report (RaaS) in the live tenant as JSON. Give the report owner\'s user name and the report name exactly as in the report URL, plus any prompt values.',
@@ -160,7 +160,7 @@ export const LIVE_TOOLS = [
 ];
 LIVE_TOOLS.push(
   { name: 'tenant_soap_call', title: 'Call any SOAP operation (writes)',
-    description: 'WRITES TO THE LIVE TENANT. Call one Workday web service operation of any kind (Put_, Submit_, Hire_Employee, Change_Job, ...) as the signed-in user. The operation must exist in the map\'s operation catalogue (list_operations_for / find_object give ids like staffing_hire_employee -> service "Staffing", operation "Hire_Employee"). request_xml is the inner XML of the request element with the wd: prefix (e.g. <wd:Business_Process_Parameters>...</wd:Business_Process_Parameters><wd:Hire_Employee_Data>...</wd:Hire_Employee_Data>); this server writes the envelope and the request root. Changes are real and may not be reversible: say what you will change before calling. Use tenant_soap_get for reads.',
+    description: 'WRITES TO THE LIVE TENANT. Call one Workday web service operation of any kind (Put_, Submit_, Hire_Employee, Change_Job, ...) as the signed-in user. The operation must exist in the map\'s operation catalogue (list_operations_for / find_object give op_ids like Staffing.Hire_Employee -> service "Staffing", operation "Hire_Employee"). request_xml is the inner XML of the request element with the wd: prefix (e.g. <wd:Business_Process_Parameters>...</wd:Business_Process_Parameters><wd:Hire_Employee_Data>...</wd:Hire_Employee_Data>); this server writes the envelope and the request root. Changes are real and may not be reversible: say what you will change before calling. Use tenant_soap_get for reads.',
     inputSchema: { type: 'object', properties: { service: { type: 'string', maxLength: 60, description: 'e.g. Staffing, Human_Resources, Resource_Management.' }, operation: { type: 'string', maxLength: 100, description: 'e.g. Put_Location, Hire_Employee, Submit_Project.' }, request_xml: { type: 'string', maxLength: WRITE_XML_MAX, description: 'Children of the request element, using the wd: prefix.' }, version: { type: 'string', maxLength: 10, description: `Web service version (default ${SOAP_VERSION}).` }, request_attributes: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional attributes on the request element without prefix, e.g. {"Add_Only":"true"}.' } }, required: ['service', 'operation'], additionalProperties: false }, annotations: { title: 'SOAP call (write)', ...writeAnn } },
   { name: 'tenant_rest_write', title: 'POST/PUT/PATCH/DELETE a REST resource (writes)',
     description: 'WRITES TO THE LIVE TENANT. Send POST, PUT, PATCH or DELETE to a Workday REST API resource as the signed-in user, e.g. method "POST", service "absenceManagement", version "v1", resource "workers/{id}/requestTimeOff", body {...}. Changes are real and may not be reversible: say what you will change before calling. Use tenant_rest_get for reads.',
@@ -294,10 +294,10 @@ async function liveCall(name, a, ctx) {
     if (!/^[A-Z][A-Za-z_]*$/.test(a.service)) throw new ToolError('service must look like Human_Resources.');
     if (!/^Get_[A-Za-z0-9_]+$/.test(a.operation)) throw new ToolError('Only Get_ operations are allowed.');
     const opId = `${a.service}_${a.operation}`.toLowerCase();
-    const op = m.idx.op.get(opId);
+    const op = m.idx.opByCatalog.get(opId);
     if (!op || op.read_only !== true) {
-      const alts = m.B.operations.filter(o => o.read_only && o.id.endsWith('_' + a.operation.toLowerCase())).slice(0, 5).map(o => o.id);
-      throw new ToolError(`${a.service}/${a.operation} is not a read operation in the map catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (service = the id before _get_, in Title_Case).' : ' Use list_operations_for or find_object to find it.'}`);
+      const alts = m.B.operations.filter(o => o.read_only && o.catalog_name.endsWith('_' + a.operation.toLowerCase())).slice(0, 5).map(o => o.id);
+      throw new ToolError(`${a.service}/${a.operation} is not a read operation in the map catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (op_id = service.operation).' : ' Use list_operations_for or find_object to find it.'}`);
     }
     const version = a.version || SOAP_VERSION;
     if (!/^v\d+(\.\d+)?$/.test(version)) throw new ToolError('version must look like v45.0.');
@@ -326,11 +326,11 @@ async function liveCall(name, a, ctx) {
     if (!/^[A-Z][A-Za-z_]*$/.test(a.service)) throw new ToolError('service must look like Human_Resources.');
     if (!/^[A-Z][A-Za-z0-9_]*$/.test(a.operation)) throw new ToolError('operation must look like Put_Location or Hire_Employee.');
     const opId = `${a.service}_${a.operation}`.toLowerCase();
-    const op = m.idx.op.get(opId);
+    const op = m.idx.opByCatalog.get(opId);
     if (op && op.segment.replace(/ /g, '_') !== a.service) throw new ToolError(`${a.operation} belongs to service "${op.segment.replace(/ /g, '_')}", not "${a.service}".`);
     if (!op) {
-      const alts = m.B.operations.filter(o => o.id.endsWith('_' + a.operation.toLowerCase())).slice(0, 5).map(o => o.id);
-      throw new ToolError(`${a.service}/${a.operation} is not in the map's operation catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (service = the id before the operation, in Title_Case).' : ' Use list_operations_for or find_object to find it.'}`);
+      const alts = m.B.operations.filter(o => o.catalog_name.endsWith('_' + a.operation.toLowerCase())).slice(0, 5).map(o => o.id);
+      throw new ToolError(`${a.service}/${a.operation} is not in the map's operation catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (op_id = service.operation).' : ' Use list_operations_for or find_object to find it.'}`);
     }
     const version = a.version || SOAP_VERSION;
     if (!/^v\d+(\.\d+)?$/.test(version)) throw new ToolError('version must look like v45.0.');
