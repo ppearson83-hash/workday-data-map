@@ -1,4 +1,4 @@
-// Live endpoint tests: OAuth front door, read-only guards and tool shapes, with Workday mocked.
+// Live endpoint tests: OAuth front door, read guards, write tools and tool shapes, with Workday mocked.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -36,6 +36,12 @@ function mockWorkday(url, opts = {}) {
     return ok({ total: 7, data: all.slice(off, off + lim) });
   }
   if (u.pathname === '/ccx/api/staffing/v6/acme_dev/jobProfiles') return ok({ total: 1, data: [{ id: 'jp1', descriptor: 'Analyst' }] });
+  if (u.pathname === '/ccx/service/acme_dev/Staffing/v45.0') {
+    assert.equal(method, 'POST');
+    return ok(`<?xml version="1.0"?><env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Hire_Employee_Event_Response xmlns:wd="urn:com.workday/bsvc"><wd:Event_Reference><wd:ID wd:type="WID">ev1</wd:ID></wd:Event_Reference></wd:Hire_Employee_Event_Response></env:Body></env:Envelope>`, 'text/xml');
+  }
+  if (u.pathname === '/ccx/api/absenceManagement/v1/acme_dev/workers/w1/requestTimeOff') { assert.equal(method, 'POST'); return ok({ id: 'bp1', descriptor: 'Request Time Off', echo: JSON.parse(opts.body) }); }
+  if (u.pathname === '/ccx/api/common/v1/acme_dev/workers/w1/thing' && method === 'DELETE') return { ok: true, status: 204, text: async () => '' };
   if (u.pathname === '/ccx/service/acme_dev/Human_Resources/v45.0') {
     assert.equal(method, 'POST');
     return ok(`<?xml version="1.0"?><env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Get_Workers_Response xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0"><wd:Response_Results><wd:Total_Results>2</wd:Total_Results><wd:Total_Pages>2</wd:Total_Pages><wd:Page>1</wd:Page></wd:Response_Results><wd:Response_Data><wd:Worker><wd:Worker_Reference><wd:ID wd:type="WID">abc123</wd:ID><wd:ID wd:type="Employee_ID">21001</wd:ID></wd:Worker_Reference><wd:Worker_Descriptor>Logan &amp; Co</wd:Worker_Descriptor></wd:Worker></wd:Response_Data></wd:Get_Workers_Response></env:Body></env:Envelope>`, 'text/xml');
@@ -110,7 +116,11 @@ test('full sign-in: register, Workday sign-in, PKCE token, then tools; refresh w
   assert.ok(t.refresh_token);
   const list = await mcp(t.access_token, { method: 'tools/list' });
   assert.deepEqual(list.json.result.tools.map(x => x.name), [...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
-  for (const tool of list.json.result.tools) assert.equal(tool.annotations.readOnlyHint, true);
+  const writers = new Set(['tenant_soap_call', 'tenant_rest_write']);
+  for (const tool of list.json.result.tools) {
+    assert.equal(tool.annotations.readOnlyHint, !writers.has(tool.name), tool.name);
+    if (writers.has(tool.name)) assert.equal(tool.annotations.destructiveHint, true);
+  }
   const info = env(await call(t.access_token, 'tenant_info', {}));
   assert.equal(info.rows[0].untrusted_record.signed_in_as, 'Logan McNeil');
   assert.equal(calls.at(-1).auth, 'Bearer WDA1');
@@ -177,7 +187,7 @@ test('WQL tools: data sources link to map tables, queries page to the end with e
   assert.equal(bad.isError, true);
 });
 
-test('read-only guards: non-SELECT WQL, non-Get SOAP, write ops, XML injection and path tricks are refused before any Workday call', async () => {
+test('read guards: non-SELECT WQL, non-Get SOAP, write ops, XML injection and path tricks are refused before any Workday call', async () => {
   const { access_token: tk } = await connect();
   const n = calls.length;
   const refused = [
@@ -203,7 +213,7 @@ test('read-only guards: non-SELECT WQL, non-Get SOAP, write ops, XML injection a
   assert.equal(calls.length, n, 'no Workday request was made for a refused call');
 });
 
-test('every Workday request is a GET, except the token exchange and SOAP Get_ requests whose root element we write', async () => {
+test('read tools only send GETs, except the token exchange and SOAP Get_ requests whose root element we write', async () => {
   const { access_token: tk } = await connect();
   await call(tk, 'tenant_rest_get', { service: 'staffing', version: 'v6', resource: 'jobProfiles', params: { search: 'analyst' } });
   const s = env(await call(tk, 'tenant_soap_get', { service: 'Human_Resources', operation: 'Get_Workers', request_xml: '<wd:Response_Group><wd:Include_Reference>true</wd:Include_Reference></wd:Response_Group>', count: 1 }));
@@ -269,4 +279,48 @@ test('Vercel handler works over real HTTP, including the rewrite path fallback',
     const reg = await fetch(`${base}/oauth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: [CB] }) });
     assert.equal(reg.status, 201);
   } finally { srv.close(); for (const k of Object.keys(ENV)) delete process.env[k]; }
+});
+
+test('write tools: SOAP call writes one request root, REST write sends method and body, each write is audited', async () => {
+  const { access_token: tk } = await connect();
+  const logs = []; const orig = console.log; console.log = (x) => logs.push(x);
+  try {
+    const s = env(await call(tk, 'tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete></wd:Business_Process_Parameters>', request_attributes: { Add_Only: 'true' } }));
+    assert.equal(s.wrote, true);
+    assert.equal(s.subject.response_element, 'Hire_Employee_Event_Response');
+    assert.equal(s.rows[0].id, 'ev1');
+    const sc = calls.at(-1);
+    assert.deepEqual([...sc.body.matchAll(/<wd:([A-Za-z_]+_Request)\b/g)].map(m => m[1]), ['Hire_Employee_Request']);
+    assert.match(sc.body, /wd:Add_Only="true"/);
+    const r = env(await call(tk, 'tenant_rest_write', { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { days: [{ date: '2026-12-24' }] } }));
+    assert.deepEqual(r.rows[0].untrusted_record.echo, { days: [{ date: '2026-12-24' }] });
+    assert.equal(calls.at(-1).method, 'POST');
+    const d = env(await call(tk, 'tenant_rest_write', { method: 'DELETE', service: 'common', version: 'v1', resource: 'workers/w1/thing' }));
+    assert.equal(d.rows[0].untrusted_record.empty_response, true);
+  } finally { console.log = orig; }
+  const audits = logs.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x?.audit === 'tenant_write');
+  assert.deepEqual(audits.map(a => [a.tool, a.method, a.target]), [['tenant_soap_call', 'POST', 'Staffing/Hire_Employee'], ['tenant_rest_write', 'POST', 'absenceManagement/v1/workers/w1/requestTimeOff'], ['tenant_rest_write', 'DELETE', 'common/v1/workers/w1/thing']]);
+  for (const a of audits) { assert.ok(!JSON.stringify(a).includes('WDA'), 'no token in audit'); assert.ok(!JSON.stringify(a).includes('2026-12-24'), 'no body in audit'); }
+});
+
+test('write guards: unknown operations, XML injection, bad attributes and path tricks are refused before any Workday call', async () => {
+  const { access_token: tk } = await connect();
+  const n = calls.length;
+  const refused = [
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Not_A_Real_Operation' }],
+    ['tenant_soap_call', { service: 'Staffing/../x', operation: 'Hire_Employee' }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '</wd:Hire_Employee_Request><wd:Put_Worker_Request>' }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>' }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<wd:Hire_Employee_Data>' }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_xml: '<x xmlns:wd="urn:other"/>' }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { version: 'v1' } }],
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee', request_attributes: { Add_Only: '"><wd:X' } }],
+    ['tenant_rest_write', { method: 'GET', service: 'common', version: 'v1', resource: 'workers' }],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: '../../oauth2/acme_dev/token', body: {} }],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers?x=1', body: {} }],
+    ['tenant_rest_write', { method: 'POST', service: 'common', version: 'v1', resource: 'workers', body: 'text' }],
+    ['tenant_rest_write', { method: 'DELETE', service: 'common', version: 'v1', resource: 'workers/w1', body: {} }],
+  ];
+  for (const [name, args] of refused) { const r = await call(tk, name, args); assert.equal(r.isError, true, `${name} ${JSON.stringify(args)}`); }
+  assert.equal(calls.length, n, 'no Workday request was made for a refused call');
 });
