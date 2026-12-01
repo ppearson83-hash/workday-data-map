@@ -4,6 +4,10 @@ An explorable map of the Workday data model (tables, fields, relationships, secu
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
+## Publish boundary (SEC-003)
+
+The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/source/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb pipeline/source/kb` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. Tenant-sourced knowledge-base columns (`tenant_*`, `source=tenant`) stay in the private repo and `pipeline/kb.py` does not read them.
+
 ## Data
 
 | File | What |

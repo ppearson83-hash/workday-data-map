@@ -70,6 +70,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
 - Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.
 
+## Publish boundary (SEC-003)
+- Without `outputDirectory` Vercel serves the whole repo root, so every source copy, backlog file and test fixture was public. Serve one built folder from an allow-list and fail the build on any file the list does not name; a deny-list (.vercelignore) misses the next new folder.
+- Tenant data leaked through the build, not just the source copies: pipeline/kb.py preferred `tenant_initiating_groups`/`tenant_approval_groups` over the docs columns, so data/processes.parquet published the demo tenant's BP security policy groups. Check what the pipeline reads, not just which files are served.
+- Under pandas 3 text columns are `str` dtype, not `object`, so a scan that filters on `dtype == object` silently skips them. Scan by Arrow type instead.
+- Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
 ## Smoke tests (Playwright)
 - Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
 - The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
