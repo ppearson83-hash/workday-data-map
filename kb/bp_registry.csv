@@ -1,0 +1,179 @@
+bp_id,bp_name,kbs,source
+ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,psa,psa-kb/business_processes/business_processes.csv
+add_academic_appointment,Add Academic Appointment,hr,hr-kb/data/web_services_hr.csv
+add_additional_job,Add Additional Job,hr,hr-kb/data/business_processes_hr.csv
+add_flex_team_member,Add Flex Team Member,hr,hr-kb/data/web_services_hr.csv
+add_retiree_status,Add Retiree Status,hr,hr-kb/data/web_services_hr.csv
+admin_drop_learning_enrollment,Admin Drop Learning Enrollment,hr,hr-kb/data/web_services_hr.csv
+assess_talent,Assess Talent,hr,hr-kb/data/web_services_hr.csv
+assign_eligible_period_activities_for_employee,Assign Eligible Period Activities for Employee,hr,hr-kb/data/web_services_hr.csv
+assign_pay_group,Assign Pay Group,hr,hr-kb/data/business_processes_hr.csv
+assign_plan_as_baseline_event,Assign Plan as Baseline Event,psa,psa-kb/business_processes/business_processes.csv
+assign_roles,Assign Roles,hr | psa,hr-kb/data/web_services_hr.csv
+assign_user_based_security_group_event,Assign User-Based Security Group Event,hr,hr-kb/data/web_services_hr.csv
+assign_work_schedule,Assign Work Schedule,hr | psa,hr-kb/data/web_services_hr.csv
+assign_worker_to_request,Find Available Workers / Assign Worker (fill request),psa,psa-kb/business_processes/business_processes.csv
+benefit_change,Benefit Change (Benefit Event),hr,hr-kb/data/business_processes_hr.csv
+billing_schedule_event,Billing Schedule Event,psa,psa-kb/business_processes/business_processes.csv
+budget_amendment_event,Budget Amendment Event,psa,psa-kb/business_processes/business_processes.csv
+change_additional_names,Change Additional Names,hr,hr-kb/data/web_services_hr.csv
+change_background_check_status,Change Background Check Status,hr,hr-kb/data/web_services_hr.csv
+change_beneficiary,Change Beneficiary,hr,hr-kb/data/web_services_hr.csv
+change_benefit_jobs,Change Benefit Jobs,hr,hr-kb/data/web_services_hr.csv
+change_benefits_for_life_event,Change Benefits for Life Event,hr,hr-kb/data/web_services_hr.csv
+change_business_title,Change Business Title,hr,hr-kb/data/web_services_hr.csv
+change_contact_information,Change Contact Information,hr,hr-kb/data/business_processes_hr.csv
+change_emergency_contacts,Change Emergency Contacts,hr,hr-kb/data/web_services_hr.csv
+change_government_ids,Change Government IDs,hr,hr-kb/data/web_services_hr.csv
+change_home_contact_information,Home Contact Change,hr,hr-kb/data/web_services_hr.csv
+change_job,Change Job,hr,hr-kb/data/business_processes_hr.csv
+change_legal_name,Change Legal Name,hr,hr-kb/data/business_processes_hr.csv
+change_licenses,Change Licenses,hr,hr-kb/data/web_services_hr.csv
+change_no_retro_processing_prior_to,Change No Retro Processing Prior To,hr,hr-kb/data/web_services_hr.csv
+change_organization_assignment,Change Organization Assignment,hr,hr-kb/data/web_services_hr.csv
+change_organization_assignments_for_worker,Change Organization Assignments for Worker,hr,hr-kb/data/business_processes_hr.csv
+change_other_ids,Change Other IDs,hr,hr-kb/data/web_services_hr.csv
+change_passports_and_visas,Change Passports and Visas,hr,hr-kb/data/web_services_hr.csv
+change_person_name_pronunciation,Change Person Name Pronunciation,hr,hr-kb/data/web_services_hr.csv
+change_person_photo,Change Person Photo,hr,hr-kb/data/web_services_hr.csv
+change_personal_information,Change Personal Information,hr,hr-kb/data/business_processes_hr.csv
+change_preferred_name,Change Preferred Name,hr,hr-kb/data/business_processes_hr.csv
+change_veteran_status_identification,Change Veteran Status Identification,hr,hr-kb/data/web_services_hr.csv
+change_work_contact_information,Change Work Contact Information,hr,hr-kb/data/web_services_hr.csv
+change_work_space,Change Work Space,hr,hr-kb/data/web_services_hr.csv
+close_evergreen_requisition,Close Evergreen Requisition,hr,hr-kb/data/web_services_hr.csv
+close_job_requisition,Close Job Requisition,hr,hr-kb/data/web_services_hr.csv
+close_position,Close Position,hr,hr-kb/data/business_processes_hr.csv
+close_project,Close Project (Edit Project status = Closed),psa,psa-kb/business_processes/business_processes.csv
+compensation_review,Compensation Review,hr,hr-kb/data/business_processes_hr.csv
+complete_flex_team,Complete Flex Team,hr,hr-kb/data/web_services_hr.csv
+contract_contingent_worker,Contract Contingent Worker,hr,hr-kb/data/business_processes_hr.csv
+contract_rate_sheet_event,Contract Rate Sheet Event,psa,psa-kb/business_processes/business_processes.csv
+correct_time_off,Correct Time Off,hr | psa,hr-kb/data/business_processes_hr.csv
+course_offering,Course Offering,hr,hr-kb/data/web_services_hr.csv
+create_customer_invoices_for_billing_installments,Create Customer Invoices for Billing Installments,psa,psa-kb/business_processes/business_processes.csv
+create_job_requisition,Create Job Requisition,hr,hr-kb/data/business_processes_hr.csv
+create_named_professorship,Create Named Professorship,hr,hr-kb/data/web_services_hr.csv
+create_position,Create Position,hr,hr-kb/data/business_processes_hr.csv
+create_project,Create Project,psa,psa-kb/business_processes/business_processes.csv
+create_project_hierarchy,Create Project Hierarchy,psa,psa-kb/business_processes/business_processes.csv
+create_revenue_installments_for_billable_transactions,Create Revenue Installments for Billable Transactions,psa,psa-kb/business_processes/business_processes.csv
+customer_contract_amendment_event,Customer Contract Amendment Event,psa,psa-kb/business_processes/business_processes.csv
+customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,psa,psa-kb/business_processes/business_processes.csv
+customer_contract_event,Customer Contract Event,psa,psa-kb/business_processes/business_processes.csv
+customer_event,Customer Event,psa,psa-kb/bp_aliases.csv
+customer_invoice_event,Customer Invoice Event,psa,psa-kb/business_processes/business_processes.csv
+customer_invoice_proposal_event,Customer Invoice Proposal Event,psa,psa-kb/business_processes/business_processes.csv
+customer_payment_event,Customer Payment Event,psa,psa-kb/business_processes/business_processes.csv
+deferred_cost_installment_event,Deferred Cost Installment Event,psa,psa-kb/business_processes/business_processes.csv
+dissolve_organization_structure,Dissolve Organization Structure,hr,hr-kb/data/web_services_hr.csv
+edit_government_ids,Edit Government IDs,hr,hr-kb/data/business_processes_hr.csv
+edit_notice_periods,Edit Notice Periods,hr,hr-kb/data/web_services_hr.csv
+edit_position,Edit Position,hr,hr-kb/data/web_services_hr.csv
+edit_position_restrictions,Edit Position Restrictions,hr,hr-kb/data/business_processes_hr.csv
+edit_project,Edit Project,psa,psa-kb/business_processes/business_processes.csv
+edit_service_dates,Edit Service Dates,hr,hr-kb/data/web_services_hr.csv
+edit_worker_additional_data,Edit Worker Additional Data,hr,hr-kb/data/business_processes_hr.csv
+employment_agreement,Employment Agreement,hr,hr-kb/data/web_services_hr.csv
+end_academic_appointment,End Academic Appointment,hr,hr-kb/data/web_services_hr.csv
+end_additional_job,End Additional Job,hr,hr-kb/data/business_processes_hr.csv
+end_collective_agreement_assignment,End Collective Agreement Assignment,hr,hr-kb/data/web_services_hr.csv
+end_contingent_worker_contract,End Contingent Worker Contract,hr,hr-kb/data/business_processes_hr.csv
+end_flexible_work_arrangement,End Flexible Work Arrangement,hr,hr-kb/data/web_services_hr.csv
+end_international_assignment,End International Assignment,hr,hr-kb/data/web_services_hr.csv
+enroll_in_content,Enroll in Content,hr,hr-kb/data/web_services_hr.csv
+enroll_in_retirement_savings_plans,Enroll in Retirement Savings Plans,hr,hr-kb/data/web_services_hr.csv
+enter_time,Enter Time,psa,psa-kb/business_processes/business_processes.csv
+expense_report_event,Expense Report Event,psa,psa-kb/business_processes/business_processes.csv
+freeze_position,Freeze Position,hr,hr-kb/data/web_services_hr.csv
+give_feedback,Give Feedback,hr,hr-kb/data/web_services_hr.csv
+grant_cobra_eligibility,Grant COBRA Eligibility,hr,hr-kb/data/web_services_hr.csv
+hire,Hire,hr,hr-kb/data/business_processes_hr.csv
+inactivate_organization,Inactivate Organization,hr,hr-kb/data/web_services_hr.csv
+intercompany_contract_event,Intercompany Contract Event,psa,psa-kb/bp_aliases.csv
+job_application,Job Application,hr,hr-kb/data/business_processes_hr.csv
+learning_enrollment,Learning Enrollment,hr,hr-kb/data/web_services_hr.csv
+maintain_employee_contracts,Maintain Employee Contracts,hr,hr-kb/data/web_services_hr.csv
+maintain_project_plan,Maintain Project Plan (Edit Project Plan / Build Projects),psa,psa-kb/business_processes/business_processes.csv
+manage_committee_membership,Manage Committee Membership,hr,hr-kb/data/web_services_hr.csv
+manage_course,Manage Course,hr,hr-kb/data/web_services_hr.csv
+manage_course_offering,Manage Course Offering,hr,hr-kb/data/web_services_hr.csv
+manage_equivalency_rule,Manage Equivalency Rule,hr,hr-kb/data/web_services_hr.csv
+manage_extended_enterprise_learner,Manage Extended Enterprise Learner,hr,hr-kb/data/web_services_hr.csv
+manage_external_learning_assessor,Manage External Learning Assessor,hr,hr-kb/data/web_services_hr.csv
+manage_flex_team,Manage Flex Team,hr,hr-kb/data/web_services_hr.csv
+manage_goals,Manage Goals,hr,hr-kb/data/business_processes_hr.csv
+manage_internal_learning_assessor,Manage Internal Learning Assessor,hr,hr-kb/data/web_services_hr.csv
+manage_job_profile,Manage Job Profile,hr,hr-kb/data/web_services_hr.csv
+manage_learning_certification_rule,Manage Learning Certification Rule,hr,hr-kb/data/web_services_hr.csv
+manage_learning_prerequisite_rule,Manage Learning Prerequisite Rule,hr,hr-kb/data/web_services_hr.csv
+manage_learning_program,Manage Learning Program,hr,hr-kb/data/web_services_hr.csv
+manage_lesson,Manage Lesson,hr,hr-kb/data/web_services_hr.csv
+manage_medicare_information,Manage Medicare Information,hr,hr-kb/data/web_services_hr.csv
+manage_observational_checklist,Manage Observational Checklist,hr,hr-kb/data/web_services_hr.csv
+manage_period_activity_pay_assignments,Manage Period Activity Pay Assignments,hr,hr-kb/data/web_services_hr.csv
+mass_operation_management,Mass Operation Management,hr,hr-kb/data/business_processes_hr.csv
+move_candidate,Move Candidate,hr,hr-kb/data/web_services_hr.csv
+move_candidate_to_linked_evergreen_requisition,Move Candidate to Linked Evergreen Requisition,hr,hr-kb/data/web_services_hr.csv
+move_candidate_to_linked_job_requisition,Move Candidate to Linked Job Requisition,hr,hr-kb/data/web_services_hr.csv
+move_job_requisition,Move Job Requisition,hr,hr-kb/data/web_services_hr.csv
+move_workers_by_organization,Move Workers By Organization,hr,hr-kb/data/web_services_hr.csv
+no_show,No Show,hr,hr-kb/data/web_services_hr.csv
+offboarding,Offboarding,hr,hr-kb/data/business_processes_hr.csv
+offer,Offer,hr,hr-kb/data/business_processes_hr.csv
+onboarding,Onboarding,hr,hr-kb/data/business_processes_hr.csv
+open_enrollment_event,Open Enrollment Event,hr,hr-kb/data/business_processes_hr.csv
+opportunity_event,Opportunity Event,psa,psa-kb/bp_aliases.csv
+payroll_input,Payroll Input,hr,hr-kb/data/business_processes_hr.csv
+percent_complete_project_event,Percent Complete Project Event,psa,psa-kb/business_processes/business_processes.csv
+performance_review,Performance Review (Employee Review),hr,hr-kb/data/business_processes_hr.csv
+personnel_action_request,Personnel Action Request,hr,hr-kb/data/web_services_hr.csv
+place_worker_on_leave,Place Worker on Leave,hr,hr-kb/data/business_processes_hr.csv
+plan_event,Plan Event (Project Budget),psa,psa-kb/business_processes/business_processes.csv
+position_swap,Position Swap,hr,hr-kb/data/web_services_hr.csv
+post_job,Post Job,hr,hr-kb/data/web_services_hr.csv
+project_resource_plan_line,Project Resource Plan Line,psa,psa-kb/business_processes/business_processes.csv
+project_resource_request,Project Resource Request,psa,psa-kb/business_processes/business_processes.csv
+project_transaction_adjustment_event,Project Transaction Adjustment Event,psa,psa-kb/business_processes/business_processes.csv
+propose_compensation_change,Propose Compensation Change,hr,hr-kb/data/business_processes_hr.csv
+propose_compensation_hire,Propose Compensation Hire,hr,hr-kb/data/business_processes_hr.csv
+public_profile_preferences,Public Profile Preferences,hr,hr-kb/data/web_services_hr.csv
+quote_event,Quote Event,psa,psa-kb/business_processes/business_processes.csv
+rate_work,Rate Work,psa,psa-kb/business_processes/business_processes.csv
+reactivate_organization,Reactivate Organization,hr,hr-kb/data/web_services_hr.csv
+reassign_superior_to_inactive_organization,Reassign Superior to Inactive Organization,hr,hr-kb/data/web_services_hr.csv
+refer_a_candidate,Refer a Candidate,hr,hr-kb/data/web_services_hr.csv
+reference_letter_request,Reference Letter Request,hr,hr-kb/data/web_services_hr.csv
+remove_retiree_status,Remove Retiree Status,hr,hr-kb/data/web_services_hr.csv
+reorganization,Reorganization / Assign Superior,hr,hr-kb/data/business_processes_hr.csv
+report_safety_incident,Report Safety Incident,hr,hr-kb/data/web_services_hr.csv
+request_bonus_payment,Request Bonus Payment,hr,hr-kb/data/web_services_hr.csv
+request_compensation_change,Request Compensation Change,hr,hr-kb/data/business_processes_hr.csv
+request_default_compensation,Request Default Compensation,hr,hr-kb/data/web_services_hr.csv
+request_employee_merit_adjustment,Request Employee Merit Adjustment,hr,hr-kb/data/web_services_hr.csv
+request_flexible_work_arrangement,Request Flexible Work Arrangement,hr,hr-kb/data/web_services_hr.csv
+request_leave_of_absence,Request Leave of Absence,hr,hr-kb/data/web_services_hr.csv
+request_on_demand_payment,Request On-Demand Payment,hr,hr-kb/data/business_processes_hr.csv
+request_one_time_payment,Request One-Time Payment,hr,hr-kb/data/business_processes_hr.csv
+request_requisition_compensation_change,Request Requisition Compensation Change,hr,hr-kb/data/web_services_hr.csv
+request_return_from_leave_of_absence,Request Return from Leave of Absence,hr,hr-kb/data/web_services_hr.csv
+request_stock_option_grant,Request Stock Option Grant,hr,hr-kb/data/web_services_hr.csv
+request_time_off,Request Time Off,hr | psa,hr-kb/data/business_processes_hr.csv
+request_worker,Request Worker,psa,psa-kb/business_processes/business_processes.csv
+resource_forecast_generation,Resource Forecast / Capacity (generate forecast lines),psa,psa-kb/business_processes/business_processes.csv
+return_from_leave,Return from Leave,hr,hr-kb/data/business_processes_hr.csv
+revenue_recognition_installment_event,Revenue Recognition Installment Event,psa,psa-kb/business_processes/business_processes.csv
+revenue_recognition_schedule_event,Revenue Recognition Schedule Event,psa,psa-kb/business_processes/business_processes.csv
+review_billable_transactions,Review Billable Transactions / Create Billing Lines,psa,psa-kb/business_processes/business_processes.csv
+review_project_time,Review Project Time,psa,psa-kb/business_processes/business_processes.csv
+severance_worksheet,Severance Worksheet,hr,hr-kb/data/web_services_hr.csv
+start_international_assignment,Start International Assignment,hr,hr-kb/data/web_services_hr.csv
+start_performance_review,Start Performance Review,hr,hr-kb/data/web_services_hr.csv
+supplier_invoice_event,Supplier Invoice Event (billable supplier costs),psa,psa-kb/business_processes/business_processes.csv
+switch_primary_job,Switch Primary Job,hr,hr-kb/data/web_services_hr.csv
+termination,Termination,hr,hr-kb/data/business_processes_hr.csv
+time_request_event,Time Request Event,psa,psa-kb/bp_aliases.csv
+unpost_job,Unpost Job,hr,hr-kb/data/web_services_hr.csv
+update_academic_appointment,Update Academic Appointment,hr,hr-kb/data/web_services_hr.csv
+user_based_security_group_event_for_group,User-Based Security Group Event for Group,hr,hr-kb/data/web_services_hr.csv
+waive_learning_assignment,Waive Learning Assignment,hr,hr-kb/data/web_services_hr.csv

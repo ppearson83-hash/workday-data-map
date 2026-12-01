@@ -34,3 +34,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Keep data/manifest.json free of timestamps and git commit ids, or every rebuild drifts. It records a hash of the pipeline code instead; `git log -- pipeline requirements.lock` finds the commit.
 - The drift check really depends on the lock: running pipeline/run.sh with pandas 3.0.5 instead of 3.1.2 changes every Parquet sha256. Always rebuild in a venv from requirements.lock (run.sh uses .venv/bin/python if it exists).
 - requirements.lock is part of the pipeline code hash, so adding a package (even a test-only one) changes data/manifest.json; rebuild in the pinned env and commit both.
+
+## Knowledge base contract (kb/)
+- The KBs were built by parallel agents with no shared key rules, so HR keys BPs by display name (`Hire`), ops by `op:<Title>` with no service, and PSA by snake_case ids and `Service.Operation`. Fix key formats before agents start (kb/kb-contract.md), not afterwards.
+- MCP tool names round-trip to `Service.Operation`: lower(slug(segment)) + "_" + lower(Operation) equals `apis.name`. REST tools have no segment prefix, so their op_id is `<Service>.<tool name>`. Workday op names can contain hyphens (`Put_Multiple-Element_Revenue_Allocation`).
+- The catalog only knows domains that secure tables and columns. Domains for BPs, tasks and web services exist only in the tenant, so treat an unresolved domain_id as a warning. pipeline/build.py drops three generic domains (GENERIC) from domains.parquet; the resolver adds them back.
+- `wc -l` is not a row count for CSVs with quoted newlines (hr_columns.csv has 4,632 rows on 4,689 lines); manifests record both `rows` and `lines`.
+- KB folders change while other threads work on them. The validator's sha256 check catches a stale manifest; regenerate with kb.gen_manifest after every KB rebuild.
+- Polymorphic FKs mean (from_table, from_column) is not unique in relationship files; the key needs to_table too.

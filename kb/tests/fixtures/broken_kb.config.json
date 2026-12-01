@@ -1,0 +1,11 @@
+{
+ "kb": {"id": "fixture", "name": "Validator test fixture", "scope": "test", "location": "kb/tests/fixtures/broken_kb/"},
+ "exclude": [],
+ "files": {
+  "README.md": {"description": "What the fixture is for."},
+  "apis/operations.csv": {"description": "Two operations.", "primary_key": ["op_id"]},
+  "business_processes/business_processes.csv": {"description": "One BP.", "primary_key": ["bp_id"]},
+  "data_model/tables.csv": {"description": "Three tables, one with a broken table_id.", "primary_key": ["table_id"]},
+  "security/table_domain_map.csv": {"description": "One table-domain link.", "primary_key": ["table_id", "domain_id"]}
+ }
+}
