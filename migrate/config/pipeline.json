@@ -134,6 +134,118 @@
       ]
     }
   ],
+  "setup": {
+    "package_code": "WDSETUP",
+    "accounts": {
+      "source": {
+        "kind": "wql",
+        "query": "SELECT identifier, accountName, ledgerAccountType FROM ledgerAccounts",
+        "verified": true
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "identifier",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "ledger account id"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "accountName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        },
+        {
+          "dst": "type",
+          "src": "ledgerAccountType.descriptor",
+          "ops": [
+            [
+              "required",
+              "ledger account type"
+            ]
+          ]
+        }
+      ],
+      "categories": {
+        "Asset": {
+          "category": "Assets",
+          "income_balance": "Balance Sheet"
+        },
+        "Liability": {
+          "category": "Liabilities",
+          "income_balance": "Balance Sheet"
+        },
+        "Equity": {
+          "category": "Equity",
+          "income_balance": "Balance Sheet"
+        },
+        "Income": {
+          "category": "Income",
+          "income_balance": "Income Statement"
+        },
+        "Expense": {
+          "category": "Expense",
+          "income_balance": "Income Statement"
+        }
+      }
+    },
+    "dimensions": [
+      {
+        "code": "COSTCENTER",
+        "name": "Cost Center",
+        "source": {
+          "kind": "wql",
+          "query": "SELECT referenceID1, name FROM costCenters",
+          "verified": true
+        },
+        "fields": [
+          {
+            "dst": "code",
+            "src": "referenceID1",
+            "ops": [
+              [
+                "code",
+                20
+              ],
+              [
+                "required",
+                "cost center id"
+              ]
+            ]
+          },
+          {
+            "dst": "displayName",
+            "src": "name",
+            "ops": [
+              "trim",
+              [
+                "truncate",
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "periods": {
+      "from": "2021-01",
+      "to": "2027-12",
+      "fiscal_year_start_month": 1
+    }
+  },
   "history": {
     "from": "2021-10",
     "to": "2021-10",

@@ -2,11 +2,13 @@
 // Workday -> Business Central pipeline CLI. Same library as the Vercel function; no time limit here.
 //   node migrate/cli.mjs check
 //   node migrate/cli.mjs discover --search journal [--fields <dataSourceId>]
+//   node migrate/cli.mjs setup [--apply]      (chart of accounts, dimensions, accounting periods)
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { readFileSync } from 'node:fs';
+import { setup } from './src/setup.js';
 import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile } from './src/run.js';
 
 function parse(argv) {
@@ -31,6 +33,7 @@ export async function run(command, args, env = process.env) {
     case 'check': return check(c);
     case 'inspect': return inspect(c);
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
+    case 'setup': return setup(c, loadConfig(), { apply: write });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });

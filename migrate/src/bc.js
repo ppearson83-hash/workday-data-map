@@ -10,7 +10,7 @@ export function bcConfig(env = process.env) {
     tenant: env.BC_TENANT_ID, clientId: env.BC_CLIENT_ID, clientSecret: env.BC_CLIENT_SECRET,
     environment: env.BC_ENVIRONMENT, company: env.BC_COMPANY_NAME,
     allowed: (env.MIGRATE_ALLOWED_ENVIRONMENTS || '').split(',').map(s => s.trim()).filter(Boolean),
-    writeEnabled: env.MIGRATE_WRITE_ENABLED === '1',
+    writeEnabled: ['1', 'true'].includes(String(env.MIGRATE_WRITE_ENABLED)),
   };
   const missing = ['tenant', 'clientId', 'clientSecret', 'environment'].filter(k => !c[k]);
   if (missing.length) throw new Error(`Business Central is not configured (missing ${missing.join(', ')})`);
@@ -25,7 +25,7 @@ export class BcClient {
   assertWritable(method) {
     if (method === 'GET') return;
     if (this.readOnly) throw new Error(`read-only Business Central client refused ${method}`);
-    if (!this.cfg.writeEnabled) throw new Error('writes are disabled (MIGRATE_WRITE_ENABLED is not 1)');
+    if (!this.cfg.writeEnabled) throw new Error('writes are disabled (MIGRATE_WRITE_ENABLED is not 1 or true)');
     if (!this.cfg.allowed.includes(this.cfg.environment)) throw new Error(`environment "${this.cfg.environment}" is not on MIGRATE_ALLOWED_ENVIRONMENTS`);
   }
   async auth() {

@@ -174,3 +174,30 @@ test('journals without a number are numbered per period in a stable order, keepi
   assert.equal(shaped[0].externalDocumentNumber, 'jb');
   assert.equal(shaped.length, 4);
 });
+
+import { gunzipSync } from 'node:zlib';
+import { elementName, packageXml, packageFile, desired, missing, packageTables } from '../src/setup.js';
+
+test('setup: package names, file format and only-missing records', async () => {
+  assert.equal(elementName('G/L Account'), 'GLAccount');
+  assert.equal(elementName('No.'), 'No');
+  assert.equal(elementName('Income/Balance'), 'IncomeBalance');
+  const cfg = { setup: {
+    accounts: { source: { kind: 'inline', rows: [{ identifier: '1000', accountName: 'Cash & Bank', ledgerAccountType: { descriptor: 'Asset' } }, { identifier: '4000', accountName: 'Sales', ledgerAccountType: { descriptor: 'Income' } }, { identifier: '9', accountName: 'Odd', ledgerAccountType: { descriptor: 'Other' } }] },
+      fields: [{ dst: 'number', src: 'identifier', ops: [['code', 20]] }, { dst: 'displayName', src: 'accountName' }, { dst: 'type', src: 'ledgerAccountType.descriptor' }],
+      categories: { Asset: { category: 'Assets', income_balance: 'Balance Sheet' }, Income: { category: 'Income', income_balance: 'Income Statement' } } },
+    dimensions: [{ code: 'COSTCENTER', name: 'Cost Center', source: { kind: 'inline', rows: [{ ref: '10000', name: 'CEO' }] }, fields: [{ dst: 'code', src: 'ref' }, { dst: 'displayName', src: 'name' }] }],
+    periods: { from: '2021-11', to: '2022-02', fiscal_year_start_month: 1 } } };
+  const want = await desired(null, cfg);
+  assert.deepEqual(want.rejects.map(r => r.code), ['unmapped_account_type']);
+  assert.deepEqual(want.periods.filter(p => p.newFiscalYear).map(p => p.startingDate), ['2022-01-01']);
+  const todo = missing(want, { accounts: new Set(['1000']), dimensions: new Set(), values: new Set(), periods: new Set(['2021-11-01']) });
+  assert.deepEqual(todo.accounts.map(a => a.number), ['4000']);
+  assert.equal(todo.periods.length, 3);
+  const xml = packageXml('WDSETUP', packageTables({ ...todo, accounts: want.accounts }));
+  assert.match(xml, /<GLAccountList><TableID>15<\/TableID><PackageCode>WDSETUP<\/PackageCode><GLAccount><No>1000<\/No><Name>Cash &amp; Bank<\/Name><AccountType>Posting<\/AccountType><IncomeBalance>Balance Sheet<\/IncomeBalance>/);
+  assert.match(xml, /<DimensionValue><DimensionCode>COSTCENTER<\/DimensionCode><Code>10000<\/Code>/);
+  const raw = gunzipSync(packageFile(xml));
+  assert.deepEqual([...raw.subarray(0, 2)], [0xff, 0xfe]);
+  assert.equal(raw.subarray(2).toString('utf16le'), xml);
+});
