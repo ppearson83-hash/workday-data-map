@@ -748,8 +748,8 @@
    "depends_on": [
     "data-map: MAP-001 pipeline CI (done)"
    ],
-   "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/",
-   "status": "in_progress"
+   "evidence": "blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/; delivered in PR #9: blueprint/check/ with a collision report, a baseline of 5 table name clashes across areas (bank_account, company, event_log, org_unit, outbox) and synonyms.csv as input to HR-001.",
+   "status": "done"
   }
  ]
 }

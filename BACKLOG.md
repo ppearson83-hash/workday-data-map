@@ -14,7 +14,7 @@ The orchestrator's pick across all areas: SEC-002.
 |---|---|---|---|---|---|---|
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | proposed |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
-| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | in_progress |
+| HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | proposed |
 | SEC-001 | Write up the agent identity decision: agents act as the signed-in person | Security and trust | 5 | S | caio, ciso, ceo, employee, manager | proposed |
 | SEC-002 | Decide the single autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
@@ -1225,7 +1225,7 @@ A small, event-sourced HR core (about 30 tables, one event log, business process
 
 ### HR-020 Load the three blueprint schemas into one Postgres in CI and report every collision
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** blueprint/hr, blueprint/finance and blueprint/psa schema.sql (35, 30 and 41 tables) declare no schema or search_path and already clash: event_log and org_unit (HR and PSA), bank_account and outbox (HR and Finance), company (PSA and Finance), plus person against PSA's worker and Finance's party. pipeline/blueprint.py only renders the SQL as HTML, so nothing has ever executed it and the shared core is an assumption.
 
@@ -1239,7 +1239,7 @@ P0 · value 5 · effort S · safeguard · status in_progress
 - [ ] The job runs in .github/workflows on every change under blueprint/ and needs no Supabase-only feature or network secret.
 - [ ] The report also lists the same concept under different names (person, worker, party; bp_task, approval_task; bp_definition, approval_policy) from a committed synonym list, as input for HR-001.
 
-Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-001 pipeline CI (done). Evidence: blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/
+Personas: cio, caio, cfo, chro. From wishes: CIO-17. Depends on: data-map: MAP-001 pipeline CI (done). Evidence: blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (table names compared by grep: five exact collisions); pipeline/blueprint.py; .github/workflows/pipeline.yml has no step that touches blueprint/; delivered in PR #9: blueprint/check/ with a collision report, a baseline of 5 table name clashes across areas (bank_account, company, event_log, org_unit, outbox) and synonyms.csv as input to HR-001.
 
 ### HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries
 
