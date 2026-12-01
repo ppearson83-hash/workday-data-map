@@ -2,7 +2,7 @@
 
 Iteration 1, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-94 items from 120 persona wishes (8 personas, 6 product areas). Status values: proposed, picked, in_progress, done, parked.
+109 items from 120 persona wishes (8 personas, 7 product areas). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -12,6 +12,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
+| ASM-003 | Enforce privacy controls for pay equity and special-category checks | Setup and operating model assessment | 5 | S | ciso, chro, employee | proposed |
 | FIN-001 | Write the Finance knowledge base question set and contract | Finance system | 5 | S | ceo, cfo, caio, cio | proposed |
 | FIN-002 | Produce the Finance coverage and gap inventory | Finance system | 5 | S | cfo, ceo, cio | proposed |
 | FIN-004 | Publish the total cost of running model by headcount band | Finance system | 5 | S | ceo, cio, cfo, caio, chro | proposed |
@@ -21,6 +22,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | picked |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo | proposed |
+| ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio | proposed |
 | HR-002 | Ship Hire and Change Job as events with a dry-run diff | HR system | 5 | M | chro, manager, ceo | proposed |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager | proposed |
@@ -30,6 +32,7 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | PSA-003 | Build the billable transaction hub with rating, explain_rate and get_unbilled | PSA system | 5 | M | cfo, ceo, manager | proposed |
+| ASM-002 | Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first) | Setup and operating model assessment | 5 | L | chro, ceo, cfo, manager | proposed |
 
 ## Decisions needed from the owner
 
@@ -51,6 +54,8 @@ The orchestrator's pick across all areas: MAP-001, MAP-002, AI-001, SEC-001, SEC
 - **Finance system**: Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.
 - **Finance system**: Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.
 - **Finance system**: For the cost-of-running model (FIN-004): may we publish real Workday subscription and partner fee figures as the comparison, and should the cost of the people who operate the system be included? Without both, the model can only show hosting and model-call cost.
+- **Setup and operating model assessment**: Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?
+- **Setup and operating model assessment**: Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?
 
 ## Data map and explorer
 
@@ -1733,4 +1738,251 @@ P3 · value 3 · effort S · research · status proposed
 - [ ] It ends with one proposed build item with effort and acceptance criteria, ready to add to this backlog.
 
 Personas: ceo, cfo. From wishes: CEO-09, CFO-06. Depends on: FIN-001, FIN-002. Evidence: Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)
+
+
+## Setup and operating model assessment
+
+Find the insight or improvement before a consultancy is called: run a catalogue of setup and operating model checks against a tenant and return findings, their evidence and the plan to fix them. Start with the people side, where 21 checks are already supported by the map.
+
+### ASM-003 Enforce privacy controls for pay equity and special-category checks
+
+P0 · value 5 · effort S · safeguard · status proposed
+
+**Problem.** Pay equity checks use gender and ethnicity; individual results must never be exposed.
+
+**Outcome.** Aggregate-only outputs with a minimum cohort size and suppression rules applied inside the engine, not in the report layer.
+
+**Acceptance criteria**
+
+- [ ] No output row describes a cohort smaller than the configured minimum (default 5 to 10)
+- [ ] A test with a cohort of one shows the value suppressed and the suppression logged
+- [ ] Special-category fields never appear in evidence rows, logs or model prompts
+- [ ] Minimum cohort is configurable per regulation pack
+
+Personas: ciso, chro, employee. From wishes: . Depends on: ASM-002, security: SEC-002. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv
+
+### ASM-001 Build a synthetic test tenant extract seeded with known findings
+
+P0 · value 5 · effort M · build · status proposed
+
+**Problem.** The demo tenant is an implementation tenant and tenant consent is unavailable, so no check can be proven on real data.
+
+**Outcome.** A generated dataset shaped like the map's tables for a 500-person organisation, with planted problems each check should find.
+
+**Acceptance criteria**
+
+- [ ] One command generates the extract deterministically from a seed
+- [ ] A manifest lists every planted finding with the check id expected to catch it
+- [ ] Covers at least the tables needed by the 21 supported people-side checks
+- [ ] Contains no real person or tenant data, confirmed by the security leak scan
+
+Personas: cio, caio, chro. From wishes: . Depends on: security: SEC-003. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G15; check_catalogue.csv
+
+### ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first)
+
+P0 · value 5 · effort L · build · status proposed
+
+**Problem.** The 62 checks exist only as a catalogue; nothing runs.
+
+**Outcome.** An engine that runs each check as SQL over DuckDB, with thresholds in config and the evidence rows attached to every finding. First slice: org design, job architecture, reward, pay equity and data quality (21 supported checks).
+
+**Acceptance criteria**
+
+- [ ] Each of the 21 supported people-side checks runs from one command against the synthetic extract
+- [ ] Every planted finding in the synthetic manifest is reported, and no unplanted one above an agreed false-positive count
+- [ ] Changing a threshold in config changes the result without editing SQL
+- [ ] Each finding carries check id, threshold used, threshold source and the rows behind it
+
+Personas: chro, ceo, cfo, manager. From wishes: . Depends on: ASM-001, data-map: MAP-001. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv
+
+### ASM-005 Create a private snapshot store off the public site
+
+P1 · value 5 · effort M · safeguard · status proposed
+
+**Problem.** Tenant records must never land on the public Vercel URL.
+
+**Outcome.** A private, access-controlled store for tenant extracts and findings, separate from the public explorer deployment.
+
+**Acceptance criteria**
+
+- [ ] Tenant snapshots are stored outside the repository and the public deployment
+- [ ] An unauthenticated request to any snapshot or finding returns no data
+- [ ] The public explorer build fails if a snapshot file is present in its output
+- [ ] Snapshots have a retention period and a delete command
+
+Personas: ciso, cio, ceo. From wishes: . Depends on: security: SEC-003. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv
+
+### ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client)
+
+P1 · value 5 · effort L · build · status proposed
+
+**Problem.** The map is metadata only; checks need tenant data.
+
+**Outcome.** A connector that pulls only the fields a selected check pack needs, using a read-only integration user, into a private snapshot.
+
+**Acceptance criteria**
+
+- [ ] Uses only Get operations, WQL and reports; a test proves no write operation can be called
+- [ ] The fields requested for a pack match the data_needed column of the catalogue and are shown to the customer before the pull
+- [ ] Runs resumably and records row counts per object
+- [ ] Works against one consenting tenant or, until then, a recorded payload set
+
+Personas: cio, ciso, cfo. From wishes: . Depends on: ASM-005, security: SEC-001. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv
+
+### ASM-007 Version the benchmark library with a source tag on every threshold
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Thresholds come from benchmarks, regulation and rules of thumb; a finding is only credible if its threshold is traceable.
+
+**Outcome.** A versioned library where each threshold has a type (benchmark, regulation, heuristic), a citation and an effective date.
+
+**Acceptance criteria**
+
+- [ ] Every threshold used by a check resolves to a library entry with type and citation
+- [ ] A check with an uncited threshold fails validation
+- [ ] Findings show which library version was used
+
+Personas: cfo, chro, ceo. From wishes: . Depends on: ASM-002. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G5; check_catalogue.csv
+
+### ASM-008 Generate a fix plan for each finding from the map chain
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** Consultants sell the fix, not the finding.
+
+**Outcome.** For each finding, a plan that names the object, business process, API operation and security domain needed to fix it.
+
+**Acceptance criteria**
+
+- [ ] Each finding from the people-side packs links to at least one object, process and operation from the map
+- [ ] Plans state which steps are inferred rather than evidenced
+- [ ] A reviewer can follow one plan end to end in the explorer
+
+Personas: cio, chro, manager. From wishes: . Depends on: ASM-002, data-map: MAP-007. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv
+
+### ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations
+
+P1 · value 4 · effort L · explore · status proposed
+
+**Problem.** 916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.
+
+**Outcome.** New map datasets describing where each piece of tenant setup lives and which API or report returns it.
+
+**Acceptance criteria**
+
+- [ ] Each of the 27 partial checks names the setup object and read source it is missing
+- [ ] At least grade ranges, BP definitions and steps, and security group to domain policies have a documented read path
+- [ ] Every row carries a source tag (catalog, workday_docs, inferred)
+- [ ] The coverage scorecard shows the change in supported checks
+
+Personas: cio, chro, cfo, ciso. From wishes: . Depends on: data-map: MAP-003, data-map: MAP-004. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv
+
+### ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Reporting deadlines are the buying trigger, starting with EU pay transparency reporting from June 2027.
+
+**Outcome.** Check packs keyed to a regulation and country, with effective dates and the report each one requires.
+
+**Acceptance criteria**
+
+- [ ] The EU 2023/970 pack produces the required pay gap measures from the synthetic extract
+- [ ] Each rule cites the article it implements and its effective date
+- [ ] Selecting a country changes which rules apply
+
+Personas: chro, cfo, ceo. From wishes: . Depends on: ASM-002, ASM-003, ASM-007. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv
+
+### ASM-010 Score maturity and operating model, and generate a board pack
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** The assessment report is the consultancy's deliverable.
+
+**Outcome.** A 0 to 4 maturity score per pack with the findings behind it, and a short generated pack for leadership.
+
+**Acceptance criteria**
+
+- [ ] Each score lists the findings that produced it
+- [ ] The pack is generated from findings with no free-text claims lacking a finding
+- [ ] Rerunning on the same snapshot gives the same scores
+
+Personas: ceo, cfo, chro. From wishes: . Depends on: ASM-002, ASM-008. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv
+
+### ASM-012 Run checks continuously and diff results at each Workday release
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** A one-off review goes stale; a subscription needs change over time.
+
+**Outcome.** Scheduled reruns with a diff of findings between snapshots and between R1 and R2 releases.
+
+**Acceptance criteria**
+
+- [ ] Two snapshots produce a list of new, resolved and unchanged findings
+- [ ] A change in the catalog between releases is reported against the checks it affects
+
+Personas: cio, ceo. From wishes: . Depends on: ASM-002, ASM-005. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv
+
+### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
+
+P2 · value 3 · effort L · explore · status proposed
+
+**Problem.** Process, finance and PSA checks need history, not just current state.
+
+**Outcome.** Read paths and extract shapes for BP history, journals, time blocks and billing.
+
+**Acceptance criteria**
+
+- [ ] Each of the process, finance and PSA checks marked partial or not_in_map names its read source
+- [ ] The synthetic extract includes event history for at least one process
+- [ ] At least four cycle-time or leakage checks run
+
+Personas: cfo, ceo, manager. From wishes: . Depends on: ASM-004, finance: FIN-002. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv
+
+### ASM-014 Add a short guided interview for what the data cannot show
+
+P3 · value 2 · effort S · build · status proposed
+
+**Problem.** Strategy and pain points are not in the tenant.
+
+**Outcome.** A ten-question interview whose answers adjust which packs run and how findings are ranked.
+
+**Acceptance criteria**
+
+- [ ] Answers are stored with the snapshot
+- [ ] At least one answer changes the ranking of findings
+
+Personas: ceo, chro. From wishes: . Depends on: ASM-010. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv
+
+### ASM-013 Import customer market pay data
+
+P3 · value 2 · effort M · build · status proposed
+
+**Problem.** Market pricing needs the customer's own survey data.
+
+**Outcome.** An import for survey data mapped to job profiles.
+
+**Acceptance criteria**
+
+- [ ] A sample survey file maps to job profiles with unmatched rows listed
+- [ ] Reward checks can compare ranges to market
+
+Personas: chro, cfo. From wishes: . Depends on: ASM-002. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G11; check_catalogue.csv
+
+### ASM-015 Model what-if scenarios: spans, range redesign, remediation budget
+
+P3 · value 2 · effort L · build · status proposed
+
+**Problem.** Leaders need to choose between fixes.
+
+**Outcome.** Scenario inputs that recompute findings and cost.
+
+**Acceptance criteria**
+
+- [ ] Changing a target span or range recomputes affected findings
+- [ ] A pay equity remediation budget is produced for a chosen target gap
+
+Personas: ceo, cfo, chro. From wishes: . Depends on: ASM-002, ASM-003. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv
 

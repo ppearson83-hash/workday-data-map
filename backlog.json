@@ -61,15 +61,57 @@
     "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
     "For the cost-of-running model (FIN-004): may we publish real Workday subscription and partner fee figures as the comparison, and should the cost of the people who operate the system be included? Without both, the model can only show hosting and model-call cost."
    ]
+  },
+  {
+   "key": "assessment",
+   "name": "Setup and operating model assessment",
+   "vision": "Find the insight or improvement before a consultancy is called: run a catalogue of setup and operating model checks against a tenant and return findings, their evidence and the plan to fix them. Start with the people side, where 21 checks are already supported by the map.",
+   "open_questions_for_owner": [
+    "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
+    "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?"
+   ]
   }
  ],
  "counts": {
   "wishes": 120,
-  "items": 94,
+  "items": 109,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": []
  },
  "items": [
+  {
+   "id": "ASM-003",
+   "title": "Enforce privacy controls for pay equity and special-category checks",
+   "type": "safeguard",
+   "problem": "Pay equity checks use gender and ethnicity; individual results must never be exposed.",
+   "outcome": "Aggregate-only outputs with a minimum cohort size and suppression rules applied inside the engine, not in the report layer.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G10"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "No output row describes a cohort smaller than the configured minimum (default 5 to 10)",
+    "A test with a cohort of one shows the value suppressed and the suppression logged",
+    "Special-category fields never appear in evidence rows, logs or model prompts",
+    "Minimum cohort is configurable per regulation pack"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "security: SEC-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
   {
    "id": "FIN-001",
    "title": "Write the Finance knowledge base question set and contract",
@@ -415,6 +457,38 @@
    "recommended": false
   },
   {
+   "id": "ASM-001",
+   "title": "Build a synthetic test tenant extract seeded with known findings",
+   "type": "build",
+   "problem": "The demo tenant is an implementation tenant and tenant consent is unavailable, so no check can be proven on real data.",
+   "outcome": "A generated dataset shaped like the map's tables for a 500-person organisation, with planted problems each check should find.",
+   "personas": [
+    "cio",
+    "caio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G15"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "One command generates the extract deterministically from a seed",
+    "A manifest lists every planted finding with the check id expected to catch it",
+    "Covers at least the tables needed by the 21 supported people-side checks",
+    "Contains no real person or tenant data, confirmed by the security leak scan"
+   ],
+   "depends_on": [
+    "security: SEC-003"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G15; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "HR-001",
    "title": "Publish the shared core schema: person, organisation, employment, event log and as-of queries",
    "type": "build",
@@ -739,6 +813,40 @@
    "recommended": false
   },
   {
+   "id": "ASM-002",
+   "title": "Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first)",
+   "type": "build",
+   "problem": "The 62 checks exist only as a catalogue; nothing runs.",
+   "outcome": "An engine that runs each check as SQL over DuckDB, with thresholds in config and the evidence rows attached to every finding. First slice: org design, job architecture, reward, pay equity and data quality (21 supported checks).",
+   "personas": [
+    "chro",
+    "ceo",
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G3"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Each of the 21 supported people-side checks runs from one command against the synthetic extract",
+    "Every planted finding in the synthetic manifest is reported, and no unplanted one above an agreed false-positive count",
+    "Changing a threshold in config changes the result without editing SQL",
+    "Each finding carries check id, threshold used, threshold source and the rows behind it"
+   ],
+   "depends_on": [
+    "ASM-001",
+    "data-map: MAP-001"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "FIN-008",
    "title": "Build fiscal period status and hard period locks",
    "type": "build",
@@ -767,6 +875,38 @@
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
    "status": "proposed",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "ASM-005",
+   "title": "Create a private snapshot store off the public site",
+   "type": "safeguard",
+   "problem": "Tenant records must never land on the public Vercel URL.",
+   "outcome": "A private, access-controlled store for tenant extracts and findings, separate from the public explorer deployment.",
+   "personas": [
+    "ciso",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G2"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Tenant snapshots are stored outside the repository and the public deployment",
+    "An unauthenticated request to any snapshot or finding returns no data",
+    "The public explorer build fails if a snapshot file is present in its output",
+    "Snapshots have a retention period and a delete command"
+   ],
+   "depends_on": [
+    "security: SEC-003"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
    "recommended": false
   },
   {
@@ -1380,6 +1520,39 @@
    "recommended": false
   },
   {
+   "id": "ASM-004",
+   "title": "Build a read-only tenant connector (WQL and custom reports via a customer API client)",
+   "type": "build",
+   "problem": "The map is metadata only; checks need tenant data.",
+   "outcome": "A connector that pulls only the fields a selected check pack needs, using a read-only integration user, into a private snapshot.",
+   "personas": [
+    "cio",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G1"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Uses only Get operations, WQL and reports; a test proves no write operation can be called",
+    "The fields requested for a pack match the data_needed column of the catalogue and are shown to the customer before the pull",
+    "Runs resumably and records row counts per object",
+    "Works against one consenting tenant or, until then, a recorded payload set"
+   ],
+   "depends_on": [
+    "ASM-005",
+    "security: SEC-001"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "FIN-006",
    "title": "Build the journal and posting engine, first slice: manual journals to trial balance",
    "type": "build",
@@ -1759,6 +1932,37 @@
    "recommended": false
   },
   {
+   "id": "ASM-007",
+   "title": "Version the benchmark library with a source tag on every threshold",
+   "type": "build",
+   "problem": "Thresholds come from benchmarks, regulation and rules of thumb; a finding is only credible if its threshold is traceable.",
+   "outcome": "A versioned library where each threshold has a type (benchmark, regulation, heuristic), a citation and an effective date.",
+   "personas": [
+    "cfo",
+    "chro",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G5"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every threshold used by a check resolves to a library entry with type and citation",
+    "A check with an uncited threshold fails validation",
+    "Findings show which library version was used"
+   ],
+   "depends_on": [
+    "ASM-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G5; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "MAP-011",
    "title": "Bring the knowledge bases into version control beside the explorer",
    "type": "build",
@@ -1968,6 +2172,38 @@
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
    "status": "proposed",
    "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "ASM-008",
+   "title": "Generate a fix plan for each finding from the map chain",
+   "type": "build",
+   "problem": "Consultants sell the fix, not the finding.",
+   "outcome": "For each finding, a plan that names the object, business process, API operation and security domain needed to fix it.",
+   "personas": [
+    "cio",
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G7"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each finding from the people-side packs links to at least one object, process and operation from the map",
+    "Plans state which steps are inferred rather than evidenced",
+    "A reviewer can follow one plan end to end in the explorer"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "data-map: MAP-007"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
    "recommended": false
   },
   {
@@ -2326,6 +2562,40 @@
    "recommended": false
   },
   {
+   "id": "ASM-006",
+   "title": "Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations",
+   "type": "explore",
+   "problem": "916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.",
+   "outcome": "New map datasets describing where each piece of tenant setup lives and which API or report returns it.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G4"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the 27 partial checks names the setup object and read source it is missing",
+    "At least grade ranges, BP definitions and steps, and security group to domain policies have a documented read path",
+    "Every row carries a source tag (catalog, workday_docs, inferred)",
+    "The coverage scorecard shows the change in supported checks"
+   ],
+   "depends_on": [
+    "data-map: MAP-003",
+    "data-map: MAP-004"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "HR-006",
    "title": "Ship Terminate with enforced onboarding and offboarding checklists",
    "type": "build",
@@ -2607,6 +2877,39 @@
    "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'",
    "status": "proposed",
    "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "ASM-009",
+   "title": "Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
+   "type": "build",
+   "problem": "Reporting deadlines are the buying trigger, starting with EU pay transparency reporting from June 2027.",
+   "outcome": "Check packs keyed to a regulation and country, with effective dates and the report each one requires.",
+   "personas": [
+    "chro",
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G6"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The EU 2023/970 pack produces the required pay gap measures from the synthetic extract",
+    "Each rule cites the article it implements and its effective date",
+    "Selecting a country changes which rules apply"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-003",
+    "ASM-007"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
    "recommended": false
   },
   {
@@ -3190,6 +3493,68 @@
    "recommended": false
   },
   {
+   "id": "ASM-010",
+   "title": "Score maturity and operating model, and generate a board pack",
+   "type": "build",
+   "problem": "The assessment report is the consultancy's deliverable.",
+   "outcome": "A 0 to 4 maturity score per pack with the findings behind it, and a short generated pack for leadership.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G8"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each score lists the findings that produced it",
+    "The pack is generated from findings with no free-text claims lacking a finding",
+    "Rerunning on the same snapshot gives the same scores"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-008"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-012",
+   "title": "Run checks continuously and diff results at each Workday release",
+   "type": "build",
+   "problem": "A one-off review goes stale; a subscription needs change over time.",
+   "outcome": "Scheduled reruns with a diff of findings between snapshots and between R1 and R2 releases.",
+   "personas": [
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G14"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Two snapshots produce a list of new, resolved and unchanged findings",
+    "A change in the catalog between releases is reported against the checks it affects"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-005"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "MAP-010",
    "title": "Self-host the explorer runtime and add a browser smoke test",
    "type": "build",
@@ -3251,6 +3616,38 @@
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
    "status": "proposed",
    "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "ASM-011",
+   "title": "Add the event and transaction layer for cycle time, close, utilisation and leakage checks",
+   "type": "explore",
+   "problem": "Process, finance and PSA checks need history, not just current state.",
+   "outcome": "Read paths and extract shapes for BP history, journals, time blocks and billing.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G9"
+   ],
+   "value": 3,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each of the process, finance and PSA checks marked partial or not_in_map names its read source",
+    "The synthetic extract includes event history for at least one process",
+    "At least four cycle-time or leakage checks run"
+   ],
+   "depends_on": [
+    "ASM-004",
+    "finance: FIN-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
    "recommended": false
   },
   {
@@ -3462,6 +3859,35 @@
    "recommended": false
   },
   {
+   "id": "ASM-014",
+   "title": "Add a short guided interview for what the data cannot show",
+   "type": "build",
+   "problem": "Strategy and pain points are not in the tenant.",
+   "outcome": "A ten-question interview whose answers adjust which packs run and how findings are ranked.",
+   "personas": [
+    "ceo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G12"
+   ],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Answers are stored with the snapshot",
+    "At least one answer changes the ranking of findings"
+   ],
+   "depends_on": [
+    "ASM-010"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "HR-016",
    "title": "Add light check-ins and goals instead of a full talent suite",
    "type": "research",
@@ -3493,6 +3919,66 @@
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "ASM-013",
+   "title": "Import customer market pay data",
+   "type": "build",
+   "problem": "Market pricing needs the customer's own survey data.",
+   "outcome": "An import for survey data mapped to job profiles.",
+   "personas": [
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G11"
+   ],
+   "value": 2,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "A sample survey file maps to job profiles with unmatched rows listed",
+    "Reward checks can compare ranges to market"
+   ],
+   "depends_on": [
+    "ASM-002"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G11; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-015",
+   "title": "Model what-if scenarios: spans, range redesign, remediation budget",
+   "type": "build",
+   "problem": "Leaders need to choose between fixes.",
+   "outcome": "Scenario inputs that recompute findings and cost.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "source_gaps": [
+    "G13"
+   ],
+   "value": 2,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Changing a target span or range recomputes affected findings",
+    "A pay equity remediation budget is produced for a chosen target gap"
+   ],
+   "depends_on": [
+    "ASM-002",
+    "ASM-003"
+   ],
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
+   "status": "proposed",
+   "area": "assessment",
    "recommended": false
   }
  ]
