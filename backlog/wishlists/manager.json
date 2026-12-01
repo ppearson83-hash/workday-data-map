@@ -1,0 +1,167 @@
+[
+  {
+    "id": "MGR-01",
+    "persona": "people manager and project manager",
+    "title": "Build one approvals inbox across HR, time, expenses and project staffing",
+    "story": "As a line manager who also runs client projects, I want one inbox that lists every bp_task and every PSA record waiting on me (time off, job and comp changes, time entries, expense reports, resource plan lines, invoice drafts), each with a one-paragraph summary and the diff, so that I clear approvals in ten minutes a day instead of hunting through separate HR and project screens.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 5 (GET /tasks?mine, POST /tasks/{id}/decide) and section 7 (list_my_tasks, summarize_bp); psa-kb/apis/api_design_ai_native.md (approve_time, requires_approval flag). The two KBs model approval differently (bp_task rows vs a status on the record), so a shared inbox has to be designed on purpose.",
+    "value": 5,
+    "why_now": "The HR design uses bp_task and the PSA design uses record status, and if nobody joins them now I will get two inboxes forever."
+  },
+  {
+    "id": "MGR-02",
+    "persona": "people manager and project manager",
+    "title": "Auto-approve in-policy time and expenses, route only the exceptions to me",
+    "story": "As a project manager approving time for 8 direct reports plus project members, I want time entries that sit inside the assignment and budget, and expenses that pass policy checks, to complete on their own with the reason logged, so that I only see the anomalies (wrong project, hours over plan, weekend spike, missing receipt) with the agent's reasoning attached.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time and expense_report_event; psa-kb/business_processes/lifecycle.md section 5 'Two kinds of approval'; Workday's Enter Time BP with Create Independent Events and Review Project Time.",
+    "value": 5,
+    "why_now": "Weekly time approval is the highest-volume thing I do and it is nearly always a rubber stamp."
+  },
+  {
+    "id": "MGR-03",
+    "persona": "people manager and project manager",
+    "title": "Hire and onboard a team member from one sentence, with a tracked checklist",
+    "story": "As a hiring manager, I want to say 'hire Priya into POS-0142 as Senior Analyst from 3 March at 48k' and get a dry-run diff showing the position, compensation against the grade, the approval route and the onboarding checklist, and then follow each downstream step (pay group, account provisioning, equipment, benefits) in one view, so that a new starter has a laptop and a login on day one without me chasing four teams.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 4 (hire bp_definition: validate, comp, approve, commit, pay_group, account, onboarding todo) and section 7 (hire_worker, draft then confirm); hr-kb/docs/business-processes.md section 3 Hire flow; requisition and application tables for the offer to hire hand-off.",
+    "value": 5,
+    "why_now": "Hire is the phase 1 MVP business process and the onboarding fan-out through the outbox is where it will succeed or fail for managers."
+  },
+  {
+    "id": "MGR-04",
+    "persona": "people manager and project manager",
+    "title": "Propose job and pay changes with a plain-language preview before anything is submitted",
+    "story": "As a line manager, I want to ask for a promotion, transfer, hours change or pay rise in my own words and see what will change, from which effective date, whether the pay is inside the grade, and who will approve it, so that I stop submitting changes that bounce back two weeks later for a reason I could have been told up front.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 5 (POST /events?dry_run=true returns diff, routing and warnings) and section 7 item 2 (the 'Jane: Analyst to Senior Analyst, +8%, within grade; approvals: Manager then HR Partner' example); propose_job_change and request_comp_change tools; Change Job with its required subprocesses Change Organization Assignments and Propose Compensation Change.",
+    "value": 5,
+    "why_now": "Dry-run on every command is already a design principle, so the preview text is cheap to add while the command layer is being built."
+  },
+  {
+    "id": "MGR-05",
+    "persona": "people manager and project manager",
+    "title": "Show team absence and project capacity in one calendar",
+    "story": "As a manager who both approves leave and staffs projects, I want a time-off request to show me the requester's balance, who else in my team is off, and which project bookings and deadlines it collides with, so that I can approve or suggest other dates in one step instead of opening the resource plan separately.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_request, time_off_ledger, leave_of_absence) and tools my_team, time_off_balance; psa-kb/apis/api_design_ai_native.md (/time-off is 'read-mostly, synced from HR', find_available_people reads assignments and time off); lifecycle.md section 3 step 2 (Find Available Workers reads work_schedule_calendar and time_off_entry).",
+    "value": 4,
+    "why_now": "HR absence and PSA capacity are being designed as two knowledge bases, and this view is the first place a manager will notice if they are not joined."
+  },
+  {
+    "id": "MGR-06",
+    "persona": "people manager and project manager",
+    "title": "Add lightweight performance check-ins and goals, not a full review cycle",
+    "story": "As a line manager with 8 direct reports, I want to record a monthly check-in note and a short list of goals per person, have the assistant prepare each one-to-one from recent project feedback, time, absence and open tasks, and keep the notes visible only to me, the employee and HR, so that year-end conversations are based on a record instead of memory.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/business-processes.md stage 4 (Performance Review, Manage Goals); hr-kb/docs/data-model.md (talent_performance_learning, 111 tables, worker.most_recent_review); ai-native-design.md section 9 says talent and learning are 'deliberately left until last'; psa-kb lifecycle.md Rate Work BP as a source of project feedback.",
+    "value": 4,
+    "why_now": "The roadmap parks all of talent until last, but a two-table check-in feature is small and is the thing managers will miss first when leaving Workday."
+  },
+  {
+    "id": "MGR-07",
+    "persona": "people manager and project manager",
+    "title": "Staff a project by asking who is available, with reasons for each suggestion",
+    "story": "As a project manager, I want to ask 'who can do 3 days a week of data engineering on Acme from mid-January' and get a ranked shortlist with skills match, availability after booked leave, cost rate and effect on margin, then soft-book my choice and send a hard-booking request to the resource manager, so that staffing takes one conversation instead of a week of messages.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/apis/api_design_ai_native.md (find_available_people, propose_staffing, assign_resource; 'Workday has no op for this'); lifecycle.md section 3 (Project Resource Request, unnamed_resource, Project Resource Plan Line, project_booking_status soft or hard, Request Worker when unfillable).",
+    "value": 5,
+    "why_now": "This is the clearest thing the new system can do that Workday's API cannot, so it is the best demonstration for winning over project managers."
+  },
+  {
+    "id": "MGR-08",
+    "persona": "people manager and project manager",
+    "title": "Give every project a live budget, burn and margin page with a forecast",
+    "story": "As a project manager, I want one page per project showing budget against actuals, unbilled approved time, estimate at completion and margin, with a what-if for swapping a person or extending a phase, and an alert when the forecast drifts past a threshold, so that I raise a budget amendment before the overrun and not after the invoice.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/apis/api_design_ai_native.md (get_project_health, get_unbilled, forecast_margin, events budget.threshold_crossed and capacity.alert); lifecycle.md (Plan Event, plan_entry_line, Budget Amendment Event, billing_line hub); ai_native_notes.md row plan_event / budget_amendment_event (re-forecast runs continuously from actuals).",
+    "value": 5,
+    "why_now": "Budget against actual needs a custom report in Workday today, and the single billable transaction hub makes it a simple view if it is planned from the start."
+  },
+  {
+    "id": "MGR-09",
+    "persona": "people manager and project manager",
+    "title": "Pre-fill my team's timesheets and my own from assignments and the calendar",
+    "story": "As a project manager whose invoices wait on late timesheets, I want each person's week drafted from their assignments and calendar so they only confirm or correct it, and I want a Friday list of who has not submitted, so that time is complete before the billing run without me sending reminders.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/apis/api_design_ai_native.md (log_time with free_text, submit_timesheet, /time-entries :submit); ai_native_notes.md row enter_time ('4h on Acme discovery yesterday', draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role and time_type).",
+    "value": 4,
+    "why_now": "Late time is the main cause of unbilled work, and the Microsoft 365 calendar most small organisations already have is enough to draft from."
+  },
+  {
+    "id": "MGR-10",
+    "persona": "people manager and project manager",
+    "title": "Answer team and project questions in plain language, with saved weekly reports",
+    "story": "As a manager, I want to ask things like 'who in my team has more than 10 days of leave left', 'utilisation by person last month' or 'which of my projects are over 80% of budget', see the answer with the query behind it, and save it as a report that arrives every Monday, so that I never have to request a custom report from an admin.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7 item 3 (text-to-SQL over rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, run as the user under RLS) and POST /query; run_report(question) tool. The PSA KB has no matching rpt views for utilisation or budget, which is a gap.",
+    "value": 4,
+    "why_now": "The rpt views are part of phase 0, so adding the project and utilisation views now avoids a second reporting layer later."
+  },
+  {
+    "id": "MGR-11",
+    "persona": "people manager and project manager",
+    "title": "Delegate my inbox when I am away and hand over cleanly when someone leaves",
+    "story": "As a manager who takes holidays, I want to delegate my approvals to a named person for a date range, with the delegation recorded on every decision they take, and when one of my reports or I change role, I want open tasks, project roles and bookings reassigned automatically, so that nothing stalls for two weeks because an approver was on a beach.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/business-processes.md section 1 (delegation, Reassign / Send Back / Delegate actions, Business Process Status report for stalled processes) and section 4 Termination flow (Manage BPs for Worker, Assign Roles); ai-native-design.md role_assignment.valid_during and Terminate fan-out. Delegation itself is not in the target schema yet.",
+    "value": 4,
+    "why_now": "Delegation is listed as a Workday feature but has no table or tool in the blueprint, and it is hard to retrofit into an approval engine."
+  },
+  {
+    "id": "MGR-12",
+    "persona": "people manager and project manager",
+    "title": "Let the MCP map explain a manager task end to end",
+    "story": "As a manager helping to decide whether we adopt this, I want to ask the read-only map 'what happens when I promote someone' or 'what does approving a timesheet touch' and get the business process, its steps, who approves, the tables and the security domains in one answer, so that I can check the new system covers my daily jobs without learning 1,250 tables.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "Planned read-only MCP server over the map (PERSONA_BRIEF.md); hr-kb/data/bp_steps_hr.csv (40 BPs, 166 steps) and business_processes_hr.json; psa-kb/business_processes/bp_object_map.csv, security/bp_security.csv and psa_chain.csv.",
+    "value": 3,
+    "why_now": "The MCP server is the next planned build, and a task-shaped question is the only way non-technical managers will ever use the map."
+  },
+  {
+    "id": "MGR-13",
+    "persona": "people manager and project manager",
+    "title": "Never let an agent approve on my behalf without my explicit confirmation",
+    "story": "As the person accountable for the decision, I refuse a system where an agent loop can approve a pay change, a hire, a termination or an invoice in my name. I want every decision to need my own interactive confirmation, I want auto-approval limited to low-risk records under a written policy I can read and switch off for my team, and I want every auto-approval listed in a weekly digest, so that 'the assistant approved it' is never an answer I have to give.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7 item 2 ('Approvals stay human', decide_task cannot be auto-called by an agent loop) set against psa-kb ai_native_notes.md, which auto-approves invoices under a threshold and removes approval from revenue recognition. The two KBs disagree on how far auto-approval goes.",
+    "value": 5,
+    "why_now": "The HR and PSA designs currently draw this line in different places, and it must be settled before either engine is built."
+  },
+  {
+    "id": "MGR-14",
+    "persona": "people manager and project manager",
+    "title": "Keep my project manager role from exposing pay and personal data of people outside my line",
+    "story": "As someone who is line manager to 8 people and project manager to 30, I refuse a system where staffing or margin screens show me the salary, bank, ID or health data of project members who do not report to me. I want cost shown as a blended or banded rate for non-reports, an explain_access answer for anything I can see, and a log of every sensitive read made by the assistant for me, so that I can trust the tool and my project team can trust me.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 6 (sensitivity classes compensation, bank, gov_id, special_category; scope self / org_subtree; access_log with via_agent; explain_access); psa-kb/security/security.md (Project Manager is assigned on a project, time data is secured by worker and supervisory org, column-level security on worker must be respected when PSA joins to HR); forecast_margin and propose_staffing use cost rates.",
+    "value": 5,
+    "why_now": "Margin and staffing tools need cost rates, which is the exact point where project scope and line-management scope collide."
+  },
+  {
+    "id": "MGR-15",
+    "persona": "people manager and project manager",
+    "title": "Make every assistant-drafted change undoable, and always show me the effective date",
+    "story": "As a manager who will make mistakes by talking to an assistant, I refuse a system where a mis-heard name or date quietly changes someone's pay or job. I want every draft to confirm the person by name, ID and team, state the effective date, and warn when it is back-dated or crosses a payroll cut-off, and I want a one-step correct or rescind on anything I submitted, so that an error costs me a minute and never costs my team member a wrong payslip.",
+    "area": "hr",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 3 (bitemporal assignment and compensation, corrects_event_id and rescinds_event_id on event_log, via_agent) and POST /bp/{id}/cancel|rescind|correct; business-processes.md section 1 (Cancel, Rescind and Correct; advanced routing restrictions); payroll is by export only (GET /exports/payroll), so cut-off warnings are not designed yet.",
+    "value": 5,
+    "why_now": "Natural-language input raises the error rate on names and dates, and the payroll export cut-off has no guard in the current blueprint."
+  }
+]

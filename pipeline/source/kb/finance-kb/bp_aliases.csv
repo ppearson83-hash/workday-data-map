@@ -1,0 +1,88 @@
+alias_bp_id,example_op_ids,canonical_bp_id,note
+1099_adjustment,Financial_Management.Submit_1099_Adjustment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+1099_misc_adjustment,Financial_Management.Submit_1099_MISC_Adjustment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+accounting_journals,Financial_Management.Import_Accounting_Journal | Financial_Management.Submit_Accounting_Journal,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+ad_hoc_inventory_count,Inventory.Submit_Ad_Hoc_Inventory_Count,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+ad_hoc_payment_template,Cash_Management.Submit_Ad_Hoc_Payment_Template,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+ad_hoc_project_transactions_by_header,Revenue_Management.Submit_Ad_Hoc_Project_Transactions_by_Header,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+ad_hoc_put_away,Inventory.Submit_Ad_Hoc_Put-Away,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+ad_hoc_putaway,Inventory.Submit_Ad_Hoc_PutAway,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+adjust_inventory,Inventory.Submit_Inventory_Adjustment | Inventory.Submit_Inventory_Adjustment_for_Returns,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+advanced_ship_notice,Resource_Management.Submit_Advanced_Ship_Notice,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+average_daily_balance,Financial_Management.Submit_Average_Daily_Balance,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+bank_account_signatory,Cash_Management.Submit_Bank_Account_Signatory,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+bank_account_transfer_for_settlement_template,Cash_Management.Submit_Bank_Account_Transfer_for_Settlement_Template,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+bank_account_transfer_template,Cash_Management.Submit_Bank_Account_Transfer_Template,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+catalog_load,Resource_Management.Submit_Catalog_Load,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+change_spend_category_request,Inventory.Submit_Change_Purchase_Item_Spend_Category_Request,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+contract_rate_sheet,Revenue_Management.Submit_Contract_Rate_Sheet,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+correct_award,Revenue_Management.Correct_Award,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+count_inventory,Inventory.Submit_Count_Inventory,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+customer_contract_change_order,Revenue_Management.Submit_Customer_Contract_Change_Order,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+customer_invoice_adjustment_application,Revenue_Management.Submit_Customer_Invoice_Adjustment_Application,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+customer_refund_document,Revenue_Management.Submit_Customer_Refund_Document,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+donor_contribution,Cash_Management.Submit_Donor_Contribution,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+eligible_investigator,Revenue_Management.Submit_Eligible_Investigator,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+escheatment_item_event,Financial_Management.Submit_Escheatment_Items | Settlement_Services.Submit_Escheatment_Items,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+expense_report_for_nonworker,Resource_Management.Submit_Expense_Report_for_NonWorker,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+gift,Financial_Management.Submit_Gift,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+goods_delivery,Inventory.Submit_Ad_Hoc_Goods_Delivery,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+goods_delivery_run,Inventory.Submit_Capture_Goods_Delivery,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+intercompany_customer_contract,Revenue_Management.Submit_Intercompany_Customer_Contract,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_cost_adjustment,Inventory.Submit_Inventory_Cost_Adjustment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_par_count,Inventory.Submit_Inventory_Ad_Hoc_Par_Count | Inventory.Submit_Inventory_Par_Count,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_par_removal,Inventory.Submit_Inventory_Par_Removal,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_return_order,Inventory.Submit_Inventory_Return_Order,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_shipment,Inventory.Submit_Inventory_Shipment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+inventory_stock_request,Inventory.Submit_Inventory_Stock_Request,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+investment_pool_adjustment,Cash_Management.Submit_Investment_Pool_Adjustment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+investment_pool_purchase,Cash_Management.Submit_Investment_Pool_Purchase,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+investment_pool_sale,Cash_Management.Submit_Investment_Pool_Sale,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+investment_pool_transfer,Cash_Management.Submit_Investment_Pool_Transfer,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+investment_statement,Cash_Management.Submit_Investment_Statement,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+manage_goods_delivery_group,Inventory.Submit_Manage_Goods_Delivery_Group,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+manifest,Inventory.Submit_Manifest,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+mass_reopen_procurement_documents,Resource_Management.Submit_Mass_Reopen_Procurement_Documents,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+mass_update_ledger_period_status,Financial_Management.Submit_Mass_Update_Ledger_Period_Status,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+move_inventory,Inventory.Submit_Inventory_Move | Inventory.Submit_Inventory_Unit_of_Measure_Conversion,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+netting_transaction,Resource_Management.Submit_Netting_Transaction | Revenue_Management.Submit_Netting_Transaction,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+opportunity,Revenue_Management.Submit_Opportunity,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+payment_election_enrollment,Cash_Management.Submit_Payment_Election_Enrollment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+payment_return,Financial_Management.Submit_Payment_Return | Settlement_Services.Submit_Payment_Return,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+percent_complete_for_revenue,Revenue_Management.Submit_Percent_Complete_for_Revenue,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+pick_inventory,Inventory.Submit_Inventory_Directed_Pick | Inventory.Submit_Inventory_Pick,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+po_collaboration,Resource_Management.Submit_Purchase_Order,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+prepaid_spend_amortization,Resource_Management.Submit_Prepaid_Spend_Amortization,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+prepaid_spend_amortization_schedule,Resource_Management.Submit_Prepaid_Spend_Amortization_Schedule,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+procurement_mass_close,Resource_Management.Submit_Procurement_Mass_Close,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+project_scenario,Resource_Management.Submit_Project_Scenario,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+project_timesheet,Resource_Management.Submit_Project_Timesheet,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+purchase_order_acknowledgement,Resource_Management.Submit_Purchase_Order_Acknowledgement,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+purchase_order_change_order,Resource_Management.Submit_Purchase_Order_Change_Order,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+purchase_order_schedule,Resource_Management.Submit_Purchase_Order_Schedule,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+put_away,Inventory.Submit_Put-Away,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+putaway,Inventory.Submit_PutAway,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+quick_issue_inventory,Inventory.Submit_Inventory_Quick_Issue,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+quote,Revenue_Management.Submit_Quote_Work_Breakdown_Structure,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+quote_event,Revenue_Management.Submit_Quote_Allocations,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+quote_services_and_lines,Revenue_Management.Submit_Quote_Services_and_Lines,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+recall,Inventory.Submit_Recall,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+recall_reaction,Inventory.Submit_Recall_Reaction,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+recall_response_ad_hoc,Inventory.Submit_Recall_Response_-_Ad_Hoc,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+receipt_adjustment,Resource_Management.Submit_Receipt_Adjustment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+recurring_supplier_invoice,Resource_Management.Submit_Supplier_Invoice_Contract,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+request_for_quote_award,Resource_Management.Submit_Request_for_Quote_Award,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+request_for_quote_response,Resource_Management.Submit_Request_for_Quote_Response,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+resource_plan,Resource_Management.Submit_Resource_Plan,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+revaluation_run,Financial_Management.Submit_Revaluation_Run,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+stop_items,Financial_Management.Submit_Stop_Items | Settlement_Services.Submit_Stop_Items,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_connection,Resource_Management.Submit_Supplier_Connection,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_connection_event,Resource_Management.Submit_Order_From_Supplier_Connection | Resource_Management.Submit_Remit_To_Supplier_Connection,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_contact_information_change_event,Resource_Management.Submit_Supplier_Contact_Information,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_contract_lease_amendment,Resource_Management.Submit_Supplier_Contract_Lease_Amendment,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_invoice_schedule,Resource_Management.Submit_Supplier_Invoice_Schedule,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_order_contract,Resource_Management.Submit_Supplier_Order_Contract,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+supplier_refund,Resource_Management.Submit_Supplier_Refund,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+unreserve_inventory,Inventory.Submit_Unreserve_Inventory,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+workday_project_hierarchy,Resource_Management.Submit_Workday_Project_Hierarchy,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row
+writeoff_bad_debt,Revenue_Management.Submit_Bad_Debt_Writeoff,,BP named by the API layer but not in business_processes.csv; needs mapping or a new BP row

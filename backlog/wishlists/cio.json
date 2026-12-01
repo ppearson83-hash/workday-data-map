@@ -1,0 +1,167 @@
+[
+  {
+    "id": "CIO-01",
+    "persona": "CIO",
+    "title": "Publish one canonical shared-core schema across HR, PSA and Finance",
+    "story": "As a CIO, I want a single owned definition of the shared objects (company, org_unit, person/worker, customer, currency, event_log, external_ref) that every module's schema imports, so that I run one system instead of three that disagree about who an employee is.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 3 defines org_unit(org_type, code, valid_during) + org_closure and person/employment; psa-kb/data_model/postgres_schema.sql defines a different org_unit(kind CHECK team|cost_center|practice|region|business_unit, company_id) and treats /workers as 'synced reference data'. psa-kb/bp_aliases.csv already exists because BP ids drifted between KB parts.",
+    "value": 5,
+    "why_now": "The Finance KB is still in progress, so this is the last cheap moment to fix the shared spine before a third divergent copy of company and org_unit is written."
+  },
+  {
+    "id": "CIO-02",
+    "persona": "CIO",
+    "title": "Build a resumable Workday extraction kit driven by the mapped operations",
+    "story": "As a CIO, I want a runnable extractor that walks the mapped Get_* operations in dependency order (reference data, organisations, job profiles, positions, workers with as-of history, then PSA contracts/projects/time), lands raw payloads untouched in stg_* tables with a manifest, and can resume after failure, so that migrating off Workday is a repeatable job and not a consultancy project.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 8 (Extract: Get_Workers with include_* and As_Of, Get_Organizations, Get_Positions, Get_Job_Profiles, land in stg_*); psa-kb/apis/api_design_ai_native.md tool import_from_workday ('the Get_* ops in apis.md extraction order'); data/apis.parquet read_only flag.",
+    "value": 5,
+    "why_now": "Our Workday renewal date sets the timeline, and extraction is the one step we can rehearse today against a tenant before any target system exists."
+  },
+  {
+    "id": "CIO-03",
+    "persona": "CIO",
+    "title": "Publish a migration coverage report: which target fields have no API source",
+    "story": "As a CIO, I want a per-target-table report showing, for every column, whether it is fed by a web service operation, a RaaS custom report, a Data Lake table or nothing at all, so that I know before signing off the plan which data needs custom reports built in the tenant while we still have Workday admins.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "psa-kb/README.md key findings 1, 5 and 7: project has only ids in the catalog, 63 id-only stubs, no bulk read API for billable transactions, invoice proposals, utilisation or budget-vs-actual, and time sheet / rate sheet lines / project actuals ledger are missing from the catalog entirely; hr-kb/data/target_schema_mapping.csv.",
+    "value": 5,
+    "why_now": "RaaS reports have to be written and secured by people who will leave or be reassigned once the migration decision is public."
+  },
+  {
+    "id": "CIO-04",
+    "persona": "CIO",
+    "title": "Replace the name-matching API-to-table heuristic with a scored, sourced mapping",
+    "story": "As a CIO, I want every operation-to-table link in the explorer to carry a source (catalog, workday_docs, inferred), an access direction (read/write) and a confidence, with the unmapped 43 percent listed as a worklist, so that migration estimates are not built on a string match I cannot audit.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "pipeline/apis.py match() strips segment and verb and matches a singularised object name to a table; LESSONS.md 'About 57% of operations map to a catalog table this way'. psa-kb/apis/op_table_map.csv (op_id, table_id, access) and psa_chain.csv already do this properly for 223 ops with a source column.",
+    "value": 4,
+    "why_now": "The planned MCP server will serve this mapping to agents as fact, so the quality bar has to rise before it gets an API."
+  },
+  {
+    "id": "CIO-05",
+    "persona": "CIO",
+    "title": "Make the explorer pipeline reproducible, tested and versioned",
+    "story": "As a CIO, I want the data pipeline to have pinned dependencies, a data manifest (source file hashes, catalog export date, Workday API version, row counts), assertion tests and a CI run that fails on drift, so that a rebuild after the next Workday release is a pull request with a readable diff rather than an act of faith by whoever wrote it.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "pipeline/run.sh says 'Needs: pip install pandas openpyxl pyarrow' with no lock file; build.py positionally renames 15 columns and classifies areas by ordered regex RULES/OVERRIDES; no tests or CI in the repo (single commit); LESSONS.md invariants are untested prose (header on row 3, exactly one PK per table = 1,250, 4,571 operations).",
+    "value": 4,
+    "why_now": "The repo currently has one commit and one author's knowledge in LESSONS.md, which is a bus factor of one for the blueprint everything else derives from."
+  },
+  {
+    "id": "CIO-06",
+    "persona": "CIO",
+    "title": "Fold the HR, PSA and Finance knowledge bases into one versioned repo with a common contract",
+    "story": "As a CIO, I want the knowledge bases to live in version control beside the explorer with one index format, one set of join keys (table_id, bp_id, op_id, domain_id) and a provenance column on every row, so that the explorer, the MCP server and my architects all read the same governed artefact instead of a network share.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "KBs sit on /mnt/project-files/ outside the repo; psa-kb has index.json, README_FOR_AGENTS.md and a per-row source column (catalog / workday_docs / public_api_directory / inferred) while hr-kb uses a different layout (docs/ + data/*.csv, business_processes_hr.json); psa-kb/bp_aliases.csv papers over inconsistent BP ids.",
+    "value": 4,
+    "why_now": "Finance is about to become the third knowledge base and will copy whichever structure it finds first."
+  },
+  {
+    "id": "CIO-07",
+    "persona": "CIO",
+    "title": "Remove third-party runtime dependencies from the explorer",
+    "story": "As a CIO, I want the explorer to self-host the DuckDB-WASM bundle and its Parquet extension (or run on Arrow alone) and show a visible status when it has fallen back, so that it works behind our corporate proxy and does not break when a CDN or extension host changes.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "LESSONS.md DuckDB section: Parquet extension is downloaded from extensions.duckdb.org at first use, failure 'can leave the worker in a bad state', hence duplicate data/*.arrow copies (columns.arrow 5.2 MB vs 0.44 MB Parquet); cdn.jsdelivr.net is blocked in the build sandbox.",
+    "value": 3,
+    "why_now": "The Arrow fallback already proves the problem is real in at least one network, and ours is stricter."
+  },
+  {
+    "id": "CIO-08",
+    "persona": "CIO",
+    "title": "Ship the read-only MCP server with versioned, stable identifiers and provenance",
+    "story": "As a CIO, I want the map MCP server to expose a small versioned tool set (find table, trace table to BP to operation to domain, list unmapped operations, diff two map versions) where every answer cites its source row and confidence, so that agents and integration developers can design against it without hallucinating Workday object names.",
+    "area": "data-map",
+    "kind": "build",
+    "evidence": "psa-kb/psa_chain.csv (table -> BP -> web service op -> security domains, 349 rows); psa-kb/README.md finding 4: several commonly used names are not real Workday names (no 'Project Event', it is Submit_Project; roles are Put_Project_Worker_Role); Confidence section: 214/223 ops verified, step flows inferred.",
+    "value": 4,
+    "why_now": "It is the next planned deliverable and its tool contract will be hard to change once agents depend on it."
+  },
+  {
+    "id": "CIO-09",
+    "persona": "CIO",
+    "title": "Publish one OpenAPI contract and one event catalogue for all three modules",
+    "story": "As a CIO, I want a single OpenAPI 3.1 document and a single CloudEvents catalogue with schema versioning, signed webhooks, replay from a cursor and a dead-letter view, so that my integration team connects the finance ledger, CRM and data warehouse once instead of learning two API styles.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "psa-kb/apis/api_design_ai_native.md: resource REST with If-Match ETags, :batch NDJSON, CloudEvents envelope and GET /events?after=cursor; hr-kb/docs/ai-native-design.md section 5: a different style, POST /events with a type field, GET /changes?since=, outbox table. Both replace Workday's Get/Put/Submit/Import mix, but not with the same conventions.",
+    "value": 5,
+    "why_now": "The two designs already disagree on what /events means (a command endpoint in HR, a read stream in PSA), and that gets expensive after the first consumer is built."
+  },
+  {
+    "id": "CIO-10",
+    "persona": "CIO",
+    "title": "Build identity lifecycle: SSO, SCIM provisioning out and joiner-mover-leaver events",
+    "story": "As a CIO, I want staff to sign in only through our Entra ID or Google tenant with enforced MFA, and I want hire, change-job and terminate events to drive account provisioning and de-provisioning in the directory through SCIM with a reconciliation report, so that HR is the source of truth for access and a leaver loses access the same day.",
+    "area": "security",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md: Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step {key:'account', type:'integration', topic:'provision.account'}, Terminate fan-out to de-provisioning and role reassignment from role_assignment; Workday ISSG pattern mapped to integration_agent.",
+    "value": 5,
+    "why_now": "Today Workday feeds our directory, so the replacement must take over that feed on cutover day or leaver controls fail audit."
+  },
+  {
+    "id": "CIO-11",
+    "persona": "CIO",
+    "title": "Build certified payroll and bank interfaces with a reconciliation loop",
+    "story": "As a CIO, I want a versioned period payroll export (starters, leavers, changes, compensation, absence, bank details) with a returned-results import, plus standard bank files (ISO 20022 pain.001 out, camt.053 in) for supplier and expense payments, each with control totals and a rerunnable period, so that we keep our payroll bureau and bank without hand-edited spreadsheets in between.",
+    "area": "finance",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md: GET /exports/payroll?period= replaces Get_Payroll_Results and a Payroll Interface-style feed, roadmap phase 5 'Do not build a payroll engine', exit criterion 'provider accepts the file with no manual fixes'; pipeline/apis.py segments Payroll Interface, Cash Management, Settlement Services. Finance KB is not available yet, so the bank file formats are my general knowledge rather than KB evidence.",
+    "value": 5,
+    "why_now": "Payroll is the one process with a monthly hard deadline and zero tolerance, and the design defers it to an 'ongoing' phase with no owner."
+  },
+  {
+    "id": "CIO-12",
+    "persona": "CIO",
+    "title": "Guarantee a full, documented exit: one-command export of everything",
+    "story": "As a CIO, I refuse to swap Workday lock-in for Supabase or Vercel lock-in, so I want a tested one-command export of the complete event_log, projections, documents and policy tables to open formats (Parquet plus a plain pg_dump), and a CI job that restores it onto vanilla Postgres and passes the test suite, so that we can leave or self-host at any time.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 2: 'Postgres is also the most portable choice' but the design leans on Supabase Auth JWTs feeding RLS, Supabase Queues (pgmq), pg_cron and optionally Vercel Workflow; psa-kb/data_model/postgres_schema.sql is deliberately portable (no enums, DuckDB edits listed, 'POSTGRES ONLY' section).",
+    "value": 5,
+    "why_now": "Portability claims are cheap to keep true from day one and nearly impossible to retrofit once auth and queues are woven through the code."
+  },
+  {
+    "id": "CIO-13",
+    "persona": "CIO",
+    "title": "Refuse production on tiers with no backups: enforce backup, restore drill and environments",
+    "story": "As a CIO, I will not put payroll-relevant HR data on a tier that pauses after a week idle and has no backups, so I want the system to refuse to mark itself production until point-in-time recovery or an encrypted nightly dump is configured, a restore has been rehearsed with a recorded RPO and RTO, and separate dev, test and production projects exist with anonymised test data.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md 'Cost cliffs': Supabase Free 'Paused after 1 week of inactivity. No backups', only 2 active projects on Free (fewer than three environments), Vercel Hobby is non-commercial use only so Pro at $20 per seat and Supabase Pro at $25 are the real floor; roadmap phase 0 lists 'nightly backup' but no restore test.",
+    "value": 5,
+    "why_now": "The 'free' label will be read literally by the business unless the system itself states the honest minimum running cost and blocks the unsafe configuration."
+  },
+  {
+    "id": "CIO-14",
+    "persona": "CIO",
+    "title": "Add a quota and health dashboard with alerts ahead of every free-tier cliff",
+    "story": "As a CIO, I want one operations page showing database size, egress, auth users, function invocations, workflow events, outbox depth and age, failed integrations and LLM spend against each plan limit, with alerts at 70 percent, so that a limit is a planned upgrade and not an outage on payroll cut-off day.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 2 limits: 500 MB database, 5 GB egress, 1 GB file storage, 1M function invocations, 50k workflow events ('a Hire uses roughly 20-40 workflow events'), Turso databases 'blocked when a limit is exceeded', D1 queries fail at the limit; outbox(attempts, processed_at) table exists but nothing watches it.",
+    "value": 4,
+    "why_now": "Hard-stop quotas are documented in the design but there is no component that measures us against them."
+  },
+  {
+    "id": "CIO-15",
+    "persona": "CIO",
+    "title": "Gate cutover on automated reconciliation and a proven rollback",
+    "story": "As a CIO, I refuse a big-bang cutover, so I want a reconciliation suite that compares Workday and the new system on headcount by organisation, FTE, salary totals by grade, time-off balances, unbilled work in progress and open invoices during a parallel run, and blocks cutover per domain until differences are zero or signed off, with Workday identifiers kept in external_ref so that we can sync back or roll back.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 4-5 (Reconcile: 'Investigate every difference above zero'; coexist via one-way updated_since sync; cut over by domain) and external_ref(system, object, external_id, internal_id); psa-kb billing_line / billable_transaction hub and customer_invoice_line for the PSA checks.",
+    "value": 5,
+    "why_now": "The KB describes reconciliation as a paragraph of intent, and the bulk loader is designed to bypass the BP engine and approvals, so it needs its own controls."
+  }
+]

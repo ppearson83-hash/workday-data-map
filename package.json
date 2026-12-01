@@ -1,0 +1,9 @@
+{
+  "name": "workday-data-map",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test mcp/test/server.test.js"
+  }
+}

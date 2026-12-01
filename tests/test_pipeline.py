@@ -10,7 +10,9 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATA = os.path.join(ROOT, 'data')
 SRC = os.path.join(ROOT, 'pipeline', 'source')
-OUTPUTS = ['tables', 'columns', 'relationships', 'domains', 'apis']
+CORE_OUTPUTS = ['tables', 'columns', 'relationships', 'domains', 'apis']
+# Every Parquet in data/ (core map + knowledge-base outputs such as processes, security_groups).
+OUTPUTS = sorted(f[:-8] for f in os.listdir(DATA) if f.endswith('.parquet'))
 
 EXPECTED_TABLES = 1250
 EXPECTED_COLUMNS = 19331
@@ -121,15 +123,46 @@ def test_arrow_is_uncompressed_copy_of_parquet(name):
 
 # --- manifest -------------------------------------------------------------
 
-def test_manifest_source_hashes(manifest):
-    files = sorted(f for f in os.listdir(SRC) if f != 'SOURCES.json')
-    assert sorted(manifest['sources']) == files, f'manifest sources {sorted(manifest["sources"])} != pipeline/source {files}'
-    for f in files:
-        assert manifest['sources'][f]['sha256'] == sha(os.path.join(SRC, f)), (
-            f'pipeline/source/{f} changed since data/manifest.json was written; rerun pipeline/run.sh')
-        assert manifest['sources'][f].get('export_date'), f'no export_date for {f}'
+def files_under(d):
+    out = []
+    for base, dirs, files in os.walk(d):
+        dirs[:] = [x for x in dirs if x != '__pycache__']
+        out += [os.path.relpath(os.path.join(base, f), d).replace(os.sep, '/') for f in files]
+    return sorted(out)
 
-@pytest.mark.parametrize('name', [f'{o}.{ext}' for o in OUTPUTS for ext in ('parquet', 'arrow')])
+def test_core_outputs_present():
+    missing = [o for o in CORE_OUTPUTS if o not in OUTPUTS]
+    assert not missing, f'data/ is missing {missing}'
+
+def test_manifest_source_hashes(manifest):
+    names = sorted(f + '/' if os.path.isdir(os.path.join(SRC, f)) else f for f in os.listdir(SRC) if f != 'SOURCES.json')
+    assert sorted(manifest['sources']) == names, f'manifest sources {sorted(manifest["sources"])} != pipeline/source {names}'
+    for n in names:
+        entry = manifest['sources'][n]
+        assert entry.get('export_date'), f'no export_date for {n}'
+        if n.endswith('/'):
+            d = os.path.join(SRC, n)
+            actual = {f: sha(os.path.join(d, f)) for f in files_under(d)}
+            changed = sorted(set(actual.items()) ^ set(entry['files'].items()))
+            assert not changed, f'pipeline/source/{n} changed since data/manifest.json was written ({len(changed)} differences, e.g. {changed[0][0]}); rerun pipeline/run.sh'
+        else:
+            assert entry['sha256'] == sha(os.path.join(SRC, n)), (
+                f'pipeline/source/{n} changed since data/manifest.json was written; rerun pipeline/run.sh')
+
+def test_manifest_blueprint_inputs(manifest):
+    d = os.path.join(ROOT, 'blueprint')
+    h = hashlib.sha256()
+    for f in files_under(d):
+        h.update(f.encode() + b'\0' + sha(os.path.join(d, f)).encode() + b'\0')
+    assert manifest['inputs']['blueprint/']['sha256'] == h.hexdigest(), (
+        'blueprint/ changed since data/blueprint.json was built; rerun pipeline/run.sh')
+
+def test_manifest_lists_exactly_the_data_files(manifest):
+    on_disk = sorted(f for f in os.listdir(DATA) if f != 'manifest.json')
+    assert sorted(manifest['outputs']) == on_disk, (
+        f'data/ and manifest outputs differ: {sorted(set(on_disk) ^ set(manifest["outputs"]))}; rerun pipeline/run.sh')
+
+@pytest.mark.parametrize('name', [f'{o}.{ext}' for o in OUTPUTS for ext in ('parquet', 'arrow')] + ['blueprint.json'])
 def test_manifest_matches_output(manifest, name):
     entry = manifest['outputs'].get(name)
     assert entry, f'data/manifest.json has no entry for {name}'

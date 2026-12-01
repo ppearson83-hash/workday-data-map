@@ -1,0 +1,167 @@
+[
+  {
+    "id": "CEO-01",
+    "persona": "CEO",
+    "title": "Publish an honest total cost of running model, by headcount band",
+    "story": "As a CEO, I want a calculator that shows the real monthly cost of running HR, Finance and PSA on this stack at 200, 500, 1,000 and 2,000 people (hosting, backups, model calls, the people needed to operate it) next to our Workday subscription and partner fees, so that I can take a defensible number to the board instead of the word 'free'.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs': Vercel Hobby is non-commercial only (Pro $20 per developer seat), Supabase Free has no backups and pauses after a week (Pro $25/month), 50k workflow events covers about 1,000 BP instances a month",
+    "value": 5,
+    "why_now": "The design's own cost cliffs show 'free' really means about $45 a month plus people, and I need that stated before anyone pitches it to my board as zero."
+  },
+  {
+    "id": "CEO-02",
+    "persona": "CEO",
+    "title": "Give me one headcount and people-cost view, as of any date",
+    "story": "As a CEO, I want a single page showing headcount, FTE, open positions, joiners, leavers and fully loaded people cost by company, cost center and supervisory org, as of any past or future date, so that I can answer 'how many people do we have and what do they cost' in one minute without asking HR and Finance for two different spreadsheets.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md: rpt.headcount, rpt.movements, rpt.comp_bands views; bitemporal assignment and compensation tables; worker_current view; position.status open|filled|frozen|closed; org_unit + org_closure",
+    "value": 5,
+    "why_now": "Headcount is our largest cost line and the effective-dated assignment model makes this view nearly free once Phase 1 lands."
+  },
+  {
+    "id": "CEO-03",
+    "persona": "CEO",
+    "title": "Show project and customer margin from signed contract to recognised revenue",
+    "story": "As a CEO, I want margin by customer, project and practice (bill rate against cost rate, budget against actuals, unbilled work, revenue recognised) with alerts when estimate at completion drifts, so that I see a project going underwater weeks before the invoice dispute rather than at quarter end.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/README.md PSA spine (customer_contract_line -> billing_line -> customer_invoice_line -> revenue_recognition_installment); key finding 5 (no bulk read API for utilisation or budget-vs-actual in Workday); apis/api_design_ai_native.md /rate-cards with cost and bill in one model, budget.threshold_crossed event",
+    "value": 5,
+    "why_now": "Workday makes us buy reports or a data lake for budget against actual, so this is the clearest place the new system beats what we pay for today."
+  },
+  {
+    "id": "CEO-04",
+    "persona": "CEO",
+    "title": "Shorten the time from work done to invoice sent",
+    "story": "As a CEO, I want agents to draft invoices from approved time and expenses and from fixed fee milestones the day they fall due, with a billing specialist approving only the exceptions, and a measure of days from work to invoice, so that cash arrives sooner without adding billing headcount.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "psa-kb/README.md key findings 2 and 3 (one billable_transaction table, one generic schedule engine for billing and revenue); apis/api_design_ai_native.md /billable-items, /invoices :draft and the draft_invoice agent tool; business_processes/lifecycle.md quote-to-cash",
+    "value": 5,
+    "why_now": "Unbilled work is cash we have already earned, and it is the fastest payback of anything on this list."
+  },
+  {
+    "id": "CEO-05",
+    "persona": "CEO",
+    "title": "Report how long every decision waits, and on whom",
+    "story": "As a CEO, I want a cycle time view across all business processes (hire, job change, compensation change, resource request, invoice approval) showing median time per step, where items are stuck and how many approvals passed with no change, so that I can remove approval steps that add delay and no judgement.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 4: bp_instance, bp_task (due_at, decided_at, decision), bp_definition steps; psa-kb/business_processes/ai_native_notes.md 'chains of approvals that are mostly autocomplete' and 'Why is this waiting on me?'",
+    "value": 4,
+    "why_now": "Process definitions are data from day one, so measuring them costs little now and is expensive to retrofit."
+  },
+  {
+    "id": "CEO-06",
+    "persona": "CEO",
+    "title": "Let me ask a business question in plain English and trust the answer",
+    "story": "As a CEO, I want to ask questions such as 'attrition in engineering this year against last' or 'utilisation by practice last quarter' and get a number with the query, the definition used and the data date shown, so that I stop waiting a week for a custom report and can still check how the figure was produced.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 text-to-SQL over rpt.* views run as the user, small-cell suppression n<5, eval set at 90% correct in Phase 2; POST /query replacing custom reports and RaaS",
+    "value": 4,
+    "why_now": "This is the feature that makes 'AI-native' visible to an executive in a demo, and it depends only on the reporting views."
+  },
+  {
+    "id": "CEO-07",
+    "persona": "CEO",
+    "title": "Prove a 90 day path off Workday with a reconciliation report",
+    "story": "As a CEO, I want a migration kit that extracts our tenant, loads history as events, and produces a signed-off reconciliation (headcount by org, FTE, salary totals by grade, time off balances, open contracts and unbilled work) plus a parallel run, so that I can commit to a cutover date before our renewal with evidence that nothing was lost.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 8 (Get_Workers with As_Of, stg_* tables, external_ref for WIDs, migration.history and migration.snapshot events, reconcile, coexist then cut over by domain); hr-kb/data/target_schema_mapping.csv",
+    "value": 5,
+    "why_now": "The decision is tied to our Workday renewal date, and without a dated, proven migration path this stays a research project."
+  },
+  {
+    "id": "CEO-08",
+    "persona": "CEO",
+    "title": "Show coverage and gaps against what we actually use in Workday",
+    "story": "As a CEO, I want the explorer to show, per functional area, which Workday objects, business processes and API operations the new system covers, simplifies, defers or drops, with a count and a confidence level, so that I know what we would give up before I sign anything and nobody discovers a missing capability after cutover.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "Explorer data/tables.parquet (1,250 tables) and data/apis.parquet (4,571 operations); hr-kb/data/target_schema_mapping.csv; psa-kb/psa_chain.csv (349 rows) and README 'Confidence' (214 of 223 ops verified, step flows inferred); psa-kb key finding 7 (time sheet, rate sheet lines, payments missing from the catalog)",
+    "value": 4,
+    "why_now": "The map already exists, and turning it into a coverage scorecard is what makes it a sales and decision tool instead of a reference site."
+  },
+  {
+    "id": "CEO-09",
+    "persona": "CEO",
+    "title": "Deliver the Finance blueprint to the same standard as HR and PSA",
+    "story": "As a CEO, I want the Finance knowledge base finished (ledger, journals, suppliers, customer invoices, payments, period close, consolidation across companies) and joined to the HR and PSA models through the same company and cost center dimensions, so that people cost, project revenue and the general ledger agree and I am not buying a system that covers two thirds of the business. Note: the Finance knowledge base is not available yet, so this wish is reasoned from the HR and PSA material and general knowledge.",
+    "area": "finance",
+    "kind": "explore",
+    "evidence": "PERSONA_BRIEF.md (Finance KB in progress); hr-kb org_unit types company and cost_center; psa-kb README 'Missing from the catalog entirely: project actuals ledger, payments' and revenue_recognition_schedule; GET /exports/payroll",
+    "value": 5,
+    "why_now": "PSA already produces invoices and recognised revenue with nowhere to post them, so Finance is the gap that blocks any full replacement claim."
+  },
+  {
+    "id": "CEO-10",
+    "persona": "CEO",
+    "title": "Let me approve from a short brief, and delegate when I am away",
+    "story": "As a CEO, I want each item that reaches me (an offer above grade, a senior termination, a contract below floor margin) summarised in a few lines with the change, the cost impact, who has already approved and the agent's reasoning, usable from my phone with dated delegation, so that I am never the reason a hire or a deal waits three days.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md section 7: summarize_bp, list_my_tasks, decide_task with human confirmation, dry run diff example; role_assignment.valid_during; psa-kb ai_native_notes.md 'approval is needed only when a rate falls below the floor margin'",
+    "value": 4,
+    "why_now": "Executive approvals are the slowest step in most of our processes and this needs only the task inbox and dry run diff already planned."
+  },
+  {
+    "id": "CEO-11",
+    "persona": "CEO",
+    "title": "Guarantee we can leave: full export and self-host at any time",
+    "story": "As a CEO, I refuse to swap one lock-in for another, so I want a one command export of all data and the event log in open formats, a tested run of the same system on plain Postgres outside Supabase and Vercel, and a clear licence for the code, so that a price change or outage at any supplier is an inconvenience and not a crisis.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 2: 'the same SQL runs on Neon, self-hosted Supabase, any managed Postgres', 'Keep the app portable', nightly Parquet export of rpt.*; psa-kb ai_native_notes.md 'LLM calls are optional and can be swapped for a local model'; licence notes on GPL-3.0 reference projects",
+    "value": 5,
+    "why_now": "Portability is cheap to keep while the schema is forty tables and very costly to add once supplier-specific features creep in."
+  },
+  {
+    "id": "CEO-12",
+    "persona": "CEO",
+    "title": "Never let an agent commit money or change a person's employment unapproved",
+    "story": "As a CEO, I refuse to accept a system where an agent can hire, terminate, change pay, send an invoice or post revenue on its own, so I want it enforced in the database that agents only create drafts under a named person's permissions, that every approval is a human action, and that each agent action is logged and reversible, so that I can tell the board and our auditors exactly who decided what.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md: 'Agents are just users', event_log.via_agent, decide_task 'cannot be auto-called by an agent loop', rescind and correct; psa-kb/security/security.md ai_agent role (intersection of permissions, drafts only, audited). Tension to resolve: psa-kb ai_native_notes.md lets items auto-complete when a policy check passes",
+    "value": 5,
+    "why_now": "The HR and PSA designs disagree on auto-completion, and that rule must be settled before the first command is built."
+  },
+  {
+    "id": "CEO-13",
+    "persona": "CEO",
+    "title": "No production payroll, pay or personal data without backups and a tested restore",
+    "story": "As a CEO, I refuse to run salary, bank and identity data on a free tier that has no backups and pauses when idle, so I want a go-live gate that checks backups, a restore test within the last 30 days, the access log on sensitive classes and a named owner, so that a lost database or a leak of pay data never becomes my conversation with staff and regulators.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "hr-kb/docs/ai-native-design.md section 2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only'); sensitivity classes compensation, bank, gov_id, special_category; access_log; Phase 0 exit 'RLS test suite passes for all 9 roles'",
+    "value": 5,
+    "why_now": "The pilot will start on the free tier, and the line between pilot and production has to be drawn before real pay data is loaded."
+  },
+  {
+    "id": "CEO-14",
+    "persona": "CEO",
+    "title": "Stand up a working demo company in a day",
+    "story": "As a CEO, I want a seeded demo organisation of about 500 people with an org tree, open requisitions, live projects, contracts and unbilled time, where I can run hire to first invoice end to end and ask questions of it, so that I can judge the product, and show it to my leadership team and to prospects, in an afternoon instead of after a six month implementation.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "hr-kb/docs/ai-native-design.md Phases 0 to 2 (MVP core in weeks 3 to 6, PGlite for demos); psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb lifecycle.md staff-to-bill; apis/api_design_ai_native.md 19 agent tools",
+    "value": 4,
+    "why_now": "Time to value is the whole argument against Workday, and a day one demo is the only convincing proof of it."
+  },
+  {
+    "id": "CEO-15",
+    "persona": "CEO",
+    "title": "Let anyone ask the map what a Workday thing is and what replaces it",
+    "story": "As a CEO, I want the read only MCP server over the map to answer questions such as 'what does Change Job touch, who can approve it and what is our equivalent' with sources and a confidence flag, so that my HR, Finance and delivery leads can assess the switch themselves without hiring a Workday consultant to interpret it.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "PERSONA_BRIEF.md planned read-only MCP server; explorer relationships, security domains and 4,571 API operations; psa-kb/psa_chain.csv (table -> business process -> operation -> security); hr-kb/docs/ai-native-design.md section 7.4 semantic layer and catalog",
+    "value": 3,
+    "why_now": "It is the next planned deliverable and the cheapest way to cut our dependence on outside Workday expertise during evaluation."
+  }
+]
