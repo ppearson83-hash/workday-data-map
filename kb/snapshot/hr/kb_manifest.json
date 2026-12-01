@@ -15,20 +15,6 @@
  },
  "files": [
   {
-   "path": "README.md",
-   "format": "md",
-   "description": "Overview of the HR knowledge base.",
-   "bytes": 14258,
-   "sha256": "ec02acbb2c95344732efb3b6e2e0e3820013839ada0dad8b3bf58289bbdaf4a0",
-   "lines": 217,
-   "rows": null,
-   "records_path": null,
-   "columns": [],
-   "primary_key": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
    "path": "data/all_tables_classification.csv",
    "format": "csv",
    "description": "All 1,250 catalog tables classified into HR areas (non_hr for the rest).",
@@ -551,98 +537,6 @@
      "multi": false
     }
    ]
-  },
-  {
-   "path": "data/kb_graph_nodes.csv",
-   "format": "csv",
-   "description": "Graph nodes. id prefixes: table:, bo:, bp:, op:, domain:, group:, area:. attributes is JSON.",
-   "bytes": 1094742,
-   "sha256": "9b6eb0dc415148a3e4a990e594e79224420dad4d9161d1d8e9501722d540b276",
-   "lines": 3674,
-   "rows": 3673,
-   "records_path": null,
-   "columns": [
-    "id",
-    "type",
-    "label",
-    "attributes"
-   ],
-   "primary_key": [
-    "id"
-   ],
-   "provenance": null,
-   "keys": [
-    {
-     "column": "id",
-     "kind": "typed_ref",
-     "multi": false
-    }
-   ]
-  },
-  {
-   "path": "data/kb_sanity_report.json",
-   "format": "json",
-   "description": "Output of the integration sanity checks (orphans, duplicates, match rates, gaps).",
-   "bytes": 3124,
-   "sha256": "d8dca50d344e5dfa4be754f2aaa149f70cff09bc21ae2929089b820f270d17ed",
-   "lines": 130,
-   "rows": null,
-   "records_path": null,
-   "columns": [
-    "bp_op_entries",
-    "bp_op_exact_match_rate",
-    "bp_op_exact_or_candidate_rate",
-    "bp_op_named_tokens",
-    "bp_op_status",
-    "bps_with_no_matched_op",
-    "bps_with_no_table",
-    "business_objects",
-    "business_objects_unmapped",
-    "crosswalk_duplicate_rows",
-    "crosswalk_facets",
-    "crosswalk_rows",
-    "data_access_rows_by_source",
-    "data_rows_domain_in_tenant",
-    "duplicate_edges",
-    "duplicate_node_ids",
-    "edge_rels",
-    "edges",
-    "granted_to_edges_by_source",
-    "group_typical_domains_unmatched",
-    "groups_from_tenant",
-    "groups_inferred_not_in_tenant",
-    "hr_tables_not_reached_by_any_bp",
-    "isolated_nodes",
-    "isolated_nodes_by_type",
-    "node_types",
-    "nodes",
-    "orphan_edge_examples",
-    "orphan_edges",
-    "tables_in_crosswalk"
-   ],
-   "primary_key": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
-   "path": "data/manifest.json",
-   "format": "json",
-   "description": "This file.",
-   "bytes": 15968,
-   "sha256": "f566a7cc7feab5bd3ed994e6f20f36688708b8b6b79fb2261d30b1d7b21af6cf",
-   "lines": 641,
-   "rows": null,
-   "records_path": null,
-   "columns": [
-    "confidence_scale",
-    "files",
-    "generated_by",
-    "id_conventions",
-    "name"
-   ],
-   "primary_key": null,
-   "provenance": null,
-   "keys": []
   },
   {
    "path": "data/security_domains_hr.csv",

@@ -45,11 +45,22 @@ REDACT_ROWS = {"hr": ("source", "tenant")}
 REDACT_TEXT = ((r"(demo tenant) [A-Za-z0-9_-]+/[A-Za-z0-9_-]+", r"\1 (name not copied)"),)
 
 
-def excluded(rel: str) -> bool:
+# Whole files built from tenant reads (group nodes, grant tables in prose, tenant counts).
+# No consumer reads them.
+EXCLUDE_FILES = {
+    "hr": ("README.md", "data/kb_graph_nodes.csv", "data/kb_sanity_report.json", "data/manifest.json"),
+}
+# Columns naming security groups: blanked on any row whose source starts with "tenant",
+# so a tenant-only BP keeps its Workday-delivered name but not the tenant's groups.
+GROUP_COLUMNS = ("initiators", "initiating_groups", "approving_groups", "approvers", "view_groups",
+                 "bp_initiators", "bp_approvers", "typical_security_groups", "security_group", "groups")
+
+
+def excluded(rel: str, kb: str = None) -> bool:
     """True if a master file (path relative to its KB folder) stays out of the snapshot."""
     name = rel.rsplit("/", 1)[-1]
     return (rel.startswith(EXCLUDE_DIRS) or any(fnmatch.fnmatch(name.lower(), p) for p in EXCLUDE_NAMES)
-            or "__pycache__" in rel.split("/"))
+            or "__pycache__" in rel.split("/") or rel in EXCLUDE_FILES.get(kb, ()))
 
 
 def _check_kb(kb: str):

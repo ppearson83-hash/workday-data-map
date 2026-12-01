@@ -29,7 +29,7 @@ def master_files(kb):
     if not m.is_dir():
         raise SystemExit(f"{kb}: master folder {m} not found (only kb.refresh needs it; run it where the project files are mounted)")
     allf = [p for p in snapshot.files_on_disk(m) if p != "kb_manifest.json"]
-    return [p for p in allf if not snapshot.excluded(p)], [p for p in allf if snapshot.excluded(p)]
+    return [p for p in allf if not snapshot.excluded(p, kb)], [p for p in allf if snapshot.excluded(p, kb)]
 
 
 def rows(p: Path):
@@ -84,16 +84,23 @@ def redact(rel: str, raw: bytes, kb: str = None):
         drop = [i for i, c in enumerate(head) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)]
         rule = snapshot.REDACT_ROWS.get(kb)
         src = head.index(rule[0]) if rule and rule[0] in head else None
-        keys, body, n_rows = set(), [], 0
+        keys, body, n_rows, n_blank = set(), [], 0, 0
+        si = head.index("source") if "source" in head else None
+        gcols = [i for i, c in enumerate(head) if c in snapshot.GROUP_COLUMNS]
         for r in rows[1:]:
             if src is not None and src < len(r) and r[src] == rule[1]:
                 n_rows += 1
                 continue
-            body.append([_clean_cell(v, keys) for v in r])
-        if drop or keys or n_rows:
+            r = [_clean_cell(v, keys) for v in r]
+            if si is not None and si < len(r) and r[si].startswith("tenant") and any(r[i] for i in gcols if i < len(r)):
+                r = ["" if i in gcols else v for i, v in enumerate(r)]
+                n_blank += 1
+            body.append(r)
+        if drop or keys or n_rows or n_blank:
             removed = [f"column {head[i]}" for i in drop]
             removed += [f"{n_rows} rows with {rule[0]}={rule[1]}"] if n_rows else []
             removed += [f"key {k} in JSON cells" for k in sorted(keys)]
+            removed += [f"groups blanked on {n_blank} source=tenant rows"] if n_blank else []
             buf = io.StringIO()
             w = csv.writer(buf, lineterminator="\r\n" if "\r\n" in text[:4096] else "\n")
             for r in [head] + body:

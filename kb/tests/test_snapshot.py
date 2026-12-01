@@ -44,7 +44,7 @@ def test_snapshot_has_one_folder_per_kb_and_nothing_else():
 @pytest.mark.parametrize("kb", snapshot.KBS)
 def test_no_tenant_files_in_snapshot(kb):
     files = snapshot.files_on_disk(snapshot.kb_dir(kb))
-    assert [p for p in files if snapshot.excluded(p)] == []
+    assert [p for p in files if snapshot.excluded(p, kb)] == []
     assert not any("tenant" in p.lower() for p in files)
 
 
@@ -53,6 +53,16 @@ def tenant_keys(obj):
         return {k for k in obj if str(k).startswith("tenant_")} | set().union(*(tenant_keys(v) for v in obj.values()))
     if isinstance(obj, list):
         return set().union(*(tenant_keys(v) for v in obj)) if obj else set()
+    return set()
+
+
+def tenant_sources(obj):
+    """Keys named source or *_source whose value is tenant, at any depth."""
+    if isinstance(obj, dict):
+        hit = {k for k, v in obj.items() if (k == "source" or str(k).endswith("_source")) and str(v).startswith("tenant")}
+        return hit | set().union(*(tenant_sources(v) for v in obj.values()))
+    if isinstance(obj, list):
+        return set().union(*(tenant_sources(v) for v in obj)) if obj else set()
     return set()
 
 
@@ -76,13 +86,17 @@ def test_no_tenant_values_in_snapshot(kb):
         if p.endswith(".csv"):
             import csv as _csv
             with open(d / p, newline="") as f:
-                for r in _csv.reader(f):
-                    for v in r:
-                        if v.startswith("{") and "tenant_" in v:
+                for r in _csv.DictReader(f):
+                    if (r.get("source") or "").startswith("tenant"):
+                        assert not [c for c in snapshot.GROUP_COLUMNS if r.get(c)], (p, r.get("bp_id"))
+                    for v in r.values():
+                        if isinstance(v, str) and v.startswith("{") and "tenant" in v:
                             try:
-                                assert tenant_keys(json.loads(v)) == set(), p
+                                obj = json.loads(v)
                             except ValueError:
-                                pass
+                                continue
+                            assert tenant_keys(obj) == set(), p
+                            assert tenant_sources(obj) == set(), (p, v[:80])
 
 
 def test_redaction_drops_tenant_columns_and_names():
