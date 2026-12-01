@@ -4,6 +4,28 @@ An explorable map of the Workday data model (tables, fields, relationships, secu
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
+## Run it locally
+
+You need Node 20 or later and the GitHub CLI (`gh`) signed in. No `npm install` is needed for this step.
+
+```sh
+gh repo clone ppearson83-hash/workday-data-map
+cd workday-data-map
+npm run local
+```
+
+Then open http://localhost:4000/hub. It links every page and document:
+
+| URL | What |
+| --- | --- |
+| http://localhost:4000/hub | Index of everything below |
+| http://localhost:4000/ | Data map explorer |
+| http://localhost:4000/backlog/status/ | Project status (backlog, workstreams, waiting on you) |
+| http://localhost:4000/docs/PLAYBOOK.md | Playbook (any `.md` file renders as a page) |
+| http://localhost:4000/blueprint/ | HR, Finance and PSA blueprints (folders list their files) |
+
+`local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. The explorer loads DuckDB-WASM from cdn.jsdelivr.net, so it needs internet; everything else works offline.
+
 ## Publish boundary (SEC-003)
 
 The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/source/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb pipeline/source/kb` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. Tenant-sourced knowledge-base columns (`tenant_*`, `source=tenant`) stay in the private repo and `pipeline/kb.py` does not read them.
