@@ -1,8 +1,9 @@
 {
  "finance": {
-  "snapshot_sha256": "48cb1fe82bb67eee1b1899cd2bd14cf948704c16dc4ed71ec37b6d3eb4892439",
-  "manifest_sha256": "b1068d7f47e5c2d358bf1dce71dca142e841d7ebc67aaf7cb5cf0fabf2ef7a36",
+  "snapshot_sha256": "2383816d2b051fe7564c629f384c84a50697dfc7ddaca13dcde41cee8d7d51d4",
+  "manifest_sha256": "506288279930df8d5c35571fdf0a805374b50dbc6821101b1d6ee492a2854dd2",
   "excluded_from_master": [
+   "README.md",
    "scripts/assemble_finance_kb.py",
    "scripts/build_apis.py",
    "scripts/build_bp_kb.py",
@@ -17,10 +18,6 @@
    "tenant/tenant_setup_summary.json"
   ],
   "files": {
-   "README.md": {
-    "master_sha256": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83",
-    "sha256": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83"
-   },
    "README_FOR_AGENTS.md": {
     "master_sha256": "c08071531206d014f8bcb84ddb965c42ffd9acd3794259d8186fa1a129610298",
     "sha256": "5e35811bb8c6ebcf21dfe7be4e0d600a99beed5731d6508c3e532b73b2546ad6",
@@ -89,9 +86,10 @@
    },
    "finance_chain.csv": {
     "master_sha256": "1eaae7a109399b8da0c6e6a90a8da1f8754000fb33d6cd08800e4b16365fe79a",
-    "sha256": "22614b8b6a08bcc47cac02995edb64d210e483e693f45c31eafb865ceb4718f1",
+    "sha256": "e5468055ee2cf319bd7acfe5c2719ec52b2bf1eba13232ed0d1f216815fe8bae",
     "redacted": [
-     "column tenant_initiating_groups"
+     "column tenant_initiating_groups",
+     "column bp_approvers"
     ]
    },
    "index.json": {

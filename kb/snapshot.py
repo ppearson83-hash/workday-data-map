@@ -49,7 +49,11 @@ REDACT_TEXT = ((r"(demo tenant) [A-Za-z0-9_-]+/[A-Za-z0-9_-]+", r"\1 (name not c
 # No consumer reads them.
 EXCLUDE_FILES = {
     "hr": ("README.md", "data/kb_graph_nodes.csv", "data/kb_sanity_report.json", "data/manifest.json"),
+    "finance": ("README.md",),   # tenant counts and findings in prose
 }
+# Columns that hold tenant values under a non-tenant name (conform_contract.py renamed
+# tenant_approval_groups to bp_approvers in the Finance chain).
+REDACT_COLUMNS = {("finance", "finance_chain.csv"): ("bp_approvers",)}
 # Columns naming security groups: blanked on any row whose source starts with "tenant",
 # so a tenant-only BP keeps its Workday-delivered name but not the tenant's groups.
 GROUP_COLUMNS = ("initiators", "initiating_groups", "approving_groups", "approvers", "view_groups",

@@ -81,7 +81,8 @@ def redact(rel: str, raw: bytes, kb: str = None):
         if not rows:
             return raw, removed
         head = rows[0]
-        drop = [i for i, c in enumerate(head) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)]
+        named = snapshot.REDACT_COLUMNS.get((kb, rel), ())
+        drop = [i for i, c in enumerate(head) if c.startswith(snapshot.REDACT_COLUMN_PREFIXES) or c in named]
         rule = snapshot.REDACT_ROWS.get(kb)
         src = head.index(rule[0]) if rule and rule[0] in head else None
         keys, body, n_rows, n_blank = set(), [], 0, 0

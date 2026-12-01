@@ -15,20 +15,6 @@
  },
  "files": [
   {
-   "path": "README.md",
-   "format": "md",
-   "description": "Overview of the Finance knowledge base.",
-   "bytes": 4606,
-   "sha256": "10680a4b464af4f7835913661c342f5f30adf07764adf3df333ad309a4dfdf83",
-   "lines": 38,
-   "rows": null,
-   "records_path": null,
-   "columns": [],
-   "primary_key": null,
-   "provenance": null,
-   "keys": []
-  },
-  {
    "path": "README_FOR_AGENTS.md",
    "format": "md",
    "description": "Id conventions and scope rules for the Finance KB.",
@@ -574,8 +560,8 @@
    "path": "finance_chain.csv",
    "format": "csv",
    "description": "One row per table x BP x op: the Finance data -> BP -> API -> security chain, with docs and tenant groups.",
-   "bytes": 443407,
-   "sha256": "22614b8b6a08bcc47cac02995edb64d210e483e693f45c31eafb865ceb4718f1",
+   "bytes": 398104,
+   "sha256": "e5468055ee2cf319bd7acfe5c2719ec52b2bf1eba13232ed0d1f216815fe8bae",
    "lines": 2157,
    "rows": 2156,
    "records_path": null,
@@ -592,7 +578,6 @@
     "op_confidence",
     "table_domains",
     "bp_initiators",
-    "bp_approvers",
     "object_id",
     "source"
    ],
@@ -607,12 +592,6 @@
     "column": "source"
    },
    "keys": [
-    {
-     "column": "bp_approvers",
-     "kind": "group_id",
-     "multi": true,
-     "separator": " | "
-    },
     {
      "column": "bp_id",
      "kind": "bp_id",

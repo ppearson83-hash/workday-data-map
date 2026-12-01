@@ -15,10 +15,10 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "48cb1fe82bb67eee1b1899cd2bd14cf948704c16dc4ed71ec37b6d3eb4892439",
+      "sha256": "2383816d2b051fe7564c629f384c84a50697dfc7ddaca13dcde41cee8d7d51d4",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "b1068d7f47e5c2d358bf1dce71dca142e841d7ebc67aaf7cb5cf0fabf2ef7a36",
-      "files": 22,
+      "manifest_sha256": "506288279930df8d5c35571fdf0a805374b50dbc6821101b1d6ee492a2854dd2",
+      "files": 21,
       "contract_version": "1.0"
     },
     "hr": {
@@ -43,7 +43,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "0b9001950cb2a94cb40155b301e967bba5df752d8138dc98be8e9f72421ca734",
+    "code_sha256": "d13807b6c4e23904c7b2bee4bc86efaddef30a4be650efc4752f4511397a8cb2",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",

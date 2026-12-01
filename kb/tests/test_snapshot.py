@@ -74,6 +74,7 @@ def test_no_tenant_values_in_snapshot(kb):
         if p.endswith(".csv"):
             header = text.split("\n", 1)[0].split(",")
             assert not [c for c in header if c.startswith(snapshot.REDACT_COLUMN_PREFIXES)], p
+            assert not set(header) & set(snapshot.REDACT_COLUMNS.get((kb, p), ())), p
         for pat, _ in snapshot.REDACT_TEXT:
             assert not re.search(pat, text), p
         if p.endswith(".json"):
