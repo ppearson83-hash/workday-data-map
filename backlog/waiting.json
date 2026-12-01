@@ -21,7 +21,7 @@
  },
  {
   "title": "Decide three points on the tenant health score",
-  "note": "The pillar weights (40/35/25) and score caps (669/579); whether Workday's own exception audits count toward the score from day one; and whether the demo tenant's score may be shown outside the project if the tenant is not named. The build is using the proposed weights and counting the audits until you answer.",
+  "note": "The pillar weights (40/35/25) and score caps (669/579); whether Workday's own exception audits count toward the score from day one; and whether the demo tenant's score may be shown outside the project if the tenant is not named. The build is using the proposed weights and counting the audits until you answer. There is also a decision card in the tenant health thread on whether to start building the check packs and the health pages.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/16",
   "link_label": "Pull request #16"
  }
