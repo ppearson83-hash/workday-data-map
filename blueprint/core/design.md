@@ -2,7 +2,7 @@
 
 The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
 
-Version 1 is migrations `0001` to `0007`. It runs on plain Postgres 14 or later (tested on 16) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+Version 1 is migrations `0001` to `0007`. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
 
 ## Tables, views and functions
 
@@ -34,7 +34,7 @@ The owner area decides changes to a table. Any area may read it and add rows thr
 | `event_log_status` | view | core | all | Event status, derived (in effect, corrected, rescinded) |
 | `worker_current` | view | HR | all | Current worker |
 | `assignment_as_of(employment_id, on_date, known_at)` | function | HR | all | Effective-dated and "as of entry moment" reporting |
-| `worker_as_of(on_date, known_at)` | function | HR | all | The same for every employment |
+| `worker_as_of(on_date, known_at)` | function | HR | all | The same for every employment (employment fields are today's: employment is not bitemporal) |
 | `core_app` | role | core | all | Application role: grants below |
 | `core_schema_migration` | table | core | tooling | Created by `migrate.sh`; one row per applied migration |
 
@@ -43,14 +43,14 @@ The owner area decides changes to a table. Any area may read it and add rows thr
 ## Rules
 
 - **Change by migration only.** Add `0008_...sql`; never edit an applied migration. `migrate.sh` refuses to run when an applied file's checksum changed.
-- **No redefinitions.** An area schema that creates a core object fails `blueprint/check` in CI (for example `table:org_unit@core,psa`).
+- **No redefinitions.** An area schema that creates a core object fails `blueprint/check` in CI (for example `table:org_unit@core,psa`), and so does one that drops, alters, re-grants or replaces a core object (the check compares a dump of the core before and after each area).
 - **One event log.** Every area writes its business events to `event_log` (`subject_type`, `subject_id`, `event_type`), and its integrations to `outbox` in the same transaction.
-- **Append-only, enforced.** `event_log` has triggers that raise on `UPDATE`, `DELETE` and `TRUNCATE` for every role, and `core_app` holds only `SELECT` and `INSERT` on it. A correction is a new event with `corrects_event_id`; a rescind is a new event with `rescinds_event_id`. `event_log_status` derives the status, so nothing in the log is ever updated.
+- **Append-only, enforced.** `event_log` has triggers that raise on `UPDATE`, `DELETE` and `TRUNCATE` for every role including the owner, and `core_app` holds only `SELECT` and `INSERT` on it. A correction is a new event with `corrects_event_id`; a rescind is a new event with `rescinds_event_id`. `event_log_status` derives the status, so nothing in the log is ever updated. Only a migration (run by the owner) could drop the triggers.
 - **The signed-in person acts (SEC-001).** `actor_person_id` is the person, also when an agent acted for them; `via_agent` names the agent; `rationale` holds the agent's explanation. `actor_service` names a service account for unattended jobs, which SEC-001 leaves open: every event has a person or a service account.
 
 ## Effective dating
 
-`assignment` and `org_assignment` carry two ranges: `valid_during` (business time) and `recorded_during` (when the database believed it). Two current versions of one employment may not overlap; an exclusion constraint rejects them. A correction closes `recorded_during` on the old version and inserts a new one, so both questions have answers:
+`assignment` and `org_assignment` carry two ranges: `valid_during` (business time) and `recorded_during` (when the database believed it). Two current versions of one employment may not overlap; an exclusion constraint rejects them. A correction closes `recorded_during` on the old version and inserts a new one, so both questions have answers. `core_app` can insert and update versions but not delete them. It can still set `recorded_during` and `event_log.recorded_at` on insert (migration loads need back-dated values); AI-002's write contract should set both server-side for application writes.
 
 ```sql
 -- Jane's job on 2024-06-01, as we know it today
@@ -61,7 +61,7 @@ select * from assignment_as_of(:employment_id, date '2024-06-01', timestamptz '2
 
 ## Organisation
 
-`org_unit.org_type` covers supervisory, company, cost_center, region, location, pay_group, business_unit, practice, team, matrix and custom. `org_closure` holds every ancestor and descendant pair and is rebuilt by trigger on any insert, delete or parent change; a parent change that would make a cycle is refused. A legal entity is a `company` row plus, where it sits in a tree, an `org_unit` with `org_type = company` and `company_id` set.
+`org_unit.org_type` covers supervisory, company, cost_center, region, location, pay_group, business_unit, practice, team, matrix and custom. `org_closure` holds every ancestor and descendant pair and is rebuilt by trigger on any insert, delete or parent change, one writer at a time; any change that would make a cycle is refused. The rebuild runs as the function owner with its search_path pinned, so a temporary table cannot stand in for `org_unit`. A legal entity is a `company` row plus, where it sits in a tree, an `org_unit` with `org_type = company` and `company_id` set.
 
 ## What each area does next
 

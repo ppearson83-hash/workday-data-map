@@ -13,7 +13,7 @@ else
   echo "person already has rows: not loading the seed again"
 fi
 fail=0
-while IFS=, read -r name expected; do
+while IFS=, read -r name expected || [ -n "$name" ]; do
   case "$name" in ''|name|'#'*) continue ;; esac
   case "$name" in
     supervisory_levels)

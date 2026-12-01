@@ -62,6 +62,13 @@ jobs:
             echo "::error::The check passed although a new duplicate table was added"; cat "$RUNNER_TEMP/new.log"; exit 1
           fi
           grep -q 'new collision not in the baseline: table:zz_selftest_dup@hr,psa ' "$RUNNER_TEMP/new.log"
+      - name: Prove a module that drops and recreates a core table fails
+        run: |
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
+               --append 'finance=drop table outbox cascade; create table outbox (id int);' > "$RUNNER_TEMP/core.log"; then
+            echo "::error::The check passed although a module replaced a core table"; cat "$RUNNER_TEMP/core.log"; exit 1
+          fi
+          grep -q 'blueprint/finance/schema.sql changes core objects' "$RUNNER_TEMP/core.log"
       - name: Prove a stale baseline entry fails
         run: |
           { cat blueprint/check/collision_baseline.txt; echo 'table:zz_not_a_collision'; } > "$RUNNER_TEMP/baseline.txt"

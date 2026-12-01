@@ -25,9 +25,9 @@ begin atomic
   from employment e
   left join assignment a on a.employment_id = e.id and a.valid_during @> p_on and a.recorded_during @> p_known_at;
 end;
-comment on function worker_as_of(date, timestamptz) is 'All employments with the assignment valid on p_on as recorded at p_known_at.';
+comment on function worker_as_of(date, timestamptz) is 'All employments with the assignment valid on p_on as recorded at p_known_at. Employment fields (status, termination_date) are today''s values: employment is not bitemporal.';
 
-create view worker_current as
+create view worker_current with (security_invoker = true) as
 select e.*, a.position_id, a.job_profile_id, a.supervisory_org_id, a.manager_employment_id, a.location_id, a.fte
 from employment e
 left join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during);

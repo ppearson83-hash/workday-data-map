@@ -102,6 +102,28 @@ def test_org_cycle_is_refused(db):
     assert 'own descendants' in err
 
 
+def test_cycle_made_in_one_statement_is_refused(db):
+    # Two orgs pointed at each other in one UPDATE: the row check sees the old closure, the rebuild catches it.
+    err = db.error("""update org_unit set parent_id = case code when 'SUP-040' then (select id from org_unit where code = 'SUP-041')
+                                            else (select id from org_unit where code = 'SUP-040') end
+                      where code in ('SUP-040', 'SUP-041')""")
+    assert 'cycle' in err or 'own descendants' in err
+
+
+def test_temp_table_cannot_stand_in_for_org_unit_in_the_closure_rebuild(db):
+    before = db.val('select count(*) from org_closure')
+    db.sql("""set role core_app;
+      create temp table org_unit (id uuid, parent_id uuid);
+      insert into org_unit values (gen_random_uuid(), null);
+      update public.org_unit set parent_id = parent_id where code = 'SUP-002';""")
+    assert db.val('select count(*) from org_closure') == before
+
+
+def test_app_role_cannot_delete_assignment_history(db):
+    err = db.error('set role core_app; delete from assignment where id = 1')
+    assert 'permission denied' in err
+
+
 def event(db, employment_id, event_type, effective, recorded, extra=''):
     return db.val(f"""insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service{extra and ', ' + extra.split('=')[0]})
       values ('{event_type}', 'employment', '{employment_id}', '{effective}', '{recorded}', 'test'{extra and ', ' + extra.split('=')[1]})

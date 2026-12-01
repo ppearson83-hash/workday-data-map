@@ -64,7 +64,7 @@ create table event_log (
   check (corrects_event_id is null or rescinds_event_id is null));
 create index event_log_subject on event_log (subject_type, subject_id, effective_date);
 create index event_log_type on event_log (event_type, recorded_at);
-comment on table event_log is 'Append-only history of every change in HR, PSA and Finance (owner: core). UPDATE, DELETE and TRUNCATE raise an error for every role.';
+comment on table event_log is 'Append-only history of every change in HR, PSA and Finance (owner: core). UPDATE, DELETE and TRUNCATE raise an error for every role, the owner included.';
 
 create function event_log_append_only() returns trigger language plpgsql as $$
 begin
@@ -77,7 +77,7 @@ create trigger event_log_no_truncate before truncate on event_log
   for each statement execute function event_log_append_only();
 
 -- Status is derived, not stored, so the log never changes.
-create view event_log_status as
+create view event_log_status with (security_invoker = true) as
 select e.id, e.event_type, e.subject_type, e.subject_id, e.effective_date, e.recorded_at,
   case when exists (select 1 from event_log r where r.rescinds_event_id = e.id) then 'rescinded'
        when exists (select 1 from event_log c where c.corrects_event_id = e.id) then 'corrected'

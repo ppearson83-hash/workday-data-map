@@ -1,5 +1,5 @@
 -- HR-001 shared core, migration 0001: extensions, reference codes, currency, company, external ids.
--- Plain Postgres 14+ (tested on 16). No Supabase-only features. Applied by blueprint/core/migrate.sh,
+-- Plain Postgres 15+ (tested on 16; views use security_invoker). No Supabase-only features. Applied by blueprint/core/migrate.sh,
 -- which records each file in core_schema_migration so a second run is a no-op.
 
 create extension if not exists btree_gist;  -- exclusion constraints that mix = and && (bitemporal assignments)

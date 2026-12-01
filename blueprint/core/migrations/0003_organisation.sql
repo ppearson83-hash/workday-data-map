@@ -42,10 +42,22 @@ create trigger org_unit_no_cycle before update of parent_id on org_unit
 
 -- Rebuild the whole closure once per statement. Org trees hold thousands of rows, not millions,
 -- so a full rebuild is simpler and safer than incremental maintenance.
--- security definer so an application role can change org_unit without write access to org_closure;
--- search_path is pinned to the one the migration ran with.
-create function org_closure_rebuild() returns trigger language plpgsql security definer set search_path from current as $$
+-- security definer so an application role can change org_unit without write access to org_closure.
+-- Its search_path is pinned below to the schema the migration ran in, with pg_temp last, so a caller's
+-- temporary table named org_unit or org_closure cannot stand in for the real one.
+create function org_closure_rebuild() returns trigger language plpgsql security definer as $$
 begin
+  -- One rebuild at a time: a concurrent writer waits here, then sees the other's committed rows.
+  lock table org_closure in exclusive mode;
+  -- A cycle (including one made by a single statement that inserts or re-parents several rows) is refused.
+  if exists (
+    with recursive walk(id, parent_id) as (select id, parent_id from org_unit
+      union all select w.id, o.parent_id from walk w join org_unit o on o.id = w.parent_id)
+    cycle id, parent_id set is_cycle using path
+    select 1 from walk where is_cycle) then
+    raise exception 'org_unit: a parent is one of its own descendants (cycle in the org tree)'
+      using errcode = 'check_violation';
+  end if;
   delete from org_closure where true;
   insert into org_closure (ancestor_id, descendant_id, depth)
   with recursive walk(ancestor_id, descendant_id, depth) as (
@@ -54,6 +66,9 @@ begin
     select w.ancestor_id, c.id, w.depth + 1 from walk w join org_unit c on c.parent_id = w.descendant_id)
   select ancestor_id, descendant_id, depth from walk;
   return null;
+end $$;
+do $$ begin
+  execute format('alter function org_closure_rebuild() set search_path = %I, pg_temp', current_schema());
 end $$;
 create trigger org_closure_rebuild after insert or delete or update of parent_id on org_unit
   for each statement execute function org_closure_rebuild();

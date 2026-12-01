@@ -24,7 +24,7 @@ It writes blueprint/check/collisions.md and collisions.json, then exits 1 if
   - the together run fails on a name the side-by-side comparison did not report.
 Needs only the standard library and the psql client.
 """
-import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, csv, difflib, json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.join(ROOT, 'blueprint', 'check')
@@ -60,6 +60,14 @@ def drop_db(name):
 
 
 ERR_RE = re.compile(r'^psql:(?P<file>.*?):(?P<line>\d+): (?:ERROR|FATAL|error):\s+(?P<msg>.*)$', re.M)
+
+
+def dump_core(db):
+    """Schema-only dump of the core schema, privileges included, for spotting modules that alter or drop core objects."""
+    r = subprocess.run(['pg_dump', '--schema-only', '-n', 'core', '-d', db], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f'pg_dump failed: {r.stderr}')
+    return [l for l in r.stdout.splitlines() if not l.startswith(('\\restrict', '\\unrestrict'))]
 
 
 def apply_file(db, path, display, search_path=None):
@@ -252,6 +260,11 @@ def write_report(result, md_path, json_path):
     if s['load_errors']:
         L += ['Side-by-side load failed, so this list is incomplete:', '']
         L += [f"- {e['file']} line {e['line']}: {e['error']}" for e in s['load_errors']] + ['']
+    if s.get('core_changes'):
+        L += ['Areas that change the core (drop, alter, re-grant or replace a core object):', '']
+        for c in s['core_changes']:
+            L += [f"- {c['file']}:"] + [f"  - `{md_escape(d)}`" for d in c['diff'][:10]]
+        L.append('')
     cs = result['collisions']
     L += [(f'{len(cs)} collisions: ' + ', '.join(f"`{c['key']}`" for c in cs) + '.') if cs else 'No collisions.', '']
     for c in cs:
@@ -353,11 +366,21 @@ def main():
         psql(db, sql='create schema extensions; ' + ''.join(
             f'create extension if not exists "{e}" schema extensions; ' for e in extensions)
             + ''.join(f'create schema {s}; ' for s in AREAS))
+        result['side_by_side']['core_changes'] = []
+        core_before = None
         for area in AREAS:
             path = f'{area},extensions' if area == 'core' else f'{area},core,extensions'
             err = apply_area(db, area, search_path=path)
             if err:
                 result['side_by_side']['load_errors'].append(err)
+            # A module that drops, alters, re-grants or replaces a core object changes the core schema itself,
+            # which a name comparison cannot see (drop table outbox; create table outbox ... leaves one outbox).
+            after = dump_core(db)
+            if core_before is not None and after != core_before:
+                diff = [l for l in difflib.unified_diff(core_before, after, lineterm='', n=0)
+                        if l[:1] in '+-' and l[1:].strip() and not l.startswith(('+++', '---'))]
+                result['side_by_side']['core_changes'].append({'area': area, 'file': display[area], 'diff': diff[:40]})
+            core_before = after
         collisions, columns, tables = collect(db)
         stray = query_json(db, Q_STRAY)
         drop_db(db)
@@ -388,6 +411,8 @@ def main():
         if not m or m.group(1) not in {c['name'] for c in collisions}:
             problems.append(f"the together run fails on something the side-by-side comparison did not report: {t['error']}")
     problems += [f"object created outside the area schemas (schema-qualified?): {o['schema']}.{o['name']}" for o in stray]
+    for c in result['side_by_side']['core_changes']:
+        problems.append(f"{c['file']} changes core objects instead of building on them (first lines: {' | '.join(c['diff'][:3])})")
     for e in result['side_by_side']['load_errors']:
         problems.append(f"side-by-side load failed in {e['file']} line {e['line']}: {e['error']}")
     print(f'{len(current)} collisions: ' + ', '.join(current))
