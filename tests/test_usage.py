@@ -364,3 +364,83 @@ def test_api_diet_frequent_uses_yearly_rate(cap):
     c["allIntegrationEvents"]["rows"] = [r for r in c["allIntegrationEvents"]["rows"] if (r.get("actualStartDateAndTime") or "") >= "2026-06"]
     d = model.build_model(c, contract={"api_allowance_calls": 0})["api_diet"]
     assert any(f["integration"] == "Sample Badge Sync" and f["fix"].startswith("Load") for f in d["fixes"])
+
+
+# ---- Daily snapshot ledger (USE-006) ----
+def _snap(tmp_path, name, stamp, items):
+    import gzip
+    d = tmp_path / name; d.mkdir()
+    man = []
+    for snap_name, rows in items.items():
+        with gzip.open(d / f"{snap_name}.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in rows))
+        man.append({"name": snap_name, "status": "ok", "file": f"{snap_name}.jsonl.gz", "mode": "events"})
+    (d / "manifest.json").write_text(json.dumps({"schema": "wdmap-timeline/1", "captured_at": stamp, "items": man}))
+    return d
+
+
+def test_overlapping_snapshots_no_duplicate_events(tmp_path):
+    s1 = {"sessionID": "s1", "sign_OnTime": "2026-12-01T09:00:00Z", "systemAccount1": "isu_a", "authenticationType": "OAuth 2.0"}
+    s2 = {"sessionID": "s2", "sign_OnTime": "2026-12-02T09:00:00Z", "systemAccount1": "isu_a", "authenticationType": "OAuth 2.0"}
+    bp = {"workdayID": "bp1", "dateAndTimeInitiated": "2026-12-01T10:00:00Z", "automaticallyInitiated": False}
+    a = _snap(tmp_path, "20261201T0517_run1", "2026-12-01T05:17:00Z", {"sign_ons": [s1], "bp_events": [bp]})
+    b = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [s1, s2], "bp_events": [bp]})
+    cap = collect([a, b])
+    assert len(cap["allSystemAccountSignons"]["rows"]) == 2
+    assert len(cap["businessProcessTransactions"]["rows"]) == 1
+    assert cap["captured_at"] == "2026-12-02T05:17:00Z"
+
+
+def test_snapshot_row_keeps_bulk_fields(tmp_path):
+    import gzip
+    bulk = tmp_path / "bulk1"; bulk.mkdir()
+    with gzip.open(bulk / "bp.0.jsonl.gz", "wt") as f:
+        f.write(json.dumps({"workdayID": "bp1", "businessProcessType": {"descriptor": "Hire"}, "dateAndTimeInitiated": "2026-11-01T10:00:00Z"}) + "\n")
+    (bulk / "manifest.json").write_text(json.dumps({"items": [{"name": "bp", "status": "ok", "source": "businessProcessTransactions",
+        "parts": [{"file": "bp.0.jsonl.gz", "query": "SELECT workdayID FROM businessProcessTransactions"}]}]}))
+    snap = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z",
+                 {"bp_events": [{"workdayID": "bp1", "dateAndTimeInitiated": "2026-11-01T10:00:00Z", "automaticallyInitiated": True},
+                                {"workdayID": "bp2", "dateAndTimeInitiated": "2026-12-01T10:00:00Z", "automaticallyInitiated": False}]})
+    rows = {r["workdayID"]: r for r in collect([bulk, snap])["businessProcessTransactions"]["rows"]}
+    assert len(rows) == 2 and rows["bp1"]["businessProcessType"] == {"descriptor": "Hire"} and rows["bp1"]["automaticallyInitiated"] is True
+    ev = {"workdayID": "ie1", "actualStartDateAndTime": "2026-12-01T10:00:00Z"}
+    a = _snap(tmp_path, "s_a", "2026-12-01T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Processing"}]})
+    b = _snap(tmp_path, "s_b", "2026-12-02T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Completed"}]})
+    assert collect([a, b])["allIntegrationEvents"]["rows"][0]["integrationEventStatus"] == "Completed"
+
+
+def test_collect_snapshots_flag(tmp_path):
+    from usage.collect import main
+    store = tmp_path / "snapshots"; store.mkdir()
+    s = {"sessionID": "s1", "sign_OnTime": "2026-12-01T09:00:00Z", "systemAccount1": "isu_a"}
+    _snap(store, "20261201T0517_run1", "2026-12-01T05:17:00Z", {"sign_ons": [s]})
+    _snap(store, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [s]})
+    out = tmp_path / "cap.json"
+    assert main(["--snapshots", str(store), "--out", str(out)]) == 0
+    assert len(json.loads(out.read_text())["allSystemAccountSignons"]["rows"]) == 1
+
+
+def test_signons_bulk_and_snapshot_match_and_keep_same_second(tmp_path):
+    import gzip
+    t, acct = "2026-12-01T09:00:00Z", {"descriptor": "isu_a"}
+    base = {"sign_OnTime": t, "systemAccount1": acct, "authenticationType": "OAuth 2.0", "requestOriginator": "Web Service", "failedSignOn": False}
+    bulk = tmp_path / "bulk1"; bulk.mkdir()
+    with gzip.open(bulk / "so.0.jsonl.gz", "wt") as f:
+        f.write(json.dumps(base) + "\n" + json.dumps(base) + "\n" + json.dumps({**base, "requestOriginator": "UI"}) + "\n")
+    (bulk / "manifest.json").write_text(json.dumps({"captured_at": "2026-12-01T12:00:00Z", "items": [{"name": "so", "status": "ok",
+        "source": "allSystemAccountSignons", "parts": [{"file": "so.0.jsonl.gz", "query": "SELECT x FROM allSystemAccountSignons"}]}]}))
+    snap = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [{**base, "sessionID": "s1"}]})
+    rows = collect([snap, bulk])["allSystemAccountSignons"]["rows"]
+    assert len(rows) == 3  # two same-second sign-ons + one UI sign-on; the snapshot copy matched the first
+    assert sum(1 for r in rows if r.get("sessionID") == "s1") == 1
+
+
+def test_merge_order_by_capture_time_and_snapshot_metric_date(tmp_path):
+    ev = {"workdayID": "ie1", "actualStartDateAndTime": "2026-11-20T10:00:00Z"}
+    old = _snap(tmp_path, "20261120T0517_run7", "2026-11-20T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Processing"}]})
+    new = _snap(tmp_path, "20261202T0517_run9", "2026-12-02T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Completed"}]})
+    assert collect([new, old])["allIntegrationEvents"]["rows"][0]["integrationEventStatus"] == "Completed"
+    m1 = _snap(tmp_path, "20261102T0517_run1", "2026-11-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 5}]})
+    m2 = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 9}]})
+    rows = collect([m1, m2])["workdayUsageMetrics"]["rows"]
+    assert sorted((r["metricDate"], r["value"]) for r in rows) == [("2026-10-31", 5), ("2026-11-30", 9)]
