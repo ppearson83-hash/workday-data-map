@@ -563,7 +563,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/finance-kb/tenant/README_tenant.md and its four CSV files; /mnt/project-files/consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04, PLT-06; feeds security: SEC-009 (its first slice lists only PSA and HR processes) and waits on security: SEC-002 only to classify rule-completed steps",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-017",

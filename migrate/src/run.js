@@ -1,0 +1,159 @@
+// Commands shared by the CLI, the GitHub Actions runner and the Vercel function.
+// Every command returns a plain report object: counts, statuses and totals, never source records.
+import { readFileSync } from 'node:fs';
+import { BcClient, bcConfig } from './bc.js';
+import { WorkdayClient, workdayConfig, extract } from './workday.js';
+import { planEntity, applyPlan } from './plan.js';
+import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
+import { reconcilePeriod, reconcileCounts } from './reconcile.js';
+import { transformAll, getPath, code } from './transforms.js';
+
+export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
+  const cfg = JSON.parse(readFileSync(path, 'utf8'));
+  const ids = new Set();
+  for (const e of cfg.entities) {
+    if (ids.has(e.id)) throw new Error(`duplicate entity ${e.id}`); ids.add(e.id);
+    if (!e.source?.kind || !e.target?.resource || !e.target?.key || !Array.isArray(e.fields)) throw new Error(`entity ${e.id} needs source.kind, target.resource, target.key and fields`);
+    for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
+  }
+  return cfg;
+}
+
+export function clients(env = process.env, { write = false, fetch } = {}) {
+  const opt = fetch ? { fetch } : {};
+  return { bc: new BcClient(bcConfig(env), { ...opt, readOnly: !write }), wd: new WorkdayClient(workdayConfig(env), opt) };
+}
+
+const params = (cfg, extra = {}) => ({ ...(cfg.params || {}), ...extra });
+const slim = plan => ({ entity: plan.entity, counts: plan.counts, plan_hash: plan.hash, rejects: summarise(plan.rejects) });
+function summarise(rejects) { const m = {}; for (const r of rejects) m[r.code] = (m[r.code] || 0) + 1; return m; }
+
+export async function check({ bc, wd }) {
+  const out = {};
+  try { const cos = await bc.companies(); out.business_central = { ok: true, environment: bc.cfg.environment, companies: cos.length, target_company_found: cos.some(c => c.name === bc.cfg.company || c.displayName === bc.cfg.company) }; }
+  catch (e) { out.business_central = { ok: false, error: String(e.message).slice(0, 200), environment: bc.cfg.environment, token: bc.token ? bc.claims() : 'none' }; }
+  try { await wd.auth(); const ds = await wd.wqlDataSources('journal'); out.workday = { ok: true, journal_data_sources: ds.length }; }
+  catch (e) { out.workday = { ok: false, error: String(e.message).slice(0, 200) }; }
+  out.status = out.business_central.ok && out.workday.ok ? 'ok' : 'failed';
+  return out;
+}
+
+// Read-only look at what the target company already has, so setup gaps are known before a load.
+export async function inspect({ bc }, { samples = false } = {}) {
+  const co = await bc.useCompany();
+  const out = { company: co?.name || bc.cfg.company };
+  const look = async (name, resource, pick, opts) => {
+    try { const rows = await bc.list(resource, opts); out[name] = { count: rows.length, ...(samples ? { sample: rows.slice(0, 400).map(pick) } : {}) }; }
+    catch (e) { out[name] = { error: String(e.message).slice(0, 200) }; }
+  };
+  await look('accounts', 'accounts', a => `${a.number} ${a.displayName} [${a.category}/${a.accountType}${a.directPosting ? '' : '/no direct posting'}${a.blocked ? '/blocked' : ''}]`);
+  await look('dimensions', 'dimensions', d => d.code);
+  await look('dimension_values', 'dimensionValues', v => `${v.code} ${v.displayName}`);
+  await look('accounting_periods', 'accountingPeriods', p => `${p.startingDate}${p.newFiscalYear ? ' FY' : ''}${p.closed ? ' closed' : ''}`);
+  await look('currencies', 'currencies', c => c.code);
+  await look('journals', 'journals', j => `${j.code} (${j.templateDisplayName || ''})`);
+  await look('gl_entries', 'generalLedgerEntries', e => `${e.postingDate} ${e.documentNumber}`, { top: 5 });
+  out.status = 'ok';
+  return out;
+}
+
+// Metadata only: WQL data source names and field names matching a search term.
+export async function discover({ wd }, { search, fields }) {
+  const ds = await wd.wqlDataSources(search);
+  const out = { search, data_sources: ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) })) };
+  if (fields) out.fields = (await wd.wqlFields(fields)).map(f => ({ alias: f.alias, name: f.descriptor, type: f.type?.descriptor || f.type }));
+  return out;
+}
+
+export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {} } = {}) {
+  await bc.useCompany();
+  const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
+  for (const e of cfg.entities) {
+    if (entities && !entities.includes(e.id)) continue;
+    const rows = await extract(wd, e.source, params(cfg, extra));
+    const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
+    const step = slim(plan);
+    // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
+    if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
+    if (apply) {
+      const done = await applyPlan(e, plan, bc);
+      step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.error}`) };
+      const keys = plan.actions.map(a => a.key);
+      step.reconcile = await reconcileCounts(bc, e, keys); delete step.reconcile.missing_keys;
+      if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
+    }
+    report.steps.push(step);
+  }
+  // A dry run with rejected rows is not a green light: --apply would stop at that entity.
+  report.status = report.steps.some(s => Object.keys(s.rejects).length) ? 'has_rejects' : 'ok';
+  return report;
+}
+
+// Journal lines for one period, mapped to { account, postingDate, documentNumber, description, amount, dimensions }.
+export async function periodLines(wd, cfg, period, extra = {}) {
+  const h = cfg.history;
+  const rows = await extract(wd, h.source, params(cfg, { ...extra, period, period_start: periodStart(period), period_end: periodEnd(period) }));
+  const { records, rejects } = transformAll({ id: 'journal_line', target: { key: '_line' }, fields: h.fields }, rows, { crosswalks: cfg.crosswalks || {} });
+  const lines = records.map(r => {
+    const p = r.payload, dimensions = {};
+    for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[k.slice(4)] = code(v, 20);
+    return { account: p.account, postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
+  });
+  // Sources with no usable journal number: number the period's journals 1..n in (date, source key) order.
+  // The same extract always gives the same numbers, and the source key is kept as the external document number.
+  if (h.doc_sequence) {
+    const first = new Map();
+    for (const l of lines) if (!first.has(l.externalDocumentNumber) || l.postingDate < first.get(l.externalDocumentNumber)) first.set(l.externalDocumentNumber, l.postingDate);
+    const order = [...first].sort((a, b) => (a[1] + a[0] < b[1] + b[0] ? -1 : 1)).map(([k]) => k);
+    const seq = new Map(order.map((k, i) => [k, `${h.doc_prefix || 'WD'}-${period.replace('-', '')}-${String(i + 1).padStart(5, '0')}`]));
+    for (const l of lines) l.documentNumber = seq.get(l.externalDocumentNumber);
+  }
+  return { lines, rejects };
+}
+
+// History, oldest period first. Stops at the first period that does not load and reconcile.
+export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false } = {}) {
+  await bc.useCompany();
+  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control, periods: [] };
+  const knownAccounts = new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number));
+  const dimensionIds = Object.fromEntries((await bc.list('dimensions', { select: 'id,code' })).map(d => [d.code, d.id]));
+  for (const period of periodsBetween(from || h.from, to || h.to)) {
+    const { lines, rejects } = await periodLines(wd, cfg, period);
+    if (rejects.length) { report.periods.push({ period, status: 'rejected', rejects: summarise(rejects) }); report.status = 'stopped'; report.stopped_at = period; return report; }
+    const r = await loadPeriod(bc, period, lines, h, { dimensionIds, knownAccounts, dryRun: !apply });
+    const row = { period, status: r.status, source_lines: r.source_lines, journal_lines: r.journal_lines, debit: r.debit, problems: summarise(r.problems || []), differences: (r.differences || []).length };
+    if (detail) { row.problem_detail = (r.problems || []).slice(0, 20); row.difference_detail = (r.differences || []).slice(0, 20); }
+    if (apply && h.control && ['posted', 'already_posted'].includes(r.status)) {
+      const rec = await control(bc, wd, cfg, period);
+      row.trial_balance = { status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length };
+      if (detail) row.trial_balance.difference_detail = rec.differences.slice(0, 20);
+      if (rec.status !== 'pass') { report.periods.push(row); report.status = 'stopped'; report.stopped_at = period; return report; }
+    }
+    report.periods.push(row);
+    // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
+    console.error(`${period} ${r.status} lines=${r.source_lines} debit=${r.debit}`);
+    if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
+  }
+  report.status = 'ok';
+  return report;
+}
+
+async function control(bc, wd, cfg, period) {
+  const c = cfg.history.control;
+  if (!c) throw new Error('no control source is configured (history.control); the trial balance check cannot run');
+  const rows = await extract(wd, c.source, params(cfg, { period, period_start: periodStart(period), period_end: periodEnd(period) }));
+  const { records } = transformAll({ id: 'control', target: { key: 'account' }, fields: c.fields }, rows, { crosswalks: cfg.crosswalks || {} });
+  return reconcilePeriod(bc, period, records.map(r => r.payload), { docPrefix: cfg.history.doc_prefix });
+}
+
+export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = {}) {
+  await bc.useCompany();
+  const out = { periods: [] };
+  for (const period of periodsBetween(from || cfg.history.from, to || cfg.history.to)) {
+    const rec = await control(bc, wd, cfg, period);
+    out.periods.push({ period, status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length, ...(detail ? { difference_detail: rec.differences.slice(0, 20) } : {}) });
+  }
+  out.status = out.periods.every(p => p.status === 'pass') ? 'pass' : 'fail';
+  return out;
+}
+export { getPath };

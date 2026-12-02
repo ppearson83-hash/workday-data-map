@@ -1,0 +1,21 @@
+{
+  "policy": "SEC-002 autonomy policy",
+  "version": 1,
+  "tiers": {
+    "draft_only": "An agent may only draft. A person submits or decides in the system.",
+    "rule_completed": "A named deterministic rule with a threshold may complete the step. No model is in the decision. Logged with the rule id and version, sampled for human review, with a kill switch per rule.",
+    "human_only": "A named person decides. An agent may prepare information but never submits, approves or completes the step."
+  },
+  "agent_never_decides": true,
+  "human_only_families": ["employment", "identity_records", "pay", "bank_details", "payments", "journals", "customer_invoices", "supplier_invoices", "revenue", "role_assignment"],
+  "files": {
+    "commands": "security/autonomy/commands.csv",
+    "rules": "security/autonomy/rules.csv",
+    "workday_write_ops": "security/autonomy/workday_write_ops.csv"
+  },
+  "sign_off": {
+    "by": "Phill (owner)",
+    "on": "2026-12-01",
+    "basis": "Owner's standing approval to take the recommended option, 2026-12-01; recorded for confirmation"
+  }
+}

@@ -4,7 +4,7 @@ name: engine
 on:
   workflow_call:
   pull_request:
-    paths: ['engine/**', 'data/**', '.github/workflows/engine.yml']
+    paths: ['engine/**', 'data/**', 'mcp/data/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,4 +24,16 @@ jobs:
       - name: Install pinned packages
         run: pip install --require-hashes -r engine/requirements.lock
       - name: Build examples and test
+        # INT-003/INT-012: rebuilds both examples, validates CSV/JSON/XML output against the spec, checks every catalog
+        # column a spec relies on still exists, and checks the map_version pin in mapping.yaml, FDD and TDD.
         run: python -m pytest -q engine/tests
+      - name: Fail on stale example outputs
+        # A catalog refresh (data/ or mcp/data/) that changes what an example produces must be committed with it.
+        run: |
+          if ! git diff --quiet -- engine/examples; then
+            echo "::error::Rebuilt engine/examples/*/out differs from what is committed (map version or catalog changed). Run 'cd engine && python -m ie build examples/papdis examples/scim' with engine/requirements.lock and commit the results."
+            git diff --stat -- engine/examples
+            exit 1
+          fi
+          untracked=$(git ls-files --others --exclude-standard -- engine/examples)
+          if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi

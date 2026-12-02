@@ -1,6 +1,6 @@
 // Smoke tests for the explorer and the public /mcp endpoint.
 // BASE_URL unset: runs against a local copy of the site (e2e/serve.mjs), as on pull requests.
-// BASE_URL set (e.g. https://workday-data-map.vercel.app): runs against that deployment, no local server.
+// BASE_URL set (e.g. https://workday-data-map.wdmap.workers.dev): runs against that deployment, no local server.
 import { defineConfig, devices } from '@playwright/test';
 
 const BASE_URL = process.env.BASE_URL;
