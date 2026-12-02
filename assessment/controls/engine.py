@@ -10,6 +10,8 @@ Stdlib only. Capture files: domain_permissions, bp_policies, bp_definition_steps
 prefix on file names is ignored).
 """
 import csv, json, pathlib, re, sqlite3, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "benchmarks"))
+import library  # noqa: E402
 
 TABLES = {"domain_permissions", "bp_policies", "bp_definition_steps", "bp_definitions", "security_groups"}
 POLICY_ROLES = {"initiating_groups": "initiate", "approve_groups": "approve",
@@ -73,7 +75,7 @@ def run_check(db, chk, shared=None):
     params = dict(shared or {}, **chk.get("params", {}))
     res = {"threshold": params.get("max_initiators")} if "max_initiators" in params else {}
     res.update({k: chk.get(k) for k in ("id", "catalogue_ref", "title", "question", "why_it_matters", "fix_hint",
-                                   "basis", "coverage", "green_max", "amber_max", "unit", "population_unit")})
+                                   "basis", "basis_ref", "coverage", "green_max", "amber_max", "unit", "population_unit")})
     if chk["coverage"]["level"] == "not_answerable":
         res.update(metric=None, status="not_answerable", evidence=[], detail=[])
         return res
@@ -102,13 +104,14 @@ def run_check(db, chk, shared=None):
     return res
 
 
-def run_pack(pack, capture_dir):
+def run_pack(pack, capture_dir, org_size=None):
     db, counts = load(capture_dir)
     limits = [dict(r) for r in db.execute(
         "SELECT COUNT(*) AS truncated_rows, COUNT(DISTINCT domain_id) AS domains_with_truncated_groups "
         "FROM domain_permissions WHERE group_name REGEXP 'more groups not shown'")] if "domain_permissions" in loaded_tables(db) else []
-    return {"pack": pack["pack"], "rows_read": counts, "capture_limits": limits,
-            "results": [run_check(db, c, pack.get("shared_params")) for c in pack["checks"]]}
+    res = {"pack": pack["pack"], "rows_read": counts, "capture_limits": limits,
+           "results": [run_check(db, c, pack.get("shared_params")) for c in pack["checks"]]}
+    return library.annotate(res, library.load(), org_size=org_size)  # ASM-007; a capture has no headcount
 
 
 def loaded_tables(db):
@@ -116,4 +119,6 @@ def loaded_tables(db):
 
 
 if __name__ == "__main__":
-    json.dump(run_pack(json.load(open(sys.argv[1])), sys.argv[2]), sys.stdout, indent=1)
+    # usage: engine.py packs/controls.json capture_dir [org_size]   (org_size: workers, for the benchmark size fit)
+    json.dump(run_pack(json.load(open(sys.argv[1])), sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None),
+              sys.stdout, indent=1)

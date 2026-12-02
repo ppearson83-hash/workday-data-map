@@ -7,6 +7,8 @@ capture cannot show."""
 import html, json, pathlib, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "benchmarks"))
+import library  # noqa: E402
 from report_html import CSS, JS  # noqa: E402  shared look with the people report
 
 ORDER = ["red", "amber", "partial", "policy_needed", "not_answerable", "green"]
@@ -57,7 +59,7 @@ def render_md(res):
                 f"**Why it matters:** {r['why_it_matters']}", "", f"**What to do:** {r['fix_hint']}", "",
                 f"**What the capture cannot show ({r['coverage']['level']}):**"]
         out += [f"- {x}" for x in r["coverage"]["limits"]]
-        out.append(f"\n*Basis ({r['basis']['type']}):* {r['basis']['source']}")
+        out.append(f"\n*Basis ({r['basis']['type']}):* {r['basis']['source']} {library.basis_line(r)}".rstrip())
         for name, rows in (("Evidence", r.get("evidence")), ("Context", r.get("detail"))):
             if rows:
                 keys = list(rows[0])
@@ -112,7 +114,7 @@ def card(r):
             f'{chart(r)}<div class="why"><div><b>Why it matters</b>{e(r["why_it_matters"])}</div>'
             f'<div><b>What to do</b>{e(r["fix_hint"])}</div></div>'
             f'<div class="limits"><b>What the capture cannot show</b><ul>{lim}</ul></div>'
-            f'<p class="basis">{e(r["id"])} · catalogue {e(r["catalogue_ref"])} · basis ({e(r["basis"]["type"])}): {e(r["basis"]["source"])}</p>'
+            f'<p class="basis">{e(r["id"])} · catalogue {e(r["catalogue_ref"])} · basis ({e(r["basis"]["type"])}): {e(r["basis"]["source"])} {e(library.basis_line(r))}</p>'
             f'{table(r.get("evidence"), "Evidence with source rows")}{table(r.get("detail"), "Context")}</article>')
 
 

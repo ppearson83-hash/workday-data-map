@@ -3,14 +3,16 @@
   "output": "public",
   "files": [
     "index.html",
-    "app.js"
+    "app.js",
+    "procmap.js"
   ],
   "dirs": {
     "data": [
       "*.parquet",
       "*.arrow",
       "blueprint.json",
-      "manifest.json"
+      "manifest.json",
+      "process_model.json"
     ],
     "design/dist": [
       "design.css",
