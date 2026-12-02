@@ -1088,6 +1088,32 @@
    ],
    "evidence": "Health checks by area thread, pull request 156, 2026-12-02",
    "status": "done"
+  },
+  {
+   "id": "TH-034",
+   "title": "Move tenant ids and names out of the health check packs",
+   "type": "build",
+   "problem": "health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.",
+   "outcome": "The packs hold only our own check definitions. Tenant ids and names come from a private config or a Worker secret at run time.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No tenant id or tenant name remains in health/packs or index.mjs",
+    "Checks read tenant values from a private config or a Worker secret, and the health tests pass with invented values",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked"
   }
  ]
 }

@@ -995,6 +995,32 @@
     "INT-019"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "INT-035",
+   "title": "Validate inbound time-off messages without the copied Workday schema file",
+   "type": "build",
+   "problem": "engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.",
+   "outcome": "Inbound validation uses our own field list (api_fields) or a copy fetched at run time, and the engine CI job passes without the file in the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The copied schema file is removed from the repository",
+    "Inbound validation uses api_fields or a fetched copy, and the engine CI job passes without the file",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked"
   }
  ]
 }

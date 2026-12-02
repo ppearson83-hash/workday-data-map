@@ -282,6 +282,32 @@
    ],
    "evidence": "timeline/seal.sh",
    "status": "proposed"
+  },
+  {
+   "id": "TB-012",
+   "title": "Stop keeping copied Workday schema files in the repo for tenant build",
+   "type": "build",
+   "problem": "tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.",
+   "outcome": "Tenant build gets the schema slice at run time from Workday's public API directory inside the Actions job, or builds requests from our own field lists, and the copied files are out of the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenantbuild/schemas/*.xsd are removed from the repository",
+    "tb/xsd.py fetches the slice at run time from the public API directory or builds from api_fields, and tenant build tests pass without the files",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked"
   }
  ]
 }

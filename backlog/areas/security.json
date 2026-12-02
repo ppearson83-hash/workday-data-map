@@ -1218,7 +1218,10 @@
     "MAP-032",
     "MAP-033",
     "SEC-035",
-    "SEC-044"
+    "SEC-044",
+    "TB-012",
+    "INT-035",
+    "TH-034"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed"
@@ -1419,14 +1422,15 @@
     "Published samples are invented data only; tenant-derived files and samples are private and out of the repository",
     "Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE",
     "The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so",
-    "check_rights.py passes and fails if a pending row returns"
+    "check_rights.py passes and fails if a pending row returns",
+    "Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists"
    ],
    "depends_on": [
     "SEC-019",
     "MAP-032"
    ],
    "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
