@@ -23,17 +23,22 @@ def parse(name, seg):
     if verb=='find' and obj[:1]==['common']: obj=obj[1:]
     return verb, obj
 def match(obj):
-    found=[]
+    """([table], how): how is 'exact' when the whole object names the table, 'partial' when words were dropped."""
     for i in range(len(obj)):           # drop leading words
         for j in range(len(obj), i, -1):  # drop trailing words
             words = obj[i:j]
             for cand in ('_'.join(words), '_'.join(words[:-1]+[singular(words[-1])])):
-                if cand in tables: return [cand]
-    return found
+                if cand in tables: return [cand], ('exact' if (i, j) == (0, len(obj)) else 'partial')
+    return [], 'none'
+# MAP-004: the operation -> table link is name matching, so every row is source 'inferred';
+# a whole-object match is medium confidence, a match after dropping words (or none) is low.
+CONF = {'exact': 'medium', 'partial': 'low', 'none': 'low'}
 rows=[]
 for r in apis.itertuples():
     verb, obj = parse(r.name, r.segment)
-    rows.append(dict(name=r.name, segment=r.segment, read_only=bool(r.read_only), verb=verb or 'other', object=' '.join(obj), area=seg2area.get(r.segment,'Platform'), tables=match(obj)))
+    tabs, how = match(obj)
+    rows.append(dict(name=r.name, segment=r.segment, read_only=bool(r.read_only), verb=verb or 'other', object=' '.join(obj), area=seg2area.get(r.segment,'Platform'), tables=tabs,
+                     table_match=how, source='inferred', confidence=CONF[how]))
 A = pd.DataFrame(rows)
 A.to_parquet(sys.argv[3], index=False, compression='zstd')
 print(len(A), 'mapped', (A.tables.str.len()>0).sum()); print(A.area.value_counts().to_string())
