@@ -32,7 +32,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 7 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
 | 8 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 | 9 | SEC-046 Bank account changes: erasure path and a change notice for payroll | P2 | proposed | waits on SEC-030 |
-| 10 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
+| 10 | SEC-047 Decision hook dispatcher re-checks handler rights before each call | P3 | proposed | yes |
+| 11 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 

@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 349,
+  "items": 350,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -11371,6 +11371,28 @@
    ],
    "evidence": "blueprint/finance/approval_defaults.csv; proposed by the Finance KB thread 2026-12-02",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "SEC-047",
+   "title": "Decision hook dispatcher re-checks handler rights before each call",
+   "type": "build",
+   "problem": "core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.",
+   "outcome": "The dispatcher re-checks the handler's signature and SECURITY DEFINER flag at call time and refuses the decision if they changed. The hook's doc comment states which states fire it and that 'done' does not.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": "Dispatcher checks prosecdef, argument and return type before calling; a test alters a handler to SECURITY INVOKER and the decision is refused; doc comment lists approved, denied and sent_back and says 'done' is excluded; goes in with the next core migration rather than its own.",
+   "depends_on": [
+    "PSA-004"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {

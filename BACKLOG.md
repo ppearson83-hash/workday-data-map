@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-349 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+350 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2381,6 +2381,297 @@ P2 · value 3 · effort S · decision · status done
 - [ ] The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not
 
 Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02
+
+### SEC-047 Decision hook dispatcher re-checks handler rights before each call
+
+P3 · value 3 · effort S · build · status proposed
+
+**Problem.** core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.
+
+**Outcome.** The dispatcher re-checks the handler's signature and SECURITY DEFINER flag at call time and refuses the decision if they changed. The hook's doc comment states which states fire it and that 'done' does not.
+
+**Acceptance criteria**
+
+- [ ] D
+- [ ] i
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] t
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] c
+- [ ] k
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] d
+- [ ] e
+- [ ] f
+- [ ] ,
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] g
+- [ ] u
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] t
+- [ ] u
+- [ ] r
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] y
+- [ ] p
+- [ ] e
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] f
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ] l
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ]  
+- [ ] S
+- [ ] E
+- [ ] C
+- [ ] U
+- [ ] R
+- [ ] I
+- [ ] T
+- [ ] Y
+- [ ]  
+- [ ] I
+- [ ] N
+- [ ] V
+- [ ] O
+- [ ] K
+- [ ] E
+- [ ] R
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] c
+- [ ] i
+- [ ] s
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] f
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] d
+- [ ] o
+- [ ] c
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] p
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] d
+- [ ] ,
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] n
+- [ ] i
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] _
+- [ ] b
+- [ ] a
+- [ ] c
+- [ ] k
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] '
+- [ ] d
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ] '
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] c
+- [ ] l
+- [ ] u
+- [ ] d
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] g
+- [ ] o
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] n
+- [ ] e
+- [ ] x
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ] .
+
+Personas: ciso, cio. From wishes: . Depends on: PSA-004. Evidence: 
 
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
