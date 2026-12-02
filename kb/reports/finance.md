@@ -12,11 +12,11 @@ One line per fact type. Group facts count business processes with at least one p
 
 | Fact type | Rows | Of | catalog | workday_docs | public_api_directory | inferred | tenant | Processes covered | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| initiate groups | 92 | 176 | 0 | 92 | 0 | 0 | 0 |  | covered |
-| approve groups | 0 | 176 | 0 | 0 | 0 | 0 | 0 |  | **gap**: no_documentation_source |
-| view groups | 0 | 176 | 0 | 0 | 0 | 0 | 0 |  | **gap**: no_documentation_source |
-| process to operation | 195 |  | 0 | 195 | 0 | 0 | 0 | 33 of 176 | covered |
-| table to process | 362 |  | 0 | 0 | 0 | 362 | 0 | 92 of 176 | covered |
+| initiate groups | 92 | 268 | 0 | 92 | 0 | 0 | 0 |  | covered |
+| approve groups | 0 | 268 | 0 | 0 | 0 | 0 | 0 |  | **gap**: no_documentation_source |
+| view groups | 0 | 268 | 0 | 0 | 0 | 0 | 0 |  | **gap**: no_documentation_source |
+| process to operation | 195 |  | 0 | 195 | 0 | 0 | 0 | 33 of 268 | covered |
+| table to process | 362 |  | 0 | 0 | 0 | 362 | 0 | 92 of 268 | covered |
 | operation to table | 452 |  | 0 | 0 | 0 | 452 | 0 |  | covered |
 | domain to group | 106 |  | 0 | 106 | 0 | 0 | 0 |  | covered |
 
@@ -43,7 +43,7 @@ One line per fact type. Group facts count business processes with at least one p
 |  | | | | | `security_domain` | domain_id | 15 | 0 | 3 | 0 |
 | `business_processes/bp_object_map.csv` | 305 / 305 | 306 | ok | 0 | `bp_id` | bp_id | 305 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 204 | 0 | 0 | 0 |
-| `business_processes/business_processes.csv` | 176 / 176 | 177 | ok | 0 | `bp_id` | bp_id | 176 | 0 | 0 | 0 |
+| `business_processes/business_processes.csv` | 268 / 268 | 269 | ok | 0 | `bp_id` | bp_id | 268 | 0 | 0 | 0 |
 |  | | | | | `bp_policy_domain` | domain_id | 92 | 0 | 71 | 0 |
 |  | | | | | `initiators` | group_id | 92 | 0 | 0 | 0 |
 |  | | | | | `objects_created` | table_id | 39 | 0 | 0 | 0 |
@@ -67,9 +67,9 @@ One line per fact type. Group facts count business processes with at least one p
 |  | | | | | `op_id` | op_id | 1401 | 0 | 0 | 0 |
 |  | | | | | `table_domains` | domain_id | 1028 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 1034 | 0 | 0 | 0 |
-| `index.json` | - / - | 67 | ok |  | | | | | | |
-| `security/bp_security.csv` | 176 / 176 | 177 | ok | 0 | `approving_groups` | group_id | 0 | 0 | 0 | 0 |
-|  | | | | | `bp_id` | bp_id | 176 | 0 | 0 | 0 |
+| `index.json` | - / - | 74 | ok |  | | | | | | |
+| `security/bp_security.csv` | 268 / 268 | 269 | ok | 0 | `approving_groups` | group_id | 0 | 0 | 0 | 0 |
+|  | | | | | `bp_id` | bp_id | 268 | 0 | 0 | 0 |
 |  | | | | | `bp_policy_domain` | domain_id | 92 | 0 | 71 | 0 |
 |  | | | | | `initiating_groups` | group_id | 92 | 0 | 0 | 0 |
 | `security/domains.csv` | 1008 / 1008 | 1009 | ok | 0 | `domain_id` | domain_id | 1008 | 0 | 318 | 0 |

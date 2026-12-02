@@ -52,6 +52,13 @@ Employees and contingent workers, active or terminated in the last 30 days
 | *anything else* | "" |
 
 
+### Values the supplier cannot carry (decision register)
+Shared across every interface with the same code set (`knowledge/decision_register.yaml`). The build stops if any of these loses its owner or outcome.
+
+| Decision | Fields | Handling | Owner | Reason | Outcome | Date |
+|---|---|---|---|---|---|---|
+| DEC-004 Account status that is neither active nor inactive | active | exception | Identity and access owner (client) | Guessing true would give access to someone who may have left; guessing false would lock out someone who may be working. Neither is safe without a person looking. | The user is sent with active blank, the target rejects it, and the run lists it for the identity owner. | 2026-12-01 |
+
 ## 6. Decisions and open questions
 - **active** (M): value map proposed from supplier meanings; confirm against tenant reference values
 
