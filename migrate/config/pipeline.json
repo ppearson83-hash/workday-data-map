@@ -54,7 +54,7 @@
         "kind": "wql",
         "query": "SELECT customerID, customerName FROM customers",
         "verified": false,
-        "note": "no WQL data source named customers in the tenant; find the source with discover"
+        "note": "no plain customers WQL source; customerInvoices needs a data source filter (customerInvoicesForOrganizationFilter with organization, or openCustomerInvoicesForSettlementFilterTG with companyForCustomerRefund) and the prompt syntax is not proven yet"
       },
       "target": {
         "resource": "customers",
@@ -96,9 +96,8 @@
       ],
       "source": {
         "kind": "wql",
-        "query": "SELECT supplierID, supplierName FROM suppliers1",
-        "verified": false,
-        "note": "data source exists; this field list failed once, re-check the aliases with discover"
+        "query": "SELECT supplierID, supplierName FROM suppliers1(dataSourceFilter = defaultFilter) WHERE isSupplier = true",
+        "verified": true
       },
       "target": {
         "resource": "vendors",
@@ -345,7 +344,7 @@
     ],
     "control": {
       "note": "Workday's own totals by ledger account for the period, summed server-side. The tenant has no trial balance WQL source; this checks that every line Workday counts for the period reached the ledger, by a different path from the line-by-line extract. Used by history only once verified is true; reconcile uses it either way.",
-      "verified": false,
+      "verified": true,
       "source": {
         "kind": "wql",
         "query": "SELECT cf_RPTLRVJournalLineLedgerAccountID AS account, SUM(ledgerBudgetDebitAmount) AS debit, SUM(ledgerBudgetCreditAmount) AS credit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"{period_start}\" AND accountingDate <= \"{period_end}\" GROUP BY cf_RPTLRVJournalLineLedgerAccountID"
