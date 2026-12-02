@@ -55,7 +55,9 @@ python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
   hr_partner, finance_partner, employee, other) and never writes the label.
 - **Teams from a customer pull (OPM-004).** The overlay reads the pull's raw extract in the private store and turns
   each awaiting role into a team: by the group names in `teams.json` (most roles are named like the groups, such as
-  HR Partner or Accounts Payable Specialist), then `aliases.json`, then the shaper's role words via `role_codes`
-  (counted separately as "matched by a role word only"). It writes team ids and counts only: no role name, and roles
-  no team claims are counted, not named. To claim them, read the names from the raw extract and add them to
+  HR Partner or Accounts Payable Specialist), then `aliases.json` (team ids only). A role neither claims may match a
+  whole shaper role word via `role_codes` (words that name no one team, such as manager or finance, are left out);
+  that is reported apart as "role word only" and never confirms or contradicts the documented model. It writes team
+  ids and counts only: no role name, no ' for <organization>' suffix, and roles no team claims are counted, not
+  named. A gated extract and the capture are refused in one run. To claim them, read the names from the raw extract and add them to
   `aliases.json`. A completed step may carry no awaiting role, so expect more "not recorded" than from the capture.

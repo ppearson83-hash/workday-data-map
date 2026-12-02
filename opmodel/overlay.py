@@ -9,13 +9,16 @@ Inputs, all in a private store (never this repository):
   - a demo-tenant capture: `<capture>/bulk/<run>/bp_step_routing_order.*.jsonl.gz` (capture/ workflow, GET only).
 A row needs `businessProcessDefinition` (or `businessProcessName`) and `stepType`. Who a step went to comes from
 `workflowStepSecurityGroup` (the capture) or, in a gated pull, from `awaitingRoles` (SEC-043, OPM-004). A role or group
-becomes a team through teams.json's group names, then aliases.json, then the event shaper's role words
-(assessment/events/mappings/bp_step_steps_wql.json step_roles) and teams.json's role_codes. An extract with neither
+becomes a team through teams.json's group names or aliases.json (team ids only); failing that, a whole-word role word
+from the event shaper (assessment/events/mappings/bp_step_steps_wql.json step_roles, through teams.json's role_codes,
+leaving out words that name no one team) gives a "role word only" team. An extract with neither
 field still gives which step types each process really runs, and the "who" columns say "not read".
 
 A gated pull's role names never reach the output (SEC-043 condition 3): only team ids, counts and the process types
-are written. Roles no team claims are counted, not named; read them from the pull's raw extract in the private store
-to write aliases.json.
+are written, and process names lose any ' for <organization>' suffix. Roles no team claims are counted, not named;
+read them from the pull's raw extract in the private store to write aliases.json. A role matched only by a role word
+is reported apart ("role word only") and never confirms or contradicts the documented model. A gated extract and a
+capture cannot be read in one run.
 
 Output (to `<out>/`, which store.root() refuses inside a git work tree or a public/ folder):
   overlay.json   per process: tenant step counts by step type, tenant teams by role, and the comparison with the
@@ -114,21 +117,33 @@ def key(name):
     return re.sub(r'\s+(event|business process)$', '', n)
 
 
+FOR_ORG = re.compile(r'\s+for\s+.+$')
+# Role words that name no one team (a "Security Manager" is not a people manager): never used to claim a role.
+AMBIGUOUS_WORDS = {'manager', 'employee', 'worker', 'finance', 'initiator'}
+
+
 def build(rows, model, teams_cfg, aliases, words=None):
+    ids = {t['id'] for t in teams_cfg['teams']} | set(RELATIONAL.values())
+    bad = sorted(v for v in aliases.values() if v not in ids)
+    if bad:
+        raise ValueError(f'aliases.json: not a team id: {", ".join(map(str, bad))}')
     g2t = {g.lower(): t['id'] for t in teams_cfg['teams'] for g in t['groups']}
     g2t.update({k.lower(): v for k, v in aliases.items()})
     words = role_words() if words is None else words
-    by_code = collections.Counter()
+    words = [(re.compile(r'\b' + re.escape(w) + r'\b'), t) for w, t in words if w not in AMBIGUOUS_WORDS]
+    cache = {}
 
     def team_of(g):
+        """(team, how): how is 'group' for a group name, alias or relationship, 'word' for a role word only."""
         gl = g.lower()
-        t = RELATIONAL.get(gl) or g2t.get(gl) or next((g2t[n.lower()] for n in norm(g) if n.lower() in g2t), None)
-        if t:
-            return t
-        t = next((tid for w, tid in words if w in gl), None)    # a role word, as the event shaper reads it
-        if t:
-            by_code[t] += 1
-        return t
+        if gl not in cache:
+            t = RELATIONAL.get(gl) or g2t.get(gl) or next((g2t[n.lower()] for n in norm(g) if n.lower() in g2t), None)
+            if t:
+                cache[gl] = (t, 'group')
+            else:
+                t = next((tid for w, tid in words if w.search(gl)), None)
+                cache[gl] = (t, 'word') if t else (None, None)
+        return cache[gl]
     by_name = {}
     for b in model['processes']:
         by_name.setdefault(key(b['name']), b)
@@ -139,9 +154,13 @@ def build(rows, model, teams_cfg, aliases, words=None):
     steps = collections.defaultdict(collections.Counter)        # process -> step type -> rows
     routed = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))  # process -> role -> team
     raw_groups = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))  # process -> role -> group
+    by_word = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))  # role word only
+    word_steps = collections.Counter()
     unmapped, group_read, sources = collections.Counter(), False, set()
     for r in rows:
         p = process_name(r)
+        if 'awaitingRoles' in r:            # a gated pull: '<type> for <organization>' names the organisation
+            p = FOR_ORG.sub('', p)
         st = label(r.get('stepType')).lower()
         steps[p][st or 'unknown'] += 1
         role = ROLE.get(st)
@@ -153,26 +172,35 @@ def build(rows, model, teams_cfg, aliases, words=None):
             continue
         for g in labels(r.get(field)):
             raw_groups[p][role][g] += 1
-            team = team_of(g)
-            if team:
+            team, how = team_of(g)
+            if how == 'group':
                 routed[p][role][team] += 1
+            elif how == 'word':                 # less certain: reported apart, never confirms or contradicts
+                by_word[p][role][team] += 1
+                word_steps[team] += 1
             else:
                 unmapped[g] += 1
 
-    gated = 'awaitingRoles' in sources and 'workflowStepSecurityGroup' not in sources
+    if len(sources) > 1:
+        # A gated pull's role names are never written; a capture's group names are. Mixed, one would leak the other.
+        raise ValueError('the inputs mix a gated pull (awaitingRoles) with a capture (workflowStepSecurityGroup): '
+                         'run the overlay on each separately')
+    gated = sources == {'awaitingRoles'}
     procs, matched = [], 0
     for p in sorted(steps):
-        b = by_name.get(key(p)) or by_name.get(key(re.sub(r'\s+for\s+.+$', '', p)))  # '<type> for <organization>'
+        b = by_name.get(key(p)) or by_name.get(key(FOR_ORG.sub('', p)))  # '<type> for <organization>'
         matched += bool(b)
         row = {'process': p, 'bp_id': b['bp_id'] if b else None, 'area': b['area'] if b else None,
                'steps': dict(steps[p].most_common()),
                'approval_steps': sum(n for s, n in steps[p].items() if ROLE.get(s) == 'approves')}
         if group_read:
             row['tenant'] = {role: dict(c.most_common()) for role, c in routed[p].items()}
+            if by_word[p]:
+                row['tenant_role_word_only'] = {role: dict(c.most_common()) for role, c in by_word[p].items()}
             if not gated:
                 row['groups'] = {role: dict(c.most_common()) for role, c in raw_groups[p].items()}
             if b:
-                cmp = {}
+                cmp = {}  # teams by group name, alias or relationship only
                 for role in ('initiates', 'approves'):
                     d, t = doc[b['bp_id']][role], set(routed[p][role]) - {'initiator'}
                     if not t:
@@ -184,9 +212,11 @@ def build(rows, model, teams_cfg, aliases, words=None):
                     if d or t:
                         cmp[role] = {'confirmed': sorted(d & t), 'documented_only': sorted(d - t), 'tenant_only': sorted(t - d)}
                 row['compare'] = cmp
-                same = set(raw_groups[p]['initiates']) & set(raw_groups[p]['approves'])
+                low = {g.lower(): g for g in raw_groups[p]['approves']}
+                same = [g for g in raw_groups[p]['initiates'] if g.lower() in low]   # case aside
                 # a gated pull's role names stay out of the output: the teams they belong to, or a count
-                row['same_group_start_and_approve'] = sorted({team_of(g) or 'unclaimed' for g in same}) if gated \
+                row['same_group_start_and_approve'] = sorted(
+                    {(team_of(g)[0] if team_of(g)[1] == 'group' else 'unclaimed') for g in same}) if gated \
                     else sorted(same)
         if b and doc[b['bp_id']]['approves'] and not row['approval_steps']:
             row['documented_approval_never_ran'] = True
@@ -198,7 +228,7 @@ def build(rows, model, teams_cfg, aliases, words=None):
            'who_from': 'awaiting roles (gated pull)' if gated else 'routed group' if group_read else None,
            'unmapped_groups': ({'roles': len(unmapped), 'steps': sum(unmapped.values())} if gated
                                else dict(unmapped.most_common())),
-           'teams_by_role_word': dict(by_code.most_common()),
+           'teams_by_role_word': dict(word_steps.most_common()),
            'process_rows': procs}
     if group_read:
         out['summary'] = summary(procs, model)
