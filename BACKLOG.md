@@ -3223,7 +3223,7 @@ Personas: ceo, chro. From wishes: . Depends on: ASM-010. Evidence: /mnt/project-
 
 ### ASM-013 Import customer market pay data
 
-P3 · value 2 · effort M · build · status in_progress
+P3 · value 2 · effort M · build · status done
 
 **Problem.** Market pricing needs the customer's own survey data.
 
