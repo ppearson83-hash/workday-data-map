@@ -25,7 +25,7 @@ create index party_person on party (person_id) where person_id is not null;
 comment on table party is 'Supplier, customer, worker-as-payee or one-off payee, one row per counterparty (owner: Finance). Workday: supplier, customer, ad_hoc_payee. FIN-005.';
 comment on column party.id is 'Surrogate key.';
 comment on column party.party_number is 'Human-readable party number, e.g. S-000107 or C-000042.';
-comment on column party.name is 'Legal or trading name. For a one-off payee who is a private individual with no person link, this is a private person''s name, so the SEC-005 policy limits who reads payee rows.';
+comment on column party.name is 'Legal or trading name. For a one-off payee who is a private individual with no person link, this is a private person''s name; SEC-005 will add the policy that limits who reads payee rows.';
 comment on column party.roles is 'What the party is to us: supplier, customer, worker, payee. A party can hold several roles.';
 comment on column party.status is 'prospect, active, inactive or blocked (blocked: no new documents or payments).';
 comment on column party.tax_id is 'Tax registration number (class gov_id when the party is a person).';
