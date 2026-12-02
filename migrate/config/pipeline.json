@@ -49,6 +49,33 @@
             ]
           ]
         }
+      ],
+      "staging_fields": [
+        {
+          "dst": "code",
+          "src": "code",
+          "ops": [
+            [
+              "code",
+              10
+            ],
+            [
+              "required",
+              "currency code"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        }
       ]
     },
     {
@@ -101,6 +128,37 @@
             ]
           ]
         }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
+            ]
+          ]
+        }
       ]
     },
     {
@@ -141,6 +199,37 @@
             [
               "truncate",
               100
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
             ]
           ]
         }
@@ -195,6 +284,37 @@
             [
               "required",
               "supplier name"
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
             ]
           ]
         }
