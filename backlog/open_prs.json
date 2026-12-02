@@ -76,5 +76,17 @@
   "title": "Connections: job eligibility and small hardening before the token broker (CONN-001, Security round 2)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/247"
+ },
+ {
+  "number": 249,
+  "title": "Fabric: load the full data model (137 tables) as silver",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/249"
+ },
+ {
+  "number": 250,
+  "title": "USE-008: heat map layers (sign-ins, report runs, usage metrics)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/250"
  }
 ]
