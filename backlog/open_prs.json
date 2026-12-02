@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
  },
  {
-  "number": 30,
-  "title": "Add people-side assessment engine and synthetic tenant",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/30"
- },
- {
   "number": 32,
   "title": "Finance KB: BP types from tenant BP definitions",
   "state": "Ready for review",
@@ -66,18 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/54"
  },
  {
-  "number": 55,
-  "title": "Engine: header and trailer records with computed counts and control totals (INT-004)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/55"
- },
- {
-  "number": 56,
-  "title": "Sensitivity register for every target column, enforced by CI (SEC-004)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/56"
- },
- {
   "number": 57,
   "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",
@@ -94,5 +76,11 @@
   "title": "Tenant health: insights first, polished visuals, and the why next to every result",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/59"
+ },
+ {
+  "number": 61,
+  "title": "Engine: decision register, never recode a value the supplier format cannot carry (INT-013)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/61"
  }
 ]

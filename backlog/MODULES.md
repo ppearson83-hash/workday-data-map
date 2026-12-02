@@ -127,7 +127,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 15 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | waits on HR-022, HR-026 |
 | 16 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, HR-022, SEC-014, MAP-016 |
 | 17 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, INT-014, INT-015, SEC-016 |
-| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-004, INT-018, INT-017, INT-015, INT-013, SEC-010, SEC-008 |
+| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-018, INT-017, INT-015, INT-013, SEC-010, SEC-008 |
 | 19 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-005, SEC-010, FIN-014 |
 | 20 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-002, ASM-003, ASM-009, SEC-010, SEC-008 |
 | 21 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-004, SEC-010, INT-013 |
@@ -161,7 +161,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 18 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
 | 19 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
 | 20 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, PSA-012, SEC-009, SEC-012, HR-003 |
-| 21 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, FIN-018, INT-004, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
+| 21 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, FIN-018, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
 | 22 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007, SEC-005 |
 | 23 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
 | 24 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
@@ -251,24 +251,23 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-004 Support header and trailer records in the XSLT compiler | P1 | in_progress | yes |
+| 1 | INT-013 Keep a decision register and never recode a value the supplier format cannot carry | P1 | in_progress | yes |
 | 2 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | proposed | yes |
-| 3 | INT-013 Keep a decision register and never recode a value the supplier format cannot carry | P1 | proposed | yes |
+| 3 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | proposed | yes |
 | 4 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
 | 5 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
 | 6 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014, INT-013 |
 | 7 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on SEC-004 |
-| 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-004, INT-010, INT-015, FIN-012, FIN-013 |
+| 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-012, FIN-013 |
 | 9 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009, HR-008 |
 | 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
 | 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
 | 12 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | waits on INT-013 |
-| 13 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | proposed | waits on INT-004 |
-| 14 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
-| 15 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
-| 16 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 17 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 18 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-004, INT-017 |
+| 13 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
+| 14 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
+| 15 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 16 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 17 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

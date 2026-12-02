@@ -3875,7 +3875,7 @@ Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Bank and payroll files need header and trailer records with counts and control totals.
 
@@ -3908,7 +3908,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-001, ASM-005, INT-020. Eviden
 
 ### INT-013 Keep a decision register and never recode a value the supplier format cannot carry
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** The PAPDIS example has an open gender decision (only M or F accepted) and the default() transform could close such a gap silently for every person affected.
 
