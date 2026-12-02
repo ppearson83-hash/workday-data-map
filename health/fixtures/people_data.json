@@ -1,0 +1,59 @@
+{
+ "pack": "people_data",
+ "as_of": "2026-12-01",
+ "note": "Synthetic. Invented ids and counts, no tenant values. Each check is a failing count (rows by a WHERE) and the population count. Covers green, amber and red; any HC-D-014 or HC-D-030 row is red.",
+ "responses": [
+  {
+   "tool": "tenant_wql_query",
+   "match": "hasFormI_9 = false AND hireDate < \\\"2026-11-28\\\"",
+   "total": 1,
+   "rows": [
+    {"workdayID": "emp-2"}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "gender is empty OR compensationGrade is empty",
+   "total": 1,
+   "rows": [
+    {"workdayID": "emp-3"}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "gender is empty OR costCenter is empty",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "payRangePenetration < 0 OR payRangePenetration > 1",
+   "total": 2,
+   "rows": [
+    {"workdayID": "emp-4"},
+    {"workdayID": "emp-5"}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "payGroup is empty",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM allActiveEmployees\"",
+   "total": 50,
+   "rows": [
+    {"workdayID": "emp-1"}
+   ]
+  }
+ ],
+ "expected": {
+  "HC-D-014": {"status": "red", "failing": 1, "population": 50, "metric": 1},
+  "HC-D-018": {"status": "amber", "failing": 1, "population": 50, "metric": 0.02},
+  "HC-D-020": {"status": "green", "failing": 0, "population": 50, "metric": 0.0},
+  "HC-D-024": {"status": "amber", "failing": 2, "population": 50, "metric": 0.04},
+  "HC-D-030": {"status": "green", "failing": 0, "population": 50, "metric": 0}
+ }
+}

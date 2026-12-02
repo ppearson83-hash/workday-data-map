@@ -117,9 +117,18 @@ def run(req, out):
                 rec["kind"], rec["report"], rec["params"] = "raas", it["report"], it.get("params", {})
                 total, rows = c.report(it["report"], it.get("params", {}))
                 parts = [(None, total, rows)]
+            elif "filters" in it:  # the data source's filters (some sources need one before they answer)
+                rec["kind"], rec["source"] = "wql_filters", it["filters"]
+                t = c.s["tenant"]
+                ds = c.get(f"api/wql/v1/{t}/dataSources", {"alias": it["filters"], "limit": 10}).get("data") or []
+                ds = [d for d in ds if d.get("alias") == it["filters"]] or ds
+                if not ds:
+                    raise RuntimeError(f"no data source {it['filters']}")
+                rows = c.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}/dataSourceFilters", {"limit": 100}).get("data") or []
+                parts = [(None, len(rows), rows)]
             elif "query" in it:
                 rec["kind"], rec["query"] = "wql", it["query"]
-                total, rows = c.wql(it["query"])
+                total, rows = c.wql(it["query"], it.get("page"))
                 parts = [(it["query"], total, rows)]
             else:
                 fl = [f for f in c.fields(it["source"]) if f.get("alias")]

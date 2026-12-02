@@ -770,7 +770,7 @@
     "SEC-025"
    ],
    "evidence": "mcp/live.js audited() (one console.log JSON line per write); mcp/LIVE.md ('a session hash that groups calls within one sign-in hour but does not name a person', 'Nothing is stored server-side'); backlog/decisions/SEC-001-agent-identity.md open point 1 (via_agent); blueprint/core/migrations/0005_events_and_processes.sql (event_log)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-026",
@@ -859,7 +859,7 @@
     "SEC-028"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-029",

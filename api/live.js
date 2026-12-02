@@ -5,9 +5,9 @@ import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { loadMap, clientKey } from '../mcp/server.js';
 
 loadMap(); // warm the bundle at cold start
-const ROUTES = new Set(['mcp', 'register', 'authorize', 'callback', 'token', 'as-metadata', 'pr-metadata']);
+const ROUTES = new Set(['mcp', 'register', 'authorize', 'callback', 'token', 'revoke', 'as-metadata', 'pr-metadata']);
 
-const PATHS = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token' };
+const PATHS = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token', '/oauth/revoke': 'revoke' };
 function byPath(p) {
   if (PATHS[p]) return PATHS[p];
   if (p.startsWith('/.well-known/oauth-authorization-server') || p === '/.well-known/openid-configuration') return 'as-metadata';

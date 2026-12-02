@@ -25,7 +25,7 @@ A sheet covers only the manager's own organisation: the manager and everyone bel
 
 Sheets show counts only: no pay, and no names or ids of reports. A per-field count of 1 or 2 shows as "fewer than 3". An organisation under 5 people gets no band and no missing-data split, because either could point at one person.
 
-Managers named in the extract but missing from it get no sheet. `leadership.json` counts them. Every line says what was found, why it matters, what to do, and who can fix it. Until ASM-021 works out who that is, each line says "owner not yet determined" and never falls back to the manager.
+Managers named in the extract but missing from it get no sheet. `leadership.json` counts them. Every line says what was found, why it matters, what to do, and who can fix it. Who can fix it comes from the map (ASM-021, `assessment/attribution/roles.json`): the groups that may change the organisation structure for ORG-01, and for DQ-02 the role that may edit each missing field, marked inferred where the map is. It never falls back to the manager. When the extract carries `project_span`, ORG-01 also shows the manager's project span and combined span. Pass `--annotations annotations.json` to show a team's annotation on its own sheet.
 
 `board_pack_allowed(out, today)` returns false until every manager's sheet is issued and the issue date has passed. It also returns false if the issue record comes from a different run. The board pack (ASM-010) does not exist yet. It must call this and stop when it returns false. A rerun keeps the earlier issue dates in `issued.json` history.
 

@@ -3,7 +3,7 @@
 # source in concepts.yaml. The same spec.yaml then builds against either target.
 #
 #   expr        SQL over the worker spine in ie/blueprint.py: e = view worker_current (primary employment with today's
-#               assignment), p person, and joined only when used: ps person_sensitive, pi_nino person_identity
+#               assignment), p person, and joined only when used: ps person_statutory, pi_nino person_identity
 #               (id_type NINO), jp job_profile, sup supervisory org_unit, mgr manager's employment, cc today's
 #               cost-centre org_unit. Cast to text by the build.
 #   columns     every blueprint table.column the expression reads; tests check they exist in the schema files
@@ -48,13 +48,16 @@ bindings:
     gap: person.legal_name does not define a title (Mr, Ms, Dr) key.
   person.date_of_birth:
     expr: to_char(ps.date_of_birth, 'YYYY-MM-DD')
-    columns: [person_sensitive.date_of_birth]
+    columns: [person_statutory.date_of_birth]
     confidence: high
   person.gender:
-    expr: ps.gender
-    columns: [person_sensitive.gender]
+    expr: initcap(nullif(ps.legal_sex, 'not_known'))
+    columns: [person_statutory.legal_sex]
     confidence: high
-    note: Free text in the blueprint. The decision register (DEC-001) still governs values outside a supplier's code set.
+    note: >-
+      Legal sex (female, male, x, not_known), kept apart from gender identity, which is special category and never
+      sent (SEC-031). Rendered like Workday's reference ids (Female, Male, X); not_known sends nothing. The decision
+      register (DEC-001) still governs values outside a supplier's code set.
   person.national_insurance_number:
     expr: pi_nino.id_value
     columns: [person_identity.id_value, person_identity.id_type]
