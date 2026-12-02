@@ -148,7 +148,10 @@ test('Finance: who_can_see for a Finance business process returns its groups and
   assert.ok(rows.some(r => r.role === 'policy' && r.domain === sec.bp_policy_domain));
   const env = callTool('who_can_see', { target: 'accounting_journal_event' });
   assert.deepEqual(env.subject.kbs, ['finance']);
-  assert.ok(env.subject.notes?.length, 'subject says Finance publishes no approve or view groups');
+  // FIN-024: documented approve and view groups, with a note on how each was sourced
+  for (const role of ['approve', 'view']) assert.ok(env.rows.some(r => r.role === role), `accounting_journal_event has ${role} groups`);
+  assert.ok(env.subject.notes?.some(n => /approve groups named by the docs/.test(n)), 'subject says how Finance approve/view groups were sourced');
+  assert.ok(!env.rows.some(r => r.group === 'none documented'), "'none documented' is not a group");
 });
 
 test('chain rows per knowledge base equal the rows of its chain file, as read through the manifests', () => {
@@ -392,7 +395,8 @@ test('Vercel handler works end to end over HTTP', async () => {
 
 // ---------------------------------------------------------------- MAP-023: not known, with a reason
 const REASONS = ['no_documentation_source', 'tenant_only_not_published'];
-for (const target of ['Accounting Journal Event', 'Requisition Event']) {
+// FIN-024 documented approve/view groups for most Finance BPs; these two have none in the docs.
+for (const target of ['Bank Statement Load', 'Consolidation']) {
   test(`MAP-023: who_can_see and trace_chain for ${target} say not_known with a reason for approve and view`, () => {
     const rows = pageAll('who_can_see', { target });
     const env = callTool('who_can_see', { target });

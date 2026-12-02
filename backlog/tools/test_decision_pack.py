@@ -41,8 +41,12 @@ def test_reordering_and_removing_taken_questions_keeps_the_pack(monkeypatch, tmp
 
 
 def test_fails_when_an_open_decision_loses_its_question(monkeypatch, tmp_path):
-    _with_register(monkeypatch, tmp_path, lambda d: d["hr#2"].update(starts="Something else entirely"))
-    with pytest.raises(dp.PackError, match="hr#2, which is open and is no longer a question"):
+    reg = json.loads(dp.REGISTER.read_text())["decisions"]
+    key = next((k for k, e in reg.items() if e["status"] == "owner"), None)
+    if key is None:
+        pytest.skip("no open owner decisions left")
+    _with_register(monkeypatch, tmp_path, lambda d: d[key].update(starts="Something else entirely"))
+    with pytest.raises(dp.PackError, match=f"{key}, which is open and is no longer a question"):
         dp.build()
 
 

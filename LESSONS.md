@@ -203,6 +203,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
 - `pipeline/publish.mjs` fails on any unlisted file in a published folder, so publish a generated `dist/` folder rather than a source folder with tests and docs in it. Add new published folders to the `repo_copy` fixture in `tests/test_publish.py` too.
 
+- Inlining builder source into a Worker page breaks: Wrangler's esbuild keepNames wraps inner functions in `__name()`, which only exists in the bundle. Use the DOM variants, or shim `__name` and test the bundled output (see mcp/test/health-bundle.test.js).
+
 ## Golden-question eval (AI-003)
 - Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
 - Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
@@ -320,6 +322,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+- SEC-028: read the session from the token claims (`core_auth_uid()`), not from `current_user`, when stamping audit columns. A security definer function runs as the owner, so a check on current_user would let every area function write any actor or time it was given.
+- A volatile function in a WHERE clause (`where id = core_append_event(...)`) runs per scanned row, and its own insert isn't visible to the statement. Call it first (`select set_config('t.id', f()::text, true)`), then read the row in a second statement.
 ## Write ledger (SEC-025)
 - An audit record that must exist before a write goes in before the send, and a failed store stops the send. Recording the outcome afterwards is best effort, so the "sending" record is the one to trust.
 - Workers Logs keep 3 days and can be switched off, so they are not an audit trail. A SQLite Durable Object with no update or delete method, triggers that refuse both, and a hash chain is append-only enough on the free plan.
@@ -365,5 +369,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## Write records in the event_log shape (AI-025)
+- A free-text field kept forever (the write's stated reason) needs a refusal rule for personal data at the door; the append-only store can't scrub later.
+- To prove "loads without a mapping step", insert with json_populate_recordset(null::event_log, …) from the exact rows the tool returns; a uuid column with a foreign key still needs its parent rows, so say who creates them.
+- Adding fields to a hash-chained record: hash new fields only when set, so older records still verify.
+- A Python test that reads a JS allow-list with a regex breaks when keys are reordered; add new keys after the ones it matches.
 ## SECURITY DEFINER search path (2026-12-02)
 - `SET search_path FROM CURRENT` on a SECURITY DEFINER function leaves pg_temp first, so a caller's temp table can shadow a core table. Pin the schema and put pg_temp last, and test the attack. Found in review of the leave functions (migration 0010), fixed in 0011.
