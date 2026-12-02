@@ -1060,7 +1060,7 @@
     "TH-018"
    ],
    "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }
