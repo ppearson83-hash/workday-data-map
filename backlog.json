@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 348,
+  "items": 349,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -10007,7 +10007,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -10063,6 +10063,29 @@
     "AI-035"
    ],
    "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-041",
+   "title": "Signed-in pages stop claiming they never show tenant data",
+   "type": "build",
+   "problem": "The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.",
+   "outcome": "The shared footer takes a local option with honest wording for pages that show the signed-in person's tenant results, and the health and connections pages use it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": "siteFooter in charts.mjs accepts a local option; health/page.mjs and connections/page.mjs pass it; their footer says the page shows results for the signed-in tenant and that nothing is published; public pages keep the current wording; a test covers both wordings.",
+   "depends_on": [
+    "AI-036"
+   ],
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },

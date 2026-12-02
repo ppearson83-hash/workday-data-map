@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-348 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+349 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1268,7 +1268,7 @@ Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence:
 
 ### AI-036 Python-rendered reports use the shared site header and footer
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.
 
@@ -1312,6 +1312,282 @@ P2 · value 3 · effort S · build · status done
 - [ ] A test fails for a page without one.
 
 Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Evidence: 
+
+### AI-041 Signed-in pages stop claiming they never show tenant data
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.
+
+**Outcome.** The shared footer takes a local option with honest wording for pages that show the signed-in person's tenant results, and the health and connections pages use it.
+
+**Acceptance criteria**
+
+- [ ] s
+- [ ] i
+- [ ] t
+- [ ] e
+- [ ] F
+- [ ] o
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] r
+- [ ] t
+- [ ] s
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] c
+- [ ] c
+- [ ] e
+- [ ] p
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] l
+- [ ] o
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] o
+- [ ] p
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] ;
+- [ ]  
+- [ ] h
+- [ ] e
+- [ ] a
+- [ ] l
+- [ ] t
+- [ ] h
+- [ ] /
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] n
+- [ ] n
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ] /
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] s
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ] i
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] u
+- [ ] l
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] i
+- [ ] g
+- [ ] n
+- [ ] e
+- [ ] d
+- [ ] -
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] n
+- [ ] a
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] a
+- [ ] t
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ] h
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] c
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] k
+- [ ] e
+- [ ] e
+- [ ] p
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ] s
+- [ ]  
+- [ ] b
+- [ ] o
+- [ ] t
+- [ ] h
+- [ ]  
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] s
+- [ ] .
+
+Personas: ciso, cio, manager. From wishes: . Depends on: AI-036. Evidence: 
 
 
 ## Security and trust
