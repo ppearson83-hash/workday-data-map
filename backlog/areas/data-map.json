@@ -161,7 +161,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-006",
@@ -194,7 +194,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-007",
@@ -942,7 +942,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-032",
@@ -968,7 +968,32 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "picked"
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
+   "status": "proposed"
   }
  ]
 }

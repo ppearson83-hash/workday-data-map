@@ -1,0 +1,32 @@
+{
+ "note": "ASM-025: a small window of rows from the business process event records, reading only the fields the step mapping names (assessment/events/mappings/bp_step_steps_wql.json), and a look for a fiscal period source with an end date. GET only. No tenant id is in this file. Period closes need a company prompt and wait for a later request.",
+ "items": [
+  {
+   "name": "asm025_fiscal_sources_describe",
+   "describe": [
+    "fiscalPeriods",
+    "companies"
+   ]
+  },
+  {
+   "name": "bp_steps_created_on",
+   "page": 1000,
+   "query": "SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, businessProcessTransaction, order1, awaitingRoles, awaitingPersons, assignedToWorker, completedBy FROM businessProcessSteps WHERE createdOn >= \"2026-11-01\""
+  },
+  {
+   "name": "bp_steps_created_on_prompted",
+   "page": 1000,
+   "query": "SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, businessProcessTransaction, order1, awaitingRoles, awaitingPersons, assignedToWorker, completedBy FROM businessProcessSteps(eventRecordStartMoment = \"2026-11-01T00:00:00Z\", eventRecordEndMoment = \"2026-12-04T00:00:00Z\") WHERE createdOn >= \"2026-11-01\""
+  },
+  {
+   "name": "fiscal_periods",
+   "source": "fiscalPeriods",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  }
+ ]
+}
