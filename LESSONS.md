@@ -120,6 +120,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
 
+## Deny by default on the core (SEC-027)
+- Row-level security with no policy refuses INSERT with an error but makes SELECT, UPDATE and DELETE silently return or touch zero rows; test reads by counting rows, not by expecting an error.
+- FORCE row-level security also binds the table owner, which breaks security-definer functions owned by a non-bypass role (org_closure_rebuild); force it only on person tables, and run migrations and seed as a BYPASSRLS role.
+- To check a privilege test catches a regression, run the suite without the migration once (14 tests failed, as they should).
+- The core tests' own superuser bypasses RLS; to test as an app user, create a LOGIN role granted core_app in a fixture and `set role` to it.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
