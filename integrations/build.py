@@ -184,6 +184,26 @@ def field_counts(ops_by_service, schema_dir, out_csv):
     return out
 
 
+def custom_reports(store, names):
+    """Definition of each named custom report from the all_custom_reports capture (allCustomReports, all fields):
+    data source, fields shown and referenced, prompts and filters. Field names only, never report output."""
+    if not names:
+        return {}
+    found = {}
+    for d in sorted({os.path.dirname(f) for f in glob.glob(os.path.join(store, 'bulk', '*', 'all_custom_reports.*.jsonl.gz'))}):
+        for r in read(d, 'all_custom_reports'):
+            n = desc(r.get('reportName')) or r.get('reportName') or desc(r.get('customReport'))
+            if n not in names:
+                continue
+            lst = lambda k: [x for x in (desc(r.get(k)) or []) if x] if isinstance(r.get(k), list) else ([desc(r.get(k))] if r.get(k) else [])
+            shown = lst('fieldsDisplayedOnReport')
+            found[n] = {'report': n, 'found': True, 'data_source': (lst('dataSource') or [None])[0],
+                        'displayed': shown, 'fields': sorted(set(shown) | set(lst('fieldsReferencedInReport'))),
+                        'calculated': lst('calculatedFieldsForReport'), 'prompts': lst('prompts1'),
+                        'filter': (lst('dataSourceFilter1') or [None])[0], 'output': (lst('outputType1') or [None])[0]}
+    return found
+
+
 def build(store, bulk=None, schema_dir=None):
     runs = [bulk] if bulk else sorted(os.listdir(os.path.join(store, 'bulk')))
     run_dir = next(os.path.join(store, 'bulk', r) for r in reversed(runs)
@@ -243,6 +263,17 @@ def build(store, bulk=None, schema_dir=None):
         for r in out:
             for o in r['operations']:
                 o['fields'] = fc.get(o['operation'].lower())
+    reports = custom_reports(store, {x for r in out for x in r['custom_reports']})
+    for r in out:
+        r['report_detail'] = [reports.get(x) or {'report': x, 'found': False} for x in r['custom_reports']]
+    if reports:
+        import csv
+        with open(os.path.join(store, 'integrations', 'report_fields.csv'), 'w', newline='', encoding='utf-8') as f:
+            w = csv.writer(f, lineterminator='\n')
+            w.writerow(['report', 'data_source', 'field', 'displayed'])
+            for rep in sorted(reports.values(), key=lambda x: x['report']):
+                for fld in rep['fields']:
+                    w.writerow([rep['report'], rep['data_source'], fld, fld in rep['displayed']])
     out.sort(key=lambda r: ([f['id'] for f in fams].index(r['family']), (r['name'] or '').lower()))
     os.makedirs(os.path.join(store, 'integrations'), exist_ok=True)
     summary = {'run': os.path.basename(run_dir), 'integrations': len(out),
@@ -262,6 +293,9 @@ def build(store, bulk=None, schema_dir=None):
 
 def page(summary, out, fams):
     e = html.escape
+    rep = lambda x: (f"Report {e(x['report'])} <small>→ data source {e(x['data_source'] or '?')}; {len(x['displayed'])} fields shown, "
+                     f"{len(x['fields'])} used{'; prompts: ' + e(', '.join(x['prompts'])) if x['prompts'] else ''}</small>"
+                     if x.get('found') else f"Report {e(x['report'])} <small class=n>(definition not captured)</small>")
     fl = lambda o: (f" <small>[{o['fields']['request']} request fields, {o['fields']['required']} required]</small>"
                     if (o.get('fields') or {}).get('source') else ' <small class=n>[no schema]</small>' if 'fields' in o else '')
     groups = collections.OrderedDict((f['id'], []) for f in fams)
@@ -277,7 +311,7 @@ def page(summary, out, fams):
             ops = '<br>'.join(f"{e(o['operation'])}" + fl(o) + (f" <small>→ {e(', '.join(o['tables'][:6]))}</small>" if o['tables'] else f" <small>→ via process: {e(', '.join(o['tables_via_process'][:6]))}</small>" if o['tables_via_process'] else ' <small class=n>(no table link)</small>') for o in r['operations'][:8])
             more = f"<br><small>+{len(r['operations']) - 8} more</small>" if len(r['operations']) > 8 else ''
             trs.append(f"<tr><td>{e(r['name'] or '')}<br><small>{e(r['template'] or '')}</small></td><td>{e(r['direction'])}</td>"
-                       f"<td>{ops}{more}{'<br>'.join(e(x) for x in r['custom_reports']) if r['custom_reports'] else ''}</td>"
+                       f"<td>{ops}{more}{'<br>'.join(rep(x) for x in r['report_detail'])}</td>"
                        f"<td>{e(', '.join(r['processes'][:4]))}</td><td>{e(r['runs_as'] or '')}</td>"
                        f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions'])) or '<span class=n>' + e(r['version_flag'] or '') + '</span>'}"
                        f"{'<br><small>release ' + e(', '.join(r['release'])) + '</small>' if r['release'] else ''}</td>"
