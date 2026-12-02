@@ -167,6 +167,8 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-029 | Cash position per bank account from statement lines | reduced | Statement balances stay ours. The book side becomes the external ledger's cash account balance. |
 | FIN-030 | Consolidation eliminations as a design decision | not needed | The external ledger owns eliminations. |
 | FIN-031 | Default approvers where Workday documents none | needed | Mode-independent. It feeds the one approvals inbox. |
+| FIN-032 | Harden finance approvals (void, re-route, draft start) | needed | Mode-independent. Part of the one approvals inbox. |
+| FIN-033 | Approvals fail closed, one resolver pass, server-set creator | needed | Mode-independent. Part of the one approvals inbox. |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 

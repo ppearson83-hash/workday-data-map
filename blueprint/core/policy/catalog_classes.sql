@@ -848,6 +848,7 @@ do $catalog$ begin
 ["public", "fin_approval_route", "role_code", "internal"],
 ["public", "fin_document_approval", "bp_instance_id", "internal"],
 ["public", "fin_document_approval", "document_id", "internal"],
+["public", "fin_document_approval", "routed", "internal"],
 ["public", "fin_document_approval", "routed_hash", "internal"],
 ["public", "fin_document_approval", "submitted_on", "internal"],
 ["public", "fiscal_period", "company_id", "internal"],

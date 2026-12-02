@@ -1378,3 +1378,4 @@ core,catalog_column_class,table_schema,public,"Schema metadata, no personal data
 core,catalog_column_class,table_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
+finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
