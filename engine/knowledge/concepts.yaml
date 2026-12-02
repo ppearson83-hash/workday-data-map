@@ -166,6 +166,22 @@ person.gender:
     confidence: medium
   transform_hint: reference to 'gender' (display_id only in catalog, no code column); map Workday gender reference ID to supplier code (M/F/U)
   notes: Supplier codes (M/F/U, 1/2/9) need a lookup map from Workday gender reference IDs (e.g. Male/Female/Not_Declared). gender_identity is a separate self-identified concept.
+person.reporting_gender_or_gender:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Reporting gender, or gender when none is recorded
+  group: person
+  type: code
+  code_set_of: person.gender   # the same code set and register decision (DEC-001) as gender
+  synonyms: []
+  workday:
+  - table: worker
+    column: reporting_gender
+    raas_field: Reporting Gender
+    calculated_field: "CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender"
+    also_reads: [{table: worker, column: gender}]
+    confidence: high
+  notes: For statutory files that carry only male or female (UK pension and payroll files). Reporting Gender exists for this case; see decision DEC-001. Hint it in the spec; it has no synonyms so it is
+    never matched by name.
 person.marital_status:
   label: Marital status
   group: person
@@ -435,6 +451,21 @@ address.line2:
     confidence: low
   transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
   notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address.
+address.line2_or_town:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Home address line 2, or town when there is no line 2
+  group: address
+  type: string
+  synonyms: []
+  workday:
+  - table: address
+    column: address_line_2
+    raas_field: Address Line 2
+    calculated_field: "CF_Address_Line2_Or_Town: Address Line 2 if not blank, else City"
+    also_reads: [{table: address, column: city}]
+    confidence: high
+  notes: For files that make a second address line mandatory (UK pension and payroll files); many UK addresses have one line, and the town then fills line 2. Hint it in the spec; it has no synonyms so it is
+    never matched by name.
 address.line3:
   label: Home address line 3
   group: address
@@ -1322,20 +1353,267 @@ pension.scheme:
   transform_hint: multi-valued reference to retirement_savings_election (stub); render plan name/ID and map to supplier scheme/category code
   notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
     benefit elections; otherwise it comes from the payroll provider. ws_path uncertain.
+# ---- INT-010: pay result lines, UK auto-enrolment and benefit election detail. These sit outside the core catalog, so
+# each concept names the operation or report that returns it under `read:` (see engine/schemas/concepts.md).
+pension.scheme_exit_date:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Pension scheme exit date
+  group: pension
+  type: date
+  synonyms: ['scheme exit date', 'pension exit date', 'date left scheme']
+  workday:
+  - table: worker
+    column: termination_date
+    raas_field: Termination Date - All
+    calculated_field: "CF_Pension_Exit_Date: Termination Date when it falls on or before the pay period end date prompt, else blank"
+    confidence: high
+  notes: Only leavers in or before the period are reported, so a future-dated termination does not close the membership early.
+pension.exit_reason_code:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Pension scheme exit reason
+  group: pension
+  type: code
+  synonyms: ['scheme exit reason', 'pension exit reason']
+  workday:
+  - table: worker
+    column: termination_reason
+    raas_field: Termination Reason
+    calculated_field: "CF_Pension_Exit_Reason: when CF_Pension_Exit_Date is set, the termination reason mapped to the provider's code (death is its own code); else blank"
+    also_reads: [{table: worker, column: termination_date}]
+    confidence: medium
+  notes: Ceasing membership while still employed is a pension event, not a termination; it comes from the auto-enrolment opt-out (pension.opt_out_date).
+pension.assessment_category:
+  label: Auto-enrolment worker assessment category
+  group: pension
+  type: code
+  synonyms: ['assessment', 'assessment code', 'worker assessment', 'ae assessment', 'eligible jobholder', 'worker category', 'ae status', 'assessmentcode', 'jobholder status', 'assessment category', 'jobholder category']
+  workday: []
+  read:
+  - object: Pensions Auto Enrolment Assessment History (Payroll GBR)
+    operation: Payroll_GBR/Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only
+    op_id: payroll_gbr_get_pensions_auto_enrolment_legacy_assessment_history_only
+    ws_path: Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only_Response/Response_Data/Pensions_Auto_Enrolment_Legacy_Assessment_History/Pensions_Auto_Enrolment_Legacy_Assessment_History_Data/Worker_Type_Reference
+    report: "Custom report on Workers with the Payroll GBR pensions auto-enrolment fields: worker type of the latest assessment on or before the payment date"
+    calculated_field: "CF_Pension_Assessment_Category: worker type of the latest auto-enrolment assessment on or before the payment date prompt (eligible jobholder, non-eligible jobholder, entitled worker)"
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Payroll (Company Specific) - GBR"
+    class: compensation
+    confidence: medium
+  transform_hint: map worker type to the provider's assessment codes
+  notes: Workday Payroll for the UK assesses workers each pay run. The web service returns the assessment history (worker type, assessment date, deferral, opt in and opt out dates); the report reads the assessment
+    Workday ran itself. Clients on a third-party payroll get the category back from that payroll (Payroll Interface) or hold it on a custom object.
+pension.enrolment_event_code:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Auto-enrolment event code
+  group: pension
+  type: code
+  synonyms: ['enrolment event code', 'ae event', 'ae event code']
+  workday: []
+  read:
+  - object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Opt_In
+    report: "Custom report on Workers with the Payroll GBR pensions auto-enrolment details effective in the pay period"
+    calculated_field: "CF_Pension_Enrolment_Event: the enrolment event in the pay period (automatic enrolment from the assessment, opt in, or none), as the provider's event code"
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Payroll (Company Specific) - GBR"
+    class: compensation
+    confidence: medium
+  notes: Automatic enrolment comes from the assessment (pension.assessment_category); a worker's own opt in is the Opt_In flag on the details effective in the period. No event is the provider's 'none' code.
+pension.enrolment_event_date:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Auto-enrolment event date
+  group: pension
+  type: date
+  synonyms: ['enrolment event date', 'ae event date']
+  workday: []
+  read:
+  - object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Effective_Date
+    calculated_field: "CF_Pension_Enrolment_Event_Date: effective date of the enrolment event in CF_Pension_Enrolment_Event, else blank"
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Payroll (Company Specific) - GBR"
+    class: compensation
+    confidence: medium
+pension.postponement_date:
+  label: Postponement / deferral date
+  group: pension
+  type: date
+  synonyms: ['postponement date', 'deferral date', 'postponement end date', 'deferral end date', 'deferred until']
+  workday: []
+  read:
+  - object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Dont_Assess_Until
+    raas_field: "Don't Assess Until"
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Payroll (Company Specific) - GBR"
+    class: compensation
+    confidence: medium
+  notes: A company-wide deferral (Pensions Auto Enrolment Company Details) applies when the worker has no date of their own.
+pension.opt_out_date:
+  label: Opt-out date
+  group: pension
+  type: date
+  synonyms: ['opt out date', 'opt-out date', 'optout date', 'date opted out', 'opt out', 'opted out', 'ae opt out date']
+  workday: []
+  read:
+  - object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Effective_Date
+    calculated_field: "CF_Pension_Opt_Out_Date: effective date of the latest auto-enrolment details where Opt Out is true, else blank"
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Payroll (Company Specific) - GBR"
+    class: compensation
+    confidence: medium
+  notes: The reason is Reason_for_Opt_Out_Reference on the same record.
+pension.employer_contribution_amount:
+  label: Employer contribution amount
+  group: pension
+  type: decimal
+  synonyms: ['employer contribution', 'employer contributions', 'er contribution', 'er contrib', 'employer amount', 'emplrcontribution', 'company contribution', 'employer match']
+  workday: []
+  read:
+  - object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    report: "Custom report on Payroll Results for the payment date prompt: sum of result line amounts for the pay components below"
+    calculated_field: "CF_Pension_ER_Amount: sum of pay result line amounts for deduction codes {employer_pension} with payment date = payment date prompt"
+    selector: employer_pension
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  transform_hint: 2dp
+  notes: The same pay result lines give the control total a run reconciles to (INT-017). Clients on a third-party payroll get these lines back through the payroll results import (Payroll Interface).
+pension.employee_contribution_amount:
+  label: Employee contribution amount
+  group: pension
+  type: decimal
+  synonyms: ['employee contribution', 'employee contributions', 'ee contribution', 'ee contrib', 'member contribution', 'emplcontribution', 'employee deduction']
+  workday: []
+  read:
+  - object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    report: "Custom report on Payroll Results for the payment date prompt: sum of result line amounts for the pay components below"
+    calculated_field: "CF_Pension_EE_Amount: sum of pay result line amounts for deduction codes {employee_pension} with payment date = payment date prompt"
+    selector: employee_pension
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  transform_hint: 2dp
+  notes: The same pay result lines give the control total a run reconciles to (INT-017).
+pension.avc_amount:
+  label: Additional voluntary contribution amount
+  group: pension
+  type: decimal
+  synonyms: [avc, avc amount, additional voluntary contributions, additional voluntary contribution amount]
+  workday: []
+  read:
+  - object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    calculated_field: "CF_Pension_AVC_Amount: sum of pay result line amounts for deduction codes {avc} with payment date = payment date prompt"
+    selector: avc
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  transform_hint: 2dp
 pension.pensionable_earnings:
   label: Pensionable earnings / pensionable pay
   group: pension
   type: decimal
-  synonyms: [pensionable pay, pensionable earnings, pensionable salary, pensionablepay, pensionable_pay, pensionable income, contribution salary, eligible compensation]
-  workday:
-  - table: position
-    column: total_base_pay_annualized_amount
-    raas_field: Total Base Pay Annualized - Amount
-    confidence: low
-  transform_hint: period amount from payroll results; annualized base pay is only a proxy for 'pensionable salary' (basic-pay schemes) - divide by periods per year
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
-    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
+  synonyms: ['pensionable pay', 'pensionable earnings', 'pensionable salary', 'pensionablepay', 'pensionable_pay', 'pensionable income', 'contribution salary', 'eligible compensation', 'pensionable earnings amount']
+  workday: []
+  read:
+  - object: Payroll Result Pay Accumulation
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Pay_Accumulation_Data/Amount
+    calculated_field: "CF_Pension_Pensionable_Pay: period amount of pay accumulation {pensionable_pay} on the pay result with payment date = payment date prompt"
+    selector: pensionable_pay
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  transform_hint: 2dp; period amount, not year to date
+  notes: Salary (compensation.base_pay) is not pensionable pay; the scheme rules decide which earnings count, and payroll holds them in a pay accumulation.
+pension.gross_qualifying_earnings:
+  label: Gross qualifying earnings
+  group: pension
+  type: decimal
+  synonyms: ['gross qualifying earnings', 'total gross qualifying earnings']
+  workday: []
+  read:
+  - object: Payroll Result Pay Accumulation
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Pay_Accumulation_Data/Amount
+    calculated_field: "CF_Pension_Qualifying_Earnings: period amount of pay accumulation {qualifying_earnings} on the pay result with payment date = payment date prompt"
+    selector: qualifying_earnings
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  transform_hint: 2dp; before the lower and upper qualifying earnings thresholds are applied
+payroll.pay_result_line_amount:
+  label: Pay result line amount
+  group: payroll
+  type: decimal
+  synonyms: ['pay result line', 'result line amount', 'pay result line amount']
+  workday: []
+  read:
+  - object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    calculated_field: "CF_Pay_Result_Line_Amount: sum of pay result line amounts for pay components {pay_components} with payment date = payment date prompt"
+    selector: pay_components
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  notes: Each line carries its pay component (earning or deduction code), worktags, period and payment dates, and QTD and YTD amounts. Payroll results imported from a third-party payroll arrive through
+    Payroll_Interface/Import_External_Payroll_Results.
+payroll.pay_result_line_component:
+  label: Pay result line pay component
+  group: payroll
+  type: code
+  synonyms: ['pay result line component', 'result line pay component']
+  workday: []
+  read:
+  - object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Pay_Component_Reference
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Reports: Pay Calculation Results for Worker (Results)"
+    class: compensation
+    confidence: medium
+  notes: An earning or a deduction, each identified by its code.
 pension.qualifying_earnings:
   label: Qualifying earnings (UK AE)
   group: pension
@@ -1343,34 +1621,6 @@ pension.qualifying_earnings:
   synonyms: [qualifying earnings, qe, qualifyingearnings, qualifying pay]
   workday: []
   transform_hint: 2dp; period earnings between lower and upper QE thresholds
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
-    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
-pension.employer_contribution_amount:
-  label: Employer contribution amount
-  group: pension
-  type: decimal
-  synonyms: [employer contribution, employer contributions, er contribution, er contrib, employer amount, emplrcontribution, company contribution, employer match]
-  workday:
-  - table: worker
-    column: retirement_savings_elections
-    raas_field: Retirement Savings Elections
-    confidence: low
-  transform_hint: 2dp; period amount from payroll results
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
-    Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
-pension.employee_contribution_amount:
-  label: Employee contribution amount
-  group: pension
-  type: decimal
-  synonyms: [employee contribution, employee contributions, ee contribution, ee contrib, member contribution, emplcontribution, employee deduction]
-  workday:
-  - table: worker
-    column: retirement_savings_elections
-    raas_field: Retirement Savings Elections
-    confidence: low
-  transform_hint: 2dp; period amount from payroll results (net-pay vs relief-at-source affects the value)
   notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
     benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id).
     Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output.
@@ -1383,7 +1633,7 @@ pension.employer_contribution_percent:
   - table: worker
     column: retirement_savings_elections
     raas_field: Retirement Savings Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Plan_Data/Employer_Contribution_Percentage
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Period_Data/Retirement_Savings_Coverage_Data/Employer_Contribution_Percentage_Data/Election_Percentage
     confidence: low
   transform_hint: percent 2dp
   notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
@@ -1397,20 +1647,11 @@ pension.employee_contribution_percent:
   - table: worker
     column: retirement_savings_elections
     raas_field: Retirement Savings Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Plan_Data/Percentage_Contribution
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Period_Data/Retirement_Savings_Coverage_Data/Employee_Contribution_Percentage_Data/Election_Percentage
     confidence: low
   transform_hint: percent 2dp
   notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
     benefit elections; otherwise it comes from the payroll provider. ws_path uncertain.
-pension.assessment_category:
-  label: Auto-enrolment worker assessment category
-  group: pension
-  type: code
-  synonyms: [assessment, assessment code, worker assessment, ae assessment, eligible jobholder, worker category, ae status, assessmentcode, jobholder status]
-  workday: []
-  transform_hint: 'map to PAPDIS codes: 1 eligible jobholder, 2 non-eligible jobholder, 3 entitled worker, 0 not assessed'
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider.
 pension.enrolment_date:
   label: Auto-enrolment / scheme join date
   group: pension
@@ -1426,22 +1667,6 @@ pension.enrolment_type:
   synonyms: [enrolment type, enrolment event, enrolment code, auto-enrolled/opt-in/joiner]
   workday: []
   transform_hint: 'PAPDIS: auto enrolled / opt in / voluntary join / contractual'
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider.
-pension.opt_out_date:
-  label: Opt-out date
-  group: pension
-  type: date
-  synonyms: [opt out date, opt-out date, optout date, date opted out, opt out, opted out]
-  workday: []
-  notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
-    benefit elections; otherwise it comes from the payroll provider.
-pension.postponement_date:
-  label: Postponement / deferral date
-  group: pension
-  type: date
-  synonyms: [postponement date, deferral date, postponement end date, deferral end date]
-  workday: []
   notes: UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings
     benefit elections; otherwise it comes from the payroll provider.
 pension.salary_sacrifice_flag:
@@ -1474,12 +1699,12 @@ benefits.plan:
   - table: worker
     column: health_care_elections
     raas_field: Health Care Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Health_Care_Coverage_Target_Reference
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Benefit_Election_Data/Benefit_Plan_Summary_Data/Benefit_Plan_Reference
     confidence: low
   - table: worker
     column: insurance_elections
     raas_field: Insurance Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Insurance_Data/Insurance_Plan_Reference
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Insurance_Data/Insurance_Period_Data/Insurance_Coverage_Data/Benefit_Election_Data/Benefit_Plan_Summary_Data/Benefit_Plan_Reference
     confidence: low
   transform_hint: multi-valued reference; map plan to carrier plan/group codes
   notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
@@ -1493,7 +1718,7 @@ benefits.coverage_level:
   - table: worker
     column: health_care_elections
     raas_field: Health Care Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Coverage_Level_Reference
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Health_Care_Coverage_Target_Reference
     confidence: low
   transform_hint: map Workday coverage targets to carrier codes (EE, ES, EC, FAM)
   notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
@@ -1507,7 +1732,7 @@ benefits.coverage_start_date:
   - table: worker
     column: health_care_elections
     raas_field: Health Care Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Coverage_Begin_Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Benefit_Election_Data/Coverage_Begin_Date
     confidence: low
   notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
     Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain.
@@ -1520,7 +1745,7 @@ benefits.coverage_end_date:
   - table: worker
     column: health_care_elections
     raas_field: Health Care Elections
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Coverage_Data/Deduction_End_Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Benefit_Election_Data/Coverage_End_Date
     confidence: low
   notes: Benefit election details (plan, coverage level, coverage dates, dependents covered) are only stubs in this catalog (health_care_election, insurance_election have display_id only). Use Workday 'Benefit
     Elections' RaaS data source or Get_Workers Benefit_Enrollment_Data. ws_path uncertain (coverage end often derived from event).
@@ -1604,6 +1829,74 @@ benefits.beneficiary:
   synonyms: [beneficiary, beneficiaries, nominee, expression of wish]
   workday: []
   notes: beneficiary table is a stub; not linked from worker in catalog.
+benefits.election_status:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Benefit election status
+  group: benefits
+  type: code
+  synonyms: ['benefit election status']
+  workday: []
+  read:
+  - object: Benefit Election
+    operation: Human_Resources/Get_Workers (Include_Benefit_Enrollments)
+    op_id: human_resources_get_workers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Benefit_Election_Data/Election_Status
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Benefit Elections"
+    class: compensation
+    confidence: medium
+  notes: Current, Prior or Future. The same Benefit_Election_Data sits under every coverage type (health care, insurance, retirement savings, spending and health savings accounts, additional benefits).
+benefits.deduction_start_date:
+  index_name: false   # matched by its synonyms or a spec hint only
+  label: Benefit deduction start date
+  group: benefits
+  type: date
+  synonyms: ['benefit deduction start date']
+  workday: []
+  read:
+  - object: Benefit Election
+    operation: Human_Resources/Get_Workers (Include_Benefit_Enrollments)
+    op_id: human_resources_get_workers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Health_Care_Data/Health_Care_Period_Data/Health_Care_Coverage_Data/Benefit_Election_Data/Deduction_Begin_Date
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Benefit Elections"
+    class: compensation
+    confidence: medium
+benefits.insurance_coverage_amount:
+  label: Insurance coverage amount
+  group: benefits
+  type: decimal
+  synonyms: ['insurance coverage amount', 'coverage level value', 'sum assured', 'life cover amount']
+  workday: []
+  read:
+  - object: Insurance Election
+    operation: Human_Resources/Get_Workers (Include_Benefit_Enrollments)
+    op_id: human_resources_get_workers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Insurance_Data/Insurance_Period_Data/Insurance_Coverage_Data/Insurance_Coverage_Level_Data/Coverage_Level_Value_Data/Coverage_Level_Value
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Benefit Elections"
+    class: compensation
+    confidence: medium
+benefits.retirement_savings_employee_percent:
+  label: Retirement savings employee election percent
+  group: benefits
+  type: decimal
+  synonyms: ['retirement savings percent', 'savings election percent', '401k percent']
+  workday: []
+  read:
+  - object: Retirement Savings Election
+    operation: Human_Resources/Get_Workers (Include_Benefit_Enrollments)
+    op_id: human_resources_get_workers
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Benefit_Enrollment_Data/Retirement_Savings_Data/Retirement_Savings_Period_Data/Retirement_Savings_Coverage_Data/Employee_Contribution_Percentage_Data/Election_Percentage
+    service_version: v45.0
+    source_tag: public_api_directory
+    security_domain: "Worker Data: Retirement Savings"
+    class: compensation
+    confidence: medium
+  notes: A plan elected as an amount uses Employee_Contribution_Amount_Data/Contribution_Amount_Data/Contribution_Amount instead. The employer's share is Employer_Contribution_Percentage_Data.
 bank.account_number:
   label: Bank account number
   group: bank

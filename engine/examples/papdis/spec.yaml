@@ -223,7 +223,7 @@ records:
           - {code: "M", meaning: "Male"}
           - {code: "F", meaning: "Female"}
         description: "Employee's current legal gender."
-        concept: person.gender
+        concept: person.reporting_gender_or_gender
       - id: national_insurance_number
         name: "NationalInsuranceNumber"
         seq: 18
@@ -247,7 +247,7 @@ records:
         max_length: 35
         required: M
         description: "Address line 2."
-        concept: address.line2
+        concept: address.line2_or_town
       - id: address3
         name: "Address3"
         seq: 21
