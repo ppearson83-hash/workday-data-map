@@ -56,8 +56,16 @@ def read_csv(name):
 
 
 def create_tables(sql):
+    """Tables the migrations leave in place: each CREATE TABLE, less any a later migration drops (PSA-021)."""
     sql = re.sub(r'--[^\n]*', '', sql)
-    return re.findall(r'\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:psa\.)?"?(\w+)"?', sql, re.I)
+    sql = re.sub(r'\$(\w*)\$.*?\$\1\$', '', sql, flags=re.S)  # function bodies and DO blocks run elsewhere
+    out = []
+    for m in re.finditer(r'\b(create|drop)\s+table\s+(?:if\s+(?:not\s+)?exists\s+)?(?:psa\.)?"?(\w+)"?', sql, re.I):
+        if m.group(1).lower() == 'create':
+            out.append(m.group(2))
+        elif m.group(2) in out:
+            out.remove(m.group(2))
+    return out
 
 
 def static_check(schema_sql):

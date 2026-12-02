@@ -1,0 +1,73 @@
+{
+  "spec_id": "salary-census-hdt",
+  "recipient": "Group risk insurer salary census (illustrative)",
+  "purpose": "Send the insurer every covered employee's annual salary once a year (and on request) so group life and income protection cover is priced on current salaries.",
+  "purpose_plain": "Send the insurer every covered employee's annual salary once a year (and on request) so group life and income protection cover is priced on current salaries.",
+  "frequency": "annual, on the policy renewal date",
+  "delivery": "sftp",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "member",
+      "field_id": "employee_id",
+      "name": "EmployeeId",
+      "label": "Employee ID or payroll number",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "member",
+      "field_id": "surname",
+      "name": "Surname",
+      "label": "Legal last name (surname)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "member",
+      "field_id": "forename",
+      "name": "Forename",
+      "label": "Legal first name",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "member",
+      "field_id": "date_of_birth",
+      "name": "DateOfBirth",
+      "label": "Date of birth",
+      "class": "special_category",
+      "special_category": true,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "member",
+      "field_id": "gender",
+      "name": "Gender",
+      "label": "Gender (legal or sex)",
+      "class": "special_category",
+      "special_category": true,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "member",
+      "field_id": "annual_salary",
+      "name": "AnnualSalary",
+      "label": "Annual base salary",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    }
+  ],
+  "blank_fields": [],
+  "map_version": "map-afa96ce69a"
+}

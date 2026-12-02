@@ -34,10 +34,10 @@ function summarise(rejects) { const m = {}; for (const r of rejects) m[r.code] =
 
 export async function check({ bc, wd }) {
   const out = {};
-  try { const cos = await bc.companies(); out.business_central = { ok: true, environment: bc.cfg.environment, companies: cos.length, target_company_found: cos.some(c => c.name === bc.cfg.company || c.displayName === bc.cfg.company) }; }
-  catch (e) { out.business_central = { ok: false, error: String(e.message).slice(0, 200), environment: bc.cfg.environment, token: bc.token ? bc.claims() : 'none' }; }
+  try { const cos = await bc.companies(); out.business_central = { ok: true, companies: cos.length, target_company_found: cos.some(c => c.name === bc.cfg.company || c.displayName === bc.cfg.company) }; }
+  catch (e) { out.business_central = { ok: false, http_status: e.status || null, code: e.code || null, token: bc.token ? 'issued' : 'none' }; }  // no names, ids or error text: job logs are public
   try { await wd.auth(); const ds = await wd.wqlDataSources('journal'); out.workday = { ok: true, journal_data_sources: ds.length }; }
-  catch (e) { out.workday = { ok: false, error: String(e.message).slice(0, 200) }; }
+  catch (e) { out.workday = { ok: false, http_status: e.status || null, code: e.code || null }; }
   out.status = out.business_central.ok && out.workday.ok ? 'ok' : 'failed';
   return out;
 }

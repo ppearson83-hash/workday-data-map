@@ -1,0 +1,8 @@
+{
+ "note": "TB-006 apply: load the fictional jobs package (3 families, 2 groups, 4 profiles) as previewed in 0010, reading back every write.",
+ "command": "apply",
+ "apply": true,
+ "tenant": "7caff83d6888",
+ "package": "jobs",
+ "max_writes": 9
+}

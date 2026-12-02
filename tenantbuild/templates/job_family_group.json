@@ -1,0 +1,20 @@
+{
+ "object": "job_family_group",
+ "title": "Job family groups",
+ "about": "One row per job family group: the top of the job catalogue, such as Technology or Finance. Each group lists the job families in it.",
+ "operation": "Human_Resources.Put_Job_Family_Group",
+ "read": "Human_Resources.Get_Job_Family_Groups",
+ "key": "job_family_group_id",
+ "columns": [
+  {"name": "job_family_group_id", "label": "Job family group ID", "required": true, "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "help": "Your code for the group. It becomes its Workday Job_Family_ID (groups and families share one ID type, so keep the codes different).", "example": "TB_TECH"},
+  {"name": "name", "label": "Name", "required": true, "max": 100, "example": "TB Technology"},
+  {"name": "summary", "label": "Summary", "max": 500, "example": "Engineering and data jobs."},
+  {"name": "families", "label": "Job families", "list": true, "ref": "Job_Family_ID", "help": "The job family IDs in this group, separated by ;. The list is the whole membership: a family left out is removed from the group.", "example": "TB_ENG;TB_DATA"},
+  {"name": "effective_date", "label": "Effective date", "type": "date", "default": "2000-01-01", "example": "2000-01-01"},
+  {"name": "inactive", "label": "Inactive", "type": "bool", "default": "no", "example": "no"}
+ ],
+ "notes": [
+  "Load job families first: a group can only list families that already exist.",
+  "Records are created with Add_Only=true."
+ ]
+}

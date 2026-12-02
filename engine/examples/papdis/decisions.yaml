@@ -82,6 +82,10 @@ fields:
   pay_reference_end_date: {source: {kind: blank}}
   opt_out_window_end_date: {source: {kind: blank}}
 
+# INT-014: plain wording for the staff sheet and the disclosure record.
+disclosure:
+  purpose_plain: "Your workplace pension provider needs these details each pay period to enrol you in the pension scheme, to know what you and the employer paid in, and to write to you about your pension."
+
 # SEC-023: the integration's security controls. Owners are roles, never people.
 security:
   group: {type: constrained, scope: "Organisations of the pay groups enrolled in this pension scheme"}
