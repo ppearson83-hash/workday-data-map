@@ -31,14 +31,12 @@ security:
   issg: ISSG_INT_PAPDIS_1_1_Outbound
   group: constrained
   domains:
-  - 'Person Data: Home Address'
   - 'Reports: Pay Calculation Results for Worker (Results)'
   - 'Custom Object: UK Pension Enrolment'
   - Public Reporting Items
   - 'Worker Data: Current Staffing Information'
+  - 'Person Data: Home Address'
   - 'Worker Data: Terminations'
-  - 'Person Data: Work Email'
-  - 'Person Data: Government IDs'
   - 'Person Data: Reporting Gender'
   - 'Person Data: Date of Birth'
   summary: security/summary.json

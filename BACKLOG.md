@@ -375,7 +375,7 @@ Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet
 
 ### MAP-027 Give the explorer and Project status a visual polish pass on the shared design system
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.
 
@@ -890,7 +890,7 @@ Personas: caio, cio. From wishes: CAIO-26, CIO-25. Depends on: HR-001, SEC-028. 
 
 ### AI-032 Ask the explorer's SQL tab in plain English
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.
 
@@ -1270,7 +1270,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1288,7 +1288,7 @@ Personas: ciso, employee, cio. From wishes: CISO-19, EMP-20. Depends on: SEC-001
 
 ### SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Pay equity checks need gender, rating and pay per person, so iteration 1's rule of keeping special-category data away from the tooling (CISO-10) cannot apply. ASM-003 covers small-cell suppression, but not identifiers at extraction, deletion of the row-level extract, or subtraction of two reports: tunable thresholds (ASM-002) and continuous reruns (ASM-012) together let someone expose one person.
 
@@ -1935,7 +1935,7 @@ Personas: chro, employee, manager, cio. From wishes: CHRO-05, EMP-08, MGR-03, MG
 
 ### HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.
 
@@ -3279,7 +3279,7 @@ Personas: cfo, ceo, manager. From wishes: MGR-19, CFO-20. Depends on: ASM-004, F
 
 ### ASM-014 Add a short guided interview for what the data cannot show
 
-P3 · value 2 · effort S · build · status in_progress
+P3 · value 2 · effort S · build · status done
 
 **Problem.** Strategy and pain points are not in the tenant.
 
@@ -3947,7 +3947,7 @@ Personas: employee, chro, ciso, ceo. From wishes: EMP-16, CHRO-21. Depends on: I
 
 ### INT-016 Fail the build when a mapping sends more than the supplier requires
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The test stage checks mandatory fields, lengths, codes and formats but not minimisation: PAPDIS sends optional National Insurance number, extra address lines, country and email because the format has a column for them.
 

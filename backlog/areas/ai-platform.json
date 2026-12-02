@@ -960,7 +960,7 @@
     "It works with no paid key on the Worker, and uses a stronger model when the key is present."
    ],
    "depends_on": [],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

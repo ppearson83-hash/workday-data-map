@@ -1889,7 +1889,7 @@
     "SEC-004"
    ],
    "evidence": "PAPDIS_FDD.md: NationalInsuranceNumber (O), Address3/4 (O), Country (O), EmailAddress (O) sourced from Workday; ENGINE_README.md stage 5 TEST",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -3258,7 +3258,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3293,7 +3293,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -5231,7 +5231,7 @@
     "It works with no paid key on the Worker, and uses a stronger model when the key is present."
    ],
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5944,7 +5944,7 @@
     "AI-030"
    ],
    "evidence": "index.html, app.js, backlog/status/index.html",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -6425,7 +6425,7 @@
    "depends_on": [
     "INT-018"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -9359,7 +9359,7 @@
     "ASM-010"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },

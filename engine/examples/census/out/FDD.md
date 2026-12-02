@@ -75,6 +75,9 @@ Workday domains that guard them (Get only): Public Reporting Items, Worker Data:
 Transport: sftp with pgp payload encryption (key owner: Benefits systems lead (holds the insurer's public key)).
 The machine-readable summary is `out/security/summary.json`.
 
+Only what the supplier requires is sent (INT-016). Optional fields that are sent, and why:
+- None: every optional field is blank.
+
 Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
 ## 8. Error handling (functional)
