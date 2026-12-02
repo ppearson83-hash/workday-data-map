@@ -52,18 +52,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
 
-### Live write tools while the guard is built (ai-platform#2)
-- **Blocks 31** (1 directly: SEC-026)
-- **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
-
-### Which tenants may ever receive a write (security#3)
-- **Blocks 31** (1 directly: SEC-026)
-- **Default**: Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The list is data.
-
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 30** (3 directly: ASM-004, SEC-020, TH-003)
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
@@ -154,6 +142,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
+### Live write tools while the guard is built (ai-platform#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
+
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
 - **Blocks 0** (0 directly: none)
 - **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
@@ -165,6 +159,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### Which tenants may ever receive a write (security#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The list is data.
 
 ### Untested severity 5 checks (tenant-health#3)
 - **Blocks 0** (0 directly: none)
