@@ -152,10 +152,12 @@ def _finance(d: Path):
     for s in sec:
         src = classify(s.get("source"))
         tenant_only = src == "tenant"
+        # FIN-024: 'none documented' is a literal saying the docs name no group, so it counts as not known.
+        doc = lambda v: [g for g in split(v) if g != "none documented"]
         procs.append(dict(bp_id=s["bp_id"], tenant_only=tenant_only, in_tenant=s.get("in_tenant") == "True", groups={
             "initiate": (split(s.get("initiating_groups")), src),
-            "approve": (split(s.get("approving_groups")), src),
-            "view": (split(s.get("view_groups")), src)}))
+            "approve": (doc(s.get("approving_groups")), src),
+            "view": (doc(s.get("view_groups")), src)}))
     rel = {f: [] for f in FACT_TYPES[3:]}
     for r in read_csv(d / "finance_chain.csv") or []:
         if r.get("bp_id") and r.get("op_id"):

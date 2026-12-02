@@ -120,7 +120,7 @@
     "TH-018"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-004",
@@ -655,7 +655,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/waiting.json (demo tenant expires 8 December 2026); backlog/health/checks.json query sources; mcp/live.js; backlog/open_prs.json (pull requests 22 and 23)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-019",

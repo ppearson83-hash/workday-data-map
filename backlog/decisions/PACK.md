@@ -46,17 +46,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
 
-### Integration engine: product or migration tool (integration#1)
-- **Blocks 46** (2 directly: INT-009, INT-019)
-- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The engine stays general; only priorities change.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 43** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
+
+### Integration engine: product or migration tool (integration#1)
+- **Blocks 35** (1 directly: INT-019)
+- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Live write tools while the guard is built (ai-platform#2)
 - **Blocks 32** (2 directly: AI-025, SEC-026)
@@ -83,7 +83,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
-- **Blocks 29** (2 directly: ASM-006, TH-018)
+- **Blocks 20** (1 directly: ASM-006)
 - **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
@@ -93,12 +93,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
-
-### Extend the demo tenant past 8 December (tenant-health#2)
-- **Blocks 9** (2 directly: TH-003, TH-018)
-- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
@@ -159,6 +153,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Showing it later is a release.
+
+### Extend the demo tenant past 8 December (tenant-health#2)
+- **Blocks 1** (1 directly: TH-003)
+- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### What 'covered' is measured against (data-map#2)
 - **Blocks 0** (0 directly: none)
