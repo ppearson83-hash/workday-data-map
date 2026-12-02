@@ -22,6 +22,17 @@ def _date(v):
     return datetime.date.fromisoformat(str(v)[:10])
 
 
+def _texts(v):
+    """The text of a field value: a string itself, an instance {descriptor, id} its descriptor, a list each item's."""
+    out = []
+    for x in (v if isinstance(v, list) else [v]):
+        if isinstance(x, dict):
+            x = x.get("descriptor")
+        if isinstance(x, str):
+            out.append(x)
+    return out
+
+
 def matches(row, rule, as_of):
     if "all" in rule:
         return all(matches(row, r, as_of) for r in rule["all"])
@@ -41,6 +52,12 @@ def matches(row, rule, as_of):
         return v in want
     if op == "not_in":
         return v not in want
+    if op in ("text_contains", "text_not_contains"):  # a string, or an instance's descriptor (any item of a list)
+        if not isinstance(want, str) or not want:
+            raise ValueError("text_contains needs a non-empty string value")
+        texts = _texts(v)  # no text at all (empty, an instance with no descriptor): neither op holds
+        hit = any(want in t for t in texts)
+        return bool(texts) and (hit if op == "text_contains" else not hit)
     if empty:
         return False
     if op == "gt":
