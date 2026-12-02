@@ -82,3 +82,4 @@ Workday has no separate "Budgets" or "Assets" SOAP service. Budget operations si
 - The per-operation "Secured by" domains on Workday's SOAP HTML pages could not be fetched (blocked). The REST domains are partial (46 of 256).
 - The exact WWS version for each operation is known only for Resource_Management (v45.2). For the other services, the catalog shows what exists in a 2026 tenant.
 - REST descriptions for procurement, projects and revenue are generated from method and path, because no public spec text was reachable.
+- Request and response fields of every operation in the essential-operations table (FIN-017) are in `kb/snapshot/finance/apis/op_fields.csv`, read from the published v45.2 service schemas, and `op_field_map.csv` maps them to the columns of `schema.sql`.
