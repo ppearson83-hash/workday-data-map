@@ -91,7 +91,7 @@ takes a snapshot every day (timeline/README.md), so the usage capture keeps grow
 python -m usage.collect <bulk run dirs> --snapshots <store>/daily/snapshots --out <private capture.json>
 ```
 
-Snapshots overlap by design (26-hour windows). Event sources are unioned on their key (workdayID, or sessionID + time + account for
-sign-ons), later values win field by field so an event's status moves on, and fields only a fuller bulk read has are kept. Rolling sources
+Snapshots overlap by design (26-hour windows). Folders merge oldest capture first. Event sources are unioned on their key (workdayID, or time + account +
+authentication + originator for sign-ons, counting same-second repeats), later values win field by field so an event's status moves on, and fields only a fuller bulk read has are kept. Rolling sources
 (the API Activity Report, WQL usage, agent sessions by day) keep the latest snapshot per period. The daily `bp_events` snapshot has no
 business process type, so its new events count in the person / automatic / agent split but not in the module heat map until a bulk read adds the type.

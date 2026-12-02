@@ -418,3 +418,29 @@ def test_collect_snapshots_flag(tmp_path):
     out = tmp_path / "cap.json"
     assert main(["--snapshots", str(store), "--out", str(out)]) == 0
     assert len(json.loads(out.read_text())["allSystemAccountSignons"]["rows"]) == 1
+
+
+def test_signons_bulk_and_snapshot_match_and_keep_same_second(tmp_path):
+    import gzip
+    t, acct = "2026-12-01T09:00:00Z", {"descriptor": "isu_a"}
+    base = {"sign_OnTime": t, "systemAccount1": acct, "authenticationType": "OAuth 2.0", "requestOriginator": "Web Service", "failedSignOn": False}
+    bulk = tmp_path / "bulk1"; bulk.mkdir()
+    with gzip.open(bulk / "so.0.jsonl.gz", "wt") as f:
+        f.write(json.dumps(base) + "\n" + json.dumps(base) + "\n" + json.dumps({**base, "requestOriginator": "UI"}) + "\n")
+    (bulk / "manifest.json").write_text(json.dumps({"captured_at": "2026-12-01T12:00:00Z", "items": [{"name": "so", "status": "ok",
+        "source": "allSystemAccountSignons", "parts": [{"file": "so.0.jsonl.gz", "query": "SELECT x FROM allSystemAccountSignons"}]}]}))
+    snap = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [{**base, "sessionID": "s1"}]})
+    rows = collect([snap, bulk])["allSystemAccountSignons"]["rows"]
+    assert len(rows) == 3  # two same-second sign-ons + one UI sign-on; the snapshot copy matched the first
+    assert sum(1 for r in rows if r.get("sessionID") == "s1") == 1
+
+
+def test_merge_order_by_capture_time_and_snapshot_metric_date(tmp_path):
+    ev = {"workdayID": "ie1", "actualStartDateAndTime": "2026-11-20T10:00:00Z"}
+    old = _snap(tmp_path, "20261120T0517_run7", "2026-11-20T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Processing"}]})
+    new = _snap(tmp_path, "20261202T0517_run9", "2026-12-02T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Completed"}]})
+    assert collect([new, old])["allIntegrationEvents"]["rows"][0]["integrationEventStatus"] == "Completed"
+    m1 = _snap(tmp_path, "20261102T0517_run1", "2026-11-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 5}]})
+    m2 = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 9}]})
+    rows = collect([m1, m2])["workdayUsageMetrics"]["rows"]
+    assert sorted((r["metricDate"], r["value"]) for r in rows) == [("2026-10-31", 5), ("2026-11-30", 9)]
