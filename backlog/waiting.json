@@ -9,11 +9,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
  },
  {
-  "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",
-  "note": "The first Fabric deploy failed at sign-in because the FABRIC_CLIENT_SECRET secret in the GitHub environment 'fabric' holds the secret ID. In the Entra app 'Workday Fabric Deploy', create a new client secret, copy its Value (shown once), and save that as FABRIC_CLIENT_SECRET. Only you can do this. The Fabric thread has the steps and reruns the deploy afterwards.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
- },
- {
   "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",
   "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet. Optional extra: adding the same key as a Worker secret switches the explorer's plain-English ask box (AI-032) from the free model to Claude. The ask box works without it.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
@@ -32,5 +27,10 @@
   "title": "Rights to publish: legal sign-off and four decisions on Workday-derived content",
   "note": "The rights register is built (SEC-019). Our own work is Apache 2.0. Workday-derived parts stay 'not cleared for commercial use' until a person with legal authority fills in security/rights/signoff.json. Four decisions are yours: the verbatim catalog descriptions, the copied schema slices, redistribution of the demo tenant data, and the third-party schema repos.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/blob/main/security/rights/README.md"
+ },
+ {
+  "title": "Confirm the decision to store service-account credentials for tenant connections",
+  "note": "The Connections page (CONN-001, PR #227) stores service-account credentials (an integration system user and the Integrations client) encrypted on the Worker, each with a named owner of record and a grant. That amends two of your own security decisions (SEC-001, agents act as the signed-in person, and SEC-020). It was taken under your standing approval, but Security asks you to confirm it yourself. It does not block the page; it must be confirmed before the token broker (CONN-002) is built. The record is backlog/decisions/CONN-001-connection-credentials.md in that pull request.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227/files"
  }
 ]

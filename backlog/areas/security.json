@@ -236,7 +236,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-007",
@@ -1217,6 +1217,53 @@
     "SEC-035"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-037",
+   "title": "Make the credential scan's 'fake' marker match by prefix only",
+   "type": "safeguard",
+   "problem": "The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.",
+   "outcome": "A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A secret-shaped value containing test or sample in the middle is flagged.",
+    "Fixtures that start with the agreed prefix still pass.",
+    "Existing fixtures are renamed to the prefix where needed, with no check switched off."
+   ],
+   "depends_on": [
+    "SEC-020"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-038",
+   "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+   "type": "safeguard",
+   "problem": "The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.",
+   "outcome": "The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.",
+   "personas": [
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.",
+    "A person cannot change role assignments on a position they hold.",
+    "explain_access() gives the reason for the refusal."
+   ],
+   "depends_on": [
+    "SEC-009"
+   ],
    "status": "proposed"
   }
  ]
