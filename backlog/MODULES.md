@@ -49,24 +49,23 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-007 Publish one chain dataset: table to business process to operation to security domain | P1 | in_progress | yes |
-| 2 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | in_progress | yes |
-| 3 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | yes |
-| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 5 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | yes |
-| 6 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 7 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
-| 8 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on FIN-002 |
-| 9 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-007, MAP-013 |
-| 10 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-007, MAP-013 |
-| 11 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 12 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 13 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 14 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on SEC-004 |
-| 15 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-007, MAP-008, FIN-003 |
-| 16 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-007, MAP-013, INT-014 |
-| 17 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 18 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
+| 1 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | in_progress | yes |
+| 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | yes |
+| 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
+| 4 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | yes |
+| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 6 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
+| 7 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on FIN-002 |
+| 8 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
+| 9 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
+| 10 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 11 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 12 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 13 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on SEC-004 |
+| 14 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008, FIN-003 |
+| 15 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-013, INT-014 |
+| 16 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
+| 17 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
 
 ## MCP and AI platform
 
@@ -203,14 +202,14 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
-| 2 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | proposed | yes |
-| 3 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
-| 4 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 5 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-008 |
-| 6 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | proposed | waits on MAP-007 |
+| 1 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | in_progress | yes |
+| 2 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
+| 3 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | proposed | yes |
+| 4 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
+| 5 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 6 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-008 |
 | 7 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 8 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on MAP-007, PSA-015 |
+| 8 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
 | 9 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-008, ASM-022 |
 | 10 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
 | 11 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
