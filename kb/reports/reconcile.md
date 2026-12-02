@@ -23,10 +23,10 @@ with a join.
 | table_area | 121 |
 | bp_alias | 1 |
 | op_link | 111 |
-| domain_mapping | 429 |
+| domain_mapping | 369 |
 | group_mapping | 23 |
 | tenant_vs_inferred | 61 |
-| **total** | **746** |
+| **total** | **686** |
 
 By what differs (tenant_vs_inferred rows counted under their base type):
 
@@ -38,7 +38,7 @@ By what differs (tenant_vs_inferred rows counted under their base type):
 | op_link | process | 1 |
 | op_link | tables | 42 |
 | domain_mapping | functional_area | 225 |
-| domain_mapping | groups | 265 |
+| domain_mapping | groups | 205 |
 | group_mapping | bp_initiators | 7 |
 | group_mapping | typical_domains | 16 |
 
@@ -55,5 +55,5 @@ process or operation, domains a group covers.
 | 1 | table_area | `custom_organization` | classification | hr: hr_area=position_job_org (high)<br>finance: subdomain=worktags; scope=finance_core | 638 |
 | 2 | table_area | `company` | classification | hr: hr_area=position_job_org (high)<br>finance: subdomain=company_org; scope=finance_core | 336 |
 | 3 | domain_mapping | `Public Reporting Items` | functional_area | hr: Security / System<br>psa: System / Integration | 198 |
-| 4 | domain_mapping | `Public Reporting Items` | groups | hr: Business Process Administrator \| Integration System User \| Security Administrator \| Security Auditor<br>psa: Functional partner role for System / Integration | 198 |
-| 5 | domain_mapping | `Audits: Workday Support` | functional_area | hr: Security / System<br>psa: System / Integration | 170 |
+| 4 | domain_mapping | `Audits: Workday Support` | functional_area | hr: Security / System<br>psa: System / Integration | 170 |
+| 5 | domain_mapping | `Audits: Workday Support` | groups | hr: Business Process Administrator \| Integration System User \| Security Administrator \| Security Auditor<br>psa: Security Administrator \| Workday Support (user-based, delivered) | 170 |

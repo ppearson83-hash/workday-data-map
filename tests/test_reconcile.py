@@ -71,3 +71,11 @@ def test_summary_states_totals_and_five_top_conflicts():
         assert f"| {t} | {n} |" in md
     top = md.split("## Five highest-impact conflicts")[1]
     assert sum(1 for line in top.splitlines() if line.startswith("| ") and line[2].isdigit()) == 5
+
+
+def test_placeholders_are_not_groups_and_group_kind_rows_are_unique():
+    import csv
+    rows = list(csv.DictReader(open(ROOT / "kb/reports/reconcile.csv", newline="", encoding="utf-8")))
+    assert not any("Functional partner role for" in (r["value_a"] + r["value_b"]) for r in rows)
+    keys = [(r["type"], r["key"], r["aspect"], r["kb_a"], r["kb_b"]) for r in rows]
+    assert len(keys) == len(set(keys))

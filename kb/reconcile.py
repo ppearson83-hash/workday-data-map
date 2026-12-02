@@ -245,6 +245,9 @@ def operations(rep, links, canon):
 
 
 # ------------------------------------------------------------------ domains and groups
+PLACEHOLDER = "Functional partner role for "
+
+
 def domains_and_groups(rep, links, canon):
     area, groups = defaultdict(dict), defaultdict(dict)
     for r in rows("hr", "data/security_domains_hr.csv"):
@@ -254,9 +257,10 @@ def domains_and_groups(rep, links, canon):
             groups[r["domain"]]["hr"] = (set(g), src(r["source"], "groups"), "data/security_domains_hr.csv")
     for r in rows("psa", "security/domains.csv"):
         area[r["domain_id"]]["psa"] = (r["functional_area"], src(r["source"], "functional_area"), "security/domains.csv")
-        if split(r["typical_security_groups"]):
-            groups[r["domain_id"]]["psa"] = (set(split(r["typical_security_groups"])), src(r["source"], "groups"),
-                                             "security/domains.csv")
+        # 'Functional partner role for <area>' is a placeholder for an unnamed group, not a group name: leave it out
+        g = {x for x in split(r["typical_security_groups"]) if not x.startswith(PLACEHOLDER)}
+        if g:
+            groups[r["domain_id"]]["psa"] = (g, src(r["source"], "groups"), "security/domains.csv")
     for r in rows("finance", "security/domains.csv"):
         if r["functional_area"]:
             area[r["domain_id"]]["finance"] = (r["functional_area"], src(r["source"]), "security/domains.csv")
@@ -288,6 +292,8 @@ def domains_and_groups(rep, links, canon):
         doms = {k: (SEP.join(v[0]), v[1], v[2]) for k, v in s.items() if v[0]}
         rep.pairs("group_mapping", name, "typical_domains", doms, n_doms,
                   differ=lambda x, y: set(x.split(SEP)) != set(y.split(SEP)))
+        kind = {k: (group_kind(v[3]), v[1], v[2]) for k, v in s.items() if group_kind(v[3])}
+        rep.pairs("group_mapping", name, "group_kind", kind, n_doms)
     # who initiates each process, where two KBs name it
     init = defaultdict(dict)
     for r in rows("hr", "data/business_processes_hr.csv"):
@@ -306,8 +312,6 @@ def domains_and_groups(rep, links, canon):
         if len(init[b]) > 1:
             rep.pairs("group_mapping", b, "bp_initiators", init[b], links["bp"].get(b, 0),
                       differ=lambda x, y: gnorm(x.split(SEP)) != gnorm(y.split(SEP)))
-        kind = {k: (group_kind(v[3]), v[1], v[2]) for k, v in s.items() if group_kind(v[3])}
-        rep.pairs("group_mapping", name, "group_kind", kind, n_doms)
 
 
 def group_kind(t):
