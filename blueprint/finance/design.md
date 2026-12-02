@@ -62,3 +62,11 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
 - Corrections are reversals only. `fin_reverse_journal(journal, reason)` posts the swapped lines with `reverses_journal_id` set, and a journal is reversed at most once.
 - `trial_balance` is updated as lines post. `fin_rebuild_trial_balance()` throws it away and rebuilds it from the journal, with identical figures.
 - Who can post: application sessions need a signed-in person with `finance_accountant` (or `finance_controller`) for the company. An agent may dry-run but not post. A load posts as `integration` and the owner posts as `system`. A person's post is also an event in `event_log` (`journal.posted` or `journal.reversed`).
+- Safety rules from the security review:
+  - Idempotency keys and export ids are unique per company.
+  - Only `fin_reverse_journal` can set a reversal. It builds the key and mirrors the lines itself, within the same company. `fin_post_journal` refuses `reverses_export_id`, `reversal:` keys and the `reversal` source.
+  - Amounts must be finite, and `journal_line` refuses NaN.
+  - Free text is capped: memo 500, description 100, dimensions 20 pairs of 40/60 characters. `journal_source` must be on the contract's list.
+  - The outbox record is rebuilt field by field, never copied from the caller. `supersedes` must name an earlier version of the same source document in the same company.
+  - A load needs an open load batch. The batch id is stored, and the load writes an event as `finance_journal_load`.
+  - `journal_export_outbox` and `trial_balance` have row-level security on, and their rights are revoked from public.

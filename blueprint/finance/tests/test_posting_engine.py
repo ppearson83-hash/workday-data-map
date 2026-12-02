@@ -132,7 +132,7 @@ def test_posted_rows_cannot_change_and_a_reversal_is_a_linked_opposite_entry(db)
     again = db.as_person('ann', f"select fin_reverse_journal('{jid}', 'twice')", check=False)
     assert json.loads(again.stdout)['duplicate']                         # same reversal key: nothing new
     r = db.post(journal() | {'header': journal()['header'] | {'reverses_export_id': out['export_id']}}, check=False)
-    assert r.returncode != 0 and 'already reversed' in r.stderr
+    assert r.returncode != 0 and 'reverse a journal with fin_reverse_journal' in r.stderr
 
 
 def test_dry_run_returns_the_plan_and_writes_nothing(db):
@@ -197,3 +197,101 @@ def test_agents_dry_run_only_and_people_need_the_role(db):
     r = db.post(journal(), who='carl', check=False)
     assert r.returncode != 0 and 'finance_accountant role for company DEMO-US' in r.stderr
     assert db.counts() == before
+
+
+# ---- security review of PR #155 ----
+
+def test_callers_cannot_set_a_reversal_or_squat_a_reversal_key(db):
+    target = db.post(journal(amounts=((6400, '12.00', '0.00'), (2000, '0.00', '12.00'))))
+    doc = journal(company='DEMO-BC')
+    doc['header']['reverses_export_id'] = target['export_id']
+    r = db.post(doc, check=False)
+    assert r.returncode != 0 and 'fin_reverse_journal' in r.stderr
+    squat = journal(company='DEMO-BC')
+    squat['idempotency_key'] = f"reversal:{target['journal_id']}:v1"
+    r = db.post(squat, check=False)
+    assert r.returncode != 0 and 'fin_reverse_journal' in r.stderr
+    rev = json.loads(db.as_person('ann', f"select fin_reverse_journal('{target['journal_id']}', 'Real reversal')").stdout)
+    assert rev['posted'] and rev['journal_id']
+
+
+def test_idempotency_keys_are_per_company(db):
+    us = journal()
+    bc = journal(company='DEMO-BC')
+    bc['idempotency_key'] = us['idempotency_key']
+    first = db.post(us)
+    other = db.post(bc)
+    assert other['posted'] and not other.get('duplicate') and other['journal_id'] is None   # no leak of the US journal id
+    assert db.post(us)['journal_id'] == first['journal_id']
+
+
+def test_amounts_must_be_finite(db):
+    before = db.counts()
+    for bad in ('NaN', 'Infinity'):
+        r = db.post(journal(amounts=((6400, bad, '0'), (2000, '0', bad))), check=False)
+        assert r.returncode != 0 and 'amounts must be finite numbers' in r.stderr
+    assert db.counts() == before
+    jid = str(uuid.uuid4())
+    r = db.run(f"""begin;
+      insert into journal (id, company_id, fiscal_period_id, journal_source, accounting_date, posted_by_type)
+        values ('{jid}', '{CO}', (select id from fiscal_period where company_id = '{CO}' and period = 12), 'manual', '2026-12-05', 'system');
+      insert into journal_line (journal_id, ledger_account_id, debit, credit, currency, base_amount) values
+        ('{jid}', (select id from ledger_account where code = '6400'), 'NaN', 'NaN', 'USD', 0),
+        ('{jid}', (select id from ledger_account where code = '2000'), 1, 0, 'USD', 0); commit;""", check=False)
+    assert r.returncode != 0 and 'journal_line_check' in r.stderr
+
+
+def test_the_outbox_record_is_rebuilt_not_copied(db):
+    doc = journal(company='DEMO-BC')
+    doc['header']['injected'] = 'x' * 50
+    doc['supersedes'] = 'manual:' + str(uuid.uuid4()) + ':v1'
+    r = db.post(doc, check=False)
+    assert r.returncode != 0 and 'supersedes must name an earlier version' in r.stderr
+    doc['supersedes'] = None
+    out = db.post(doc)
+    rec = json.loads(db.val(f"select record from journal_export_outbox where id = '{out['outbox_id']}'"))
+    assert 'injected' not in rec['header'] and ledger_target.check(rec) == []
+    v2 = copy_with_version(doc, 2)
+    assert db.post(v2)['posted']
+    r = db.post(journal(memo='m' * 501), check=False)
+    assert r.returncode != 0 and 'longer than 500 characters' in r.stderr
+    bad_source = journal()
+    bad_source['header']['journal_source'] = 'x' * 50
+    r = db.post(bad_source, check=False)
+    assert r.returncode != 0 and 'is not a known source' in r.stderr
+
+
+def copy_with_version(doc, n):
+    v = json.loads(json.dumps(doc))
+    v['supersedes'] = doc['idempotency_key']
+    v['idempotency_key'] = doc['idempotency_key'].rsplit(':v', 1)[0] + f':v{n}'
+    return v
+
+
+def test_reverse_hides_journals_from_people_without_the_role(db):
+    out = db.post(journal(amounts=((6400, '3.00', '0.00'), (2000, '0.00', '3.00'))))
+    for jid in (out['journal_id'], str(uuid.uuid4())):
+        r = db.as_person('carl', f"select fin_reverse_journal('{jid}', 'x')", check=False)
+        assert r.returncode != 0 and 'that you can reverse' in r.stderr
+
+
+def test_a_load_needs_a_batch_and_leaves_an_event(db):
+    login = f'fin_loader_{uuid.uuid4().hex[:6]}'
+    db.run(f"create role {login} login; grant core_loader to {login}")
+    try:
+        def as_loader(q):
+            return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-U', login, '-d', db.name, '-c', q],
+                                  capture_output=True, text=True)
+        doc = json.dumps(journal(amounts=((6400, '7.00', '0.00'), (2000, '0.00', '7.00'))))
+        r = as_loader(f"select fin_post_journal($j${doc}$j$::jsonb)")
+        assert r.returncode != 0 and 'open load batch' in r.stderr
+        r = as_loader(f"select core_open_load_batch('finance team', 'test import'); select fin_post_journal($j${doc}$j$::jsonb)")
+        assert r.returncode == 0, r.stderr
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        assert db.val(f"select posted_by_type || '|' || (load_batch_id is not null) from journal where id = '{out['journal_id']}'") == 'integration|true'
+        assert db.val(f"select actor_service || '|' || (load_batch_id is not null) from event_log where id = {out['event_id']}") \
+            == 'finance_journal_load|true'
+        r = as_loader(f"select fin_reverse_journal('{out['journal_id']}', 'x')")
+        assert r.returncode != 0
+    finally:
+        db.run(f"drop owned by {login}; drop role {login}", check=False)

@@ -223,13 +223,16 @@ create table journal (
   reverses_journal_id uuid unique references journal,  -- a correction is a reversing journal; each journal is reversed at most once
   posted_at timestamptz not null default now(), posted_by uuid,
   posted_by_type text not null check (posted_by_type in ('human','agent','integration','system')),  -- no default: say who
-  idempotency_key text unique,  -- FIN-006: '<source kind>:<source id>:v<n>'; a retry with the same key posts nothing new
-  export_id text unique);       -- FIN-019: 'FL' + 12 base32 characters of sha256(idempotency_key)
+  idempotency_key text,         -- FIN-006: '<source kind>:<source id>:v<n>'; a retry with the same key posts nothing new
+  export_id text,               -- FIN-019: 'FL' + 12 base32 characters of sha256(idempotency_key)
+  load_batch_id bigint references load_batch,   -- FIN-006: the load that posted it, when a loader did
+  unique (company_id, idempotency_key), unique (company_id, export_id));
 create table journal_line (
   id uuid primary key default gen_random_uuid(), journal_id uuid not null references journal, ledger_account_id uuid not null references ledger_account,
   debit numeric(20,4) not null default 0, credit numeric(20,4) not null default 0, currency char(3) not null references currency,
   txn_amount numeric(20,4), base_amount numeric(20,4) not null, dimensions jsonb not null default '{}',  -- denormalised copy for fast reporting
-  check (debit >= 0 and credit >= 0 and (debit = 0 or credit = 0) and debit + credit > 0));
+  check (debit >= 0 and credit >= 0 and (debit = 0 or credit = 0) and debit + credit > 0),
+  check (debit <> 'NaN' and credit <> 'NaN'));  -- NaN = NaN is true in Postgres, so the check above lets it through
 
 -- ---------- ledger controls (FIN-018) ----------
 -- Triggers fire for every role, the table owner included; only a superuser who disables them gets round them.
@@ -560,6 +563,20 @@ begin
   end;
   if d is null then errs := errs || 'header.accounting_date is missing or not a date'::text; end if;
   if coalesce(h ->> 'company_code', '') = '' then errs := errs || 'header.company_code is missing'::text; end if;
+  if coalesce(h ->> 'journal_source', 'manual') not in ('manual', 'customer_invoice', 'supplier_invoice', 'payroll', 'settlement',
+                                                        'depreciation', 'allocation', 'revaluation', 'reversal') then
+    errs := errs || format('header.journal_source %s is not a known source', left(h ->> 'journal_source', 40));
+  end if;
+  if length(h ->> 'memo') > 500 then errs := errs || 'header.memo is longer than 500 characters'::text; end if;
+  if jsonb_typeof(h -> 'source_document') is distinct from 'object'
+     or coalesce(h -> 'source_document' ->> 'kind', '') = '' or coalesce(h -> 'source_document' ->> 'number', '') = ''
+     or coalesce(h -> 'source_document' ->> 'id', '') !~ '^[0-9a-f-]{36}$'
+     or length(h -> 'source_document' ->> 'kind') > 40 or length(h -> 'source_document' ->> 'number') > 60 then
+    errs := errs || 'header.source_document needs kind (40), id (uuid) and number (60)'::text;
+  end if;
+  if jsonb_typeof(p_document -> 'lines') = 'array' and jsonb_array_length(p_document -> 'lines') > 1000 then
+    errs := errs || 'a journal has at most 1000 lines'::text;
+  end if;
   if jsonb_typeof(p_document -> 'lines') is distinct from 'array' then
     errs := errs || 'lines must be an array'::text;
   else
@@ -571,7 +588,28 @@ begin
       exception when others then
         errs := errs || format('line %s: debit and credit must be numbers', n); continue;
       end;
+      if dr::text in ('NaN', 'Infinity', '-Infinity') or cr::text in ('NaN', 'Infinity', '-Infinity') then
+        errs := errs || format('line %s: amounts must be finite numbers', n); continue;
+      end if;
+      if dr >= 1e16 or cr >= 1e16 then errs := errs || format('line %s: amount too large', n); continue; end if;
       if dr < 0 or cr < 0 then errs := errs || format('line %s: amounts must not be negative', n); end if;
+      if length(l ->> 'description') > 100 then errs := errs || format('line %s: description is longer than 100 characters', n); end if;
+      if l ? 'dimensions' and (jsonb_typeof(l -> 'dimensions') <> 'object'
+           or exists (select 1 from jsonb_each(l -> 'dimensions') e
+                       where jsonb_typeof(e.value) <> 'string' or length(e.key) > 40 or length(e.value #>> '{}') > 60
+                          or e.value #>> '{}' = '')
+           or (select count(*) from jsonb_object_keys(l -> 'dimensions')) > 20) then
+        errs := errs || format('line %s: dimensions must be up to 20 type: value strings (40 and 60 characters)', n);
+      end if;
+      if jsonb_typeof(l -> 'party') is not null and jsonb_typeof(l -> 'party') <> 'null'
+         and (jsonb_typeof(l -> 'party') <> 'object' or coalesce(l -> 'party' ->> 'kind', '') not in ('customer', 'supplier', 'worker')
+              or coalesce(l -> 'party' ->> 'code', '') = '' or length(l -> 'party' ->> 'code') > 40
+              or (select count(*) from jsonb_object_keys(l -> 'party')) <> 2) then
+        errs := errs || format('line %s: party must be {kind: customer|supplier|worker, code}', n);
+      end if;
+      if l ->> 'txn_currency' is not null and l ->> 'txn_currency' !~ '^[A-Z]{3}$' then
+        errs := errs || format('line %s: txn_currency must be a 3-letter code', n);
+      end if;
       if (dr = 0) = (cr = 0) then errs := errs || format('line %s: exactly one of debit and credit must be non-zero', n); end if;
       if dr <> round(dr, 4) or cr <> round(cr, 4) then errs := errs || format('line %s: more than 4 decimal places', n); end if;
       acct := nullif(l ->> 'account', '');
@@ -588,7 +626,7 @@ begin
       lines := lines || jsonb_build_object('line_no', n, 'account', acct, 'debit', dr, 'credit', cr,
                                           'description', coalesce(l ->> 'description', ''), 'dimensions', coalesce(l -> 'dimensions', '{}'),
                                           'txn_currency', l ->> 'txn_currency', 'txn_amount', l -> 'txn_amount',
-                                          'party', l -> 'party');
+                                          'party', case when jsonb_typeof(l -> 'party') = 'object' then l -> 'party' end);
     end loop;
   end if;
   if n < 2 then errs := errs || format('a journal needs at least two lines; this one has %s', n); end if;
@@ -621,13 +659,18 @@ create table journal_export_outbox (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references company,
   target text not null check (target in ('business_central')),
-  idempotency_key text not null unique,
-  export_id text not null unique,
+  idempotency_key text not null,
+  export_id text not null,
   record jsonb not null,
   status text not null default 'pending' check (status in ('pending', 'sent', 'posted', 'refused')),
   queued_by uuid,
   queued_by_type text not null check (queued_by_type in ('human', 'agent', 'integration', 'system')),
-  queued_at timestamptz not null default now());
+  queued_at timestamptz not null default now(),
+  load_batch_id bigint references load_batch,
+  unique (company_id, idempotency_key),
+  unique (company_id, export_id));
+alter table journal_export_outbox enable row level security;
+revoke all on journal_export_outbox from public;
 comment on table journal_export_outbox is 'Posted journals waiting for an external ledger target (FIN-006, FIN-019). New, no Workday source.';
 comment on column journal_export_outbox.id is 'Row id.';
 comment on column journal_export_outbox.company_id is 'The company (shared core).';
@@ -639,6 +682,7 @@ comment on column journal_export_outbox.status is 'pending, sent, posted (read b
 comment on column journal_export_outbox.queued_by is 'Person who posted it, when a person did.';
 comment on column journal_export_outbox.queued_by_type is 'human, agent, integration or system.';
 comment on column journal_export_outbox.queued_at is 'When it was queued (server time).';
+comment on column journal_export_outbox.load_batch_id is 'The load (core_open_load_batch) that queued it, when a loader did.';
 
 -- The trial balance, kept up to date as lines post and rebuilt from the journal by fin_rebuild_trial_balance().
 create table trial_balance (
@@ -648,6 +692,8 @@ create table trial_balance (
   debit numeric(20,4) not null default 0,
   credit numeric(20,4) not null default 0,
   primary key (company_id, fiscal_period_id, ledger_account_id));
+alter table trial_balance enable row level security;
+revoke all on trial_balance from public;
 comment on table trial_balance is 'Debits and credits per company, period and account (FIN-006). Derived: rebuild it from journal_line at any time. Workday: trial balance report (no table).';
 comment on column trial_balance.company_id is 'The company.';
 comment on column trial_balance.fiscal_period_id is 'The fiscal period.';
@@ -679,15 +725,18 @@ comment on function fin_rebuild_trial_balance() is 'Throws the trial balance awa
 
 -- The post command. Application sessions (core_app with token claims) need a signed-in person with the
 -- finance_accountant or finance_controller role for the company; an agent may only dry-run. A load (core_loader)
--- posts as an integration. Dry-run returns the plan, the period, the target and any warnings, and writes nothing.
-create function fin_post_journal(p_document jsonb, p_dry_run boolean default false) returns jsonb
+-- needs an open load batch and posts as an integration. Dry-run returns the plan, the period, the target and any
+-- warnings, and writes nothing. Idempotency keys and export ids are unique per company.
+-- fin_post_journal_core is private: only fin_post_journal and fin_reverse_journal call it, and only
+-- fin_reverse_journal passes p_reverses (a journal of the same company whose lines it has mirrored itself).
+create function fin_post_journal_core(p_document jsonb, p_dry_run boolean, p_reverses uuid) returns jsonb
 language plpgsql security definer as $$
 declare
   kind text := core_writer_kind(); me uuid := core_person_id(); agent text := core_via_agent();
   h jsonb := coalesce(p_document -> 'header', '{}'); key text := p_document ->> 'idempotency_key';
   co company; p fiscal_period; d date; src text := coalesce(nullif(h ->> 'journal_source', ''), 'manual');
-  led text; ps jsonb; rules jsonb; plan jsonb; errs jsonb; xid text; tgt text; by_type text;
-  jid uuid; oid uuid; rev uuid; l jsonb; a ledger_account; ev bigint; rec jsonb;
+  led text; ps jsonb; rules jsonb; plan jsonb; errs jsonb; xid text; tgt text; by_type text; batch bigint;
+  jid uuid; oid uuid; l jsonb; a ledger_account; ev bigint; rec jsonb; sup text; rev journal;
 begin
   if kind = 'app' then
     if me is null then
@@ -697,22 +746,30 @@ begin
       raise exception 'post journal: an agent can dry-run a journal, but a person must post it' using errcode = 'insufficient_privilege';
     end if;
     by_type := case when agent is not null then 'agent' else 'human' end;
-  elsif kind = 'loader' then by_type := 'integration';
-  else by_type := 'system';
+  elsif kind = 'loader' then
+    batch := core_current_load_batch();
+    if batch is null then
+      raise exception 'post journal: a load needs an open load batch (core_open_load_batch)' using errcode = 'insufficient_privilege';
+    end if;
+    by_type := 'integration';
+  else
+    by_type := 'system';
   end if;
-  if key is null or key !~ '^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$' then
+  if key is null or length(key) > 200 or key !~ '^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$' then
     raise exception 'post journal: idempotency_key must look like <source kind>:<source id>:v<n>' using errcode = 'check_violation';
   end if;
   select * into co from company where code = h ->> 'company_code';
-  if not found then
-    raise exception 'post journal: no company %', h ->> 'company_code' using errcode = 'no_data_found';
+  if kind = 'app' and (co.id is null or not (fin_controls_company(co.id, 'finance_accountant')
+                                             or fin_controls_company(co.id, 'finance_controller'))) then
+    raise exception 'post journal: needs the finance_accountant role for company %', left(h ->> 'company_code', 40)
+      using errcode = 'insufficient_privilege';
   end if;
-  if kind = 'app' and not (fin_controls_company(co.id, 'finance_accountant') or fin_controls_company(co.id, 'finance_controller')) then
-    raise exception 'post journal: needs the finance_accountant role for company %', co.code using errcode = 'insufficient_privilege';
+  if co.id is null then
+    raise exception 'post journal: no company %', left(h ->> 'company_code', 40) using errcode = 'no_data_found';
   end if;
   xid := fin_export_id(key);
-  select id into jid from journal where idempotency_key = key;
-  select id into oid from journal_export_outbox where idempotency_key = key;
+  select id into jid from journal where company_id = co.id and idempotency_key = key;
+  select id into oid from journal_export_outbox where company_id = co.id and idempotency_key = key;
   if (jid is not null or oid is not null) and not p_dry_run then     -- a retry: hand back what the first call posted
     return jsonb_build_object('posted', false, 'duplicate', true, 'journal_id', jid, 'outbox_id', oid, 'export_id', xid);
   end if;
@@ -739,20 +796,25 @@ begin
     continue when l ->> 'account' is null;
     select * into a from ledger_account where code = l ->> 'account';
     if a.id is null then
-      errs := errs || to_jsonb(format('line %s: no ledger account %s', l ->> 'line_no', l ->> 'account'));
+      errs := errs || to_jsonb(format('line %s: no ledger account %s', l ->> 'line_no', left(l ->> 'account', 40)));
     elsif not a.is_posting then
       errs := errs || to_jsonb(format('line %s: ledger account %s is a summary account', l ->> 'line_no', a.code));
     elsif d < a.valid_from or d > coalesce(a.valid_to, d) then
       errs := errs || to_jsonb(format('line %s: ledger account %s is not valid on %s', l ->> 'line_no', a.code, d));
     end if;
   end loop;
-  if nullif(h ->> 'reverses_export_id', '') is not null then
-    select id into rev from journal where export_id = h ->> 'reverses_export_id';
-    if rev is null then
-      errs := errs || to_jsonb(format('reverses_export_id %s is not a posted journal', h ->> 'reverses_export_id'));
-    elsif exists (select 1 from journal where reverses_journal_id = rev) then
-      errs := errs || to_jsonb(format('journal %s is already reversed', h ->> 'reverses_export_id'));
+  if p_reverses is not null then
+    select * into rev from journal where id = p_reverses;
+    if rev.company_id is distinct from co.id then
+      errs := errs || to_jsonb('a reversal must be in the same company as the journal it reverses'::text);
+    elsif exists (select 1 from journal where reverses_journal_id = rev.id) then
+      errs := errs || to_jsonb(format('journal %s is already reversed', rev.export_id));
     end if;
+  end if;
+  sup := nullif(p_document ->> 'supersedes', '');
+  if sup is not null and (split_part(sup, ':', 2) <> split_part(key, ':', 2) or split_part(sup, ':', 1) <> split_part(key, ':', 1)
+                          or not exists (select 1 from journal_export_outbox where company_id = co.id and idempotency_key = sup)) then
+    errs := errs || to_jsonb('supersedes must name an earlier version of the same source document in this company'::text);
   end if;
   tgt := coalesce((select target from ledger_target_setting where company_id = co.id and effective_from <= d), 'builtin');
   plan := plan || jsonb_build_object('errors', errs, 'export_id', xid, 'target', tgt, 'company', co.code,
@@ -767,8 +829,8 @@ begin
 
   if tgt = 'builtin' then
     insert into journal (company_id, fiscal_period_id, journal_source, accounting_date, memo, reverses_journal_id,
-                         posted_by, posted_by_type, idempotency_key, export_id)
-      values (co.id, p.id, src, d, h ->> 'memo', rev, me, by_type, key, xid)
+                         posted_by, posted_by_type, idempotency_key, export_id, load_batch_id)
+      values (co.id, p.id, src, d, h ->> 'memo', rev.id, me, by_type, key, xid, batch)
       returning id into jid;
     insert into journal_line (journal_id, ledger_account_id, debit, credit, currency, txn_amount, base_amount, dimensions)
       select jid, la.id, (x ->> 'debit')::numeric, (x ->> 'credit')::numeric,
@@ -776,64 +838,104 @@ begin
              (x ->> 'debit')::numeric - (x ->> 'credit')::numeric, x -> 'dimensions'
         from jsonb_array_elements(plan -> 'lines') x join ledger_account la on la.code = x ->> 'account';
   else
-    rec := jsonb_build_object('contract_version', '1.0', 'idempotency_key', key, 'export_id', xid,
-                              'supersedes', p_document -> 'supersedes',
-                              'header', h || jsonb_build_object('period', plan ->> 'period', 'journal_source', src,
-                                                                'base_currency', co.base_currency, 'posted_by_type', by_type),
-                              'lines', (select jsonb_agg(jsonb_strip_nulls(x) || jsonb_build_object('debit', to_char((x ->> 'debit')::numeric, 'FM9999999999999990.00'),
-                                                                                 'credit', to_char((x ->> 'credit')::numeric, 'FM9999999999999990.00'))
-                                                         order by (x ->> 'line_no')::int)
-                                          from jsonb_array_elements(plan -> 'lines') x));
-    insert into journal_export_outbox (company_id, target, idempotency_key, export_id, record, queued_by, queued_by_type)
-      values (co.id, tgt, key, xid, rec, me, by_type) returning id into oid;
+    -- The record is rebuilt field by field from checked values, never copied from the caller (journal_export.schema.json).
+    rec := jsonb_build_object(
+      'contract_version', '1.0', 'idempotency_key', key, 'export_id', xid, 'supersedes', sup,
+      'header', jsonb_build_object('company_code', co.code, 'accounting_date', d, 'period', plan ->> 'period',
+                                   'journal_source', src,
+                                   'source_document', jsonb_build_object('kind', h -> 'source_document' ->> 'kind',
+                                                                         'id', h -> 'source_document' ->> 'id',
+                                                                         'number', h -> 'source_document' ->> 'number'),
+                                   'base_currency', co.base_currency, 'memo', coalesce(h ->> 'memo', ''),
+                                   'reverses_export_id', rev.export_id, 'posted_by_type', by_type),
+      'lines', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                                   'line_no', (x ->> 'line_no')::int, 'account', x ->> 'account',
+                                   'debit', to_char((x ->> 'debit')::numeric, 'FM9999999999999990.00'),
+                                   'credit', to_char((x ->> 'credit')::numeric, 'FM9999999999999990.00'),
+                                   'description', x ->> 'description', 'dimensions', x -> 'dimensions',
+                                   'txn_currency', x ->> 'txn_currency', 'txn_amount', x ->> 'txn_amount', 'party', x -> 'party'))
+                                 order by (x ->> 'line_no')::int)
+                  from jsonb_array_elements(plan -> 'lines') x));
+    insert into journal_export_outbox (company_id, target, idempotency_key, export_id, record, queued_by, queued_by_type, load_batch_id)
+      values (co.id, tgt, key, xid, rec, me, by_type, batch) returning id into oid;
   end if;
-  if me is not null then
-    ev := core_append_event(case when rev is null then 'journal.posted' else 'journal.reversed' end, 'journal', coalesce(jid, oid), d,
-                            jsonb_build_object('company', co.code, 'export_id', xid, 'target', tgt, 'journal_source', src,
-                                               'debit', plan -> 'totals' -> 'debit'),
-                            null, null, h ->> 'memo');
+  if kind in ('app', 'loader') then        -- a person's post through core_append_event; a load's through its batch
+    if kind = 'app' then
+      ev := core_append_event(case when rev.id is null then 'journal.posted' else 'journal.reversed' end, 'journal', coalesce(jid, oid), d,
+                              jsonb_build_object('company', co.code, 'export_id', xid, 'target', tgt, 'journal_source', src,
+                                                 'debit', plan -> 'totals' -> 'debit'),
+                              null, null, h ->> 'memo');
+    else
+      insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, rationale)
+        values ('journal.posted', 'journal', coalesce(jid, oid), d,
+                jsonb_build_object('company', co.code, 'export_id', xid, 'target', tgt, 'journal_source', src,
+                                   'debit', plan -> 'totals' -> 'debit'),
+                'finance_journal_load', h ->> 'memo')
+        returning id into ev;
+    end if;
   end if;
   return plan || jsonb_build_object('dry_run', false, 'posted', true, 'journal_id', jid, 'outbox_id', oid, 'event_id', ev);
 end $$;
+comment on function fin_post_journal_core(jsonb, boolean, uuid) is 'Private body of fin_post_journal and fin_reverse_journal (FIN-006). Not granted to any application role.';
+
+create function fin_post_journal(p_document jsonb, p_dry_run boolean default false) returns jsonb
+language plpgsql security definer as $$
+begin
+  if nullif(p_document -> 'header' ->> 'reverses_export_id', '') is not null
+     or coalesce(p_document ->> 'idempotency_key', '') like 'reversal:%'
+     or p_document -> 'header' ->> 'journal_source' = 'reversal' then
+    raise exception 'post journal: reverse a journal with fin_reverse_journal' using errcode = 'check_violation';
+  end if;
+  return fin_post_journal_core(p_document, p_dry_run, null);
+end $$;
 comment on function fin_post_journal(jsonb, boolean) is 'The post command (FIN-006): plan with fin_post_plan, then write to the company''s ledger target, once per idempotency key.';
 
--- A correction is a reversal: the same lines with debit and credit swapped, linked by reverses_journal_id.
+-- A correction is a reversal: the same lines with debit and credit swapped, linked by reverses_journal_id. The key
+-- and the lines are built here from the original, never taken from the caller.
 create function fin_reverse_journal(p_journal uuid, p_reason text, p_accounting_date date default current_date,
                                     p_dry_run boolean default false) returns jsonb
 language plpgsql security definer as $$
-declare j journal; co text;
+declare j journal; co text; kind text := core_writer_kind();
 begin
   select * into j from journal where id = p_journal;
-  if not found then
+  if kind = 'loader' or (kind = 'app' and (j.id is null or not (fin_controls_company(j.company_id, 'finance_accountant')
+                                                                or fin_controls_company(j.company_id, 'finance_controller')))) then
+    raise exception 'reverse journal: no journal % that you can reverse (needs a person with the finance_accountant role)', p_journal
+      using errcode = 'insufficient_privilege';
+  end if;
+  if j.id is null then
     raise exception 'reverse journal: no journal %', p_journal using errcode = 'no_data_found';
   end if;
-  if nullif(btrim(p_reason), '') is null then
-    raise exception 'reverse journal: a reversal needs a reason' using errcode = 'check_violation';
+  if nullif(btrim(p_reason), '') is null or length(btrim(p_reason)) > 400 then
+    raise exception 'reverse journal: a reversal needs a reason of up to 400 characters' using errcode = 'check_violation';
   end if;
   if j.export_id is null then
     raise exception 'reverse journal: journal % was not posted through fin_post_journal', p_journal using errcode = 'check_violation';
   end if;
   select code into co from company where id = j.company_id;
-  return fin_post_journal(jsonb_build_object(
+  return fin_post_journal_core(jsonb_build_object(
     'idempotency_key', 'reversal:' || j.id || ':v1',
     'header', jsonb_build_object('company_code', co, 'accounting_date', p_accounting_date, 'journal_source', j.journal_source,
-                                 'memo', left('Reversal of ' || j.export_id || ': ' || btrim(p_reason), 500),
-                                 'reverses_export_id', j.export_id),
+                                 'source_document', jsonb_build_object('kind', 'journal', 'id', j.id, 'number', j.export_id),
+                                 'memo', 'Reversal of ' || j.export_id || ': ' || btrim(p_reason)),
     'lines', (select jsonb_agg(jsonb_build_object('account', a.code, 'debit', l.credit, 'credit', l.debit,
                                                   'dimensions', l.dimensions, 'txn_currency', l.currency, 'txn_amount', -l.txn_amount)
                                order by l.id)
                 from journal_line l join ledger_account a on a.id = l.ledger_account_id where l.journal_id = j.id)),
-    p_dry_run);
+    p_dry_run, j.id);
 end $$;
 comment on function fin_reverse_journal(uuid, text, date, boolean) is 'Posts the reversing journal of a posted journal (FIN-006); each journal is reversed at most once.';
 
 revoke execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean),
-  fin_trial_balance_add(), fin_rebuild_trial_balance(), fin_journal_balanced() from public;
+  fin_post_journal_core(jsonb, boolean, uuid), fin_post_plan(jsonb, jsonb, jsonb), fin_export_id(text),
+  fin_trial_balance_add(), fin_rebuild_trial_balance(), fin_journal_balanced(), fin_journal_period_check(),
+  fin_journal_line_same_transaction(), fin_journal_line_account(), fin_refuse_change(), fin_journal_ledger(text) from public;
 grant execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean) to core_app, core_loader;
 do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n);
 begin
   execute format('alter function fin_post_journal(jsonb, boolean) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_post_journal_core(jsonb, boolean, uuid) set search_path = %s, pg_temp', path);
   execute format('alter function fin_reverse_journal(uuid, text, date, boolean) set search_path = %s, pg_temp', path);
   execute format('alter function fin_trial_balance_add() set search_path = %s, pg_temp', path);
   execute format('alter function fin_rebuild_trial_balance() set search_path = %s, pg_temp', path);
