@@ -55,6 +55,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'setup'});
     window.HAS_SETUP = true;
   } catch { window.HAS_SETUP = false; }
+  // MAP-019 API field layer: optional too
+  try {
+    const r = await fetch('data/api_fields.arrow'); if (!r.ok) throw new Error('api_fields');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'fld'});
+    window.HAS_FIELDS = true;
+  } catch { window.HAS_FIELDS = false; }
   await initViews();
   route();
 }

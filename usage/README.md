@@ -47,3 +47,21 @@ python -m usage.synthetic && python -m usage.build usage/fixtures/synthetic_capt
 
 Writes `model.json` and `usage.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
 Tests: `python -m pytest -q tests/test_usage.py` (synthetic data only).
+
+## Flex Credits (USE-009)
+
+Workday publishes its Flex Credits rate card as a PDF marked confidential
+(https://www.workday.com/content/dam/web/en-us/documents/legal/flex-credits-rate-card-v262.pdf, v262), so its figures are not kept
+in this public repo. A transcription lives in the private project store and is passed in with `--ratecard` (or `USAGE_RATECARD`).
+Without it, [ratecard.example.json](ratecard.example.json) is used: illustrative numbers, not Workday's, and the page says so.
+Price per credit, pool size and API allowance come from the customer's order form in a private contract file:
+
+```
+{"pool_credits": 20000, "api_allowance_calls": 2500000, "price_per_credit": 1.0, "currency": "USD", "agent_meters": {"<agent name>": "<meter id>"}}
+python -m usage.build <capture.json> --out <private dir> --contract <private contract.json> --ratecard <private ratecard.json>
+```
+
+`build.py` refuses to write into the repo whenever a contract, prices, headcount or rate card is given.
+`credits.plan()` charges forecast API calls only after the yearly allowance is used up, prices each agent at its meter (flat from the last
+3 months of sessions or agent-started processes, +-50%, a heuristic until Workday's consumption figures are captured), and draws the
+cumulative burn-down against the pool with the run-out month and alerts at 50%, 80% and 100%. Agents with no meter on the card are listed.
