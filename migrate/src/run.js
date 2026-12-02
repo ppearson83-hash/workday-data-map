@@ -8,6 +8,7 @@ import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.j
 import { reconcilePeriod, reconcileCounts } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
+import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -17,6 +18,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
     if (!e.source?.kind || !e.target?.resource || !e.target?.key || !Array.isArray(e.fields)) throw new Error(`entity ${e.id} needs source.kind, target.resource, target.key and fields`);
     for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
   }
+  // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
+  cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
   return cfg;
 }
 
@@ -113,8 +116,8 @@ export async function periodLines(wd, cfg, period, extra = {}) {
   const { records, rejects } = transformAll({ id: 'journal_line', target: { key: '_line' }, fields: h.fields }, rows, { crosswalks: cfg.crosswalks || {} });
   const lines = records.map(r => {
     const p = r.payload, dimensions = {};
-    for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[k.slice(4)] = code(v, 20);
-    return { account: p.account, postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
+    for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[mapDimension(cfg.ledger_map, k.slice(4))] = code(v, 20);
+    return { account: mapAccount(cfg.ledger_map, p.account), postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
   });
   // Sources with no usable journal number: number the period's journals 1..n in (date, source key) order.
   // The same extract always gives the same numbers, and the source key is kept as the external document number.
@@ -160,7 +163,7 @@ async function control(bc, wd, cfg, period) {
   if (!c) throw new Error('no control source is configured (history.control); the trial balance check cannot run');
   const rows = await extract(wd, c.source, params(cfg, { period, period_start: periodStart(period), period_end: periodEnd(period) }));
   const { records } = transformAll({ id: 'control', target: { key: 'account' }, fields: c.fields }, rows, { crosswalks: cfg.crosswalks || {} });
-  return reconcilePeriod(bc, period, records.map(r => r.payload), { docPrefix: cfg.history.doc_prefix });
+  return reconcilePeriod(bc, period, records.map(r => ({ ...r.payload, account: mapAccount(cfg.ledger_map, r.payload.account) })), { docPrefix: cfg.history.doc_prefix });
 }
 
 export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = {}) {

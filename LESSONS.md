@@ -409,3 +409,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Look for the planted text using its longest run with no quotes, backslashes or <>&. JSON escaping hides a needle that has quotes in it.
 - A case whose planted text never reached the agent proves nothing, so count it as a failure ("unseen").
 - Map names and labels are shown unlabelled. Lint them for instruction-like text rather than labelling every field.
+
+## Assessment: board pack, fair findings and interview (ASM-010, ASM-021, ASM-014)
+- Changing a catalogue row's column_refs moves the resolved-column count that tests/test_kb_libraries.py asserts for ORG-01. Update that count in the same PR, and regenerate the assessment manifest and pipeline.
+- A combined span (line plus project) cannot be estimated as span + project_span: a report who is also on a project gets counted twice, which hides narrow spans. Take it from the extract or leave it blank.
+- An upper bound on extract fields breaks on filtered extracts, because span counts only the reports present. Check only the lower bound.
+- Hiding a small count in one place is not enough. The same count shows up beside annotations, in per-finding notes and in summary lines, so run every count through one helper.
+- Interview answers and annotations must change the ranking, never a metric or a status. Store them with the results, and list everything they skip, so nothing disappears quietly.

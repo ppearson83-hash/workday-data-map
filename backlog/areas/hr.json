@@ -120,7 +120,7 @@
     "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-004",
