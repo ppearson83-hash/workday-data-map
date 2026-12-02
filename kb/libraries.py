@@ -83,15 +83,30 @@ def check_support(rows, resolver, n_columns):
             e["computed"] = "partial"
         out[r["check_id"]] = e
     plain = [k for k, e in out.items() if not e["derived_from"]]
-    for e in out.values():
-        if e["computed"] is None:
-            refs = plain if e["derived_from"] == ["*"] else e["derived_from"]
-            vals = [out[k]["computed"] for k in refs if k in out and out[k]["computed"]]
+    # Derived checks can name other derived checks, in any file order: resolve until nothing changes.
+    # A check left unresolved (a cycle, or only unknown references) counts as not_in_map.
+    pending = [e for e in out.values() if e["computed"] is None]
+    while pending:
+        progress = False
+        for e in pending:
+            refs = [k for k in (plain if e["derived_from"] == ["*"] else e["derived_from"]) if k in out]
+            if any(out[k]["computed"] is None for k in refs):
+                continue
+            vals = [out[k]["computed"] for k in refs]
             e["computed"] = (vals[0] if vals and len(set(vals)) == 1 else "partial" if vals else "not_in_map")
+            progress = True
+        pending = [e for e in pending if e["computed"] is None]
+        if not progress:
+            for e in pending:
+                e["computed"] = "not_in_map"
+                e["cycle"] = True
+            break
     return list(out.values())
 
 
 def assessment(kb_dir_, resolver, data_dir):
+    if not (kb_dir_ / "checks.csv").is_file():   # reported as missing_file by the contract checks
+        return None, []
     rows = _read(kb_dir_ / "checks.csv")
     ids = {r["check_id"] for r in rows}
     issues = []
@@ -104,6 +119,8 @@ def assessment(kb_dir_, resolver, data_dir):
             issues.append(("error", "checks.csv", "bad_map_support",
                            f"{r['check_id']} map_support_stated {r['map_support_stated']!r} is not one of {sorted(ORDER)}"))
     checks = check_support(rows, resolver, _n_columns(data_dir))
+    issues += [("error", "checks.csv", "derived_cycle", f"{c['check_id']}: derived_from never resolves (a cycle)")
+               for c in checks if c.get("cycle")]
     disagree = [c for c in checks if c["computed"] != c["stated"]]
     for c in disagree:
         issues.append(("info", "checks.csv", "map_support_differs",
@@ -115,6 +132,8 @@ def assessment(kb_dir_, resolver, data_dir):
 
 
 def integration(kb_dir_, resolver, data_dir):
+    if not (kb_dir_ / "concepts.csv").is_file():   # reported as missing_file by the contract checks
+        return None, []
     rows = _read(kb_dir_ / "concepts.csv")
     by = {}
     for r in rows:

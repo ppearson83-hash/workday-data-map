@@ -66,18 +66,52 @@ def test_every_check_has_counts_and_disagreements_are_listed(reports):
 
 
 def test_concepts_match_the_engines_own_check(reports):
+    """Count from concepts.yaml itself with the engine's catalog.column, independent of concepts.csv."""
     sys.path.insert(0, str(ROOT / "engine"))
     from ie import catalog
-    import csv
-    rows = list(csv.DictReader(open(ROOT / "kb" / "library" / "integration" / "concepts.csv", encoding="utf-8")))
-    by = {}
-    for r in rows:
-        by.setdefault(r["concept_id"], []).append(r)
-    engine_ok = {cid for cid, rs in by.items() if all(r["rank"] != "0" and catalog.column(*r["column_ref"].split(".", 1)) for r in rs)}
-    s = reports["integration"]["library"]["summary"]
-    assert s["concepts"] == len(by) == json.load(open(ROOT / "kb" / "library" / "integration" / "source.json"))["concepts"]
-    assert s["resolved"] == len(engine_ok)
+    try:
+        import yaml
+        concepts = yaml.safe_load(open(ROOT / "engine" / "knowledge" / "concepts.yaml"))
+    except ImportError:   # the main pipeline has no YAML parser; source.json pins the CSV to the yaml's hash
+        import csv
+        concepts = {}
+        for r in csv.DictReader(open(ROOT / "kb" / "library" / "integration" / "concepts.csv", encoding="utf-8")):
+            c = concepts.setdefault(r["concept_id"], {"workday": []})
+            if r["rank"] != "0":
+                t, _, col = r["column_ref"].partition(".")
+                c["workday"].append({"table": r["table_id"], "column": col})
+    engine_ok = {cid for cid, c in concepts.items()
+                 if c.get("workday") and all(s.get("table") and s.get("column") and catalog.column(s["table"], s["column"])
+                                             for s in c["workday"])}
+    no_source = {cid for cid, c in concepts.items() if not c.get("workday")}
+    lib = reports["integration"]["library"]
+    s = lib["summary"]
+    assert s["concepts"] == len(concepts)
+    assert {c["concept_id"] for c in lib["concepts"] if c["status"] == "resolved"} == engine_ok
+    assert {c["concept_id"] for c in lib["concepts"] if c["status"] == "no_workday_source"} == no_source
     assert s["resolved"] + s["partly_resolved"] + s["unresolved"] + s["no_workday_source"] == s["concepts"]
+
+
+def test_derived_checks_resolve_in_any_order_and_cycles_are_errors(resolver):
+    base = dict(pack="x", check="x", tables="worker", column_refs="worker.hire_date", op_ids="", data_sources="wql:any",
+                not_in_catalog="", derived_from="", map_support_stated="supported")
+    rows = [dict(base, check_id="D2", tables="", column_refs="", derived_from="D1"),
+            dict(base, check_id="D1", tables="", column_refs="", derived_from="P1"),
+            dict(base, check_id="P1"),
+            dict(base, check_id="C1", tables="", column_refs="", derived_from="C2"),
+            dict(base, check_id="C2", tables="", column_refs="", derived_from="C1")]
+    got = {c["check_id"]: (c["computed"], c.get("cycle", False)) for c in libraries.check_support(rows, resolver, {"worker": 99})}
+    assert got["D2"] == ("supported", False) and got["D1"] == ("supported", False)
+    assert got["C1"] == ("not_in_map", True) and got["C2"] == ("not_in_map", True)
+
+
+def test_missing_library_file_is_reported_not_a_crash(tmp_path, resolver):
+    import shutil
+    d = tmp_path / "assessment"
+    shutil.copytree(libraries.kb_dir("assessment"), d)
+    (d / "checks.csv").unlink()
+    rep = validate.validate(d, json.load(open(d / "kb_manifest.json")), resolver)
+    assert any(i["code"] == "missing_file" for i in rep["issues"]) and "library" not in rep
 
 
 def test_concept_copy_is_current():
