@@ -1,0 +1,65 @@
+/// dim_company (gold). 3 rows in the run this was built from.
+table dim_company
+	lineageTag: f8cec93d-cfa0-54a9-a77b-5a3f5df8d460
+
+	/// Company key. Class: internal. Source: core.company.id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: b5c129d3-99c9-585e-84e5-032a6375741f
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Company reference code. Class: internal. Source: core.company.code.
+	column company_code
+		dataType: string
+		lineageTag: dcaab8e8-17a3-57d4-8c3d-2fbb5cf25ee1
+		summarizeBy: none
+		sourceColumn: company_code
+
+		annotation SensitivityClass = internal
+
+	/// Company name. Class: internal. Source: core.company.name.
+	column company_name
+		dataType: string
+		lineageTag: 0ee96bab-3b0d-56b4-be49-9e5940e62e01
+		summarizeBy: none
+		sourceColumn: company_name
+
+		annotation SensitivityClass = internal
+
+	/// Currency the company keeps its books in. Class: internal. Source: core.company.base_currency.
+	column base_currency
+		dataType: string
+		lineageTag: 68729be4-6621-5f9a-bf32-bde2ee1fbd3a
+		summarizeBy: none
+		sourceColumn: base_currency
+
+		annotation SensitivityClass = internal
+
+	/// Country of registration. Class: internal. Source: core.company.country.
+	column country
+		dataType: string
+		lineageTag: 559c3713-972a-57f6-bcd6-b32d882cfb09
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SensitivityClass = internal
+
+	/// Parent company in the group. Class: internal. Source: core.company.parent_id.
+	column parent_company_id
+		dataType: string
+		isHidden
+		lineageTag: 04f020ca-cba3-566a-8a65-e644fcab6d86
+		summarizeBy: none
+		sourceColumn: parent_company_id
+
+		annotation SensitivityClass = internal
+
+	partition dim_company = entity
+		mode: directLake
+		source
+			entityName: dim_company
+			expressionSource: 'DirectLake - WorkdayLakehouse'

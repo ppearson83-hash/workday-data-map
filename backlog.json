@@ -85,11 +85,17 @@
    "name": "Module usage and API forecast",
    "vision": "Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "fabric",
+   "name": "Fabric and analytics",
+   "vision": "Any staging run of the data model becomes a Microsoft Fabric workspace by API: a lakehouse with the blueprint tables as silver Delta, a gold star schema, and Direct Lake Power BI models whose roles come from the core access model. Design: https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 273,
+  "items": 283,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1282,6 +1288,35 @@
    "recommended": false
   },
   {
+   "id": "TH-033",
+   "title": "Grow the health check catalogue by area and run an area agent on every snapshot",
+   "type": "build",
+   "problem": "The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.",
+   "outcome": "12 canonical areas, researched proposals per area, catalogue 0.3 with 140 checks, an area agent per snapshot, and demo-capture coverage up from 43% to 71%.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Every check belongs to one of 12 canonical areas",
+    "Catalogue version 0.3 holds 140 checks and every check carries why it matters and what to do",
+    "An area agent runs for each area on every snapshot",
+    "Demo-capture coverage of the catalogue is at least 71%"
+   ],
+   "depends_on": [
+    "TH-003",
+    "TH-016"
+   ],
+   "evidence": "Health checks by area thread, pull request 156, 2026-12-02",
+   "status": "done",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "INT-001",
    "title": "Build the spec-to-integration engine core",
    "type": "build",
@@ -1628,7 +1663,7 @@
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -1991,6 +2026,36 @@
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
    "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-032",
+   "title": "Pin the Tenant build write guard to main so a branch push cannot change it",
+   "type": "build",
+   "problem": "The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.",
+   "outcome": "The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CISO-02"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch",
+    "The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main",
+    "A test shows a branch that edits the guard or the demo list is refused",
+    "Done before any non-demo tenant is configured for Tenant build"
+   ],
+   "depends_on": [
+    "TB-006"
+   ],
+   "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -2708,7 +2773,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3293,7 +3358,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3530,7 +3595,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -3868,7 +3933,7 @@
     "SEC-020"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08. backlog/INBOX.md 2026-12-01 (wdcli tenant token).",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -4322,7 +4387,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "picked",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -4359,6 +4424,32 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
    "status": "done",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "FAB-002",
+   "title": "Deploy to a Fabric workspace and load a synthetic run by API only",
+   "type": "build",
+   "problem": "A model nobody can deploy repeatably is a demo, and portal clicks cannot be reviewed or rerun.",
+   "outcome": "fabric/deploy.py publishes with fabric-cicd, uploads the run to OneLake, runs the notebook and refreshes the model; a manual workflow on main runs it in the fabric environment.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "One manual run of the fabric workflow on main deploys to an empty trial workspace and the Workforce model answers Headcount = 209 for the demo run",
+    "deploy.py refuses a staging run whose schema or table sources are not synthetic (SEC-003)",
+    "The one-time owner steps are listed in fabric/README.md and nothing else needs the portal"
+   ],
+   "depends_on": [
+    "FAB-001"
+   ],
+   "status": "in_progress",
+   "area": "fabric",
    "recommended": false
   },
   {
@@ -4513,7 +4604,7 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -5301,6 +5392,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-001",
+   "title": "Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model",
+   "type": "build",
+   "problem": "Customers who report in Microsoft want our data model in Fabric, and hand-built Power BI models drift from the schema and its security. It reads the shared staging contract (INT-029, staging/), which lands in the same pull request.",
+   "outcome": "fabric/build.py turns a staging run into fabric-cicd items: WorkdayLakehouse, a LoadStaging notebook (silver Delta, gold star schema) and a Direct Lake Workforce model with one role per core role.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The gold SQL runs in DuckDB in CI on the synthetic run and in Spark in the notebook, from one source",
+    "Every gold column has a sensitivity class traced to its source column, or the build fails",
+    "Each core role becomes a Power BI role: columns hidden by role_class_grant, rows filtered by a sec_scope table that mirrors core_access_chain as of the run",
+    "CI fails if the committed fabric/workspace or fabric/out differ from a fresh build"
+   ],
+   "depends_on": [],
+   "status": "done",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "id": "FIN-013",
    "title": "Build the payroll cost interface: import results, post to the ledger, allocate to projects",
    "type": "build",
@@ -5705,7 +5822,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -7262,6 +7379,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-004",
+   "title": "Finance gold layer and model from the Finance blueprint",
+   "type": "build",
+   "problem": "Finance leaders need trial balance, AP and AR ageing and close status in the same lakehouse.",
+   "outcome": "fabric/gold/finance SQL and a Finance semantic model built from blueprint/finance/schema.sql staging tables, with roles from the core access model.",
+   "personas": [
+    "cfo",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A finance staging run loads to silver finance_* tables",
+    "Trial balance by period in the model equals the sum of journal lines in staging",
+    "Every gold column has a class from the register"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "id": "FIN-003",
    "title": "Build the finance lineage chain: source document to ledger and payment",
    "type": "explore",
@@ -8547,6 +8690,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-007",
+   "title": "Map each Power BI role to an Entra group at deploy",
+   "type": "safeguard",
+   "problem": "Roles without members show nothing, and members added by hand are invisible to review.",
+   "outcome": "parameter.yml or a post-publish API call sets each role's Entra group per environment; a viewer is in exactly one role per model.",
+   "personas": [
+    "ciso",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Role membership is set by the deploy, not in the portal",
+    "A check fails if one Entra group is mapped to two roles of the same model",
+    "The README says why a viewer gets one role per model (Power BI refuses RLS and OLS from different roles)"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "type": "build",
    "personas": [
     "cfo",
@@ -8599,7 +8768,7 @@
     "INT-014"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8654,6 +8823,36 @@
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
    "status": "done",
    "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "SEC-033",
+   "title": "Build the gated pull plan from the health packs too, and grant domains for operation sources",
+   "type": "build",
+   "problem": "The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.",
+   "outcome": "One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull plan includes every field that the health pack queries read, alongside the assessment check fields",
+    "The plan still uses the domain set cover and allows Get and View operations only",
+    "Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names",
+    "A test fails if a health pack adds a field the plan does not cover",
+    "Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped"
+   ],
+   "depends_on": [
+    "SEC-020",
+    "TH-004"
+   ],
+   "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)",
+   "status": "picked",
+   "area": "security",
    "recommended": false
   },
   {
@@ -8807,6 +9006,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-003",
+   "title": "Workforce report pages generated as a Power BI project report",
+   "type": "build",
+   "problem": "A semantic model alone does not show a CHRO anything.",
+   "outcome": "A generated report (PBIR) on the Workforce model with headcount and FTE over time, hires and leavers, leave, by org, job and location.",
+   "personas": [
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The report is generated from the repo and published by the same deploy",
+    "Opened as a manager role it shows only that manager's org tree",
+    "No visual uses a column the viewer's role hides"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "id": "INT-010",
    "title": "Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail",
    "type": "explore",
@@ -8833,7 +9058,7 @@
     "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -9325,8 +9550,60 @@
     "FIN-002"
    ],
    "evidence": "Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "FAB-005",
+   "title": "PSA gold layer and model",
+   "type": "build",
+   "problem": "Utilisation, billable hours and project margin are the questions PSA leaders ask first.",
+   "outcome": "fabric/gold/psa SQL and a PSA semantic model from blueprint/psa/schema.sql staging tables.",
+   "personas": [
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "A PSA staging run loads to silver psa_* tables",
+    "Utilisation by person and month matches recorded time in staging",
+    "Roles hide compensation and rates from project managers"
+   ],
+   "depends_on": [
+    "FAB-004"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-006",
+   "title": "Tenant health score and usage models in a private workspace",
+   "type": "build",
+   "problem": "Health scores and usage come from tenant captures, which must never pass through the public repository.",
+   "outcome": "A private deploy path that loads health snapshots and the activity ledger from /mnt/project-files into a separate private Fabric workspace.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Nothing tenant-derived is committed or uploaded by the public repo's Actions (SEC-003)",
+    "The health model shows the 300 to 850 score by area with each failing check's why and what to do",
+    "The private workspace is separate from the demo workspace"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
    "recommended": false
   },
   {

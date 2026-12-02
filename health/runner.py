@@ -49,6 +49,10 @@ def matches(row, rule, as_of):
         return float(v) < float(want)
     if op == "older_than_days":
         return (_date(as_of) - _date(v)).days > int(want)
+    if op == "has_id":  # a multi-instance field holds any of these ids (value: an id or a list of ids)
+        return bool(_keys(v) & _keys(want))
+    if op == "shares_id_with":  # two multi-instance fields of the row hold a common instance (value: the other field)
+        return bool(_keys(v) & _keys(row.get(want)))
     raise ValueError(f"unknown op {op}")
 
 

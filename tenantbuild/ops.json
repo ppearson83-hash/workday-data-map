@@ -29,7 +29,10 @@
   }
  ],
  "demo_tenants": [
-  "7caff83d6888"
+  {
+   "fingerprint": "7caff83d6888",
+   "expires": "2026-12-08"
+  }
  ],
- "demo_tenants_note": "Fingerprints of demo or sandbox tenants (sha256 of the tenant name, first 12 hex). Only these may receive a draft_only operation with demo_auto_complete (rule R-SETUP-002). The demo tenant expires 2026-12-08."
+ "demo_tenants_note": "Demo or sandbox tenants (fingerprint = first 12 hex of sha256 of the tenant name) and the day each stops counting as demo. Only these may receive a draft_only operation with demo_auto_complete (rule R-SETUP-002), and only while the rule's kill switch AUTONOMY_OFF_R_SETUP_002 is unset. An expired entry counts as not demo."
 }

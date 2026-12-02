@@ -10,7 +10,9 @@ DIR="$(cd "$(dirname "$0")" && pwd)/migrations"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 "$@")
 # AI-028 upgrade test (blueprint/core/upgrade_check.sh): with CORE_UPGRADE_FROM set to an older copy of
 # blueprint/core, a database that has no core yet is first built by that copy, so the rest runs as an upgrade.
-if [ -n "${CORE_UPGRADE_FROM:-}" ] && [ "$("${PSQL[@]}" -A -t -c "select to_regclass('core_schema_migration') is null")" = t ]; then
+# Only this copy upgrades (CORE_UPGRADE_INTO names it), so a test that copies migrate.sh elsewhere builds from scratch.
+if [ -n "${CORE_UPGRADE_FROM:-}" ] && [ "${CORE_UPGRADE_INTO:-}/migrations" = "$DIR" ] \
+   && [ "$("${PSQL[@]}" -A -t -c "select to_regclass('core_schema_migration') is null")" = t ]; then
   CORE_UPGRADE_FROM= "$CORE_UPGRADE_FROM/migrate.sh" "$@" >/dev/null
 fi
 "${PSQL[@]}" -c "set client_min_messages = warning; create table if not exists core_schema_migration (

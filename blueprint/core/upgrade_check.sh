@@ -42,5 +42,5 @@ if ! diff <(dump "$DB") <(dump "$FRESH") > "$TMP/schema.diff"; then
 fi
 echo "upgraded schema matches a fresh build"
 if [ "${UPGRADE_SKIP_TESTS:-}" != 1 ]; then
-  CORE_UPGRADE_FROM="$OLD" python3 -m pytest -q -p no:cacheprovider blueprint/core/tests blueprint/finance/tests blueprint/psa/tests
+  CORE_UPGRADE_FROM="$OLD" CORE_UPGRADE_INTO="$PWD/blueprint/core" python3 -m pytest -q -p no:cacheprovider blueprint/core/tests blueprint/finance/tests blueprint/psa/tests
 fi

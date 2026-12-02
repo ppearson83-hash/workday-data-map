@@ -1,0 +1,155 @@
+{
+ "pack": "area_comp_pay",
+ "title": "Compensation and payroll (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-D-031",
+   "title": "US payroll employees with no federal W-4 election on file",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND workerFederalWithholdingElection is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "federalWithholdingCompany not empty marks an employee set up for US payroll withholding, so no country text is needed. Every counted employee was hired more than 30 days ago, which stands in for 'after the first pay date' (catalogue red), so amber_max is 0; new hires inside 30 days (catalogue amber) are not counted. Emptiness only: no allowance, status or amount is read, and neither field name contains a tax identifier. Not included: state and local elections, UK tax codes, Canadian TD1, and the jurisdiction mismatch half of the catalogue metric. Without a W-4 the IRS default (single, no adjustments) applies, so pay still runs: the finding is the missing form."
+  },
+  {
+   "id": "HC-D-043",
+   "title": "Employees on payroll with no payment in the last 45 days",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE lastPaymentDate is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE lastPaymentDate < \"{{as_of-45d}}\" AND onLeave = false"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.01,
+   "evidence_field": "workdayID",
+   "notes": "lastPaymentDate is a date, not an amount. Employees never paid in Workday (external payroll) have no date and are out of both counts. Unpaid leave is excluded by onLeave. A tenant whose payroll is not run in Workday any more fails for everyone, which is the right reading."
+  },
+  {
+   "id": "HC-D-044",
+   "title": "US exempt employees paid by the hour",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = true AND hourlyRate_Currency is not empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "hourlyRate_Currency is the currency of the hourly rate and is empty for salaried employees; only its emptiness is tested, never a rate. The cleaner test is the pay rate type, but that is an instance field and the offline replay cannot compare instances."
+  },
+  {
+   "id": "HC-D-045",
+   "title": "Active employees with no compensation plan",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE compensationPlansEffective is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.01,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness of the plan assignment only; no amount is read. HC-D-018 tests the grade; this tests the plan."
+  },
+  {
+   "id": "HC-D-046",
+   "title": "Contingent workers in a pay group or on a compensation plan",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers WHERE payGroup is not empty OR compensationPlansEffective is not empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only. Contract pay rates are not read."
+  },
+  {
+   "id": "HC-D-047",
+   "title": "US payroll employees with no workers' compensation code",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND workersCompensationCode is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.01,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only. The code comes from the job profile or the position, so a miss is usually a job profile set-up gap."
+  },
+  {
+   "id": "HC-D-048",
+   "title": "Employees whose payment elections have more than one balance line",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE hasPaymentElectionsWithMoreThanOneBalanceOption = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "A delivered boolean; no election, account or bank detail is read."
+  }
+ ]
+}

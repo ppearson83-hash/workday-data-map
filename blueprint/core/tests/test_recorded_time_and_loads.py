@@ -61,8 +61,7 @@ def make_db(upto=None):
             if os.path.basename(f)[:4] <= upto:
                 shutil.copy(f, os.path.join(tmp, 'migrations'))
         core = tmp
-    # A copied core below 0013 is built from scratch, never as an upgrade (upgrade_check.sh sets CORE_UPGRADE_FROM).
-    run(os.path.join(core, 'migrate.sh'), '-d', name, env={k: v for k, v in os.environ.items() if k != 'CORE_UPGRADE_FROM'})
+    run(os.path.join(core, 'migrate.sh'), '-d', name)
     run(os.path.join(CORE, 'seed.sh'), '-d', name)
     if tmp:
         shutil.rmtree(tmp)

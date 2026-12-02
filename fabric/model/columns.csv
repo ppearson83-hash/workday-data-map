@@ -1,0 +1,73 @@
+table,column,source,class,hidden,description
+dim_company,company_id,core.company.id,,true,Company key.
+dim_company,company_code,core.company.code,,false,Company reference code.
+dim_company,company_name,core.company.name,,false,Company name.
+dim_company,base_currency,core.company.base_currency,,false,Currency the company keeps its books in.
+dim_company,country,core.company.country,,false,Country of registration.
+dim_company,parent_company_id,core.company.parent_id,,true,Parent company in the group.
+dim_org_unit,org_unit_id,core.org_unit.id,,true,Org unit key.
+dim_org_unit,org_type,core.org_unit.org_type,,false,supervisory or cost_center.
+dim_org_unit,org_code,core.org_unit.code,,false,Org reference code.
+dim_org_unit,org_name,core.org_unit.name,,false,Org name.
+dim_org_unit,company_id,core.org_unit.company_id,,true,Company the org belongs to.
+dim_org_unit,parent_org_unit_id,core.org_unit.parent_id,,true,Parent org.
+dim_org_unit,manager_position_id,core.org_unit.manager_position_id,,true,Position that manages the org.
+dim_org_unit,org_depth,core.org_closure.depth,,false,Levels below the top of the org tree (0 = top).
+dim_location,location_id,core.org_unit.id,,true,Location key.
+dim_location,location_code,core.org_unit.code,,false,Location reference code.
+dim_location,location_name,core.org_unit.name,,false,Location name.
+dim_job_profile,job_profile_id,core.job_profile.id,,true,Job profile key.
+dim_job_profile,job_code,core.job_profile.code,,false,Job profile code.
+dim_job_profile,job_title,core.job_profile.title,,false,Job title.
+dim_job_profile,job_family,core.job_profile.job_family,,false,Job family.
+dim_job_profile,management_level,core.job_profile.management_level,,false,Management level.
+dim_job_profile,job_level,core.job_profile.job_level,,false,Job level.
+dim_job_profile,pay_grade,core.job_profile.pay_grade,,false,Pay grade of the job (not of a person).
+dim_job_profile,job_active,core.job_profile.active,,false,Whether the job profile is in use.
+dim_worker,employment_id,core.employment.id,,true,Employment key.
+dim_worker,person_id,core.employment.person_id,,true,Person key.
+dim_worker,worker_number,core.employment.worker_number,,false,Worker number.
+dim_worker,person_public_id,core.person.public_id,,false,Public person id.
+dim_worker,preferred_name,core.person.preferred_name,,false,Preferred name.
+dim_worker,work_email,core.person.work_email,,false,Work email; also the sign-in name that row-level security matches.
+dim_worker,worker_type,core.employment.worker_type,,false,employee or contingent.
+dim_worker,employment_status,core.employment.status,,false,Employment status.
+dim_worker,hire_date,core.employment.hire_date,,false,Hire date.
+dim_worker,original_hire_date,core.employment.original_hire_date,,false,First hire date.
+dim_worker,termination_date,core.employment.termination_date,,false,Termination date.
+dim_worker,is_primary,core.employment.is_primary,,false,Primary employment of the person.
+dim_worker,date_of_birth,core.person_statutory.date_of_birth,,false,Date of birth (statutory class).
+dim_worker,legal_sex,core.person_statutory.legal_sex,,false,Legal sex (statutory class).
+dim_worker,job_profile_id,core.assignment.job_profile_id,,true,Current job profile.
+dim_worker,supervisory_org_id,core.assignment.supervisory_org_id,,true,Current supervisory org.
+dim_worker,location_id,core.assignment.location_id,,true,Current location.
+dim_worker,manager_employment_id,core.assignment.manager_employment_id,,true,Current line manager's employment.
+dim_worker,time_type,core.assignment.time_type,,false,Full or part time.
+dim_worker,fte,core.assignment.fte,,false,Current FTE.
+dim_worker,company_id,core.org_unit.company_id,employment,true,Current company (from the company org membership).
+dim_worker,cost_center_id,core.org_assignment.org_unit_id,,true,Current cost center.
+fact_assignment,assignment_id,core.assignment.id,,true,Assignment slice key.
+fact_assignment,employment_id,core.assignment.employment_id,,true,Employment.
+fact_assignment,position_id,core.assignment.position_id,,true,Position.
+fact_assignment,job_profile_id,core.assignment.job_profile_id,,true,Job profile.
+fact_assignment,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org.
+fact_assignment,location_id,core.assignment.location_id,,true,Location.
+fact_assignment,time_type,core.assignment.time_type,,false,Full or part time.
+fact_assignment,fte,core.assignment.fte,,false,FTE in the slice.
+fact_assignment,valid_from,core.assignment.valid_during,,false,First day the slice applies.
+fact_assignment,valid_to,core.assignment.valid_during,,false,First day it no longer applies (blank = still applies).
+fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key.
+fact_leave_request,employment_id,core.leave_request.employment_id,,true,Employment.
+fact_leave_request,plan_code,core.leave_request.plan_code,,false,Leave plan.
+fact_leave_request,start_date,core.leave_request.start_date,,false,First day of leave.
+fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of leave.
+fact_leave_request,leave_days,core.leave_request.days,,false,Working days requested.
+fact_leave_request,leave_status,core.leave_request.status,,false,submitted / approved / denied.
+fact_leave_request,leave_reason,core.leave_request.reason,,false,Reason given (special category: may reveal health).
+dim_date,date_key,derived,public,false,Calendar date.
+dim_date,year_number,derived,public,false,Calendar year.
+dim_date,month_number,derived,public,false,Calendar month.
+dim_date,year_month,derived,public,false,Year and month as YYYYMM.
+sec_scope,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
+sec_scope,role_code,core.role_definition.code,,true,Role the row is granted under.
+sec_scope,employment_id,core.employment.id,,true,Employment the viewer may see.

@@ -6,7 +6,9 @@
     "app.js",
     "map.js",
     "procmap.js",
-    "nl2sql/guard.mjs"
+    "nl2sql/guard.mjs",
+    "architecture/arch.js",
+    "architecture/modules.json"
   ],
   "dirs": {
     "data": [
