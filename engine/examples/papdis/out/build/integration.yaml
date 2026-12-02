@@ -29,14 +29,17 @@ transport:
   file_name_pattern: PAPDIS_{employer_id}_{date:YYYYMMDD}_{seq}.csv
 security:
   issg: ISSG_INT_PAPDIS_1_1_Outbound
+  group: constrained
   domains:
-  - Custom object domain (define with the custom object)
-  - 'Person Data: Date of Birth'
-  - 'Person Data: Government IDs'
   - 'Person Data: Home Address'
-  - 'Person Data: Reporting Gender'
-  - 'Person Data: Work Email'
-  - Public Reporting Items
   - 'Reports: Pay Calculation Results for Worker (Results)'
+  - 'Custom Object: UK Pension Enrolment'
+  - Public Reporting Items
   - 'Worker Data: Current Staffing Information'
+  - 'Worker Data: Terminations'
+  - 'Person Data: Work Email'
+  - 'Person Data: Government IDs'
+  - 'Person Data: Reporting Gender'
+  - 'Person Data: Date of Birth'
+  summary: security/summary.json
 runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)
