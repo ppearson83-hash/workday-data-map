@@ -2,9 +2,7 @@
  "area": "psa",
  "vision": "A consultant logs time in a sentence, and that one approved entry flows through a single billable transaction hub to an invoice, recognised revenue and a live margin figure with no re-keying and no custom report. Agents draft time, staffing, invoices and contracts; named people approve, and every figure can be explained back to the rate and rule that produced it.",
  "open_questions_for_owner": [
-  "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
-  "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
-  "Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?"
+  "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006."
  ],
  "items": [
   {
@@ -40,7 +38,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-002",
@@ -73,7 +71,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-003",
@@ -349,7 +347,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "PSA-011",

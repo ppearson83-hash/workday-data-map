@@ -37,6 +37,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+- Source and confidence (MAP-004): a tag with one value across a dataset says nothing. The MCP chain took the weakest hop and `table_to_bp` was hard-coded `inferred`, so all rows read `inferred`. Keep one source per hop and grade from the hops (kb/provenance.py). The table-to-process hop can use the KB's own `bp_object_map.csv` source.
+- KB free-text sources mix origins (`workday_docs+catalog`, `docs/general knowledge`). Pick the origin that can state the fact (docs over catalog for a process link) and let an inferred part lower the confidence, not the source. The order is in kb/provenance.py.
+- pipeline/scan_public.py flags any `source` value containing `tenant` (rule tenant_provenance). The contract value `tenant` on Finance BP-type rows needs its own clearance in pipeline/publish_clearances.json. Moving free text to a new column (`source_note`) needs its clearance moved too.
+- Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
+
 ## Tenant samples (kb/samples/)
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
@@ -183,6 +188,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
 - Agree migration numbers between threads before writing: migrate.sh applies in file order and tolerates gaps, so leaving numbers free for a parallel thread costs nothing.
 
+
+## Map tab (macro to micro visual)
+- One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
+- A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
+- DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
+- Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
 ## Shared design system (AI-030, 2026-12-02)
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
@@ -248,6 +259,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
 - In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
 
+## GitHub Actions minutes ran out (2026-12-02)
+
+- A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
+- When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Checks came back about six hours later, once the account owner fixed billing. Item AI-031 is the lasting fix.
+- Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
+
 ## Keeping real people out of sample files (SEC-022)
 
 - Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
@@ -271,6 +289,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## Importing Workday's delivered audits (TH-002)
+
+- Read a rule's threshold from the catalogue instead of copying it into the rule's config; fail loudly when the catalogue text changes shape, so the two cannot drift.
+- Build stored evidence from an allow list of keys and check it again on the way out. A deny list of column names misses the next column Workday adds.
+- A reference id or a display name can hold a person's name. Keep an object id only when it is a Workday ID, otherwise store its hash.
+- An unknown severity value makes the report unreadable (error), not a silent zero: dropping rows you cannot classify turns a changed report into a pass.
+- The proof-run notes for an audit are not a capture. If the rows were not saved, the test that needs them can only skip; save the export when you run the proof.
+
 - gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
@@ -279,7 +305,21 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+
+## Going public for free Actions minutes (2026-12-02)
+
+- The repo went public so GitHub Actions minutes are free after a billing block. Before the switch, the working tree and every commit on every branch were scanned for credentials: only test placeholders were found.
+- Fork pull requests never get repository secrets, so tenant, Business Central, Cloudflare and Anthropic secrets must stay on push-only or main-only (environment) jobs. Never add `pull_request_target` to a workflow that checks out PR code.
+- In a public repo, Actions logs and artifacts are readable by anyone. Tenant captures (workflow `capture`) and migrate outputs land in artifacts: copy them to the private project store and delete the artifact straight away, and never print tenant rows in a log.
+- The cloud sandbox proxy refuses repository settings writes and artifact blob downloads. Change visibility in the owner's Chrome; GitHub then asks for a sudo check (GitHub Mobile), which only the owner can approve.
 ## Process map (L1 to L5 swimlanes)
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+
+## Governing the health catalogue (TH-016)
+- "Changed without a version bump" needs something to compare with. A committed lock (version, content fingerprint, every id ever issued) written only by an --accept command works without git history; the command refuses the change the check would fail.
+- Fingerprint the parsed content with sorted keys, not the file bytes, or a reformat forces a version bump and a restatement.
+- Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
+- Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
+- Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.

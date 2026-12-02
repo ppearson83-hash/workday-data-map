@@ -1,0 +1,515 @@
+{
+  "summary": {
+    "bound": 9,
+    "gap": 19,
+    "unbound": 0,
+    "workday_sourced_fields": 28
+  },
+  "fields": [
+    {
+      "record": "detail",
+      "field": "PAPDISVersion",
+      "alias": "papdis_version",
+      "concept": "interface.standard_version",
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PensionProviderId",
+      "alias": "pension_provider_id",
+      "concept": "pension.provider_id",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "EmployerId",
+      "alias": "employer_id",
+      "concept": "job.company",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "Group",
+      "alias": "group",
+      "concept": "pension.scheme_group",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "SubGroup",
+      "alias": "sub_group",
+      "concept": "pension.scheme_subgroup",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PayPeriodStartDate",
+      "alias": "pay_period_start_date",
+      "concept": "payroll.pay_period_start",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PayPeriodEndDate",
+      "alias": "pay_period_end_date",
+      "concept": "payroll.pay_period_end",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "ContributionDeductionDate",
+      "alias": "contribution_deduction_date",
+      "concept": "payroll.payment_date",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "FrequencyCode",
+      "alias": "frequency_code",
+      "concept": "payroll.pay_frequency",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "TaxPeriod",
+      "alias": "tax_period",
+      "concept": "payroll.tax_period",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "Title",
+      "alias": "title",
+      "concept": "person.title",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "person.legal_name does not define a title (Mr, Ms, Dr) key."
+    },
+    {
+      "record": "detail",
+      "field": "Forename1",
+      "alias": "forename1",
+      "concept": "person.legal_first_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.legal_name->>'given'",
+      "columns": [
+        "person.legal_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "Forename2",
+      "alias": "forename2",
+      "concept": "person.legal_middle_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.legal_name->>'middle'",
+      "columns": [
+        "person.legal_name"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "record": "detail",
+      "field": "Surname",
+      "alias": "surname",
+      "concept": "person.legal_last_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.legal_name->>'family'",
+      "columns": [
+        "person.legal_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "EmployeeId",
+      "alias": "employee_id",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "BirthDate",
+      "alias": "birth_date",
+      "concept": "person.date_of_birth",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "to_char(ps.date_of_birth, 'YYYY-MM-DD')",
+      "columns": [
+        "person_sensitive.date_of_birth"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "Gender",
+      "alias": "gender",
+      "concept": "person.gender",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "ps.gender",
+      "columns": [
+        "person_sensitive.gender"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "NationalInsuranceNumber",
+      "alias": "national_insurance_number",
+      "concept": "person.national_insurance_number",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "pi_nino.id_value",
+      "columns": [
+        "person_identity.id_value",
+        "person_identity.id_type"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "Address1",
+      "alias": "address1",
+      "concept": "address.line1",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "person_contact.home_address is untyped jsonb; the blueprint does not define its keys yet."
+    },
+    {
+      "record": "detail",
+      "field": "Address2",
+      "alias": "address2",
+      "concept": "address.line2",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as address.line1."
+    },
+    {
+      "record": "detail",
+      "field": "Address3",
+      "alias": "address3",
+      "concept": "address.line3",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as address.line1."
+    },
+    {
+      "record": "detail",
+      "field": "Address4",
+      "alias": "address4",
+      "concept": "address.line4",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as address.line1."
+    },
+    {
+      "record": "detail",
+      "field": "Postcode",
+      "alias": "postcode",
+      "concept": "address.postcode",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as address.line1."
+    },
+    {
+      "record": "detail",
+      "field": "Country",
+      "alias": "country",
+      "concept": "address.country",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as address.line1."
+    },
+    {
+      "record": "detail",
+      "field": "EmailAddress",
+      "alias": "email_address",
+      "concept": "contact.email_work",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.work_email",
+      "columns": [
+        "person.work_email"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "EmploymentStartDate",
+      "alias": "employment_start_date",
+      "concept": "worker.hire_date",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "to_char(e.hire_date, 'YYYY-MM-DD')",
+      "columns": [
+        "employment.hire_date"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "ExitDate",
+      "alias": "exit_date",
+      "concept": "pension.scheme_exit_date",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Workday's source is a calculated field over termination date and the pay period. The blueprint has employment.termination_date but no pension scheme membership."
+    },
+    {
+      "record": "detail",
+      "field": "ExitReasonCode",
+      "alias": "exit_reason_code",
+      "concept": "pension.exit_reason_code",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "No pension scheme membership or exit reason in the blueprint."
+    },
+    {
+      "record": "detail",
+      "field": "AssessmentCode",
+      "alias": "assessment_code",
+      "concept": "pension.assessment_category",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "UK auto-enrolment status is not in the blueprint (nor the Workday core catalog; INT-010)."
+    },
+    {
+      "record": "detail",
+      "field": "EventCode",
+      "alias": "event_code",
+      "concept": "pension.enrolment_event_code",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.assessment_category."
+    },
+    {
+      "record": "detail",
+      "field": "EventDate",
+      "alias": "event_date",
+      "concept": "pension.enrolment_event_date",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.assessment_category."
+    },
+    {
+      "record": "detail",
+      "field": "DeferralDate",
+      "alias": "deferral_date",
+      "concept": "pension.postponement_date",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.assessment_category."
+    },
+    {
+      "record": "detail",
+      "field": "AEOptOutDate",
+      "alias": "ae_opt_out_date",
+      "concept": "pension.opt_out_date",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.assessment_category."
+    },
+    {
+      "record": "detail",
+      "field": "AEOptOutReference",
+      "alias": "ae_opt_out_reference",
+      "concept": "pension.opt_out_reference",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "EnrolmentCommunicationsIssuedDate",
+      "alias": "enrolment_communications_issued_date",
+      "concept": "pension.enrolment_communications_date",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "EmployerContributionsAmount",
+      "alias": "employer_contributions_amount",
+      "concept": "pension.employer_contribution_amount",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "No payroll results in the blueprint (pay is run outside it)."
+    },
+    {
+      "record": "detail",
+      "field": "EmployeeContributionsAmount",
+      "alias": "employee_contributions_amount",
+      "concept": "pension.employee_contribution_amount",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.employer_contribution_amount."
+    },
+    {
+      "record": "detail",
+      "field": "AdditionalVoluntaryContributionsAmount",
+      "alias": "additional_voluntary_contributions_amount",
+      "concept": "pension.avc_amount",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.employer_contribution_amount."
+    },
+    {
+      "record": "detail",
+      "field": "AdditionalVoluntaryContributionsPercent",
+      "alias": "additional_voluntary_contributions_percent",
+      "concept": "pension.avc_percent",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PensionableEarningsAmount",
+      "alias": "pensionable_earnings_amount",
+      "concept": "pension.pensionable_earnings",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.employer_contribution_amount."
+    },
+    {
+      "record": "detail",
+      "field": "EmployerContributionsPercent",
+      "alias": "employer_contributions_percent",
+      "concept": "pension.employer_contribution_percent",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "EmployeeContributionsPercent",
+      "alias": "employee_contributions_percent",
+      "concept": "pension.employee_contribution_percent",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "SalarySacrificeIndicator",
+      "alias": "salary_sacrifice_indicator",
+      "concept": "pension.salary_sacrifice_flag",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "TotalGrossQualifyingEarningsAmount",
+      "alias": "total_gross_qualifying_earnings_amount",
+      "concept": "pension.gross_qualifying_earnings",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as pension.employer_contribution_amount."
+    },
+    {
+      "record": "detail",
+      "field": "WorkerExclusionCode",
+      "alias": "worker_exclusion_code",
+      "concept": "pension.worker_exclusion_code",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "StatutoryLetterCode",
+      "alias": "statutory_letter_code",
+      "concept": "pension.statutory_letter_code",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "IsIndividualAlreadyMemberOfQPS",
+      "alias": "is_individual_already_member_of_qps",
+      "concept": "pension.existing_qps_member_flag",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "ReenrolmentIndicator",
+      "alias": "reenrolment_indicator",
+      "concept": "pension.reenrolment_indicator",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "SecondaryEmailAddress",
+      "alias": "secondary_email_address",
+      "concept": "contact.email_secondary",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "StagingDate",
+      "alias": "staging_date",
+      "concept": "employer.ae_staging_date",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "CyclicalReenrolmentDate",
+      "alias": "cyclical_reenrolment_date",
+      "concept": "employer.cyclical_reenrolment_date",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "MessageFunctionCode",
+      "alias": "message_function_code",
+      "concept": "interface.message_function_code",
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PayReferenceStartDate",
+      "alias": "pay_reference_start_date",
+      "concept": "payroll.pay_reference_period_start",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "PayReferenceEndDate",
+      "alias": "pay_reference_end_date",
+      "concept": "payroll.pay_reference_period_end",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "OptOutWindowEndDate",
+      "alias": "opt_out_window_end_date",
+      "concept": "pension.opt_out_window_end_date",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

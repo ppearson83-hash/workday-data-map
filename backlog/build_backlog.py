@@ -24,7 +24,8 @@ key = lambda i: (i["priority"], -int(i["value"]), EFF.get(i["effort"], 9), i["id
 items.sort(key=key)
 iteration_path = os.path.join(ROOT, "backlog/iteration.json")
 meta = json.load(open(iteration_path)) if os.path.exists(iteration_path) else {"iteration": 1}
-out = {"generated": datetime.date.today().isoformat(), "iteration": meta["iteration"],
+# BACKLOG_DATE pins the date, so CI can rebuild with the committed date and compare (backlog-light.yml, AI-031)
+out = {"generated": os.environ.get("BACKLOG_DATE") or datetime.date.today().isoformat(), "iteration": meta["iteration"],
        "areas": [{"key": k, "name": NAMES[k], "vision": areas[k].get("vision", ""),
                   "open_questions_for_owner": areas[k].get("open_questions_for_owner", [])} for k in ORDER if k in areas],
        "counts": {"wishes": len(wishes), "items": len(items),
@@ -103,6 +104,16 @@ open(os.path.join(ROOT, "backlog/MODULES.md"), "w").write("\n".join(md))
 # Data for the "Project status" artifact (backlog/status/index.html fetches status.json)
 ws = json.load(open(os.path.join(ROOT, "backlog/workstreams.json")))
 waiting = json.load(open(os.path.join(ROOT, "backlog/waiting.json")))
+# AI-029: rebuild the owner decision pack, then show the decisions kept for the owner under "Waiting on you".
+import subprocess, sys
+_pack = subprocess.run([sys.executable, os.path.join(ROOT, "backlog/tools/decision_pack.py")], capture_output=True, text=True)
+if _pack.returncode:
+    raise SystemExit("decision pack failed:\n" + _pack.stdout + _pack.stderr)
+for _d in json.load(open(os.path.join(ROOT, "backlog/decisions/pack.json")))["decisions"]:
+    if _d["status"] != "owner" or "demo tenant" in _d["short"]:
+        continue  # the tenant extension is already in waiting.json with its sign-in step
+    waiting.append({"title": "Decide: " + _d["short"],
+                    "note": f"Holds up {_d['blocks_count']} item{'' if _d['blocks_count'] == 1 else 's'}. If you say nothing by {_d['take_by']} we go with: {_d['default']}"})
 open_prs = json.load(open(os.path.join(ROOT, "backlog/open_prs.json")))
 done = sum(1 for i in items if i.get("status") == "done")
 status = {"updated": out["generated"], "iteration": out["iteration"],

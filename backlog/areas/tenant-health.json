@@ -2,9 +2,7 @@
  "area": "tenant-health",
  "vision": "Give every Workday tenant owner one honest, evidenced number (the Tenant Health Score, 300 to 850) built from read-only checks across data, configuration and integrations, so they can watch health improve extract by extract and show an auditor why it moved. Reuse the assessment engine, Workday's own delivered audits and the map, and keep every snapshot private, hash-chained and free of personal data.",
  "open_questions_for_owner": [
-  "May the demo tenant's health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday's native audits from day one, were taken as proposed on 2026-12-01 under the owner's standing approval.)",
-  "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-  "When a severity 5 check could not be tested, should the score be capped at 669 ('Fair', as proposed in TH-001) or withheld as 'Not scored'?"
+  "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?"
  ],
  "items": [
   {
@@ -43,7 +41,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/health/SCORE.md; backlog/health/score.py; backlog/health/checks.json (catalogue 0.1, 87 checks)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-002",
@@ -83,7 +81,7 @@
     "TH-001"
    ],
    "evidence": "/mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-003",
@@ -592,7 +590,7 @@
     "TH-001"
    ],
    "evidence": "backlog/health/checks.json notes and dropped list; HEALTH_BRIEF.md grounding rules",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-017",

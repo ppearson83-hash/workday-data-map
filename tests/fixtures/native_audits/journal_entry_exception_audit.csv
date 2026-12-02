@@ -1,0 +1,3 @@
+Journal,Object ID,Classification,Severity,Problem,Solution,Preparer Name,Bank Account Number,Amount
+Sample Journal 1,SYN-JE-001,Journal,Warning,Synthetic problem: journal line has an inactive cost centre.,Correct the worktag and repost.,Planted Person-One,PLANTED-BANK-0001,987654.32
+Sample Journal 2,SYN-JE-002,Journal,Information,Synthetic note: journal memo is empty.,Add a memo.,Planted Person-Two,PLANTED-BANK-0002,123456.78

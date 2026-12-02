@@ -1,11 +1,7 @@
 {
  "area": "data-map",
  "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. One knowledge base snapshot under one contract feeds the explorer, the MCP server, the assessment and the integration engine, and the explorer lets leaders, managers and employees read coverage, gaps and lifecycle chains without SQL.",
- "open_questions_for_owner": [
-  "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
-  "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first."
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "MAP-001",
@@ -98,7 +94,7 @@
     "MAP-011"
    ],
    "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7; finance-kb/README.md key finding 1 (515 of 684 stubs, no ledger tables), kb/reports/{hr,psa,finance}.json",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-004",
@@ -135,7 +131,7 @@
     "MAP-011"
    ],
    "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py; mcp/README.md ('a chain row takes the weakest source of its hops'), mcp/data/map.json.gz (1,008 chain rows all inferred); pipeline/kb.py (confidence='' on Finance and PSA process rows)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-005",
@@ -238,7 +234,7 @@
     "MAP-017"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-008",
@@ -728,7 +724,7 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: approving_groups filled 0, initiating_groups filled 92, no view column); kb/reports/finance.md (0 errors, 6 warnings, no statement of absent fact types); mcp/README.md ('Finance publishes initiating groups and the policy domain only', test 'no tenant-read field reaches the bundle'); backlog/ITERATION_3.md and backlog/INBOX.md (AI-017 criterion 1 unmet)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-024",
@@ -815,7 +811,7 @@
     "MAP-011"
    ],
    "evidence": "data/*.parquet, app.js",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-027",
@@ -870,7 +866,7 @@
     "MAP-011"
    ],
    "evidence": "kb/snapshot/, data/processes",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

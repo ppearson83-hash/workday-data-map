@@ -3,8 +3,7 @@
  "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
  "open_questions_for_owner": [
   "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
-  "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
-  "Live tenant writes: until SEC-024 is built, do the two write tools on /live/mcp stay on for the demo tenant or get switched off, and which tenants do you name on the non-production list (is any customer or partner implementation tenant ever allowed to receive a write)?"
+  "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
  ],
  "items": [
   {
@@ -190,7 +189,7 @@
     "SEC-027"
    ],
    "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "SEC-006",
@@ -479,7 +478,7 @@
    ],
    "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "SEC-014",
@@ -778,7 +777,7 @@
     "INT-001"
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-023",
@@ -885,7 +884,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md (audit line: session hash, 'does not name a person', Vercel runtime logs); backlog/decisions/SEC-001-agent-identity.md open point 1; blueprint/core/migrations/0005_events_and_processes.sql (actor_person_id, via_agent); backlog/ITERATION_3.md (free Vercel plan)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-026",
@@ -916,7 +915,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-027",
@@ -981,7 +980,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-029",
@@ -1014,6 +1013,41 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-030",
+   "title": "Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths",
+   "type": "build",
+   "problem": "SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.",
+   "outcome": "The leak suite covers every sensitive table and every way in, so a project manager cannot see pay, bank or cost rates outside their line through SQL, REST or an MCP tool, and explain_access only answers for people the caller may see.",
+   "personas": [
+    "ciso",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "CISO-03",
+    "MGR-14"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Compensation and bank tables have policies and leak cases for every role, as a person and as an agent",
+    "PSA project tables and blended or banded cost rates have policies; a project manager sees rates only in the form their role allows (test)",
+    "The segment scope works in role_assignment and has positive and negative cases",
+    "The same leak cases run through the REST API and every MCP tool once an API over the core exists, and the report is published as a build artefact",
+    "explain_access refuses a person id the caller cannot see (test), and the artefact upload no longer adds a second error when the job fails early"
+   ],
+   "depends_on": [
+    "SEC-005",
+    "HR-002",
+    "PSA-001"
+   ],
+   "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
    "status": "proposed"
   }
  ]

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Workday -> Business Central pipeline CLI. Same library as the Vercel function; no time limit here.
 //   node migrate/cli.mjs check
-//   node migrate/cli.mjs discover --search journal [--fields <dataSourceId>]
+//   node migrate/cli.mjs discover --search journal,ledger [--fields <dataSourceId>,<dataSourceId>]
 //   node migrate/cli.mjs setup [--apply]      (chart of accounts, dimensions, accounting periods)
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]

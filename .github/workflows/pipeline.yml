@@ -5,7 +5,22 @@ name: pipeline
 on:
   workflow_call:
   pull_request:
+    paths:
+      - '**'
+      - '.github/**'
+      - '!backlog/**'
+      - 'backlog/health/**'      # feeds data/health_checks.parquet
+      - 'backlog/tools/**'       # tested by pytest
+      - '!BACKLOG.md'
+      - '!backlog.json'
+      - '!docs/**'
   workflow_dispatch:
+
+# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# get a group unique to their run, so they never cancel each other or a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pipeline-pr-{0}', github.event.pull_request.number) || format('pipeline-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

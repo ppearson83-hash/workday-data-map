@@ -8,6 +8,10 @@ test('overview shows area cards and the most connected tables', async ({ page })
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
   await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
+  // shared design system: insights with why and what to do, and charts with a takeaway
+  await expect(page.locator('#ovinsights .ds-insight')).toHaveCount(2);
+  await expect(page.locator('#ovinsights .ds-insight').first()).toContainText('Why it matters');
+  await expect(page.locator('body')).toHaveClass(/\bds\b/);
 });
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {
@@ -52,6 +56,19 @@ test('processes tab lists HR, Finance and PSA processes and opens one', async ({
   await expect(page).toHaveURL(/#processes\//);
   await expect(page.locator('#pdetail h2')).toHaveText(name);
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
+});
+
+test('MAP-004: processes show source, confidence and an evidence grade, and sort by grade', async ({ page }) => {
+  await openExplorer(page, 'processes/create_project');
+  await expect(page.locator('#pdetail h2')).toBeVisible();
+  await expect(page.locator('#pdetail .meta .grade')).toHaveText(/^[A-D]$/);
+  await expect(page.locator('#pdetail .meta .prov')).toHaveAttribute('data-source', /^(catalog|workday_docs|public_api_directory|tenant|inferred)$/);
+  await expect(page.locator('#pdetail .pill.k .prov').first()).toBeVisible();   // each API operation carries a badge
+  await page.locator('#psort').selectOption('grade');
+  const grades = await page.locator('#plist .row').evaluateAll(rows => rows.map(r => r.dataset.grade));
+  expect(grades.length).toBeGreaterThan(100);
+  expect(grades).toEqual([...grades].sort());
+  expect(new Set(grades).size).toBeGreaterThanOrEqual(3);
 });
 
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
@@ -176,4 +193,46 @@ test('needs no DuckDB extension host: loads with extensions.duckdb.org blocked',
   await page.route('https://extensions.duckdb.org/**', route => route.abort());
   await openExplorer(page);
   await expect(page.locator('#areas .card')).toHaveCount(6);
+});
+
+test('map tab draws the whole map, searches, and zooms from districts down to columns', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="map"]').click();
+  await expect(page.locator('#v-map canvas')).toBeVisible();
+  await expect(page.locator('#mcrumbs')).toContainText('Whole map');
+  const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
+  await expect.poll(async () => (await state()).columns).toBe(true);
+  expect((await state()).tables).toBe(1250);
+  // the canvas is not blank
+  const painted = await page.evaluate(() => {
+    const c = document.querySelector('#mcanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+    return seen.size;
+  });
+  expect(painted).toBeGreaterThan(10);
+  // search flies to a table and opens its panel
+  const k0 = (await state()).k;
+  await page.locator('#mq').fill('worker');
+  await expect(page.locator('#mres .mr').first()).toBeVisible();
+  await page.locator('#mq').press('Enter');
+  await expect(page.locator('#mpanel')).toBeVisible();
+  await expect.poll(async () => (await state()).k).toBeGreaterThan(k0 * 3);
+  expect((await state()).sel).toBe('worker');
+  // a process becomes a transit line
+  await page.evaluate(() => { location.hash = 'map/hire'; });
+  await expect(page.locator('#mpanel')).toContainText('Transit line');
+  // search also reaches columns, security groups and domains
+  for (const [text, kind] of [['legal_name', 'Column'], ['administrator', 'Security group'], ['worker data', 'Domain']]) {
+    await page.locator('#mq').fill(text);
+    await expect(page.locator('#mres .mr .mk', { hasText: kind }).first()).toBeVisible();
+  }
+  await page.locator('#mq').fill('');
+  // switch to the universe view
+  await page.locator('#mlayout button[data-l="galaxy"]').click();
+  await expect.poll(async () => (await state()).layout).toBe('galaxy');
+  await expect(page.locator('#mcrumbs')).toContainText('Universe');
+  // back on the street plan, the transit line sits on its stops (no stale universe positions)
+  await page.locator('#mlayout button[data-l="city"]').click();
+  const ok = await page.evaluate(async () => (await import('./map.js')).routeOnStops());
+  expect(ok).toBe(true);
 });
