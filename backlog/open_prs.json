@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
  },
  {
-  "number": 187,
-  "title": "TH-004: score a connector pull with the health checks",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/187"
- },
- {
   "number": 188,
   "title": "FIN-028: intercompany journals and eliminated consolidation",
   "state": "Ready for review",
@@ -52,12 +46,6 @@
   "title": "SEC-033: gated pull plan from tenant health packs",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/194"
- },
- {
-  "number": 195,
-  "title": "ASM-003: privacy controls for pay equity and special-category checks",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/195"
  },
  {
   "number": 196,
