@@ -111,6 +111,7 @@ PUBLISHED = {
     'security_groups': ('kb',),                   # security group -> typical domains
     'relationships': (),                          # table -> table (catalog foreign keys)
     'domains': (),                                # table/column -> security domain (catalog)
+    'chain': ('kb', 'evidence_grade'),            # table -> process -> operation -> domains (MAP-007)
 }
 
 
