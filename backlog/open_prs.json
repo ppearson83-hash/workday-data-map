@@ -52,5 +52,11 @@
   "title": "ASM-009: regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/197"
+ },
+ {
+  "number": 199,
+  "title": "Architecture: mark Fabric and staging as on main",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/199"
  }
 ]
