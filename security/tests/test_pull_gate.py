@@ -198,8 +198,10 @@ def test_requests_are_pinned_to_the_tenant_and_to_reads():
     in_read(g, lambda gg: gg.request('GET', f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?query=SELECT+gender+FROM+allWorkers'))
     hyphen = ('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:wd="urn:com.workday/bsvc">'
               '<env:Body><wd:Get_User-Based_Security_Group_Assignments_Request/></env:Body></env:Envelope>')
-    in_read(g, lambda gg: gg.request('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', hyphen))
-    assert len(mock.requests) == 3
+    g._reading = {'source': 'op:Human_Resources.get_user-based_security_group_assignments'}   # a hyphenated Get_ name
+    g.check_request('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', hyphen)
+    g._reading = None
+    assert len(mock.requests) == 2
 
 
 def test_a_read_outside_the_plan_is_refused():

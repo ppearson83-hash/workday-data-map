@@ -1093,6 +1093,21 @@ core,party,company_id,internal,"Counterparty master data (supplier, customer, pa
 core,party,valid_during,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,created_at,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,tax_id,gov_id,Government or tax identifier; a sole trader's is personal.,blueprint/core/migrations/0016_party.sql
+core,bp_task,summary,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,diff,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,context,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,waiting_on,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,owning_role,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,requester_written,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,delegation_id,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,delegator_person_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,delegate_person_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,valid_during,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,bp_types,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,created_at,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,revoked_at,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,event_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 finance,ledger_target_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_target_setting,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_target_setting,effective_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
