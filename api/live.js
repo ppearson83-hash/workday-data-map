@@ -1,6 +1,7 @@
 // Vercel serverless entry for the live, sign-in-protected tenant MCP endpoint and its OAuth routes.
 // Routes arrive via vercel.json rewrites as /api/live?route=<name>; see mcp/LIVE.md.
-import { handleLive } from '../mcp/live.js';
+import { handleLive, config } from '../mcp/live.js';
+import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { loadMap } from '../mcp/server.js';
 
 loadMap(); // warm the bundle at cold start
@@ -29,7 +30,9 @@ export default async function handler(req, res) {
   const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   let out;
   try {
-    out = ROUTES.has(route)
+    // The Tenant health page (/health) signs in through the same Workday callback; its state is a sealed 'hstate'.
+    if (route === 'callback' && isHealthState(config(), query.state)) out = await healthCallback({ query, headers: req.headers, ip }, config());
+    else out = ROUTES.has(route)
       ? await handleLive({ method: req.method, route, query, body, headers: req.headers, ip })
       : { status: 404, headers: { 'Content-Type': 'application/json' }, body: '{"error":"not_found"}' };
   } catch (e) {
