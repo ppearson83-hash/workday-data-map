@@ -14,5 +14,13 @@
         "error": "mandatory field is blank"
       }
     ]
-  }
+  },
+  "decisions": [
+    {
+      "decision": "DEC-004",
+      "field": "active",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
 }
