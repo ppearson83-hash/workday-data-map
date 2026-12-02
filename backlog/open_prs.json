@@ -6,15 +6,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
  },
  {
-  "number": 74,
-  "title": "Finance: close the control holes (FIN-018) and keep-your-ledger contract (FIN-019)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
- },
- {
   "number": 100,
   "title": "Record six owner decisions from cards; keepNames note for design builders",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
  },
  {

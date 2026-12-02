@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blueprint/finance/ledger_target/journal_export.schema.json",
+  "title": "Journal export record (FIN-019)",
+  "description": "One balanced journal, as handed to a ledger target. The built-in ledger and an external package read the same record. Amounts are decimal strings in the company's base currency, so no float rounding crosses the boundary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "idempotency_key", "export_id", "header", "lines"],
+  "properties": {
+    "contract_version": {"const": "1.0"},
+    "idempotency_key": {
+      "description": "Stable for one version of one source event: '<source_kind>:<source_document_id>:v<version>'. A retry sends the same key. A changed journal for the same event gets the next version, and the earlier key is marked superseded.",
+      "type": "string",
+      "pattern": "^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$"
+    },
+    "export_id": {
+      "description": "Short code derived from the idempotency key, used as the external document number. 'FL' plus 12 base32 characters of sha256(idempotency_key), so it fits Business Central's 20-character document number.",
+      "type": "string",
+      "pattern": "^FL[A-Z2-7]{12}$"
+    },
+    "supersedes": {
+      "description": "idempotency_key of the earlier version this one replaces, if any. The sender checks the earlier export never posted before sending this one.",
+      "type": ["string", "null"]
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["company_code", "accounting_date", "period", "journal_source", "source_document", "base_currency", "memo", "posted_by_type"],
+      "properties": {
+        "company_code": {"type": "string", "minLength": 1},
+        "accounting_date": {"type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "period": {"description": "YYYY-MM fiscal period the sender believes is open.", "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"},
+        "journal_source": {"enum": ["manual", "customer_invoice", "supplier_invoice", "payroll", "settlement", "depreciation", "allocation", "revaluation", "reversal"]},
+        "source_document": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id", "number"],
+          "properties": {
+            "kind": {"type": "string"},
+            "id": {"type": "string", "format": "uuid"},
+            "number": {"description": "Human-readable number of the source document (invoice number, pay run id).", "type": "string", "minLength": 1}
+          }
+        },
+        "base_currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "memo": {"type": "string", "maxLength": 100},
+        "reverses_export_id": {"type": ["string", "null"], "pattern": "^FL[A-Z2-7]{12}$"},
+        "posted_by_type": {"enum": ["human", "agent", "integration", "system"]}
+      }
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line_no", "account", "debit", "credit", "description", "dimensions"],
+        "properties": {
+          "line_no": {"type": "integer", "minimum": 1},
+          "account": {"description": "Account code in OUR chart; the target's code comes from the account map.", "type": "string", "minLength": 1},
+          "debit": {"type": "string", "pattern": "^\\d+\\.\\d{2}$"},
+          "credit": {"type": "string", "pattern": "^\\d+\\.\\d{2}$"},
+          "description": {"type": "string", "maxLength": 100},
+          "txn_currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
+          "txn_amount": {"type": ["string", "null"], "pattern": "^-?\\d+\\.\\d{2,4}$"},
+          "party": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["kind", "code"],
+            "properties": {"kind": {"enum": ["customer", "supplier", "worker"]}, "code": {"type": "string"}}
+          },
+          "dimensions": {
+            "description": "Our dimension type code to value code, for example {\"cost_center\": \"CC100\"}. The dimension map gives the target's code.",
+            "type": "object",
+            "additionalProperties": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    }
+  }
+}
