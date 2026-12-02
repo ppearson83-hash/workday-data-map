@@ -1,7 +1,7 @@
 """Golden-question eval for the explorer's plain-English SQL box (AI-032).
 
   python3 evals/nl2sql/run.py                      reference mode (CI, no model): every reference_sql runs on data/,
-                                                   returns rows, and passes both guards (nl2sql/guard.mjs via node)
+                                                   returns rows, and passes the browser's checks (nl2sql/guard.mjs via node, then DuckDB's parser)
   python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql
                                                    model mode: asks each question, vets the SQL the same way the browser
                                                    does, runs it on data/ and scores it against the reference
@@ -41,24 +41,31 @@ def connect():
 
 
 def vet(con, sqls):
-    """Run guardSql then checkParsed (the browser's checks) on each SQL. Returns [{ok, reason}]."""
-    parsed = []
-    for s in sqls:
-        try:
-            parsed.append(json.loads(con.execute("select json_serialize_sql(?)", [s.strip().rstrip(";")]).fetchone()[0]))
-        except Exception as e:  # noqa: BLE001
-            parsed.append({"error": True, "error_message": str(e)})
+    """The browser's checks (app.js vetSql): guardSql, then DuckDB's parser must name only the map's views
+    (get_table_names, the C++ GetTableNames DuckDB-WASM's getTableNames uses) and bind one statement (EXPLAIN here,
+    prepare() there; neither runs the query). Returns [{ok, reason}]."""
     script = (
-        "import { guardSql, checkParsed } from './nl2sql/guard.mjs';"
-        "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const {items,views}=JSON.parse(d);"
-        "console.log(JSON.stringify(items.map(([s,p])=>{const g=guardSql(s);if(!g.ok)return g;const c=checkParsed(p,views);"
-        "return c.ok?{ok:true}:c;})));});"
+        "import { guardSql, checkTables } from './nl2sql/guard.mjs';"
+        "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const {sqls}=JSON.parse(d);"
+        "console.log(JSON.stringify(sqls.map(s=>guardSql(s))));});"
     )
-    out = subprocess.run(
-        ["node", "--input-type=module", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True,
-        input=json.dumps({"items": list(zip(sqls, parsed)), "views": list(VIEWS)}),
-    )
-    return json.loads(out.stdout)
+    out = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, check=True, capture_output=True,
+                         text=True, input=json.dumps({"sqls": sqls}))
+    guarded = json.loads(out.stdout)
+    views = {v.lower() for v in VIEWS}
+    res = []
+    for g in guarded:
+        if not g["ok"]:
+            res.append(g); continue
+        try:
+            bad = [t for t in con.get_table_names(g["sql"]) if t.lower() not in views]
+            if bad:
+                res.append({"ok": False, "reason": f"reads {bad[0]}, which is not one of the map's views"}); continue
+            con.execute("explain " + g["sql"])
+            res.append({"ok": True})
+        except Exception as e:  # noqa: BLE001
+            res.append({"ok": False, "reason": f"DuckDB refused it: {e}"})
+    return res
 
 
 def score(kind, ref_rows, got_rows):

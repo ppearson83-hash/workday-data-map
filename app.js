@@ -497,7 +497,7 @@ async function initAsk() {
   if (!on) return; // not switched on here (local without a key, or the old Vercel site): the box stays hidden
   $('#nlbox').hidden = false;
   $('#nlex').innerHTML = NL_EXAMPLES.map(q => `<button type="button">${esc(q)}</button>`).join('');
-  $('#nlex').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { $('#nlq').value = e.target.textContent; askSql(); } });
+  $('#nlex').addEventListener('click', e => { if (e.target.tagName === 'BUTTON' && !asking) { $('#nlq').value = e.target.textContent; askSql(); } });
   $('#nlgo').addEventListener('click', askSql);
   $('#nlq').addEventListener('keydown', e => { if (e.key === 'Enter') askSql(); });
 }
@@ -517,10 +517,12 @@ async function askSql() {
   const question = $('#nlq').value.trim();
   if (!question || asking) return;
   asking = true; $('#nlgo').disabled = true; $('#nlstat').textContent = 'Writing SQL…';
+  const before = $('#sqlq').value;
   try {
     const r = await fetch('api/nl2sql', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question})});
     const a = await r.json().catch(() => ({}));
     if (!r.ok) { $('#nlstat').textContent = a.message || `Could not write SQL (${r.status}).`; return; }
+    if ($('#sqlq').value !== before) { $('#nlstat').textContent = 'You edited the SQL while it was being written, so it was left as you have it. Ask again to replace it.'; return; }
     if (a.sql) $('#sqlq').value = a.sql;
     if (!a.ok) { $('#nlstat').textContent = `Not run: ${a.reason || 'the SQL failed the safety check'}. Edit it or ask again.`; return; }
     const v = await vetSql(a.sql);

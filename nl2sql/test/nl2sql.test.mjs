@@ -1,7 +1,7 @@
 // AI-032: guard, prompt and handler tests (no network, no model). Run: node --test nl2sql/test/nl2sql.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardSql, extractSql, checkParsed, checkTables } from '../guard.mjs';
+import { guardSql, extractSql, checkTables } from '../guard.mjs';
 import { handleNl2Sql, pickProvider, SYSTEM, VIEWS, CLAUDE_MODEL } from '../server.mjs';
 
 test('guard accepts read-only queries', () => {
@@ -23,7 +23,8 @@ test('guard refuses writes, settings, files, URLs and stacked statements', () =>
     "copy tbl to 'x.csv'", "install httpfs", "load httpfs", "create table x as select 1",
     "select * from read_csv('https://evil.example/x.csv')", "select * from 'https://evil.example/x.csv'",
     "select * from tbl join 'secrets.parquet' using (x)", "select * from parquet_scan('x')", "select getenv('HOME')",
-    "select * from query('drop table tbl')", 'select * from tbl join test_all_types() t on true', 'select * from sql_auto_complete(\'x\')', '', 'explain select 1', 'call pragma_version()',
+    "select * from query('drop table tbl')", "select $$'$$ as a, * from tbl, read_csv('x.csv') --'",
+    'select * from tbl, "read_csv"(\'x.csv\')', 'select * from information_schema.tables', 'select * from tbl join test_all_types() t on true', 'select * from sql_auto_complete(\'x\')', '', 'explain select 1', 'call pragma_version()',
   ]) assert.equal(guardSql(s).ok, false, s);
 });
 
@@ -37,19 +38,6 @@ test('checkTables allows only the map views', () => {
 test('extractSql takes the first fenced block', () => {
   assert.equal(extractSql('Here:\n```sql\nselect 1\n```\nThat is it.'), 'select 1');
   assert.equal(extractSql('select 2'), 'select 2');
-});
-
-test('checkParsed allows only the map views, CTEs and unnest/range', () => {
-  const base = (name, extra = {}) => ({ type: 'BASE_TABLE', table_name: name, schema_name: '', catalog_name: '', ...extra });
-  const one = (node) => ({ error: false, statements: [{ node }] });
-  assert.equal(checkParsed(one({ from_table: base('tbl') }), VIEWS).ok, true);
-  assert.equal(checkParsed(one({ cte_map: { map: [{ key: 'x' }] }, from_table: base('x') }), VIEWS).ok, true);
-  assert.equal(checkParsed(one({ from_table: base('x.csv') }), VIEWS).ok, false);
-  assert.equal(checkParsed(one({ from_table: base('t', { schema_name: 'information_schema' }) }), VIEWS).ok, false);
-  assert.equal(checkParsed(one({ from_table: { type: 'TABLE_FUNCTION', function: { function_name: 'read_csv' } } }), VIEWS).ok, false);
-  assert.equal(checkParsed(one({ from_table: { type: 'TABLE_FUNCTION', function: { function_name: 'unnest' } } }), VIEWS).ok, true);
-  assert.equal(checkParsed({ error: false, statements: [{}, {}] }, VIEWS).ok, false);
-  assert.equal(checkParsed({ error: true, error_message: 'Only SELECT statements can be serialized to json!' }, VIEWS).ok, false);
 });
 
 test('prompt carries the schema and rules but no data rows', () => {

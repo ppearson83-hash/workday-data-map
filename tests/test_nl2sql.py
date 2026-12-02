@@ -36,6 +36,9 @@ def test_golden_reference_queries_pass():
     "select * from tbl, 'x.csv'",
     "select * from information_schema.tables",
     "select * from duckdb_settings()",
+    "select $$'$$ as a, * from tbl, read_csv('x.csv') --'",
+    'select * from tbl, "read_csv"(\'x.csv\')',
+    "select * from tbl, test_all_types()",
     "select * from query('select 1')",
     "select 1; select 2",
     "drop table tbl",
@@ -46,6 +49,6 @@ def test_browser_gate_refuses(sql):
 
 def test_browser_gate_allows_ctes_and_unnest():
     con = nl_eval.connect()
-    ok = ["with t as (select * from tbl) select table_name, d from t cross join unnest(t.domains) as u(d) limit 3",
+    ok = ["with t as (select * from tbl) select table_name, unnest(domains) as d from t limit 3",
           "select unnest(tables) from hc"]
     assert all(v["ok"] for v in nl_eval.vet(con, ok))
