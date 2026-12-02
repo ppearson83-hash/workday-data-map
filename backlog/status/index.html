@@ -77,6 +77,7 @@ summary:hover{background:var(--accent-soft)}summary:focus-visible{outline:2px so
   <div class="stats" id="stats"></div>
   <div class="bar" id="bar" role="img" aria-label="Progress"></div>
   <section id="streams"><div class="head"><h2>Workstreams</h2><small>what is running and what has landed</small></div><div class="list" id="streamList"></div></section>
+  <section id="modsec" hidden><div class="head"><h2>Modules</h2><small>each owns its own folders, so they build in parallel</small></div><div class="list" id="modList"></div></section>
   <section id="prsec" hidden><div class="head"><h2>Not yet live</h2><small>open pull requests, built but not merged</small></div><div class="list" id="prList"></div></section>
   <section><div class="head"><h2>Backlog</h2><small id="shown"></small></div>
     <div class="filters" id="filters"></div></section>
@@ -124,6 +125,11 @@ function render(){
   const bar=document.getElementById("bar");bar.replaceChildren();
   [["d",n("done")],["p",n("in_progress")]].forEach(([c,v])=>{const i=el("i",c);i.style.width=(100*v/Math.max(1,items.length))+"%";bar.append(i)});
   const sl=document.getElementById("streamList");sl.replaceChildren(...D.workstreams.map(w=>row(w,true)));
+  const ml=document.getElementById("modList");ml.replaceChildren();
+  (D.modules||[]).forEach(m=>{const r=el("div","pr");r.style.gridTemplateColumns="minmax(0,1fr) auto";const act=m.queue.filter(q=>q.status!=="proposed"),nx=m.queue.find(q=>q.status==="proposed"&&q.ready);
+    const t=el("span","t");t.append(el("b",null,m.name+" "));t.append(act.length?"Building "+act.map(q=>q.id).join(", ")+". ":"Nothing building. ");t.append(nx?"Next: "+nx.id+" "+nx.title:"Next: nothing ready");
+    t.title="Owns "+m.owns.join(", ");r.append(t,el("span","pill",m.done+" of "+m.total+" done"));ml.append(r)});
+  document.getElementById("modsec").hidden=!ml.children.length;
   const pl=document.getElementById("prList");pl.replaceChildren();
   (D.open_prs||[]).forEach(p=>{const r=el("div","pr");const a=el("a",null,"#"+p.number);if(/^https:\/\//.test(p.link||"")){a.href=p.link;a.target="_blank";a.rel="noopener"}
     r.append(a,el("span","t",p.title),el("span","pill",p.state));pl.append(r)});

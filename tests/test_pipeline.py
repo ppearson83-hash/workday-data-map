@@ -184,9 +184,12 @@ def test_manifest_pipeline_code_hash(manifest):
 # --- environment ----------------------------------------------------------
 
 def test_lock_file_pins_exact_versions():
+    # SEC-018: each entry is 'name==version \\' followed by its '--hash=sha256:' lines
     lines = [l.strip() for l in open(os.path.join(ROOT, 'requirements.lock')) if l.strip() and not l.startswith('#')]
-    loose = [l for l in lines if '==' not in l or any(c in l for c in '<>~*')]
-    assert lines and not loose, f'requirements.lock has unpinned entries: {loose}'
+    pins = [l.rstrip('\\').strip() for l in lines if not l.startswith('--hash=')]
+    loose = [l for l in pins if '==' not in l or any(c in l for c in '<>~*')]
+    assert pins and not loose, f'requirements.lock has unpinned entries: {loose}'
+    assert len([l for l in lines if l.startswith('--hash=sha256:')]) >= len(pins), 'requirements.lock is missing --hash lines'
 
 
 def test_bundle_domain_groups_are_single_groups():
