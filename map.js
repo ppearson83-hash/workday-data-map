@@ -1,7 +1,9 @@
 // "Map" tab: the whole data map as one zoomable picture, from macro to micro.
 // City view: areas are districts, sub-areas are neighbourhoods, tables are buildings (sized by column count),
 // columns are the rooms inside a building, relationships are the roads, and a business process is a transit line
-// through the tables it touches. Galaxy view: the same data as galaxies, star systems and planets.
+// through the tables it touches. Under the street plan, the underground holds the ways data gets in and out (APIs,
+// connectors, implementation services) in levels by how open the access is, each station linked up to the buildings
+// it reaches (underground/routes.json). Galaxy view: the same data as galaxies, star systems and planets.
 // Everything is drawn client-side on one canvas from the published data (DuckDB in the browser); no tenant data.
 
 const AREAS = ['HR', 'Finance', 'PSA', 'Platform', 'Shared', 'Student'];
@@ -74,10 +76,14 @@ const S = {
   edges: [], highways: [], out: new Map(), inn: new Map(),
   columns: null, procs: [], procTables: new Map(), groups: [], domains: null,
   sel: null, hover: null, hoverCol: null, focus: null, // focus = {label, set:Set<table>, route:[table...], color}
+  under: null, showUnder: true, levels: [], stations: [], stById: new Map(), stByTable: new Map(), hoverSt: null, hoverOp: null, implDetail: null,
   dirty: true,
 };
 
-export const mapState = () => ({ tables: S.tables.length, layout: S.layout, sel: S.sel?.name || null, focus: S.focus?.label || null, columns: !!S.columns, k: S.cam.k });
+export const mapState = () => ({ tables: S.tables.length, layout: S.layout, sel: S.sel?.name || null, focus: S.focus?.label || null, columns: !!S.columns, k: S.cam.k,
+  underground: S.stations.length, levels: S.levels.map((l) => l.name), station: S.focus?.kind === 'station' ? S.focus.st.id : null });
+// Every station sits inside its own level band and below the street.
+export const undergroundInBands = () => S.stations.every((s) => s.r.y >= s.level.r.y && s.r.y + s.r.h <= s.level.r.y + s.level.r.h && s.r.x >= 0 && s.r.x + s.r.w <= CITY.W + 0.5);
 
 export const routeOnStops = () => (S.focus?.route || []).every((t) => { const c = center(t); return c.x >= t.r.x && c.x <= t.r.x + t.r.w && c.y >= t.r.y && c.y <= t.r.y + t.r.h; });
 
@@ -92,7 +98,7 @@ async function init(q) {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); legend(); S.dirty = true; });
   new MutationObserver(() => { readTheme(); legend(); S.dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   buildDom();
-  const [tables, edges, apiCount, procCount, procs, ptab, groups] = await Promise.all([
+  const [tables, edges, apiCount, procCount, procs, ptab, groups, under] = await Promise.all([
     q(`select table_name, business_object, area, subarea, n_columns::int n_columns, n_domains::int n_domains, inbound::int inbound, outbound::int outbound from tbl`),
     q(`select from_table, to_table, count(*)::int n from rel where from_table <> to_table group by all`),
     q(`select t, count(*)::int n from (select unnest(tables) t from api) group by t`),
@@ -100,6 +106,7 @@ async function init(q) {
     q(`select bp_id, name, area, subarea, purpose, initiators, approvers, steps, n_tables::int n_tables, n_apis::int n_apis from proc order by area, name`),
     q(`select bp_id, table_name, access from proc_tbl`),
     q(`select group_name, area, group_type, typical_domains, typical_processes from sgroup order by area, group_name`),
+    fetch(new URL('underground/routes.json', location.href)).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   const ac = new Map(apiCount.map((r) => [r.t, r.n])), pc = new Map(procCount.map((r) => [r.table_name, r.n]));
   S.tables = tables.map((t) => ({ ...t, name: t.table_name, apis: ac.get(t.table_name) || 0, procs: pc.get(t.table_name) || 0 }));
@@ -112,6 +119,7 @@ async function init(q) {
   S.procs = procs;
   for (const r of ptab) (S.procTables.get(r.bp_id) || S.procTables.set(r.bp_id, []).get(r.bp_id)).push(r.table_name);
   S.groups = groups;
+  if (under) loadUnder(under);
   layout();
   fit(false);
   requestAnimationFrame(frame);
@@ -125,6 +133,10 @@ async function init(q) {
     S.domains = new Map(doms.map((d) => [d.domain, { ...d, tables: d.tbls }]));
     buildIndex();
     S.dirty = true;
+    // The implementer-only component list is private: only the local viewer serves it (npm run local).
+    if (location.hostname === 'localhost' && S.under) {
+      try { const r = await fetch('/private/underground.json'); if (r.ok) { loadImplDetail(await r.json()); buildIndex(); S.dirty = true; } } catch {}
+    }
   }, 50);
 }
 
@@ -141,7 +153,7 @@ function layout() {
   const weight = (t) => 6 + t.n_columns;
   for (const s of S.subs) { s.tables.sort((a, b) => weight(b) - weight(a)); s.w = s.tables.reduce((n, t) => n + weight(t), 0); }
   for (const d of S.districts) { d.subs.sort((a, b) => b.w - a.w); d.w = d.subs.reduce((n, s) => n + s.w, 0); }
-  if (S.layout === 'city') cityLayout(weight); else galaxyLayout();
+  if (S.layout === 'city') { cityLayout(weight); underLayout(); } else galaxyLayout();
   // neighbourhood-to-neighbourhood "highways"
   const sub = (t) => S.byName.get(t);
   const hw = new Map();
@@ -184,8 +196,9 @@ function squarify(items, x, y, w, h) {
 }
 const inset = (r, p) => ({ x: r.x + p, y: r.y + p, w: Math.max(0.5, r.w - 2 * p), h: Math.max(0.5, r.h - 2 * p) });
 
+const CITY = { W: 4000, H: 2500 };
 function cityLayout(weight) {
-  const W = 4000, H = 2500;
+  const { W, H } = CITY;
   const ds = S.districts.map((d) => ({ d, w: d.w }));
   squarify(ds, 0, 0, W, H);
   for (const { d, r } of ds) {
@@ -257,6 +270,7 @@ function buildDom() {
     <div class="msearch"><input type="search" id="mq" placeholder="Fly to a table, column, process, security group or domain" autocomplete="off"><div id="mres" class="mres"></div></div>
     <select id="mover">${Object.entries(OVERLAYS).map(([k, o]) => `<option value="${k}">Colour: ${o.label}</option>`).join('')}</select>
     <label class="mchk"><input type="checkbox" id="mroads" checked> Roads</label>
+    <label class="mchk"><input type="checkbox" id="munder" checked> Underground</label>
     <button id="mhome" title="Zoom out to everything">Whole map</button>
   </div>
   <div class="map-wrap">
@@ -277,6 +291,10 @@ function buildDom() {
   $('#minsight').addEventListener('click', () => { S.hideInsight = true; $('#minsight').style.visibility = 'hidden'; });
   $('#mover').addEventListener('change', (e) => { S.overlay = e.target.value; legend(); S.dirty = true; });
   $('#mroads').addEventListener('change', (e) => { S.roads = e.target.checked; S.dirty = true; });
+  $('#munder').addEventListener('change', (e) => {
+    S.showUnder = e.target.checked; if (!S.showUnder && S.focus?.kind === 'station') { S.focus = null; panel(); }
+    legend(); fit(true);
+  });
   $('#mhome').addEventListener('click', () => { S.sel = null; S.focus = null; panel(); fit(true); });
   window.addEventListener('resize', resize);
   wireSearch(); wirePointer(); legend();
@@ -341,13 +359,15 @@ function legend() {
     $('#minsight').innerHTML = `<b>What this shows</b> ${esc(found)}<br><b>Why it matters</b> ${esc(why)}${next ? `<br><b>Next</b> ${esc(next)}` : ''}`;
   }
   $('#mlegend').innerHTML = `<b>${o.label}</b>` + o.legend().map(([c, l]) => `<div><i style="background:${c}"></i>${esc(l)}</div>`).join('') +
-    `<div class="lk"><i style="background:${keyColor('PK')}"></i>key <i style="background:${keyColor('FK')}"></i>link <i style="background:${keyColor('FK[]')}"></i>multi-link</div>`;
+    `<div class="lk"><i style="background:${keyColor('PK')}"></i>key <i style="background:${keyColor('FK')}"></i>link <i style="background:${keyColor('FK[]')}"></i>multi-link</div>` +
+    (underOn() ? `<div class="lk">Underground ${S.levels.map((l) => `<i style="background:${levelColor(l)}" title="${esc(l.name)}"></i>`).join('')} open → implementer-only</div>` : '');
 }
 
 /* ---------- camera ---------- */
 function worldBounds() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const d of S.districts) { x0 = Math.min(x0, d.r.x); y0 = Math.min(y0, d.r.y); x1 = Math.max(x1, d.r.x + d.r.w); y1 = Math.max(y1, d.r.y + d.r.h); }
+  if (underOn() && S.levels.length) { const l = S.levels.at(-1).r; y1 = Math.max(y1, l.y + l.h); }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 function camFor(r, pad = 0.9) {
@@ -413,9 +433,9 @@ function wirePointer() {
     drag = null; c.style.cursor = '';
   };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  c.addEventListener('pointerleave', () => { S.hover = null; S.hoverCol = null; tip(null); S.dirty = true; });
+  c.addEventListener('pointerleave', () => { S.hover = null; S.hoverCol = null; S.hoverSt = null; S.hoverOp = null; tip(null); S.dirty = true; });
   c.addEventListener('dblclick', (e) => {
-    const t = hit(e.offsetX, e.offsetY);
+    const t = hit(e.offsetX, e.offsetY) || hitStation(e.offsetX, e.offsetY);
     if (t) flyTo(t.r, 0.85); else { const [wx, wy] = toWorld(e.offsetX, e.offsetY); const k = S.cam.k * 2.5; animateTo({ k, x: wx - e.offsetX / k, y: wy - e.offsetY / k }); }
   });
   window.addEventListener('keydown', (e) => {
@@ -445,6 +465,9 @@ function colAt(t, sx, sy) {
   return g.list[cy * g.cols + cx] || null;
 }
 function hoverAt(sx, sy) {
+  const st = hitStation(sx, sy), op = st ? opAt(st, sx, sy) : null;
+  if (st !== S.hoverSt || op !== S.hoverOp) { S.hoverSt = st; S.hoverOp = op; S.dirty = true; }
+  if (st) { tip(stationTip(st, op), sx, sy); S.canvas.style.cursor = 'pointer'; return; }
   const t = hit(sx, sy), c = t ? colAt(t, sx, sy) : null;
   if (t !== S.hover || c !== S.hoverCol) { S.hover = t; S.hoverCol = c; S.dirty = true; }
   if (c) tip(`<b>${esc(c.field || c.column_name)}</b> <span class="mono">${esc(t.name)}.${esc(c.column_name)}</span><br>${esc(c.data_type || '')}${c.key ? ' · ' + c.key : ''}${c.ref_tables?.length ? ' → ' + c.ref_tables.map(esc).join(', ') : ''}`, sx, sy);
@@ -460,6 +483,8 @@ function tip(html, x, y) {
   el.style.left = Math.min(S.W - w - 8, x + 14) + 'px'; el.style.top = (y + h + 20 > S.H ? y - h - 10 : y + 16) + 'px';
 }
 function clickAt(sx, sy) {
+  const st = hitStation(sx, sy);
+  if (st) { const op = opAt(st, sx, sy); return selectStation(st, op, !op && S.cam.k * st.r.w < 60); }
   const t = hit(sx, sy);
   if (!t) { if (S.sel) { S.sel = null; panel(); S.dirty = true; } return; }
   const c = colAt(t, sx, sy);
@@ -473,7 +498,7 @@ function select(t, fly) {
 
 /* ---------- search ---------- */
 let index = [];
-const RANK = { Area: 0, 'Sub-area': 0, Table: 0, Process: 0.5, 'Security group': 0.8, Domain: 1.5, Column: 3 };
+const RANK = { Area: 0, 'Sub-area': 0, Table: 0, Process: 0.5, Route: 0.6, 'Security group': 0.8, Operation: 1.2, Domain: 1.5, Column: 3 };
 function buildIndex() {
   index = [];
   for (const d of S.districts) index.push({ kind: 'Area', label: d.name, key: d.name.toLowerCase(), go: () => { S.focus = null; flyTo(d.r, 0.95); } });
@@ -482,6 +507,11 @@ function buildIndex() {
   for (const p of S.procs) index.push({ kind: 'Process', label: p.name, sub: p.area, key: p.name.toLowerCase(), go: () => showProcess(p) });
   for (const g of S.groups) index.push({ kind: 'Security group', label: g.group_name, sub: g.area, key: g.group_name.toLowerCase(), go: () => showGroup(g) });
   for (const d of S.domains?.values() || []) index.push({ kind: 'Domain', label: d.domain, sub: d.kind, key: d.domain.toLowerCase(), go: () => showDomain(d) });
+  for (const l of S.levels) index.push({ kind: 'Route', label: 'Underground: ' + l.name, sub: 'level ' + l.depth, key: ('underground ' + l.name).toLowerCase(), go: () => { S.focus = null; panel(); flyTo(l.r, 0.95); } });
+  for (const st of S.stations) {
+    index.push({ kind: 'Route', label: st.name, sub: st.level.name, key: (st.name + ' ' + st.level.name).toLowerCase(), go: () => selectStation(st, null, true) });
+    for (const op of st.ops || []) index.push({ kind: 'Operation', label: op.name, sub: st.name, key: (op.name + ' ' + st.name).toLowerCase(), go: () => selectStation(st, op, true) });
+  }
   for (const [tn, cs] of S.columns || []) for (const c of cs) index.push({ kind: 'Column', label: c.field || c.column_name, sub: tn + '.' + c.column_name, key: (c.column_name + ' ' + (c.field || '') + ' ' + tn).toLowerCase(), col: 1, go: () => goColumn(tn, c) });
 }
 function search(text) {
@@ -513,6 +543,8 @@ function wireSearch() {
   inp.addEventListener('blur', () => setTimeout(() => { items = []; render(); }, 150));
 }
 function goTo(arg) {
+  if (arg === 'underground' && S.levels.length) { S.showUnder = true; $('#munder').checked = true; return flyTo(boundsOf(S.levels), 0.95); }
+  if (S.stById.has(arg)) return selectStation(S.stById.get(arg), null, true);
   const t = S.byName.get(arg); if (t) return select(t, true);
   const p = S.procs.find((p) => p.bp_id === arg); if (p) return showProcess(p);
 }
@@ -562,6 +594,254 @@ function showGroup(g) {
   S.dirty = true;
 }
 
+/* ---------- underground ---------- */
+// The ways data gets in and out, under the street plan, one level per kind of access: the most open just below the
+// street, implementer-only at the bottom. A station is a web service, connector type or implementation service.
+const underOn = () => S.layout === 'city' && S.showUnder && S.levels.length > 0;
+const worldK = () => camFor(worldBounds(), 0.96).k;
+const levelColor = (l) => theme['seq-' + Math.min(7, 2 + l.depth)] || theme.accent;
+const UG = { top: CITY.H + 110, band: 260, gap: 50, head: 46 };
+function loadUnder(u) {
+  const T = u.tables;
+  S.under = u; S.levels = u.levels.map((l) => ({ ...l, stations: [] })); S.stations = []; S.stById.clear(); S.stByTable.clear();
+  for (const [i, l] of u.levels.entries()) {
+    const L = S.levels[i];
+    for (const st of l.stations) {
+      const o = { ...st, level: L, tables: st.tables.map((x) => T[x]),
+        ops: st.ops ? st.ops.map(([name, verb, write, ts]) => ({ name, verb, write: !!write, tables: ts.map((x) => T[x]) })) : null };
+      o.reach = new Set(o.tables);
+      for (const t of S.tables) if (o.areas?.includes(t.area)) o.reach.add(t.name);
+      L.stations.push(o); S.stations.push(o); S.stById.set(o.id, o);
+      for (const t of o.tables) (S.stByTable.get(t) || S.stByTable.set(t, []).get(t)).push(o);
+    }
+  }
+}
+function loadImplDetail(d) {
+  for (const st of S.stations) {
+    const list = st.kind === 'implementer' && d[st.name];
+    if (list) st.ops = list.map((c) => ({ name: c.component, verb: 'load', write: true, tables: c.table ? [c.table] : [], load: c.load_op }));
+  }
+  S.implDetail = d;
+}
+function underLayout() {
+  const W = CITY.W;
+  S.levels.forEach((l, i) => {
+    l.r = { x: 0, y: UG.top + i * (UG.band + UG.gap), w: W, h: UG.band };
+    const y = l.r.y + UG.head, h = l.r.h - UG.head - 14, gap = 10, pad = 14;
+    // each station sits under the buildings it reaches, so its shafts run mostly straight up
+    const items = l.stations.map((st) => {
+      const xs = st.tables.map((n) => S.byName.get(n)).filter(Boolean).map((t) => center(t).x)
+        .concat(S.districts.filter((d) => st.areas?.includes(d.name)).map((d) => center(d).x));
+      const n = st.ops?.length || st.components || Math.max(8, st.tables.length / 4);
+      return { st, want: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : Infinity, w: 34 + Math.sqrt(n) * 11 };
+    }).sort((a, b) => a.want - b.want || a.st.name.localeCompare(b.st.name));
+    const room = W - 2 * pad - gap * Math.max(0, items.length - 1), sum = items.reduce((a, b) => a + b.w, 0);
+    if (sum > room) for (const it of items) it.w *= room / sum;
+    let end = pad - gap;
+    for (const it of items) { it.x = Math.max(Number.isFinite(it.want) ? it.want - it.w / 2 : -Infinity, end + gap); end = it.x + it.w; }
+    let start = W - pad + gap;
+    for (const it of items.slice().reverse()) { it.x = Math.min(it.x, start - gap - it.w); start = it.x; }
+    for (const it of items) { it.st.r = { x: it.x, y, w: it.w, h }; it.st.shape = 'rect'; }
+  });
+}
+function hitStation(sx, sy) {
+  if (!underOn()) return null;
+  const [wx, wy] = toWorld(sx, sy);
+  if (wy < UG.top) return null;
+  return S.stations.find((s) => inside(s, wx, wy)) || null;
+}
+function opAt(st, sx, sy) {
+  const g = st._grid; if (!g) return null;
+  const [wx, wy] = toWorld(sx, sy);
+  const cx = Math.floor((wx - g.x) / g.cw), cy = Math.floor((wy - g.y) / g.ch);
+  if (cx < 0 || cy < 0 || cx >= g.cols || cy >= g.rows) return null;
+  return g.list[cy * g.cols + cx] || null;
+}
+function reachText(st) {
+  const areas = st.areas?.length ? `every table in ${st.areas.join(', ')}` : '';
+  const ts = st.tables.length ? `${st.tables.length} mapped table${st.tables.length === 1 ? '' : 's'}` : '';
+  return [areas, ts].filter(Boolean).join(' and ') || 'no mapped tables yet';
+}
+function stationTip(st, op) {
+  if (op) return `<b class="mono">${esc(op.name)}</b><br>${op.write ? 'Changes data' : 'Reads data'} · ${st.name}<br>${op.tables.length ? op.tables.slice(0, 6).map(esc).join(', ') + (op.tables.length > 6 ? ' …' : '') : 'No mapped table yet'}`;
+  const n = st.ops ? `${st.ops.length} ${st.kind === 'implementer' ? 'components' : 'operations'}${st.kind === 'service' ? `, ${st.ops.filter((o) => o.write).length} change data` : ''} · ` : st.components ? `${st.components} components · ` : '';
+  return `<b>${esc(st.name)}</b><br>Level ${st.level.depth}: ${esc(st.level.name)}<br>${n}reaches ${reachText(st)}`;
+}
+function selectStation(st, op, fly) {
+  if (!st) return;
+  if (!S.showUnder) { S.showUnder = true; $('#munder').checked = true; legend(); }
+  const set = op ? new Set(op.tables) : st.reach;
+  S.sel = null; S.pin = null; S.focus = { kind: 'station', label: op ? op.name : st.name, set, st, op }; panel(); S.dirty = true;
+  if (fly) {
+    const near = [...set].map((n) => S.byName.get(n)).filter(Boolean);
+    if (near.length >= 120 || st.areas?.length) fit(true); else flyTo(near.length ? boundsOf([st, ...near]) : st.r, near.length ? 0.85 : 0.5);
+  }
+}
+// Building panel: the underground routes that reach this table, by level.
+function underFor(t) {
+  if (!S.levels.length) return '';
+  const st = (S.stByTable.get(t.name) || []), wide = S.stations.filter((s) => s.areas?.includes(t.area));
+  if (!st.length && !wide.length) return '';
+  const rows = S.levels.map((l) => {
+    const own = st.filter((s) => s.level === l), any = wide.filter((s) => s.level === l);
+    if (!own.length && !any.length) return '';
+    const a = (s) => `<a class="tl" data-s="${esc(s.id)}">${esc(s.name)}</a>`;
+    return `<div><b>${l.depth}. ${esc(l.name)}</b>: ${own.map(a).join(' · ')}${own.length && any.length ? ' · ' : ''}${any.length ? `<span class="desc">${any.map(a).join(' · ')}</span>` : ''}</div>`;
+  }).join('');
+  const only = st.length && st.every((s) => s.level.id === 'implementer');
+  return `<h4>Underground routes</h4>${rows}${only ? '<p class="desc">Only implementer-only services load it, so a migration needs a manual step here.</p>' : !st.length ? '<p class="desc">No operation names it yet: only a report or a custom build reaches it.</p>' : ''}`;
+}
+// SOAP operation names carry their service as a prefix; the station already says it.
+const short = (st, n) => { const p = st.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_'; return n.startsWith(p) ? n.slice(p.length) : n; };
+function stationPanel(f) {
+  const st = f.st, l = st.level, op = f.op;
+  const link = (n) => `<a class="tl" data-t="${esc(n)}">${esc(n)}</a>`;
+  const ts = op ? op.tables : st.tables;
+  let body = '';
+  if (op) {
+    body = `<h4>${st.kind === 'implementer' ? 'Component' : 'Operation'}</h4><div class="mono">${esc(op.name)}</div><p>${op.write ? 'Changes data' : 'Reads data'}${op.verb ? ` (${esc(op.verb)})` : ''}${op.load ? ` · loads with <span class="mono">${esc(op.load)}</span>` : ''}.</p>
+      <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>`;
+  } else if (st.kind === 'service') {
+    const w = st.ops.filter((o) => o.write).length;
+    body = `<div class="mstats"><span><b>${st.ops.length}</b> operations</span><span><b>${w}</b> change data</span><span><b>${st.tables.length}</b> tables</span>${st.impl ? `<span><b>${st.impl}</b> implementation components</span>` : ''}</div>
+      ${st.impl ? `<p class="desc">Workday's implementation tooling loads ${st.impl} components through this service too, so anyone can use the same route.</p>` : ''}
+      <h4>Operations (${st.ops.length})</h4>${st.ops.slice(0, 60).map((o, i) => `<div><a class="tl mono" data-o="${i}">${esc(short(st, o.name))}</a> <span class="desc">${o.write ? 'changes' : 'reads'}</span></div>`).join('')}${st.ops.length > 60 ? '<p class="desc">… zoom in on the station to see them all.</p>' : ''}`;
+  } else if (st.kind === 'connector') {
+    const e = st.effort ? `<span><b>${st.effort.low}–${st.effort.high}</b> days to build</span>` : '';
+    body = `<p>${esc(st.does)}</p><div class="mstats"><span><b>${st.reach.size}</b> tables in reach</span>${e}</div><p class="desc">Reaches ${esc(reachText(st))}.</p>`;
+  } else {
+    body = `<div class="mstats"><span><b>${st.components}</b> components</span><span><b>${st.tables.length}</b> matched to map tables</span></div>
+      ${st.ops ? `<h4>Components (${st.ops.length})</h4><div>${st.ops.slice(0, 80).map((o, i) => `<a class="tl" data-o="${i}">${esc(o.name)}</a>`).join(' · ')}${st.ops.length > 80 ? ' …' : ''}</div><p class="desc">Private: shown only in the local viewer.</p>`
+        : '<p class="desc">The component names stay private. Counts and the tables they load are public; the local viewer lists each component.</p>'}`;
+  }
+  return `<button class="mx" title="Close">×</button><div class="desc">Underground · level ${l.depth} of ${S.levels.length} · ${esc(l.name)}</div><h3>${esc(st.name)}</h3>
+    <p class="desc">${esc(l.who)}</p>${body}
+    ${ts.length ? `<h4>Buildings it reaches (${ts.length})</h4><div>${ts.slice(0, 30).map(link).join(' · ')}${ts.length > 30 ? ' …' : ''}</div>` : ''}
+    <h4>How this level works</h4><p class="desc">${esc(l.how)}</p>`;
+}
+function underground(ctx) {
+  const k = S.cam.k, W = CITY.W, last = S.levels.at(-1).r, f = S.focus?.kind === 'station' ? S.focus : null;
+  // soil and the street line
+  const [gx, gy] = toScreen(0, CITY.H + 30), [, gy2] = toScreen(0, last.y + last.h + 30);
+  ctx.fillStyle = alpha(theme.ink, theme.dark ? 0.06 : 0.035); ctx.fillRect(gx, gy, W * k, gy2 - gy);
+  ctx.strokeStyle = theme['line-strong'] || theme.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + W * k, gy); ctx.stroke();
+  const room = (UG.top - CITY.H - 30) * k;
+  if (room > 30 && W * k > 300) plate(ctx, 'Underground: the ways data gets in and out of the buildings, most open first', gx + 14, gy + room / 2 + 5, Math.min(15, room / 3), 600, theme.muted, 'left', W * k - 28);
+  // shafts: every station connects up to the street
+  for (const st of S.stations) {
+    if (!visible({ x: st.r.x, y: CITY.H + 30, w: st.r.w, h: st.r.y - CITY.H })) continue;
+    const [x, y] = toScreen(st.r.x + st.r.w / 2, st.r.y);
+    ctx.strokeStyle = alpha(levelColor(st.level), 0.28); ctx.lineWidth = Math.max(1, Math.min(3, st.r.w * k * 0.04));
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, gy); ctx.stroke();
+  }
+  for (const l of S.levels) {
+    if (!visible(l.r)) continue;
+    const c = levelColor(l), [x, y] = toScreen(l.r.x, l.r.y), w = l.r.w * k, h = l.r.h * k;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h);
+    ctx.fillStyle = alpha(theme.surface, theme.dark ? 0.55 : 0.85); ctx.fill(); ctx.strokeStyle = alpha(c, 0.6); ctx.lineWidth = 1.5; ctx.stroke();
+    const fs = Math.min(16, Math.max(10, h / 9));
+    if (w > 200 && h > 18) {
+      plate(ctx, `Level ${l.depth}: ${l.name} · ${l.stations.length}`, x + 10, y + fs * 1.3, fs, 700, theme.ink, 'left', w - 20);
+      if (h > 120) label(ctx, l.who, x + 14, y + fs * 2.55, w - 28, fs * 0.72, 400, theme.muted);
+    }
+  }
+  const dimSt = f ? (s) => s !== f.st : S.sel ? (s) => !s.reach.has(S.sel.name) : null;
+  for (const st of S.stations) {
+    if (!visible(st.r)) continue;
+    const c = levelColor(st.level), [x, y] = toScreen(st.r.x, st.r.y), w = st.r.w * k, h = st.r.h * k;
+    ctx.globalAlpha = dimSt && dimSt(st) ? 0.25 : 1;
+    st._grid = null;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, Math.min(6, w / 4)) : ctx.rect(x, y, w, h);
+    if (w > 160 && h > 90 && st.ops?.length) { platforms(ctx, st, c, x, y, w, h); ctx.globalAlpha = 1; continue; }
+    ctx.fillStyle = c; ctx.fill();
+    if (w > 6) { ctx.strokeStyle = alpha(theme.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
+    if (w > 34 && h > 16) {
+      const ink = readableOn(c), fs2 = Math.min(14, Math.max(8.5, w / 10));
+      // names run up the station when it is tall and narrow
+      if (h > w * 1.6 && w < 70) { ctx.save(); ctx.translate(x + w / 2 + fs2 / 3, y + h - 6); ctx.rotate(-Math.PI / 2); label(ctx, st.name, 0, 0, h - 12, fs2, 600, ink); ctx.restore(); }
+      else {
+        label(ctx, st.name, x + 5, y + fs2 + 3, w - 10, fs2, 600, ink);
+        const n = st.ops ? `${st.ops.length} ${st.kind === 'implementer' ? 'components' : 'ops'}` : st.components ? `${st.components} components` : `${st.reach.size} tables`;
+        if (h > fs2 * 3) label(ctx, n, x + 5, y + fs2 * 2.3 + 3, w - 10, fs2 * 0.8, 400, alpha(ink, 0.8));
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  links(ctx);
+}
+// Platforms: a station big on screen shows its operations (or components) as a grid, like a building's rooms.
+function platforms(ctx, st, c, x, y, w, h) {
+  const k = S.cam.k, list = st.ops;
+  ctx.fillStyle = theme.panel; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke();
+  const head = Math.min(34, Math.max(18, h * 0.12));
+  label(ctx, st.name, x + 6, y + head * 0.6, w - 12, Math.min(16, head * 0.55), 700, theme.ink);
+  label(ctx, `Level ${st.level.depth} · ${list.length} ${st.kind === 'implementer' ? 'components' : 'operations'}`, x + 6, y + head * 0.95, w - 12, Math.min(11, head * 0.33), 400, theme.muted);
+  const gx = x + 4, gy = y + head + 4, gw = w - 8, gh = h - head - 8;
+  if (gh < 10) return;
+  let cols = Math.max(1, Math.round(Math.sqrt((list.length * gw) / (gh * 5))));
+  let rows = Math.ceil(list.length / cols);
+  while (cols > 1 && gh / rows > (gw / cols) / 2.6) { cols--; rows = Math.ceil(list.length / cols); }
+  const cw = gw / cols, ch = gh / rows;
+  st._grid = { x: (gx - x) / k + st.r.x, y: (gy - y) / k + st.r.y, cw: cw / k, ch: ch / k, cols, rows, list };
+  const fs = Math.min(13, ch * 0.55, cw / 8);
+  list.forEach((o, i) => {
+    const cx = gx + (i % cols) * cw, cy = gy + Math.floor(i / cols) * ch;
+    if (cx > S.W || cy > S.H || cx + cw < 0 || cy + ch < 0) return;
+    const on = S.focus?.op === o || S.hoverOp === o, bar = o.write ? theme['series-2'] : theme['series-1'];
+    ctx.fillStyle = on ? alpha(theme.accent, 0.27) : o.tables.length ? alpha(c, 0.16) : alpha(theme.ink, 0.035);
+    ctx.fillRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
+    ctx.fillStyle = bar; ctx.fillRect(cx + 0.5, cy + 0.5, Math.max(2, Math.min(4, cw * 0.04)), ch - 1);
+    if (fs >= 6.5) {
+      label(ctx, short(st, o.name), cx + 7, cy + ch / 2 + fs / 3, cw - 12, fs, 500, theme.ink);
+      if (ch > fs * 2.6) label(ctx, `${o.write ? 'changes' : 'reads'} · ${o.tables.length} table${o.tables.length === 1 ? '' : 's'}`, cx + 7, cy + ch / 2 + fs * 1.45, cw - 12, fs * 0.75, 400, theme.muted);
+    }
+  });
+}
+// Lines up from a station (or one operation) to the buildings it reaches, or down from a selected building.
+function links(ctx) {
+  const f = S.focus?.kind === 'station' ? S.focus : null;
+  const lines = (from, names, areas, c, a, lw) => {
+    ctx.strokeStyle = alpha(c, a); ctx.lineWidth = lw; ctx.beginPath();
+    for (const n of names) { const t = S.byName.get(n); if (t) curve(ctx, from, center(t), 0.06); }
+    for (const d of S.districts) if (areas?.includes(d.name)) curve(ctx, from, { x: center(d).x, y: d.r.y + d.r.h }, 0.04);
+    ctx.stroke();
+  };
+  const top = (st) => ({ x: st.r.x + st.r.w / 2, y: st.r.y });
+  const cell = (st, o) => { const g = st._grid, i = g?.list.indexOf(o); return g && i >= 0 ? { x: g.x + ((i % g.cols) + 0.5) * g.cw, y: g.y + (Math.floor(i / g.cols) + 0.5) * g.ch } : top(st); };
+  ctx.lineCap = 'round';
+  if (f) {
+    const c = levelColor(f.st.level);
+    if (f.op) lines(cell(f.st, f.op), f.op.tables, null, theme.accent, 0.85, 2);
+    else lines(top(f.st), f.st.tables, f.st.areas, c, f.st.tables.length > 150 ? 0.22 : 0.55, 1.4);
+  } else if (S.sel) {
+    const from = center(S.sel);
+    ctx.strokeStyle = alpha(theme.accent, 0.6); ctx.lineWidth = 1.5; ctx.beginPath();
+    for (const st of S.stByTable.get(S.sel.name) || []) curve(ctx, from, top(st), -0.05);
+    ctx.stroke();
+  } else if (S.hoverSt) {
+    if (S.hoverOp) lines(cell(S.hoverSt, S.hoverOp), S.hoverOp.tables, null, theme.accent, 0.8, 2);
+    else lines(top(S.hoverSt), S.hoverSt.tables, S.hoverSt.areas, levelColor(S.hoverSt.level), 0.35, 1.2);
+  }
+}
+function underHud(wx, wy) {
+  const k = S.cam.k;
+  const l = S.levels.find((l) => wy >= l.r.y - UG.gap && wy <= l.r.y + l.r.h);
+  const st = l && l.stations.find((s) => inside(s, wx, wy) && s.r.w * k > S.W * 0.3);
+  const parts = ['<a data-c="home">Whole map</a>', '<a data-c="u">Underground</a>'];
+  if (l) parts.push(`<a data-c="l">Level ${l.depth}: ${esc(l.name)}</a>`);
+  if (st) parts.push(`<span>${esc(st.name)}</span>`);
+  const html = parts.join(' › '), el = $('#mcrumbs');
+  if (el._h !== html) {
+    el._h = html; el.innerHTML = html;
+    el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') fit(true); if (c === 'u') flyTo(boundsOf(S.levels), 0.95); if (c === 'l') flyTo(l.r, 0.95); };
+  }
+  const hint = st && st._grid ? `Each platform is ${st.kind === 'implementer' ? 'a component' : 'an operation'}: blue reads, orange changes data. Click one to see its tables.`
+    : st ? 'Click the station to light up the buildings it reaches.'
+    : l ? `${l.who} Click a station to light up the buildings it reaches.` : 'Each level is a kind of access, most open at the top.';
+  const lv = `<b>${st ? 'Station' : l ? 'Level ' + l.depth : 'Underground'}</b> · ${esc(hint)}`;
+  if ($('#mlevel')._h !== lv) { $('#mlevel')._h = lv; $('#mlevel').innerHTML = lv; }
+}
+
 /* ---------- side panel ---------- */
 function panel() {
   const el = $('#mpanel'), t = S.sel, f = S.focus;
@@ -578,8 +858,11 @@ function panel() {
       ${outs.length ? `<h4>Roads out (${outs.length})</h4><div>${outs.slice(0, 12).map((e) => link(e.to_table)).join(' · ')}${outs.length > 12 ? ' …' : ''}</div>` : ''}
       ${ins.length ? `<h4>Roads in (${ins.length})</h4><div>${ins.slice(0, 12).map((e) => link(e.from_table)).join(' · ')}${ins.length > 12 ? ' …' : ''}</div>` : ''}
       ${procs.length ? `<h4>Transit lines (processes)</h4><div>${procs.map((p) => `<a class="tl" data-p="${esc(p.bp_id)}">${esc(p.name)}</a>`).join(' · ')}</div>` : ''}
+      ${underFor(t)}
       <p><a class="tl" href="#tables/${encodeURIComponent(t.name)}">Open in Tables →</a></p>
       <p class="desc">Zoom in to see the columns as rooms. Click a blue room to follow that link.</p>`;
+  } else if (f.kind === 'station') {
+    el.innerHTML = stationPanel(f);
   } else if (f.kind === 'process') {
     const p = f.p;
     el.innerHTML = `<button class="mx" title="Close">×</button><div class="desc">Transit line · ${p.area} › ${esc(p.subarea || '')}</div><h3>${esc(p.name)}</h3>
@@ -600,6 +883,8 @@ function panel() {
   el.querySelector('.mx').onclick = () => { S.sel = null; S.focus = null; panel(); S.dirty = true; };
   el.querySelectorAll('a[data-t]').forEach((a) => (a.onclick = () => select(S.byName.get(a.dataset.t), true)));
   el.querySelectorAll('a[data-p]').forEach((a) => (a.onclick = () => showProcess(S.procs.find((p) => p.bp_id === a.dataset.p))));
+  el.querySelectorAll('a[data-s]').forEach((a) => (a.onclick = () => selectStation(S.stById.get(a.dataset.s), null, true)));
+  el.querySelectorAll('a[data-o]').forEach((a) => (a.onclick = () => { const st = S.focus.st; selectStation(st, st.ops[+a.dataset.o], false); }));
   el.querySelectorAll('a[data-d]').forEach((a) => (a.onclick = () => { const d = S.domains?.get(a.dataset.d); if (d) showDomain(d); }));
 }
 
@@ -735,6 +1020,7 @@ function draw() {
   }
   roads(ctx);
   transit(ctx);
+  if (underOn()) underground(ctx);
   // district labels: big when zoomed out, fade as you go in
   for (const d of S.districts) {
     if (!visible(d.r)) continue;
@@ -745,7 +1031,7 @@ function draw() {
     else { const [x, y] = toScreen(d.r.x, d.r.y); plate(ctx, txt, x + 14, y + 22, Math.min(16, Math.max(12, fs * 0.6)), 700, col(d.name), 'left', w - 28); }
   }
   // hover and selection outlines
-  for (const [t, c, lw] of [[S.hover, theme.accent, 1.5], [S.sel, theme.accent, 3]]) {
+  for (const [t, c, lw] of [[S.hover, theme.accent, 1.5], [S.sel, theme.accent, 3], [underOn() && S.hoverSt, theme.accent, 1.5], [S.focus?.kind === 'station' && S.focus.st, theme.accent, 3]]) {
     if (!t) continue; shape(ctx, t, 2); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke();
   }
   hud();
@@ -854,6 +1140,7 @@ function stars(ctx) {
 // Breadcrumb and zoom level: where the middle of the screen is, from the whole map down to a room.
 function hud() {
   const [wx, wy] = toWorld(S.W / 2, S.H / 2), k = S.cam.k, galaxy = S.layout === 'galaxy';
+  if (underOn() && wy > CITY.H + 20 && k > worldK() * 1.4) return underHud(wx, wy);
   const d = S.districts.find((d) => inside(d, wx, wy));
   const s = d && d.subs.find((s) => inside(s, wx, wy));
   const t = S.sel && S.sel.r.w * k > S.W * 0.3 ? S.sel : s && s.r.w * k > S.W * 0.5 ? s.tables.find((t) => inside(t, wx, wy)) : null;
