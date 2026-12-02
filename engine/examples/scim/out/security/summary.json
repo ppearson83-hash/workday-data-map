@@ -22,9 +22,9 @@
       ],
       "class": "public",
       "class_from": "crosswalk",
-      "exposes_columns": 14343,
-      "columns_per_mapped_field": 2390.5,
-      "warning": "Public Reporting Items exposes 14343 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 103.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Worker Data: Worker ID",
@@ -47,9 +47,9 @@
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 60,
-      "columns_per_mapped_field": 30.0,
-      "warning": "Worker Data: All Positions exposes 60 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 479,
+      "columns_per_mapped_field": 239.5,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Manage: Flex Teams",
@@ -70,8 +70,8 @@
       ],
       "class": "contact",
       "class_from": "crosswalk",
-      "exposes_columns": 1,
-      "columns_per_mapped_field": 1.0
+      "exposes_columns": 9,
+      "columns_per_mapped_field": 9.0
     }
   ],
   "permission": "Get only",
@@ -214,8 +214,8 @@
   },
   "exposure_ratio_limit": 10,
   "warnings": [
-    "Public Reporting Items exposes 14343 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Worker Data: All Positions exposes 60 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

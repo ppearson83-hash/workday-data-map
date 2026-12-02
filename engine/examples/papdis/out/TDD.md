@@ -151,20 +151,21 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the
 
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
-| Person Data: Home Address | contact | Address1, Address2, Address3, Address4, Postcode, Country | 13 | 2.2 |
-| Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 81 | 16.2 ⚠ |
+| Person Data: Home Address | contact | Address1, Address2, Address3, Address4, Postcode, Country | 62 | 10.3 ⚠ |
+| Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 84 | 16.8 ⚠ |
 | Custom Object: UK Pension Enrolment | compensation (set in decisions) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
-| Public Reporting Items | public | Title, Forename1, Forename2, Surname | 14343 | 3585.8 ⚠ |
-| Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 76 | 25.3 ⚠ |
-| Worker Data: Terminations | employment | ExitReasonCode | 1 | 1.0 |
-| Person Data: Work Email | contact | EmailAddress | 1 | 1.0 |
+| Public Reporting Items | public | Title, Forename1, Forename2, Surname | 618 | 154.5 ⚠ |
+| Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 86 | 28.7 ⚠ |
+| Worker Data: Terminations | employment | ExitReasonCode | 4 | 4.0 |
+| Person Data: Work Email | contact | EmailAddress | 9 | 9.0 |
 | Person Data: Government IDs | gov_id | NationalInsuranceNumber | 9 | 9.0 |
 | Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
 | Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
 
-- ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 81 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Public Reporting Items exposes 14343 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Worker Data: Current Staffing Information exposes 76 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
 Classes sent: **public** (6), **internal** (7), **employment** (4), **contact** (7), **compensation** (10), **gov_id** (1), **special_category** (2). Highest: **special_category**.
 

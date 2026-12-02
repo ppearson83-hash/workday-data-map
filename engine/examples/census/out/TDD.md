@@ -87,14 +87,14 @@ ISSG `ISSG_INT_SALARY_CENSUS_HDT_Outbound` (constrained, scoped to Organisations
 
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
-| Public Reporting Items | public | Surname, Forename | 14343 | 7171.5 ⚠ |
+| Public Reporting Items | public | Surname, Forename | 618 | 309.0 ⚠ |
 | Worker Data: Worker ID | employment | EmployeeId | 1 | 1.0 |
-| Worker Data: All Positions | employment | AnnualSalary | 60 | 60.0 ⚠ |
-| Person Data: Gender | special_category | Gender | 1 | 1.0 |
+| Worker Data: All Positions | employment | AnnualSalary | 479 | 479.0 ⚠ |
 | Person Data: Date of Birth | special_category | DateOfBirth | 3 | 3.0 |
+| Person Data: Gender | special_category | Gender | 4 | 4.0 |
 
-- ⚠ Public Reporting Items exposes 14343 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Worker Data: All Positions exposes 60 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
 Classes sent: **public** (3), **internal** (3), **employment** (3), **special_category** (2). Highest: **special_category**.
 

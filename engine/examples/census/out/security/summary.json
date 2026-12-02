@@ -18,9 +18,9 @@
       ],
       "class": "public",
       "class_from": "crosswalk",
-      "exposes_columns": 14343,
-      "columns_per_mapped_field": 7171.5,
-      "warning": "Public Reporting Items exposes 14343 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 309.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Worker Data: Worker ID",
@@ -41,20 +41,9 @@
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 60,
-      "columns_per_mapped_field": 60.0,
-      "warning": "Worker Data: All Positions exposes 60 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
-    },
-    {
-      "domain": "Person Data: Gender",
-      "permission": "Get",
-      "fields": [
-        "Gender"
-      ],
-      "class": "special_category",
-      "class_from": "crosswalk",
-      "exposes_columns": 1,
-      "columns_per_mapped_field": 1.0
+      "exposes_columns": 479,
+      "columns_per_mapped_field": 479.0,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Person Data: Date of Birth",
@@ -66,6 +55,17 @@
       "class_from": "crosswalk",
       "exposes_columns": 3,
       "columns_per_mapped_field": 3.0
+    },
+    {
+      "domain": "Person Data: Gender",
+      "permission": "Get",
+      "fields": [
+        "Gender"
+      ],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 4,
+      "columns_per_mapped_field": 4.0
     }
   ],
   "permission": "Get only",
@@ -216,8 +216,8 @@
   },
   "exposure_ratio_limit": 10,
   "warnings": [
-    "Public Reporting Items exposes 14343 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Worker Data: All Positions exposes 60 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

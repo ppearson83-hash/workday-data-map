@@ -71,7 +71,7 @@ The file carries personal data to a third party (Group risk insurer salary censu
 - **employment**: AnnualSalary, EmployeeId, TotalAnnualSalary
 - **special_category**: DateOfBirth, Gender
 
-Workday domains that guard them (Get only): Public Reporting Items, Worker Data: Worker ID, Worker Data: All Positions, Person Data: Gender, Person Data: Date of Birth.
+Workday domains that guard them (Get only): Public Reporting Items, Worker Data: Worker ID, Worker Data: All Positions, Person Data: Date of Birth, Person Data: Gender.
 Transport: sftp with pgp payload encryption (key owner: Benefits systems lead (holds the insurer's public key)).
 The machine-readable summary is `out/security/summary.json`.
 

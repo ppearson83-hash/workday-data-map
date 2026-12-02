@@ -22,8 +22,9 @@
       ],
       "class": "contact",
       "class_from": "crosswalk",
-      "exposes_columns": 13,
-      "columns_per_mapped_field": 2.2
+      "exposes_columns": 62,
+      "columns_per_mapped_field": 10.3,
+      "warning": "Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Reports: Pay Calculation Results for Worker (Results)",
@@ -37,9 +38,9 @@
       ],
       "class": "compensation",
       "class_from": "crosswalk",
-      "exposes_columns": 81,
-      "columns_per_mapped_field": 16.2,
-      "warning": "Reports: Pay Calculation Results for Worker (Results) exposes 81 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 84,
+      "columns_per_mapped_field": 16.8,
+      "warning": "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Custom Object: UK Pension Enrolment",
@@ -67,9 +68,9 @@
       ],
       "class": "public",
       "class_from": "crosswalk",
-      "exposes_columns": 14343,
-      "columns_per_mapped_field": 3585.8,
-      "warning": "Public Reporting Items exposes 14343 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 154.5,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Worker Data: Current Staffing Information",
@@ -81,9 +82,9 @@
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 76,
-      "columns_per_mapped_field": 25.3,
-      "warning": "Worker Data: Current Staffing Information exposes 76 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "exposes_columns": 86,
+      "columns_per_mapped_field": 28.7,
+      "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Worker Data: Terminations",
@@ -93,8 +94,8 @@
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 1,
-      "columns_per_mapped_field": 1.0
+      "exposes_columns": 4,
+      "columns_per_mapped_field": 4.0
     },
     {
       "domain": "Person Data: Work Email",
@@ -104,8 +105,8 @@
       ],
       "class": "contact",
       "class_from": "crosswalk",
-      "exposes_columns": 1,
-      "columns_per_mapped_field": 1.0
+      "exposes_columns": 9,
+      "columns_per_mapped_field": 9.0
     },
     {
       "domain": "Person Data: Government IDs",
@@ -513,9 +514,10 @@
   },
   "exposure_ratio_limit": 10,
   "warnings": [
-    "Reports: Pay Calculation Results for Worker (Results) exposes 81 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Public Reporting Items exposes 14343 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Worker Data: Current Staffing Information exposes 76 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

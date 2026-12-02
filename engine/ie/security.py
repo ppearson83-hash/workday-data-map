@@ -6,7 +6,7 @@ when a control is missing.
     `security: {domain, class}` in decisions.yaml; a decision may raise a field's class, never lower it.
   - The domain set is the smallest Get-only set that covers the sent fields: a greedy set cover over each field's
     candidate domains (a Workday field is visible through any one of its domains), ties going to the domain that
-    exposes fewer other columns. Each domain reports how many catalog columns it exposes; above EXPOSURE_RATIO
+    exposes fewer other columns. Each domain reports how many catalog columns it exposes (data/domains.parquet); above EXPOSURE_RATIO
     columns per mapped field it carries a warning.
   - decisions.yaml `security:` must name the group (constrained with a scope, or unconstrained with a reason), the
     transport's encryption and key owner, and every exception setting (such as ISU password expiry off) with a
@@ -23,7 +23,8 @@ CLASSES = ['public', 'internal', 'employment', 'contact', 'compensation', 'bank'
 RANK = {c: i for i, c in enumerate(CLASSES)}
 EXPOSURE_RATIO = 10          # catalog columns a domain exposes per mapped field before the design warns
 FILE_TRANSPORTS = {'sftp', 'email', 'portal_upload'}
-FILE_ENCRYPTION = {'pgp', 'cms', 'age'}   # payload encryption; sftp alone protects the channel, not the file at rest
+FILE_ENCRYPTION = {'pgp', 'cms', 'age'}
+API_TRANSPORTS = {'https_api'}   # payload encryption; sftp alone protects the channel, not the file at rest
 EXCEPTION_KEYS = ('setting', 'reason', 'rotation', 'owner')
 DATA_DOMAINS = ('Person Data:', 'Worker Data:', 'Public Reporting Items', 'Reports:')
 
@@ -42,8 +43,26 @@ def crosswalk():
 
 
 def exposure(domain):
-    """Catalog columns a domain secures (column-level domain lists in data/columns.parquet)."""
-    return catalog.con().execute('select count(*) from columns where list_contains(column_domains, ?)', [domain]).fetchone()[0]
+    """Catalog columns a domain secures, from data/domains.parquet: its column-level grants plus every column of the
+    tables it secures at table level."""
+    return catalog.con().execute("""
+        select count(*) from (
+          select table_name, column_name from domains where domain = ? and level = 'column'
+          union
+          select c.table_name, c.column_name from columns c
+            join domains d on d.table_name = c.table_name and d.domain = ? and d.level = 'table')""",
+        [domain, domain]).fetchone()[0]
+
+
+def catalog_domains(src):
+    """Every domain the catalog lists for this column, plus the domain the resolver chose (path through a worker FK)."""
+    c = catalog.column(src['table'], src['column']) if src.get('table') and src.get('column') else None
+    return set((c or {}).get('domains') or []) | ({src['domain']} if src.get('domain') else set())
+
+
+def role(v):
+    """An owner or setting: a non-empty string."""
+    return isinstance(v, str) and bool(v.strip())
 
 
 def candidates(src):
@@ -98,6 +117,10 @@ def design(spec, mapping, decisions, name):
         row = {'key': (r['record'], r['field_id']), 'record': r['record'], 'field_id': r['field_id'], 'name': r['name'], 'kind': kind}
         if kind == 'workday':
             dom = override.get('domain')
+            if dom and r['source'].get('table') and dom not in catalog_domains(r['source']):
+                problems.append(f"{r['name']}: decisions.yaml names domain {dom!r}, which does not secure "
+                                f"{r['source']['table']}.{r['source'].get('column')} in the catalog")
+                dom = None
             row['candidates'] = [dom] if dom else candidates(r['source'])
             if not row['candidates']:
                 problems.append(f"{r['name']}: no security domain (give decisions.yaml fields.{r['field_id']}.security a domain and class)")
@@ -110,19 +133,18 @@ def design(spec, mapping, decisions, name):
         row['override_class'] = override.get('class')
         rows.append(row)
     chosen, assign, cost = cover([x for x in rows if x['candidates']], xwalk)
-    by_key = {x['key']: x for x in rows}
     for x in rows:
         if x['kind'] == 'workday' and x['key'] in assign:
             x['domain'] = assign[x['key']]
             x['class'] = xwalk.get(x['domain'])
-    for x in rows:                                    # aggregates take the class of what they add up
-        if x['kind'] == 'aggregate':
-            agg = next(f for rec in spec['records'] if rec['id'] == x['record'] for f in rec['fields'] if f['id'] == x['field_id'])['aggregate']
-            of = next((y for y in rows if y['field_id'] == agg.get('of')), None)
-            x['class'] = of.get('class') if agg['fn'] == 'sum' and of else 'internal'
     for x in rows:
         oc = x.pop('override_class')
         if oc is not None:
+            if x['kind'] == 'aggregate':
+                x['class'] = oc if oc in RANK else None   # checked against what it sums below
+                if oc not in RANK:
+                    problems.append(f"{x['name']}: class {oc!r} is not one of {CLASSES}")
+                continue
             if oc not in RANK:
                 problems.append(f"{x['name']}: class {oc!r} is not one of {CLASSES}")
                 continue
@@ -132,7 +154,26 @@ def design(spec, mapping, decisions, name):
             x['class'] = oc
         if x['kind'] == 'workday' and x.get('domain') and not x.get('class'):
             problems.append(f"{x['name']}: domain {x['domain']!r} is not in the sensitivity crosswalk; give it a class in decisions.yaml")
-        if not x.get('class') and x['kind'] != 'workday':
+    # Aggregates take the class of what they add up (after any raise on that field). A count is internal.
+    recs = {rec['id']: rec for rec in spec['records']}
+    for x in rows:
+        if x['kind'] != 'aggregate':
+            continue
+        agg = next(f for f in recs[x['record']]['fields'] if f['id'] == x['field_id'])['aggregate']
+        if agg['fn'] == 'count':
+            base = 'internal'
+        else:
+            detail = next(r for r in spec['records'] if r.get('occurs', 'per_worker') != 'once')
+            of = next((y for y in rows if y['record'] == detail['id'] and y['field_id'] == agg.get('of')), None)
+            if of is None or not of.get('class'):
+                problems.append(f"{x['name']}: sums {agg.get('of')!r}, which is not sent or has no class")
+                continue
+            base = of['class']
+        if x.get('class') and RANK.get(x['class'], -1) > RANK[base]:
+            continue                                   # raised by a decision
+        x['class'] = base
+    for x in rows:
+        if not x.get('class') and x['kind'] not in ('workday', 'aggregate'):
             problems.append(f"{x['name']}: no sensitivity class")
     # ---- domains
     domains = []
@@ -150,34 +191,46 @@ def design(spec, mapping, decisions, name):
                                 f'{EXPOSURE_RATIO} per field: check whether a narrower domain or a calculated field can serve them')
         domains.append(entry)
     # ---- group, transport, exceptions
-    group = sec.get('group') or {}
+    group = sec.get('group') if isinstance(sec.get('group'), dict) else {}
     if group.get('type') == 'constrained':
-        if not group.get('scope'):
+        if not role(group.get('scope')):
             problems.append('security.group is constrained but has no scope (the organisations or population it is limited to)')
     elif group.get('type') == 'unconstrained':
-        if not group.get('reason'):
+        if not role(group.get('reason')):
             problems.append('security.group is unconstrained without a reason: record why the population cannot be constrained')
     else:
         problems.append('security.group.type must be constrained (with scope) or unconstrained (with reason)')
     method = (spec.get('transport') or {}).get('method')
-    tr = sec.get('transport') or {}
-    if method in FILE_TRANSPORTS:
+    tr = sec.get('transport') if isinstance(sec.get('transport'), dict) else {}
+    if method not in FILE_TRANSPORTS | API_TRANSPORTS:
+        problems.append(f"transport.method {method!r} is not one the security design knows ({sorted(FILE_TRANSPORTS | API_TRANSPORTS)}); "
+                        "add its controls to ie/security.py before using it")
+    elif method in FILE_TRANSPORTS:
         if tr.get('encryption') not in FILE_ENCRYPTION:
             problems.append(f"file transport {method} needs payload encryption: security.transport.encryption one of {sorted(FILE_ENCRYPTION)}")
-        if not tr.get('key_owner'):
+        if not role(tr.get('key_owner')):
             problems.append(f'file transport {method} needs a named key owner (a role): security.transport.key_owner')
     elif method == 'https_api':
-        if not tr.get('credential_owner'):
+        if not role(tr.get('credential_owner')):
             problems.append('https_api transport needs a named credential owner (a role): security.transport.credential_owner')
-    exceptions = sec.get('exceptions') or []
+    exceptions = sec.get('exceptions')
+    if not isinstance(exceptions, list):
+        problems.append('security.exceptions must be a list of exception settings (ISU password expiry and the like); '
+                        'write [] and give security.no_exceptions_reason when there are none')
+        exceptions = []
+    elif not exceptions and not role(sec.get('no_exceptions_reason')):
+        problems.append('security.exceptions is empty: give security.no_exceptions_reason (for example how the ISU password is rotated)')
     for i, e in enumerate(exceptions):
-        missing = [k for k in EXCEPTION_KEYS if not (e or {}).get(k)]
+        if not isinstance(e, dict):
+            problems.append(f'security.exceptions[{i}] must be a mapping with {", ".join(EXCEPTION_KEYS)}')
+            continue
+        missing = [k for k in EXCEPTION_KEYS if not role(e.get(k))]
         if missing:
-            problems.append(f"security.exceptions[{i}] ({(e or {}).get('setting', '?')}) is missing {', '.join(missing)}")
-    owners = sec.get('owners') or {}
-    for role in ('integration_owner', 'data_owner'):
-        if not owners.get(role):
-            problems.append(f'security.owners.{role} is required (a role, not a person)')
+            problems.append(f"security.exceptions[{i}] ({e.get('setting', '?')}) is missing {', '.join(missing)}")
+    owners = sec.get('owners') if isinstance(sec.get('owners'), dict) else {}
+    for r_ in ('integration_owner', 'data_owner'):
+        if not role(owners.get(r_)):
+            problems.append(f'security.owners.{r_} is required (a role, not a person)')
     if problems:
         raise SecurityIncomplete(f"{name}: build stopped, security design incomplete:\n- " + '\n- '.join(problems))
     classes = {}

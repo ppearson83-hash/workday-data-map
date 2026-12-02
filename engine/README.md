@@ -136,13 +136,16 @@ Every outbound build designs the integration's own security and stops if a contr
   lower it.
 - **Domains.** The smallest Get-only set that covers the fields, chosen from data domains (Person Data, Worker Data,
   Public Reporting Items, Reports). Among equals it picks the least sensitive class, then the fewest exposed columns.
-  Each domain shows how many catalog columns it exposes, and gets a ⚠ above 10 per mapped field.
+  Each domain shows how many catalog columns it exposes (`data/domains.parquet`, table- and column-level grants),
+  and gets a ⚠ above 10 per mapped field.
 - **Controls in decisions.yaml `security:`:**
   - `group` is constrained with a `scope`, or unconstrained with a `reason`.
   - A file transport needs payload `encryption` (pgp, cms or age) and a `key_owner`. `https_api` needs a
     `credential_owner`.
   - `owners.integration_owner` and `owners.data_owner` are required.
-  - Every exception, such as ISU password expiry off, needs a reason, a rotation rule and an owner.
+  - Every exception, such as ISU password expiry off, needs a reason, a rotation rule and an owner. An empty
+    list needs `no_exceptions_reason`. An unknown transport method stops the build.
+  - A domain named in decisions.yaml must secure the field's column in the catalog.
   - All owners are roles, never people.
 - **Output.** `out/security/summary.json` lists the domains, the classes sent, the recipient, the transport, the
   owners and the exceptions. It is what disclosure sign-off (INT-014/015) and minimisation (INT-016) read. TDD

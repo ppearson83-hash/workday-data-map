@@ -92,14 +92,14 @@ Why unconstrained: Every worker needs an account in the target app, so the popul
 
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
-| Public Reporting Items | public | name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department | 14343 | 2390.5 ⚠ |
+| Public Reporting Items | public | name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department | 618 | 103.0 ⚠ |
 | Worker Data: Worker ID | employment | externalId, enterprise:employeeNumber | 1 | 0.5 |
-| Worker Data: All Positions | employment | title, enterprise:manager.value | 60 | 30.0 ⚠ |
+| Worker Data: All Positions | employment | title, enterprise:manager.value | 479 | 239.5 ⚠ |
 | Manage: Flex Teams | internal | userName | 1 | 1.0 |
-| Person Data: Work Email | contact | emails.work.value | 1 | 1.0 |
+| Person Data: Work Email | contact | emails.work.value | 9 | 9.0 |
 
-- ⚠ Public Reporting Items exposes 14343 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Worker Data: All Positions exposes 60 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
 Classes sent: **public** (6), **internal** (1), **employment** (4), **contact** (1). Highest: **contact**.
 
