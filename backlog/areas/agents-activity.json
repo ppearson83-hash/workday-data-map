@@ -52,7 +52,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ACT-003",
@@ -76,7 +76,7 @@
     "ACT-001"
    ],
    "evidence": "Daily ledger thread 'Track tenant changes over time'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ACT-004",
@@ -100,7 +100,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ACT-005",
@@ -123,7 +123,7 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }

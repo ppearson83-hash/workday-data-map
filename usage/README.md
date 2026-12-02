@@ -73,3 +73,11 @@ cumulative burn-down against the pool with the run-out month and alerts at 50%, 
 those processes' people-started events with the time that work costs now (`time_value`). With a price per credit in the contract it
 gives a verdict per event (take-up cancels out): worth it, not worth it, or depends. Without one it shows credits per hour saved. All of it is heuristic: replace the
 take-up and minutes with a pilot's numbers.
+
+## API diet (USE-011)
+
+`apidiet.assess()` (section 6) shares next year's forecast calls out over integrations by their runs in the last 12 months (Workday's
+top 10 API list is shown alongside) and prices each fix as the drop in charged credits, with the allowance taken off first.
+Fixes (`api_diet` in [levers.json](levers.json), heuristic): integrations whose runs fail often (each failure assumed rerun once) and
+integrations that run at least daily (change-only or event-driven loads save 50-90% of their calls). Fixes on the same integration
+overlap, so they are not added up.
