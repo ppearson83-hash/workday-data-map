@@ -891,7 +891,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-030",

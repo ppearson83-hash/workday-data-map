@@ -655,7 +655,7 @@ Personas: ceo, employee, manager. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** BACKLOG.md lists 26 open owner decisions across 9 areas as flat bullets, while backlog/decisions/ holds two write-ups. Some decisions were then taken 'under the owner's standing approval' (SEC-002, the tenant health weights 40/35/25) without the owner being shown beforehand which ones would be. HR-001 is done and AI-002, HR-003, PSA-001 and FIN-005 start next, and several wait on questions that have not been put to the owner in a form that can be answered in one sitting. With depends_on now holding item ids, 'blocks N items' can be counted.
 
