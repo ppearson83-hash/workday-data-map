@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
  },
  {
-  "number": 239,
-  "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
- },
- {
   "number": 261,
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
