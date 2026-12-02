@@ -48,15 +48,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
  },
  {
-  "number": 165,
-  "title": "INT-014: disclosure record, staff sheet and register from every build",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/165"
- },
- {
   "number": 169,
-  "title": "FIN-015: multi-company design note; fix FIN-019 table test on main",
+  "title": "FIN-015: multi-company design note and reserved columns",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/169"
+ },
+ {
+  "number": 171,
+  "title": "Tenant Build: jobs package (job families, groups, profiles) (TB-006)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/171"
  }
 ]
