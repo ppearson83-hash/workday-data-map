@@ -9979,7 +9979,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },

@@ -1253,7 +1253,7 @@ Personas: ceo, caio, cio, manager. From wishes: CEO-14. Depends on: HR-001, HR-0
 
 ### AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time
 
-P2 · value 3 · effort S · safeguard · status in_progress
+P2 · value 3 · effort S · safeguard · status done
 
 **Problem.** After PSA-004, enter_time in mcp/act only records submitted time and the approval happens by rule in PSA, but its system task text still says the time was approved by rule. The record misleads anyone reading the audit trail. Found in the Security review of PR #220.
 
