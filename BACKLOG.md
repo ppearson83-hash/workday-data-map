@@ -4782,7 +4782,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029, INT-024. Evidence:
 
 ### INT-035 Validate inbound time-off messages without the copied Workday schema file
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.
 
