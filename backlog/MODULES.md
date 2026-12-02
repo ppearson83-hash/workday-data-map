@@ -182,12 +182,11 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-023 Run the first real gated pull end to end on the demo tenant | P0 | in_progress | yes |
+| 1 | ASM-024 Build the board pack and team sheets on real results | P1 | in_progress | yes |
 | 2 | ASM-026 Guard against differencing across runs and scenarios | P1 | in_progress | yes |
-| 3 | ASM-024 Build the board pack and team sheets on real results | P1 | proposed | waits on ASM-023 |
-| 4 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | proposed | waits on ASM-023 |
-| 5 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 6 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 3 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | proposed | yes |
+| 4 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 5 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
 
 ## Integration engine
 
