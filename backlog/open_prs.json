@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
  },
  {
-  "number": 120,
-  "title": "ASM-008: fix plan per finding from the map chain",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/120"
- },
- {
   "number": 121,
   "title": "TH-018 follow-ups: capture list row counts, page size for a slow source",
   "state": "Draft",
@@ -82,5 +76,11 @@
   "title": "Make employment status and dates answerable as-of (HR-022)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
+ },
+ {
+  "number": 125,
+  "title": "HR-027: preferred names, fixed address keys and pay frequency codes",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  }
 ]
