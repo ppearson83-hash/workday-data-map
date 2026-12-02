@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  },
  {
-  "number": 99,
-  "title": "PSA-002: log_time and submit_timesheet, time entry from one sentence with a confirmable diff",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/99"
- },
- {
   "number": 100,
   "title": "Record six owner decisions from cards; keepNames note for design builders",
   "state": "Draft",
