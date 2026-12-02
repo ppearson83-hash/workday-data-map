@@ -134,6 +134,92 @@ def build_reads(cfg, plan, mapping, query=None, fields=None, skip=SKIP):
     return reads
 
 
+def lookup_scope(mapping):
+    """The notice's sentences for the lookups a mapping needs (ASM-029): each lookup's read, and how a prompt is
+    answered from one. Empty for a mapping with none."""
+    out, lks = [], evx.load_lookups()
+    for name in evx.lookups_of(mapping):
+        out += evx.lookup_scope(lks[name])
+    for alias, name in (mapping.get('prompt_lookups') or {}).items():
+        src = mapping['data_source'].split('(')[0]
+        out.append(f"{src} is read once for each id the {lks[name]['data_source']} read gave, prompted with {alias} "
+                   f"(not selected), at most {lks[name]['max_values']} reads; the ids are used inside this run only.")
+    return out
+
+
+def _one_pull(name, cfg, cred, granted, reads, transport, out, work, key, today, now):
+    """One gated pull into its own folder: out/pulls/<name>/ keeps its read list, progress, signed record and log,
+    and extract/ its rows. Returns (the folder, the signed record)."""
+    dest, w = out / 'pulls' / name, work / name
+    dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+    work.mkdir(mode=0o700, parents=True, exist_ok=True)
+    log = work / f'{name}.log'
+    try:
+        record, _ = cx.pull(cfg, cred, granted, reads, transport, w, key, log, today=today, now=now)
+        cx.write_extract(reads, w, dest / 'extract')
+        for f in ('progress.json', 'pull_record.json'):
+            shutil.copyfile(w / f, dest / f)
+    finally:
+        cx._private_write(dest / 'reads.json', json.dumps(reads, indent=1) + '\n')
+        if log.exists():
+            shutil.copyfile(log, dest / 'pull.log')
+        for failed in w.glob('pull_record.failed-*.json') if w.is_dir() else []:
+            shutil.copyfile(failed, dest / failed.name)
+    return dest, record
+
+
+def _rows(dest, reads):
+    """The rows one pull wrote, from its one live read's extract file."""
+    live = [r for r in reads['reads'] if not r.get('skip')][0]
+    p = dest / 'extract' / cx.extract_name(live['source'])
+    return evx.read_jsonl(p) if p.is_file() else []
+
+
+def pull_with_lookups(cfg, plan, mapping, lookups, cred, granted, transport, out, work, key, today, now):
+    """ASM-029: the lookups first, each its own gated pull (the fiscal periods to join, every company's id), then
+    the mapping's source once per company id, each its own gated pull. The join rows go to extract/<lookup source>.jsonl
+    and every company's rows to the one extract file of the source, for run_events.py. The ids stay in this process
+    and the private folder.
+
+    The public job log gets the same fixed lines whatever the tenant holds: never how many ids were read, how many
+    reads were made, or whether one company's read failed (that is written to the pull's folder, failed.txt). Only
+    a failure of a lookup, which every run makes the same way, ends the run, as a failed single read always has."""
+    pf, lks, values = set(plan['fields']), evx.load_lookups(), {}
+    (out / 'extract').mkdir(mode=0o700, parents=True, exist_ok=True)
+    for name in lookups:
+        lk = lks[name]
+        reads = build_reads(cfg, plan, mapping, evx.lookup_query(lk), evx.lookup_fields(lk), SKIP_EVENTS)
+        dest, _ = _one_pull(f'lookup-{name}', cfg, cred, granted, reads, transport, out, work, key, today, now)
+        rows = _rows(dest, reads)
+        if lk['kind'] == 'join':
+            cx._private_write(out / 'extract' / f"{lk['data_source']}.jsonl", ''.join(json.dumps(r) + '\n' for r in rows))
+        else:
+            ids, capped = evx.read_lookup(rows, lk)
+            values[name] = ids
+            cx._private_write(dest / 'ids.json', json.dumps({'ids': len(ids), 'capped_at_max_values': capped}) + '\n')
+    alias, name = next(iter((mapping.get('prompt_lookups') or {}).items()))     # one prompt answered from a lookup
+    rows, first = [], None
+    for n, wid in enumerate(values[name], 1):
+        reads = build_reads(cfg, plan, mapping, evx.query(mapping, pf, today, {alias: wid}), evx.fields(mapping, pf),
+                            SKIP_EVENTS)
+        first = first or reads
+        try:
+            dest, record = _one_pull(f'read-{n:03d}', cfg, cred, granted, reads, transport, out, work, key, today, now)
+        except cx.TokenExpired:
+            raise
+        except Exception as e:  # noqa: BLE001 - one company's read: kept private, never in the log
+            cx._private_write(out / 'pulls' / f'read-{n:03d}' / 'failed.txt', f'{type(e).__name__}: {e}\n')
+            continue
+        rows += _rows(dest, reads)
+        shutil.copyfile(dest / 'pull_record.json', out / 'pull_record.json')    # the run date is the last read's
+    src = mapping['data_source'].split('(')[0]
+    cx._private_write(out / 'extract' / f'{src}.jsonl', ''.join(json.dumps(r) + '\n' for r in rows))
+    if first:
+        cx._private_write(out / 'reads.json', json.dumps(first, indent=1) + '\n')
+    return ['lookup reads done: ' + ', '.join(lks[n]['data_source'] for n in lookups),
+            f'{src} reads done, one for each id of the lookup (how many, and each read\'s status, are in the sealed artifact)']
+
+
 def outside_plan(mapping, plan):
     """Mapping fields that stand for nothing in the plan: the query would read what the staff notice does not list."""
     allowed = set(plan['fields'])
@@ -188,16 +274,21 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
             # The plan names catalogue fields (for BP-02, an event record's and a performance review's); the read
             # takes every business process type, the row key, a filter field and the source's prompts. The notice
             # and the preview say so in full.
-            cfg['read_scope'] = evx.scope(mapping, set(plan['fields']), today)
+            cfg['read_scope'] = evx.scope(mapping, set(plan['fields']), today) + lookup_scope(mapping)
         else:
             bad = outside_plan(mapping, plan)
             if bad:
                 raise gatemod.PullRefused(f"the mapping reads fields outside the plan for these packs: {', '.join(bad)}")
         cfg = noticemod.issue(cfg, plan, today.isoformat(), ISSUER)
         granted = demo_grant(plan, out / 'granted.csv')
-        reads = build_reads(cfg, plan, mapping, evx.query(mapping, set(plan['fields']), today),
-                            evx.fields(mapping, set(plan['fields'])), SKIP_EVENTS) if events else \
-            build_reads(cfg, plan, mapping)
+        lookups = evx.lookups_of(mapping) if events else []
+        if lookups:     # ASM-029: the lookups are read first; the read list shown is the first of them
+            lk = evx.load_lookups()[lookups[0]]
+            reads = build_reads(cfg, plan, mapping, evx.lookup_query(lk), evx.lookup_fields(lk), SKIP_EVENTS)
+        else:
+            reads = build_reads(cfg, plan, mapping, evx.query(mapping, set(plan['fields']), today),
+                                evx.fields(mapping, set(plan['fields'])), SKIP_EVENTS) if events else \
+                build_reads(cfg, plan, mapping)
         key = secrets.token_hex(32)
         # Kept before the pull starts, so the signed record of a failed pull can be verified too.
         cx._private_write(out / 'record_key.txt', key + '\n')
@@ -209,13 +300,16 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
         cx._private_write(out / 'granted.README.txt', GRANT_NOTE)
         said.append('gate inputs written: run.json, granted.csv, notice.md, reads.json, what-we-read.md')
         cred = gatemod.Credential.from_env(wd)
-        record, progress = cx.pull(cfg, cred, granted, reads, transport or cx.HttpTransport(timeout=300), work,
-                                   key, log_path, today=today, now=now)
-        cx.write_extract(reads, work, out / 'extract')
-        for name in ('progress.json', 'pull_record.json'):
-            shutil.copyfile(work / name, out / name)
-        said.append(f"pull {record['status']}: " + ', '.join(f"{s} {st['status']}" for s, st in progress['reads'].items()
-                                                              if st['status'] != 'skipped'))
+        transport = transport or cx.HttpTransport(timeout=300)
+        if lookups:
+            said += pull_with_lookups(cfg, plan, mapping, lookups, cred, granted, transport, out, work, key, today, now)
+        else:
+            record, progress = cx.pull(cfg, cred, granted, reads, transport, work, key, log_path, today=today, now=now)
+            cx.write_extract(reads, work, out / 'extract')
+            for name in ('progress.json', 'pull_record.json'):
+                shutil.copyfile(work / name, out / name)
+            said.append(f"pull {record['status']}: " + ', '.join(f"{s} {st['status']}" for s, st in progress['reads'].items()
+                                                                  if st['status'] != 'skipped'))
         if events:
             written, status = run_events.run([out], today=today)
             said += [f'wrote {w}' for w in written] + [f'{t}: {st}' for t, st in status['tables'].items()]

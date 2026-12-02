@@ -102,10 +102,12 @@ committed; `diff_detail.json` beside it holds counts and stays in the store. Kno
 
 ### Event tables (ASM-025)
 
-Three more templates read one event source each: `demo-events-bp` (business process event records, step level,
-for BP-02), `demo-events-bp-instances` (business process transactions, instance level, for BP-06) and
+Four more templates read event sources: `demo-events-bp` (business process event records, step level,
+for BP-02), `demo-events-bp-instances` (business process transactions, instance level, for BP-06),
 `demo-events-close` (ledger period statuses; refused before any read today, because the source has no period end
-field). A request names one of them the same way; stage 2 shapes the read with
+field) and `demo-events-period-closes` (ASM-029, for FIN-03: the fiscal periods and the company ids first, then the
+period close events once per company, each its own gated pull; the end date is joined from the fiscal periods and the
+log says the same whatever the tenant holds). A request names one of them the same way; stage 2 shapes the read with
 `assessment/events/event_extract.py` and runs the events pack instead of the people pack. Offline, name the fetched
 pulls of different tables and they are run together, written under the first (two reads of one table, such as the
 two business process templates, are run one at a time):
