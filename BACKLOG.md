@@ -1284,7 +1284,7 @@ Personas: ciso, chro, employee. From wishes: CISO-20. Depends on: SEC-020, ASM-0
 
 ### SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Each live tenant write logs one JSON line to the Vercel runtime logs with a session hash that groups calls within one sign-in hour and does not name a person, and with no request body. Hosting stays on the free plan, where we do not set log retention. SEC-001 chose agents acting as the signed-in person, which only holds up if the trail can tell who acted and through which agent; today it names neither. Split with the AI platform area: the record itself is being proposed there as AI-025; this item owns what it must contain, where it may be kept and who may read it.
 
