@@ -8,6 +8,10 @@ test('overview shows area cards and the most connected tables', async ({ page })
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
   await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
+  // shared design system: insights with why and what to do, and charts with a takeaway
+  await expect(page.locator('#ovinsights .ds-insight')).toHaveCount(2);
+  await expect(page.locator('#ovinsights .ds-insight').first()).toContainText('Why it matters');
+  await expect(page.locator('body')).toHaveClass(/\bds\b/);
 });
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {
@@ -52,6 +56,19 @@ test('processes tab lists HR, Finance and PSA processes and opens one', async ({
   await expect(page).toHaveURL(/#processes\//);
   await expect(page.locator('#pdetail h2')).toHaveText(name);
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
+});
+
+test('MAP-004: processes show source, confidence and an evidence grade, and sort by grade', async ({ page }) => {
+  await openExplorer(page, 'processes/create_project');
+  await expect(page.locator('#pdetail h2')).toBeVisible();
+  await expect(page.locator('#pdetail .meta .grade')).toHaveText(/^[A-D]$/);
+  await expect(page.locator('#pdetail .meta .prov')).toHaveAttribute('data-source', /^(catalog|workday_docs|public_api_directory|tenant|inferred)$/);
+  await expect(page.locator('#pdetail .pill.k .prov').first()).toBeVisible();   // each API operation carries a badge
+  await page.locator('#psort').selectOption('grade');
+  const grades = await page.locator('#plist .row').evaluateAll(rows => rows.map(r => r.dataset.grade));
+  expect(grades.length).toBeGreaterThan(100);
+  expect(grades).toEqual([...grades].sort());
+  expect(new Set(grades).size).toBeGreaterThanOrEqual(3);
 });
 
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
@@ -218,4 +235,42 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   await page.locator('#mlayout button[data-l="city"]').click();
   const ok = await page.evaluate(async () => (await import('./map.js')).routeOnStops());
   expect(ok).toBe(true);
+});
+
+test('MAP-003: coverage tab shows per-area counts that drill down to tables', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  await expect(page.locator('#covbanner')).toContainText('n_columns <= 3');
+  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covareas .card h3', { hasText: area })).toBeVisible();
+  const fin = page.locator('#covareas .card', { has: page.locator('h3', { hasText: 'Finance' }) });
+  await expect(fin).toContainText('KB conformance');
+  await expect(fin.locator('a[href*="kb/snapshot/finance"]')).toBeVisible();
+  const stubs = fin.locator('button.n[data-k="stub"]');
+  const n = Number((await stubs.textContent()).replace(/,/g, ''));
+  await stubs.click();
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+  await expect(page.locator('#covlist')).toContainText('bank_statement');
+  await page.locator('#covq').fill('lockbox');
+  await expect(page.locator('#covlist')).toContainText('No tables match these filters');
+  await expect(page.locator('#covlist')).not.toContainText('not in the catalog');
+  await page.locator('#covq').fill('journal');
+  await expect(page.locator('#covlist')).toContainText('not in the catalog');
+  await fin.locator('button.n[data-k="stub"]').click();
+  await expect(page.locator('#covq')).toHaveValue('');
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+});
+
+test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'coverage');
+  await expect(page.locator('#covareas .card').first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('MAP-018: SQL example joins an assessment check to its tables and security domains', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Assessment check to its tables and security domains (ORG-01)' });
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#sqlout')).toContainText('supervisory_organization');
+  await expect(page.locator('#sqlout')).toContainText('ORG-01');
 });

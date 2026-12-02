@@ -1,0 +1,11 @@
+Policy,Classification,Severity,Object with Problem,Object ID,Problem,Solution
+Synthetic Domain A,Domain Security Policy,Critical,Sample Group One,00000000000000000000000000000001,Synthetic problem: policy has pending changes that were never activated.,Activate pending security policy changes.
+Synthetic Domain B,Domain Security Policy,Warning,Sample Group 2,SYN-SEC-002,Synthetic problem 2: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain C,Domain Security Policy,Warning,Sample Group 3,SYN-SEC-003,Synthetic problem 3: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain D,Domain Security Policy,Warning,Sample Group 4,SYN-SEC-004,Synthetic problem 4: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain E,Domain Security Policy,Warning,Sample Group 5,SYN-SEC-005,Synthetic problem 5: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain F,Domain Security Policy,Warning,Sample Group 6,SYN-SEC-006,Synthetic problem 6: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain G,Domain Security Policy,Warning,Sample Group 7,SYN-SEC-007,Synthetic problem 7: an inactive group is on the policy.,Remove the inactive group from the policy.
+Synthetic Domain H,Security Group,Information,Sample Group 8,SYN-SEC-008,Synthetic note 8: group has no members.,Review whether the group is still needed.
+Synthetic Domain I,Security Group,Information,Sample Group 9,SYN-SEC-009,Synthetic note 9: group has no members.,Review whether the group is still needed.
+Synthetic Domain J,Security Group,Information,Sample Group 10,SYN-SEC-010,Synthetic note 10: group has no members.,Review whether the group is still needed.

@@ -67,11 +67,17 @@
    "name": "Integration build engine",
    "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "agents-activity",
+   "name": "Agents and activity",
+   "vision": "Show who and what acts in a customer's Workday: the Workday agents they switched on, the tools that act as named people through OAuth, and any one person's actions over time, from data Workday already keeps. Per-person views stay private.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 228,
+  "items": 242,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -159,7 +165,7 @@
     "A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it"
    ],
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -589,7 +595,7 @@
    ],
    "depends_on": [],
    "evidence": "index.html, backlog/status/index.html, health/",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -809,7 +815,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations 0001 to 0007 and blueprint/core/design.md (bp_task, event_log, assignment, next steps for HR-003); blueprint/core/seed/seed.sql (209 people, one bp_definition); BACKLOG.md 'Suggested first picks' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed).",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": true
   },
@@ -911,7 +917,7 @@
     "MAP-011"
    ],
    "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py; mcp/README.md ('a chain row takes the weakest source of its hops'), mcp/data/map.json.gz (1,008 chain rows all inferred); pipeline/kb.py (confidence='' on Finance and PSA process rows)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -1021,7 +1027,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -1175,7 +1181,7 @@
     "TH-001"
    ],
    "evidence": "/mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -1247,7 +1253,7 @@
     "SEC-027"
    ],
    "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "picked",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -1665,7 +1671,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -1916,6 +1922,87 @@
    "evidence": "checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice",
    "status": "proposed",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-025",
+   "title": "Seal every tenant artifact that leaves GitHub Actions now the repository is public",
+   "type": "build",
+   "problem": "Actions artifacts and logs on a public repository can be read by any signed-in GitHub user, and the capture and migrate workflows uploaded or printed tenant rows in the clear.",
+   "outcome": "One sealing step (timeline/seal.sh, CMS to a committed certificate) used by every workflow that touches tenant data, and a CI check that no tenant workflow uploads anything but a sealed file.",
+   "personas": [
+    "cio",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "capture.yml and tenant-daily.yml upload only .cms files (tests/test_timeline.py)",
+    "migrate.yml is checked the same way or shown to upload nothing from the tenant",
+    "The private key lives only in the private store, with a recorded rotation step",
+    "The Workday secrets move to a GitHub Environment limited to main, and capture.yml runs only there, so a push to another branch cannot read them (the owner pastes the secrets; Claude never sees them)",
+    "timeline ingest accepts only artifacts from tenant-daily runs on main of this repository (the certificate is public, so anyone can seal a file)"
+   ],
+   "depends_on": [],
+   "evidence": "timeline/README.md",
+   "status": "in_progress",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-030",
+   "title": "Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events)",
+   "type": "build",
+   "problem": "Workday keeps sign-on history for a limited window, so agent and user activity is lost unless it is captured every day.",
+   "outcome": "Sign-ons, OAuth refresh tokens, agent definitions and registrations are in the daily request as events or snapshots, and the agent usage work reads them from the ledger.",
+   "personas": [
+    "cio",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Sign-ons for the previous 26 hours land each day with no duplicates across runs",
+    "Business process events by initiator are added once the agent usage work verifies the filter"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "ACT-001",
+   "title": "Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline",
+   "type": "build",
+   "problem": "Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.",
+   "outcome": "activity/ builds one private page from a tenant capture: Workday agents and their skills, API clients holding refresh tokens per person, sign-ons split into in-person and by-API-client, and a timeline per person by day and event type.",
+   "personas": [
+    "ciso",
+    "cio",
+    "caio",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every source is a verified WQL query in activity/sources.json",
+    "Findings carry found, why and todo",
+    "Real captures cannot be written inside the repo",
+    "Tests run on a synthetic fixture only"
+   ],
+   "depends_on": [],
+   "evidence": "Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/",
+   "status": "done",
+   "area": "agents-activity",
    "recommended": false
   },
   {
@@ -2411,7 +2498,7 @@
     "SEC-022"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -2586,7 +2673,7 @@
     "FIN-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -2622,7 +2709,7 @@
     "MAP-011"
    ],
    "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7; finance-kb/README.md key finding 1 (515 of 684 stubs, no ledger tables), kb/reports/{hr,psa,finance}.json",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -2664,7 +2751,7 @@
     "MAP-017"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -3070,7 +3157,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md (audit line: session hash, 'does not name a person', Vercel runtime logs); backlog/decisions/SEC-001-agent-identity.md open point 1; blueprint/core/migrations/0005_events_and_processes.sql (actor_person_id, via_agent); backlog/ITERATION_3.md (free Vercel plan)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3103,7 +3190,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3139,6 +3226,43 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
+   "status": "in_progress",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-030",
+   "title": "Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths",
+   "type": "build",
+   "problem": "SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.",
+   "outcome": "The leak suite covers every sensitive table and every way in, so a project manager cannot see pay, bank or cost rates outside their line through SQL, REST or an MCP tool, and explain_access only answers for people the caller may see.",
+   "personas": [
+    "ciso",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "CISO-03",
+    "MGR-14"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Compensation and bank tables have policies and leak cases for every role, as a person and as an agent",
+    "PSA project tables and blended or banded cost rates have policies; a project manager sees rates only in the form their role allows (test)",
+    "The segment scope works in role_assignment and has positive and negative cases",
+    "The same leak cases run through the REST API and every MCP tool once an API over the core exists, and the report is published as a build artefact",
+    "explain_access refuses a person id the caller cannot see (test), and the artefact upload no longer adds a second error when the job fails early"
+   ],
+   "depends_on": [
+    "SEC-005",
+    "HR-002",
+    "PSA-001"
+   ],
+   "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
    "status": "proposed",
    "area": "security",
    "recommended": false
@@ -3254,6 +3378,63 @@
     "TH-001"
    ],
    "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-024",
+   "title": "Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice)",
+   "type": "build",
+   "problem": "Every module reads the tenant once, by hand, so nobody can say what changed between two days, and the demo tenant expires on 8 December 2026 with no history kept.",
+   "outcome": "A scheduled GitHub Action reads 23 configuration, security, agent, integration, finance and people sources each day (token and GET only), minimises and seals the output, and a private ingest builds a change ledger, timeline.json and a local timeline page from the private store.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenant-daily runs on a schedule and by hand from main only, and uploads only a sealed .cms file",
+    "The Actions log holds source names and status only",
+    "Personal fields are hashed and people sources keep only a row hash plus named non-personal fields",
+    "A diff of two snapshots lists added, removed, changed (with fields), schema and not_compared rows; volatile fields are ignored",
+    "Tests run on synthetic data only"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "in_progress",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-027",
+   "title": "Show who-can-see drift: which people gained or lost access to which domains, day by day",
+   "type": "build",
+   "problem": "Security group, domain policy and membership changes are seen one by one, not as a change in who can see a given kind of data.",
+   "outcome": "From the security sources in the ledger, compute per domain the groups and (hashed) accounts that gained or lost view or modify, and show it on the timeline and through who_can_see with an as-of date.",
+   "personas": [
+    "cio",
+    "security_admin",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "who_can_see accepts an as_of date and answers from the snapshot of that day",
+    "A planted policy change in the synthetic history appears as gained and lost access for that domain"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
    "status": "proposed",
    "area": "tenant-health",
    "recommended": false
@@ -3488,7 +3669,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3639,6 +3820,59 @@
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
    "status": "proposed",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "ACT-002",
+   "title": "Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account",
+   "type": "config",
+   "problem": "agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.",
+   "outcome": "The domains that secure these sources are identified and granted to the capture account's group (same pattern as the SOAP domains on 2026-12-02), or the tenant setting (User Activity Logging) is confirmed off; each source is then marked verified or blocked with the reason.",
+   "personas": [
+    "ciso",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the four sources has a named domain or setting",
+    "Sources that run are marked verified in activity/sources.json",
+    "The tenant change is recorded with who approved it"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "activity/README.md",
+   "status": "proposed",
+   "area": "agents-activity",
+   "recommended": false
+  },
+  {
+   "id": "ACT-003",
+   "title": "Read the daily change ledger so timelines cover more than the sign-on window",
+   "type": "build",
+   "problem": "Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.",
+   "outcome": "activity/build.py reads the daily ledger in the private store (sign-ons, refresh tokens, agents, BP events, keyed by account) and merges days without duplicates.",
+   "personas": [
+    "auditor",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two overlapping days of sign-ons produce no duplicate events",
+    "A token revoked between days shows as revoked on the timeline"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "Daily ledger thread 'Track tenant changes over time'",
+   "status": "proposed",
+   "area": "agents-activity",
    "recommended": false
   },
   {
@@ -3811,7 +4045,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -3905,7 +4139,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3967,7 +4201,7 @@
    "depends_on": [
     "SEC-022"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -4000,7 +4234,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -4198,7 +4432,7 @@
     "TH-001"
    ],
    "evidence": "backlog/health/checks.json notes and dropped list; HEALTH_BRIEF.md grounding rules",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -5080,7 +5314,7 @@
     "INT-001"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -5181,7 +5415,7 @@
     "MAP-011"
    ],
    "evidence": "data/*.parquet, app.js",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -5636,7 +5870,7 @@
     "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5723,7 +5957,7 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -6118,6 +6352,32 @@
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "ACT-004",
+   "title": "Agent and delegation checks in tenant health",
+   "type": "build",
+   "problem": "The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.",
+   "outcome": "Health checks for non-expiring refresh tokens on customer API clients, API clients without an owner, people who are both an interactive user and a delegated agent target with admin rights, and paid agents left inactive.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each check names its WQL source from activity/sources.json",
+    "Checks follow the health catalogue governance (TH-016)"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "activity/build.py findings ACT-F1..F4",
+   "status": "proposed",
+   "area": "agents-activity",
    "recommended": false
   },
   {
@@ -6588,7 +6848,7 @@
     "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7001,6 +7261,87 @@
    "recommended": false
   },
   {
+   "id": "TH-026",
+   "title": "Trend the Tenant Health Score from the daily snapshots",
+   "type": "build",
+   "problem": "The score is computed from one capture, so it cannot show whether health is improving or why it moved.",
+   "outcome": "Replay the health packs over each daily snapshot and plot the score and each check over time, with the ledger rows that explain each move.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A score per snapshot, restated under one scoring version",
+    "Every move of 5 points or more links to the ledger rows behind it"
+   ],
+   "depends_on": [
+    "TH-024",
+    "TH-001"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-028",
+   "title": "Version business process definitions and redraw the process maps when a definition changes",
+   "type": "build",
+   "problem": "Process maps and the BP knowledge base are built from one read and go stale silently when a step, condition or approver changes.",
+   "outcome": "Ledger changes on business process definitions trigger a step-level diff and a flag on the affected L4 and L5 maps, with old and new shown side by side.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A changed definition flags its map as stale within one daily run",
+    "The diff names the step, condition or group that changed"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-029",
+   "title": "Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes",
+   "type": "build",
+   "problem": "Companies, cost centers, ledger accounts and suppliers change in Workday after the value maps and the Business Central load were built, so migrated data drifts.",
+   "outcome": "Ledger changes in finance setup open a value-map delta for the engine and a reconciliation row for the Dynamics migration, with counts per day from the snapshots.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A new cost center in the ledger shows as unmapped in the engine check",
+    "The migration reconciliation compares Workday counts per snapshot date with Business Central"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "AI-014",
    "title": "Seed a 500-person demo company that runs hire to first invoice",
    "type": "build",
@@ -7299,7 +7640,7 @@
     "SEC-002"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -7482,6 +7823,31 @@
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "ACT-005",
+   "title": "Serve the activity page from the private local viewer",
+   "type": "build",
+   "problem": "The page is a file in the private store; people want it next to the other private views.",
+   "outcome": "npm run local serves /private/activity built from the latest private capture, never from the public site.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Not reachable on the public Worker",
+    "The publish allow-list rejects activity output"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "local/serve.mjs",
+   "status": "proposed",
+   "area": "agents-activity",
    "recommended": false
   },
   {
@@ -8143,6 +8509,33 @@
    "recommended": false
   },
   {
+   "id": "TH-031",
+   "title": "Raise the snapshot frequency for fast-moving sources and keep storage bounded",
+   "type": "build",
+   "problem": "Daily is enough for configuration but not for sign-ons, integration events or a busy cut-over week.",
+   "outcome": "Per-source frequency in the request file (hourly for events, daily for configuration), a retention rule (dailies for 90 days, then weekly), and snapshots stored as deltas against a weekly base.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "An hourly cron runs only the sources marked hourly",
+    "Store size for 90 days of the demo tenant stays under 1 GB"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "ASM-014",
    "title": "Add a short guided interview for what the data cannot show",
    "type": "build",
@@ -8230,7 +8623,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G11; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },

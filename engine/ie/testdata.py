@@ -1,6 +1,15 @@
 """Synthetic Workday report rows (never tenant data). Values are Workday-shaped (ISO dates, descriptors)
 and include the edge cases that break supplier files: apostrophes, commas, quotes, over-long text,
-blank optionals, unmapped reference values and a leaver."""
+blank optionals, unmapped reference values and a leaver.
+
+Safe ranges (SEC-022, security/pii/README.md): every value is one no real person can hold, or comes from the
+fixed vocabulary below, and the output is seeded (seed 7) so CI can rebuild and compare it.
+- National Insurance numbers start QQ, a prefix HMRC never issues (QQ 12 34 56 A).
+- E-mail addresses are person0, person1, ... on example.com, the RFC 2606 reserved domain.
+- Phone numbers are 07700 900xxx (Ofcom's drama range).
+- Names come only from FIRST, MIDDLE and LAST, exported as FICTIONAL_NAMES; the PII gate's --fictional check of our own
+  files uses that set. Dates of birth have no safe range, so they are only allowed next to these names.
+- Tests elsewhere in engine/ that invent people use these names too."""
 import hashlib, json, random
 from xml.sax.saxutils import escape, quoteattr
 
@@ -8,6 +17,8 @@ FIRST = ["Aisha", "Tom", "Siobhán", "Raj", "Emma", "Kwame", "Zoë", "Liam"]
 LAST = ["O'Neill", "Patel", "Smith-Jones", "Nowak", "MacDonald", "Okafor", "Brown", "Ng"]
 STREET = ["1 High Street", "Flat 2, 10 Mill Lane", 'The "Old" Rectory', "45 Station Road"]
 TOWN = ["Leeds", "Belfast", "Cardiff", "Glasgow", "Bristol"]
+MIDDLE = ["Jane"]
+FICTIONAL_NAMES = frozenset(FIRST + MIDDLE + LAST)   # SEC-022: the only person names our generated files may hold
 POST = ["LS1 4AP", "BT1 5GS", "CF10 1EP", "G1 1XQ", "BS1 4DJ"]
 
 
@@ -30,7 +41,7 @@ def guess(row, i, rnd, f=None):
     if 'manager' in c: return f"E{10001 + i % 2}"
     if 'job_title' in c or 'business_title' in c: return ['Analyst', 'Payroll Manager', 'Consultant'][i % 3]
     if 'first_name' in c or 'forename' in c: return FIRST[i % len(FIRST)]
-    if 'middle' in c: return '' if i % 2 else 'Jane'
+    if 'middle' in c: return '' if i % 2 else MIDDLE[0]
     if 'last_name' in c or 'surname' in c: return LAST[i % len(LAST)]
     if 'title' in c and 'job' not in c: return ['Mr', 'Ms', 'Dr', 'Mx'][i % 4]
     if 'national_insurance' in c or 'nino' in c: return f"QQ {12 + i:02d} 34 56 {'ABCD'[i % 4]}"

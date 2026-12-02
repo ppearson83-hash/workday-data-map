@@ -1,10 +1,11 @@
 map:
-  map_version: map-bc10dff76a
+  map_version: map-52a7f7f9f0
   built_at: '2026-12-01'
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
     tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
-    apis.parquet: 47deccc101559fe301baf77c6fe5ea782396bf7f71b2cf8be3a4bb2dab9b9216
+    apis.parquet: f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
   data_files_not_matching_manifest: []
 spec_id: scim-2.0-user
 fields:
@@ -32,6 +33,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
 - record: user
   field_id: user_name
   name: userName
@@ -56,6 +59,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: internal
+  security_domain: 'Manage: Flex Teams'
 - record: user
   field_id: given_name
   name: name.givenName
@@ -80,6 +85,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: family_name
   name: name.familyName
@@ -104,6 +111,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: display_name
   name: displayName
@@ -128,6 +137,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: title
   name: title
@@ -152,6 +163,8 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: All Positions'
 - record: user
   field_id: email_work
   name: emails.work.value
@@ -176,6 +189,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: contact
+  security_domain: 'Person Data: Work Email'
 - record: user
   field_id: active
   name: active
@@ -210,6 +225,8 @@ fields:
       '0': 'false'
     else: ''
   decision: DEC-004
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: employee_number
   name: enterprise:employeeNumber
@@ -234,6 +251,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
 - record: user
   field_id: cost_center
   name: enterprise:costCenter
@@ -259,6 +278,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: department
   name: enterprise:department
@@ -292,6 +313,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: manager_id
   name: enterprise:manager.value
@@ -316,3 +339,5 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: All Positions'

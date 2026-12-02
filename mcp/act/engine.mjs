@@ -118,7 +118,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   function resolve(session, req) {
     if (!session?.person_id) throw new ActError('NOT_SIGNED_IN');
     const cmd = byId.get(req?.command);
-    const pol = cmd && policy.lookup(cmd.id);
+    const pol = cmd && policy.lookup(cmd.policy_id ?? cmd.id);   // policy_id: a command that is one step of a listed process
     if (!cmd || !pol) throw new ActError('UNKNOWN_COMMAND', `${req?.command}: ${ERROR_CODES.UNKNOWN_COMMAND}`);
     return { cmd, pol };
   }

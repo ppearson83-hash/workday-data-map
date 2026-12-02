@@ -3,9 +3,9 @@
 Area files are the source of truth for items; edit those (or let a PM agent), then rerun."""
 import json, glob, os, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment", "tenant-health", "integration"]
+ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment", "tenant-health", "integration", "agents-activity"]
 NAMES = {"data-map": "Data map and explorer", "ai-platform": "AI/agent platform and MCP", "security": "Security and trust",
-         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment", "tenant-health": "Tenant health", "integration": "Integration build engine"}
+         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment", "tenant-health": "Tenant health", "integration": "Integration build engine", "agents-activity": "Agents and activity"}
 EFF = {"S": 1, "M": 2, "L": 3, "XL": 4}
 areas = {}
 for p in glob.glob(os.path.join(ROOT, "backlog/areas/*.json")):
@@ -24,7 +24,8 @@ key = lambda i: (i["priority"], -int(i["value"]), EFF.get(i["effort"], 9), i["id
 items.sort(key=key)
 iteration_path = os.path.join(ROOT, "backlog/iteration.json")
 meta = json.load(open(iteration_path)) if os.path.exists(iteration_path) else {"iteration": 1}
-out = {"generated": datetime.date.today().isoformat(), "iteration": meta["iteration"],
+# BACKLOG_DATE pins the date, so CI can rebuild with the committed date and compare (backlog-light.yml, AI-031)
+out = {"generated": os.environ.get("BACKLOG_DATE") or datetime.date.today().isoformat(), "iteration": meta["iteration"],
        "areas": [{"key": k, "name": NAMES[k], "vision": areas[k].get("vision", ""),
                   "open_questions_for_owner": areas[k].get("open_questions_for_owner", [])} for k in ORDER if k in areas],
        "counts": {"wishes": len(wishes), "items": len(items),

@@ -1,29 +1,5 @@
 [
  {
-  "number": 39,
-  "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
- },
- {
-  "number": 44,
-  "title": "Map tab: zoom the data map from districts down to columns (MAP-026)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
- },
- {
-  "number": 57,
-  "title": "Migration: load 2024 to 2027 and follow-ups",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/57"
- },
- {
-  "number": 58,
-  "title": "SEC-005: core access rules by position and scope, with a leak suite",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
- },
- {
   "number": 69,
   "title": "FIN-024: Finance approving and viewing groups from Workday docs",
   "state": "Ready for review",
@@ -36,51 +12,45 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  },
  {
-  "number": 75,
-  "title": "Engine: blueprint schema as a second build target (INT-018)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/75"
- },
- {
-  "number": 79,
-  "title": "Tenant health: /health on the shared design system, and TH-002 native exception audits as findings",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/79"
- },
- {
   "number": 80,
   "title": "TH-018: capture the demo tenant and replay the health score offline",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
  },
  {
-  "number": 81,
-  "title": "Record lessons from making the repo public",
+  "number": 93,
+  "title": "SEC-025: append-only write ledger for live tenant writes",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/81"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  },
  {
-  "number": 82,
-  "title": "PSA-010: worker-owned skills profile that staffing can read and explain",
+  "number": 100,
+  "title": "Record six owner decisions from cards; keepNames note for design builders",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
+ },
+ {
+  "number": 102,
+  "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
+ },
+ {
+  "number": 103,
+  "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/82"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
  },
  {
-  "number": 83,
-  "title": "Show source and confidence on every published row (MAP-004)",
+  "number": 107,
+  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
  },
  {
-  "number": 85,
-  "title": "Reclassify PSA register rows that reveal pay, contacts or employment",
+  "number": 108,
+  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/85"
- },
- {
-  "number": 86,
-  "title": "One-page team sheet per manager (ASM-020)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/86"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
  }
 ]

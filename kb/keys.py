@@ -4,15 +4,18 @@ import csv
 import re
 from pathlib import Path
 
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"   # 1.1 (MAP-018): column_ref and source_ref kinds; 1.0 rules unchanged
 MULTI_SEP = " | "
 REPO = Path(__file__).resolve().parent.parent
 
 CATALOG_GENERIC_DOMAINS = {"Public Reporting Items", "Audits: Workday Support", "Internal Requests (public)"}
-KINDS = ("table_id", "bp_id", "op_id", "domain_id", "group_id", "typed_ref")
+KINDS = ("table_id", "bp_id", "op_id", "domain_id", "group_id", "column_ref", "source_ref", "typed_ref")
+# Data sources that are not API operations: a WQL data source alias, a Workday report, or something outside Workday.
+SOURCE_KINDS = ("wql", "report", "external")
+V1_1_KINDS = ("column_ref", "source_ref")   # a manifest that declares one of these says contract_version 1.1
 # Prefixes allowed in typed_ref columns (graph node ids, mixed-kind columns).
 TYPED_PREFIX = {"table": "table_id", "bp": "bp_id", "op": "op_id", "domain": "domain_id",
-                "group": "group_id", "bo": "name", "area": "name"}
+                "group": "group_id", "column": "column_ref", "bo": "name", "area": "name"}
 
 _FORMATS = {
     "table_id": re.compile(r"[a-z0-9][a-z0-9_]*"),
@@ -23,6 +26,10 @@ _FORMATS = {
     "domain_id": re.compile(r"(?!(?:table|bp|op|domain|group|bo|area):)[^\s|](?:[^\n|]*[^\s|])?"),
     "group_id": re.compile(r"(?!(?:table|bp|op|domain|group|bo|area):)[^\s|](?:[^\n|]*[^\s|])?"),
     "name": re.compile(r"[^\s|](?:[^\n|]*[^\s|])?"),
+    # table_id.column, both catalog names (contract 1.1).
+    "column_ref": re.compile(r"[a-z0-9][a-z0-9_]*\.[a-z0-9][a-z0-9_]*"),
+    # wql:<data source alias or 'any'>, report:<snake_case report name>, external:<snake_case name> (contract 1.1).
+    "source_ref": re.compile(r"(?:wql:[A-Za-z][A-Za-z0-9_]*|report:[a-z][a-z0-9_]*|external:[a-z][a-z0-9_]*)"),
 }
 
 
@@ -58,7 +65,7 @@ class Resolver:
 
     def __init__(self, data_dir=REPO / "data", bp_registry=REPO / "kb" / "bp_registry.csv"):
         import pyarrow.parquet as pq
-        data_dir = Path(data_dir)
+        data_dir = self.data_dir = Path(data_dir)
         self.tables = set(pq.read_table(data_dir / "tables.parquet", columns=["table_name"]).column(0).to_pylist())
         apis = pq.read_table(data_dir / "apis.parquet", columns=["name", "segment"]).to_pylist()
         self.ops = {}
@@ -66,6 +73,8 @@ class Resolver:
             seg = slug(r["segment"])
             op = r["name"][len(seg) + 1:] if r["name"].startswith(seg + "_") else r["name"]
             self.ops[f"{seg}.{op.lower()}"] = r["name"]  # keys are lowercase on both sides
+        cols = pq.read_table(data_dir / "columns.parquet", columns=["table_name", "column_name"]).to_pydict()
+        self.columns = {f"{t}.{c}" for t, c in zip(cols["table_name"], cols["column_name"])}
         self.domains = set(pq.read_table(data_dir / "domains.parquet", columns=["domain"]).column(0).to_pylist())
         # Catalog domains that pipeline/build.py (GENERIC) leaves out of domains.parquet.
         self.domains |= CATALOG_GENERIC_DOMAINS
@@ -102,6 +111,8 @@ class Resolver:
             return value in self.domains
         if kind == "bp_id":
             return value in self.bps
+        if kind == "column_ref":
+            return value in self.columns
         if kind == "typed_ref":
             prefix, rest = value.split(":", 1)
             return self.resolves(TYPED_PREFIX[prefix], rest)

@@ -1,0 +1,16 @@
+# Analyst decisions for the time-off load. The Time Off Type IDs are a customer's own configuration: these are
+# placeholders for the example, and a real project fills them from the tenant at build time (never commit tenant values).
+fields:
+  absence_code:
+    target: time_off_type
+    transform:
+      - {op: trim}
+      - {op: upper}
+      - {op: map, values: {HOL: Time_Off_Type_Holiday, SICK: Time_Off_Type_Sickness, MED: Time_Off_Type_Medical}}
+    note: "STUDY has no Workday Time Off Type yet, so STUDY rows are rejected and listed for HR rather than guessed."
+  note:
+    target: comment
+    transform: [{op: trim}, {op: truncate, len: 200}]
+business_process:
+  auto_complete: false   # each entry goes through the tenant's own Request Time Off approvals
+  run_now: true

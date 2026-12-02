@@ -1,0 +1,22 @@
+name: actions-usage
+# AI-031: weekly report of this month's Actions runs and run time against the budget in .github/CI_GATE.md.
+# FIN-025 trigger T5 points here. Read-only; writes to the run's summary page.
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Actions use this month against the budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/actions_usage.py

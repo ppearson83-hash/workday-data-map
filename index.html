@@ -6,21 +6,23 @@
 <title>Workday Data Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design/dist/design.css">
+<script src="design/dist/ui.js" defer></script>
 <style>
 :root{
-  --bg:#f7f7f5;--panel:#ffffff;--ink:#1c1c1a;--muted:#6b6b66;--line:#e4e3de;--accent:#2f5fd0;--accent-soft:#e8eefc;
-  --hr:#2f8f6b;--fin:#2f5fd0;--psa:#b5651d;--stu:#8a5cc2;--plat:#7a7a74;--shared:#a39e8f;
-  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Inter',system-ui,sans-serif;
-  --ok:#2f8f6b;--warn:#b07d10;--bad:#c0392b;
+  /* Shared design system (design/dist/design.css) supplies every colour, light and dark. These are the explorer's
+     older names, mapped onto its tokens so no colour is set by hand. */
+  --panel:var(--surface);--muted:var(--ink-2);
+  --hr:var(--domain-hr);--fin:var(--domain-finance);--psa:var(--domain-psa);--plat:var(--domain-platform);
+  --stu:var(--series-5);--shared:var(--series-muted);
+  --mono:var(--font-mono);--sans:var(--font-sans);
+  --ok:var(--good);--warn:var(--warning);--bad:var(--critical);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#141413;--panel:#1d1d1b;--ink:#ecebe6;--muted:#9c9b94;--line:#2e2e2b;--accent:#7ea2ff;--accent-soft:#1f2a44;
-  --hr:#4fc395;--fin:#7ea2ff;--psa:#e39a55;--stu:#b892ea;--plat:#a3a39c;--shared:#8b877b;
-  --ok:#4fc395;--warn:#e0b040;--bad:#f07a6a;}}
+#ovcharts{margin:var(--space-4) 0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
 header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
+.ds header h1{font-size:var(--fs-lg);margin:0;font-weight:700;letter-spacing:-.01em}
 header .sub{color:var(--muted);font-size:12px}
 nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 nav button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
@@ -46,7 +48,7 @@ main{padding:20px;max-width:1400px;margin:0 auto}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
 input[type=search]{flex:1;min-width:160px}
 textarea{width:100%;font-family:var(--mono);font-size:13px;min-height:120px}
-button.primary{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
+button.primary{background:var(--accent);color:var(--ink-on-accent);border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
 .mono{font-family:var(--mono);font-size:12.5px}
 table.data{width:100%;border-collapse:collapse;font-size:13px}
 table.data th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px;position:sticky;top:0;background:var(--panel)}
@@ -54,6 +56,11 @@ table.data td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align
 .tablewrap{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--accent-soft);color:var(--accent);margin:1px 2px 1px 0;white-space:nowrap}
 .pill.k{background:transparent;border:1px solid var(--line);color:var(--muted)}
+/* MAP-004: source / confidence badge and evidence grade */
+.prov{display:inline-block;padding:0 6px;border-radius:4px;font-size:10px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap;vertical-align:middle}
+.prov.c-high{border-color:var(--accent);color:var(--accent)}.prov.c-low{border-style:dashed}
+.grade{display:inline-block;min-width:16px;text-align:center;padding:0 4px;border-radius:4px;font-size:10px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.grade.g-A,.grade.g-B{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 a.tl{color:var(--accent);cursor:pointer;text-decoration:none}a.tl:hover{text-decoration:underline}
 .detail h2{margin:0;font-size:20px}
 .detail .meta{color:var(--muted);margin:4px 0 12px}
@@ -77,7 +84,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0;border-left:0}
 .seg button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .msearch{position:relative;flex:1;min-width:200px}.msearch input{width:100%}
-.mres{display:none;position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:60vh;overflow:auto;box-shadow:0 8px 24px #0002}
+.mres{display:none;position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:60vh;overflow:auto;box-shadow:var(--shadow-2, 0 8px 24px rgb(0 0 0 / .12))}
 .mr{padding:6px 10px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mr.on,.mr:hover{background:var(--accent-soft)}
 .mr small{color:var(--muted)}.mk{display:inline-block;min-width:92px;font-size:11px;color:var(--muted)}
 .mchk{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
@@ -88,8 +95,8 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .mlevel{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .mlegend{position:absolute;bottom:44px;left:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.7}
 .mlegend b{color:var(--ink)}.mlegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.mlegend .lk i{margin-left:6px}
-.mtip{display:none;position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;max-width:360px;box-shadow:0 6px 18px #0002;z-index:10}
-.mpanel{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:320px;max-width:calc(100% - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;box-shadow:0 8px 24px #0002}
+.mtip{display:none;position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;max-width:360px;box-shadow:var(--shadow-2, 0 6px 18px rgb(0 0 0 / .12));z-index:10}
+.mpanel{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:320px;max-width:calc(100% - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;box-shadow:var(--shadow-2, 0 8px 24px rgb(0 0 0 / .12))}
 .mpanel h3{margin:2px 0;font-size:16px}.mpanel h4{margin:12px 0 4px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .mpanel .mx{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
 .mstats{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0}.mstats b{font-size:15px}
@@ -127,11 +134,19 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 #hclear{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 10px;font:inherit;cursor:pointer}
 [hidden]{display:none!important}
 @media (max-width:1100px){#hctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#covlist,#covsub{overflow-x:auto;max-width:100%}
+#v-coverage .controls{flex-wrap:wrap}
+#v-coverage .controls input,#v-coverage .controls select{min-width:0;max-width:100%}
+.covgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.covgrid .card button.n{border:0;background:none;padding:0;font:600 22px var(--sans);color:var(--accent);cursor:pointer}
+.covgrid .stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line,#e4e4e0);padding:6px 0}
+.covgrid .live{font-size:13px;margin-top:8px}
+@media (max-width:860px){.covgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
 </style>
 </head>
-<body>
+<body class="ds">
 <header>
   <div>
     <h1>Workday Data Map</h1>
@@ -143,14 +158,18 @@ svg text{fill:var(--ink);font:11px var(--sans)}
     <button data-v="tables">Tables</button>
     <button data-v="processes">Processes</button>
     <button data-v="security">Security</button>
+    <button data-v="coverage">Coverage</button>
     <button data-v="health">Health checks</button>
     <button data-v="blueprint">Blueprint</button>
     <button data-v="sql">SQL</button>
+    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
   </nav>
 </header>
 <main>
   <section class="view on" id="v-overview">
     <div class="note">Built from the Workday Data Cloud "Core Workday Catalog" (1,250 tables, about 19k columns). Each table is grouped into an area (HR, Finance, PSA, Student, Platform, Shared) by matching its security domains and name; the grouping is a heuristic and can be refined. Click a sub-area to browse its tables.</div>
+    <div class="ds-grid ds-grid--2" id="ovinsights"></div>
+    <div class="ds-grid ds-grid--2" id="ovcharts"></div>
     <div class="grid" id="areas"></div>
     <h3 style="margin-top:24px">Most connected tables</h3>
     <p class="desc">Tables other tables point at most often. These are the backbone of any replacement system.</p>
@@ -174,12 +193,13 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-processes">
-    <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Sources are Workday docs and general knowledge. Security groups read from a Workday tenant are never published here.</div>
+    <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Every row and link shows its source (catalog, workday_docs, public_api_directory, tenant or inferred) and confidence, and each process an evidence grade: A every link documented, B its operation link documented, C operation link inferred, D no operation. Security groups read from a Workday tenant are never published here.</div>
     <div class="split">
       <div>
         <div class="controls">
           <input type="search" id="pq" placeholder="Search processes, groups">
           <select id="parea"><option value="">All areas</option><option>HR</option><option>Finance</option><option>PSA</option></select>
+          <select id="psort" aria-label="Sort processes"><option value="area">Sort by area</option><option value="grade">Sort by evidence grade</option></select>
         </div>
         <div class="status" id="pcount"></div>
         <div class="list" id="plist"></div>
@@ -203,6 +223,16 @@ svg text{fill:var(--ink);font:11px var(--sans)}
     </div>
   </section>
 
+  <section class="view" id="v-coverage">
+    <div class="note" id="covbanner"><strong>What has not been read from a Workday system.</strong> Every table here comes from the Workday catalog. HR and PSA security group mappings and business process step flows are inferred from Workday documentation; nothing in them was read from a live system. Finance holds a separate count of business process rows read from read-only reports in a demo system, shown below and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
+    <div id="covareas" class="covgrid" aria-label="Coverage by area"></div>
+    <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
+      <select id="covarea" aria-label="Area"><option value="">All areas</option></select>
+      <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
+      <span class="desc" id="covcount"></span></div>
+    <div id="covsub"></div>
+    <div id="covlist"></div>
+  </section>
   <section class="view" id="v-health">
     <div class="note">The tenant health check catalogue: why each check matters, who it affects and what to do about it, plus what it reads, the thresholds for green, amber and red, the control frameworks it evidences and the tables it touches. Definitions only. No tenant results or evidence are published here.</div>
     <div id="hctiles" aria-label="Catalogue summary"></div>
@@ -253,7 +283,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-sql">
-    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks).</p>
+    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks).</p>
     <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
 from tbl group by all order by area, tables desc;</textarea>
     <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>

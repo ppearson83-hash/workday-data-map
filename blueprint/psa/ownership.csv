@@ -27,6 +27,7 @@ resource_assignment,psa-owned,psa,,yes,,,
 resource_allocation,psa-owned,psa,,yes,,,
 worker_unavailability,psa-owned,psa,,yes,,,
 timesheet,psa-owned,psa,,yes,,,
+timesheet_submission,psa-owned,psa,,yes,,,
 time_entry,psa-owned,psa,,yes,,,
 expense_report,psa-owned,psa,,yes,,,
 expense_line,psa-owned,psa,,yes,,,
@@ -41,3 +42,7 @@ revenue_installment,psa-owned,psa,,yes,,,
 note,psa-owned,psa,,yes,,,Polymorphic notes on PSA records. Candidate for the core later if HR or Finance need notes too.
 ai_embedding,psa-owned,psa,,yes,,,"PSA semantic index (real[] until pgvector is enabled). HR has doc_chunk for policy text; merging the two is a core decision for the Platform module, not this item."
 approval_task,dropped,core,core bp_task (+ bp_instance for the subject),no,,"updated_at; entity_type/entity_id move to bp_instance.subject_type/subject_id; step -> step_key (step_type approval); assignee_id -> assignee_person_id; status pending -> open, rejected -> denied, auto_approved -> approved with decided_by null and via_agent set; delegated has no core value (core models delegation by reassigning assignee_person_id)","Removed by PSA-001: PSA approvals are core bp_task rows under a bp_instance whose subject is the PSA record. The tenant shows most PSA business processes are initiation-only, so most PSA work creates a bp_instance with no bp_task; approvals that exist (for example billing) go to roles such as Project Billing Specialist via assignee_role."
+staffing_role,psa-owned,psa,,yes,,,"PSA-010: resource managers who may edit any worker's skills, until SEC-005 roles."
+project_skill,psa-owned,psa,,yes,,,PSA-010: skills a project used; the source of suggestions when it closes.
+skill_suggestion,psa-owned,psa,,yes,,,PSA-010: suggested skills pending the worker's decision.
+staffing_ranking,psa-owned,psa,,yes,,,"PSA-010: every ranking of a worker for a resource request, with its factors."

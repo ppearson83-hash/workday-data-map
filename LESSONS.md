@@ -37,11 +37,20 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+- Source and confidence (MAP-004): a tag with one value across a dataset says nothing. The MCP chain took the weakest hop and `table_to_bp` was hard-coded `inferred`, so all rows read `inferred`. Keep one source per hop and grade from the hops (kb/provenance.py). The table-to-process hop can use the KB's own `bp_object_map.csv` source.
+- KB free-text sources mix origins (`workday_docs+catalog`, `docs/general knowledge`). Pick the origin that can state the fact (docs over catalog for a process link) and let an inferred part lower the confidence, not the source. The order is in kb/provenance.py.
+- pipeline/scan_public.py flags any `source` value containing `tenant` (rule tenant_provenance). The contract value `tenant` on Finance BP-type rows needs its own clearance in pipeline/publish_clearances.json. Moving free text to a new column (`source_note`) needs its clearance moved too.
+- Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
+
 ## Tenant samples (kb/samples/)
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
 - SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
+
+- One chain dataset (MAP-007): data/chain.parquet is the bundle's chain rows (origin kb_chain) plus the process links the KBs give outside their chain files (origin process_link). process_tables and process_apis are rewritten as its distinct pairs, so they can't drift. That is why pipeline/run.sh runs mcp/build_bundle.py right after processes.py (the bundle reads no process_* file) and pipeline/chain.py next.
+- The KBs' index.json chain counts are stale (PSA says 349, the file has 343 after kb.conform deduped rows; Finance says 2,225 vs 2,156). Test against kb_manifest.json rows, not index.json.
+- A link from one KB to a process another KB tagged `tenant` must take the process hop from its own KB. Otherwise a PSA row inherits Finance's tenant tag and fails the MAP-004 rule.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
@@ -176,6 +185,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## First leave slice (HR-021)
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Pin it with `execute format('alter function ... set search_path = %I, pg_temp', current_schema())` so it follows the schema the migration runs in (not `SET search_path FROM CURRENT`, which leaves pg_temp searched first; see HR-026).
+- Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
+- `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
+- With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
+- Agree migration numbers between threads before writing: migrate.sh applies in file order and tolerates gaps, so leaving numbers free for a parallel thread costs nothing.
+
+
 ## Map tab (macro to micro visual)
 - One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
 - A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
@@ -278,6 +295,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## Importing Workday's delivered audits (TH-002)
+
+- Read a rule's threshold from the catalogue instead of copying it into the rule's config; fail loudly when the catalogue text changes shape, so the two cannot drift.
+- Build stored evidence from an allow list of keys and check it again on the way out. A deny list of column names misses the next column Workday adds.
+- A reference id or a display name can hold a person's name. Keep an object id only when it is a Workday ID, otherwise store its hash.
+- An unknown severity value makes the report unreadable (error), not a silent zero: dropping rows you cannot classify turns a changed report into a pass.
+- The proof-run notes for an audit are not a capture. If the rows were not saved, the test that needs them can only skip; save the export when you run the proof.
+
 - gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
@@ -286,7 +311,59 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+
+## Going public for free Actions minutes (2026-12-02)
+
+- The repo went public so GitHub Actions minutes are free after a billing block. Before the switch, the working tree and every commit on every branch were scanned for credentials: only test placeholders were found.
+- Fork pull requests never get repository secrets, so tenant, Business Central, Cloudflare and Anthropic secrets must stay on push-only or main-only (environment) jobs. Never add `pull_request_target` to a workflow that checks out PR code.
+- In a public repo, Actions logs and artifacts are readable by anyone. Tenant captures (workflow `capture`) and migrate outputs land in artifacts: copy them to the private project store and delete the artifact straight away, and never print tenant rows in a log.
+- The cloud sandbox proxy refuses repository settings writes and artifact blob downloads. Change visibility in the owner's Chrome; GitHub then asks for a sudo check (GitHub Mobile), which only the owner can approve.
 ## Process map (L1 to L5 swimlanes)
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+## Write ledger (SEC-025)
+- An audit record that must exist before a write goes in before the send, and a failed store stops the send. Recording the outcome afterwards is best effort, so the "sending" record is the one to trust.
+- Workers Logs keep 3 days and can be switched off, so they are not an audit trail. A SQLite Durable Object with no update or delete method, triggers that refuse both, and a hash chain is append-only enough on the free plan.
+- Don't strip LIKE wildcards from a search term: Workday references such as Employee_ID contain underscores. Escape them with ESCAPE.
+- Don't call Workday just to name who made a refused request. The refusal is recorded as actor 'unknown' with the session id, and the tests that assert "no Workday call on refusal" keep it that way.
+
+## Governing the health catalogue (TH-016)
+- "Changed without a version bump" needs something to compare with. A committed lock (version, content fingerprint, every id ever issued) written only by an --accept command works without git history; the command refuses the change the check would fail.
+- Fingerprint the parsed content with sorted keys, not the file bytes, or a reformat forces a version bump and a restatement.
+- Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
+- Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
+- Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.
+
+## Manager resolution (HR-026)
+- In plpgsql, `select * into rec from f()` leaves a record variable unassigned when no row comes back, and reading a field then fails. Select into scalar variables when "no row" is a normal answer (a vacant seat).
+- A worker who holds their own org's manager position is managed by the parent org's manager. Treat that skip as the normal case, not a fallback, or every team lead's approvals report a false reason.
+- Core migration PRs race main all day: each merge of main needs pipeline/run.sh, the engine examples, `blueprint/psa/check_ownership.py --load` and `security/sensitivity/check_register.py` rerun, so script the rebuild rather than hand-resolving generated files.
+- `SET search_path FROM CURRENT` on a SECURITY DEFINER function is not safe: the saved path omits `pg_temp`, and Postgres then searches temporary tables first, so a caller's `create temp table approval_setting` redirected approvals. Pin `search_path = <schema>, pg_temp` (pg_temp last), as `org_closure_rebuild()` does. A fresh reviewer found this; the unit tests did not.
+
+
+## Capturing the demo tenant before it expires (TH-018)
+- Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.
+- A replay must not guess: a call missing from the store is a check `error`, and the replay blocks sockets (`--no-network`) and reads no clock, so two runs are byte-identical.
+- The live MCP pages at 48 KB, so it can't copy 147k journal lines. Bulk reads go through a push-triggered Actions job (capture/bulk.py, token + GET only) that uploads a 7-day private artifact; capture/fetch_artifact.sh checks each part's sha256 and deletes the artifact once copied.
+- Actions skips the upload step when a job times out unless it has `if: always()`. Write the manifest after every item and stop starting new items before the timeout, or a long run loses everything.
+- New workflows must pin actions by 40-character SHA (copy the pins from an existing workflow on main).
+- Delivered exception audits (Security, Business Process, Integration, Journal Entry) have no API. Opening the report in the signed-in browser and fetching the same URL with `Accept: application/json` gives the full page model, with untruncated problem text; grids over 50 rows continue at `<chunkingUrl>.htmld?startRow=<last rowIndex>&numRows=100` (rowIndex starts at 1, so dedupe by it). The browser tool cuts long return values and blocks base64, so return arrays of short lines and check a checksum on both sides.
+- SOAP Get_ reads now work through the live MCP (Get_Business_Process_Delegations answered on 2026-12-01), unlike earlier notes.
+- `gzip.open()` has no `mtime` argument; use `gzip.GzipFile(fileobj=..., mtime=0)`. A first bulk run spent 90 minutes and lost every item to that one line at the write step, so test the write path offline with a fake client before a long run.
+- Many WQL fields need parameters ("Parms are required"), and some sources need them for every field. Record field errors and pass them as `skip_fields` on the next run instead of paying one call per field again.
+- The repo is public, so Actions artifacts are downloadable by any GitHub user while they exist: fetch each capture artifact straight away (fetch_artifact.sh deletes it), and log only names and counts. The artifact blob host (productionresultssa31.blob.core.windows.net) had to be allowed in the cloud environment.
+
+## Tenant timeline (TH-024, 2026-12-02)
+
+- A public repository makes Actions artifacts and run logs readable by any signed-in GitHub user. Anything from the tenant is sealed (timeline/seal.sh, CMS to a committed certificate) before upload, and logs carry source names and status only.
+- WQL sign-ons need the range filter: `FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = "...Z", toMoment = "...Z")`. Workday keeps sign-on history only for a limited window, so capture it every day.
+- All-field WQL reads come back in column chunks that share workdayID; merge by key before diffing or every row looks changed.
+- Record `not_compared` when a source failed on either side of a diff, so a gap never reads as "no change".
+## Agents and activity (ACT-001)
+- Workday exposes agents as WQL sources: allAgentDefinitions (what exists, who built it, skills) and allAgentRegistrations (what the customer switched on; skillConfiguration descriptors end in "(Enabled)" or "(Disabled)"). Search data sources for "agent" and "adoption", not "AI".
+- Delegated agents are visible in oAuth20RefreshTokenDataSource: each descriptor reads "Refresh Token belonging to <account> for <API client>". Our own map MCP and the migration pipeline appear there exactly as a customer's AI agent would, which made a good live test.
+- Sign-ons say who was acting: authenticationType "OAuth 2.0" with originator Internal (REST/WQL) or Web Services (SOAP) is the API client; "UI" is the person. Workday keeps sign-on history for a limited window, so capture it daily.
+- `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
+- The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
+- A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.

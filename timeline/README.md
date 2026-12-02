@@ -1,0 +1,64 @@
+# Tenant timeline (TH-024)
+
+Shows how a Workday tenant changes over time. It starts with one read-only snapshot a day and is built so the
+same pieces take hourly runs later. Snapshots, diffs and the timeline page are tenant data: they live only in the
+private store (`/mnt/project-files/tenant-captures/daily/`, or any folder outside this repository) and are never
+committed or published (SEC-003). This repository is public, so everything that leaves GitHub Actions is sealed.
+
+```
+ GitHub Actions (main, 05:17 UTC daily)            private store (owner's side)
+ ┌──────────────────────────────────────────┐      ┌───────────────────────────────────────────────┐
+ │ tl.py prepare  daily.json -> window       │      │ tl.py ingest  download, unseal, verify         │
+ │ capture/bulk.py   token + GET only        │ .cms │   daily/snapshots/<stamp>_run<id>/             │
+ │ tl.py reduce   merge, sort, minimise      │ ───► │ tl.py diff    daily/ledger/<to>.jsonl          │
+ │ seal.sh        CMS AES-256 to recipient   │      │               daily/timeline.json  (the feed)  │
+ │ upload sealed/snapshot.cms (14 days)      │      │ render.mjs    daily/timeline.html (local page) │
+ └──────────────────────────────────────────┘      └───────────────────────────────────────────────┘
+```
+
+## What is snapshotted
+
+`requests/daily.json` lists 23 sources. Each has a `domain` (security, agents, integration, business_process,
+finance_setup, people, health, activity), the modules it `feeds`, and a `mode`:
+
+| Mode | Kept | Used for |
+|---|---|---|
+| `full` | Every field. Fields whose name looks personal (name, e-mail, phone, address, birth, bank, pay...) are replaced by `h:<sha256 prefix>` | Configuration: groups, domain policies, BP definitions, integrations, certificates, agents, tokens, companies, cost centers, ledger accounts |
+| `hashed` | The key, a hash of the whole row, and only the fields named in `keep` | People and suppliers: change and volume are seen, values are not kept |
+| `events` | Rows inside the run's window (`{since}`/`{until}`, 26 hours so runs overlap), de-duplicated by key | Sign-ons, integration events |
+
+Each source's field list is kept too, so a Workday release that adds or drops a field shows as a `schema` change.
+`volatile` lists fields that move without meaning a change (last sign-on, last activation).
+
+## The change ledger
+
+`daily/ledger/<snapshot>.jsonl` has one row per difference between a snapshot and the one before it:
+`added`, `removed`, `changed` (with each field's old and new value), `event`, `schema`, or `not_compared` when a
+source failed in either snapshot, so a gap is never read as "nothing changed". Rows carry `from`, `to`, `at`,
+`source` and `domain`. The ledger is written once per pair and never rewritten. `timeline.json` summarises it per
+run and domain; other modules read that file or the ledger, never the tenant.
+
+| Reader | Reads |
+|---|---|
+| Tenant health score (TH-026) | each snapshot as a replay input, so the score has a trend and every move has ledger rows behind it |
+| Who-can-see drift (TH-027) | security rows: groups, domain policies, accounts, by domain and day |
+| Process maps (TH-028) | business_process rows: which maps went stale |
+| Integration engine value maps, Dynamics reconciliation (TH-029) | finance_setup rows and per-day counts |
+| Agent usage and per-user audit timeline (TH-030) | sign-ons, OAuth tokens, agent definitions and registrations |
+| Assessment | people and finance volumes per date; a snapshot can be frozen with `assessment/snapshots/store.py` |
+
+## Running it
+
+```
+# one-off: the key pair (the certificate is committed as timeline/recipient.pem; the key stays private)
+openssl req -x509 -newkey rsa:4096 -nodes -keyout <store>/../.keys/timeline_key.pem -out timeline/recipient.pem -days 3650 -subj "/CN=wdmap tenant timeline seal"
+
+python3 timeline/tl.py ingest <store> --key <key>   # pulls every new tenant-daily artifact, then deletes it from GitHub
+python3 timeline/tl.py diff <store>                 # ledger + timeline.json
+node timeline/render.mjs <store>                    # daily/timeline.html
+python3 timeline/tl_synthetic.py /tmp/tl               # a synthetic week, for tests and the mockup
+```
+
+A run by hand: Actions, tenant-daily, Run workflow (main only). More often: add cron lines to
+`.github/workflows/tenant-daily.yml`; nothing else assumes daily. Rotating the key: make a new pair, commit the
+new certificate, keep the old key until every artifact sealed to it has been ingested.

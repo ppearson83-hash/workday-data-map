@@ -77,12 +77,16 @@ Decisions already taken (from `decisions.yaml`):
 {% endif %}
 
 ## 7. Data protection
-The file carries personal data to a third party. Fields and the Workday security domains that guard them:
-{% for d in sec.domains %}
-- **{{ d.domain }}**: {{ d.fields | join(', ') }}
+The file carries personal data to a third party ({{ sec.recipient }}). What it sends, by sensitivity class (SEC-004):
+{% for c, fs in sec.classes_sent.items() %}
+- **{{ c }}**: {{ fs | join(', ') }}
 {% endfor %}
 
-Agree lawful basis, retention and the supplier's data processing terms before go-live. Transport must be encrypted ({{ spec.transport.method }}).
+Workday domains that guard them (Get only): {% for d in sec.domains %}{{ d.domain }}{{ ', ' if not loop.last }}{% endfor %}.
+Transport: {{ sec.transport.method }}{% if sec.transport.encryption %} with {{ sec.transport.encryption }} payload encryption (key owner: {{ sec.transport.key_owner }}){% endif %}.
+The machine-readable summary is `out/security/summary.json`.
+
+Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
 ## 8. Error handling (functional)
 - Workers missing a mandatory value are reported on the integration event with the field name; the file is still sent for everyone else unless the supplier rejects partial files.

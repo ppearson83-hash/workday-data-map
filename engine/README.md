@@ -31,7 +31,7 @@ The point is flex and efficiency: **every integration is configuration, not code
 ```bash
 pip install -r engine/requirements.lock      # exact pins, Python 3.13
 cd engine
-python3 -m ie build examples/papdis examples/scim
+python3 -m ie build examples/*/
 python3 -m pytest -q tests
 ```
 
@@ -77,6 +77,30 @@ fields (preferred given and family name, which the blueprint holds only as one d
 SCIM 10 of 12 fields, PAPDIS 9 of 28 (address keys, pension and payroll results are not in the blueprint yet),
 census 5 of 6. The database test needs Postgres (`PGHOST=... python -m pytest engine/tests`); CI runs one.
 
+**PII gate at ingest (INT-028, SEC-022).** Supplier samples, spec extracts and attachments reach a model only
+through `ie.ingest.prepare(text, name)` (or `python3 -m ie ingest SAMPLE`). It runs `gate()` from
+`security/pii/detect.py`, hands on only the scrubbed text and a report that names rules and places, never values,
+and raises `SampleRefused` when real-looking people remain, so unsafe text cannot be forwarded by forgetting a check.
+Then ask the supplier for a synthetic file. `ie.testdata.FICTIONAL_NAMES` and its docstring state the generator's
+safe ranges.
+
+**Value maps checked (INT-006).** `knowledge/value_maps_verified.yaml` lists Workday's delivered reference values
+for each value map, confirmed against a Workday tenant on 2026-12-02, and where each lands; a test fails if a map
+change sends one elsewhere. Genders other than Male and Female follow DEC-001, and Semimonthly has no PAPDIS
+frequency code. A customer's own values go in that integration's `decisions.yaml`, never in the repo.
+
+**Ingest adapters (INT-002).** `ie/adapters.py` converts machine-readable supplier specs into the Interface Spec
+Model: `from_openapi` (one OpenAPI 3 component schema becomes a JSON record), `from_xsd` (one repeating element
+becomes an XML record) and `from_field_table` (a CSV field list, for csv or fixed-width files). A small base file
+supplies what a machine spec never says (supplier, transport, population). Every source passes the PII gate in strict
+mode first: a field list holding a real-looking person is refused, not scrubbed. Anything an adapter had to guess is
+marked `unsure: <reason>`, and `ie/specmodel.py` checks the result (`python3 -m ie check-spec`). The build refuses a
+spec that is invalid or still has an unsure field, so a person must review each guess. PDFs go through
+`skills/pdf-spec-ingest.md`, a prompt that drafts a spec from gated text and marks every uncertain field.
+`ingest/conversions.yaml` lists each conversion; `python3 -m ie convert-all` regenerates `ingest/out/`, and a test
+fails when the committed output is stale or when converted PAPDIS and SCIM differ from the hand-written specs
+anywhere not listed in `ingest/differences.yaml`.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
@@ -100,6 +124,78 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 - **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
 - **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
 
+## Security design per integration (SEC-023)
+
+Every outbound build designs the integration's own security and stops if a control is missing
+(`ie/security.py`):
+
+- **Classes.** Each field sent carries one SEC-004 class (`class` in `mapping.yaml`), read from
+  `security/sensitivity/domain_classes.csv` through the field's domain. Constants are `public`, launch parameters
+  `internal`, and sums take the class of what they add up. A field with no domain (a calculated field or custom
+  object) needs `fields.<id>.security: {domain, class}` in decisions.yaml. A decision may raise a class but never
+  lower it.
+- **Domains.** The smallest Get-only set that covers the fields, chosen from data domains (Person Data, Worker Data,
+  Public Reporting Items, Reports). Among equals it picks the least sensitive class, then the fewest exposed columns.
+  Each domain shows how many catalog columns it exposes (`data/domains.parquet`, table- and column-level grants),
+  and gets a ⚠ above 10 per mapped field.
+- **Controls in decisions.yaml `security:`:**
+  - `group` is constrained with a `scope`, or unconstrained with a `reason`.
+  - A file transport needs payload `encryption` (pgp, cms or age) and a `key_owner`. `https_api` needs a
+    `credential_owner`.
+  - `owners.integration_owner` and `owners.data_owner` are required.
+  - Every exception, such as ISU password expiry off, needs a reason, a rotation rule and an owner. An empty
+    list needs `no_exceptions_reason`. An unknown transport method stops the build.
+  - A domain named in decisions.yaml must secure the field's column in the catalog.
+  - All owners are roles, never people.
+- **Output.** `out/security/summary.json` lists the domains, the classes sent, the recipient, the transport, the
+  owners and the exceptions. It is what disclosure sign-off (INT-014/015) and minimisation (INT-016) read. TDD
+  section 6 and FDD section 7 render the same design.
+
+## Inbound loads (INT-009)
+
+A spec with `direction: inbound` builds a load into Workday instead of a report out of it.
+`examples/time_off_inbound/` is an illustrative absence tracker sending approved time off to `Enter_Time_Off`:
+
+```bash
+python3 -m ie build examples/time_off_inbound
+```
+
+- **Target.** `context.target_operation` names an operation in `knowledge/inbound_operations.yaml`, which lists its
+  slots (each with the element path and reference ID type) and the schema it is checked against. Spec fields reach a
+  slot by concept, or by `target:` in decisions.yaml for tenant configuration such as Time Off Types.
+- **Schema.** Every request is validated against `knowledge/wsdl/`, the part of Workday's published v45.0 schema the
+  engine can send (element order, types and ID types as published).
+- **Rejects.** A row with a bad date, a non-positive quantity or a code missing from the value map is rejected with
+  its reason and listed in `LOAD.md`. It is never loaded with a guess, and value maps for reference IDs may not have
+  `else`.
+- **Controls.** Before anything else, `out/load/control.json` checks the supplier's `.ctl` record count and control
+  total against the file, rows in = loaded + rejected, and the loaded total = the total in the requests.
+  `ready_for_human_step` is true only when every check passes.
+- **Nothing is submitted.** The build writes `out/load/request_NNN.xml` and stops (`submitted: false`). A person
+  loads them through an EIB, or through the live MCP's preview then submit, as `LOAD.md` sets out. Auto-complete is
+  off unless decisions.yaml turns it on, so entries go through the tenant's own approvals.
+
+## Engine tools for an agent (INT-007)
+
+`python3 -m ie.mcp_server` is a local MCP server (stdio) with five tools: `check_spec`, `resolve`, `pick_pattern`,
+`compile` and `validate_output`. Each returns what the command line produces (tests/test_tools.py compares them
+byte for byte with the committed examples), and every result carries the `map_version`.
+
+```json
+{"mcpServers": {"integration-engine": {"command": "python3", "args": ["-m", "ie.mcp_server"], "cwd": "<repo>/engine"}}}
+```
+
+- **Who is signed in.** The OS account that started the server, recorded as `os:<account>`. A tool argument can't
+  name a caller (unknown arguments are refused), and `tools.Session` refuses to run without one.
+- **Where specs go.** The spec and decisions arrive as YAML text in the call, so they never pass through the public
+  site. `compile` writes only to `~/.local/share/ie-engine/runs/os_<account>/<run id>/` (change with `--workspace`),
+  never to the repository, `data/` or `knowledge/`.
+- **Audit.** Every call, refused or not, appends a line to `audit.jsonl` in the workspace: time, caller, tool, a
+  SHA-256 of the spec (never the spec itself), outcome and `map_version`.
+- **Not on `/mcp`.** The anonymous map endpoint keeps its six read-only tools (SEC-017). There is no network
+  transport here on purpose: a hosted engine server belongs behind the AI platform's sign-in, which passes its
+  verified subject to `tools.Session`.
+
 ## Files
 
 | Path | What |
@@ -113,6 +209,9 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/security.py` | Least-privilege security design, sensitivity classes and the build gate for missing controls (SEC-023) |
+| `ie/inbound.py`, `knowledge/inbound_operations.yaml`, `knowledge/wsdl/`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
+| `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
 

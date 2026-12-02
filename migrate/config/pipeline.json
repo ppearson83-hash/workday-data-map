@@ -52,9 +52,13 @@
       ],
       "source": {
         "kind": "wql",
-        "query": "SELECT customerID, customerName FROM customers",
-        "verified": false,
-        "note": "no WQL data source named customers in the tenant; find the source with discover"
+        "query": "SELECT cf_RPTLRVJournalLineCustomerID AS id, customerAsWorktag AS customer, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineCustomerID, customerAsWorktag",
+        "skip_blank": [
+          "id",
+          "customer"
+        ],
+        "verified": true,
+        "note": "the tenant has no customers WQL source and the pipeline's client is refused on REST customers, so this is every customer that appears on the company's ledger lines"
       },
       "target": {
         "resource": "customers",
@@ -64,7 +68,7 @@
       "fields": [
         {
           "dst": "number",
-          "src": "customerID",
+          "src": "id",
           "ops": [
             [
               "code",
@@ -72,18 +76,22 @@
             ],
             [
               "required",
-              "customerID"
+              "customer id"
             ]
           ]
         },
         {
           "dst": "displayName",
-          "src": "customerName",
+          "src": "customer.descriptor",
           "ops": [
             "trim",
             [
               "truncate",
               100
+            ],
+            [
+              "required",
+              "customer name"
             ]
           ]
         }
@@ -96,9 +104,8 @@
       ],
       "source": {
         "kind": "wql",
-        "query": "SELECT supplierID, supplierName FROM suppliers1",
-        "verified": false,
-        "note": "data source exists; this field list failed once, re-check the aliases with discover"
+        "query": "SELECT supplierID, supplierName FROM suppliers1(dataSourceFilter = defaultFilter) WHERE isSupplier = true",
+        "verified": true
       },
       "target": {
         "resource": "vendors",
@@ -128,6 +135,60 @@
             [
               "truncate",
               100
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vendor_ledger",
+      "depends_on": [
+        "vendor"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT cf_RPTLRVJournalLineSupplierID AS id, supplierAsWorktag AS supplier, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineSupplierID, supplierAsWorktag",
+        "skip_blank": [
+          "id",
+          "supplier"
+        ],
+        "verified": true,
+        "note": "suppliers that appear on the company's ledger lines but not in the suppliers source (for example contingent workers paid as suppliers); existing vendors are left as they are"
+      },
+      "target": {
+        "resource": "vendors",
+        "key": "number",
+        "create_only": [
+          "displayName"
+        ]
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "id",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "supplier id"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "supplier.descriptor",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "supplier name"
             ]
           ]
         }
@@ -343,6 +404,132 @@
         ]
       }
     ],
-    "control": null
+    "control": {
+      "note": "Workday's own totals by ledger account for the period, summed server-side. The tenant has no trial balance WQL source; this checks that every line Workday counts for the period reached the ledger, by a different path from the line-by-line extract. Used by history only once verified is true; reconcile uses it either way.",
+      "verified": true,
+      "source": {
+        "kind": "wql",
+        "query": "SELECT cf_RPTLRVJournalLineLedgerAccountID AS account, SUM(ledgerBudgetDebitAmount) AS debit, SUM(ledgerBudgetCreditAmount) AS credit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"{period_start}\" AND accountingDate <= \"{period_end}\" GROUP BY cf_RPTLRVJournalLineLedgerAccountID"
+      },
+      "fields": [
+        {
+          "dst": "account",
+          "src": "account",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "ledger account id"
+            ]
+          ]
+        },
+        {
+          "dst": "debit",
+          "src": "debit"
+        },
+        {
+          "dst": "credit",
+          "src": "credit"
+        }
+      ]
+    }
+  },
+  "open_items": {
+    "note": "Open (unpaid) invoices. Each is posted against its supplier or customer with the control account as the balancing account, so the ledger nets to zero and stays equal to Workday.",
+    "package_code": "WDOPEN",
+    "posting_group": "WD",
+    "journal_code": "WDOPEN",
+    "kinds": [
+      {
+        "id": "payables",
+        "account_type": "Vendor",
+        "sign": -1,
+        "bc_resource": "vendors",
+        "control_account_name": "Accounts Payable",
+        "group_table": {
+          "id": 93,
+          "name": "Vendor Posting Group",
+          "account_field": "Payables Account"
+        },
+        "party_table": {
+          "id": 23,
+          "name": "Vendor",
+          "group_field": "Vendor Posting Group"
+        },
+        "parties": {
+          "source": {
+            "kind": "wql",
+            "query": "SELECT cf_RPTLRVJournalLineSupplierID AS id, supplierAsWorktag AS supplier, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineSupplierID, supplierAsWorktag",
+            "skip_blank": [
+              "id",
+              "supplier"
+            ],
+            "verified": true,
+            "note": "suppliers that appear on the company's ledger lines but not in the suppliers source (for example contingent workers paid as suppliers); existing vendors are left as they are"
+          },
+          "id": "supplier.id",
+          "number": "id"
+        },
+        "source": {
+          "kind": "wql",
+          "verified": true,
+          "query": "SELECT invoiceNumber, supplier, invoiceDate, openAmount, invoiceAmountWithSign FROM supplierInvoices(dataSourceFilter = openSupplierInvoicesForSettlementFilter, company = '{company}')"
+        },
+        "fields": {
+          "party": "supplier.id",
+          "document": "invoiceNumber",
+          "date": "invoiceDate",
+          "amount": "openAmount",
+          "signed_amount": "invoiceAmountWithSign",
+          "party_name": "supplier.descriptor"
+        }
+      },
+      {
+        "id": "receivables",
+        "account_type": "Customer",
+        "sign": 1,
+        "bc_resource": "customers",
+        "control_account_name": "Accounts Receivable: Trade",
+        "group_table": {
+          "id": 92,
+          "name": "Customer Posting Group",
+          "account_field": "Receivables Account"
+        },
+        "party_table": {
+          "id": 18,
+          "name": "Customer",
+          "group_field": "Customer Posting Group"
+        },
+        "parties": {
+          "source": {
+            "kind": "wql",
+            "query": "SELECT cf_RPTLRVJournalLineCustomerID AS id, customerAsWorktag AS customer, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineCustomerID, customerAsWorktag",
+            "skip_blank": [
+              "id",
+              "customer"
+            ],
+            "verified": true,
+            "note": "the tenant has no customers WQL source and the pipeline's client is refused on REST customers, so this is every customer that appears on the company's ledger lines"
+          },
+          "id": "customer.id",
+          "number": "id"
+        },
+        "source": {
+          "kind": "wql",
+          "verified": true,
+          "query": "SELECT invoiceNumber, customer, invoiceDate, openAmount, invoiceAmountWithSign FROM customerInvoices(dataSourceFilter = openCustomerInvoicesForSettlementFilterTG, companyForCustomerRefund = '{company}')"
+        },
+        "fields": {
+          "party": "customer.id",
+          "document": "invoiceNumber",
+          "date": "invoiceDate",
+          "amount": "openAmount",
+          "signed_amount": "invoiceAmountWithSign"
+        }
+      }
+    ]
   }
 }

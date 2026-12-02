@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<wd:Enter_Time_Off_Request xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0">
+  <wd:Business_Process_Parameters>
+    <wd:Auto_Complete>false</wd:Auto_Complete>
+    <wd:Run_Now>true</wd:Run_Now>
+  </wd:Business_Process_Parameters>
+  <wd:Enter_Time_Off_Data>
+    <wd:Worker_Reference>
+      <wd:ID wd:type="Employee_ID">21001</wd:ID>
+    </wd:Worker_Reference>
+    <wd:Enter_Time_Off_Entry_Data>
+      <wd:Date>2026-11-02</wd:Date>
+      <wd:Requested>8</wd:Requested>
+      <wd:Time_Off_Type_Reference>
+        <wd:ID wd:type="Time_Off_Type_ID">Time_Off_Type_Holiday</wd:ID>
+      </wd:Time_Off_Type_Reference>
+      <wd:Comment>Half day agreed</wd:Comment>
+    </wd:Enter_Time_Off_Entry_Data>
+  </wd:Enter_Time_Off_Data>
+</wd:Enter_Time_Off_Request>

@@ -94,8 +94,13 @@ time_entry,time_type,merged,
 time_entry,time_type_subtype,merged,
 time_entry,time_profile,merged,
 timesheet,,gap,GAP - no time sheet object in catalog (implied by Enter Time BP).
+timesheet_submission,,gap,GAP - the Enter Time business process event; no catalog table.
 worker_profile,worker,primary,
 worker_profile,job_profile,merged,
 worker_skill,,gap,not in catalog (gap); inferred_ai rows come from CVs/timesheet text.
 worker_unavailability,time_off_entry,primary,
 worker_unavailability,work_schedule_calendar,merged,
+staffing_role,resource_pool,primary,pool owner and manager columns; no staffing role table in the catalog
+project_skill,,gap,no project skills in the catalog
+skill_suggestion,,gap,designed (PSA-010)
+staffing_ranking,,gap,staffing suggestions are not stored in the catalog

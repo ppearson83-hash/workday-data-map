@@ -1,13 +1,14 @@
-# Knowledge base contract (v1.0)
+# Knowledge base contract (v1.1)
 
 One set of rules that every Workday knowledge base in this project follows (HR, PSA, Finance, and any later one), so that an agent, the explorer or the map MCP server can follow a chain from data to business process to API to security across all of them with no per-KB special cases.
 
-The contract has four parts:
+The contract has five parts:
 
 1. **Join keys**: one canonical format for `table_id`, `bp_id`, `op_id`, `domain_id` (plus `group_id` and typed references).
 2. **Manifest**: every KB folder has a generated `kb_manifest.json` that lists each file, its row count, hash, primary key, provenance column and which columns carry which keys. Shape: [`schema/kb_manifest.schema.json`](schema/kb_manifest.schema.json).
 3. **Alias table**: [`bp_aliases.csv`](bp_aliases.csv) maps every BP name or id the KBs used to one canonical `bp_id`, and [`bp_registry.csv`](bp_registry.csv) is the canonical BP list.
-4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report. Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md). All three conform (0 errors), and CI fails on any error.
+4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report.
+5. **Source and confidence**: every published row says where it came from and how sure the map is; chain rows grade their evidence per hop (section 5). Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md), and for the two libraries in section 6, [`reports/assessment.md`](reports/assessment.md) and [`reports/integration.md`](reports/integration.md). All five conform (0 errors), and CI fails on any error.
 
 The executable form of the key rules is [`keys.py`](keys.py). If this file and `keys.py` disagree, `keys.py` is what the validator enforces; fix whichever is wrong in the same commit.
 
@@ -72,9 +73,32 @@ An operation that is not in `data/apis.parquet` (a newer REST endpoint, a rename
 
 The exact Workday security group name (`HR Partner`, `Project Manager`). Same format rule as `domain_id`. There is no reference list yet, so the validator checks format only.
 
+### column_ref (contract 1.1)
+
+**Format:** `<table_id>.<column>`, both as the catalog spells them. Regex `[a-z0-9][a-z0-9_]*\.[a-z0-9][a-z0-9_]*`.
+
+**Resolves to:** `data/columns.parquet` (`table_name`, `column_name`). An unresolved column_ref is an error.
+
+| Library | File, row | column_ref |
+|---|---|---|
+| Assessment | `kb/library/assessment/checks.csv`, ORG-01 | `supervisory_organization.supervisory_manager` |
+| Integration | `kb/library/integration/concepts.csv`, `person.legal_first_name` rank 1 | `worker.legal_name_first_name` |
+
+### source_ref (contract 1.1)
+
+A read source that is not an API operation, typed by what it is:
+
+| Form | Meaning |
+|---|---|
+| `wql:<alias>` | A WQL data source by its alias (`wql:allActiveEmployees`), or `wql:any` when any worker data source will do |
+| `report:<name>` | A Workday report, snake_case (`report:period_close`) |
+| `external:<name>` | Something outside Workday (`external:release_notes`) |
+
+Regex `wql:[A-Za-z][A-Za-z0-9_]*|report:[a-z][a-z0-9_]*|external:[a-z][a-z0-9_]*`. There is no reference list for data sources or reports yet, so the validator checks format only. An API operation is never a source_ref: it is an `op_id`, and an operation the API catalog does not list goes in a non-key column (`candidate_ops`) until it does.
+
 ### Typed references
 
-Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`. An unresolved typed reference has the severity of its kind: `domain:` and `group:` are warnings, `table:`, `bp:` and `op:` errors.
+Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `column` (1.1), `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`. An unresolved typed reference has the severity of its kind: `domain:` and `group:` are warnings, `table:`, `bp:` and `op:` errors.
 
 ### Multi-valued cells
 
@@ -116,6 +140,9 @@ Key columns are found by name. These column names are recognised automatically (
 | op_id | `op_id`; multi: `web_service_ops` |
 | domain_id | `domain`, `domain_id`, `security_domain`; multi: `security_domains`, `table_domains`, `column_domains`, `typical_domains` |
 | group_id | `group_name`, `security_group`, `typical_security_group`; multi: the `*_groups` columns, `bp_initiators`, `bp_approvers` |
+| column_ref (1.1) | `column_ref`; multi: `column_refs` |
+| source_ref (1.1) | `data_source`; multi: `data_sources` |
+| op_id, multi (1.1) | `op_ids` |
 | typed_ref | `src`, `dst`, `bo_id` |
 
 For a new KB, prefer these column names (`table_id`, `bp_id`, `op_id`, `domain_id`, `group_name`) so no override is needed.
@@ -153,6 +180,51 @@ Exit code: `0` no errors, `1` errors, `2` manifest unreadable. With `--fail-on i
 
 `python3 -m kb.conform hr psa` rewrites the HR and PSA masters into contract form (Finance has `finance-kb/scripts/conform_contract.py`); it is idempotent, so run it after any research thread updates a master, then `python3 -m kb.refresh`. What it does: HR `bp_type` display names become `bp_name` next to a canonical `bp_id`; `op:` and `Segment: Operation (note)` references become `<Service>.<Operation>` (the text as written stays in `web_service_ops_raw`); PSA REST paths and renamed SOAP operations get their catalog op_id, and operations not in the catalog move to `apis/operations_unresolved.csv` (`candidate_op_id`), with `op_candidate` on chain rows that named them. The report has no timestamps, so the same input gives the same bytes.
 
+## 5. Source and confidence on published rows (MAP-004)
+
+Every relationship-like row the explorer and the map MCP server publish says where it came from and how sure the map is, so a documented link and a name-match guess never read the same. The executable form is [`provenance.py`](provenance.py); `python3 -m kb.validate --all` fails on any published row that breaks it. This section adds rules for the published datasets only; the rules for KB files (sections 1 to 4, contract v1.0) are unchanged.
+
+### Allowed values
+
+| Column | Values | Meaning |
+|---|---|---|
+| `source` | `catalog` | Workday Data Cloud catalog export (tables, columns, foreign keys, domains) |
+| | `public_api_directory` | Workday web service operation catalogue (operations, and the process an operation's directory entry names) |
+| | `workday_docs` | Stated in Workday documentation, as recorded by the KB authors |
+| | `tenant` | Exists in a real tenant. Only on Finance rows that come from `finance-kb/tenant/` (a business process type the tenant has); never on an HR or PSA row, and never with tenant values (SEC-003) |
+| | `inferred` | Name matching, heuristics or general knowledge. Verify before relying on it |
+| `confidence` | `high`, `medium`, `low` | What the KB states for the row (`med` is `medium`). When it states none: `high` for a documented source, `medium` when its source text also names an inferred part (`workday_docs+inferred`), `low` for `inferred` |
+
+Neither column may be null or empty. A KB's free-text source becomes one value by the first origin it names in this order: `tenant`, `workday_docs`, `public_api_directory`, `catalog`, `inferred` (`workday_docs+catalog` is `workday_docs`: the docs state the link, the catalog only confirms the table exists). `docs` and `doc.workday.com` count as `workday_docs`; `general knowledge` counts as `inferred`.
+
+### Datasets and how each is tagged
+
+| Dataset (`data/`) | Relationship | source | confidence |
+|---|---|---|---|
+| `relationships` | table to table (foreign key) | `catalog` | `high` |
+| `domains` | table or column to security domain | `catalog` | `high` |
+| `apis` | operation to tables (`pipeline/apis.py` name matching) | `inferred` | `medium` when the whole object names the table (`table_match = exact`), else `low` (`partial`, `none`) |
+| `process_tables` | table to business process | HR: `inferred` (business object name to table), Finance and PSA: the `bp_object_map.csv` row's source, chain-only pairs `inferred` | KB's, or the default |
+| `process_apis` | business process to operation | HR `bp_op_links.csv`: `workday_docs` (process file) or `public_api_directory` (operation catalogue); Finance and PSA `operations.csv`: `public_api_directory`; chain rows: `workday_docs` when `op_confidence = high`, else `inferred` | KB's |
+| `processes` | the process itself | KB's source (Finance BP types known only from the tenant: `tenant`, `high`); the text as written is in `source_note` | KB's, or the default |
+| `process_steps`, `security_groups` | step, group to typical domains | KB's source | KB's, or the default |
+| `chain` | table to process to operation to domains (MAP-007) | per hop (`src_*` columns, below); `source` is the weakest hop | the process-to-operation link's |
+
+The process datasets, steps and groups also carry `kb` (`hr`, `psa`, `finance`). When two KB rows give the same link, the published row is the strongest: documented before inferred, then higher confidence.
+
+### Chain rows and the evidence grade
+
+A chain row (`mcp/data/map.json.gz` `chain`, one per row of each KB's chain file) keeps one source per hop in `hops`: `table`, `table_to_bp`, `bp`, `bp_to_op`, `op`, `domains`. A hop the row does not have is absent. `table_to_bp` takes the source of the KB's `bp_object_map.csv` row for that table and process when there is one, else `inferred`. The row's `confidence` is that of its process-to-operation link (`low` when it has none), and `evidence_grade` is computed from the hops:
+
+| Grade | Rule |
+|---|---|
+| `A` | The row names a process and no hop is `inferred` |
+| `B` | `bp_to_op` is documented (any source but `inferred`), and another hop is `inferred` or the row names no process (a table-to-operation row) |
+| `C` | `bp_to_op` is `inferred` (a name match or a low-confidence link) |
+| `D` | No `bp_to_op` hop: the row stops before an operation |
+
+The grade ignores confidence on purpose: it says what kind of evidence each link has, and `confidence` says how sure the KB was. The row's `source` is still its weakest hop, for clients that read only `source`; sort and filter on `evidence_grade`, never on that. In `data/processes.parquet` each process gets an `evidence_grade` by the same rule, from its own source and its best table link and best operation link, and the explorer's process list sorts by it.
+
 ## Snapshot
 
 The explorer pipeline (`pipeline/processes.py`), the MCP bundle (`mcp/build_bundle.py`) and the validator read the knowledge bases only from `kb/snapshot/{hr,psa,finance}/`, through one loader, `kb/snapshot.py`. It is the only file that names where the masters live. `snapshot.path(kb, file)` refuses a file that is not in the snapshot's `kb_manifest.json` and refuses to read a snapshot whose files no longer match it.
@@ -163,6 +235,22 @@ The explorer pipeline (`pipeline/processes.py`), the MCP bundle (`mcp/build_bund
 - `data/manifest.json` (`knowledge_bases.<kb>.sha256`) and the MCP bundle (`meta.kb_snapshots`) record the same snapshot hashes.
 
 To take a newer version of a KB: `python3 -m kb.refresh` (or `--check` to see the diff only), then `pipeline/run.sh`, `python3 -m kb.validate --all --report-dir kb/reports`, and commit everything in one pull request.
+
+## 6. Libraries under the contract (MAP-018, contract 1.1)
+
+Two files that are not Workday knowledge bases follow the same rules, so they join to the map with the same keys:
+
+| Library | Folder | Master | Report |
+|---|---|---|---|
+| Assessment check catalogue (62 checks) | `kb/library/assessment/` | `checks.csv` itself | [`reports/assessment.md`](reports/assessment.md) |
+| Integration concept library (127 concepts) | `kb/library/integration/` | `engine/knowledge/concepts.yaml`, flattened by `python3 -m kb.integration_concepts` | [`reports/integration.md`](reports/integration.md) |
+
+`python3 -m kb.validate --all` validates them after the three KBs and adds one section to each report (rules in [`libraries.py`](libraries.py)):
+
+- **Assessment:** per check, how many of its tables and columns resolve, which tables are stubs, how many op_ids resolve, and its other sources; a `map_support` computed from those, next to the hand-written `map_support_stated`, with every disagreement listed (as info, not an error: the two labels answer slightly different questions, and the list is for a person to review). `pipeline/checks.py` publishes the checks with the computed value as `data/assessment_checks.parquet` (`chk` in the explorer's SQL tab).
+- **Integration:** per concept, whether every Workday source column resolves; the count of fully resolved concepts equals the engine's own catalog check (`tests/test_kb_libraries.py`), and concepts with no source in the core catalog are listed with the engine's note.
+
+A manifest says `contract_version` 1.1 only when it declares a 1.1 kind; the HR, PSA and Finance manifests stay 1.0 and their reports are unchanged.
 
 ## Changing the contract
 

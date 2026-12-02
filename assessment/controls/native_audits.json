@@ -1,0 +1,247 @@
+{
+ "pack": "native_audits",
+ "title": "Workday delivered exception audits imported as findings",
+ "version": "0.1",
+ "rule_type": "NativeAudit",
+ "notes": "One entry per NativeAudit check in backlog/health/checks.json. Thresholds are not repeated here: the rule reads them from the check's threshold text. reports[].file is the export file stem (csv or json) in the export folder; reports[].live is the read call where one exists, otherwise the report needs an export. columns are header aliases (case, spaces and underscores ignored); an entry may override one list. default_severity is used for reports whose rows carry no severity. skip_when drops rows that are not exceptions.",
+ "severity_map": {
+  "critical": "Critical",
+  "warning": "Warning",
+  "information": "Information",
+  "info": "Information",
+  "informational": "Information"
+ },
+ "columns": {
+  "severity": [
+   "Severity",
+   "Exception Severity",
+   "Severity Level"
+  ],
+  "object_id": [
+   "Object ID",
+   "Workday ID",
+   "workdayID",
+   "WID",
+   "Reference ID"
+  ],
+  "object": [
+   "A Problem Exists With",
+   "Object with Problem",
+   "Object",
+   "Policy",
+   "Business Process Definition",
+   "Integration System",
+   "Journal",
+   "Pay Result",
+   "Scheduled Process",
+   "Organization",
+   "Calculated Field",
+   "Condition Rule",
+   "Validation",
+   "Implementation Task",
+   "Affected Object",
+   "Integration Event"
+  ],
+  "problem": [
+   "Problem",
+   "Problem Description",
+   "Exception",
+   "Message",
+   "Result",
+   "Summary",
+   "Problem/Solution"
+  ],
+  "solution": [
+   "Solution",
+   "Recommended Solution",
+   "Recommendation",
+   "Resolution",
+   "Problem/Solution"
+  ]
+ },
+ "checks": [
+  {
+   "id": "HC-C-025",
+   "reports": [
+    {
+     "name": "Security Exception Audit",
+     "file": "security_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "notes": "Put the rows of both tabs (domain policy exceptions and Security Group Exceptions) in the one file."
+    }
+   ]
+  },
+  {
+   "id": "HC-C-026",
+   "columns": {
+    "object": [
+     "Affected Object",
+     "Recommendation"
+    ]
+   },
+   "reports": [
+    {
+     "name": "View Security Health Checkup",
+     "file": "security_health_checkup",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "skip_when": {
+      "column": "Status",
+      "values": [
+       "Met",
+       "Pass",
+       "Passed",
+       "Compliant"
+      ]
+     },
+     "notes": "Column shape not yet confirmed on a tenant export: only recommendations that are not met count."
+    }
+   ]
+  },
+  {
+   "id": "HC-C-027",
+   "reports": [
+    {
+     "name": "Business Process Exception Audit",
+     "file": "business_process_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    }
+   ]
+  },
+  {
+   "id": "HC-C-028",
+   "reports": [
+    {
+     "name": "Calculated Field Exception Audit",
+     "file": "calculated_field_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Report Specific Calculated Field Exception Audit",
+     "file": "report_specific_calculated_field_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Condition Rule Exception Audit",
+     "file": "condition_rule_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Benefits Condition Rule Exception Audit",
+     "file": "benefits_condition_rule_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    }
+   ]
+  },
+  {
+   "id": "HC-C-029",
+   "reports": [
+    {
+     "name": "Organization Exception Audit",
+     "file": "organization_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Organization Type Exception Audit",
+     "file": "organization_type_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Organization Assignment Exception Audit",
+     "file": "organization_assignment_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    },
+    {
+     "name": "Hierarchies with Duplicates",
+     "file": "hierarchies_with_duplicates",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "default_severity": "Warning"
+    }
+   ]
+  },
+  {
+   "id": "HC-C-030",
+   "reports": [
+    {
+     "name": "Tenant Analyzer Validations",
+     "file": "tenant_analyzer_validations",
+     "fetch": "export only: Tenant Analyzer has no API or WQL source",
+     "skip_when": {
+      "column": "Result",
+      "values": [
+       "Passed",
+       "Pass"
+      ]
+     },
+     "notes": "Column shape not yet confirmed on a tenant export: only failed validations count."
+    },
+    {
+     "name": "Implementation Task with Data Errors",
+     "file": "implementation_task_with_data_errors",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "default_severity": "Warning"
+    }
+   ]
+  },
+  {
+   "id": "HC-D-013",
+   "reports": [
+    {
+     "name": "Journal Entry Exception Audit",
+     "file": "journal_entry_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "notes": "Prompted by company: put the rows of every company in scope in the one file."
+    }
+   ]
+  },
+  {
+   "id": "HC-D-037",
+   "reports": [
+    {
+     "name": "Payroll Audit Exceptions",
+     "file": "payroll_audit_exceptions",
+     "fetch": "export for now: a WQL source for payroll audit exceptions exists but its fields are not confirmed, so no live call is configured"
+    }
+   ]
+  },
+  {
+   "id": "HC-I-019",
+   "reports": [
+    {
+     "name": "Integration Exception Audit",
+     "file": "integration_exception_audit",
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+    }
+   ]
+  },
+  {
+   "id": "HC-I-020",
+   "notes": "Counts exception rows only. Schedules owned by inactive or implementer accounts, the second half of the catalogue metric, are not flagged by this rule.",
+   "reports": [
+    {
+     "name": "Scheduled Future EIBs exception audit",
+     "file": "scheduled_future_eibs_with_exceptions",
+     "fetch": "live: WQL source behind the delivered audit (confirmed readable); rows carry no severity, so each counts as a Warning",
+     "default_severity": "Warning",
+     "live": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM scheduledFutureEIBsWithExceptions"
+      }
+     }
+    },
+    {
+     "name": "Scheduled Future Reports exception audit",
+     "file": "scheduled_future_reports_with_exceptions",
+     "fetch": "live: WQL source behind the delivered audit (confirmed readable); rows carry no severity, so each counts as a Warning",
+     "default_severity": "Warning",
+     "live": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM scheduledFutureReportsWithExceptions"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

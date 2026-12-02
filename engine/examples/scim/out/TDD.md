@@ -1,6 +1,6 @@
 # Technical Design: SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint) interface
 
-Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · map `map-bc10dff76a` (catalog export 2026-12-01) · DRAFT
+Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · map `map-52a7f7f9f0` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
@@ -37,7 +37,7 @@ Alternatives considered: . The same `mapping.yaml` drives the external runtime, 
 | Component | Name | Built from |
 |---|---|---|
 | Integration System User | `ISU_INT_SCIM_2_0_USER_Outbound` | manual (tenant) |
-| Integration System Security Group (unconstrained) | `ISSG_INT_SCIM_2_0_USER_Outbound` | `out/TDD.md` section 6 |
+| Integration System Security Group (unconstrained) | `ISSG_INT_SCIM_2_0_USER_Outbound` | `out/TDD.md` section 6, `out/security/summary.json` |
 | Custom report, web-service enabled | `INT_SCIM_2_0_USER_Outbound` | `out/build/report_definition.yaml` |
 | Integration system (raas_external_pull) | `INT_SCIM_2_0_USER_Outbound` | `out/build/integration.yaml` |
 | External runtime (alternative) | engine `ie.runtime` | `out/build/integration.yaml` + `mapping.yaml` |
@@ -86,17 +86,30 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 Format **json**, encoding utf-8, line ending lf. One record per per_worker.
 
 ## 6. Security
-ISSG `ISSG_INT_SCIM_2_0_USER_Outbound` needs **Get** on these domains (one domain per field chosen from the catalog; confirm in the tenant's domain policy):
+ISSG `ISSG_INT_SCIM_2_0_USER_Outbound` (unconstrained) needs **Get** only, on the smallest domain set that covers the fields sent. Domain classes come from the SEC-004 crosswalk (inferred, not read from a tenant); confirm each domain in the tenant's policy before go-live.
 
-| Domain | Fields |
-|---|---|
-| Manage: Flex Teams | userName |
-| Person Data: Work Email | emails.work.value |
-| Public Reporting Items | name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department |
-| Worker Data: All Positions | title, enterprise:manager.value |
-| Worker Data: Current Staffing Information | externalId, enterprise:employeeNumber |
+Why unconstrained: Every worker needs an account in the target app, so the population is the whole workforce
 
-ISU: password expiry off, UI sessions disabled. Transport credentials and PGP keys held in the integration's attachments / credential store, never in the repo.
+| Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
+|---|---|---|---|---|
+| Public Reporting Items | public | name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department | 618 | 103.0 ⚠ |
+| Worker Data: Worker ID | employment | externalId, enterprise:employeeNumber | 1 | 0.5 |
+| Worker Data: All Positions | employment | title, enterprise:manager.value | 479 | 239.5 ⚠ |
+| Manage: Flex Teams | internal | userName | 1 | 1.0 |
+| Person Data: Work Email | contact | emails.work.value | 9 | 9.0 |
+
+- ⚠ Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+
+Classes sent: **public** (6), **internal** (1), **employment** (4), **contact** (1). Highest: **contact**.
+
+Transport: https_api, credential owner Identity and access management lead (holds the app's SCIM bearer token). Keys and credentials live in the tenant's credential store, never in the repository.
+
+Owners: integration Identity and access management lead; data Head of HR operations.
+
+| Exception setting | Reason | Rotation | Owner |
+|---|---|---|---|
+| ISU password expiry off | Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI | Rotate the ISU password and the SCIM token every 90 days and when anyone who knew them leaves | Identity and access management lead |
 
 ## 7. Change detection
 Either (a) a report prompt such as 'changed since' fed with the job's stored last-run timestamp, or (b) the external job keeps a snapshot and diffs full extracts itself (reliable, catches deletes, costs storage). Workday transaction log is not available to RaaS directly (uncertain: some teams use reports on business process events as a proxy).
