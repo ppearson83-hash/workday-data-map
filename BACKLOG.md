@@ -2842,7 +2842,7 @@ Personas: cfo, ciso, caio, cio. From wishes: . Depends on: MAP-011, SEC-003. Evi
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
-P2 · value 4 · effort M · explore · status in_progress
+P2 · value 4 · effort M · explore · status done
 
 **Problem.** The Finance KB ships finance_chain.csv (2,156 rows) but it is a table to business process to operation to security chain, not a document-to-document lineage: it cannot yet answer 'follow this supplier invoice line back to its requisition and forward to its payment and journal'. The CFO wants that trace before trusting any posting design.
 
