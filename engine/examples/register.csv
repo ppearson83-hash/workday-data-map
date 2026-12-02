@@ -12,21 +12,21 @@ papdis,PAPDIS (UK workplace pension providers),Employee ID or payroll number,Emp
 papdis,PAPDIS (UK workplace pension providers),Date of birth,BirthDate,special_category,yes
 papdis,PAPDIS (UK workplace pension providers),Gender (legal or sex),Gender,special_category,yes
 papdis,PAPDIS (UK workplace pension providers),Home address line 1,Address1,contact,no
-papdis,PAPDIS (UK workplace pension providers),Home address line 2,Address2,contact,no
+papdis,PAPDIS (UK workplace pension providers),"Home address line 2, or town when there is no line 2",Address2,contact,no
 papdis,PAPDIS (UK workplace pension providers),Postcode or ZIP,Postcode,contact,no
 papdis,PAPDIS (UK workplace pension providers),Hire date (most recent),EmploymentStartDate,employment,no
-papdis,PAPDIS (UK workplace pension providers),Exit date,ExitDate,employment,no
-papdis,PAPDIS (UK workplace pension providers),Exit reason code,ExitReasonCode,employment,no
-papdis,PAPDIS (UK workplace pension providers),Auto-enrolment worker assessment category,AssessmentCode,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Event code,EventCode,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Event date,EventDate,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Postponement or deferral date,DeferralDate,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Opt-out date,AEOptOutDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Pension scheme exit date,ExitDate,employment,no
+papdis,PAPDIS (UK workplace pension providers),Pension scheme exit reason,ExitReasonCode,employment,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment assessment category (worker type),AssessmentCode,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment event code,EventCode,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment event date,EventDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Postponement (deferral) end date,DeferralDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment opt-out date,AEOptOutDate,compensation,no
 papdis,PAPDIS (UK workplace pension providers),Employer contribution amount,EmployerContributionsAmount,compensation,no
 papdis,PAPDIS (UK workplace pension providers),Employee contribution amount,EmployeeContributionsAmount,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Additional voluntary contributions amount,AdditionalVoluntaryContributionsAmount,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Pensionable earnings or pensionable pay,PensionableEarningsAmount,compensation,no
-papdis,PAPDIS (UK workplace pension providers),Total gross qualifying earnings amount,TotalGrossQualifyingEarningsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Additional voluntary contribution amount,AdditionalVoluntaryContributionsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Pensionable earnings,PensionableEarningsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Gross qualifying earnings,TotalGrossQualifyingEarningsAmount,compensation,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Employee ID or payroll number,externalId,employment,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),User name or login,userName,internal,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred first name,name.givenName,public,no

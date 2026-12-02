@@ -8,7 +8,7 @@ from (
     (to_char(ps.date_of_birth, 'YYYY-MM-DD'))::text as "birth_date",
     (initcap(nullif(ps.legal_sex, 'not_known')))::text as "gender",
     (pc.home_address->>'line1')::text as "address1",
-    (pc.home_address->>'line2')::text as "address2",
+    (coalesce(nullif(pc.home_address->>'line2', ''), pc.home_address->>'city'))::text as "address2",
     (pc.home_address->>'postcode')::text as "postcode",
     (to_char(e.hire_date, 'YYYY-MM-DD'))::text as "employment_start_date"
   from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary

@@ -56,12 +56,12 @@ columns:
   calculated_field: null
   domain: 'Person Data: Date of Birth'
 - xml_alias: gender
-  field: Reporting Gender
-  catalog: worker.reporting_gender
+  field: Gender
+  catalog: worker.gender
   path: Worker
-  reference_field: false
-  calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
-  domain: 'Person Data: Reporting Gender'
+  reference_field: true
+  calculated_field: null
+  domain: 'Person Data: Gender'
 - xml_alias: address1
   field: Address Line 1
   catalog: address.address_line_1
@@ -70,11 +70,11 @@ columns:
   calculated_field: null
   domain: 'Person Data: Home Address'
 - xml_alias: address2
-  field: Address Line 2
+  field: CF_Address_Line2_Or_Town
   catalog: address.address_line_2
   path: Worker > Primary Home Address
   reference_field: false
-  calculated_field: 'CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)'
+  calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else Municipality (city)'
   domain: 'Person Data: Home Address'
 - xml_alias: postcode
   field: Postal Code
@@ -91,89 +91,93 @@ columns:
   calculated_field: null
   domain: 'Worker Data: Current Staffing Information'
 - xml_alias: exit_date
-  field: Termination Date - All
+  field: CF_Pension_Exit_Date
   catalog: worker.termination_date
   path: Worker
   reference_field: false
-  calculated_field: 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'
+  calculated_field: 'CF_Pension_Exit_Date: Termination Date when it falls on or before the pay period end date prompt, else blank'
   domain: 'Worker Data: Current Staffing Information'
 - xml_alias: exit_reason_code
-  field: CF_PAPDIS_Exit_Reason
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: 'CF_PAPDIS_Exit_Reason: ''1'' when CF_PAPDIS_Exit_Date is set and the worker is terminated; ''3'' when termination reason
-    category is Death'
-  domain: null
-- xml_alias: assessment_code
-  field: UK Pension Enrolment > Assessment Category (custom object)
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: UK Pension Enrolment > Assessment Category (custom object)
-  domain: null
-- xml_alias: event_code
-  field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
-  domain: null
-- xml_alias: event_date
-  field: UK Pension Enrolment > Enrolment Event Date (custom object)
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: UK Pension Enrolment > Enrolment Event Date (custom object)
-  domain: null
-- xml_alias: deferral_date
-  field: UK Pension Enrolment > Postponement End Date (custom object)
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: UK Pension Enrolment > Postponement End Date (custom object)
-  domain: null
-- xml_alias: ae_opt_out_date
-  field: UK Pension Enrolment > Opt-out Date (custom object)
-  catalog: (not in core catalog)
-  path: null
-  reference_field: false
-  calculated_field: UK Pension Enrolment > Opt-out Date (custom object)
-  domain: null
-- xml_alias: employer_contributions_amount
-  field: Payroll Results (Completed)
-  catalog: worker.payroll_results_completed
+  field: CF_Pension_Exit_Reason
+  catalog: worker.termination_reason
   path: Worker
   reference_field: false
-  calculated_field: 'CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date'
+  calculated_field: 'CF_Pension_Exit_Reason: when CF_Pension_Exit_Date is set, the termination reason mapped to the provider''s code (death is
+    its own code); else blank'
+  domain: 'Worker Data: Active and Terminated Workers'
+- xml_alias: assessment_code
+  field: CF_Pension_Assessment_Category
+  catalog: (not in core catalog)
+  path: Pensions Auto Enrolment Assessment History (Payroll GBR)
+  reference_field: false
+  calculated_field: 'CF_Pension_Assessment_Category: worker type of the latest auto-enrolment assessment on or before the payment date prompt
+    (eligible jobholder, non-eligible jobholder, entitled worker)'
+  domain: 'Worker Data: Payroll (Company Specific) - GBR'
+- xml_alias: event_code
+  field: CF_Pension_Enrolment_Event
+  catalog: (not in core catalog)
+  path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+  reference_field: false
+  calculated_field: 'CF_Pension_Enrolment_Event: the enrolment event in the pay period (automatic enrolment from the assessment, opt in, or none),
+    as the provider''s event code'
+  domain: 'Worker Data: Payroll (Company Specific) - GBR'
+- xml_alias: event_date
+  field: CF_Pension_Enrolment_Event_Date
+  catalog: (not in core catalog)
+  path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+  reference_field: false
+  calculated_field: 'CF_Pension_Enrolment_Event_Date: effective date of the enrolment event in CF_Pension_Enrolment_Event, else blank'
+  domain: 'Worker Data: Payroll (Company Specific) - GBR'
+- xml_alias: deferral_date
+  field: Don't Assess Until
+  catalog: (not in core catalog)
+  path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Payroll (Company Specific) - GBR'
+- xml_alias: ae_opt_out_date
+  field: CF_Pension_Opt_Out_Date
+  catalog: (not in core catalog)
+  path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+  reference_field: false
+  calculated_field: 'CF_Pension_Opt_Out_Date: effective date of the latest auto-enrolment details where Opt Out is true, else blank'
+  domain: 'Worker Data: Payroll (Company Specific) - GBR'
+- xml_alias: employer_contributions_amount
+  field: CF_Pension_ER_Amount
+  catalog: (not in core catalog)
+  path: Payroll Result Line
+  reference_field: false
+  calculated_field: 'CF_Pension_ER_Amount: sum of pay result line amounts for deduction codes PEN_ER with payment date = payment date prompt'
   domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - xml_alias: employee_contributions_amount
-  field: Payroll Results (Completed)
-  catalog: worker.payroll_results_completed
-  path: Worker
+  field: CF_Pension_EE_Amount
+  catalog: (not in core catalog)
+  path: Payroll Result Line
   reference_field: false
-  calculated_field: 'CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date'
+  calculated_field: 'CF_Pension_EE_Amount: sum of pay result line amounts for deduction codes PEN_EE with payment date = payment date prompt'
   domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - xml_alias: additional_voluntary_contributions_amount
-  field: Payroll Results (Completed)
-  catalog: worker.payroll_results_completed
-  path: Worker
+  field: CF_Pension_AVC_Amount
+  catalog: (not in core catalog)
+  path: Payroll Result Line
   reference_field: false
-  calculated_field: 'CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC'
+  calculated_field: 'CF_Pension_AVC_Amount: sum of pay result line amounts for deduction codes PEN_AVC with payment date = payment date prompt'
   domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - xml_alias: pensionable_earnings_amount
-  field: Payroll Results (Completed)
-  catalog: worker.payroll_results_completed
-  path: Worker
+  field: CF_Pension_Pensionable_Pay
+  catalog: (not in core catalog)
+  path: Payroll Result Pay Accumulation
   reference_field: false
-  calculated_field: 'CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment'
+  calculated_field: 'CF_Pension_Pensionable_Pay: period amount of pay accumulation PENSIONABLE_PAY on the pay result with payment date = payment
+    date prompt'
   domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - xml_alias: total_gross_qualifying_earnings_amount
-  field: Payroll Results (Completed)
-  catalog: worker.payroll_results_completed
-  path: Worker
+  field: CF_Pension_Qualifying_Earnings
+  catalog: (not in core catalog)
+  path: Payroll Result Pay Accumulation
   reference_field: false
-  calculated_field: 'CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS'
+  calculated_field: 'CF_Pension_Qualifying_Earnings: period amount of pay accumulation QUALIFYING_EARNINGS on the pay result with payment date
+    = payment date prompt'
   domain: 'Reports: Pay Calculation Results for Worker (Results)'
 raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAPDIS_1_1_Outbound?format=json
 raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAPDIS_1_1_Outbound

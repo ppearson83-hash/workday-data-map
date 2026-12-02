@@ -26,7 +26,7 @@
       "warning": "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "permission": "Get",
       "fields": [
         "AssessmentCode",
@@ -36,7 +36,7 @@
         "AEOptOutDate"
       ],
       "class": "compensation",
-      "class_from": "decisions.yaml",
+      "class_from": "concept library",
       "exposes_columns": null,
       "columns_per_mapped_field": null
     },
@@ -83,26 +83,15 @@
       "warning": "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
-      "domain": "Worker Data: Terminations",
+      "domain": "Worker Data: Active and Terminated Workers",
       "permission": "Get",
       "fields": [
         "ExitReasonCode"
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 4,
-      "columns_per_mapped_field": 4.0
-    },
-    {
-      "domain": "Person Data: Reporting Gender",
-      "permission": "Get",
-      "fields": [
-        "Gender"
-      ],
-      "class": "special_category",
-      "class_from": "crosswalk",
-      "exposes_columns": 1,
-      "columns_per_mapped_field": 1.0
+      "exposes_columns": 8,
+      "columns_per_mapped_field": 8.0
     },
     {
       "domain": "Person Data: Date of Birth",
@@ -114,6 +103,17 @@
       "class_from": "crosswalk",
       "exposes_columns": 3,
       "columns_per_mapped_field": 3.0
+    },
+    {
+      "domain": "Person Data: Gender",
+      "permission": "Get",
+      "fields": [
+        "Gender"
+      ],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 4,
+      "columns_per_mapped_field": 4.0
     }
   ],
   "permission": "Get only",
@@ -273,7 +273,7 @@
       "field_id": "gender",
       "name": "Gender",
       "source": "workday",
-      "domain": "Person Data: Reporting Gender",
+      "domain": "Person Data: Gender",
       "class": "special_category"
     },
     {
@@ -321,7 +321,7 @@
       "field_id": "exit_reason_code",
       "name": "ExitReasonCode",
       "source": "workday",
-      "domain": "Worker Data: Terminations",
+      "domain": "Worker Data: Active and Terminated Workers",
       "class": "employment"
     },
     {
@@ -329,7 +329,7 @@
       "field_id": "assessment_code",
       "name": "AssessmentCode",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -337,7 +337,7 @@
       "field_id": "event_code",
       "name": "EventCode",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -345,7 +345,7 @@
       "field_id": "event_date",
       "name": "EventDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -353,7 +353,7 @@
       "field_id": "deferral_date",
       "name": "DeferralDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -361,7 +361,7 @@
       "field_id": "ae_opt_out_date",
       "name": "AEOptOutDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {

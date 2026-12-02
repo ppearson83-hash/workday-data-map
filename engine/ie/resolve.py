@@ -79,21 +79,54 @@ def worker_path(table):
     return f"Worker > {r[0]}" if r else f"(no direct path from Worker to {table}; needs a related business object or second data source)"
 
 
-def workday_source(concept_id, concept):
+SELECTOR = re.compile(r'\{([a-z_]+)\}')
+READ_KEYS = ('object', 'report', 'operation', 'op_id', 'ws_path', 'service_version', 'source_tag')
+
+
+def fill_selectors(text, selectors, review):
+    """INT-010: a concept's calculated field names the tenant's own codes (pay components, pay accumulations) by role,
+    as {role}. decisions.yaml `selectors:` gives the codes; a role with none set stays visible and is flagged."""
+    def sub(m):
+        v = (selectors or {}).get(m.group(1))
+        if v in (None, '', []):
+            review.append(f"set decisions.yaml selectors.{m.group(1)}: the tenant's codes this calculated field adds up")
+            return m.group(0)
+        return ', '.join(map(str, v)) if isinstance(v, list) else str(v)
+    return SELECTOR.sub(sub, text) if text else text
+
+
+def workday_source(concept_id, concept, selectors=None, review=None):
+    review = [] if review is None else review
     for s in concept.get('workday') or []:
         col = catalog.column(s['table'], s['column'])
         if col:
-            return {
+            cf = fill_selectors(s.get('calculated_field'), selectors, review)
+            src = {
                 'kind': 'workday', 'table': s['table'], 'column': s['column'],
-                'raas_field': s.get('raas_field') or col['field'], 'ws_path': s.get('ws_path'),
-                'reference': col['key'] in ('FK', 'FK[]'), 'ref_tables': list(col['ref_tables'] or []),
+                'raas_field': (cf.split(':')[0] if cf else None) or s.get('raas_field') or col['field'], 'ws_path': s.get('ws_path'),
+                'reference': col['key'] in ('FK', 'FK[]') and not cf, 'ref_tables': list(col['ref_tables'] or []),
                 'data_type': col['data_type'], 'domain': path_domain(s['table'], col['domains']),
                 'confidence': s.get('confidence', 'medium'), 'path': worker_path(s['table']),
             }
+            if cf:
+                src['calculated_field'] = cf
+            return src
+    # INT-010: concepts outside the core catalog (pay result lines, UK auto-enrolment, benefit election detail) name
+    # the operation or report that returns them, the public definition they were read from, and their domain and class.
+    for s in concept.get('read') or []:
+        cf = fill_selectors(s.get('calculated_field'), selectors, review)
+        src = {'kind': 'workday', 'raas_field': (cf.split(':')[0] if cf else None) or s.get('raas_field') or s['ws_path'].rsplit('/', 1)[-1],
+               **{k: s[k] for k in READ_KEYS if s.get(k)}, 'domain': s.get('security_domain'), 'class': s.get('class'),
+               'confidence': s.get('confidence', 'medium'), 'path': s.get('object'), 'reference': False}
+        if cf:
+            src['calculated_field'] = cf
+        review.append(f"outside the core catalog: read from {s.get('operation') or s.get('report')}; build and confirm in tenant")
+        return src
     return None
 
 
 def resolve(spec, concepts, decisions=None):
+    selectors = (decisions or {}).get('selectors') or {}
     decisions = (decisions or {}).get('fields', {}) if decisions else {}
     idx = concept_index(concepts)
     out = []
@@ -138,7 +171,7 @@ def resolve(spec, concepts, decisions=None):
                 if d.get('note'):
                     row['note'] = d['note']
             elif cid:
-                src = workday_source(cid, concepts[cid])
+                src = workday_source(cid, concepts[cid], selectors, row['review'])
                 if not src:
                     row['review'].append(f"concept {cid} has no Workday source in the core catalog "
                                          f"({concepts[cid].get('notes', '').strip()[:160]})")

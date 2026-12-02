@@ -193,10 +193,10 @@
       "record": "detail",
       "field": "Address2",
       "alias": "address2",
-      "concept": "address.line2",
+      "concept": "address.line2_or_town",
       "workday_source": "workday",
       "blueprint": "bound",
-      "expr": "pc.home_address->>'line2'",
+      "expr": "coalesce(nullif(pc.home_address->>'line2', ''), pc.home_address->>'city')",
       "columns": [
         "person_contact.home_address"
       ],

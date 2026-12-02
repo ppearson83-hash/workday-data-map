@@ -247,7 +247,7 @@ records:
         max_length: 35
         required: M
         description: "Address line 2."
-        concept: address.line2
+        concept: address.line2_or_town
       - id: address3
         name: "Address3"
         seq: 21

@@ -109,6 +109,10 @@ bindings:
     expr: pc.home_address->>'line2'
     columns: [person_contact.home_address]
     confidence: high
+  address.line2_or_town:
+    expr: coalesce(nullif(pc.home_address->>'line2', ''), pc.home_address->>'city')
+    columns: [person_contact.home_address]
+    confidence: high
   address.line3:
     expr: pc.home_address->>'line3'
     columns: [person_contact.home_address]

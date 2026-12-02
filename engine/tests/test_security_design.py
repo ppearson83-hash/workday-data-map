@@ -97,8 +97,10 @@ def test_group_and_exceptions_need_their_reasons(tmp_path):
 
 
 def test_field_without_a_domain_or_class_stops_the_build(tmp_path):
-    stops(tmp_path, 'papdis', lambda d: d['fields']['assessment_code'].pop('security'), 'AssessmentCode: no security domain')
-    stops(tmp_path, 'papdis', lambda d: d['fields']['assessment_code']['security'].pop('class'),
+    custom = {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Assessment Category (custom object)'}
+    stops(tmp_path, 'papdis', lambda d: d['fields']['assessment_code'].update(source=custom), 'AssessmentCode: no security domain')
+    stops(tmp_path, 'papdis', lambda d: d['fields']['assessment_code'].update(
+        source=custom, security={'domain': 'Custom Object: UK Pension Enrolment'}),
           "Custom Object: UK Pension Enrolment' is not in the sensitivity crosswalk")
 
 

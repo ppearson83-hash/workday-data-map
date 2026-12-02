@@ -130,15 +130,24 @@ def design(spec, mapping, decisions, name):
                 row['class'] = 'public'
             elif kind == 'parameter':
                 row['class'] = 'internal'
-        row['override_class'] = override.get('class')
+        # A concept outside the core catalog carries its own class (INT-010); a decision may still raise it.
+        oc, cc = override.get('class'), (r['source'].get('class') if kind == 'workday' else None)
+        if oc and cc in RANK and RANK.get(oc, 99) < RANK[cc]:
+            problems.append(f"{r['name']}: decisions.yaml lowers the class from {cc} (concept {r.get('concept')}) to {oc}; a decision may only raise it")
+        row['override_class'] = oc or cc
+        row['class_src'] = 'decisions.yaml' if oc else 'concept library'
         rows.append(row)
     chosen, assign, cost = cover([x for x in rows if x['candidates']], xwalk)
     for x in rows:
         if x['kind'] == 'workday' and x['key'] in assign:
             x['domain'] = assign[x['key']]
             x['class'] = xwalk.get(x['domain'])
+    src_of_class = {}
     for x in rows:
         oc = x.pop('override_class')
+        src_of_class[x['key']] = x.pop('class_src', 'decisions.yaml')
+        if oc is not None and src_of_class[x['key']] == 'concept library' and x.get('class'):
+            continue                                   # the crosswalk knows this domain; the concept's class is a fallback
         if oc is not None:
             if x['kind'] == 'aggregate':
                 x['class'] = oc if oc in RANK else None   # checked against what it sums below
@@ -184,7 +193,9 @@ def design(spec, mapping, decisions, name):
         ratio = round(exposed / len(fs), 1) if fs and in_catalog else None
         dclass = xwalk.get(d) or max((x['class'] for x in rows if x.get('domain') == d and x.get('class')),
                                      key=lambda c: RANK[c], default=None)
-        entry = {'domain': d, 'permission': 'Get', 'fields': fs, 'class': dclass, 'class_from': 'crosswalk' if d in xwalk else 'decisions.yaml',
+        entry = {'domain': d, 'permission': 'Get', 'fields': fs, 'class': dclass, 'class_from': 'crosswalk' if d in xwalk else
+                 ('concept library' if all(src_of_class.get(x['key']) == 'concept library' for x in rows if x.get('domain') == d)
+                  else 'decisions.yaml'),
                  'exposes_columns': exposed, 'columns_per_mapped_field': ratio}
         if ratio is not None and ratio > EXPOSURE_RATIO:
             entry['warning'] = (f'{d} exposes {exposed} catalog columns for {len(fs)} mapped field(s), more than '
