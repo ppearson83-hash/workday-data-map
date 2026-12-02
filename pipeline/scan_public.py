@@ -85,6 +85,11 @@ class Scan:
             else:
                 self.hits.append((rid, file, field, m.group(0)[:80], text[:160]))
 
+    def snapshot_copy(self, rel, raw):
+        hit = self.snapshot_hashes.get(hashlib.sha256(raw).hexdigest()) if len(raw) >= SNAPSHOT_MIN_BYTES else None
+        if hit:  # a byte-for-byte copy of a stored snapshot file, whatever it is called (ASM-005)
+            self.hits.append(('snapshot_file', rel, None, hit, 'same bytes as a private snapshot file'))
+
     def table(self, file, tbl):
         import pyarrow as pa
         for k, v in (tbl.schema.metadata or {}).items():   # schema metadata (e.g. pandas, custom keys)
@@ -115,11 +120,10 @@ class Scan:
         self.files += 1
         self.check('filename', rel, None, os.path.basename(rel))
         raw = open(path, 'rb').read()
-        hit = self.snapshot_hashes.get(hashlib.sha256(raw).hexdigest())
-        if hit:  # a byte-for-byte copy of a stored snapshot file, whatever it is called (ASM-005)
-            self.hits.append(('snapshot_file', rel, None, hit, 'same bytes as a private snapshot file'))
+        self.snapshot_copy(rel, raw)
         if rel.endswith('.gz'):
             raw = gzip.decompress(raw)
+            self.snapshot_copy(rel, raw)
             rel_inner = rel[:-3]
         else:
             rel_inner = rel
@@ -150,6 +154,9 @@ class Scan:
                 self.check('value', rel, None, line)
 
 
+SNAPSHOT_MIN_BYTES = 64  # empty and tiny files ({} or a bare header) match too much to mean a copy
+
+
 def snapshot_hashes(store):
     """File hashes from the private snapshot store, when this machine has one (ASM-005). CI has none: there the
     marker rule and the file-name rule do the work."""
@@ -161,7 +168,9 @@ def snapshot_hashes(store):
         if os.path.isfile(mp):
             try:
                 for f, h in json.load(open(mp, encoding='utf-8')).get('files', {}).items():
-                    out[h] = f'{d}/{f}'
+                    p = os.path.join(store, d, os.path.basename(f))
+                    if os.path.isfile(p) and os.path.getsize(p) >= SNAPSHOT_MIN_BYTES:
+                        out[h] = f'{d}/{f}'
             except (ValueError, OSError):
                 continue
     return out

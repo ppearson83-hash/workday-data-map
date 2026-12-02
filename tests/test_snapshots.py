@@ -17,7 +17,7 @@ def r(tmp_path, monkeypatch):
 
 def files(tmp_path):
     a = tmp_path / "frozen_workers.csv"
-    a.write_text("id,gender,base_pay\nW1,F,50000\n")
+    a.write_text("id,gender,base_pay\n" + "".join(f"W{i},F,{50000 + i}\n" for i in range(10)))
     b = tmp_path / "readiness.json"
     b.write_text('{"workers": 1}\n')
     return [a, b]
@@ -79,7 +79,9 @@ def test_cli(r, tmp_path):
     env = {**os.environ, "WDMAP_SNAPSHOT_DIR": str(r), "WDMAP_TODAY": "2026-12-02"}
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "assessment/snapshots/store.py"), *a],
                                     capture_output=True, text=True, env=env)
-    sid = run("put", "cli", *map(str, files(tmp_path)), "--freeze").stdout.strip()
+    out = run("put", "cli", *map(str, files(tmp_path)), "--freeze").stdout.split("\n")
+    sid, h = out[0], out[1].split()[1]
+    assert run("verify", sid, "--expect", h).returncode == 0 and run("verify", sid, "--expect", "0" * 64).returncode == 1
     assert "frozen" in run("list").stdout and run("verify", sid).stdout.strip() == "intact"
     assert run("delete", sid).returncode == 2 and run("delete", sid, "--force").returncode == 0
 
@@ -102,3 +104,45 @@ def test_public_build_fails_on_a_snapshot(r, tmp_path):
     clean.mkdir()
     (clean / "ok.txt").write_text("catalog metadata only\n")
     assert subprocess.run(scan + [str(clean)], capture_output=True, text=True, env=env).returncode == 0
+
+
+def test_rewritten_manifest_caught_by_expected_hash(r, tmp_path):
+    m = store.put(r, "filed", files(tmp_path), freeze_now=True)
+    kept = m["frozen"]["manifest_sha256"]  # held with the filing, outside the store
+    d = r / m["id"]
+    p = d / "frozen_workers.csv"
+    os.chmod(p, 0o600)
+    p.write_text("id,gender,base_pay\nW1,F,1\n")
+    meta = json.loads((d / "snapshot.json").read_text())
+    meta["files"]["frozen_workers.csv"] = store._sha(p)
+    meta["frozen"]["manifest_sha256"] = store._manifest_hash(meta)
+    (d / "snapshot.json").write_text(json.dumps(meta))
+    assert store.verify(r, m["id"]) == []  # a full rewrite fools the local check...
+    assert store.verify(r, m["id"], expect=kept)  # ...but not the hash kept with the filing
+    with pytest.raises(store.StoreError):
+        store.read(r, m["id"], "frozen_workers.csv", expect=kept)
+
+
+def test_bad_names_orphans_and_tiny_files(r, tmp_path):
+    bad = tmp_path / "snapshot.json"
+    bad.write_text("{}")
+    with pytest.raises(store.StoreError, match="reserved"):
+        store.put(r, "x", [bad])
+    assert store.orphans(r) == []
+    (r / ".tmp-2026-12-02-x-1").mkdir()
+    assert store.purge(r) == [".tmp-2026-12-02-x-1"]
+    m = store.put(r, "y", files(tmp_path))
+    meta = json.loads((r / m["id"] / "snapshot.json").read_text())
+    meta["files"]["../../escape"] = "0" * 64
+    (r / m["id"] / "snapshot.json").write_text(json.dumps(meta))
+    with pytest.raises(store.StoreError, match="bad file name"):
+        store.verify(r, m["id"])
+    empty = tmp_path / "empty.txt"
+    empty.write_text("")
+    store.put(r, "z", [empty])
+    pub = tmp_path / "pub"
+    pub.mkdir()
+    (pub / "blank.txt").write_text("")
+    env = {**os.environ, "WDMAP_SNAPSHOT_DIR": str(r)}
+    assert subprocess.run([sys.executable, str(ROOT / "pipeline/scan_public.py"), str(pub)],
+                          capture_output=True, text=True, env=env).returncode == 0
