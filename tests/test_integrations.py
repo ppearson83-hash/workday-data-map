@@ -60,6 +60,6 @@ def test_field_counts_read_the_public_field_list_first(tmp_path):
 
 
 def test_every_family_pattern_exists_in_the_engine_patterns():
-    import yaml
-    ids = {p['id'] for p in yaml.safe_load(open(os.path.join(ROOT, 'engine', 'knowledge', 'patterns.yaml')))['patterns']}
+    import re
+    ids = set(re.findall(r'^  - id: (\w+)$', open(os.path.join(ROOT, 'engine', 'knowledge', 'patterns.yaml')).read(), re.M))   # no yaml at the root
     assert all(f['pattern'] in ids for f in FAMS if f.get('pattern')), [f['pattern'] for f in FAMS if f.get('pattern') not in ids]
