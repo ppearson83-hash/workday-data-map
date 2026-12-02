@@ -67,11 +67,17 @@
    "name": "Integration build engine",
    "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "agents-activity",
+   "name": "Agents and activity",
+   "vision": "Show who and what acts in a customer's Workday: the Workday agents they switched on, the tools that act as named people through OAuth, and any one person's actions over time, from data Workday already keeps. Per-person views stay private.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 229,
+  "items": 234,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1919,6 +1925,34 @@
    "recommended": false
   },
   {
+   "id": "ACT-001",
+   "title": "Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline",
+   "type": "build",
+   "problem": "Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.",
+   "outcome": "activity/ builds one private page from a tenant capture: Workday agents and their skills, API clients holding refresh tokens per person, sign-ons split into in-person and by-API-client, and a timeline per person by day and event type.",
+   "personas": [
+    "ciso",
+    "cio",
+    "caio",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every source is a verified WQL query in activity/sources.json",
+    "Findings carry found, why and todo",
+    "Real captures cannot be written inside the repo",
+    "Tests run on a synthetic fixture only"
+   ],
+   "depends_on": [],
+   "evidence": "Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/",
+   "status": "in_progress",
+   "area": "agents-activity",
+   "recommended": false
+  },
+  {
    "id": "AI-017",
    "title": "Serve Finance and the contract ids from the map MCP server, built from the KB manifests",
    "type": "build",
@@ -3676,6 +3710,59 @@
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
    "status": "proposed",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "ACT-002",
+   "title": "Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account",
+   "type": "config",
+   "problem": "agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.",
+   "outcome": "The domains that secure these sources are identified and granted to the capture account's group (same pattern as the SOAP domains on 2026-12-02), or the tenant setting (User Activity Logging) is confirmed off; each source is then marked verified or blocked with the reason.",
+   "personas": [
+    "ciso",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the four sources has a named domain or setting",
+    "Sources that run are marked verified in activity/sources.json",
+    "The tenant change is recorded with who approved it"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "activity/README.md",
+   "status": "todo",
+   "area": "agents-activity",
+   "recommended": false
+  },
+  {
+   "id": "ACT-003",
+   "title": "Read the daily change ledger so timelines cover more than the sign-on window",
+   "type": "build",
+   "problem": "Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.",
+   "outcome": "activity/build.py reads the daily ledger in the private store (sign-ons, refresh tokens, agents, BP events, keyed by account) and merges days without duplicates.",
+   "personas": [
+    "auditor",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two overlapping days of sign-ons produce no duplicate events",
+    "A token revoked between days shows as revoked on the timeline"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "Daily ledger thread 'Track tenant changes over time'",
+   "status": "todo",
+   "area": "agents-activity",
    "recommended": false
   },
   {
@@ -6158,6 +6245,32 @@
    "recommended": false
   },
   {
+   "id": "ACT-004",
+   "title": "Agent and delegation checks in tenant health",
+   "type": "build",
+   "problem": "The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.",
+   "outcome": "Health checks for non-expiring refresh tokens on customer API clients, API clients without an owner, people who are both an interactive user and a delegated agent target with admin rights, and paid agents left inactive.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each check names its WQL source from activity/sources.json",
+    "Checks follow the health catalogue governance (TH-016)"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "activity/build.py findings ACT-F1..F4",
+   "status": "todo",
+   "area": "agents-activity",
+   "recommended": false
+  },
+  {
    "id": "AI-005",
    "title": "Publish one OpenAPI 3.1 document and one event catalogue from the registry",
    "type": "build",
@@ -7519,6 +7632,31 @@
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "ACT-005",
+   "title": "Serve the activity page from the private local viewer",
+   "type": "build",
+   "problem": "The page is a file in the private store; people want it next to the other private views.",
+   "outcome": "npm run local serves /private/activity built from the latest private capture, never from the public site.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Not reachable on the public Worker",
+    "The publish allow-list rejects activity output"
+   ],
+   "depends_on": [
+    "ACT-001"
+   ],
+   "evidence": "local/serve.mjs",
+   "status": "todo",
+   "area": "agents-activity",
    "recommended": false
   },
   {
