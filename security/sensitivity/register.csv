@@ -603,6 +603,7 @@ psa,customer,payment_terms_days,internal,Business data with no personal detail b
 psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
+psa,customer,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
