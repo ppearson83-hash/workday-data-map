@@ -277,22 +277,28 @@ export default {
      "name": "table_match",
      "type": "VARCHAR",
      "values": [
-      "exact",
-      "none",
-      "partial"
+      "kb_finance",
+      "kb_hr_bp",
+      "kb_psa",
+      "name_exact",
+      "name_partial",
+      "none"
      ]
     },
     {
      "name": "source",
      "type": "VARCHAR",
      "values": [
-      "inferred"
+      "inferred",
+      "public_api_directory",
+      "workday_docs"
      ]
     },
     {
      "name": "confidence",
      "type": "VARCHAR",
      "values": [
+      "high",
       "low",
       "medium"
      ]
