@@ -100,12 +100,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
-### Showing Finance capture findings outside (assessment#3)
-- **Blocks 1** (1 directly: ASM-017)
-- **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Publishing later is a release, and nothing has been shown yet.
-
 ### Undocumented Finance approvers (data-map#3)
 - **Blocks 1** (1 directly: MAP-024)
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Splitting it out later is packaging, not code.
+
+### Showing Finance capture findings outside (assessment#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Publishing later is a release, and nothing has been shown yet.
 
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
 - **Blocks 0** (0 directly: none)
