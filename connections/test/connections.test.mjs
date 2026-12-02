@@ -16,7 +16,7 @@ const TEAM = 'wdmap.cloudflareaccess.com';
 const AUD = 'a'.repeat(64);
 const BASE = 'https://workday-data-map.wdmap.workers.dev';
 const OWNER = 'owner@example.com';
-const SECRETS = { client_secret: 'CS-very-secret-1', refresh_token: 'RT-very-secret-2', password: 'PW-very-secret-3', rotated: 'RT-rotated-secret-4', code: 'WD-code-5', access: 'AT-access-6' };
+const SECRETS = { client_secret: 'fake-client-secret-1', refresh_token: 'fake-refresh-token-2', password: 'fake-isu-password-3', rotated: 'fake-rotated-token-4', code: 'fake-wd-code-5', access: 'fake-access-token-6' };
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' };
