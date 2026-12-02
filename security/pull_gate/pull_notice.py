@@ -58,6 +58,9 @@ def field_labels(fields, data=planmod.DATA):
     rows = duckdb.connect().execute(
         f"select table_name || '.' || column_name, field from read_parquet('{data / 'columns.parquet'}')").fetchall()
     labels = dict(rows)
+    # SEC-043: a source field's label only where the catalog has none (an entry never relabels a catalog field)
+    labels.update({e['field']: e['label'] for e in planmod.load_source_fields()
+                   if e.get('label') and e['field'] not in labels})
     return {f: labels.get(f) or f.split('.', 1)[1].replace('_', ' ') for f in fields}
 
 
@@ -77,7 +80,15 @@ def scope_lines(config):
             'those names suggest, so it is stated here in full:', '', *[f'- {s}' for s in scope], '']
 
 
+def refuse_personal_source_fields(data=planmod.DATA):
+    """SEC-043: a source field the catalog classes as about a person never enters a plan, whatever it says."""
+    for e in planmod.load_source_fields():
+        if personal(e['table'], e['column'], data):
+            raise ValueError(f"source_fields.json: {e['field']} is about a person; it cannot be added to a plan")
+
+
 def render(config, plan):
+    refuse_personal_source_fields()
     labels = field_labels(plan['fields'])
     pers = {t for t in plan['tables'] if personal(t)}
     person = [f for f in plan['fields'] if personal(*f.split('.', 1))]

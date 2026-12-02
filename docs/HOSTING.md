@@ -33,7 +33,7 @@ assets folder is the allow-listed output, that `worker/` holds only the allow-li
 
 No deployment cap: deploys come only from main through GitHub Actions.
 
-**Spend cap: $0 a month.** The account stays on Workers Free, with no payment method. Going over a free limit gets an error (1027 for the daily request limit) and is never billed. Moving to Workers Paid needs the owner's say-so and a new cap recorded here. One exception, pending the owner's go-ahead: Cloudflare Zero Trust (needed for Access on `/connections`, CONN-001) asks for a payment method at onboarding even on its Free plan, and charges nothing on it. Adding one is the owner's decision. Keep Zero Trust on the Free plan (50 users).
+**Spend cap: $0 a month.** The account stays on Workers Free, with no payment method. Going over a free limit gets an error (1027 for the daily request limit) and is never billed. Moving to Workers Paid needs the owner's say-so and a new cap recorded here. The owner declined Cloudflare Zero Trust (2026-12-02) because it asks for a payment method, so `/connections` is locked with a free GitHub sign-in instead (CONN-001).
 
 **Session registry allowance (SEC-026).** Every live tool call reads the registry once, and Durable Objects on the free plan allow 100,000 requests a day across the registry and the write ledger. The shared `MCP_RATE_CLIENT` limiter (60 a minute, keyed by session id on the live endpoint) runs before the read, so a client that floods is stopped with 429 before it costs a read. One session calling tools flat out at that limit for a whole day would still use about 86,000 reads, and two would use the allowance up. When it is used up, the registry cannot be read and every live tool call and refresh answers 503 until the daily reset (00:00 UTC): the endpoint fails closed, it never skips the check. Normal use is a few hundred calls a day. If the allowance is ever hit in normal use, that is a FIN-025 end condition (Workers Paid), not a reason to cache the check.
 
@@ -91,9 +91,10 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
 ## Tenant connections (/connections, CONN-001)
 
 The owner-only page where tenants and their sign-in (Authorise, refresh token, or an Integration System User) are
-set up. It sits behind a Cloudflare Access application for the path `/connections` only, and the Worker checks
-Access's signed header and an owner list itself. It needs the Worker variables `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and
-`CONNECTIONS_OWNERS`, its own Worker Secret `CONNECTIONS_SEALING_KEY` (not `LIVE_SEALING_KEY`), and the
+set up. It is locked by a GitHub sign-in limited to the owner's GitHub account (free, no payment method): a GitHub
+OAuth App plus the Worker settings `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` (Secret) and
+`CONNECTIONS_GITHUB_OWNERS`. Cloudflare Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `CONNECTIONS_OWNERS`) still works
+as an alternative, but Zero Trust asks for a payment method, so it is not the default. It also needs its own Worker Secret `CONNECTIONS_SEALING_KEY` (not `LIVE_SEALING_KEY`), and the
 `TENANT_CONNECTIONS` Durable Object, which the deploy creates. Without them it answers 503. Setup steps and the security model: [connections/README.md](../connections/README.md).
 
 ## Deploying SEC-026 (separate sealing key, sessions) the first time
