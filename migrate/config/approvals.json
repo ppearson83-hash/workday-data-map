@@ -13,6 +13,7 @@
   ],
   "blueprint_step_types": { "approval": "approval", "approval_chain": "approval", "consolidated_approval": "approval", "action": "todo", "todo": "todo", "review": "todo", "integration": "integration", "system": "system", "conclusion": "system", "unknown": "system" },
   "line_manager_groups": ["Manager", "Management Chain", "Manager's Manager"],
+  "second_level_manager_groups": ["Manager's Manager"],
   "in_scope": [
     { "process": "Supplier Invoice Event", "subject": "supplier_invoice" },
     { "process": "Supplier Invoice Request Event", "subject": "supplier_invoice_request" },

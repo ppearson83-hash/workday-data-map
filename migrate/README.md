@@ -249,7 +249,7 @@ longer an approval step is left out and counted.
 |---|---|
 | `process` (no workflow is planned) | `not_in_source`, `only_non_default_definitions_in_source`, `inactive_in_source`, `no_target_workflow_for_this_record`, `no_approval_step_in_source`, `no_approver_could_be_mapped` |
 | `step` (left out of the workflow) | `step_type_has_no_equivalent` (actions, to-dos, integrations, services, consolidated approvals), `approver_not_observed`, `approver_kind_has_no_equivalent` |
-| `gap` (planned, but not the same) | `step_conditions_not_readable` (a step's entry conditions cannot be read through the API, so every planned step is unconditional), `role_is_resolved_per_organisation_in_source` (the target needs a user group filled in by hand), `manager_comes_from_target_user_setup` (the target takes "the manager" from its own approval user setup, not from the organisation), `approval_chain_becomes_one_approval`, `steps_at_one_order_become_sequential`, `alternative_steps_become_one_approval`, `step_also_routed_to_another_group`, `rule_based_definition` |
+| `gap` (planned, but not the same) | `step_conditions_not_readable` (a step's entry conditions cannot be read through the API, so every planned step is unconditional), `role_is_resolved_per_organisation_in_source` (the target needs a user group filled in by hand), `manager_comes_from_target_user_setup` (the target takes "the manager" from its own approval user setup, not from the organisation), `approval_chain_becomes_one_approval`, `second_level_manager_becomes_direct_approver`, `steps_at_one_order_become_sequential`, `alternative_steps_become_one_approval`, `step_also_routed_to_another_group`, `rule_based_definition` |
 | `variant` | `definition_for_one_organisation_or_purpose` (a second definition of the same process; only the default one is planned) |
 
 The files: `config/approvals.json` lists the processes in scope, how a source step type is read and which
@@ -259,7 +259,8 @@ a workflow (they are made from templates or imported as a file in the client), s
 workflow; how they get created is a decision to take with the owner, not something this command does.
 Another target tool is one more file in `config/approval_targets/`.
 
-The run stops, with a reason, when it read no definitions or no step history (a source user without access
+The run stops, with a reason, when it read no definitions, no step history, or rows missing what the plan
+depends on (a process type, a group on any step) (a source user without access
 reads as "nothing exists", which is not a finding) and when a definition of an in-scope process could not be
 read or staged. A refused definition of a process outside the scope is only counted.
 

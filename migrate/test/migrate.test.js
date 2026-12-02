@@ -917,6 +917,17 @@ test('approval processes: each in-scope process ends as a workflow plan or a can
   assert.deepEqual([why('Order Event', 'gap'), report.cannot_map.find(c => c.reason === 'no_approver_could_be_mapped').source, report.workflows.every(w => w.steps.every(s => s.evidence.source === 'tenant_history' && s.evidence.observed > 0))],
     [['manager_comes_from_target_user_setup:b', 'manager_comes_from_target_user_setup:c', 'step_conditions_not_readable'], 'tenant_history', true]);
   await assert.rejects(approvals({ wd }, cfg, { target: true }), e => e.code === 'unknown_target');
+  await assert.rejects(approvals({ wd }, cfg, { via: 'direct', target: ['a'] }), e => e.code === 'unknown_target');
+  // Rows that came back without what the plan depends on stop the run: no process type, or history with no group on any step.
+  const blankType = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? [...definitions, { businessProcessSteps: [] }] : history) } }, cfg, { via: 'direct' });
+  const blankGroups = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? definitions : history.map(r => ({ ...r, workflowStepSecurityGroup: [] }))) } }, cfg, { via: 'direct' });
+  assert.deepEqual([blankType.status, blankType.reason, blankGroups.status, blankGroups.reason], ['stopped', 'definitions_without_a_process_type', 'stopped', 'no_usable_step_history']);
+  // A step label that reads like a second step marker is refused, never read as another definition.
+  const twoNames = readProcesses([{ businessProcessType: { descriptor: 'Bill Event' }, businessProcessSteps: [{ descriptor: 'Def step a - Initiation' }, { descriptor: 'Def step b - Approval by step c - Someone' }] }], [], acfg);
+  assert.deepEqual([twoNames.rejects, twoNames.processes[0].steps.map(s => s.key)], [[{ code: 'steps_disagree_on_definition_name', process: 'Bill Event' }], ['a']]);
+  // The manager's own manager is one level further up than the target's direct approver, and the plan says so.
+  const up = planApprovals(readStaged(stageProcesses(readProcesses([d('Order Event', `Order Event ${D}`, [['a', 'Initiation'], ['b', 'Approval']])], h(`Order Event ${D}`, 'b', 'Approval', ["Manager's Manager"]), acfg).processes, acfg).tables), acfg, bc);
+  assert.equal(up.cannot_map.some(c => c.reason === 'second_level_manager_becomes_direct_approver' && c.step === 'b'), true);
   await assert.rejects(approvals({ wd }, cfg, { apply: true, stage: s => asRun(s) }), e => e.code === 'approvals_plan_only');
   await assert.rejects(approvals({ wd }, cfg, { via: 'sideways' }), e => e.code === 'unknown_route');
   await assert.rejects(approvals({ wd }, cfg, { target: '../x' }), e => e.code === 'unknown_target');

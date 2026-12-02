@@ -51,6 +51,8 @@ export function readProcesses(definitions, history, cfg) {
       const m = /^(.*) step ((?:[a-z][a-z0-9]{0,4}(?:\.[a-z][a-z0-9]{0,4})*)?) - (.*)$/.exec(s);   // the letter is a, b, c.a, d1, e.e2 ...: a label that merely contains " step 2 - " is not split there
       if (!m) { rejects.push({ code: 'unreadable_step', process }); continue; }
       name ??= m[1];
+      // Every step of one definition starts with the same definition name; a label that reads like a second marker would split wrongly.
+      if (m[1] !== name) { rejects.push({ code: 'steps_disagree_on_definition_name', process }); continue; }
       // A step of a process that picks its next step as it goes has no letter; it is numbered so it stays distinct.
       if (!m[2]) m[2] = `unlettered_${++unlettered}`;
       // History names a step by its letter. Alternatives under one letter (b.a, b.b) share that letter's history.
@@ -67,7 +69,7 @@ export function readProcesses(definitions, history, cfg) {
   // counted and left out: it says nothing reliable about the step that now has that letter.
   let stale = 0;
   for (const [def, steps] of seen) { const p = out.find(x => x.definition === def); for (const key of steps.keys()) if (!p || !p.steps.some(s => (s.key === key || s.key.startsWith(`${key}.`)) && APPROVAL.has(s.source_type))) stale++; }
-  return { processes: out, rejects, history_steps_not_in_definition: stale };
+  return { processes: out, rejects, history_steps_not_in_definition: stale, history_steps_usable: [...seen.values()].reduce((n, m) => n + m.size, 0) };
 }
 
 // Neutral processes -> blueprint bp_definition rows (core migration 0005). One row per definition, version 1.
@@ -122,6 +124,7 @@ export function planApprovals(staged, cfg, target) {
       wf.steps.push({ sequence: wf.steps.length + 1, source_step: s.key, source_type: s.source_type, approver_kind: kind, roles: s.roles, ...how, group: kind === 'role_group' ? s.roles.join(' or ') : undefined, evidence: { source: 'tenant_history', observed: s.observed, shared_letter: !!s.shared_letter } });
       if (kind === 'role_group') push('gap', 'role_is_resolved_per_organisation_in_source', { ...brief(s), note: how.needs });
       else push('gap', 'manager_comes_from_target_user_setup', { ...brief(s), note: how.needs });
+      if (kind === 'line_manager' && s.roles.some(r => (cfg.second_level_manager_groups || []).includes(r))) push('gap', 'second_level_manager_becomes_direct_approver', brief(s));
       if (s.source_type === 'approval_chain' && kind === 'role_group') push('gap', 'approval_chain_becomes_one_approval', brief(s));
       if (s.key.includes('.') && !s.shared_letter) push('gap', 'steps_at_one_order_become_sequential', brief(s));
       for (const o of s.other_routes || []) push('gap', 'step_also_routed_to_another_group', { step: s.key, roles: o.roles, observed: o.observed });
@@ -144,10 +147,11 @@ export async function approvals({ wd }, cfg, { via = 'staging', target = 'busine
   if (apply) throw Object.assign(new Error('creating workflows in the target is a separate step that needs a named go-ahead; this command only writes the plan'), { code: 'approvals_plan_only' });
   if (via !== 'staging' && via !== 'direct') throw Object.assign(new Error('unknown route'), { code: 'unknown_route' });
   const acfg = cfg.approvals || loadApprovalConfig(), tgt = target && typeof target === 'object' ? target : loadApprovalTarget(String(target));
+  if (Array.isArray(tgt) || !tgt.subjects || !tgt.approvers || !Array.isArray(tgt.step_types)) throw Object.assign(new Error('unknown target'), { code: 'unknown_target' });
   const end = new Date(today.getTime() + 86400000).toISOString().slice(0, 10);
   const params = { ...(cfg.params || {}), history_start: `${acfg.history_start || '2000-01-01'}T00:00:00Z`, history_end: `${end}T00:00:00Z`, ...extra };
   const definitions = await extract(wd, acfg.source.definitions, params), history = await extract(wd, acfg.source.history, params);
-  const { processes, rejects, history_steps_not_in_definition: stale } = readProcesses(definitions, history, acfg);
+  const { processes, rejects, history_steps_not_in_definition: stale, history_steps_usable: usable } = readProcesses(definitions, history, acfg);
   const staged = stageProcesses(processes, acfg);
   const report = { mode: 'plan_only', route: via, target: tgt.target, source: { definitions: definitions.length, history_rows: history.length, processes: processes.length, unreadable: rejects.length, history_steps_not_in_definition: stale, history_from: (acfg.history_start || '2000-01-01') } };
   let rows = staged.tables;
@@ -170,7 +174,9 @@ export async function approvals({ wd }, cfg, { via = 'staging', target = 'busine
   report.source.refused_in_scope = refused.filter(r => scope.has(r.process)).length;
   report.status = 'ok';
   if (!definitions.length) Object.assign(report, { status: 'stopped', reason: 'no_definitions_read' });
+  else if (rejects.some(r => r.code === 'no_process_type')) Object.assign(report, { status: 'stopped', reason: 'definitions_without_a_process_type' });
   else if (!history.length) Object.assign(report, { status: 'stopped', reason: 'no_step_history_read' });
+  else if (!usable) Object.assign(report, { status: 'stopped', reason: 'no_usable_step_history' });
   else if (report.source.refused_in_scope) Object.assign(report, { status: 'stopped', reason: 'source_definitions_refused' });
   return report;
 }
