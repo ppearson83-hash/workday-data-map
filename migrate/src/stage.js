@@ -6,19 +6,29 @@ import { getPath } from './transforms.js';
 
 // A stable uuid (version 5 layout) from a namespace-like label and a source key.
 export function stableId(kind, key) {
-  const h = createHash('sha1').update(`workday-data-map:${kind}:${key}`).digest('hex');
+  const h = createHash('sha1').update(JSON.stringify(['workday-data-map', kind, String(key)])).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h.slice(16, 18), 16) & 0x3f) | 0x80).toString(16)}${h.slice(18, 20)}-${h.slice(20, 32)}`;
 }
 const lit = v => (v == null || v === '' ? 'null' : `'${String(v).replace(/\u0000/g, '').replace(/'/g, "''")}'`);
-const day = v => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(v ?? '')); return m ? m[1] : null; };
+// A date is blank (null), a real calendar day, or bad (undefined): a value that cannot be read is never blanked.
+const day = v => {
+  if (v == null || String(v).trim() === '') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); if (!m) return undefined;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
+};
 const truthy = v => v === true || /^(1|y|yes|true)$/i.test(String(v ?? ''));
-const text = v => String(v ?? '').trim().replace(/\s+/g, ' ');
+// Control characters and broken surrogate pairs cannot be stored as text or JSON; they are removed.
+const text = v => String(v ?? '').toWellFormed().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]/g, '').trim().replace(/\s+/g, ' ');
 
 // One stager per source entity: rows in, { tables: { table: [row] }, rejects, cannot_map } out.
 // cannot_map lists source fields the blueprint has no column for; they are reported, never dropped silently.
+// The source fields each stager reads, so the people scope can check them.
+export const STAGER_READS = { employee: ['employeeID', 'activeStatus', 'onLeave', 'legalName_FirstName', 'legalName_LastName', 'businessTitle', 'email_PrimaryWork', 'hireDate', 'terminationDate1'] };
+
 export const STAGERS = {
-  employee(rows, { asOf } = {}) {
-    const tables = { person: [], employment: [], external_ref: [] }, rejects = {}, seen = new Set();
+  employee(rows) {
+    const tables = { person: [], employment: [], external_ref: [] }, rejects = {}, seen = new Set(), emails = new Set();
     const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
     let titles = 0;
     for (const r of rows) {
@@ -29,12 +39,18 @@ export const STAGERS = {
       if (active == null || active === '') { reject('no_active_flag'); continue; }
       const family = text(getPath(r, 'legalName_LastName')), given = text(getPath(r, 'legalName_FirstName'));
       if (!family) { reject('no_family_name'); continue; }
+      const hired = day(getPath(r, 'hireDate')), left = day(getPath(r, 'terminationDate1'));
+      if (hired === undefined || left === undefined) { reject('bad_date'); continue; }
+      // The blueprint allows one person per work email; a second worker with the same address is not loaded half-way.
+      const email = text(getPath(r, 'email_PrimaryWork'));
+      if (email && emails.has(email.toLowerCase())) { reject('work_email_already_used'); continue; }
+      if (email) emails.add(email.toLowerCase());
       seen.add(number);
       if (text(getPath(r, 'businessTitle'))) titles++;
       const person = stableId('person', number);
-      tables.person.push({ id: person, public_id: `P-${number}`, preferred_name: text(`${given} ${family}`), legal_name: JSON.stringify({ given, family }), work_email: text(getPath(r, 'email_PrimaryWork')) || null, created_at: `${asOf || '1970-01-01'}T00:00:00Z` });
+      tables.person.push({ id: person, public_id: `P-${number}`, preferred_name: text(`${given} ${family}`), legal_name: JSON.stringify({ given, family }), work_email: email || null, created_at: '1970-01-01T00:00:00Z' });
       tables.employment.push({ id: stableId('employment', number), person_id: person, worker_number: number, worker_type: 'employee',
-        status: !truthy(active) ? 'terminated' : truthy(getPath(r, 'onLeave')) ? 'on_leave' : 'active', hire_date: day(getPath(r, 'hireDate')), termination_date: day(getPath(r, 'terminationDate1')) });
+        status: !truthy(active) ? 'terminated' : truthy(getPath(r, 'onLeave')) ? 'on_leave' : 'active', hire_date: hired, termination_date: left });
       tables.external_ref.push({ system: 'workday', object: 'worker', external_id: number, internal_id: person });
     }
     const cannot_map = titles ? [{ entity: 'employee', source_field: 'businessTitle', rows: titles, reason: 'the blueprint has no column for a worker\'s business title' }] : [];

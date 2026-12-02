@@ -8,7 +8,7 @@
 set -euo pipefail
 work=$(cd "$1" && pwd); run_id=$2; source=$3; shift 3
 cd "$(dirname "$0")/../.."
-db="stage_$(echo "$run_id" | tr -c 'a-z0-9\n' '_')"
+db="stage_$(echo "$run_id" | tr -c 'a-z0-9\n' '_')_$$"
 psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists \"$db\"" -c "create database \"$db\""
 trap 'psql -X -q -d postgres -c "drop database if exists \"$db\"" >/dev/null 2>&1 || true' EXIT
 blueprint/core/migrate.sh -d "$db" >/dev/null
