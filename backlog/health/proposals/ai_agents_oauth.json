@@ -249,14 +249,14 @@
    "business_risk": "API access that survives termination and password reset; the usual route for data extraction after an integration is retired.",
    "query": {
     "type": "WQL",
-    "source": "oAuth20RefreshTokenDataSource (listed in the tenant's data source catalogue; not captured, fields unknown) joined to allWorkdayAccounts",
+    "source": "oAuth20RefreshTokenDataSource, with allWorkdayAccounts for disabled accounts (verified live 2026-12-02, ACT-004; query in activity/sources.json, id oauth_refresh_tokens)",
     "fields": [
-     "API client",
-     "system user",
-     "issued date",
-     "expiry / non-expiring flag"
+     "oAuth20RefreshToken",
+     "createdMoment",
+     "refreshTokenExpirationTime",
+     "non_ExpiringRefreshToken"
     ],
-    "logic": "Count refresh tokens that do not expire, were issued more than 365 days ago, or whose user account is disabled or belongs to a terminated worker (anti-join to enabled accounts)."
+    "logic": "The descriptor reads 'Refresh Token belonging to <account> for <API client>'. Skip Workday's own clients (names ending 'Internal Client'). Failing: tokens with non_ExpiringRefreshToken = true, createdMoment over 365 days ago, or an account that is disabled in allWorkdayAccounts. Population: refresh tokens on customer API clients."
    },
    "metric": "count of refresh tokens that are non-expiring, over 365 days old or tied to a disabled account",
    "threshold": {
@@ -281,13 +281,12 @@
     "OWASP NHI7",
     "ISO 27001 A.5.17"
    ],
-   "score_impact": "It is a second way to answer HC-I-010 (severity 3, skipped because REST returned 403): if this WQL source is readable with the capture user, HC-I-010 becomes runnable and adds 4 to integration coverage. Add as HC-I-010's query, not as a new check.",
-   "runnable_from_capture": false,
-   "capture_source": null,
+   "score_impact": "It is a second way to answer HC-I-010 (severity 3, skipped because REST returned 403). The WQL source is readable by the capture user and in the daily capture, so HC-I-010 becomes runnable and adds 4 to integration coverage. Add as HC-I-010's query, not as a new check.",
+   "runnable_from_capture": true,
+   "capture_source": "daily: oauth_refresh_tokens (full) and all_workday_accounts (hashed: hash the token's account with the same key before the join)",
    "duplicate_of": null,
    "extends": "HC-I-010",
-   "priority": 1,
-   "status": "backlog: needs a data source the capture store does not hold"
+   "priority": 1
   },
   {
    "id": "P-AIA-07",
@@ -349,15 +348,17 @@
    "business_risk": "Agents acting in HR and finance with nobody accountable; unused agents kept alive.",
    "query": {
     "type": "WQL",
-    "source": "allAgentRegistrations and allAgentDefinitions, with countOfAllAgentSessionsByDay for use (all three listed in the tenant's data source catalogue; not captured)",
+    "source": "allAgentRegistrations, allAgentDefinitions and the agent sessions by day source (verified live 2026-12-02, ACT-004; ids agent_registrations and agent_definitions in activity/sources.json)",
     "fields": [
      "agent",
-     "registration status",
-     "provider (Workday or third party)",
-     "owner / contact",
-     "sessions in last 30 days"
+     "agentActive",
+     "agentStatus",
+     "lastActivationDate",
+     "registrationDate",
+     "skillConfiguration",
+     "builtBy"
     ],
-    "logic": "Count active registrations with no owner or contact, third-party agents with no recorded review, and active agents with zero sessions in the last 30 days."
+    "logic": "Runnable part: active registrations (agentActive = true) with zero sessions in the last 30 days of agent_sessions_by_day, and registered-but-inactive agents (agentActive = false) still holding Enabled skills. Owner part not runnable: no registration field names an owner, so third-party agents without an owner stay a manual review."
    },
    "metric": "count of active agent registrations with no owner or no sessions in 30 days",
    "threshold": {
@@ -382,13 +383,12 @@
     "EU AI Act Art. 26",
     "SOC 2 CC6.2"
    ],
-   "score_impact": "Severity 3 (weight 4). Not runnable today (lowers integration coverage by 4); becomes runnable if the next bulk capture adds the two all-rows sources.",
-   "runnable_from_capture": false,
-   "capture_source": null,
+   "score_impact": "Severity 3 (weight 4). Runnable from the daily capture for the use part, adding 4 to integration coverage; the owner part stays manual.",
+   "runnable_from_capture": true,
+   "capture_source": "daily: agent_registrations, agent_definitions and agent_sessions_by_day (all full)",
    "duplicate_of": null,
    "extends": null,
-   "priority": 2,
-   "status": "backlog: needs a data source the capture store does not hold"
+   "priority": 2
   },
   {
    "id": "P-AIA-09",
@@ -539,6 +539,54 @@
    "extends": null,
    "priority": 3,
    "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-AIA-12",
+   "title": "People who sign in themselves and through an API client while holding admin rights",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "When a person with admin rights also lets an API client or AI agent act as them, the audit trail credits both to the person, so admin changes made by the tool cannot be told apart from the person's own.",
+   "business_risk": "Admin changes made by an unattended tool under a named person's rights, with no way to separate them in an audit.",
+   "query": {
+    "type": "WQL",
+    "source": "allSystemAccountSignons (filter workdaySystemAccountSignonsInRange) and oAuth20RefreshTokenDataSource, joined to security group membership",
+    "fields": [
+     "systemAccount1",
+     "authenticationType",
+     "requestOriginator",
+     "oAuth20RefreshToken"
+    ],
+    "logic": "Accounts with both UI sign-ons and 'OAuth 2.0' sign-ons (originator Internal or Web Services) in the window, or a refresh token on a customer API client, that are members of a security group granting Modify on a security administration domain. Population: accounts with any sign-on in the window."
+   },
+   "metric": "count of accounts used both in person and by an API client while holding admin rights",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2, each with a documented reason",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "OWASP Non-Human Identities Top 10 (2025): NHI10 Human Use of NHI (the reverse case, a tool on a human identity); ISO 27001:2022 A.8.2 Privileged access rights. Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.8.2",
+    "SOC 2 CC6.1",
+    "OWASP NHI10"
+   ],
+   "score_impact": "Severity 3 (weight 4). Not runnable: the daily capture has sign-ons and tokens but no group membership by account.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs security group membership by account in the capture"
   }
  ]
 }
