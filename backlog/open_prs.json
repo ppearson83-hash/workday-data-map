@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
  },
  {
-  "number": 50,
-  "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
- },
- {
   "number": 57,
   "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",
@@ -34,12 +28,6 @@
   "title": "FIN-024: Finance approving and viewing groups from Workday docs",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
- },
- {
-  "number": 72,
-  "title": "Keep real people out of sample files before a model reads them (SEC-022)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/72"
  },
  {
   "number": 73,
@@ -100,5 +88,11 @@
   "title": "Add expense report tenant sample (local only)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/84"
+ },
+ {
+  "number": 85,
+  "title": "Reclassify PSA register rows that reveal pay, contacts or employment",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/85"
  }
 ]
