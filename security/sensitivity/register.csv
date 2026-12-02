@@ -405,6 +405,25 @@ finance,journal,reverses_journal_id,internal,Business data with no personal deta
 finance,journal,posted_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal,posted_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal,posted_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal,idempotency_key,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal,export_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal,load_batch_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,idempotency_key,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,export_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,record,internal,"Journal lines with customer, supplier or worker party codes and free-text descriptions; same class as party references.",blueprint/finance/schema.sql
+finance,journal_export_outbox,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,queued_by,internal,Who queued it: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,journal_export_outbox,queued_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,queued_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_export_outbox,load_batch_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,trial_balance,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,trial_balance,fiscal_period_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,trial_balance,ledger_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,trial_balance,debit,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,trial_balance,credit,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_line,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_line,journal_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_line,ledger_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
