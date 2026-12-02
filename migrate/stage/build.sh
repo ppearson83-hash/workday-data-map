@@ -12,7 +12,13 @@ db="stage_$(echo "$run_id" | tr -c 'a-z0-9\n' '_')_$$"
 psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists \"$db\"" -c "create database \"$db\""
 trap 'psql -X -q -d postgres -c "drop database if exists \"$db\"" >/dev/null 2>&1 || true' EXIT
 blueprint/core/migrate.sh -d "$db" >/dev/null
+# STAGE_SCHEMAS="core finance" adds the Finance blueprint, for ledger history; core alone is the default.
+schemas=${STAGE_SCHEMAS:-core}
+case " $schemas " in *" finance "*) psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f blueprint/finance/schema.sql >/dev/null ;; esac
 psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$work/load.sql" >/dev/null
 rm -rf "$work/run"
-python3 -m staging.writer --schema core --run-id "$run_id" --out "$work/run" --source "$source" -d "$db" >/dev/null
+for schema in $schemas; do
+  case "$schema" in core|finance) ;; *) echo "unknown schema" >&2; exit 2 ;; esac
+  python3 -m staging.writer --schema "$schema" --run-id "$run_id" --out "$work/run" --source "$source" -d "$db" >/dev/null
+done
 python3 migrate/stage/export.py "$work/run" "$work/rows.json" "$@"

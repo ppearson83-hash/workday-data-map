@@ -146,7 +146,7 @@
    "depends_on": [
     "USE-005"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -240,7 +240,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -263,7 +263,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },

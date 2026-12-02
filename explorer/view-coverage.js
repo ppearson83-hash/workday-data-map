@@ -27,6 +27,7 @@ async function initCoverage() {
     $('#covlist').scrollIntoView({behavior: 'smooth', block: 'start'});
   });
   try { await renderSetupLayer(); } catch (e) { console.error(e); $('#covsetup').innerHTML = ''; }
+  try { await renderMigration(); } catch (e) { console.error(e); $('#covmig').innerHTML = ''; }
   let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
   for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', loadCoverage);
   await loadCoverage();
@@ -57,6 +58,35 @@ async function renderSetupLayer() {
     barList({ title: 'Setup objects by read path evidence', takeaway: `${ev.find(e => e.evidence === 'evidenced')?.n || 0} read paths are evidenced in a live system; the rest come from Workday documentation or have none yet.`,
       rows: ev.map(e => ({ label: e.evidence, value: e.n })), color: 's2' }) + `</div>` +
     `<details class="card"><summary>The ${objs.length} setup objects, their read paths and limits</summary><div class="tablewrap">${dataTable(objs)}</div></details>`;
+}
+// MAP-009: what would feed each target column of the new HR, Finance and PSA schemas in a migration from Workday.
+const MIG_FEED = {web_service: 'Web service field', data_lake: 'Data Lake column', raas_report: 'Custom report (RaaS)', none: 'Nothing found'};
+async function renderMigration() {
+  if (!window.HAS_MIG) { $('#covmig').innerHTML = ''; return; }
+  const feeds = await q(`select feed_type, count(*)::int n from mig where not generated group by 1 order by case feed_type when 'web_service' then 1 when 'data_lake' then 2 when 'raas_report' then 3 else 4 end`);
+  const areas = await q(`select area, count(*)::int cols, count(*) filter (where feed_type <> 'none')::int fed,
+      count(*) filter (where match_basis = 'api_field')::int api_field, count(*) filter (where match_basis = 'catalog_column')::int catalog_column,
+      count(*) filter (where feed_type = 'none')::int unmatched from mig where not generated group by 1 order by 1`);
+  const tables = await q(`select area, target_table, count(*)::int columns, count(*) filter (where feed_type <> 'none')::int fed,
+      round(100.0 * count(*) filter (where feed_type <> 'none') / count(*))::int pct_covered,
+      count(*) filter (where feed_type = 'none')::int worklist from mig where not generated group by 1, 2 order by pct_covered, worklist desc, area, target_table`);
+  const work = await q(`select area, target_table, target_column, coalesce(workday_object, '') workday_object, coalesce(note, '') note from mig
+      where feed_type = 'none' and not generated order by area, target_table, target_column`);
+  const total = feeds.reduce((s, f) => s + f.n, 0), none = feeds.find(f => f.feed_type === 'none')?.n || 0;
+  const worst = tables.filter(t => t.columns >= 3).slice(0, 3).map(t => `${t.area} ${t.target_table}`).join(', ');
+  $('#covmig').innerHTML =
+    insight({ status: none > total / 2 ? 'warning' : 'info',
+      title: `Migration feeds: ${total - none} of ${total} target columns have a Workday source`,
+      found: `Of the ${total} columns the new HR, Finance and PSA schemas need (ids and timestamps the new system makes are left out), ${feeds.map(f => `${f.n} come from a ${MIG_FEED[f.feed_type].toLowerCase()}`).join(', ').replace(/come from a nothing found/, 'have nothing found')}. HR is mapped table by table, not column by column. Every match is a guess from names and the knowledge base hand maps, so its confidence is medium or low.`,
+      why: 'A migration that cannot say where each column comes from fails late, at load time. Knowing the gaps now shows which columns need a custom report, a default value or a person to fill them in.',
+      todo: `Work the ${work.length} columns with no source, starting with the worst covered tables (${worst}). For each, find an operation field or catalog column, or record that the new system will default it.`,
+      evidence: { href: REPO_FILE('pipeline/migration_coverage.py'), label: 'How the feeds are matched' } }) +
+    `<div class="covgrid">` + barList({ title: 'Target columns by feed type', takeaway: `${Math.round(100 * (total - none) / total)}% of target columns have a Workday source.`,
+      rows: feeds.map(f => ({ label: MIG_FEED[f.feed_type], value: f.n })), sort: false }) +
+    barList({ title: 'Columns matched per area', takeaway: 'Matched to an operation field, to a catalog column, or to nothing.', color: 's2',
+      rows: areas.flatMap(a => [{ label: `${a.area}: operation field`, value: a.api_field }, { label: `${a.area}: catalog column`, value: a.catalog_column }, { label: `${a.area}: nothing`, value: a.unmatched }]), sort: false }) + `</div>` +
+    `<details class="card" open><summary>Percent covered per target table, worst first (${tables.length})</summary><div class="tablewrap">${dataTable(tables)}</div></details>` +
+    `<details class="card"><summary>Worklist: the ${work.length} columns with no source</summary><div class="tablewrap">${dataTable(work)}</div></details>`;
 }
 async function loadCoverage() {
   if (!window.HAS_COV) return;

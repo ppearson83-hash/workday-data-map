@@ -70,11 +70,15 @@ def preflight(api, ws):
         sys.exit(f'Fabric refused the service principal ({r.status_code} {code}). A Fabric admin must turn on '
                  '"Service principals can call Fabric public APIs" (Admin portal > Tenant settings > Developer settings) '
                  'for the whole organization or a security group holding the app; it can take 15 minutes to apply.')
-    names = {w['id']: w.get('displayName') for w in r.json().get('value', [])}
+    seen = {w['id']: w for w in r.json().get('value', [])}
+    names = {k: w.get('displayName') for k, w in seen.items()}
     if ws not in names:
         sys.exit(f'The service principal can call Fabric but is not a member of workspace {ws} (it sees {len(names)} '
                  'workspaces). Add the app as Contributor or Admin under the workspace\'s Manage access.')
-    print(f'preflight ok: service principal is a member of workspace "{names[ws]}"')
+    if not seen[ws].get('capacityId'):
+        sys.exit(f'Workspace "{names[ws]}" has no capacity. Assign the trial or an F capacity under Workspace settings > '
+                 'License info > Edit.')
+    print(f'preflight ok: service principal is a member of workspace "{names[ws]}", which has a capacity')
 
 
 def publish(cred, ws, item_types):
