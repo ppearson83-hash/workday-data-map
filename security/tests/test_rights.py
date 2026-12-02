@@ -223,3 +223,14 @@ def test_a_missing_duckdb_is_reported(monkeypatch, tmp_path):
     (tmp_path / 'data' / 'x.parquet').write_text('x')
     with pytest.raises(RuntimeError, match='duckdb is needed'):
         cr.kb_sources(tmp_path)
+
+
+def test_a_private_export_must_not_be_in_the_repository_but_may_be_named():
+    """SEC-039: the raw source exports are `private`. The file itself fails; its name in SOURCES.json does not."""
+    rows = cr.load(cr.ROOT / 'security' / 'rights' / 'register.csv')
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-CATALOG'] == 'private'
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-OPS'] == 'private'
+    files = cr.tracked(cr.ROOT)
+    bad = cr.check(files=files + ['pipeline/source/workday_core_catalog.xlsx'])
+    assert any('workday_core_catalog.xlsx' in b and 'private store' in b for b in bad), bad
+    assert not [b for b in cr.check(files=files) if 'private' in b]
