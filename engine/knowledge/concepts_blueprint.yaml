@@ -1,0 +1,133 @@
+# Second source binding for the concept library (INT-018): where each concept lives in the free-to-run blueprint
+# schema (blueprint/core/migrations, the HR-001 shared core, plus blueprint/hr/schema.sql), next to its Workday
+# source in concepts.yaml. The same spec.yaml then builds against either target.
+#
+#   expr        SQL over the worker spine in ie/blueprint.py: e = view worker_current (primary employment with today's
+#               assignment), p person, and joined only when used: ps person_sensitive, pi_nino person_identity
+#               (id_type NINO), jp job_profile, sup supervisory org_unit, mgr manager's employment, cc today's
+#               cost-centre org_unit. Cast to text by the build.
+#   columns     every blueprint table.column the expression reads; tests check they exist in the schema files
+#   confidence  high = same meaning; medium = equivalent by the blueprint's design (see note)
+#   gap         instead of expr: no blueprint source today, and why. Never guessed.
+bindings:
+  worker.employee_id:
+    expr: e.worker_number
+    columns: [employment.worker_number]
+    confidence: high
+  identity.user_name:
+    expr: p.work_email
+    columns: [person.work_email]
+    confidence: medium
+    note: >-
+      The blueprint has no separate login name: people sign in through the identity provider (person.auth_user_id)
+      with their work email, so the work email is the user name.
+  person.preferred_full_name:
+    expr: p.preferred_name
+    columns: [person.preferred_name]
+    confidence: high
+  person.preferred_first_name:
+    gap: >-
+      person.preferred_name is one display string. Given and family names exist only as legal names
+      (person.legal_name). Needs preferred given/family on person, or a decision to send legal names.
+  person.preferred_last_name:
+    gap: Same as person.preferred_first_name.
+  person.legal_first_name:
+    expr: p.legal_name->>'given'
+    columns: [person.legal_name]
+    confidence: high
+  person.legal_last_name:
+    expr: p.legal_name->>'family'
+    columns: [person.legal_name]
+    confidence: high
+  person.legal_middle_name:
+    expr: p.legal_name->>'middle'
+    columns: [person.legal_name]
+    confidence: medium
+    note: legal_name is {given, family, ...}; the key 'middle' is not fixed by the blueprint yet.
+  person.title:
+    gap: person.legal_name does not define a title (Mr, Ms, Dr) key.
+  person.date_of_birth:
+    expr: to_char(ps.date_of_birth, 'YYYY-MM-DD')
+    columns: [person_sensitive.date_of_birth]
+    confidence: high
+  person.gender:
+    expr: ps.gender
+    columns: [person_sensitive.gender]
+    confidence: high
+    note: Free text in the blueprint. The decision register (DEC-001) still governs values outside a supplier's code set.
+  person.national_insurance_number:
+    expr: pi_nino.id_value
+    columns: [person_identity.id_value, person_identity.id_type]
+    confidence: high
+  contact.email_work:
+    expr: p.work_email
+    columns: [person.work_email]
+    confidence: high
+  worker.hire_date:
+    expr: to_char(e.hire_date, 'YYYY-MM-DD')
+    columns: [employment.hire_date]
+    confidence: high
+  pension.scheme_exit_date:
+    gap: >-
+      Workday's source is a calculated field over termination date and the pay period. The blueprint has
+      employment.termination_date but no pension scheme membership.
+  identity.active:
+    expr: "case when e.status in ('active', 'on_leave') then 'true' else 'false' end"
+    columns: [employment.status]
+    confidence: high
+    note: Workday's Currently Active is true for workers on leave, so on_leave counts as active.
+  job.job_title:
+    expr: jp.title
+    columns: [job_profile.title, assignment.job_profile_id]
+    confidence: medium
+    note: The blueprint has no business title separate from the job profile title (Workday defaults one to the other).
+  job.department:
+    expr: sup.name
+    columns: [org_unit.name, assignment.supervisory_org_id]
+    confidence: high
+  job.cost_center:
+    expr: cc.name
+    columns: [org_unit.name, org_assignment.org_type]
+    confidence: high
+  job.manager_id:
+    expr: mgr.worker_number
+    columns: [employment.worker_number, assignment.manager_employment_id]
+    confidence: high
+  address.line1:
+    gap: person_contact.home_address is untyped jsonb; the blueprint does not define its keys yet.
+  address.line2:
+    gap: Same as address.line1.
+  address.line3:
+    gap: Same as address.line1.
+  address.line4:
+    gap: Same as address.line1.
+  address.postcode:
+    gap: Same as address.line1.
+  address.country:
+    gap: Same as address.line1.
+  pension.exit_reason_code:
+    gap: No pension scheme membership or exit reason in the blueprint.
+  pension.assessment_category:
+    gap: UK auto-enrolment status is not in the blueprint (nor the Workday core catalog; INT-010).
+  pension.enrolment_event_code:
+    gap: Same as pension.assessment_category.
+  pension.enrolment_event_date:
+    gap: Same as pension.assessment_category.
+  pension.postponement_date:
+    gap: Same as pension.assessment_category.
+  pension.opt_out_date:
+    gap: Same as pension.assessment_category.
+  pension.employer_contribution_amount:
+    gap: No payroll results in the blueprint (pay is run outside it).
+  pension.employee_contribution_amount:
+    gap: Same as pension.employer_contribution_amount.
+  pension.avc_amount:
+    gap: Same as pension.employer_contribution_amount.
+  pension.pensionable_earnings:
+    gap: Same as pension.employer_contribution_amount.
+  pension.gross_qualifying_earnings:
+    gap: Same as pension.employer_contribution_amount.
+  compensation.annual_salary:
+    gap: >-
+      blueprint/hr/schema.sql compensation holds amount and frequency per component, but the frequency codes are not
+      fixed yet, so an annualised base salary is not defined. Needs HR to fix the codes (or an annualised column).

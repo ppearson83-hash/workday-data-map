@@ -1,0 +1,140 @@
+{
+  "summary": {
+    "bound": 5,
+    "gap": 1,
+    "unbound": 0,
+    "workday_sourced_fields": 6
+  },
+  "fields": [
+    {
+      "record": "header",
+      "field": "RecordType",
+      "alias": "record_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "PolicyNumber",
+      "alias": "policy_number",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "FileDate",
+      "alias": "file_date",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "member",
+      "field": "RecordType",
+      "alias": "record_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "member",
+      "field": "EmployeeId",
+      "alias": "employee_id",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "member",
+      "field": "Surname",
+      "alias": "surname",
+      "concept": "person.legal_last_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.legal_name->>'family'",
+      "columns": [
+        "person.legal_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "member",
+      "field": "Forename",
+      "alias": "forename",
+      "concept": "person.legal_first_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.legal_name->>'given'",
+      "columns": [
+        "person.legal_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "member",
+      "field": "DateOfBirth",
+      "alias": "date_of_birth",
+      "concept": "person.date_of_birth",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "to_char(ps.date_of_birth, 'YYYY-MM-DD')",
+      "columns": [
+        "person_sensitive.date_of_birth"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "member",
+      "field": "Gender",
+      "alias": "gender",
+      "concept": "person.gender",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "ps.gender",
+      "columns": [
+        "person_sensitive.gender"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "member",
+      "field": "AnnualSalary",
+      "alias": "annual_salary",
+      "concept": "compensation.annual_salary",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "blueprint/hr/schema.sql compensation holds amount and frequency per component, but the frequency codes are not fixed yet, so an annualised base salary is not defined. Needs HR to fix the codes (or an annualised column)."
+    },
+    {
+      "record": "trailer",
+      "field": "RecordType",
+      "alias": "record_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "trailer",
+      "field": "RecordCount",
+      "alias": "record_count",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "trailer",
+      "field": "TotalAnnualSalary",
+      "alias": "total_salary",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    }
+  ]
+}
