@@ -1,0 +1,46 @@
+# What-if scenarios (ASM-015)
+
+Leaders choose between fixes. A scenario changes one input, reruns the affected finding through the assessment
+engine, and says what the change would mean for the organisation as a whole.
+
+| Scenario | Changes | Recomputes | Adds |
+|---|---|---|---|
+| `span TARGET` | the target span of control | ASM-ORG-01 (narrow spans) | teams below the target by layer, after project span |
+| `range LOW HIGH` | the compa-ratio range | ASM-RW-01 (pay outside range) | the yearly cost of lifting everyone to the new floor, by grade |
+| `remediation GAP` | the target median pay gap per grade and job family | ASM-PE-02 style category gaps | the yearly budget to reach the target, and the headline gap before and after |
+
+```
+python3 assessment/scenarios/scenario.py extract.tsv span 6 --annotations annotations.json
+python3 assessment/scenarios/scenario.py extract.tsv range 0.9 1.1
+python3 assessment/scenarios/scenario.py extract.tsv remediation 0.02 --format json
+```
+
+Each report opens with **Key insights** that say why the result matters, then the table behind them.
+
+## Privacy rules
+
+- **Organisation level only.** No scenario lists a person, a manager, a team or a role. The span scenario gives
+  how many teams sit below the target and how far, never which ones, and no figure is expressed as posts or people
+  to remove.
+- **Minimum cohort.** Every group goes through the engine, so groups under 5 people are suppressed with secondary
+  suppression, exactly as in a normal run.
+- **Costs.** A grade's or category's cost is shown only where at least 5 people share it, rounded to the nearest
+  thousand. Every total is the sum of the shown rows only; held-back rows are reported as a count of rows, never
+  folded into a total, so nothing can be worked out by subtraction or by comparing two runs. A count of women raised
+  is shown only beside its cost.
+- **A coarse grid of inputs.** Range bounds move in steps of 0.05 and the target gap in steps of 0.01, so two runs a
+  hair apart cannot be differenced to work out one person's pay. Scenario findings carry no red, amber or green
+  status, because the thresholds were set for the baseline definitions.
+- **Remediation.** A category with fewer than 5 women or 5 men is not assessed. The headline gap after remediation
+  applies the raises in the shown categories only.
+- **Project span and annotations.** A manager whose project span or combined span reaches the target is not counted
+  below it. Team annotations explain a team but never change a figure (the engine's rule): counting annotated teams
+  apart would let whoever writes the annotations step the target and learn one team's span.
+- **Population.** The range scenario counts the same people as ASM-RW-01 (everyone with a compa-ratio). People
+  without usable base pay are counted but not costed, and reported as a number only from 5.
+
+## Reading the remediation result
+
+Raising women below the category line closes gaps inside each grade and family. It does not close a headline gap
+that comes from who sits in which grade; that needs progression and hiring, not pay. A negative headline gap means
+women's median pay is above men's.
