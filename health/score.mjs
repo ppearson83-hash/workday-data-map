@@ -17,7 +17,7 @@ export const DISCLAIMER = 'This score is a diagnostic of the checks that ran. It
 export const NOT_SCORED = 'Not scored';
 const REASONS = { skipped: 'skipped: no consent or no data source', error: 'error: the query failed', none: 'no result in this run' };
 const CURRENCY_RE = /^[A-Z]{3}$/;
-const SET_AT_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$/;
+export const SET_AT_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$/;
 
 const isDict = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);

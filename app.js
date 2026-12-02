@@ -67,6 +67,12 @@ async function init() {
     }
     window.HAS_COV = true;
   } catch { window.HAS_COV = false; }
+  // ASM-006 setup layer: optional too
+  try {
+    const r = await fetch('data/setup_objects.arrow'); if (!r.ok) throw new Error('setup_objects');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'setup'});
+    window.HAS_SETUP = true;
+  } catch { window.HAS_SETUP = false; }
   await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage()]);
   route();
 }
@@ -461,6 +467,7 @@ const EXAMPLES = {
   'Tables most health checks read': `select table_name, count(*) checks, any_value(tb.area) area\nfrom (select unnest(tables) table_name from hc) left join tbl tb using(table_name)\ngroup by 1 order by 2 desc limit 30;`,
   'Assessment check to its tables and security domains (ORG-01)': `select c.check_id, c.check, c.map_support, t.table_name, d.domain\nfrom chk c cross join unnest(c.tables) as t(table_name)\njoin dom d on d.table_name = t.table_name\nwhere c.check_id = 'ORG-01' group by all order by t.table_name, d.domain;`,
   'Follow a fix plan step (reorganisation for an org design finding)': `select bp_name, op_id, table_ids, domain_ids, initiators, approvers, evidence_grade, src_table_to_bp\nfrom chain where id = 'hr/->reorganization>Human_Resources.Add_Update_Organization';`,
+  'Setup layer: what each partial or unsupported check needs (ASM-006)': `select c.check_id, c.check, c.map_support, c.map_support_with_setup, s.setup_id, s.evidence, s.read_path\nfrom chk c cross join unnest(c.setup_needed) as u(setup_id)\njoin setup s using (setup_id)\nwhere c.map_support <> 'supported' order by c.check_id, s.setup_id;`,
   'Assessment checks where computed and stated map support differ': `select check_id, pack, check, map_support computed, map_support_stated stated, not_in_catalog\nfrom chk where map_support <> map_support_stated order by pack, check_id;`,
   'Data types used in PSA': `select c.data_type, count(*) n from col c join tbl t using(table_name)\nwhere t.area = 'PSA' group by 1 order by n desc;`,
 };
@@ -506,9 +513,37 @@ async function initCoverage() {
     $('#covq').value = ''; $('#covarea').value = b.dataset.a; $('#covkind').value = b.dataset.k; loadCoverage();
     $('#covlist').scrollIntoView({behavior: 'smooth', block: 'start'});
   });
+  try { await renderSetupLayer(); } catch (e) { console.error(e); $('#covsetup').innerHTML = ''; }
   let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
   for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', loadCoverage);
   await loadCoverage();
+}
+// ASM-006: how many assessment checks the map supports before and after the setup layer is read.
+async function renderSetupLayer() {
+  if (!window.HAS_SETUP) { $('#covsetup').innerHTML = ''; return; }
+  const [n] = await q(`select count(*)::int checks,
+      count(*) filter (where map_support = 'supported')::int n_before,
+      count(*) filter (where map_support_with_setup = 'supported')::int n_after,
+      count(*) filter (where map_support_with_setup = 'supported' and map_support <> 'supported' and setup_basis = 'evidenced')::int gained_evidenced,
+      count(*) filter (where map_support_with_setup = 'partial')::int n_partial,
+      count(*) filter (where map_support_with_setup = 'not_in_map')::int n_not_in_map from chk`);
+  const ev = await q(`select evidence, count(*)::int n from setup group by 1 order by case evidence when 'evidenced' then 1 when 'documented' then 2 else 3 end`);
+  const gaps = await q(`select setup_id, name, len(used_by)::int checks from setup where evidence = 'none' order by checks desc, setup_id`);
+  const objs = await q(`select setup_id, name, area, evidence, read_path, coalesce(limits, '') limits, array_to_string(used_by, ', ') used_by, source from setup
+    order by case evidence when 'evidenced' then 1 when 'documented' then 2 else 3 end, area, setup_id`);
+  const pct = x => Math.round(100 * x / n.checks);
+  $('#covsetup').innerHTML =
+    insight({ status: n.n_after > n.n_before ? 'good' : 'info',
+      title: `Assessment checks supported: ${n.n_before} → ${n.n_after} of ${n.checks} with the setup layer`,
+      found: `The catalog alone supports ${n.n_before} checks (${pct(n.n_before)}%). Reading the setup layer (grade ranges, business process definitions and steps, business process and domain security policies and ${objs.length - 4} more objects) takes that to ${n.n_after} (${pct(n.n_after)}%). ${n.n_partial} stay partial and ${n.n_not_in_map} are not in the map. Only ${n.gained_evidenced} of the gained checks rest entirely on read paths already tried in a live system; the others rely on Workday documentation until someone reads them.`,
+      why: 'Most consultant findings on reward, security and process design are about configuration, not worker records. Without the setup layer the assessment cannot see grade ranges, who may approve what or how a process routes, so those checks would be guesses.',
+      todo: gaps.length ? `Build read paths for the ${gaps.length} objects with none yet, starting with ${gaps.slice(0, 3).map(g => g.name.toLowerCase()).join(', ')}. Then prove the documented paths in a live system, the way the Finance security policy reads were.` : 'Prove the documented read paths in a live system.',
+      evidence: { href: REPO_FILE('kb/reports/assessment.md'), label: 'Setup layer report' } }) +
+    `<div class="covgrid">` + barList({ title: 'Assessment checks supported by the map', takeaway: `The setup layer adds ${n.n_after - n.n_before} supported checks.`,
+      rows: [{ label: 'Catalog only', value: n.n_before }, { label: 'With the setup layer', value: n.n_after }] }) +
+    barList({ title: 'Setup objects by read path evidence', takeaway: `${ev.find(e => e.evidence === 'evidenced')?.n || 0} read paths are evidenced in a live system; the rest come from Workday documentation or have none yet.`,
+      rows: ev.map(e => ({ label: e.evidence, value: e.n })), color: 's2' }) + `</div>` +
+    `<details class="card"><summary>The ${objs.length} setup objects, their read paths and limits</summary><div class="tablewrap">${dataTable(objs)}</div></details>`;
 }
 async function loadCoverage() {
   if (!window.HAS_COV) return;

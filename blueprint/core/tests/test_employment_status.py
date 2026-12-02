@@ -260,7 +260,7 @@ def test_every_plain_update_between_states_succeeds_and_both_views_agree(db):
 create temp table fuzz_fail (msg text);
 do $$
 <<fuzz>>
-declare a record; b record; n int := 0; pid uuid; id uuid; wc record; wa record; m text;
+declare a record; b record; n int := 0; pid uuid; id uuid; wc record; wa record; e record; m text;
 begin
   select person_id into pid from employment limit 1;
   for a in select s, h, t from unnest(array['pre_hire','active','on_leave','terminated']) s,
@@ -278,13 +278,19 @@ begin
         update employment set status = b.s, hire_date = b.h, termination_date = b.t where employment.id = fuzz.id;
         select status, termination_date into wc from worker_current where worker_current.id = fuzz.id;
         select status, termination_date into wa from worker_as_of() w where w.employment_id = fuzz.id;
-        if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date) or wc.termination_date is distinct from b.t then
+        select status into e from employment where employment.id = fuzz.id;
+        if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date) or wc.termination_date is distinct from b.t
+           or (wc.status = 'terminated') <> (e.status = 'terminated') then
           m := format('%s -> %s: current %s, as_of %s', a, b, wc, wa);
         end if;
         raise exception 'rollback' using errcode = 'P0001';  -- undo this case; m survives
       exception when sqlstate 'P0001' then
         if m is not null then insert into fuzz_fail values (m); end if;
-                when others then insert into fuzz_fail values (format('%s -> %s: %s', a, b, sqlerrm));
+                when others then
+                  -- Refused by design: a status other than terminated over a termination already in effect.
+                  if sqlerrm not like '%is terminated from%clear or move termination_date%' then
+                    insert into fuzz_fail values (format('%s -> %s: %s', a, b, sqlerrm));
+                  end if;
       end;
     end loop;
   end loop;
@@ -311,3 +317,44 @@ from employment where id = '{emp(115)}';""")
     q(db, f"update employment set hire_date = current_date + 90 where id = '{emp(9006)}';")
     assert last(db, f"select status || '|' || (hire_date = current_date + 90) from worker_as_of(current_date + 100) "
                     f"where employment_id = '{emp(9006)}';") == 'pre_hire|true'
+
+
+def test_column_and_history_stay_together_and_bad_inputs_are_refused(db):
+    # Entering a termination after the fact makes the row terminated, so access control (which reads the column) agrees.
+    q(db, f"update employment set termination_date = current_date - 1 where id = '{emp(116)}';")
+    assert last(db, f"select status from employment where id = '{emp(116)}';") == 'terminated'
+    # Setting it active again over that termination is refused; clearing the date is the way back.
+    r = q(db, f"update employment set status = 'active' where id = '{emp(116)}';", check=False)
+    assert r.returncode and 'clear or move termination_date' in r.stderr
+    q(db, f"update employment set status = 'active', termination_date = null where id = '{emp(116)}';")
+    assert worker_current(db, 116) == 'active|-'
+    # Process changes cannot start before the hire date, and must cite an event about this employment.
+    ev = event(db, 117, 'worker.leave_started', '2000-01-01')
+    r = q(db, f"select employment_status_set('{emp(117)}', 'on_leave', '2000-01-01', {ev});", check=False)
+    assert r.returncode and 'change the hire date instead' in r.stderr
+    other = event(db, 118, 'worker.terminated', '2026-06-30')
+    r = q(db, f"select employment_terminate('{emp(117)}', '2026-06-30', {other});", check=False)
+    assert r.returncode and 'is not about employment' in r.stderr
+
+
+def test_a_write_from_an_older_transaction_asks_for_a_retry(db):
+    import time
+    a = subprocess.Popen(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c',
+                          f"begin; select pg_sleep(2); update employment set status = 'on_leave' where id = '{emp(119)}'; commit;"],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.5)
+    q(db, f"update employment set termination_date = current_date + 90 where id = '{emp(119)}';")
+    _, err = a.communicate(timeout=30)
+    # A serialization failure, which retry logic handles, not a data error.
+    assert a.returncode and 'changed after this transaction began' in err, err
+
+
+def test_the_daily_run_moves_the_column_when_a_planned_termination_arrives(db):
+    # Planned for tomorrow, then pretend tomorrow has come by back-dating the version within one transaction.
+    out = last(db, f"""begin;
+update employment set termination_date = current_date + 1 where id = '{emp(120)}';
+select employment_status_put('{emp(120)}', 'terminated', current_date, null, null, current_date + 1);
+select employment_status_daily();
+select status from employment where id = '{emp(120)}';
+rollback;""")
+    assert out == 'terminated'

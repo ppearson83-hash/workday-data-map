@@ -9,6 +9,11 @@ score the shared cases in `tests/fixtures/health/score_cases.json` (`tests/test_
 The score is a diagnostic of the checks that ran. It is not an audit opinion. Every score output carries that
 sentence (`disclaimer`).
 
+A third implementation shares the arithmetic but not the job: `health/whatif.mjs` `simScore()` re-scores a set of
+statuses on its own (no framework table, no not-tested list), so the private `/health` page can move the score in the
+browser as a what-if is ticked, and the server can score a long trend cheaply. It is held to `score()`'s exact numbers
+by `mcp/test/score.test.js` over the same fixture cases.
+
 ## Inputs
 
 - **Catalogue**: the checks in `backlog/health/checks.json`, each with a pillar (`data`, `config`, `integration`),

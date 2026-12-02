@@ -38,6 +38,11 @@ begin
   if tg_op = 'DELETE' or tg_op = 'TRUNCATE' then
     raise exception 'employment_status history is never deleted' using errcode = 'insufficient_privilege';
   end if;
+  if lower(old.recorded_during) > now() then
+    -- Written by a transaction that committed after this one began: retry with a fresh snapshot.
+    raise exception 'employment_status of % changed after this transaction began', old.employment_id
+      using errcode = 'serialization_failure';
+  end if;
   -- Only closing an open version's recorded_during is allowed; every other column stays as it was. A version opened
   -- and replaced in the same transaction closes to an empty range (it was never the answer at any moment).
   if not upper_inf(old.recorded_during) or upper_inf(new.recorded_during)
@@ -69,6 +74,17 @@ create policy employment_status_read on employment_status for select to core_app
   using (core_can_employment(employment_id, 'employment'));
 insert into sensitivity_register (table_name, class, person_column) values ('employment_status', 'employment', 'employment_id');
 
+-- Close one open version as of now. A version written by a transaction that committed after this one began starts
+-- later than this one's now(): that is a serialization failure (retry), not bad data.
+create function employment_status_close(v employment_status) returns void language plpgsql volatile security definer as $$
+begin
+  if lower(v.recorded_during) > now() then
+    raise exception 'employment_status of % changed after this transaction began', v.employment_id
+      using errcode = 'serialization_failure';
+  end if;
+  update employment_status set recorded_during = tstzrange(lower(recorded_during), now()) where id = v.id;
+end $$;
+
 -- Close the current versions of an employment that overlap [p_from, p_to) and insert one version for that span.
 -- The parts of a closed version before p_from and from p_to on are inserted again unchanged, so nothing outside the
 -- span moves. Internal: callers have checked the employment exists and hold its row lock.
@@ -81,7 +97,7 @@ begin
   for v in select * from employment_status s
            where s.employment_id = p_employment_id and upper_inf(s.recorded_during) and s.valid_during && span
            order by lower(s.valid_during) for update loop
-    update employment_status set recorded_during = tstzrange(lower(recorded_during), t) where id = v.id;
+    perform employment_status_close(v);
     if lower(v.valid_during) < p_from then
       insert into employment_status (employment_id, status, termination_date, leave_start, leave_return,
                                      valid_during, recorded_during, event_id)
@@ -153,15 +169,37 @@ begin
   where e.id = p_employment_id and (e.status, e.termination_date) is distinct from (coalesce(today.status, e.status), term);
 end $$;
 
-create function employment_status_lock(p_employment_id uuid, p_event_id bigint) returns void
-language plpgsql volatile security definer as $$
+-- Daily: a planned change whose date has come (a termination, a return from leave) moves employment's columns, which
+-- access control reads (0009), to what history says today. Run it once a day as the owner (pg_cron or the app's
+-- scheduler); it returns how many employments changed.
+create function employment_status_daily() returns integer language plpgsql volatile security definer as $$
+declare n integer := 0; r record;
 begin
-  if p_event_id is not null and not exists (select 1 from event_log where id = p_event_id) then
-    raise exception 'event % does not exist', p_event_id using errcode = 'foreign_key_violation';
-  end if;
-  perform 1 from employment where id = p_employment_id for update;
+  for r in select e.id from employment e
+           join employment_status s on s.employment_id = e.id and upper_inf(s.recorded_during) and s.valid_during @> current_date
+           where s.status <> e.status for update of e loop
+    perform employment_status_refresh(r.id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+create function employment_status_lock(p_employment_id uuid, p_event_id bigint, p_from date default null) returns void
+language plpgsql volatile security definer as $$
+declare e employment;
+begin
+  select * into e from employment where id = p_employment_id for update;
   if not found then
     raise exception 'unknown employment %', p_employment_id using errcode = 'invalid_parameter_value';
+  end if;
+  if p_event_id is not null and not exists (
+       select 1 from event_log l where l.id = p_event_id
+         and ((l.subject_type = 'employment' and l.subject_id = e.id) or (l.subject_type = 'person' and l.subject_id = e.person_id))) then
+    raise exception 'event % is not about employment %', p_event_id, p_employment_id using errcode = 'foreign_key_violation';
+  end if;
+  if p_from < e.hire_date then
+    raise exception 'employment % starts on %: a change cannot take effect on % (change the hire date instead)',
+      p_employment_id, e.hire_date, p_from using errcode = 'invalid_parameter_value';
   end if;
   if not exists (select 1 from employment_status where employment_id = p_employment_id) then
     perform employment_status_seed(e, current_date) from employment e where e.id = p_employment_id;
@@ -178,7 +216,7 @@ begin
   if p_status = 'terminated' then
     return employment_terminate(p_employment_id, p_from, p_event_id);
   end if;
-  perform employment_status_lock(p_employment_id, p_event_id);
+  perform employment_status_lock(p_employment_id, p_event_id, p_from);
   select min(lower(s.valid_during)) into until from employment_status s
   where s.employment_id = p_employment_id and upper_inf(s.recorded_during) and lower(s.valid_during) > p_from;
   new_id := employment_status_put(p_employment_id, p_status, p_from, until, p_event_id, null,
@@ -194,7 +232,7 @@ create function employment_terminate(p_employment_id uuid, p_termination_date da
 returns bigint language plpgsql volatile security definer as $$
 declare new_id bigint;
 begin
-  perform employment_status_lock(p_employment_id, p_event_id);
+  perform employment_status_lock(p_employment_id, p_event_id, p_termination_date);
   new_id := employment_status_put(p_employment_id, 'terminated', p_termination_date, null, p_event_id, p_termination_date);
   perform employment_status_refresh(p_employment_id);
   return new_id;
@@ -232,7 +270,7 @@ create function employment_correct_termination(p_employment_id uuid, p_new_date 
 returns bigint language plpgsql volatile security definer as $$
 declare new_id bigint;
 begin
-  perform employment_status_lock(p_employment_id, p_event_id);
+  perform employment_status_lock(p_employment_id, p_event_id, p_new_date);
   new_id := employment_status_correct_core(p_employment_id, p_new_date, p_event_id);
   perform employment_status_refresh(p_employment_id);
   return new_id;
@@ -275,7 +313,7 @@ begin
     if new.hire_date > lower(first.valid_during) then
       for first in select * from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
                      and lower(s.valid_during) < new.hire_date order by lower(s.valid_during) loop
-        update employment_status set recorded_during = tstzrange(lower(recorded_during), now()) where id = first.id;
+        perform employment_status_close(first);
         if upper_inf(first.valid_during) or upper(first.valid_during) > new.hire_date then
           insert into employment_status (employment_id, status, termination_date, leave_start, leave_return, valid_during, event_id)
           values (new.id, first.status, first.termination_date, first.leave_start, first.leave_return,
@@ -283,7 +321,7 @@ begin
         end if;
       end loop;
     elsif new.hire_date < lower(first.valid_during) then
-      update employment_status set recorded_during = tstzrange(lower(recorded_during), now()) where id = first.id;
+      perform employment_status_close(first);
       insert into employment_status (employment_id, status, termination_date, leave_start, leave_return, valid_during, event_id)
       values (new.id, first.status, first.termination_date, first.leave_start, first.leave_return,
               daterange(new.hire_date, upper(first.valid_during)), first.event_id);
@@ -325,7 +363,12 @@ begin
       -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
       st := case when today.status = 'pre_hire' and new.hire_date is not null then new.hire_date
                  else greatest(d, lower(today.valid_during)) end;
-      -- The termination only moves with the termination date: a status never runs over it.
+      -- The termination only moves with the termination date: a status never runs over it. Writing a status over a
+      -- termination already in effect would leave the column (which access control reads) and history apart.
+      if term.id is not null and lower(term.valid_during) <= d then
+        raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
+          new.id, lower(term.valid_during), new.status using errcode = 'invalid_parameter_value';
+      end if;
       if term.id is null or st < lower(term.valid_during) then
         select min(lower(s.valid_during)) into nxt from employment_status s
         where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > st;
@@ -336,6 +379,21 @@ begin
   end if;
   return null;
 end $$;
+-- Before the write: a termination date that has arrived makes the row terminated, so the column (which access control
+-- reads, 0009) and history agree. Setting a status other than terminated over it is refused: clear or move the date.
+create function employment_status_normalise() returns trigger language plpgsql as $$
+begin
+  if new.termination_date <= current_date and new.status <> 'terminated' then
+    if tg_op = 'UPDATE' and new.status is distinct from old.status and old.termination_date is not distinct from new.termination_date then
+      raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
+        new.id, new.termination_date, new.status using errcode = 'invalid_parameter_value';
+    end if;
+    new.status := 'terminated';
+  end if;
+  return new;
+end $$;
+create trigger employment_status_normalise before insert or update of status, termination_date on employment
+  for each row execute function employment_status_normalise();
 create trigger employment_status_follow after insert or update of status, hire_date, termination_date on employment
   for each row execute function employment_status_follow();
 
@@ -389,20 +447,20 @@ left join employment_status s on s.employment_id = e.id and s.valid_during @> cu
 left join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during);
 comment on view worker_current is 'Every employment with its status, dates and assignment today, as known now.';
 
-revoke execute on function employment_status_put(uuid, text, date, date, bigint, date, date, date),
+revoke execute on function employment_status_daily(), employment_status_close(employment_status), employment_status_put(uuid, text, date, date, bigint, date, date, date),
   employment_status_on(uuid, date), employment_status_seed(employment, date),
-  employment_status_refresh(uuid), employment_status_lock(uuid, bigint),
+  employment_status_refresh(uuid), employment_status_lock(uuid, bigint, date),
   employment_status_set(uuid, text, date, bigint, date), employment_terminate(uuid, date, bigint),
   employment_status_last_termination(uuid), employment_correct_termination(uuid, date, bigint),
   employment_rescind_termination(uuid, bigint), employment_status_correct_core(uuid, date, bigint),
-  employment_status_rescind_core(uuid, bigint), employment_status_follow(), employment_status_guard() from public;
+  employment_status_rescind_core(uuid, bigint), employment_status_follow(), employment_status_guard(), employment_status_normalise() from public;
 grant execute on function employment_status_as_of(uuid, date, timestamptz) to core_app;
 
 do $$ declare f text; begin
   foreach f in array array[
-    'employment_status_put(uuid, text, date, date, bigint, date, date, date)', 'employment_status_on(uuid, date)',
+    'employment_status_daily()', 'employment_status_close(employment_status)', 'employment_status_put(uuid, text, date, date, bigint, date, date, date)', 'employment_status_on(uuid, date)',
     'employment_status_seed(employment, date)', 'employment_status_refresh(uuid)',
-    'employment_status_lock(uuid, bigint)', 'employment_status_set(uuid, text, date, bigint, date)',
+    'employment_status_lock(uuid, bigint, date)', 'employment_status_set(uuid, text, date, bigint, date)',
     'employment_terminate(uuid, date, bigint)', 'employment_status_last_termination(uuid)',
     'employment_correct_termination(uuid, date, bigint)', 'employment_rescind_termination(uuid, bigint)',
     'employment_status_correct_core(uuid, date, bigint)', 'employment_status_rescind_core(uuid, bigint)',

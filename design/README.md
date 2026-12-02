@@ -105,6 +105,10 @@ Dark mode follows the system setting, and `data-theme="light"` or `"dark"` on `<
 3. Lead with insights (`insight()` or `checkRow()`), then the supporting charts, each with a `takeaway`.
 4. Use only `ds-` classes and tokens. If a page needs its own CSS, use `var(--…)` tokens in it, never hex.
 5. Check it in light, dark and at 390px wide before opening the pull request. The reviewer checks the same.
+6. In a Worker page, prefer the DOM variants (`badgeNode`, `insightNode`, `checkRowNode`). If you inline builder source into a page
+   instead of importing it, note that Wrangler's esbuild runs with `keepNames`, which wraps inner functions in `__name(...)`.
+   That helper exists only in the Worker bundle, so inlined builders throw in the browser unless the page defines `__name`.
+   `/health` shims it and tests this in `mcp/test/health-bundle.test.js`.
 
 ## Proposing a change
 
