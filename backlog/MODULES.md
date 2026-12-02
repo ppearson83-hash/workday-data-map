@@ -84,8 +84,8 @@ Owns: `mcp/`, `api/`, `evals/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
-| 2 | AI-002 Define the one write contract and a conformance test kit for every act tool | P0 | picked | yes |
+| 1 | AI-002 Define the one write contract and a conformance test kit for every act tool | P0 | in_progress | yes |
+| 2 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 3 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | picked | yes |
 | 4 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on AI-002, HR-002, PSA-002, FIN-006 |
 | 5 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-004 |
