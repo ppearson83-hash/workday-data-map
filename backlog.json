@@ -7837,7 +7837,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -10275,7 +10275,7 @@
    "depends_on": [
     "USE-006"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",

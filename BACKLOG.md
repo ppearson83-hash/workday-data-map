@@ -5298,7 +5298,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.m
 
 ### USE-007 Price idle modules from the order form
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** Idle-area proposals are not priced without the customer's subscription lines.
 
@@ -5341,7 +5341,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009, USE-006. Evidence: usage
 
 ### USE-008 Active users per area and report runs on the heat map
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Business process events miss areas that are mostly used by reading (reports, dashboards).
 
