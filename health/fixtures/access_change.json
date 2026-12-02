@@ -1,0 +1,306 @@
+{
+ "pack": "access_change",
+ "as_of": "2026-12-01",
+ "responses": [
+  {
+   "tool": "tenant_wql_query",
+   "match": "hasWorkdayAccount = true",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM allTerminatedEmployees\"}",
+   "total": 12,
+   "rows": [
+    {
+     "workdayID": "w001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "isImplementer = true",
+   "total": 1,
+   "rows": [
+    {
+     "workdayID": "a001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "sessionTimeoutMinutes > 30",
+   "total": 25,
+   "rows": [
+    {
+     "workdayID": "a001"
+    },
+    {
+     "workdayID": "a002"
+    },
+    {
+     "workdayID": "a003"
+    },
+    {
+     "workdayID": "a004"
+    },
+    {
+     "workdayID": "a005"
+    },
+    {
+     "workdayID": "a006"
+    },
+    {
+     "workdayID": "a007"
+    },
+    {
+     "workdayID": "a008"
+    },
+    {
+     "workdayID": "a009"
+    },
+    {
+     "workdayID": "a010"
+    },
+    {
+     "workdayID": "a011"
+    },
+    {
+     "workdayID": "a012"
+    },
+    {
+     "workdayID": "a013"
+    },
+    {
+     "workdayID": "a014"
+    },
+    {
+     "workdayID": "a015"
+    },
+    {
+     "workdayID": "a016"
+    },
+    {
+     "workdayID": "a017"
+    },
+    {
+     "workdayID": "a018"
+    },
+    {
+     "workdayID": "a019"
+    },
+    {
+     "workdayID": "a020"
+    },
+    {
+     "workdayID": "a021"
+    },
+    {
+     "workdayID": "a022"
+    },
+    {
+     "workdayID": "a023"
+    },
+    {
+     "workdayID": "a024"
+    },
+    {
+     "workdayID": "a025"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false\"}",
+   "total": 60,
+   "rows": [
+    {
+     "workdayID": "a001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "doNotAllowUISessions = false",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false\"}",
+   "total": 6,
+   "rows": [
+    {
+     "workdayID": "u001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "hasPendingChanges = true",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "p001"
+    },
+    {
+     "workdayID": "p002"
+    },
+    {
+     "workdayID": "p003"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM allDomainSecurityPolicies\"}",
+   "total": 400,
+   "rows": [
+    {
+     "workdayID": "p001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "lastUpdatedDateTime >=",
+   "total": 4,
+   "rows": [
+    {
+     "workdayID": "b001"
+    },
+    {
+     "workdayID": "b002"
+    },
+    {
+     "workdayID": "b003"
+    },
+    {
+     "workdayID": "b004"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "FROM businessProcessDefinitions\"}",
+   "total": 120,
+   "rows": [
+    {
+     "workdayID": "b001"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_soap_get",
+   "match": "Get_Business_Process_Delegations",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "SAMLIdentityProvider is empty",
+   "total": 1,
+   "rows": [
+    {
+     "sign_OnTime": "2026-11-20T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "failedSignOn = false\"}",
+   "total": 80,
+   "rows": [
+    {
+     "sign_OnTime": "2026-11-20T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "allConstrainedUserProxyPolicies",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "membershipCount < 2",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "g001"
+    },
+    {
+     "workdayID": "g002"
+    },
+    {
+     "workdayID": "g003"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "inactive = false\"}",
+   "total": 40,
+   "rows": [
+    {
+     "workdayID": "g001"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "HC-C-001": {
+   "status": "green",
+   "failing": 0,
+   "population": 12
+  },
+  "HC-C-002": {
+   "status": "amber",
+   "failing": 1,
+   "population": 60
+  },
+  "HC-C-007": {
+   "status": "red",
+   "failing": 3,
+   "population": 400
+  },
+  "HC-C-008": {
+   "status": "amber",
+   "failing": 4,
+   "population": 120
+  },
+  "HC-C-009": {
+   "status": "green",
+   "failing": 0,
+   "population": null
+  },
+  "HC-C-011": {
+   "status": "amber",
+   "failing": 1,
+   "population": 80,
+   "metric": 0.0125
+  },
+  "HC-C-012": {
+   "status": "red",
+   "failing": 25,
+   "population": 60
+  },
+  "HC-C-013": {
+   "status": "green",
+   "failing": 0
+  },
+  "HC-C-016": {
+   "status": "amber",
+   "failing": 3,
+   "population": 40,
+   "metric": 0.075
+  },
+  "HC-I-006": {
+   "status": "green",
+   "failing": 0,
+   "population": 6
+  }
+ }
+}
