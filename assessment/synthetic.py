@@ -10,14 +10,15 @@ import random
 GRADES = {"G1": 40000, "G2": 55000, "G3": 75000, "G4": 100000, "G5": 140000, "G6": 200000}
 
 
-def _w(i, manager, org, mlevel, profile, grade, compa, gender, hire, loc, rating, is_mgr=0, fte=1.0, gp=None, pen=None):
+def _w(i, manager, org, mlevel, profile, grade, compa, gender, hire, loc, rating, is_mgr=0, fte=1.0, gp=None, pen=None,
+       project_span=0):
     mid = GRADES[grade]
     return {"id": f"W{i:04d}", "manager": manager, "org": org, "mlevel": mlevel, "profile": profile,
             "family": profile.split()[-1], "is_manager": is_mgr, "grade": grade,
             "grade_profile": gp if gp is not None else f"{grade}-{loc}",
             "compa_ratio": compa, "penetration": pen if pen is not None else round((compa - 0.8) / 0.4, 3),
             "base_pay": round(mid * compa * fte, 2), "fte": fte, "gender": gender, "hire_date": hire,
-            "location": loc, "rating": rating}
+            "location": loc, "rating": rating, "project_span": project_span}
 
 
 def build(seed=7):
@@ -46,10 +47,11 @@ def build(seed=7):
                 add(manager=lead, org=org, mlevel=8, profile="Analyst Operations", grade="G2" if k < 3 else "G3",
                     compa=round(rnd.uniform(0.95, 1.05), 3), gender="F" if k % 2 else "M", hire="2019-01-01",
                     loc="London" if t else "Leeds", rating=3)
-    # Seeded: three managers of one (ORG-02 red, also lifts ORG-01 narrow share)
+    # Seeded: three managers of one (ORG-02 red, also lifts ORG-01 narrow share). The first also manages customer
+    # projects with 14 members (ASM-021): line span 1, project span 14, so its findings must show both numbers.
     for j in range(3):
         m = add(manager=heads[j], org=f"Dept{j + 1}", mlevel=5, profile="Team Lead Operations", grade="G4", compa=1.0,
-                gender="M", hire="2018-06-01", loc="London", rating=3, is_mgr=1)
+                gender="M", hire="2018-06-01", loc="London", rating=3, is_mgr=1, project_span=14 if j == 0 else 0)
         add(manager=m, org=f"Dept{j + 1}", mlevel=8, profile="Analyst Operations", grade="G3", compa=1.0, gender="F",
             hire="2019-01-01", loc="London", rating=3)
     # Seeded: IC level with a manager title (JA-02), x6 -> red
@@ -100,6 +102,6 @@ if __name__ == "__main__":
     import csv, sys
     from engine import SCHEMA
     rows, _ = build()
-    w = csv.DictWriter(sys.stdout, SCHEMA, delimiter="\t")
+    w = csv.DictWriter(sys.stdout, SCHEMA + ["project_span"], delimiter="\t")
     w.writeheader()
     w.writerows(rows)

@@ -1,0 +1,99 @@
+{
+ "generated_from": "data/chain.parquet",
+ "notes": "Who can fix each gap (ASM-021): the role the map says may edit each field a finding counts.",
+ "entries": {
+  "no gender": {
+   "roles": [
+    "Employee As Self",
+    "HR Partner",
+    "HR Administrator"
+   ],
+   "process": "Change Personal Information",
+   "op_id": "Human_Resources.Change_Personal_Information",
+   "table": "gender",
+   "chain_id": "hr/->change_personal_information>Human_Resources.Change_Personal_Information",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": true,
+   "derived": false,
+   "note": "Gender is personal data the worker declares; HR may correct it but should not supply it. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  },
+  "no grade": {
+   "roles": [
+    "HR Partner",
+    "HR Administrator"
+   ],
+   "process": "Edit Position Restrictions",
+   "op_id": "Staffing.Edit_Position_Restrictions",
+   "table": "position_restrictions",
+   "chain_id": "hr/->edit_position_restrictions>Staffing.Edit_Position_Restrictions",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": false,
+   "derived": false,
+   "note": "The grade is held on the position's restrictions. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  },
+  "no grade profile (range)": {
+   "roles": [
+    "HR Partner",
+    "HR Administrator"
+   ],
+   "process": "Edit Position Restrictions",
+   "op_id": "Staffing.Edit_Position_Restrictions",
+   "table": "position_restrictions",
+   "chain_id": "hr/->edit_position_restrictions>Staffing.Edit_Position_Restrictions",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": false,
+   "derived": false,
+   "note": "The grade profile (pay range) is held on the position's restrictions. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  },
+  "no current rating": {
+   "roles": [
+    "Manager",
+    "Talent Administrator",
+    "HR Partner"
+   ],
+   "process": "Performance Review (Employee Review)",
+   "op_id": "Performance_Management.Start_Performance_Review",
+   "table": "performance_review",
+   "chain_id": "hr/->performance_review>Performance_Management.Start_Performance_Review",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": false,
+   "derived": false,
+   "note": "A rating exists once the review is completed. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  },
+  "no compa-ratio": {
+   "roles": [
+    "HR Partner",
+    "HR Administrator"
+   ],
+   "process": "Edit Position Restrictions",
+   "op_id": "Staffing.Edit_Position_Restrictions",
+   "table": "position_restrictions",
+   "chain_id": "hr/->edit_position_restrictions>Staffing.Edit_Position_Restrictions",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": false,
+   "derived": true,
+   "note": "Workday derives the compa-ratio from pay and the grade profile's range, so it fills in once the grade profile is set; nobody enters it. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  },
+  "ORG-01": {
+   "roles": [
+    "HR Partner",
+    "HR Administrator",
+    "Organization Administrator"
+   ],
+   "process": "Reorganization / Assign Superior",
+   "op_id": "Human_Resources.Add_Update_Organization",
+   "table": "supervisory_organization",
+   "chain_id": "hr/->reorganization>Human_Resources.Add_Update_Organization",
+   "evidence_grade": "B",
+   "basis": "inferred",
+   "self_service": false,
+   "derived": false,
+   "note": "Spans change only when the organisation structure changes. Inferred: the map's chain row comes from Workday documentation and the catalog, not from this organisation's security setup, so confirm the groups in the tenant."
+  }
+ }
+}

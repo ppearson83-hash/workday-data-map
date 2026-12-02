@@ -9,8 +9,13 @@ the leadership table, so every number on a sheet is the same manager's number in
 
 Checks (catalogue refs): ORG-01 narrow spans, ORG-05 vacancy load (needs position data, so not assessable from a
 worker extract) and DQ-02 missing mandatory attributes. A sheet covers only the manager's own organisation (everyone
-below them), and never shows pay or names a report. Until ASM-021 attributes findings, every line says the owner is
-not yet determined: it never defaults to the manager.
+below them), and never shows pay or names a report.
+
+ASM-021: each line names who can fix it from the map (assessment/attribution/roles.json): the organisation
+structure for ORG-01, and the role that may edit each missing field for DQ-02, marked inferred where the map is. It
+never defaults to the manager. When the extract carries project span (PSA-018), ORG-01 shows the manager's project
+span beside their line span. A team annotation (task-based, player-coach, interim) appears on the manager's own
+sheet with its author, reason and date; it explains the line and never changes it.
 """
 import argparse, datetime, hashlib, html, json, pathlib, re, sys
 from collections import defaultdict
@@ -29,6 +34,15 @@ NARROW = (1, 2)          # span 1-2 is narrow, as in ASM-ORG-01's SQL (library e
 DQ_FIELDS = {"gender": "gender", "location": "location", "profile": "job profile", "grade": "grade"}
 NOT_IN_EXTRACT = ["cost centre"]  # DQ-02 asks for it; the worker extract does not carry it
 OWNER = "owner not yet determined"
+ROLES = json.loads((HERE.parent / "attribution" / "roles.json").read_text(encoding="utf-8"))["entries"]
+
+
+def owner(label):
+    a = ROLES.get(label)
+    if not a or not a["roles"]:
+        return OWNER
+    return (f"{', '.join(a['roles'])}, through {a['process']}"
+            + (" (inferred from the map; confirm the groups in the tenant)" if a["basis"] == "inferred" else ""))
 e = html.escape
 
 
@@ -65,11 +79,12 @@ def run_sql(db, chk, key):
     return [dict(r) for r in db.execute(chk[key])]
 
 
-def leadership(rows, as_of):
+def leadership(rows, as_of, annotations=None):
     """Every manager's numbers, computed by running the engine's own ASM-ORG-01 and ASM-DQ-01 SQL over the manager's
     organisation (the manager plus everyone below them, spans taken from the whole extract). The top manager's
     organisation is the whole extract, so their numbers equal the leadership pack run. Sheets are cut from this."""
     rows = engine.derive(engine.normalise(rows))
+    anns = engine.load_annotations(annotations, rows, as_of)
     by = {r["id"]: r for r in rows}
     children = defaultdict(list)
     absent = set()
@@ -90,8 +105,17 @@ def leadership(rows, as_of):
         narrow = round((o1["metric"] or 0) * mgrs)
         people_missing = round((dq["metric"] or 0) * n)
         own = by[mid]["span"]
+        proj = by[mid].get("project_span")
         own_note = (f" You have {own} direct report{'s' if own != 1 else ''} yourself, which counts as narrow."
                     if NARROW[0] <= own <= NARROW[1] else "")
+        if proj:
+            own_note += (f" You also lead {proj} people on customer projects (project span), so your combined span is "
+                         f"{by[mid]['combined_span']}.")
+        elif proj is None:
+            own_note += " This extract has no project span, so any project team you lead is not counted here."
+        lead_proj = sum(1 for x in team if x["span"] and NARROW[0] <= x["span"] <= NARROW[1] and (x.get("project_span") or 0) >= 3)
+        if lead_proj and proj is not None:
+            own_note += f" Of the narrow-span managers, {safe(lead_proj)} lead a project team of 3 or more."
         small = n < MIN_ORG
         out.append({
             "manager": mid, "org": by[mid]["org"], "direct_reports": own, "organisation_size": n,
@@ -100,8 +124,10 @@ def leadership(rows, as_of):
                  "found": (f"{narrow} of {mgrs} manager{'s' if mgrs != 1 else ''} in your organisation, you included, have 1 or 2 direct "
                            f"reports.{own_note}"),
                  "values": {"narrow_span_managers": narrow, "managers": mgrs, "metric": o1["metric"],
-                            "own_span": own, "own_span_narrow": bool(own_note)},
-                 "why_it_matters": ORG01["why_it_matters"], "what_to_do": ORG01["fix_hint"], "owner": OWNER},
+                            "own_span": own, "own_span_narrow": NARROW[0] <= own <= NARROW[1],
+                            "own_project_span": proj, "own_combined_span": by[mid].get("combined_span")},
+                 "annotation": anns.get(mid),
+                 "why_it_matters": ORG01["why_it_matters"], "what_to_do": ORG01["fix_hint"], "owner": owner("ORG-01")},
                 {"check": "ORG-05", "title": "Vacancies and acting managers", "status": "not_assessable",
                  "found": "Not assessable from a worker extract: it needs open positions and their vacancy dates.",
                  "values": {},
@@ -117,7 +143,9 @@ def leadership(rows, as_of):
                  "values": {"people_missing_any": None if small else safe(people_missing), "metric": dq["metric"],
                             "missing_by_field": {} if small else {k: safe(v) for k, v in fields.items()},
                             "not_in_extract": NOT_IN_EXTRACT},
-                 "why_it_matters": DQ02["why_it_matters"], "what_to_do": DQ_WHAT, "owner": OWNER},
+                 "why_it_matters": DQ02["why_it_matters"], "what_to_do": DQ_WHAT,
+                 "owner": "; ".join(f"{k}: {owner(k)}" for k, v in fields.items() if v) or "nothing is missing",
+                 "owner_by_field": {k: owner(k) for k, v in fields.items() if v}},
             ]})
     return {"as_of": as_of, "library_version": library.load()["version"], "managers": out,
             "managers_not_in_extract": len(absent),
@@ -139,6 +167,10 @@ def sheet_md(m, as_of, issued):
         o += [f"## {ln['check']}: {ln['title']} ({ln['status'].replace('_', ' ')})", "", f"**Found:** {ln['found']}", "",
               f"**Why it matters:** {ln['why_it_matters']}", "", f"**What to do:** {ln['what_to_do']}", "",
               f"**Who can fix it:** {ln['owner']}.", ""]
+        if ln.get("annotation"):
+            a = ln["annotation"]
+            o += [f"**Annotation ({a['kind'].replace('_', '-')}, by {a['author']} on {a['date']}):** {a['reason'].rstrip('.')}. "
+                  "It explains this line and does not change it.", ""]
         if ln["check"] == "DQ-02":
             o += [f"- {k}: {v} missing" for k, v in ln["values"]["missing_by_field"].items()] + [""]
     return "\n".join(o)
@@ -168,7 +200,10 @@ def sheet_html(m, as_of, issued):
         f'<p style="margin:10px 0 0"><span class="k">Found:</span> {e(ln["found"])}</p>'
         + (bars if ln["check"] == "DQ-02" else "") +
         f'<div class="why"><div><b>Why it matters</b>{e(ln["why_it_matters"])}</div><div><b>What to do</b>{e(ln["what_to_do"])}</div></div>'
-        f'<p class="basis">Who can fix it: {e(ln["owner"])}.</p></article>' for ln in m["lines"])
+        f'<p class="basis">Who can fix it: {e(ln["owner"])}.</p>'
+        + (f'<p class="basis">Annotation ({e(ln["annotation"]["kind"].replace("_", "-"))}, by {e(ln["annotation"]["author"])} on '
+           f'{e(ln["annotation"]["date"])}): {e(ln["annotation"]["reason"].rstrip("."))}. It explains this line and does not change it.</p>'
+           if ln.get("annotation") else "") + '</article>' for ln in m["lines"])
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>Team sheet</title><style>{CSS}.tile{{min-width:0}}</style></head><body><main>'
             f'<h1>Team sheet: {e(m["manager"])}</h1><p class="sub">{e(m["org"] or "")} · as of {e(as_of)} · issued {e(issued)} · '
@@ -180,10 +215,10 @@ def iso(d):
     return datetime.date.fromisoformat(d).isoformat()  # raises on 12/3/2026 or 2026-12-3
 
 
-def run(rows, out_dir, as_of, issue_on):
-    """rows: worker dicts (the CLI reads them from the extract)."""
+def run(rows, out_dir, as_of, issue_on, annotations=None):
+    """rows: worker dicts (the CLI reads them from the extract). annotations: see engine.load_annotations."""
     as_of, issue_on = iso(as_of), iso(issue_on)
-    lead = leadership(rows, as_of)
+    lead = leadership(rows, as_of, annotations)
     out = pathlib.Path(out_dir)
     (out / "sheets").mkdir(parents=True, exist_ok=True)
     old = {}
@@ -232,6 +267,8 @@ if __name__ == "__main__":
     ap.add_argument("extract"), ap.add_argument("out_dir")
     ap.add_argument("--as-of", default=datetime.date.today().isoformat())
     ap.add_argument("--issue-on", default=datetime.date.today().isoformat())
+    ap.add_argument("--annotations", help="team annotations JSON (ASM-021)")
     a = ap.parse_args()
-    lead, issued = run(engine.read_tsv(a.extract), a.out_dir, a.as_of, a.issue_on)
+    anns = json.loads(pathlib.Path(a.annotations).read_text(encoding="utf-8")) if a.annotations else None
+    lead, issued = run(engine.read_tsv(a.extract), a.out_dir, a.as_of, a.issue_on, anns)
     print(f"{len(lead['managers'])} team sheets issued on {a.issue_on} in {a.out_dir}/sheets")
