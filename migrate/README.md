@@ -66,10 +66,11 @@ printed in every job log. The settings are:
 parameters that the config refers to as `{name}`: `company` and `posted_status` are Workday instance ids
 used by the journal line query. They stay out of the repo.
 
-Public logs: reports print counts, statuses and codes only. `inspect`, `discover` and any run with `detail` or
-`samples` return tenant records, so in Actions (`MIGRATE_SEAL_DIR` set) the result is written to a file, sealed
-with `timeline/seal.sh` and printed as base64; `migrate/tools/fetch_run.sh <run_id> <dir>` opens it with the
-private key from the private store.
+Public logs: in Actions (`MIGRATE_SEAL_DIR` set) every result is written to a file, sealed with
+`timeline/seal.sh` and printed as base64. Only a scrubbed copy is printed in clear: statuses, codes, dates, flags
+and whole-number counts, with names, ids, amounts, field lists and error text left out. A failure prints its HTTP
+status and code only. `migrate/tools/fetch_run.sh <run_id> <dir>` opens the full result with the private key from
+the private store. Run locally, results print in full.
 
 Journal lines come from WQL `journalLines(dataSourceFilter=journalLinesForBusinessView)`; without a data
 source filter that source returns a WQL error. Operational journals have no journal number, so documents

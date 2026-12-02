@@ -379,14 +379,19 @@ test('data dictionary: every loaded field has a row, and dropped or renamed blue
   assert.deepEqual([...cols].sort(), ['core.a.id', 'core.a.y', 'core.a.z']);
 });
 
-test('results with tenant records are written for sealing, not printed, when a seal folder is set', async () => {
-  const { emit } = await import('../cli.mjs');
+test('in Actions the full result is sealed and only statuses, codes, dates and counts are printed', async () => {
+  const { emit, emitError } = await import('../cli.mjs');
   const { mkdtempSync, readFileSync: rf } = await import('node:fs');
   const dir = mkdtempSync('/tmp/mg-seal-');
-  const r = { status: 'ok', accounts: [{ name: 'Cash' }] };
-  assert.deepEqual(emit('inspect', {}, r, { MIGRATE_SEAL_DIR: dir }), { status: 'ok', sealed: true });
+  const r = { status: 'ok', mode: 'dry_run', accounts: [{ name: 'Cash', number: '1000' }], periods: [{ period: '2021-10', lines: 12, debit: 1234.5, status: 'pass' }],
+    open_total: 99, to_create: { accounts: 3 }, package: { import_status: 'Completed', import_error: 'Customer ACME missing' }, note: 'ACME Ltd', 'ACME Ltd': 1 };
+  const shown = emit(r, { MIGRATE_SEAL_DIR: dir });
+  assert.deepEqual(shown, { status: 'ok', mode: 'dry_run', accounts: { rows: 1 }, periods: { rows: 1 }, to_create: { accounts: 3 }, package: {}, key_7: 1, sealed: true });
+  assert.ok(!JSON.stringify(shown).includes('ACME') && !JSON.stringify(shown).includes('1234'));
   assert.deepEqual(JSON.parse(rf(`${dir}/result.json`, 'utf8')), r);
-  assert.deepEqual(emit('history', { detail: true }, r, { MIGRATE_SEAL_DIR: dir }), { status: 'ok', sealed: true });
-  assert.equal(emit('history', {}, r, { MIGRATE_SEAL_DIR: dir }), r);
-  assert.equal(emit('inspect', {}, r, {}), r);
+  assert.equal(emit(r, {}), r);
+  const e = Object.assign(new Error('BC POST 400: company "ACME" not found'), { status: 400, code: 'BadRequest' });
+  assert.equal(emitError(e, { MIGRATE_SEAL_DIR: dir }), 'failed: http_status=400 code=BadRequest (message sealed)');
+  assert.match(rf(`${dir}/result.json`, 'utf8'), /ACME/);
+  assert.match(emitError(e, {}), /ACME/);
 });

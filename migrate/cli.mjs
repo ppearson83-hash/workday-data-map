@@ -45,20 +45,39 @@ export async function run(command, args, env = process.env) {
   }
 }
 
-// Reports of counts, statuses and codes are safe to print. inspect, discover and anything run with detail or
-// samples carry tenant records (names, field lists, amounts): when MIGRATE_SEAL_DIR is set (it is in GitHub
-// Actions, whose logs are public) they go to a file there for sealing, and only the status is printed.
-export function emit(command, args, r, env = process.env) {
-  const tenantData = ['inspect', 'discover'].includes(command) || args.detail || args.samples;
-  if (!tenantData || !env.MIGRATE_SEAL_DIR) return r;
+// GitHub Actions logs are public, so when MIGRATE_SEAL_DIR is set (it is there) the full result goes to a file in
+// that folder for sealing and only a scrubbed copy is printed: statuses, codes, dates, flags and whole-number
+// counts. Names, ids, amounts, field lists and error text never reach the log. Run locally, the result prints in full.
+const HIDDEN_KEY = /debit|credit|total|amount|balance|error|fields|name|detail|sample|descriptor|alias|prompts|^id$/i;
+const SAFE_TEXT = /^([a-z][a-z0-9_]{0,40}|\d{4}-\d{2}(-\d{2})?)$/;
+export function publicCopy(v, top = true) {
+  if (Array.isArray(v)) return v.every(x => x && typeof x === 'object') ? { rows: v.length } : v.map(x => publicCopy(x, false)).filter(x => x !== undefined);
+  if (v && typeof v === 'object') {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) { if (HIDDEN_KEY.test(k)) continue; const y = publicCopy(x, false); if (y !== undefined) out[SAFE_TEXT.test(k) || /^[A-Za-z_]{1,40}$/.test(k) ? k : `key_${Object.keys(out).length + 1}`] = y; }
+    return out;
+  }
+  if (typeof v === 'boolean' || v === null || Number.isInteger(v)) return v;
+  if (typeof v === 'string' && SAFE_TEXT.test(v)) return v;
+  return top ? {} : undefined;
+}
+export function emit(r, env = process.env) {
+  if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
-  return { status: r.status, sealed: true };
+  return { ...publicCopy(r), sealed: true };
+}
+// A failure prints the HTTP status and code only; the message can quote tenant names, hosts or record values.
+export function emitError(e, env = process.env) {
+  if (!env.MIGRATE_SEAL_DIR) return `failed: ${e.message}`;
+  try { mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true }); writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify({ status: 'failed', error: String(e.message) }, null, 2)); } catch { /* the public line below still prints */ }
+  const safe = x => (typeof x === 'number' || (typeof x === 'string' && /^[A-Za-z0-9_]{1,60}$/.test(x)) ? x : '');
+  return `failed: http_status=${safe(e.status)} code=${safe(e.bcCode || e.code)} (message sealed)`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   let { command, args } = parse(process.argv.slice(2));
   if (command === 'request') { const req = JSON.parse(readFileSync(args._, 'utf8')); command = req.command; args = req.args || {}; }
-  run(command, args).then(r => { console.log(JSON.stringify(emit(command, args, r), null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
-    .catch(e => { console.error(`failed: ${e.message}`); process.exitCode = 1; });
+  run(command, args).then(r => { console.log(JSON.stringify(emit(r), null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
+    .catch(e => { console.error(emitError(e)); process.exitCode = 1; });
 }

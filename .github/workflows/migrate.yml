@@ -1,8 +1,8 @@
 name: migrate
 # Tests the Workday -> Business Central pipeline on every change, and runs one pipeline command when a
 # request file under migrate/requests/ is pushed. Request files are the audit trail: who asked for which
-# command, with which arguments, in which commit. Secrets are repository secrets; non-secret settings are one repository variable, so no tenant
-# names or ids are committed.
+# command, with which arguments, in which commit. Credentials and the tenant settings are repository secrets, so no tenant
+# names or ids are committed, and each result is sealed before it reaches the public job log.
 on:
   push:
     paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**']
@@ -47,6 +47,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
