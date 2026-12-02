@@ -6,7 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test mcp/test/server.test.js mcp/test/live.test.js mcp/test/health.test.js mcp/test/health-bundle.test.js mcp/test/score.test.js design/test/design.test.mjs nl2sql/test/nl2sql.test.mjs",
+    "test": "node --test mcp/test/server.test.js mcp/test/live.test.js mcp/test/tenant_rules.test.js mcp/test/health.test.js mcp/test/health-bundle.test.js mcp/test/score.test.js design/test/design.test.mjs nl2sql/test/nl2sql.test.mjs",
     "e2e": "playwright test",
     "local": "node local/serve.mjs",
     "design": "node design/build.mjs"

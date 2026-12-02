@@ -9,12 +9,12 @@
       "maxDuration": 10
     },
     "api/live.js": {
-      "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}",
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant/rules.mjs,tenant/read_rules.mjs}",
       "memory": 1024,
       "maxDuration": 30
     },
     "api/health.js": {
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}",
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant/rules.mjs,tenant/read_rules.mjs,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}",
       "memory": 1024,
       "maxDuration": 60
     }

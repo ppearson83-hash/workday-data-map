@@ -16,6 +16,7 @@
 // named in WRITE_TENANTS, never while LIVE_WRITES=off, and only as preview -> confirmed submit. Every call runs as the
 // signed-in Workday user (SEC-001) and each write is audited with that person's name. This server writes the SOAP
 // envelope and request root itself. See mcp/LIVE.md.
+import { checkRead, RuleError, READ_TOOLS as SHARED_READ_TOOLS } from '../tenant/rules.mjs';
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TOOLS as MAP_TOOLS, callTool, loadMap, rateLimited, RATE_LIMIT } from './server.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from './write_allowlist.js';
@@ -257,6 +258,7 @@ LIVE_TOOLS.push(
     annotations: { title: 'End session', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
 );
 const LIVE_NAMES = new Set(LIVE_TOOLS.map(t => t.name));
+const SHARED_READ = new Set(SHARED_READ_TOOLS);
 const hasWrite = (ctx) => !!ctx.scopes?.includes(SCOPE_WRITE);
 // tenant.write can be issued only where writes are on (SEC-024/025) and a session can be ended early (the registry).
 export const writeGrantable = (cfg) => !!(cfg.writes?.enabled && cfg.sessions);
@@ -317,6 +319,8 @@ const rowOf = (rec, i) => ({ id: String(rec?.id ?? rec?.workdayID ?? rec?.WID ??
 async function liveCall(name, a, ctx) {
   const tool = LIVE_TOOLS.find(t => t.name === name);
   validate(tool, a);
+  // The read-only rules of the four read tools are shared with every other path to a tenant (tenant/, TH-020).
+  if (SHARED_READ.has(name)) { try { checkRead(name, a); } catch (e) { if (e instanceof RuleError) throw new ToolError(e.message); throw e; } }
   const { cfg } = ctx, T = cfg.tenant, S = cfg.svc;
   const offset = name === 'tenant_info' ? 0 : readCursor(name, a);
   const limit = a.limit || 50;
@@ -367,7 +371,6 @@ async function liveCall(name, a, ctx) {
 
   if (name === 'tenant_wql_query') {
     const qtext = a.query.trim();
-    if (!/^select\s/i.test(qtext) || qtext.includes(';')) throw new ToolError('Only a single WQL SELECT statement is allowed.');
     // Workday refuses an offset on a fresh request ("Requests with offsets need to be run after an initial request
     // without an offset") and this server keeps no session, so later pages re-read from offset 0 and slice.
     if (offset + limit > WQL_MAX_ROWS) throw new ToolError(`WQL paging stops at ${WQL_MAX_ROWS} rows (each page re-reads from the first row); narrow the query with WHERE (e.g. split by a date or ID range).`);
@@ -380,10 +383,7 @@ async function liveCall(name, a, ctx) {
   }
 
   if (name === 'tenant_rest_get') {
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(a.service)) throw new ToolError('service must be letters and digits, e.g. common, staffing.');
-    if (!/^v\d+(\.\d+)?$/.test(a.version)) throw new ToolError('version must look like v1 or v6.1.');
     const parts = a.resource.replace(/^\/+|\/+$/g, '').split('/');
-    if (!parts[0] || parts.some(p => !seg.test(p) || p === '.' || p === '..')) throw new ToolError('resource must be path segments of letters, digits, _ . ~ - (no .. and no query string; use params).');
     const q = new URLSearchParams({ ...(a.params || {}) });
     q.set('limit', String(limit)); q.set('offset', String(offset));
     const j = JSON.parse(await wd(ctx, `${S}/ccx/api/${a.service}/${a.version}/${T}/${parts.join('/')}?${q}`));
@@ -395,8 +395,6 @@ async function liveCall(name, a, ctx) {
   }
 
   if (name === 'tenant_soap_get') {
-    if (!/^[A-Z][A-Za-z_]*$/.test(a.service)) throw new ToolError('service must look like Human_Resources.');
-    if (!/^Get_[A-Za-z0-9_]+$/.test(a.operation)) throw new ToolError('Only Get_ operations are allowed.');
     const opId = `${a.service}_${a.operation}`.toLowerCase();
     const op = m.idx.opByCatalog.get(opId);
     if (!op || op.read_only !== true) {
@@ -404,9 +402,7 @@ async function liveCall(name, a, ctx) {
       throw new ToolError(`${a.service}/${a.operation} is not a read operation in the map catalogue.${alts.length ? ' Same operation in: ' + alts.join(', ') + ' (op_id = service.operation).' : ' Use list_operations_for or find_object to find it.'}`);
     }
     const version = a.version || SOAP_VERSION;
-    if (!/^v\d+(\.\d+)?$/.test(version)) throw new ToolError('version must look like v45.0.');
     const inner = a.request_xml || '';
-    if (/<[!?]|Response_Filter|_Request\b|Envelope|:Body|:Header|xmlns/i.test(inner)) throw new ToolError('request_xml may only hold request children (criteria, references, response group) with the wd: prefix; no declarations, comments, CDATA, namespaces, Response_Filter or request elements.');
     if (!balanced(inner)) throw new ToolError('request_xml is not well-formed (every element must close).');
     const count = a.count || 25;
     const pageNo = offset + 1; // cursor offset counts Workday pages here
@@ -481,7 +477,6 @@ async function liveCall(name, a, ctx) {
   }
 
   if (name === 'tenant_run_report') {
-    if (!seg.test(a.owner) || !seg.test(a.report) || ['.', '..'].includes(a.owner) || ['.', '..'].includes(a.report)) throw new ToolError('owner and report must be as they appear in the report URL (letters, digits, _ . ~ -).');
     const q = new URLSearchParams({ ...(a.params || {}), format: 'json' });
     const j = JSON.parse(await wd(ctx, `${S}/ccx/service/customreport2/${T}/${encodeURIComponent(a.owner)}/${encodeURIComponent(a.report)}?${q}`));
     const all = j.Report_Entry || [];
