@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
  },
  {
-  "number": 314,
-  "title": "INT-034: core.person and core.external_ref through the engine",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/314"
- },
- {
   "number": 316,
   "title": "SEC-044: record the owner's rights decisions; tenant samples and schema copies private",
   "state": "Draft",
