@@ -310,6 +310,27 @@ finance,party_bank_account,account_number,bank,Bank account detail.,blueprint/fi
 finance,party_bank_account,routing,bank,Bank account detail.,blueprint/finance/schema.sql
 finance,party_bank_account,currency,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,is_default,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,valid_from,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,valid_to,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,created_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,created_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,approved_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,approved_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,party_id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,iban,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,account_number,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,routing,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,currency,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,is_default,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,valid_from,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,valid_to,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,created_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,created_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,approved_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,approved_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,operation,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,recorded_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,category,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,category,kind,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,category,code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -404,6 +425,11 @@ finance,reconciliation_match,journal_line_id,internal,Business data with no pers
 finance,reconciliation_match,matched_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,confidence,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,confirmed_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,matched_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,confirmed_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,confirmed_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,tag,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql

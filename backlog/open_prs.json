@@ -7,21 +7,9 @@
  },
  {
   "number": 74,
-  "title": "Finance: close the control holes in the published schema (FIN-018)",
+  "title": "Finance: close the control holes (FIN-018) and keep-your-ledger contract (FIN-019)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
- },
- {
-  "number": 80,
-  "title": "TH-018: capture the demo tenant and replay the health score offline",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
- },
- {
-  "number": 93,
-  "title": "SEC-025: append-only write ledger for live tenant writes",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  },
  {
   "number": 100,
@@ -32,25 +20,73 @@
  {
   "number": 102,
   "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
  },
  {
-  "number": 103,
-  "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
+  "number": 109,
+  "title": "Migration: one-command sync and a daily scheduled run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
+ },
+ {
+  "number": 113,
+  "title": "PSA-018: project-side reporting line (project span)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/113"
  },
  {
-  "number": 107,
-  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
+  "number": 114,
+  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 108,
-  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
+  "number": 115,
+  "title": "SEC-026: live tenant sign-in read-only by default, write as a separate grant, own sealing key, per-session revocation",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115"
+ },
+ {
+  "number": 116,
+  "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
+ },
+ {
+  "number": 118,
+  "title": "AI-025: named write records in the event_log shape, with readable receipts",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/118"
+ },
+ {
+  "number": 119,
+  "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
+ },
+ {
+  "number": 120,
+  "title": "ASM-008: fix plan per finding from the map chain",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/120"
+ },
+ {
+  "number": 121,
+  "title": "TH-018 follow-ups: capture list row counts, page size for a slow source",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/121"
+ },
+ {
+  "number": 122,
+  "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/122"
+ },
+ {
+  "number": 123,
+  "title": "Make employment status and dates answerable as-of (HR-022)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
  }
 ]

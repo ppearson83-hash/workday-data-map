@@ -274,3 +274,12 @@ test('MAP-018: SQL example joins an assessment check to its tables and security 
   await expect(page.locator('#sqlout')).toContainText('supervisory_organization');
   await expect(page.locator('#sqlout')).toContainText('ORG-01');
 });
+
+test('ASM-008: a fix plan step can be followed in the explorer', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Follow a fix plan step (reorganisation for an org design finding)' });
+  await expect(page.locator('#sqlout')).toContainText('Human_Resources.Add_Update_Organization');
+  await expect(page.locator('#sqlout')).toContainText('Organization Administrator');
+  await page.goto('/#processes/reorganization');
+  await expect(page.locator('#v-processes')).toContainText('Reorganization');
+});
