@@ -76,5 +76,17 @@
   "title": "Fabric deploy: preflight checks workspace capacity",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/222"
+ },
+ {
+  "number": 223,
+  "title": "Architecture: update the Tenant Build entry (jobs package, SEC-032 workflows)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/223"
+ },
+ {
+  "number": 224,
+  "title": "Architecture: agents and activity reads the daily snapshots",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/224"
  }
 ]
