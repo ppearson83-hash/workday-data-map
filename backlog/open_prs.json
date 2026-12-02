@@ -24,28 +24,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  },
  {
-  "number": 94,
-  "title": "Migration: open supplier and customer invoices in Business Central",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
- },
- {
-  "number": 99,
-  "title": "PSA-002: log_time and submit_timesheet, time entry from one sentence with a confirmable diff",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/99"
- },
- {
   "number": 100,
   "title": "Record six owner decisions from cards; keepNames note for design builders",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
-  "number": 101,
-  "title": "ACT-001: which agents a customer uses, delegated OAuth access and a per-person timeline",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/101"
  },
  {
   "number": 102,
@@ -60,9 +42,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
  },
  {
-  "number": 104,
-  "title": "Engine: stages as MCP tools for a signed-in caller (INT-007)",
+  "number": 107,
+  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/104"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
+ },
+ {
+  "number": 108,
+  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
  }
 ]

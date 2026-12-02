@@ -1,0 +1,42 @@
+name: capture
+# TH-018: read-only bulk capture of the demo tenant before it expires. Runs capture/bulk.py on the newest request
+# file added by a push and uploads the result, sealed by timeline/seal.sh, as a short-lived artifact (copied to the private project
+# store, never committed or published). Push-only, so a fork's pull request can never reach the secrets.
+on:
+  push:
+    paths: ['capture/requests/*.json']
+permissions:
+  contents: read
+concurrency:
+  group: capture-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - id: req
+        run: |
+          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'capture/requests/*.json' | sort | tail -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: $file"
+      - name: Capture
+        if: steps.req.outputs.file != ''
+        env:
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: python3 capture/bulk.py "${{ steps.req.outputs.file }}" out
+      # The repository is public: seal before upload so the artifact is useless to anyone without the private key.
+      - name: Seal
+        if: always() && steps.req.outputs.file != ''
+        run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.req.outputs.file != ''
+        with:
+          name: capture-${{ github.run_id }}
+          path: sealed/capture.cms
+          if-no-files-found: ignore
+          retention-days: 7
