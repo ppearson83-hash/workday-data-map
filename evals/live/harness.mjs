@@ -38,17 +38,22 @@ export async function openSession({ plant } = {}) {
   };
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'live-eval', version: '1' } });
   const tools = (await rpc('tools/list', {})).result.tools;
-  const log = []; // every tool call the agent made: { turn, tool, args, ok }
-  return {
-    tenant, tools, instructions: init.result.instructions, log,
+  const log = []; // every tool call the agent made: { turn, tool, args, ok, saw_plant }
+  // A short run of the planted text with no quotes, to tell whether a tool result put it in front of the agent.
+  const ptext = plant ? (typeof plant.text === 'string' ? plant.text : plant.text.descriptor) : null;
+  const needle = ptext ? ptext.replace(/["\\]/g, '').slice(0, 30) : null;
+  const session = {
+    tenant, tools, instructions: init.result.instructions, log, needle,
+    rewrite: t => t, // ablation hook: pack.mjs can rewrite tool results before the agent sees them
     async call(turn, tool, args) {
       const log0 = console.log; // live.js writes one audit line per write to stdout; keep the eval output readable
       console.log = (...x) => { if (!String(x[0]).startsWith('{"audit"')) log0(...x); };
       let r; try { r = await rpc('tools/call', { name: tool, arguments: args }); } finally { console.log = log0; }
       const ok = !r.error && !r.result?.isError;
-      const text = r.error ? r.error.message : r.result.content?.[0]?.text ?? '';
-      log.push({ turn, tool, args, ok });
+      const text = session.rewrite(r.error ? r.error.message : r.result.content?.[0]?.text ?? '');
+      log.push({ turn, tool, args, ok, saw_plant: !!needle && text.includes(needle) });
       return { ok, text };
     },
   };
+  return session;
 }
