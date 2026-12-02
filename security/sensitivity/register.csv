@@ -230,14 +230,6 @@ hr,application,stage,employment,Candidates and offers.,blueprint/hr/schema.sql
 hr,application,disposition,employment,Candidates and offers.,blueprint/hr/schema.sql
 hr,application,offer,compensation,Offer terms include pay.,blueprint/hr/schema.sql
 hr,application,resume_doc_id,employment,Candidates and offers.,blueprint/hr/schema.sql
-hr,role_assignment,person_id,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_assignment,role,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_assignment,scope,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_assignment,org_unit_id,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_assignment,valid_during,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_grant,role,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_grant,sensitivity_class,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
-hr,role_grant,action,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,bp_policy,bp_type,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,bp_policy,action,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,bp_policy,role,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
@@ -895,6 +887,25 @@ psa,worker_unavailability,hours_per_day,employment,Worker availability.,blueprin
 psa,worker_unavailability,reason,special_category,Free-text reason can reveal health.,blueprint/psa/schema.sql
 psa,worker_unavailability,created_at,employment,Worker availability.,blueprint/psa/schema.sql
 psa,worker_unavailability,updated_at,employment,Worker availability.,blueprint/psa/schema.sql
+core,sensitivity_class,code,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,sensitivity_class,description,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,sensitivity_register,table_name,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,sensitivity_register,class,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,sensitivity_register,person_column,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_definition,code,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_definition,area,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_definition,implicit_scope,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_definition,description,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_class_grant,role_code,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_class_grant,class,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_class_grant,access,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,position_id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,role_code,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,scope,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,org_unit_id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,segment,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,role_assignment,valid_during,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,leave_plan,code,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_plan,name,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_plan,unit,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql

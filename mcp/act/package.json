@@ -1,0 +1,13 @@
+{
+  "name": "workday-data-map-act",
+  "private": true,
+  "type": "module",
+  "description": "The one write contract for act tools (AI-002): reference implementation on PGlite over the shared core, and the conformance kit every command must pass.",
+  "scripts": {
+    "test": "node --test test/act.test.mjs",
+    "kit": "node kit.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  }
+}

@@ -172,8 +172,8 @@ test('SQL tab runs the default query and an example', async ({ page }) => {
   await expect(page.locator('#sqlout pre')).toBeVisible();
 });
 
-test('falls back to Arrow when the Parquet extension host is blocked', async ({ page }) => {
+test('needs no DuckDB extension host: loads with extensions.duckdb.org blocked', async ({ page }) => {
   await page.route('https://extensions.duckdb.org/**', route => route.abort());
-  await openExplorer(page, '', { mode: 'Arrow' });
+  await openExplorer(page);
   await expect(page.locator('#areas .card')).toHaveCount(6);
 });
