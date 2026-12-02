@@ -410,7 +410,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** app.js is one 301-line module with six views wired inline (overview, tables, security, processes, blueprint, SQL); coverage, migration, security-crosswalk, task-card and worker-data views are all queued behind it and will collide if added ad hoc.
 
