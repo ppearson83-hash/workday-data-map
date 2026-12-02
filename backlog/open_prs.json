@@ -24,18 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
-  "number": 214,
-  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
- },
- {
-  "number": 215,
-  "title": "ASM-011 follow-up: catalogue read sources for BP and PSA event checks",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/215"
- },
- {
   "number": 217,
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
   "state": "Ready for review",
@@ -54,22 +42,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 224,
-  "title": "Architecture view and agent health checks (ACT-003 view, ACT-004)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/224"
- },
- {
   "number": 225,
   "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
- },
- {
-  "number": 226,
-  "title": "Architecture: Fabric module lists its workflow",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
  },
  {
   "number": 227,
@@ -78,9 +54,39 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
  },
  {
-  "number": 228,
-  "title": "USE-011: API diet (credits each integration fix would save)",
+  "number": 230,
+  "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/228"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
+ },
+ {
+  "number": 231,
+  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
+ },
+ {
+  "number": 233,
+  "title": "migrate: open items through the blueprint document table (INT-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/233"
+ },
+ {
+  "number": 234,
+  "title": "Agents and activity in the local viewer (ACT-005)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
+ },
+ {
+  "number": 235,
+  "title": "Daily snapshot: name the business process type in bp_events",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/235"
+ },
+ {
+  "number": 237,
+  "title": "USE-006: read the daily snapshots into the usage capture",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/237"
  }
 ]

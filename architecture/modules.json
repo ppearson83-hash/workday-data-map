@@ -73,7 +73,7 @@
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
       "paths": ["capture", "timeline"],
-      "workflows": ["capture", "tenant-daily"],
+      "workflows": ["capture-request", "capture", "tenant-daily"],
       "ai": [],
       "docs": "timeline/README.md"
     },
@@ -115,7 +115,8 @@
       "id": "usage", "layer": "products", "name": "Module usage and API forecast", "backlog": "usage",
       "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
       "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
-               "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent"],
+               "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent",
+               "API diet: credits each integration fix would save"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"
@@ -123,7 +124,7 @@
     {
       "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
       "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
-      "does": ["All sources are WQL data sources", "Observes Workday's agents; runs no model itself"],
+      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Observes Workday's agents; runs no model itself"],
       "paths": ["activity"],
       "ai": ["workday-agents"],
       "docs": "activity/README.md"
@@ -133,15 +134,16 @@
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers and ledger history can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
       "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
-      "workflows": ["migrate", "migrate-sync"],
+      "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
       "docs": "migrate/README.md"
     },
     {
       "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map",
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
-      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main"],
+      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity"],
       "paths": ["fabric"],
+      "workflows": ["fabric"],
       "ai": [],
       "docs": "fabric"
     },
@@ -199,8 +201,8 @@
     {
       "id": "security", "layer": "crosscutting", "name": "Security controls", "backlog": "security",
       "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
-      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP"],
-      "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py"],
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0"],
+      "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py", ".github/scripts/handoff.py", "LICENSE", "NOTICE"],
       "ai": [],
       "docs": "security/README.md"
     },
@@ -237,6 +239,7 @@
     { "from": "tenantbuild", "to": "wd_system", "label": "SOAP, preview then apply" },
     { "from": "usage", "to": "wd_system", "label": "WQL" },
     { "from": "activity", "to": "wd_system", "label": "WQL" },
+    { "from": "activity", "to": "private_store", "label": "reads daily snapshots" },
     { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
     { "from": "migrate", "to": "staging", "label": "writes and reads a staging run" },
