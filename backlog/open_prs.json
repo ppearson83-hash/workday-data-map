@@ -46,11 +46,5 @@
   "title": "MAP-009: migration field coverage report",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
- },
- {
-  "number": 210,
-  "title": "SEC-034 lint follow-up: case-insensitive secrets, comments in on:",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/210"
  }
 ]
