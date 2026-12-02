@@ -155,6 +155,7 @@ def ai_usage(cap: dict, n_months: int = 24) -> dict:
     mset = set(months)
     split = {k: Counter() for k in ("person", "automatic", "agent")}
     by_agent = Counter()
+    agent_events: dict[str, Counter] = defaultdict(Counter)
     for r in rows(cap, "businessProcessTransactions"):
         m = month_of(r.get("dateAndTimeInitiated"))
         if m not in mset or _d(r.get("businessProcessType")) == INTEGRATION_BP:
@@ -163,16 +164,20 @@ def ai_usage(cap: dict, n_months: int = 24) -> dict:
         if agent:
             split["agent"][m] += 1
             by_agent[agent] += 1
+            agent_events[agent][m] += 1
         elif r.get("automaticallyInitiated"):
             split["automatic"][m] += 1
         else:
             split["person"][m] += 1
     sessions = Counter()
     users = Counter()
+    sessions_by_agent: dict[str, Counter] = defaultdict(Counter)
     for r in rows(cap, "countOfAllAgentSessionsByDay"):
         m = month_of(r.get("agentSessionStartDate") or r.get("agentSessionStartTime"))
         if m:
-            sessions[m] += int(_num(r.get("countOfAgentSessions"))) if "countOfAgentSessions" in r else 1
+            n = int(_num(r.get("countOfAgentSessions"))) if "countOfAgentSessions" in r else 1
+            sessions[m] += n
+            sessions_by_agent[_d(r.get("agent")) or "?"][m] += n
             users[_d(r.get("agent"))] += int(_num(r.get("countOfUniqueUsers")))
     regs = {_d(r.get("agent")): r for r in rows(cap, "allAgentRegistrations")}
     agents = []
@@ -193,6 +198,8 @@ def ai_usage(cap: dict, n_months: int = 24) -> dict:
     all12 = sum(last12.values()) or 1
     return {"months": months, "series": {k: [split[k][m] for m in months] for k in split}, "totals": tot,
             "share_12m": {k: round(v / all12, 4) for k, v in last12.items()}, "by_agent": dict(by_agent.most_common()),
+            "agent_events_by_month": {a: dict(c) for a, c in agent_events.items()},
+            "agent_sessions_by_agent": {a: dict(c) for a, c in sessions_by_agent.items()},
             "agent_sessions": [sessions[m] for m in months], "agent_users": dict(users), "agents": agents,
             "switches": [s for s in switches if s], "adoption": adoption}
 
@@ -378,6 +385,20 @@ def entitlement(headcount) -> dict | None:
 
 
 # --------------------------------------------------------------------------------------------- proposals
+def process_volume(cap: dict, hm: dict) -> tuple[Counter, Counter]:
+    """Events per business process type in the last 12 months, and how many of them were started automatically or by an agent."""
+    months12 = set(hm["months"][-12:])
+    per_type, auto_type = Counter(), Counter()
+    for r in rows(cap, "businessProcessTransactions"):
+        t = _d(r.get("businessProcessType"))
+        if t == INTEGRATION_BP or month_of(r.get("dateAndTimeInitiated")) not in months12:
+            continue
+        per_type[t] += 1
+        if r.get("automaticallyInitiated") or _d(r.get("initiatingAgent")):
+            auto_type[t] += 1
+    return per_type, auto_type
+
+
 def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = None) -> list[dict]:
     th, tv = LEVERS["thresholds"], LEVERS["time_value"]
     lev = {l["rule"]: l for l in LEVERS["levers"]}
@@ -404,15 +425,7 @@ def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = No
             + ", ".join(f"{a['area']} ({sum(a['series'][-3:])} vs {sum(a['series'][-12:-3])} in the 9 months before)" for a in falling) + ".",
             "warning", {"basis": "not_priced", "reason": "Needs the cost of whatever replaced it."}, "businessProcessTransactions", f"{len(falling)} areas")
     # manual volume per BP type, last 12 months
-    months12 = set(hm["months"][-12:])
-    per_type, auto_type = Counter(), Counter()
-    for r in rows(cap, "businessProcessTransactions"):
-        t = _d(r.get("businessProcessType"))
-        if t == INTEGRATION_BP or month_of(r.get("dateAndTimeInitiated")) not in months12:
-            continue
-        per_type[t] += 1
-        if r.get("automaticallyInitiated") or _d(r.get("initiatingAgent")):
-            auto_type[t] += 1
+    per_type, auto_type = process_volume(cap, hm)
     hints = LEVERS["automation_hints"]
     for t, n in per_type.most_common():
         if n < th["manual_min_events_per_year"]:
@@ -443,9 +456,9 @@ def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = No
         over_lo = max(cf["total_low"] - ent["calls"], 0)
         over_hi = cf["total_high"] - ent["calls"]
         k = LEVERS["api_entitlement"]["overage_credits_per_10000_calls"]
-        add("api_over_entitlement", f"Forecast {cf['total_low']:,}-{cf['total_high']:,} API calls next year against an allowance of about {ent['calls']:,} for {api['headcount']:,} employees.",
+        add("api_over_entitlement", f"Forecast {cf['total_low']:,}-{cf['total_high']:,} API calls next year against an allowance of about {ent['calls']:,}" + (f" for {api['headcount']:,} employees." if api.get("headcount") else "."),
             "serious" if cf["total_low"] > ent["calls"] else "warning",
-            {"low": math.ceil(over_lo / 10000) * k, "high": math.ceil(over_hi / 10000) * k, "unit": "Flex Credits per year", "basis": "third_party", "in_total": False,
+            {"low": math.ceil(over_lo / 10000) * k, "high": math.ceil(over_hi / 10000) * k, "unit": "Flex Credits per year", "basis": ent.get("basis", "third_party"), "in_total": False,
              "formula": f"calls above allowance / 10,000 x {k} credits"}, "PCCActivityMonthlyTotalAPICount, integration events")
     for i in api["integrations"]:
         if i["runs"] >= th["failing_integration_min_runs"] and i["error_share"] >= th["failing_integration_error_share"]:
@@ -468,10 +481,24 @@ def rollup(props: list[dict]) -> dict:
             "note": "Only contract-priced figures count in the total. Heuristic time value and third-party credit estimates are shown but left out."}
 
 
-def build_model(cap: dict, prices: dict | None = None) -> dict:
+def build_model(cap: dict, prices: dict | None = None, contract: dict | None = None) -> dict:
+    from usage import credits
     hm = heat_map(cap)
     ai = ai_usage(cap)
     api = api_usage(cap)
+    if contract and contract.get("headcount"):
+        api["headcount"] = contract["headcount"]
+        api["entitlement"] = entitlement(contract["headcount"])
+    if contract and contract.get("api_allowance_calls") is not None:
+        api["entitlement"] = {**(api.get("entitlement") or {}), "calls": contract["api_allowance_calls"], "basis": "contract", "source": "customer order form"}
     props = proposals(cap, hm, ai, api, prices)
-    return {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")), "levers_version": LEVERS["version"],
+    out = {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")), "levers_version": LEVERS["version"],
             "heat_map": hm, "ai": ai, "api": api, "proposals": props, "rollup": rollup(props)}
+    out["credits"] = credits.plan(out, contract)
+    per_type, auto_type = process_volume(cap, hm)
+    out["process_volume"] = {t: {"events": n, "auto": auto_type[t]} for t, n in per_type.most_common()}
+    from usage import worth
+    out["agent_worth"] = worth.assess(out, contract)
+    from usage import apidiet
+    out["api_diet"] = apidiet.assess(out, contract)
+    return out
