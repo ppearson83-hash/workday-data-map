@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Apply the PSA migrations (PSA-001) on top of the shared core (run blueprint/core/migrate.sh first) to a Postgres database, in order, once each.
+#   blueprint/psa/migrate.sh                  uses PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE like psql
+#   blueprint/psa/migrate.sh -d mydb          any extra arguments go to psql
+# Each file runs in one transaction together with its row in psa_schema_migration, so a failed file leaves
+# nothing behind and a second run applies nothing. A file that changed after it was applied is an error:
+# add a new migration instead of editing an old one.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)/migrations"
+PSQL=(psql -X -q -v ON_ERROR_STOP=1 "$@")
+"${PSQL[@]}" -c "set client_min_messages = warning; create table if not exists psa_schema_migration (
+  version text primary key, sha256 text not null, applied_at timestamptz not null default now())"
+for v in $("${PSQL[@]}" -A -t -c "select version from psa_schema_migration order by version"); do
+  [ -f "$DIR/$v.sql" ] || { echo "migration $v is recorded as applied but its file is missing" >&2; exit 1; }
+done
+applied=0
+for f in "$DIR"/[0-9]*.sql; do
+  v="$(basename "$f" .sql)"
+  sum="$(sha256sum "$f" | cut -d' ' -f1)"
+  have="$("${PSQL[@]}" -A -t -c "select sha256 from psa_schema_migration where version = '$v'")"
+  if [ -n "$have" ]; then
+    [ "$have" = "$sum" ] || { echo "migration $v was changed after it was applied (add a new migration instead)" >&2; exit 1; }
+    continue
+  fi
+  { echo 'begin;'; cat "$f"; echo; echo "insert into psa_schema_migration (version, sha256) values ('$v', '$sum');"; echo 'commit;'; } \
+    | "${PSQL[@]}" -f -
+  echo "applied $v"
+  applied=$((applied + 1))
+done
+echo "psa migrations: $applied applied, $(ls "$DIR"/[0-9]*.sql | wc -l) in total"

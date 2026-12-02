@@ -1,0 +1,127 @@
+{
+  "table": "supervisory_organization",
+  "data_source": "supervisoryOrganizations",
+  "fields": [
+    "code",
+    "name",
+    "superiorOrganization",
+    "supervisoryManager",
+    "location_Primary",
+    "subtype",
+    "organizationLevelFromTop",
+    "employeeCount",
+    "availabilityDate"
+  ],
+  "rows": [
+    {
+      "code": "SUP1.0",
+      "name": "Next Level Enterprise",
+      "superiorOrganization": null,
+      "supervisoryManager": "Steve Morgan",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 1,
+      "employeeCount": 1,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP2.0",
+      "name": "Executive Management Group",
+      "superiorOrganization": "Next Level Enterprise",
+      "supervisoryManager": "Steve Morgan",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 2,
+      "employeeCount": 4,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP3.1",
+      "name": "Human Resources",
+      "superiorOrganization": "Executive Management Group",
+      "supervisoryManager": "Logan McNeil",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 3,
+      "employeeCount": 2,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP3.2",
+      "name": "Finance & Administration",
+      "superiorOrganization": "Executive Management Group",
+      "supervisoryManager": "Teresa Serrano",
+      "location_Primary": "New York",
+      "subtype": "Department",
+      "organizationLevelFromTop": 3,
+      "employeeCount": 3,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP3.3",
+      "name": "Operations",
+      "superiorOrganization": "Executive Management Group",
+      "supervisoryManager": "Maximilian Schneider",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 3,
+      "employeeCount": 3,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP4.1",
+      "name": "Recruitment",
+      "superiorOrganization": "Human Resources",
+      "supervisoryManager": "Carmen Cortes",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 4,
+      "employeeCount": 0,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP4.2",
+      "name": "Customer Support Center",
+      "superiorOrganization": "Operations",
+      "supervisoryManager": "Susan Steinberg",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 4,
+      "employeeCount": 3,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP4.3",
+      "name": "Research & Development",
+      "superiorOrganization": "Operations",
+      "supervisoryManager": "James Brooks",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 4,
+      "employeeCount": 2,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP4.4",
+      "name": "Sales & Marketing",
+      "superiorOrganization": "Operations",
+      "supervisoryManager": "Jake Lee",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 4,
+      "employeeCount": 4,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    },
+    {
+      "code": "SUP5.1",
+      "name": "Customer Support - US West",
+      "superiorOrganization": "Customer Support Center",
+      "supervisoryManager": "Enrique Vasquez",
+      "location_Primary": "San Francisco",
+      "subtype": "Department",
+      "organizationLevelFromTop": 5,
+      "employeeCount": 5,
+      "availabilityDate": "2000-01-01T08:00:00.000Z"
+    }
+  ]
+}

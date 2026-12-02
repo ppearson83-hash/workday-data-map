@@ -31,22 +31,22 @@ From `blueprint/check/synonyms.csv` (input for HR-001; `core` is the shared core
 
 ### Person or party
 
-The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers. PSA-001 points worker at person and employment; FIN-005 links worker payees to person.
+The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee). PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA customer stays until FIN-005 moves party into the core; FIN-005 links worker payees to person.
 
 - core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at
 - hr: no table
 - finance `party`: id, name, tax_id, country, roles, status, default_currency, payment_terms_days, external_ids, valid_from, valid_to
-- psa `worker`: id, company_id, org_unit_id, manager_id, full_name, email, job_title, worker_type, location, weekly_capacity_hours, cost_rate, cost_currency, hire_date, end_date, active, bio, attributes, created_at, updated_at
+- psa `worker_profile`: employment_id, weekly_capacity_hours, cost_rate, cost_currency, location, bio, attributes, created_at, updated_at
 - psa `customer`: id, name, status, category, default_currency, payment_terms_days, billing_email, billing_address, tax_id, notes, attributes, created_at, updated_at
 
 ### Approval task
 
-An approval or to-do step that a person or agent decides on. PSA approval_task maps onto the core bp_task (PSA-001, HR-003).
+An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).
 
 - core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at
 - hr: no table
 - finance: no table
-- psa `approval_task`: id, entity_type, entity_id, step, assignee_id, status, ai_recommendation, decided_at, created_at, updated_at
+- psa: no table
 
 ### Process or approval definition
 

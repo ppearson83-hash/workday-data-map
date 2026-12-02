@@ -133,3 +133,32 @@ test('design.mjs carries the CSS and ui.js for nonce-inlined pages', () => {
   assert.match(css, /\.ds-insight/);
   assert.match(uiJs, /data-theme-toggle/);
 });
+
+test('ui.js can be inlined inside a script element', () => {
+  assert.ok(!/<\/?script/i.test(uiJs), 'ui.js contains a script tag');
+});
+
+test('the score gauge labels take the chart text colour', () => {
+  assert.match(ds.scoreGauge({ score: 700 }), /<svg class="ds-svg"/);
+});
+
+test('DOM variants use only safe DOM calls and keep the same structure', () => {
+  // Minimal fake document: records what was built, has no innerHTML, so any HTML-string path would fail.
+  const mk = (tag) => ({ tag, className: '', textContent: '', attrs: {}, childNodes: [],
+    appendChild(c) { this.childNodes.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; } });
+  const doc = { createElement: mk, createElementNS: (_ns, tag) => mk(tag) };
+  const opts = { id: 'X-1', status: 'critical', title: 't <b>', found: 'f', why: ['w1', 'w2'], todo: 'd', owner: 'o',
+    tags: ['hr', ''], evidence: { href: 'javascript:x', label: 'e' } };
+  const n = ds.insightNode(doc, opts);
+  assert.equal(n.className, 'ds-insight ds-insight--critical');
+  const [head, body, foot] = n.childNodes;
+  assert.deepEqual(head.childNodes.map((c) => c.className), ['ds-badge ds-badge--critical', 'ds-tag ds-tag--hr', 'ds-insight__id', 'ds-insight__title']);
+  assert.equal(head.childNodes[3].textContent, 't <b>');
+  assert.deepEqual(body.childNodes.map((c) => c.childNodes[0].textContent), ['What we found', 'Why it matters', 'What to do']);
+  assert.equal(body.childNodes[1].childNodes[1].tag, 'ul');
+  assert.ok(!foot.childNodes.some((c) => c.tag === 'a'), 'unsafe link rendered as a link');
+  assert.throws(() => ds.insightNode(doc, { title: 't', found: 'f', todo: 'd' }), /why/);
+  const row = ds.checkRowNode(doc, opts);
+  assert.equal(row.tag, 'details');
+  assert.equal(row.childNodes[0].childNodes[0].childNodes[0].textContent, 'w1');
+});

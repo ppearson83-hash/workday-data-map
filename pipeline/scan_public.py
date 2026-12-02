@@ -11,7 +11,7 @@ Exits 1 on any uncleared hit, so a planted worker name, e-mail, tenant host or r
 --kb also reports the tenant-sourced parts of the knowledge-base copies (files with 'tenant' in the
 name, tenant_* columns, rows with source=tenant). Those are never published: the report says why.
 """
-import argparse, csv, fnmatch, gzip, io, json, os, re, sys
+import argparse, csv, fnmatch, gzip, hashlib, io, json, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -34,6 +34,8 @@ RULES = [
      r'(?i)(?:row|record|instance|object)_?counts?$|^n_?(?:rows|records|instances)$|^num_rows$|^(?:rows|count)$'),
     ('tenant_column', 'tenant_* column or key', 'header', r'(?i)^tenant_|_tenant$'),
     ('tenant_file', "file name that says tenant or snapshot", 'filename', r'(?i)tenant|snapshot'),
+    ('snapshot_marker', 'private snapshot manifest (assessment/snapshots/store.py, ASM-005)', 'value',
+     r'wdmap-private-' + r'snapshot'),
 ]
 COMPILED = [(rid, desc, where, re.compile(rx)) for rid, desc, where, rx in RULES]
 
@@ -57,8 +59,9 @@ def cleared(clearances, rule, file, field, text):
 
 
 class Scan:
-    def __init__(self, clearances):
+    def __init__(self, clearances, snapshot_hashes=None):
         self.clearances = clearances
+        self.snapshot_hashes = snapshot_hashes or {}  # sha256 -> 'snapshot id/file' from the private store
         self.files = 0
         self.hits = []      # uncleared
         self.cleared = {}   # (rule, file, reason) -> count
@@ -81,6 +84,11 @@ class Scan:
                 self.cleared[k] = self.cleared.get(k, 0) + 1
             else:
                 self.hits.append((rid, file, field, m.group(0)[:80], text[:160]))
+
+    def snapshot_copy(self, rel, raw):
+        hit = self.snapshot_hashes.get(hashlib.sha256(raw).hexdigest()) if len(raw) >= SNAPSHOT_MIN_BYTES else None
+        if hit:  # a byte-for-byte copy of a stored snapshot file, whatever it is called (ASM-005)
+            self.hits.append(('snapshot_file', rel, None, hit, 'same bytes as a private snapshot file'))
 
     def table(self, file, tbl):
         import pyarrow as pa
@@ -112,8 +120,10 @@ class Scan:
         self.files += 1
         self.check('filename', rel, None, os.path.basename(rel))
         raw = open(path, 'rb').read()
+        self.snapshot_copy(rel, raw)
         if rel.endswith('.gz'):
             raw = gzip.decompress(raw)
+            self.snapshot_copy(rel, raw)
             rel_inner = rel[:-3]
         else:
             rel_inner = rel
@@ -142,6 +152,28 @@ class Scan:
             text = raw.decode('utf-8', 'replace')
             for line in text.splitlines():
                 self.check('value', rel, None, line)
+
+
+SNAPSHOT_MIN_BYTES = 64  # empty and tiny files ({} or a bare header) match too much to mean a copy
+
+
+def snapshot_hashes(store):
+    """File hashes from the private snapshot store, when this machine has one (ASM-005). CI has none: there the
+    marker rule and the file-name rule do the work."""
+    out = {}
+    if not store or not os.path.isdir(store):
+        return out
+    for d in sorted(os.listdir(store)):
+        mp = os.path.join(store, d, 'snapshot.json')
+        if os.path.isfile(mp):
+            try:
+                for f, h in json.load(open(mp, encoding='utf-8')).get('files', {}).items():
+                    p = os.path.join(store, d, os.path.basename(f))
+                    if os.path.isfile(p) and os.path.getsize(p) >= SNAPSHOT_MIN_BYTES:
+                        out[h] = f'{d}/{f}'
+            except (ValueError, OSError):
+                continue
+    return out
 
 
 def pa_buffer(raw):
@@ -205,7 +237,7 @@ def main(argv=None):
         if not os.path.exists(t):
             print(f'scan_public: {t} does not exist (run node pipeline/publish.mjs first)', file=sys.stderr)
             return 2
-    s = Scan(load_clearances(a.clearances))
+    s = Scan(load_clearances(a.clearances), snapshot_hashes(os.environ.get('WDMAP_SNAPSHOT_DIR')))
     for t in targets:
         for p, rel in walk(t):
             s.file(p, rel)
