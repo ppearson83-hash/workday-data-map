@@ -38,7 +38,7 @@
  {
   "number": 173,
   "title": "INT-015: no live run without a named owner sign-off on the current mapping",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
  },
  {
@@ -58,5 +58,11 @@
   "title": "Read MIGRATE_SETTINGS from the repository secret in capture and tenant workflows",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/176"
+ },
+ {
+  "number": 178,
+  "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
  }
 ]
