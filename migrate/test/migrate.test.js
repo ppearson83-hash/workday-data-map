@@ -367,3 +367,31 @@ test('ledger map: one shape shared with the Finance export, applied to accounts 
   assert.equal(mapAccount({ account_map: { 2000: '2100' }, dimension_map: {} }, 2000), '2100');
   assert.match(validateLedgerMap({ account_map: { _x: '100', abc: '200' }, dimension_map: {} }).join('|'), /underscore.*not an account code the pipeline produces/);
 });
+
+test('data dictionary: every loaded field has a row, and dropped or renamed blueprint columns do not count', async () => {
+  const { build, stagingColumns } = await import('../tools/dictionary.mjs');
+  const { problems, rows } = build();
+  assert.deepEqual(problems, []);
+  assert.ok(rows.length > 30);
+  const cols = stagingColumns({ core: [
+    'create table a (\n  id uuid primary key, -- note );\n  name text\n);\ncreate table b  (id uuid);\nalter table a\n  add column x int,\n  add column y text;',
+    'alter table a drop column name;\nalter table a rename column x to z;\ndrop table b;' ] });
+  assert.deepEqual([...cols].sort(), ['core.a.id', 'core.a.y', 'core.a.z']);
+});
+
+test('in Actions the full result is sealed and only statuses, codes, dates and counts are printed', async () => {
+  const { emit, emitError } = await import('../cli.mjs');
+  const { mkdtempSync, readFileSync: rf } = await import('node:fs');
+  const dir = mkdtempSync('/tmp/mg-seal-');
+  const r = { status: 'ok', mode: 'dry_run', accounts: [{ name: 'Cash', number: '1000' }], periods: [{ period: '2021-10', lines: 12, debit: 1234.5, status: 'pass' }],
+    open_total: 99, to_create: { accounts: 3 }, package: { import_status: 'Completed', import_error: 'Customer ACME missing' }, note: 'ACME Ltd', 'ACME Ltd': 1 };
+  const shown = emit(r, { MIGRATE_SEAL_DIR: dir });
+  assert.deepEqual(shown, { status: 'ok', mode: 'dry_run', accounts: { rows: 1 }, periods: { rows: 1 }, to_create: { accounts: 3 }, package: {}, key_7: 1, sealed: true });
+  assert.ok(!JSON.stringify(shown).includes('ACME') && !JSON.stringify(shown).includes('1234'));
+  assert.deepEqual(JSON.parse(rf(`${dir}/result.json`, 'utf8')), r);
+  assert.equal(emit(r, {}), r);
+  const e = Object.assign(new Error('BC POST 400: company "ACME" not found'), { status: 400, code: 'BadRequest' });
+  assert.equal(emitError(e, { MIGRATE_SEAL_DIR: dir }), 'failed: http_status=400 code=BadRequest (message sealed)');
+  assert.match(rf(`${dir}/result.json`, 'utf8'), /ACME/);
+  assert.match(emitError(e, {}), /ACME/);
+});

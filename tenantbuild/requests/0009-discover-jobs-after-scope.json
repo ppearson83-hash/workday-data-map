@@ -1,0 +1,39 @@
+{
+ "note": "TB-006: job reads after adding the Jobs & Positions and Integration scopes to the integration client. Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {
+   "name": "job_family_groups",
+   "service": "Human_Resources",
+   "get": "Get_Job_Family_Groups",
+   "count": 5
+  },
+  {
+   "name": "job_families",
+   "service": "Human_Resources",
+   "get": "Get_Job_Families",
+   "count": 5
+  },
+  {
+   "name": "job_profiles",
+   "service": "Human_Resources",
+   "get": "Get_Job_Profiles",
+   "count": 3
+  },
+  {
+   "name": "ref_job_level",
+   "service": "Integrations",
+   "get": "Get_References",
+   "count": 100,
+   "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Management_Level_ID</wd:Reference_ID_Type></wd:Request_Criteria>"
+  },
+  {
+   "name": "ref_job_category",
+   "service": "Integrations",
+   "get": "Get_References",
+   "count": 100,
+   "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Job_Category_ID</wd:Reference_ID_Type></wd:Request_Criteria>"
+  }
+ ]
+}

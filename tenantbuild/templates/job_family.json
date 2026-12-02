@@ -1,0 +1,19 @@
+{
+ "object": "job_family",
+ "title": "Job families",
+ "about": "One row per job family: a set of related jobs, such as Software Engineering or Payroll. Load these before job family groups and job profiles, because both point at them.",
+ "operation": "Human_Resources.Put_Job_Family",
+ "read": "Human_Resources.Get_Job_Families",
+ "key": "job_family_id",
+ "columns": [
+  {"name": "job_family_id", "label": "Job family ID", "required": true, "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "help": "Your code for the family. It becomes the Workday Job_Family_ID and is how a rerun finds it again.", "example": "TB_ENG"},
+  {"name": "name", "label": "Name", "required": true, "max": 100, "example": "TB Engineering"},
+  {"name": "summary", "label": "Summary", "max": 500, "help": "One line on what the family covers.", "example": "Builds and runs the product."},
+  {"name": "effective_date", "label": "Effective date", "type": "date", "default": "2000-01-01", "help": "When the family starts. Use an early date for setup data.", "example": "2000-01-01"},
+  {"name": "inactive", "label": "Inactive", "type": "bool", "default": "no", "example": "no"}
+ ],
+ "notes": [
+  "Job profiles join a family from the job profile template, not here. An update to a family that already has job profiles is blocked, because Put_Job_Family can replace the profile list, unless the run allows it (allow_unowned_replace).",
+  "Records are created with Add_Only=true, so a create can never overwrite a family someone made by hand in between the plan and the write."
+ ]
+}

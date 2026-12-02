@@ -43,21 +43,20 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
-| 2 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | in_progress | yes |
-| 3 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | yes |
-| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 6 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
-| 7 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
-| 8 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
-| 9 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 10 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | yes |
-| 11 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 12 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 13 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008, FIN-003 |
-| 14 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-013, INT-014 |
-| 15 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 16 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
+| 2 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | yes |
+| 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
+| 4 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 5 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
+| 6 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
+| 7 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
+| 8 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 9 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | yes |
+| 10 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 11 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 12 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008, FIN-003 |
+| 13 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-013 |
+| 14 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
+| 15 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
 
 ## MCP and AI platform
 
@@ -67,7 +66,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002, FIN-006 |
+| 3 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002 |
 | 4 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 5 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-005 |
 | 6 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
@@ -102,7 +101,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 12 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-002, HR-017, HR-023 |
 | 13 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | waits on HR-022 |
 | 14 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, HR-022, SEC-014, MAP-016 |
-| 15 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, INT-014, INT-015, SEC-016 |
+| 15 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, INT-015, SEC-016 |
 | 16 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-017, INT-015, SEC-010, SEC-008 |
 | 17 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-010, FIN-014 |
 | 18 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-003, ASM-009, SEC-010, SEC-008 |
@@ -117,23 +116,20 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | in_progress | yes |
-| 2 | FIN-026 Link Finance operations to their business processes in the Finance chain | P1 | in_progress | yes |
-| 3 | FIN-027 Add the Payroll operations Finance needs to the Finance knowledge base | P2 | picked | yes |
-| 4 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-017, HR-008 |
-| 5 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
-| 6 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
-| 7 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on MAP-005, MAP-009 |
-| 8 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on HR-003, SEC-009 |
-| 9 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | yes |
-| 10 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
-| 11 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-012, PSA-008, HR-003 |
-| 12 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003 |
-| 13 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, HR-003 |
-| 14 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
-| 15 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
-| 16 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
-| 17 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | yes |
+| 1 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | in_progress | waits on MAP-005, MAP-009 |
+| 2 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | in_progress | yes |
+| 3 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-017, HR-008 |
+| 4 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
+| 5 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
+| 6 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on HR-003, SEC-009 |
+| 7 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | yes |
+| 8 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on PSA-005, PSA-007, AI-005, SEC-009 |
+| 9 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-007, FIN-012, PSA-008, HR-003 |
+| 10 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003 |
+| 11 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, HR-003 |
+| 12 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
+| 13 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
+| 14 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
 
 ## PSA app
 
@@ -150,7 +146,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 7 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
 | 8 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
 | 9 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
-| 10 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-006, FIN-007 |
+| 10 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-007 |
 | 11 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
 | 12 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011 |
 | 13 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007 |
@@ -205,16 +201,14 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | in_progress | yes |
-| 2 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | yes |
-| 3 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
-| 4 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
-| 5 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
-| 6 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 7 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 8 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | yes |
-| 9 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 10 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 1 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | in_progress | yes |
+| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
+| 3 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 4 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
+| 5 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
+| 6 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | yes |
+| 7 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | yes |
+| 8 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 
@@ -224,7 +218,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 |---|---|---|---|---|
 | 1 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 2 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
-| 3 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on INT-014 |
+| 3 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | proposed | waits on INT-029 |
 | 5 | INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report | P1 | proposed | waits on INT-029 |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |

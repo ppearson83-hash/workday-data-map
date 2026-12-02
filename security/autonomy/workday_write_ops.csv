@@ -4,4 +4,7 @@ Time_Tracking.Put_Reported_Time_Blocks_for_Worker,rule_completed,,R-TIME-001,Rep
 Professional_Services_Automation.Add_Update_Expense_Report,draft_only,,,Expense report; Auto_Complete is forced false so approvals stay with people.
 Resource_Management.Put_Project_Task,rule_completed,,R-SETUP-001,Project plan task (setup data; no money; no business process).
 Human_Resources.Put_Location,rule_completed,,R-SETUP-001,Location setup data on a demo or sandbox tenant (no business process).
+Human_Resources.Put_Job_Family,rule_completed,,R-SETUP-001,Job family setup data on a demo or sandbox tenant (no business process).
+Human_Resources.Put_Job_Family_Group,rule_completed,,R-SETUP-001,Job family group setup data on a demo or sandbox tenant (no business process).
+Human_Resources.Submit_Job_Profile,draft_only,,,Job profile setup data; Auto_Complete is forced false so any job profile process steps stay with people.
 POST absenceManagement/workers/{id}/requestTimeOff,rule_completed,,R-TOFF-001,Time off request; Workday routes it for approval.

@@ -99,3 +99,5 @@ A pull request that changes `mcp/live.js`, `mcp/write_allowlist.js` or `evals/li
 # Plain-English SQL pack (AI-032)
 
 `nl2sql/cases.jsonl` holds golden questions for the explorer's "Ask in plain English" box, each with a reference query on `data/`. `python3 evals/nl2sql/run.py` (run by `tests/test_nl2sql.py` in CI) checks every reference query runs and passes the browser's checks; `--endpoint <site>/api/nl2sql` asks the deployed model each question and scores the SQL it writes (pass when the result holds the reference answer; min 0.75).
+
+Live score, 2026-12-02 (Workers AI `@cf/qwen/qwen2.5-coder-32b-instruct`, before the keyword and DISTINCT prompt rules): 13 of 15. The misses were an unquoted `check` column (NL-012) and a list cut short by repeated names under LIMIT 200 (NL-005).

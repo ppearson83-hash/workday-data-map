@@ -60,7 +60,29 @@ def root_operation(xml_text):
     return kids[0].tag[len(WD) + 2:-len("_Request")]
 
 
-def check_soap(service, xml_text, apply):
+def draft_auto_complete(xml_text):
+    """The Auto_Complete value of the request's one Business_Process_Parameters, read from the parsed tree.
+    Returns None unless the request holds exactly one Business_Process_Parameters (its direct child) with exactly one
+    Auto_Complete, and no other Auto_Complete anywhere: comments, nesting and repeats can't change the answer."""
+    req = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)[0][0]
+    bpp = [el for el in req.iter(f"{{{WD}}}Business_Process_Parameters")]
+    acs = [el for el in req.iter(f"{{{WD}}}Auto_Complete")]
+    if len(bpp) != 1 or len(acs) != 1 or bpp[0] not in list(req) or acs[0] not in list(bpp[0]):
+        return None
+    return (acs[0].text or "").strip()
+
+
+def demo_tenants():
+    return set(json.load(open(OPS_PATH)).get("demo_tenants", []))
+
+
+def auto_complete_allowed(op, tenant_fp):
+    """A draft_only operation may auto-complete only where ops.json says so and only on a listed demo tenant."""
+    e = write_ops().get(op) or {}
+    return bool(e.get("demo_auto_complete")) and tenant_fp in demo_tenants()
+
+
+def check_soap(service, xml_text, apply, tenant_fp=None):
     """Return 'read' or 'write', or raise Refused. Pure: tests call it directly."""
     if not re.fullmatch(r"[A-Za-z_]+", service):
         raise Refused("bad service name")
@@ -70,6 +92,11 @@ def check_soap(service, xml_text, apply):
     entry = write_ops().get(f"{service}.{op}")
     if not entry:
         raise Refused(f"{service}.{op} is not on tenantbuild/ops.json")
+    if entry.get("tier") == "draft_only":
+        allowed = ("false", "true") if auto_complete_allowed(f"{service}.{op}", tenant_fp) else ("false",)
+        if draft_auto_complete(xml_text) not in allowed:
+            raise Refused(f"{service}.{op} is draft_only: it must send Business_Process_Parameters with Auto_Complete false"
+                          " (true only on a demo tenant listed on ops.json, rule R-SETUP-002)")
     if not apply:
         raise Refused(f"{service}.{op} is a write and this run is a preview (apply is off)")
     return "write"
@@ -108,7 +135,7 @@ class Client:
     def soap(self, service, body_xml):
         """Send one request; returns (http_status, response_bytes). A SOAP fault comes back as status 500, not raised."""
         xml_text = envelope(body_xml)
-        kind = check_soap(service, xml_text, self.apply)
+        kind = check_soap(service, xml_text, self.apply, tenant_fingerprint(self.s["tenant"]))
         tries = 1 if kind == "write" else 4   # a write is never retried: the next run re-reads and re-plans
         for attempt in range(tries):
             self.calls[kind] += 1
