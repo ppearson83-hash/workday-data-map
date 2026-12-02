@@ -104,7 +104,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 14 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, SEC-016 |
 | 15 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-017, SEC-010, SEC-008 |
 | 16 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-010, FIN-014 |
-| 17 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-003, ASM-009, SEC-010, SEC-008 |
+| 17 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-009, SEC-010, SEC-008 |
 | 18 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-010 |
 | 19 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-002, HR-012, HR-017, SEC-011 |
 | 20 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-002, HR-004, HR-007, HR-019 |
@@ -166,8 +166,8 @@ Owns: `health/`, `backlog/health/`.
 | 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
 | 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
 | 11 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | yes |
-| 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on ASM-003, TH-019, TH-021 |
-| 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, ASM-003, TH-021 |
+| 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
+| 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
 | 14 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
 | 15 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on ASM-012, TH-011 |
 | 16 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
@@ -183,11 +183,10 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | in_progress | yes |
-| 2 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 1 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | in_progress | yes |
+| 2 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | in_progress | yes |
 | 3 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | yes |
-| 4 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
-| 5 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003 |
+| 4 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | yes |
 
 ## Integration engine
 

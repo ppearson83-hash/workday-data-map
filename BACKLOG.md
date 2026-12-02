@@ -3077,7 +3077,7 @@ Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, CHRO-16. Depends on: n
 
 ### ASM-003 Enforce privacy controls for pay equity and special-category checks
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** Pay equity checks use gender and ethnicity; individual results must never be exposed.
 
@@ -3113,7 +3113,7 @@ Personas: ciso, cio, ceo. From wishes: CHRO-17, CISO-16. Depends on: SEC-003. Ev
 
 ### ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Reporting deadlines are the buying trigger. The first EU pay transparency report is due by June 2027 on calendar year 2026, so the pack has to exist while the 2026 data can still be checked.
 
@@ -3331,7 +3331,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-21, CEO-17, CHRO-22, MGR-17. Depends 
 
 ### ASM-012 Run checks continuously and diff results at each Workday release
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** A one-off review goes stale; a subscription needs change over time.
 
