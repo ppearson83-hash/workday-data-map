@@ -1,4 +1,4 @@
--- AI-040, migration 0035: the owner's standing rule is no paid services, so the tenant ships with a model budget
+-- AI-040, migration 0034: the owner's standing rule is no paid services, so the tenant ships with a model budget
 -- of 0, and a 0 budget means "free models only", not "no model at all".
 --
 -- * A run says whether its model is paid (agent_run.paid). The model gateway (mcp/act/trace.mjs) declares it from the
@@ -23,7 +23,7 @@ comment on column model_budget.monthly_limit is 'Paid model spend allowed per ca
 update model_budget set allow_free = false where monthly_limit = 0;
 
 alter table agent_run add column paid boolean not null default true;
-comment on column agent_run.paid is 'Whether the run''s model is priced. A free run can never record a cost and never counts against a limit. Runs from before 0035 count as paid. AI-040.';
+comment on column agent_run.paid is 'Whether the run''s model is priced. A free run can never record a cost and never counts against a limit. Runs from before 0034 count as paid. AI-040.';
 
 -- In the currency the existing budgets already use, so it never clashes with them.
 insert into model_budget (scope, monthly_limit, currency, note)

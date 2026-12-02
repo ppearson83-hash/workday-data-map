@@ -48,7 +48,7 @@ def w():
         run(os.path.join(CORE, 'seed.sh'), '-d', name)
         w = W(name, login)
         w.sql(f"update person set auth_user_id = gen_random_uuid(); create role {login} nologin; grant core_app to {login};")
-        # The shipped policy allows free models only (0035); these tests cost runs, so they start with no budget.
+        # The shipped policy allows free models only (0034); these tests cost runs, so they start with no budget.
         w.shipped_budget = w.val("select monthly_limit || ' ' || currency || ' ' || allow_free from model_budget where scope = 'tenant'")
         w.sql("delete from model_budget;")
         people = w.val("select string_agg(id::text, ' ' order by public_id) from person").split()

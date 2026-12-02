@@ -59,7 +59,7 @@ const budgetError = (e) => (/MODEL_BUDGET_EXCEEDED/.test(e?.message || '') ? new
 
 const paid = (price) => Boolean(price.input_per_mtok || price.output_per_mtok);
 
-// The core decides (0035): a paid run needs budget left (a 0 budget refuses it before any call); a free run passes
+// The core decides (0034): a paid run needs budget left (a 0 budget refuses it before any call); a free run passes
 // unless a budget stops free models too.
 export async function checkBudget(db, session, isPaid = true) {
   try { await asSession(db, session, (tx) => tx.query('select core_model_budget_check($1)', [isPaid])); }

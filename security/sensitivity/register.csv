@@ -1371,5 +1371,5 @@ core,leave_ledger,event_id,employment,Leave request or balance movement of a per
 core,autonomy_agent_counter,agent,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
 core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
 core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
-core,agent_run,paid,internal,"Agent run metadata: whether the model is priced (AI-040).",blueprint/core/migrations/0035_free_models_only.sql
-core,model_budget,allow_free,internal,"Model-spend budget configuration set by the owner (AI-040).",blueprint/core/migrations/0035_free_models_only.sql
+core,agent_run,paid,internal,"Agent run metadata: whether the model is priced (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
+core,model_budget,allow_free,internal,"Model-spend budget configuration set by the owner (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
