@@ -12,6 +12,16 @@ import synthetic_pull  # noqa: E402
 AT = "2026-12-01T06:00:00Z"
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _restore_sockets():
+    """`score` switches off the network for its process (capture._no_network); give it back for later test files."""
+    import socket
+    saved = {k: getattr(socket, k) for k in ("socket", "create_connection", "getaddrinfo")}
+    yield
+    for k, v in saved.items():
+        setattr(socket, k, v)
+
+
 def _score(tmp_path, tag, mutate=None):
     out = tmp_path / tag
     synthetic_pull.write(str(out))
