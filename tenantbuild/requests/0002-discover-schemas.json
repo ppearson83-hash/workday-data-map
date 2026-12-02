@@ -1,0 +1,13 @@
+{
+ "note": "TB-002: schema subsets for the foundation package operations, plus a sample of locations and organisations, read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "Human_Resources.Put_Location", "schema": "Human_Resources", "elements": ["Put_Location_Request", "Put_Location_Response", "Get_Locations_Request", "Get_Locations_Response"]},
+  {"name": "Human_Resources.Put_Job_Family", "schema": "Human_Resources", "elements": ["Put_Job_Family_Request", "Put_Job_Family_Group_Request", "Get_Job_Families_Request"]},
+  {"name": "Human_Resources.Put_Job_Profile", "schema": "Human_Resources", "elements": ["Put_Job_Profile_Request", "Get_Job_Profiles_Request"]},
+  {"name": "Human_Resources.Add_Update_Organization", "schema": "Human_Resources", "elements": ["Add_Update_Organization_Request", "Get_Organizations_Request", "Get_Organizations_Response"]},
+  {"name": "locations", "service": "Human_Resources", "get": "Get_Locations", "count": 5},
+  {"name": "organizations", "service": "Human_Resources", "get": "Get_Organizations", "count": 3}
+ ]
+}

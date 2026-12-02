@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Time zone,Currency,Address line 1,City,State or region,Postal code,Country
+FX_HQ,Fixture HQ renamed,Business site,Local office,US/Central,USD,1 Fixture Way,Austin,TX,78701,US
+FX_SAME,Fixture Same,Business site,Local office,US/Central,USD,2 Fixture Way,Austin,TX,78701,US
+FX_NEW,Fixture New,Business site;Payroll tax,Local office,US/Central,USD,3 Fixture Way,Austin,TX,78701,US
+FX_BAD,,Spaceport,Local office,US/Central,usd,4 Fixture Way,Austin,TX,78701,USA
+FX_NEW,Duplicate,Business site,Local office,US/Central,USD,5 Fixture Way,Austin,TX,78701,US

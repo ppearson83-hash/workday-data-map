@@ -1,0 +1,6 @@
+{
+ "note": "The only Workday write operations Tenant Build may send (TB-002). Each must also be a row in security/autonomy/workday_write_ops.csv with a tier other than human_only (tenantbuild/tests check it). Setup data only: no business process, no money. Pay, invoice and payment writes are human_only under SEC-002 and can never be added here.",
+ "operations": [
+  {"operation": "Human_Resources.Put_Location", "object": "location", "read_back": "Human_Resources.Get_Locations"}
+ ]
+}

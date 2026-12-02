@@ -22,8 +22,14 @@
   // SEC-017: shared rate limits for the anonymous /mcp (per Cloudflare location; mcp/server.js sharedLimited).
   "ratelimits": [
     { "name": "MCP_RATE_CLIENT", "namespace_id": "1701", "simple": { "limit": 60, "period": 60 } },
-    { "name": "MCP_RATE_ALL", "namespace_id": "1702", "simple": { "limit": 1200, "period": 60 } }
+    { "name": "MCP_RATE_ALL", "namespace_id": "1702", "simple": { "limit": 1200, "period": 60 } },
+    // AI-032: each /api/nl2sql call runs a model, so 6 a minute per address and 120 a minute overall
+    { "name": "NL2SQL_RATE_CLIENT", "namespace_id": "1703", "simple": { "limit": 6, "period": 60 } },
+    { "name": "NL2SQL_RATE_ALL", "namespace_id": "1704", "simple": { "limit": 120, "period": 60 } }
   ],
+  // AI-032: Workers AI (free daily allowance) writes SQL for the explorer's "Ask in plain English" box unless an
+  // ANTHROPIC_API_KEY Worker secret is set, which switches it to Claude (nl2sql/server.mjs).
+  "ai": { "binding": "AI" },
   // SEC-025: append-only ledger of live tenant writes, a SQLite Durable Object (free plan). worker/ledger.js.
   // SEC-026: registry of live endpoint sign-ins, so one session can be ended (class LiveSessions in worker/index.js).
   "durable_objects": { "bindings": [{ "name": "WRITE_LEDGER", "class_name": "WriteLedger" }, { "name": "LIVE_SESSIONS", "class_name": "LiveSessions" }] },
