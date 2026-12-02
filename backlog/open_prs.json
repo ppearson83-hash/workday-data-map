@@ -12,21 +12,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
  },
  {
-  "number": 180,
-  "title": "FIN-017: request and response fields of the essential Finance operations",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
- },
- {
   "number": 187,
   "title": "TH-004: score a connector pull with the health checks",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/187"
  },
  {
   "number": 188,
   "title": "FIN-028: intercompany journals and eliminated consolidation",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/188"
  },
  {
@@ -52,5 +46,23 @@
   "title": "migrate: employees through the shared staging run (INT-029, first slice)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/193"
+ },
+ {
+  "number": 194,
+  "title": "SEC-033: gated pull plan from tenant health packs",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/194"
+ },
+ {
+  "number": 195,
+  "title": "ASM-003: privacy controls for pay equity and special-category checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/195"
+ },
+ {
+  "number": 196,
+  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0017)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  }
 ]
