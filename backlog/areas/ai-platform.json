@@ -937,6 +937,30 @@
    ],
    "depends_on": [],
    "status": "done"
+  },
+  {
+   "id": "AI-032",
+   "title": "Ask the explorer's SQL tab in plain English",
+   "type": "build",
+   "problem": "The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.",
+   "outcome": "An ask box in the SQL tab turns a plain-English question into a read-only query over the public map, shows the SQL before it runs, and works on the free hosting plan. A stronger model can be switched on later with one secret.",
+   "personas": [
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A plain-English question returns SQL that the person sees and can edit before it runs.",
+    "Only read-only statements over the public map tables are run; anything else is refused with a reason.",
+    "A set of golden questions in evals/nl2sql passes in CI.",
+    "It works with no paid key on the Worker, and uses a stronger model when the key is present."
+   ],
+   "depends_on": [],
+   "status": "done"
   }
  ]
 }

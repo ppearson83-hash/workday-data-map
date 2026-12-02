@@ -27,6 +27,8 @@ core,person,legal_name,internal,Name and work identity; personal details live in
 core,person,work_email,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
 core,person,auth_user_id,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
 core,person,created_at,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
+core,person,preferred_given_name,internal,"Name the person uses at work; falls back to the legal given name.",blueprint/core/migrations/0015_names_and_address_keys.sql
+core,person,preferred_family_name,internal,"Name the person uses at work; falls back to the legal family name.",blueprint/core/migrations/0015_names_and_address_keys.sql
 core,person_contact,person_id,contact,Home contact details.,blueprint/core/migrations/0002_person.sql
 core,person_contact,home_address,contact,Personal contact detail.,blueprint/core/migrations/0002_person.sql
 core,person_contact,personal_email,contact,Personal contact detail.,blueprint/core/migrations/0002_person.sql
@@ -584,6 +586,7 @@ psa,customer,payment_terms_days,internal,Business data with no personal detail b
 psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
+psa,customer,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
