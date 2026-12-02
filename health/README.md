@@ -36,15 +36,37 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - **Delivered audits** exported to `<store>/native_audits` run through the NativeAudit importer. When a check has
   both, the audit wins over the pack's stand-in query and the other result is kept as `alternate`.
 - **Everything else** is `skipped` with the reason from the store's `capture_list.json`.
-- **Score**: `score` is SCORE.md over all 87 checks (not run lowers coverage, an untested severity-5 check caps,
+- **Score**: `score` is SCORE.md over all 140 checks (not run lowers coverage, an untested severity-5 check caps,
   under 60% coverage is "Not scored"). `score_runnable` is the `/health` page's scope: the checks a pack or an
   exported audit could run, with `catalogue_reach`.
 - **Format**: `snapshot` has the page's snapshot keys (`run_id, extracted_at, as_of, scoring_version,
   catalogue_version, parameter_set, packs, results`) plus `mode: "offline"`, so it is a valid history entry, and the
   file has the keys of the page's "Download snapshot JSON" (`snapshot, score, moved, trend`). Each result adds
-  `sources` (store file names). Results hold statuses, counts, rates, hashed ids and file names, never a row.
+  `sources` (store file names) and, for a pack check, `query_hash` (the first 16 hex of the sha256 of its rendered
+  queries and every rule field, join included, so two runs of the same rules at the same as-of date have the same hash). Results hold statuses, counts, rates, hashed ids and file names, never a row.
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
+
+## A customer's pull (`extract.py`, TH-004)
+
+The read-only connector (`assessment/connector`, ASM-004) leaves one JSONL file per complete read and the read list it
+pulled with. `python3 health/extract.py score <extract dir> <reads.json> <store> [--as-of D] [--run-id R]` turns
+each WQL read into a bulk item of `<store>/bulk/pull/` (its query, every row, the hash `capture.py` checks), then
+writes the scored snapshot and the area findings with no network. The rules run for the day the pull finished
+(`--captured-at`, else the extract folder's time) unless `--as-of` says otherwise, and the snapshot is named
+`pull-<that moment>`; a run id that exists already is refused rather than overwritten. The same pack rules score it through the same
+replay as the demo capture, so there is no second rule engine. `import` does the first step only.
+
+- Reads that are not WQL, are skipped in the read list, have a query with no plain field list, or have no extract
+  file are left out, and the command prints each with its reason. The checks they would have answered are
+  `skipped` ("not in the store"); a value the replay cannot read for certain is an `error`. Neither is ever red.
+- The store is tenant data, so `import` refuses a folder inside this repository or under a `.git`.
+- The gate's plan (`security/pull_gate/pull_plan.py`) is built from the assessment checks (`kb/library/assessment`),
+  not from the health packs, so a pull covers only the pack fields those checks also name. Until the plan also reads
+  the health packs' fields, a check whose fields were not pulled stays `skipped`.
+- `health/synthetic_pull.py` writes a made-up pull of three sources with ten planted findings (`PLANTED`);
+  `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
+  findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
 
 ## Area agents (`areas.py`, TH-033)
 

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""A synthetic connector pull for the health catalogue (TH-004). Stdlib only, no tenant data.
+
+Writes what `assessment/connector` leaves after a pull (one JSONL file per WQL read, named as the connector names
+them) and the read list, for three sources: active employees, terminated employees and Workday accounts. Every row
+is clean except the planted findings in PLANTED, so a check reports exactly the planted number of failing rows and
+every other check on these sources reports none. `tests/test_health_extract.py` scores it through health/extract.py.
+
+  python3 health/synthetic_pull.py <out dir>      # <out>/extract/*.jsonl and <out>/reads.json
+"""
+import json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from extract import extract_name  # noqa: E402
+
+AS_OF = "2026-12-01"
+
+# check id -> failing rows planted (every other check on these three sources must find none)
+PLANTED = {
+    "HC-D-014": 1,   # a US employee with no Form I-9
+    "HC-D-030": 1,   # an employee with no pay group
+    "HC-D-023": 2,   # expired certifications
+    "HC-D-019": 1,   # a hire date in the future
+    "HC-D-038": 1,   # still on leave two weeks after the estimated return
+    "HC-C-001": 1,   # a terminated worker who still has an account
+    "HC-D-017": 1,   # a terminated record past the retention period
+    "HC-C-002": 1,   # an enabled implementer account
+    "HC-I-006": 1,   # an integration system user allowed to sign on to the UI
+    "HC-C-024": 1,   # a disabled account that still owns custom reports
+}
+
+
+def employee(i, **kw):
+    r = {"workdayID": f"emp-{i:03d}", "workAddress_Country": "United Kingdom", "hasFormI_9": False,
+         "hireDate": "2024-01-15", "originalHireDate": "2024-01-15", "continuousServiceDate": "2024-01-15",
+         "gender": [{"id": "g1"}], "compensationGrade": [{"id": "gr1"}], "costCenter": [{"id": "cc1"}],
+         "location": [{"id": "loc1"}], "jobProfile": [{"id": "jp1"}], "supervisoryOrganization": [{"id": "org1"}],
+         "payRangePenetration": 0.5, "payGroup": [{"id": "pg1"}], "onLeave": False, "workerUsesTimeTracking": False,
+         "workScheduleCalendars": [{"id": "ws1"}], "holidayCalendars": [{"id": "hc1"}],
+         "allEligibleTimeOffPlansForWorker": [{"id": "to1"}], "lastPaymentDate": "2026-11-25",
+         "compensationPlansEffective": [{"id": "cp1"}], "hasPaymentElectionsWithMoreThanOneBalanceOption": False,
+         "age": 35, "expiredCertifications": [], "primaryHomeAddress": [{"id": "ad1"}], "FTE": 1,
+         "scheduledWeeklyHours": 40, "timeType": [{"id": "tt1"}], "payRateType": [{"id": "pr1"}],
+         "citizenshipStatusLocaleSensitive": [{"id": "cs1"}], "emergencyContacts": [{"id": "ec1"}],
+         "backgroundCheck": [{"id": "bc1"}]}
+    r.update(kw)
+    return r
+
+
+def us(i, **kw):
+    """A US employee with the US-only fields filled in."""
+    return employee(i, workAddress_Country="United States of America", hasFormI_9=True,
+                    federalWithholdingCompany=[{"id": "co1"}], exempt=True, workerFederalWithholdingElection=[{"id": "w4"}],
+                    workersCompensationCode=[{"id": "wc1"}], raceEthnicity=[{"id": "re1"}], **kw)
+
+
+def active():
+    rows = [employee(i) for i in range(1, 31)] + [us(i) for i in range(31, 41)]
+    rows[30]["hasFormI_9"] = False                                        # HC-D-014
+    rows[1]["payGroup"] = None                                            # HC-D-030
+    rows[2]["expiredCertifications"] = [{"id": "cert1"}]                  # HC-D-023
+    rows[3]["expiredCertifications"] = [{"id": "cert2"}]
+    rows[4].update(hireDate="2027-01-04", originalHireDate="2027-01-04", continuousServiceDate="2027-01-04")  # HC-D-019
+    rows[5].update(onLeave=True, firstDayOfLeave="2026-09-01", estimatedLastDayOfLeave="2026-10-01")  # HC-D-038
+    return rows
+
+
+def terminated():
+    rows = [{"workdayID": f"term-{i:03d}", "hasWorkdayAccount": False, "terminationDate1": "2025-06-30",
+             "terminatedWhileOnLeave": False} for i in range(1, 11)]
+    rows[0]["hasWorkdayAccount"] = True                                   # HC-C-001
+    rows[1]["terminationDate1"] = "2015-03-31"                            # HC-D-017
+    return rows
+
+
+def accounts():
+    def acct(i, **kw):
+        r = {"workdayID": f"acct-{i:03d}", "isIntegrationUser": False, "isImplementer": False, "isAgentSystemUser": False,
+             "accountDisabledOrExpired": False, "sessionTimeoutMinutes": 15, "doNotAllowUISessions": False,
+             "requireNewPasswordAtNextSignIn": False, "exemptFromPasswordExpiration": False, "customReports": [],
+             "worker": [{"id": f"emp-{i:03d}"}], "accountExpirationDate": None, "createdOn": "2024-01-15T09:00:00Z",
+             "agentDefinition": None, "user_BasedSecurityGroups": []}
+        r.update(kw)
+        return r
+    rows = [acct(i) for i in range(1, 21)]
+    rows += [acct(i, isIntegrationUser=True, worker=None, doNotAllowUISessions=True, exemptFromPasswordExpiration=True)
+             for i in range(21, 24)]
+    rows[20]["doNotAllowUISessions"] = False                              # HC-I-006
+    rows.append(acct(24, isImplementer=True, worker=None, accountExpirationDate="2027-01-31"))  # HC-C-002
+    rows.append(acct(25, accountDisabledOrExpired=True, customReports=[{"id": "rpt1"}]))      # HC-C-024
+    return rows
+
+
+SOURCES = {"wql:allActiveEmployees": active, "wql:allTerminatedEmployees": terminated, "wql:allWorkdayAccounts": accounts}
+
+
+def write(out):
+    ext = os.path.join(out, "extract")
+    os.makedirs(ext, exist_ok=True)
+    reads = []
+    for source, make in SOURCES.items():
+        rows = make()
+        fields = sorted({k for r in rows for k in r})
+        fields.remove("workdayID")
+        fields = ["workdayID"] + fields
+        reads.append({"source": source, "covers": [], "fields": fields,
+                      "query": f"SELECT {', '.join(fields)} FROM {source.split(':', 1)[1]}"})
+        with open(os.path.join(ext, extract_name(source)), "w") as f:
+            for r in rows:
+                f.write(json.dumps({k: r.get(k) for k in fields}, sort_keys=True) + "\n")
+    reads.append({"source": "report:Integration_Messages", "covers": [], "owner": None, "report": None})
+    reads.append({"source": "op:Human_Resources.get_workers", "covers": [], "skip": "not needed for this test"})
+    doc = {"run_id": "synthetic", "reads": reads}
+    with open(os.path.join(out, "reads.json"), "w") as f:
+        json.dump(doc, f, indent=1)
+    return doc
+
+
+if __name__ == "__main__":
+    write(sys.argv[1])
