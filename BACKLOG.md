@@ -32,7 +32,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
-| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
+| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | in_progress |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | in_progress |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | in_progress |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
@@ -120,7 +120,7 @@ Personas: caio, cio. From wishes: CAIO-03, CIO-06, CIO-08. Depends on: MAP-001. 
 
 ### MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** The explorer's process datasets carry one free-text source per process and an often empty confidence, and the MCP bundle tags all 1,008 chain rows 'inferred' because a row takes the weakest source of its hops and table_to_bp is always inferred. A tag with one value across a whole dataset carries no information: a documented process-to-operation link reads the same as a name-match guess.
 

@@ -53,10 +53,10 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | P0 | in_progress | waits on AI-017 |
-| 2 | MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer | P1 | in_progress | yes |
-| 3 | MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group | P1 | in_progress | yes |
-| 4 | MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | P0 | proposed | yes |
+| 1 | MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | P0 | in_progress | yes |
+| 2 | MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | P0 | in_progress | waits on AI-017 |
+| 3 | MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer | P1 | in_progress | yes |
+| 4 | MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group | P1 | in_progress | yes |
 | 5 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | proposed | yes |
 | 6 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 7 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | proposed | yes |
