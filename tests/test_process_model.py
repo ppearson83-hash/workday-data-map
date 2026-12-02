@@ -32,3 +32,6 @@ def test_no_tenant_columns():
 def test_handoff_metric_matches_step_flags():
     for b in M['bps']:
         assert b['metrics']['handoffs'] == sum(s['handoff'] for s in b['steps']), b['id']
+
+def test_every_process_lands_in_a_named_group():
+    assert all(not x['id'].endswith('.other') for x in M['l2'])

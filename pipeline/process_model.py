@@ -60,6 +60,15 @@ L2MAP = {
   ('Finance','Assets'):('a2r','Register and maintain assets',1),
   ('Finance','Gl Accounting'):('r2r','Account and close',1), ('Finance','Budgets'):('p2perf','Budget and check',1),
 }
+# Finance BPs listed only by their Workday-delivered type name have no subarea: place them by name
+NAME_RULES = [(r'asset|lease', 'Assets'), (r'budget|forecast|\bplan', 'Budgets'), (r'expense|procurement card|spend authorization', 'Expenses'),
+              (r'requisition|purchase|receipt|receiving|procure|catalog|sourcing|rfq|bid', 'Procurement'),
+              (r'supplier|1099|vendor', 'Ap Suppliers'), (r'customer|billing|revenue|sales|dunning|collection|credit', 'Ar Customers'),
+              (r'bank|payment|settlement|cash|deposit|remittance|investment|debt|treasury', 'Banking Settlement')]
+def infer_subarea(name):
+    for pat, sub in NAME_RULES:
+        if re.search(pat, name, re.I): return sub
+    return 'Gl Accounting'
 def l2_id(l1, name): return f'{l1}.{re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")}'
 
 # ---------------------------------------------------------------- personas and departments
@@ -244,7 +253,8 @@ def l5(bp, s, tabs, ops):
 
 bps, edges = {}, []
 for r in P.sort_values(['area', 'subarea', 'name']).itertuples():
-    l1, l2n, _ = L2MAP.get((r.area, r.subarea), ({'HR': 'h2r', 'PSA': 'p2pr'}.get(r.area, 'r2r'), r.subarea or 'Other', 99))
+    sub = r.subarea or (infer_subarea(r.name) if r.area == 'Finance' else '')
+    l1, l2n, _ = L2MAP.get((r.area, sub), ({'HR': 'h2r', 'PSA': 'p2pr'}.get(r.area, 'r2r'), sub or 'Other', 99))
     steps, prov = build_steps(r, l1)
     tabs = sorted(ptab.get(r.bp_id, []))
     ops = sorted(set(papi.get(r.bp_id, [])))
