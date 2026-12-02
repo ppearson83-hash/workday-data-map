@@ -1,7 +1,7 @@
 """SEC-035: the raw Workday exports are not in the repository.
 
 pipeline/source/SOURCES.json names each export with its sha256, size, export date and the first-stage outputs it
-builds. The files themselves live in the project's private file store (pipeline-source/, see docs); only the
+builds. The files themselves live in the project's private file store ; only the
 derived data/ files are public. pipeline/run.sh rebuilds the first stage (build.py, apis.py) only when
 PIPELINE_SOURCE_DIR holds the exports, and checks them against these hashes first. Without them
 every later stage runs from the committed first-stage outputs.
