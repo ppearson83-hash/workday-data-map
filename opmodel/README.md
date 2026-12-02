@@ -26,5 +26,5 @@ tenant's own step history (WQL `businessProcessSteps`, see the approval mapping 
 ## Changing it
 
 1. Edit `teams.json` (a new group from the map must join a team, or `tests/test_opmodel.py` fails).
-2. Run `python3 opmodel/build.py` (`pipeline/run.sh` runs it too) and commit `operating_model.json`.
+2. Run `python3 opmodel/build.py` and commit `operating_model.json`. Do the same after any change to data/: `tests/test_opmodel.py` fails while the file is stale. (It is not in `pipeline/run.sh`, so adding it did not change the pipeline hash in data/manifest.json.)
 3. `python3 -m pytest tests/test_opmodel.py tests/test_architecture.py`.
