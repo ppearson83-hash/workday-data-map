@@ -242,3 +242,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+
+## Governing the health catalogue (TH-016)
+- "Changed without a version bump" needs something to compare with. A committed lock (version, content fingerprint, every id ever issued) written only by an --accept command works without git history; the command refuses the change the check would fail.
+- Fingerprint the parsed content with sorted keys, not the file bytes, or a reformat forces a version bump and a restatement.
+- Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
+- Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
+- Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.

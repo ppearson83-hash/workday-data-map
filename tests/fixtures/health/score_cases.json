@@ -185,7 +185,7 @@
     "cap": null,
     "capped_by": [],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -342,7 +342,7 @@
      "HC-C-001"
     ],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -505,7 +505,7 @@
      "HC-D-027"
     ],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -769,7 +769,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -940,7 +940,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -1108,7 +1108,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -1320,7 +1320,7 @@
     "cap": null,
     "capped_by": [],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.1",
+    "catalogue_version": "0.2",
     "scoring_version": "2.0",
     "not_tested": [
      {

@@ -10,6 +10,9 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/apis.py pipeline/source/workday_api_operations.csv data/tables.parquet data/apis.parquet
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
+# Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
+# sourced thresholds, and a version bump for every change (backlog/health/catalogue_lock.json)
+"$PY" pipeline/health_govern.py
 # Health check catalogue: tenant-free definitions only (scrubbed, fails on any demo tenant capture text)
 "$PY" pipeline/health_checks.py backlog/health/checks.json data health/catalogue.json
 # What the private /health function imports (health/packs/index.mjs, health/catalogue.mjs): no fs at runtime
