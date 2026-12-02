@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 126,
-  "title": "ASM-006: setup layer on the map",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/126"
- },
- {
   "number": 127,
   "title": "Finance foundation schema on the shared core (FIN-005)",
   "state": "Draft",
@@ -56,7 +50,7 @@
  {
   "number": 128,
   "title": "SEC-026: live tenant sign-in read-only by default, sealed sessions, per-session revocation",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/128"
  },
  {
