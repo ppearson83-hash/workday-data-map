@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 225,
+  "items": 226,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -197,7 +197,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": true
   },
@@ -228,7 +228,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/finance/schema.sql: journal has no balance constraint; 'create rule journal_line_no_update ... do instead nothing' and no rule on journal; journal.posted_by_type default 'human'; reconciliation_match.matched_by_type default 'agent' with nullable confirmed_by; fiscal_period.status has a check but no trigger references it; payment.state and document.state are free text. The file is identical to finance-kb/data_model/postgres_schema.sql, and pipeline/blueprint.py only renders it, nothing executes it.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -482,11 +482,10 @@
    "depends_on": [
     "SEC-002",
     "SEC-001",
-    "SEC-006",
     "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -621,7 +620,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G15; check_catalogue.csv; MAP-001 (done) gives the table shapes",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -657,7 +656,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/finance-kb/tenant/README_tenant.md and its four CSV files; /mnt/project-files/consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04, PLT-06; feeds security: SEC-009 (its first slice lists only PSA and HR processes) and waits on security: SEC-002 only to classify rule-completed steps",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -693,7 +692,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-01 to PE-05, DQ-02, DQ-03, JA-01; gaps.csv G6, G2; Directive (EU) 2023/970 Art 9 (dates to be confirmed against the text when the capture list is written)",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -772,9 +771,7 @@
     "HR-001",
     "HR-021",
     "HR-026",
-    "SEC-009",
-    "SEC-002",
-    "AI-004"
+    "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
    "status": "proposed",
@@ -1244,7 +1241,6 @@
     "SEC-001",
     "SEC-004",
     "HR-001",
-    "HR-002",
     "PSA-001",
     "SEC-027"
    ],
@@ -1258,7 +1254,7 @@
    "title": "Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package",
    "type": "research",
    "problem": "Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.",
-   "outcome": "A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design.",
+   "outcome": "A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design. Decided 2026-12-02 (INT-022, backlog/decisions/INT-022-business-central-route.md): Business Central is the first named external ledger, and the Workday to Business Central route sits on this rung of the adoption ladder as a supported route, not a product on its own.",
    "personas": [
     "ceo",
     "cfo",
@@ -1437,7 +1433,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -1471,7 +1467,6 @@
    ],
    "depends_on": [
     "ASM-002",
-    "SEC-010",
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
@@ -1538,7 +1533,6 @@
    "depends_on": [
     "FIN-005",
     "FIN-018",
-    "SEC-007",
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
@@ -1806,7 +1800,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/README.md ('No sign-in'; rate limit 'best-effort', counters in memory per instance); mcp/server.js RATE_LIMIT and CORS (Allow-Origin *, Authorization allowed); api/mcp.js (client key falls back to x-forwarded-for; 64,000 byte body cap; no request log); mcp/test/server.test.js 'exactly the six documented tools, all read-only, none takes SQL'; integration INT-007",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -1838,7 +1832,7 @@
     "INT-001"
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -1994,7 +1988,7 @@
     "SEC-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -2032,8 +2026,7 @@
     "ASM-002",
     "ASM-003",
     "ASM-007",
-    "ASM-018",
-    "HR-018"
+    "ASM-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
    "status": "proposed",
@@ -2077,7 +2070,7 @@
     "SEC-005"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv RW-03, RW-04, RW-05, PE-05, ORG-01, ORG-02, ORG-04, OM-03; gaps.csv G10",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2194,8 +2187,6 @@
     "FIN-006",
     "FIN-008",
     "FIN-017",
-    "SEC-007",
-    "MAP-016",
     "HR-008",
     "FIN-023"
    ],
@@ -2228,7 +2219,6 @@
    ],
    "depends_on": [
     "FIN-005",
-    "FIN-007",
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
@@ -2348,8 +2338,7 @@
     "HR-002",
     "HR-022",
     "HR-023",
-    "SEC-005",
-    "SEC-010"
+    "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
    "status": "proposed",
@@ -2384,8 +2373,7 @@
    "depends_on": [
     "HR-001",
     "AI-002",
-    "SEC-004",
-    "SEC-011"
+    "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
    "status": "proposed",
@@ -2488,7 +2476,6 @@
     "INT-004",
     "INT-010",
     "INT-015",
-    "FIN-012",
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
@@ -2525,8 +2512,7 @@
    "depends_on": [
     "INT-001",
     "INT-012",
-    "MAP-009",
-    "HR-008"
+    "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
    "status": "proposed",
@@ -2821,7 +2807,6 @@
    "depends_on": [
     "PSA-002",
     "SEC-002",
-    "SEC-006",
     "SEC-009",
     "HR-003",
     "ASM-016"
@@ -2861,11 +2846,9 @@
    "depends_on": [
     "PSA-003",
     "PSA-007",
-    "FIN-010",
     "SEC-002",
     "HR-003",
-    "FIN-019",
-    "FIN-020"
+    "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
    "status": "proposed",
@@ -2939,8 +2922,7 @@
    "depends_on": [
     "SEC-001",
     "SEC-005",
-    "AI-003",
-    "AI-008"
+    "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
    "status": "proposed",
@@ -3350,7 +3332,7 @@
     "MAP-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv; kb/kb-contract.md; MAP-001 and MAP-002 (done)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -3426,9 +3408,7 @@
     "FIN-008",
     "FIN-018",
     "FIN-019",
-    "AI-002",
-    "SEC-006",
-    "SEC-007"
+    "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
    "status": "proposed",
@@ -3468,7 +3448,6 @@
     "HR-002",
     "HR-007",
     "INT-019",
-    "MAP-016",
     "MAP-009",
     "MAP-017",
     "SEC-003"
@@ -3507,7 +3486,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -3544,8 +3523,7 @@
     "PSA-003",
     "PSA-001",
     "SEC-005",
-    "SEC-004",
-    "AI-009"
+    "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
    "status": "proposed",
@@ -3654,7 +3632,6 @@
    "depends_on": [
     "SEC-002",
     "SEC-005",
-    "MAP-012",
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
@@ -3863,7 +3840,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -3906,7 +3883,7 @@
    "title": "Decide what the Business Central route is for and place it on the adoption ladder, or take it off",
    "type": "research",
    "problem": "Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.",
-   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.",
+   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result. Decided 2026-12-02: proof of the extractor plus a keep-your-ledger rung, not sold on its own. See backlog/decisions/INT-022-business-central-route.md.",
    "personas": [
     "ceo",
     "cfo",
@@ -3961,6 +3938,33 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-028",
+   "title": "Run the personal-data gate on every sample file before any model call, and export the engine's fictional names",
+   "type": "build",
+   "problem": "SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.",
+   "outcome": "The engine's ingest step calls gate() before any model call and stops on a finding, and engine/ie/testdata.py exports FICTIONAL_NAMES with its safe ranges stated in the docstring, as listed in security/pii/README.md.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A sample file with a planted national insurance number, bank account or real-looking name with a date of birth stops the ingest step before any model call, shown by a test",
+    "The engine examples pass the gate unchanged",
+    "engine/ie/testdata.py exports FICTIONAL_NAMES and its docstring states the safe ranges the gate relies on",
+    "The gate is called in one place that every ingest path goes through"
+   ],
+   "depends_on": [
+    "SEC-022"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false
@@ -4092,11 +4096,9 @@
     "A secret scan of the repo and its history reports no keys, and the scan runs on every push",
     "Changing one byte of a vendored or pinned script makes the page refuse to load it (demonstrated)"
    ],
-   "depends_on": [
-    "MAP-010"
-   ],
+   "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -4310,7 +4312,6 @@
     "AI-017",
     "AI-019",
     "SEC-004",
-    "SEC-010",
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
@@ -4347,7 +4348,7 @@
     "SEC-017"
    ],
    "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4516,13 +4517,13 @@
    ],
    "depends_on": [],
    "evidence": "mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
   {
    "id": "AI-028",
-   "title": "Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase",
+   "title": "Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase",
    "type": "build",
    "problem": "The shared core on main (migrations 0001 to 0007) has via_agent and rationale on event_log but no idempotency key (AI-002's kit requires 'the same key twice creates one event'), no rule id (SEC-002 requires each rule completion 'logged with the rule id'), and no model or version. bp_task.ai_recommendation is one free-text column with no link to what the agent read and no record of whether the human followed it. event_log is append-only for every role, so a column added later is null for all earlier history and those events are lost to cost reporting (AI-011) and to the eval set. Nothing writes application events yet, so the columns have to land before the first one does. Separately, CI only migrates an empty Postgres twice and then seeds: there is no test that a migration keeps existing rows valid, and no run on Supabase, where the application connects through Supabase's own roles and not core_app. AI-002, HR-003, PSA-001 and FIN-005 are about to request core changes from four directions. Migration 0008 is the first upgrade, so it is the one to prove the upgrade path on.",
    "outcome": "Migration 0008 adds a unique idempotency key and a rule id and version to event_log, an agent_run table (model, prompt and tool-schema version, tokens, cost) that events and tasks point to, and on bp_task a structured recommendation plus whether the human accepted, edited or rejected it. CI applies new migrations on top of the previous released core with seed data and re-runs the tests, and runs the same migrations and tests on a Supabase stack.",
@@ -4620,9 +4621,7 @@
     "Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only."
    ],
    "depends_on": [
-    "FIN-007",
     "FIN-019",
-    "HR-010",
     "HR-001",
     "PSA-004",
     "SEC-004",
@@ -4735,7 +4734,6 @@
     "HR-001",
     "HR-002",
     "HR-022",
-    "HR-010",
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
@@ -4774,11 +4772,7 @@
     "HR-001",
     "HR-003",
     "HR-005",
-    "HR-024",
-    "SEC-011",
-    "SEC-008",
-    "SEC-006",
-    "AI-009"
+    "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
    "status": "proposed",
@@ -4848,7 +4842,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -4911,7 +4905,7 @@
     "INT-001"
    ],
    "evidence": "ENGINE_README.md worked examples (1 open decision: Gender); PAPDIS_FDD.md EventCode default(value=0); decisions.yaml",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5580,7 +5574,7 @@
     "SEC-003"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -5639,7 +5633,7 @@
    "depends_on": [
     "INT-004"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6021,8 +6015,7 @@
    "depends_on": [
     "SEC-004",
     "SEC-007",
-    "SEC-008",
-    "SEC-015"
+    "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
    "status": "proposed",
@@ -6334,8 +6327,7 @@
    ],
    "depends_on": [
     "FIN-002",
-    "MAP-017",
-    "MAP-015"
+    "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
    "status": "proposed",
@@ -6668,8 +6660,7 @@
     "MAP-001",
     "MAP-002",
     "MAP-011",
-    "AI-003",
-    "AI-015"
+    "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
    "status": "proposed",
@@ -7117,7 +7108,6 @@
     "FIN-007",
     "FIN-021",
     "PSA-006",
-    "PSA-012",
     "SEC-009",
     "SEC-012",
     "HR-003"
@@ -7457,8 +7447,7 @@
     "SEC-005",
     "SEC-009",
     "HR-002",
-    "HR-006",
-    "HR-009"
+    "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed",
