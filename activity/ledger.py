@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 from pathlib import Path
 
 # daily.json item name -> capture key that activity/build.py reads
@@ -35,6 +36,14 @@ def _token_key(row: dict) -> str:
     return f"{d}|{row.get('createdMoment')}"
 
 
+def _stamp(manifest: dict, snap: Path) -> str:
+    """ISO time of a snapshot: its manifest's captured_at, else parsed from a <YYYYMMDDTHHMM>_run<id> folder name."""
+    if manifest.get("captured_at"):
+        return manifest["captured_at"]
+    m = re.match(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})", snap.name)
+    return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}:00Z" if m else ""
+
+
 def snapshot_dirs(store: Path) -> list[Path]:
     d = store / "daily" / "snapshots"
     return sorted(p for p in d.iterdir() if p.is_dir() and (p / "manifest.json").exists()) if d.is_dir() else []
@@ -44,14 +53,14 @@ def capture_from_store(store: Path) -> dict:
     snaps = snapshot_dirs(Path(store))
     if not snaps:
         raise SystemExit(f"no snapshots under {store}/daily/snapshots")
-    cap: dict = {"captured_at": None, "synthetic": False, "snapshots": [s.name for s in snaps], "blocked": {}}
+    cap: dict = {"captured_at": None, "synthetic": True, "snapshots": [s.name for s in snaps], "blocked": {}}
     events: dict[str, dict[str, dict]] = {k: {} for k in EVENTS.values()}
     tokens_by_snap: list[tuple[str, dict[str, dict]]] = []
     for s in snaps:
         manifest = json.loads((s / "manifest.json").read_text())
         cap["captured_at"] = manifest.get("captured_at") or cap["captured_at"]
-        if manifest.get("synthetic"):
-            cap["synthetic"] = True
+        if not manifest.get("synthetic"):
+            cap["synthetic"] = False  # one real snapshot makes the whole store real
         for name, key in EVENTS.items():
             f = s / f"{name}.jsonl.gz"
             if f.exists():
@@ -63,7 +72,7 @@ def capture_from_store(store: Path) -> dict:
                 rows = _read(f)
                 cap[key] = {"rows": rows, "snapshot": s.name}
                 if name == "oauth_refresh_tokens":
-                    tokens_by_snap.append((manifest.get("captured_at") or s.name, {_token_key(r): r for r in rows}))
+                    tokens_by_snap.append((_stamp(manifest, s), {_token_key(r): r for r in rows}))
     for key, rows in events.items():
         if rows:
             cap[key] = {"rows": list(rows.values())}

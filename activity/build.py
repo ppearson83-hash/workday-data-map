@@ -181,7 +181,7 @@ def timeline(cap: dict, account: str, ambiguous: frozenset = frozenset()) -> lis
 
 # Workday UI plumbing that shows up in User Activity on every page load. Kept out of the timeline as single events;
 # they are counted in the session summary instead.
-NOISE = re.compile(r"\((GET|POST|PUT|PATCH|DELETE)\)|\(Web Service\)$|count$")
+NOISE = re.compile(r"\((GET|POST|PUT|PATCH|DELETE)\)|\(Web Service\)$|^\w+/\S*count$")
 INTERNAL = re.compile(r"\(Internal OMS\)$|^N/A:")
 
 
@@ -217,7 +217,9 @@ def audit_trail_events(cap: dict, account: str) -> list[dict]:
         task = _d(r.get("securedTaskExecuted"))
         if not task or INTERNAL.search(task):
             continue
-        classes = [c for c in (_d(c) for c in r.get("classesUpdated") or []) if c and c != "Processed Transaction"]
+        cu = r.get("classesUpdated") or []
+        cu = cu if isinstance(cu, list) else [cu]
+        classes = [c for c in (_d(c) for c in cu) if c and c != "Processed Transaction"]
         if task.startswith("Submit OAuth 2.0 Consent"):
             ev.append({"at": r["entryMoment1"], "kind": "grant", "source": "audit_trail", "title": "Consented to an API client acting as them",
                        "detail": task})
@@ -262,7 +264,9 @@ def findings(inv: list[dict], deleg: dict) -> list[dict]:
 def model(cap: dict) -> dict:
     inv = agent_inventory(cap)
     deleg = delegated_access(cap)
-    accounts = sorted({a["account"] for a in deleg["accounts"]} | {t["account"] for t in deleg["tokens"] if not is_delivered_client(t["api_client"])})
+    revoked = {parse_token(r)["account"] for r in rows(cap, "revokedTokens")}
+    accounts = sorted(({a["account"] for a in deleg["accounts"]} | {t["account"] for t in deleg["tokens"] if not is_delivered_client(t["api_client"])}
+                       | {a for a in revoked if a}))
     names = Counter(person_name(a) for a in accounts)
     ambiguous = frozenset(n for n, c in names.items() if c > 1)
     return {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")),

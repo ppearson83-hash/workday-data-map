@@ -150,7 +150,7 @@ def _store(tmp_path, days):
     for i, (stamp, files) in enumerate(days):
         d = tmp_path / "daily" / "snapshots" / f"{stamp}_run{i}"
         d.mkdir(parents=True)
-        (d / "manifest.json").write_text(json.dumps({"captured_at": stamp, "synthetic": True}))
+        (d / "manifest.json").write_text(json.dumps({"synthetic": True}))  # no captured_at: the time comes from the folder name
         for name, rows in files.items():
             with gzip.open(d / f"{name}.jsonl.gz", "wt") as f:
                 f.write("".join(json.dumps(r) + "\n" for r in rows))
@@ -172,5 +172,28 @@ def test_ledger_merges_days_without_duplicates_and_sees_revoked_tokens(cap, tmp_
     assert [build.parse_token(r)["api_client"] for r in c["revokedTokens"]["rows"]] == ["Example Nightly Script"]
     m = build.model(c)
     removed = [e for e in m["timelines"]["cfin / Casey Finch"] if e["title"].endswith("access removed")]
-    assert removed and removed[0]["at"] == "20300115T0517"
+    assert removed and removed[0]["at"] == "2030-01-15T05:17:00Z"
     assert "user_activity" in c["blocked"]
+
+
+def test_store_is_synthetic_only_if_every_snapshot_is(cap, tmp_path):
+    from activity.ledger import capture_from_store
+    store = _store(tmp_path, [("20300114T0517", {"sign_ons": []}), ("20300115T0517", {"sign_ons": []})])
+    m = next((store / "daily" / "snapshots").glob("20300115*")) / "manifest.json"
+    m.write_text(json.dumps({"captured_at": "2030-01-15T05:17:00Z"}))
+    assert capture_from_store(store)["synthetic"] is False
+
+
+def test_removed_access_shown_without_signons_and_odd_classes(cap):
+    import copy
+    c = copy.deepcopy(cap)
+    c["revokedTokens"] = {"rows": [{"oAuth20RefreshToken": {"descriptor": "Refresh Token belonging to zq / Zed Quill for Example Old Tool"}, "createdMoment": "2030-01-01T00:00:00Z",
+                                    "revoked_seen_at": "2030-01-15T05:17:00Z"}]}
+    c["auditTrail"]["rows"] += [{"entryMoment1": "2030-01-14T11:00:00Z", "systemAccount": {"descriptor": "adoe / Alex Doe"}, "securedTaskExecuted": {"descriptor": "Edit Worker"},
+                                 "classesUpdated": {"descriptor": "Worker", "id": "x"}}]
+    c["userActivity"]["rows"] += [{"requestTime": "2030-01-14T12:00:00Z", "systemAccount": "adoe", "activityCategory": "READ", "task": "View Headcount", "sessionID": "s9"}]
+    m = build.model(c)
+    assert [e["title"] for e in m["timelines"]["zq / Zed Quill"]] == ["Example Old Tool access removed"]
+    ev = m["timelines"]["adoe / Alex Doe"]
+    assert next(e for e in ev if e["title"] == "Edit Worker")["detail"] == "Updated Worker"
+    assert next(e for e in ev if e["kind"] == "activity" and e["at"].startswith("2030-01-14T12"))["detail"] == "Tasks opened: View Headcount"
