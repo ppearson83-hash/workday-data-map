@@ -285,8 +285,7 @@ function buildDom() {
   S.canvas = $('#mcanvas'); S.ctx = S.canvas.getContext('2d');
   $('#mlayout').addEventListener('click', (e) => {
     const l = e.target.dataset.l; if (!l || l === S.layout) return;
-    S.layout = l; v.querySelectorAll('#mlayout button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
-    layout(); if (S.sel) flyTo(S.sel.r, 0.5); else fit(true);
+    setLayout(l); if (S.sel) flyTo(S.sel.r, 0.5); else fit(true);
   });
   $('#minsight').addEventListener('click', () => { S.hideInsight = true; $('#minsight').style.visibility = 'hidden'; });
   $('#mover').addEventListener('change', (e) => { S.overlay = e.target.value; legend(); S.dirty = true; });
@@ -300,6 +299,17 @@ function buildDom() {
   wireSearch(); wirePointer(); legend();
 }
 
+function setLayout(l) {
+  S.layout = l; $('#v-map').querySelectorAll('#mlayout button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
+  // the underground is drawn under the street plan only
+  if (l !== 'city' && S.focus?.kind === 'station') { S.focus = null; panel(); }
+  layout(); legend();
+}
+// Going underground: switch to the street plan and show the underground first.
+function toUnder() {
+  if (S.layout !== 'city') setLayout('city');
+  if (!S.showUnder) { S.showUnder = true; $('#munder').checked = true; legend(); }
+}
 function resize() {
   const c = S.canvas; if (!c || !c.isConnected) return;
   const r = c.parentElement.getBoundingClientRect();
@@ -507,7 +517,7 @@ function buildIndex() {
   for (const p of S.procs) index.push({ kind: 'Process', label: p.name, sub: p.area, key: p.name.toLowerCase(), go: () => showProcess(p) });
   for (const g of S.groups) index.push({ kind: 'Security group', label: g.group_name, sub: g.area, key: g.group_name.toLowerCase(), go: () => showGroup(g) });
   for (const d of S.domains?.values() || []) index.push({ kind: 'Domain', label: d.domain, sub: d.kind, key: d.domain.toLowerCase(), go: () => showDomain(d) });
-  for (const l of S.levels) index.push({ kind: 'Route', label: 'Underground: ' + l.name, sub: 'level ' + l.depth, key: ('underground ' + l.name).toLowerCase(), go: () => { S.focus = null; panel(); flyTo(l.r, 0.95); } });
+  for (const l of S.levels) index.push({ kind: 'Route', label: 'Underground: ' + l.name, sub: 'level ' + l.depth, key: ('underground ' + l.name).toLowerCase(), go: () => { toUnder(); S.focus = null; panel(); flyTo(l.r, 0.95); } });
   for (const st of S.stations) {
     index.push({ kind: 'Route', label: st.name, sub: st.level.name, key: (st.name + ' ' + st.level.name).toLowerCase(), go: () => selectStation(st, null, true) });
     for (const op of st.ops || []) index.push({ kind: 'Operation', label: op.name, sub: st.name, key: (op.name + ' ' + st.name).toLowerCase(), go: () => selectStation(st, op, true) });
@@ -543,7 +553,7 @@ function wireSearch() {
   inp.addEventListener('blur', () => setTimeout(() => { items = []; render(); }, 150));
 }
 function goTo(arg) {
-  if (arg === 'underground' && S.levels.length) { S.showUnder = true; $('#munder').checked = true; return flyTo(boundsOf(S.levels), 0.95); }
+  if (arg === 'underground' && S.levels.length) { toUnder(); return flyTo(boundsOf(S.levels), 0.95); }
   if (S.stById.has(arg)) return selectStation(S.stById.get(arg), null, true);
   const t = S.byName.get(arg); if (t) return select(t, true);
   const p = S.procs.find((p) => p.bp_id === arg); if (p) return showProcess(p);
@@ -669,7 +679,7 @@ function stationTip(st, op) {
 }
 function selectStation(st, op, fly) {
   if (!st) return;
-  if (!S.showUnder) { S.showUnder = true; $('#munder').checked = true; legend(); }
+  toUnder();
   const set = op ? new Set(op.tables) : st.reach;
   S.sel = null; S.pin = null; S.focus = { kind: 'station', label: op ? op.name : st.name, set, st, op }; panel(); S.dirty = true;
   if (fly) {
@@ -1031,7 +1041,7 @@ function draw() {
     else { const [x, y] = toScreen(d.r.x, d.r.y); plate(ctx, txt, x + 14, y + 22, Math.min(16, Math.max(12, fs * 0.6)), 700, col(d.name), 'left', w - 28); }
   }
   // hover and selection outlines
-  for (const [t, c, lw] of [[S.hover, theme.accent, 1.5], [S.sel, theme.accent, 3], [underOn() && S.hoverSt, theme.accent, 1.5], [S.focus?.kind === 'station' && S.focus.st, theme.accent, 3]]) {
+  for (const [t, c, lw] of [[S.hover, theme.accent, 1.5], [S.sel, theme.accent, 3], [underOn() && S.hoverSt, theme.accent, 1.5], [underOn() && S.focus?.kind === 'station' && S.focus.st, theme.accent, 3]]) {
     if (!t) continue; shape(ctx, t, 2); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke();
   }
   hud();

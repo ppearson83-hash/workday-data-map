@@ -294,6 +294,12 @@ test('MAP-040: the underground holds the ways in, most open first, linked up to 
   // search reaches stations and operations
   await page.locator('#mq').fill('find_project');
   await expect(page.locator('#mres .mr .mk', { hasText: 'Operation' }).first()).toBeVisible();
+  // from the universe view, a station link goes back to the street plan; switching to the universe drops it
+  await page.locator('#mlayout button[data-l="galaxy"]').click();
+  expect((await state()).station).toBe(null);
+  await page.evaluate(() => { location.hash = 'map/rest:projects'; });
+  await expect.poll(async () => (await state()).layout).toBe('city');
+  expect((await state()).station).toBe('rest:projects');
   // the toggle hides it
   await page.locator('#munder').uncheck();
   await expect.poll(async () => (await state()).station).toBe(null);

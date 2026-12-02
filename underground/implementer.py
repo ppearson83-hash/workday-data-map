@@ -17,7 +17,7 @@ import pyarrow.parquet as pq
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SUMMARY = os.path.join(ROOT, 'underground', 'implementer_summary.json')
-NO_SERVICE = 'Not in an implementation suite'
+NO_SERVICE = 'No web service named'
 
 
 def snake(s):

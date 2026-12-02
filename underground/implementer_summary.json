@@ -35,7 +35,7 @@
  },
  "implementer_services": [
   {
-   "name": "Not in an implementation suite",
+   "name": "No web service named",
    "components": 656,
    "tables": [
     "academic_calendar",
