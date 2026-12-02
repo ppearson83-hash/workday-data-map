@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 123,
-  "title": "Make employment status and dates answerable as-of (HR-022)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
- },
- {
   "number": 178,
   "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
   "state": "Ready for review",
@@ -24,27 +18,27 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
  },
  {
-  "number": 183,
-  "title": "migrate: employees into Business Central, inside a published people-data scope (INT-030, INT-025)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/183"
- },
- {
   "number": 185,
   "title": "ASM-017: Finance controls pack with read paths from the Finance KB",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/185"
  },
  {
-  "number": 186,
-  "title": "SEC-032: Tenant Build credentials run main's code only",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/186"
- },
- {
   "number": 187,
   "title": "TH-004: score a connector pull with the health checks",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/187"
+ },
+ {
+  "number": 188,
+  "title": "FIN-028: intercompany journals and eliminated consolidation",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/188"
+ },
+ {
+  "number": 189,
+  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
  }
 ]

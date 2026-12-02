@@ -66,7 +66,7 @@ def soap_name(source):
     """op:Human_Resources.get_workers -> ('Human_Resources', 'Get_Workers')."""
     service, op = source.split(':', 1)[1].split('.', 1)
     name = '_'.join('-'.join(w[:1].upper() + w[1:] for w in part.split('-')) for part in op.split('_'))
-    if not re.fullmatch(r'Get_[A-Za-z_]+', name):
+    if not re.fullmatch(r'Get_[A-Za-z][A-Za-z_-]*', name):     # the gate's pattern: some names hold a hyphen
         raise CannotRead(f'{source}: {name} is not a Get_ operation the gate allows, so it is not read')
     return service, name
 

@@ -14,9 +14,22 @@ guards against accidental leaks and rejects the obvious shapes:
   a person (secondary suppression).
 - SQL that lists members (GROUP_CONCAT) or picks one person's pay (MIN/MAX over pay) is refused.
 - `restricted` checks add keyed, truncated hashes of worker ids; nothing else about a person.
+
+Privacy controls (ASM-003):
+- The minimum cohort is set per pack (`min_cohort`, never below MIN_COHORT); every builtin and every group rule uses
+  the pack's value.
+- Every suppression is logged without values: `suppression_log` in the results (check, reason, how many groups) and
+  the `assessment.privacy` logger.
+- Special-category fields (SPECIAL_CATEGORY: gender and the like) may group an aggregate but never appear in
+  evidence rows; evidence SQL that reads one is refused. `for_prompt` is the only shape of results that may go to a
+  model: no evidence, no hashes, no special-category keys.
+- Differencing: pass the earlier run's results as `prior`. A check whose population moved by 1 to min_cohort - 1 is
+  withheld; a group whose size moved that way is suppressed (with secondary suppression after it); a check on
+  special-category data whose definition changed (a threshold, a control) is withheld. The pack records only the
+  sizes it released, so the record never holds a suppressed cell.
 """
 import re
-import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
+import hashlib, hmac, json, logging, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
@@ -38,6 +51,12 @@ ANNOTATION_KINDS = {"task_based": "task-based team (work is standardised, so a w
                     "interim": "interim structure (temporary while a change completes)"}
 LEVELS = ("organisation", "aggregate", "restricted")
 FORBIDDEN_DETAIL = {"id", "manager", "base_pay", "pay_fte", "compa_ratio", "penetration", "hire_date", "rating"}
+# Special-category data (UK GDPR Art. 9 and the like). They may group an aggregate; they never describe one person.
+SPECIAL_CATEGORY = {"gender", "female", "sex", "ethnicity", "race", "religion", "belief", "disability", "health",
+                    "sexual_orientation", "gender_identity", "trade_union", "union_membership", "political_opinion",
+                    "genetic", "biometric", "pregnancy", "marital_status"}
+_SPECIAL_SQL = re.compile(r"\b(" + "|".join(sorted(SPECIAL_CATEGORY)) + r")\b", re.I)
+PRIVACY_LOG = logging.getLogger("assessment.privacy")
 GENDER = {"f": "F", "female": "F", "woman": "F", "w": "F", "m": "M", "male": "M", "man": "M"}
 
 
@@ -145,7 +164,8 @@ def adjusted_gap(db, params):
     controls = params.get("controls", ["grade", "mlevel", "location"])
     rows = [dict(r) for r in db.execute("SELECT * FROM worker WHERE female IS NOT NULL AND pay_fte > 0")]
     women = sum(r["female"] for r in rows)
-    if len(rows) < params["min_n"] or min(women, len(rows) - women) < MIN_COHORT:
+    k = params.get("min_cohort", MIN_COHORT)
+    if len(rows) < max(params["min_n"], k) or min(women, len(rows) - women) < k:
         return {"metric": None, "population": len(rows), "detail": [], "note": "too few people of each gender to model"}
     levels = {c: sorted({str(r[c]) for r in rows})[1:] for c in controls}  # drop first level as baseline
     X = [[1.0, float(r["female"])] + [1.0 if str(r[c]) == lv else 0.0 for c in controls for lv in levels[c]] for r in rows]
@@ -164,10 +184,11 @@ def category_gaps(db, params):
     groups = defaultdict(lambda: {"F": [], "M": []})
     for r in db.execute(f"SELECT {', '.join(by)}, gender, pay_fte FROM worker WHERE gender IN ('F','M') AND pay_fte > 0"):
         groups[tuple(str(r[c]) for c in by)][r["gender"]].append(r["pay_fte"])
+    k = params.get("min_cohort", MIN_COHORT)
     detail, flagged, assessable, suppressed = [], 0, 0, 0
     for key, g in sorted(groups.items()):
         n = len(g["F"]) + len(g["M"])
-        if min(len(g["F"]), len(g["M"])) < MIN_COHORT:
+        if min(len(g["F"]), len(g["M"])) < k:
             suppressed += 1  # each gender's median is a group statistic, so each needs MIN_COHORT people
             continue
         assessable += 1
@@ -178,7 +199,7 @@ def category_gaps(db, params):
                        "median_gap": round(gap, 4), "at_or_over_trigger": hit})
     return {"metric": flagged if assessable else None, "population": assessable, "detail": detail,
             "suppressed": suppressed,
-            "note": None if assessable else f"no category has at least {MIN_COHORT} women and {MIN_COHORT} men"}
+            "note": None if assessable else f"no category has at least {k} women and {k} men"}
 
 
 def headline_gap(db, params):
@@ -186,7 +207,7 @@ def headline_gap(db, params):
     rows = [dict(r) for r in db.execute("SELECT gender, pay_fte FROM worker WHERE gender IN ('F','M') AND pay_fte > 0")]
     f = [r["pay_fte"] for r in rows if r["gender"] == "F"]
     m = [r["pay_fte"] for r in rows if r["gender"] == "M"]
-    if len(f) < MIN_COHORT or len(m) < MIN_COHORT:
+    if len(f) < params.get("min_cohort", MIN_COHORT) or len(m) < params.get("min_cohort", MIN_COHORT):
         return {"metric": None, "population": len(rows), "detail": [], "note": "too few people to report"}
     mean_gap = 1 - statistics.mean(f) / statistics.mean(m)
     median_gap = 1 - statistics.median(f) / statistics.median(m)
@@ -279,11 +300,65 @@ def _attribution():
     return json.loads(p.read_text(encoding="utf-8"))["entries"] if p.exists() else {}
 
 
-def run_check(db, chk, as_of, salt=None, annotations=None):
+def pack_min_cohort(pack):
+    """The pack's minimum cohort: `min_cohort` if set, never below MIN_COHORT."""
+    k = pack.get("min_cohort", MIN_COHORT)
+    if isinstance(k, bool) or not isinstance(k, int) or k < MIN_COHORT:
+        raise ValueError(f"{pack.get('pack')}: min_cohort must be a whole number of at least {MIN_COHORT}")
+    return k
+
+
+def is_special(chk):
+    """True when a check reads special-category data (the pay equity builtins, or SQL naming such a field)."""
+    if chk.get("builtin") in ("headline_gap", "category_gaps", "adjusted_gap"):
+        return True
+    return any(chk.get(k) and _SPECIAL_SQL.search(chk[k]) for k in ("metric_sql", "detail_sql", "evidence_sql", "beside_sql"))
+
+
+def definition_hash(chk):
+    """What changes a figure: SQL, builtin and params (thresholds, controls). Wording does not count."""
+    keep = {k: chk.get(k) for k in ("metric_sql", "detail_sql", "evidence_sql", "builtin", "params")}
+    return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _cell(d):
+    """A group row's label: its first column (the GROUP BY key, a number for layers and levels) and its text values."""
+    first = next(iter(d.items()))
+    return json.dumps([[first[0], str(first[1])]] + sorted([k, v] for k, v in d.items() if isinstance(v, str)))
+
+
+def _tag(label):
+    """How the privacy record names a hidden group: a short hash of its label, never its size."""
+    return hashlib.sha256(label.encode()).hexdigest()[:12]
+
+
+def _log(log, chk, reason, groups=None):
+    entry = {"check": chk["id"], "reason": reason}
+    if groups is not None:
+        entry["groups"] = groups
+    log.append(entry)
+    PRIVACY_LOG.info("suppressed %s: %s%s", chk["id"], reason, f" ({groups} groups)" if groups is not None else "")
+
+
+def _withhold(res, note):
+    res.update(metric=None, status="not_assessable", detail=[], note=note)
+    for k in ("signed_metric", "evidence", "evidence_detail", "evidence_count", "beside", "attribution"):
+        res.pop(k, None)
+    return res
+
+
+def run_check(db, chk, as_of, salt=None, annotations=None, min_cohort=MIN_COHORT, prior=None, log=None):
+    """min_cohort: the pack's (pack_min_cohort). prior: this check's entry in an earlier run's privacy record
+    (run_pack's `privacy.checks`). log: a list that collects suppression entries (no values)."""
     salt = salt or secrets.token_hex(16)
+    log = [] if log is None else log
+    if min_cohort < MIN_COHORT:
+        raise ValueError(f"{chk['id']}: min_cohort may not be below {MIN_COHORT}")
     for k in ("metric_sql", "detail_sql", "beside_sql"):
         if chk.get(k) and RISKY_SQL.search(chk[k]):
             raise ValueError(f"{chk['id']}: {k} lists members or one person's pay")
+    if chk.get("evidence_sql") and _SPECIAL_SQL.search(chk["evidence_sql"]):
+        raise ValueError(f"{chk['id']}: evidence_sql reads a special-category field; group by it in an aggregate instead")
     level = chk["output_level"]
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
@@ -292,7 +367,7 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
            "why_it_matters": chk.get("why_it_matters"), "fix_hint": chk.get("fix_hint"),
            "green_max": chk["green_max"], "amber_max": chk["amber_max"], "unit": chk.get("unit")}
     if "builtin" in chk:
-        out = BUILTINS[chk["builtin"]](db, dict(chk.get("params", {}), as_of=as_of))
+        out = BUILTINS[chk["builtin"]](db, dict(chk.get("params", {}), as_of=as_of, min_cohort=min_cohort))
     else:
         row = db.execute(chk["metric_sql"]).fetchone()
         out = {"metric": row["metric"], "population": row["population"]}
@@ -300,6 +375,8 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
             out["detail"] = [dict(r) for r in db.execute(chk["detail_sql"])]
         if chk.get("evidence_sql"):
             ev = [dict(r) for r in db.execute(chk["evidence_sql"])]
+            if any(SPECIAL_CATEGORY & set(r) for r in ev):
+                raise ValueError(f"{chk['id']}: evidence rows may not carry special-category fields")
             out["evidence_ids"] = [r["id"] for r in ev]
             out["evidence_rows"] = ev
     metric = out.get("metric")
@@ -314,14 +391,43 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
             raise ValueError(f"{chk['id']}: detail rows need an n (group size) or a measure/field label and may not "
                              f"carry worker ids or {sorted(bad) or 'id, pay or rating columns'}")
     grouped = sorted((d for d in detail if "n" in d), key=lambda d: d["n"] or 0)
-    small = [d for d in grouped if (d["n"] or 0) < MIN_COHORT]
-    rest = [d for d in grouped if d not in small]
-    while small and sum(d["n"] or 0 for d in small) < MIN_COHORT and rest:
+    small = [d for d in grouped if (d["n"] or 0) < min_cohort]
+    if small:
+        _log(log, chk, f"group under the minimum cohort ({min_cohort})", len(small))
+    guarded = []
+    if prior:  # differencing: a group whose size moved by 1 to min_cohort - 1 since the earlier run
+        was, hidden = prior.get("cells", {}), set(prior.get("hidden", []))
+        moved = [d for d in grouped if not any(d is x for x in small) and _cell(d) in was
+                 and 0 < abs((d["n"] or 0) - was[_cell(d)]) < min_cohort]
+        if moved:
+            _log(log, chk, "group size moved by less than the minimum cohort since the earlier run", len(moved))
+        kept = [d for d in grouped if not any(d is x for x in small + moved) and _tag(_cell(d)) in hidden]
+        if kept:  # a group hidden before stays hidden, or the earlier run's complement would give it away
+            _log(log, chk, "group hidden in the earlier run stays hidden", len(kept))
+        guarded = moved + kept
+        small += guarded
+    rest = [d for d in grouped if not any(d is x for x in small)]
+    before = len(small)
+    while small and sum(d["n"] or 0 for d in small) < min_cohort and rest:
         small.append(rest.pop(0))  # secondary suppression
+    if len(small) > before:
+        _log(log, chk, "secondary suppression (the suppressed groups held too few people together)", len(small) - before)
     detail = [d for d in detail if not any(d is x for x in small)]
+    if out.get("suppressed"):
+        _log(log, chk, f"category under the minimum cohort ({min_cohort}) of each gender", out["suppressed"])
     if small or out.get("suppressed"):
         res["suppressed_groups"] = len(small) + out.get("suppressed", 0)
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
+    if guarded:  # the metric still counts the guarded groups: recompute it from what is left, or withhold it
+        if chk.get("builtin") == "category_gaps":
+            left = [d for d in detail if "at_or_over_trigger" in d]
+            res.update(metric=sum(d["at_or_over_trigger"] for d in left) if left else None, population=len(left))
+            res["status"] = _status(res["metric"], chk)
+        else:
+            res.update(metric=None, status="not_assessable",
+                       note="figure withheld: it counts groups hidden to stop the runs being subtracted")
+            res.pop("signed_metric", None)
+            out.pop("signed_metric", None)
     if level == "restricted":
         res["evidence"] = evidence
         extra = [{k: v for k, v in r.items() if k != "id"} for r in out.get("evidence_rows", [])]
@@ -352,21 +458,57 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
         res["attribution"] = [dict({"field": d["field"], "missing": d.get("missing")}, **roles.get(d["field"], {
             "roles": [], "basis": "unknown", "note": "no map row names who can edit this field"}))
             for d in detail if "field" in d and (d.get("missing") or 0) > 0]
+    special = is_special(chk)
+    people = res.get("population") if chk.get("builtin") != "category_gaps" else None  # that one counts categories
+    if special and res["metric"] is not None and 0 < (people or 0) < min_cohort:
+        _withhold(res, f"fewer than {min_cohort} people")
+        _log(log, chk, f"population under the minimum cohort ({min_cohort})")
+    withheld = False
+    if prior:
+        pop, was = people, prior.get("population")
+        if prior.get("definition") not in (None, definition_hash(chk)):
+            _withhold(res, "withheld: the check's definition changed since the earlier run (a threshold or a "
+                           "control), so the two runs could be subtracted; start a new reporting cycle")
+            _log(log, chk, "definition changed since the earlier run")
+            withheld = True
+        elif pop is not None and was is not None and 0 < abs(pop - was) < min_cohort:
+            _withhold(res, "withheld: the population moved by fewer than the minimum cohort since the earlier run, "
+                           "so the two runs could be subtracted")
+            _log(log, chk, "population moved by less than the minimum cohort since the earlier run")
+            withheld = True
+    if withheld:  # nothing new was released, so the next run is compared with the last release
+        res["_privacy"] = prior
+    else:
+        hidden = set((prior or {}).get("hidden", [])) | {_tag(_cell(d)) for d in small}
+        res["_privacy"] = {"definition": definition_hash(chk), "population": people,
+                           "cells": {_cell(d): d["n"] for d in res["detail"] if "n" in d and d["n"] is not None},
+                           "hidden": sorted(hidden)}
+    if chk.get("detail_sql") and _SPECIAL_SQL.search(chk["detail_sql"]):
+        res["grouped_by_special_category"] = True  # for_prompt drops these group rows
     return res
 
 
-def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None):
+def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None, prior=None):
     """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
     only); keep it privately if restricted evidence must be traced back to workers later. annotations: see
     load_annotations. answers: the guided interview (ASM-014, interview/interview.py); it skips checks that do not
-    apply and weights the ranking, and is stored in the results."""
+    apply and weights the ranking, and is stored in the results. prior: an earlier run's results for the same pack
+    and organisation; checks and groups that could be subtracted from it are withheld (ASM-003)."""
     rows = derive(normalise(rows))
     anns = load_annotations(annotations, rows, as_of)
     pack, iv = interview.apply(pack, answers, has_project_span=any(r.get("project_span") is not None for r in rows))
     db = load(rows)
     salt = salt or secrets.token_hex(16)
+    k = pack_min_cohort(pack)
+    if prior is not None and (prior.get("pack") != pack["pack"] or "privacy" not in prior):
+        raise ValueError("prior must be an earlier run of the same pack, with its privacy record")
+    before = (prior or {}).get("privacy", {}).get("checks", {})
+    log = []
     res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
-           "results": [run_check(db, c, as_of, salt, anns) for c in pack["checks"]]}
+           "results": [run_check(db, c, as_of, salt, anns, k, before.get(c["id"]), log) for c in pack["checks"]]}
+    res["privacy"] = {"min_cohort": k, "compared_with": prior.get("as_of") if prior else None,
+                      "checks": {r["id"]: r.pop("_privacy") for r in res["results"]}}
+    res["suppression_log"] = log
     found = defaultdict(list)
     for r in res["results"]:
         for t in r.pop("_teams", []):
@@ -378,6 +520,24 @@ def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None):
     if iv:
         res["interview"] = iv
     return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
+
+
+PROMPT_DROP = {"evidence", "evidence_detail", "evidence_count", "annotations", "attribution"}
+
+
+def for_prompt(res):
+    """The only shape of results that may go into a model prompt: findings and aggregates, with no evidence, no
+    hashes, no special-category keys and no privacy record."""
+    out = {k: v for k, v in res.items() if k in ("pack", "as_of", "population", "suppression_log")}
+    out["results"] = []
+    for r in res["results"]:
+        r = {k: v for k, v in r.items() if k not in PROMPT_DROP and k not in SPECIAL_CATEGORY}
+        if r.pop("grouped_by_special_category", False):
+            r["detail"] = []  # its group labels are special-category values
+            r["note"] = "; ".join(x for x in (r.get("note"), "group rows by a special-category field are not shown") if x)
+        r["detail"] = [{k: v for k, v in d.items() if k not in SPECIAL_CATEGORY} for d in r.get("detail", [])]
+        out["results"].append(r)
+    return out
 
 
 def read_tsv(path):
