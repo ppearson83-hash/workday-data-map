@@ -38,8 +38,12 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "fd74516c8a1444ef17162d34bc319f046e5c3636e0e5bb563a80a71ccc0370c1",
+      "sha256": "6ee11d2a629c8edc1f8ef1e20ac2c9857457e1b032869698f83597f687a2cede",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
+    },
+    "api_fields/": {
+      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
       "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
@@ -47,7 +51,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "d710f42ecc7ed53d64225e1f811850d3cd15059a5038d9d0d756ec3e7d3dbf3e",
+    "code_sha256": "922e14d1567e6ea9944eb8e3b5ac151d386f2a7d6afa15fe62049c7467cfa02c",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -59,6 +63,9 @@
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
       "pipeline/checks.py",
+      "pipeline/api_fields.py",
+      "security/sod/build_matrix.py",
+      "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
       "kb/library/assessment/setup_objects.csv",
       "kb/libraries.py",
@@ -73,6 +80,14 @@
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
   },
   "outputs": {
+    "api_fields.parquet": {
+      "rows": 28085,
+      "sha256": "ecad49bcbf127dddc372d31568fbfcb71e0d2c3c39ec212bc75da22cf619e565"
+    },
+    "api_fields.arrow": {
+      "rows": 28085,
+      "sha256": "4494052b0280941cb4c6ff7036f5ceba42d6c44df6a85fd2444f4c664ce0d07a"
+    },
     "apis.parquet": {
       "rows": 3362,
       "sha256": "f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1"
@@ -193,6 +208,14 @@
       "rows": 32,
       "sha256": "7382e1b16a0da232821c13ab12c09323b6cc789edcf1b360259bfbc6837da063"
     },
+    "sod_matrix.parquet": {
+      "rows": 332,
+      "sha256": "c389d00e0b1817884df4bc214cde84167c96dd12d1a67981200b17453ff35f00"
+    },
+    "sod_matrix.arrow": {
+      "rows": 332,
+      "sha256": "54c7fdd355b2a9221b422e1a09b0cf39ee8b73a42b8bf8c0fca7ebf105bb9686"
+    },
     "tables.parquet": {
       "rows": 1250,
       "sha256": "a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc"
@@ -202,7 +225,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "1baaecef37e00e40d3f9e385a15eb2c3b843800dc854bb83e55ef8285ca3b9de"
+      "sha256": "bcd4cddfd1b1a8381d6db5255a890aa3a82353094e0c2d6f6d3a2761be447735"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

@@ -326,7 +326,7 @@
     "ASM-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-010",
@@ -401,7 +401,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ASM-012",
@@ -433,7 +433,7 @@
     "ASM-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-013",
@@ -523,7 +523,7 @@
     "ASM-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ASM-016",

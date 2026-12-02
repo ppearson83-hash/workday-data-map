@@ -20,6 +20,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # SEC-034: the credentials come from this environment, which only main can use (the ref check above is a file a
+    # branch could edit; the environment's branch rule is not).
+    environment: tenant-write
     # Shares the one-at-a-time queue with request runs, so two loads can never write the same batch.
     concurrency:
       group: migrate-run

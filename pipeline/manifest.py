@@ -14,7 +14,7 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
 CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/blueprint.py',
-        'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
+        'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'pipeline/api_fields.py', 'security/sod/build_matrix.py', 'assessment/packs/controls.json', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
 def files_under(d):
@@ -84,6 +84,8 @@ manifest = dict(
     sources=sources,
     knowledge_bases=knowledge_bases,
     inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)'),
+            'api_fields/': dict(sha256=tree_sha(os.path.join(root, 'api_fields'), skip=('capture.py',)),
+                                note='Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)'),
             'backlog/health/checks.json': dict(sha256=sha(os.path.join(root, 'backlog', 'health', 'checks.json')),
                                                note='Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
