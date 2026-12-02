@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 312,
-  "title": "HR-005: daily time-off accrual as a SEC-029 service account (core 0033)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
- },
- {
   "number": 318,
   "title": "AI-040: free models only by default (core 0034)",
   "state": "Ready for review",
@@ -52,5 +46,11 @@
   "title": "SEC-030: bank accounts in the core, the segment scope, pay and bank leak cases",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/319"
+ },
+ {
+  "number": 320,
+  "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/320"
  }
 ]
