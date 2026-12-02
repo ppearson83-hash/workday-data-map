@@ -299,7 +299,7 @@ Personas: chro, manager, ceo, cfo. From wishes: CHRO-11, MGR-12, CEO-15, CFO-02.
 
 ### MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code. ASM-002 (the check engine) waits on this item and should adopt the keyed catalogue before check SQL is written.
 
@@ -3138,7 +3138,7 @@ Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: 
 
 ### ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations
 
-P1 · value 4 · effort L · explore · status proposed
+P1 · value 4 · effort L · explore · status in_progress
 
 **Problem.** 916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.
 
