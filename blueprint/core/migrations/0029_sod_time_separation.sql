@@ -39,14 +39,20 @@ create function sod_widen_m(m datemultirange, d int) returns datemultirange lang
 $$;
 
 -- The dates on which a toxic pair conflicts, given the dates each duty is held (x, y), the dates logged overrides for
--- that rule cover (ov) and the cooling-off window c. Days an override covers are taken out of both sides first; a
--- day of one duty conflicts when the other duty is held, uncovered, within c days of it. So one day of override
+-- that rule cover (ov) and the cooling-off window c. Days an override covers while both duties are held are taken
+-- out of both sides first; a day of one duty conflicts when the other duty is held, uncovered, within c days of it;
+-- days an override covers are then not conflicts. So one day of override
 -- does not waive a window around it (both sides keep their uncovered days), cover during leave needs an override
 -- only for the cover (the short role's days are all covered, so the long role has nothing left to conflict with),
 -- and periods split over several rows count as one.
 create function sod_conflict_days(x datemultirange, y datemultirange, ov datemultirange, c int)
 returns datemultirange language sql immutable as $$
-  select ((x - ov) * sod_widen_m(y - ov, c)) + ((y - ov) * sod_widen_m(x - ov, c))
+  -- Only override days on which both duties are held are set aside before the window; an override over one duty's
+  -- days alone does not waive the window for the other. What the overrides cover is then taken off the result.
+  with o as (select ov * x * y as both_covered)
+  select (((x - o.both_covered) * sod_widen_m(y - o.both_covered, c))
+          + ((y - o.both_covered) * sod_widen_m(x - o.both_covered, c))) - ov
+    from o
 $$;
 
 -- Active toxic pairs a person holds at some time in p_during, with an optional extra role on their positions (for
@@ -81,9 +87,13 @@ language sql volatile security definer as $$
       join duty x on x.duty_code = r.duty_a
       join duty y on y.duty_code = r.duty_b
      where r.active and r.kind = 'toxic_pair')
-  select p.code, p.duty_a, p.duty_b, range_merge(p.w * datemultirange(p_during)), p.cooling_off_days
+  -- A change affects the conflicts within the window of its dates, not only on them (a role from next week makes the
+  -- days of the other duty this week a conflict too). Days before today are history: they were checked when they
+  -- were written, so only conflict days from today on count.
+  select p.code, p.duty_a, p.duty_b, range_merge(p.w * datemultirange(sod_widen(p_during, p.cooling_off_days) * daterange(current_date, null))),
+         p.cooling_off_days
     from pairs p
-   where p.w && p_during
+   where p.w && (sod_widen(p_during, p.cooling_off_days) * daterange(current_date, null))
 $$;
 
 -- The SEC-009 function keeps its signature (sod_assert_person and the override release call it) and now applies the
@@ -140,6 +150,11 @@ begin
   end if;
   if tg_op = 'INSERT' and (lower_inf(new.valid_during) or lower(new.valid_during) < current_date) then
     raise exception 'segregation of duties: a role assignment starts today or later; a backdated one is a logged load (SEC-038)'
+      using errcode = 'check_violation';
+  end if;
+  if tg_op = 'UPDATE' and (lower_inf(new.valid_during) or lower(new.valid_during) < current_date)
+     and lower(new.valid_during) is distinct from lower(old.valid_during) then
+    raise exception 'segregation of duties: a role assignment cannot be moved to start before today (SEC-038)'
       using errcode = 'check_violation';
   end if;
   if tg_op <> 'INSERT' and (lower_inf(old.valid_during) or lower(old.valid_during) < current_date) then
@@ -233,11 +248,37 @@ begin
   return null;
 end $$;
 
+-- Every change to role assignments is in sod_audit, with the signed-in person and agent (SEC-038), so a role given
+-- and taken away again on the same day still leaves a trace for the next review.
+create trigger role_assignment_audit after insert or update or delete on role_assignment
+  for each row execute function sod_audit_write();
+
+-- Removing or shortening a person's override rechecks the dates its cooling-off window reaches from today, not only
+-- its own dates: a past override can still be what allows a role held now.
+create or replace function sod_override_release() returns trigger language plpgsql security definer as $$
+declare c int;
+begin
+  select coalesce(max(cooling_off_days), 0) into c from sod_rule where code = old.rule_code;
+  if old.person_id is not null then
+    perform sod_assert_person(old.person_id, sod_widen(old.valid_during, c) * daterange(current_date, null),
+                              'removing or shortening override ' || old.id);
+  elsif exists (select 1 from sod_agent_duty a join sod_agent_duty b on b.agent = a.agent and b.valid_during && a.valid_during
+                  join sod_rule r on r.active and r.code = old.rule_code and r.duty_a = a.duty_code and r.duty_b = b.duty_code
+                 where a.agent = old.agent
+                   and (a.valid_during * b.valid_during) && (old.valid_during * daterange(current_date, null))
+                   and not exists (select 1 from sod_override o where o.agent = old.agent and o.rule_code = old.rule_code
+                                     and o.id <> old.id and o.valid_during @> (a.valid_during * b.valid_during)) ) then
+    raise exception 'segregation of duties: agent % still holds the duties override % covers; end the grant first', old.agent, old.id
+      using errcode = 'check_violation';
+  end if;
+  return null;
+end $$;
+
 do $$ declare f text; begin
   foreach f in array array['sod_person_violations_with(uuid, daterange, uuid, text, daterange)',
                            'sod_person_violations(uuid, daterange)', 'sod_assert_person(uuid, daterange, text)',
                            'sod_refuse_own_position()', 'sod_refuse_weakening()', 'sod_check_agent_duty()',
-                           'sod_person_in_position(uuid, uuid, daterange)',
+                           'sod_person_in_position(uuid, uuid, daterange)', 'sod_override_release()',
                            'explain_access(uuid, text, daterange)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;

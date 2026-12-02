@@ -511,3 +511,48 @@ def test_role_history_is_kept_from_the_app(db):
 @db_test
 def test_explain_access_needs_a_date_range(db):
     refused(f"select explain_access({uid('position', 1)}, 'manager', null)", 'non-empty date range')
+
+
+# --- SEC-038 review round 2 (PR #285) -----------------------------------------------------------------------------
+
+@db_test
+def test_an_override_over_one_duty_alone_does_not_waive_the_window(db):
+    # M5: a one-day override on a one-day role, then the other role from the next day.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 120)}, 'One day', {uid('person', 2)}, daterange(current_date, current_date + 1))")
+    q(role(120, 'billing_admin', 'daterange(current_date, current_date + 1)'))
+    refused(role(120, 'invoice_approver', 'daterange(current_date + 1, null)'), 'rate_card_and_invoice')
+    # Admin, finance, admin again with the override on the finance days only.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 121)}, 'Finance days', {uid('person', 2)}, daterange(current_date + 10, current_date + 20))")
+    q(role(121, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    refused(role(121, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'), 'rate_card_and_invoice')
+
+
+@db_test
+def test_a_role_given_and_removed_the_same_day_leaves_a_trace(db):
+    # L6: a row starting today can still be corrected the same day, but every change is in sod_audit.
+    q(role(122, 'security_admin'))
+    r = session(122, f"insert into role_assignment (id, position_id, role_code, scope) values "
+                     f"({uid('sec038', 2)}, {uid('position', 123)}, 'billing_admin', 'all')")
+    assert r.returncode == 0, r.stderr
+    r = session(122, f"delete from role_assignment where id = {uid('sec038', 2)}")
+    assert r.returncode == 0, r.stderr
+    assert q(f"select string_agg(op, ',' order by id) from sod_audit where table_name = 'role_assignment' "
+             f"and coalesce(new_row, old_row) ->> 'id' = {uid('sec038', 2)}::text and actor_person_id = {uid('person', 122)}") == 'INSERT,DELETE'
+    # A future row cannot be pulled back to before today.
+    q(f"insert into role_assignment (id, position_id, role_code, scope, valid_during) values "
+      f"({uid('sec038', 3)}, {uid('position', 123)}, 'manager', 'all', daterange(current_date + 5, null))")
+    r = session(122, f"update role_assignment set valid_during = daterange(current_date - 5, null) where id = {uid('sec038', 3)}")
+    assert r.returncode != 0 and 'before today' in r.stderr, r.stderr
+
+
+@db_test
+def test_removing_a_past_override_rechecks_its_window(db):
+    # L7: the override covered a finished billing period that the current invoice role is within 30 days of.
+    oid = q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+            f"('rate_card_and_invoice', {uid('person', 124)}, 'Handover', {uid('person', 2)}, daterange(current_date - 10, current_date + 5)) returning id").split('\n')[0]
+    q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+      f"({uid('position', 124)}, 'billing_admin', 'all', daterange(current_date - 10, current_date))")
+    q(role(124, 'invoice_approver', 'daterange(current_date, current_date + 5)'))
+    refused(f"delete from sod_override where id = '{oid}'", 'removing or shortening')
