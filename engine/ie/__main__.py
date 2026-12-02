@@ -1,8 +1,12 @@
-"""python3 -m ie build <integration folder>   (run from engine/)"""
+"""python3 -m ie build <integration folder>   (run from engine/)
+python3 -m ie ingest <supplier sample>      (PII gate before any model reads it; see ie/ingest.py)"""
 import json, sys
 from . import build
 
 if __name__ == '__main__':
+    if len(sys.argv) >= 3 and sys.argv[1] == 'ingest':
+        from . import ingest
+        sys.exit(ingest.main(sys.argv[2:]))
     if len(sys.argv) < 3 or sys.argv[1] != 'build':
         sys.exit(__doc__)
     bad = []
