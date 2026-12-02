@@ -57,6 +57,13 @@ table.data th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1
 table.data td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
 .tablewrap{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--accent-soft);color:var(--accent);margin:1px 2px 1px 0;white-space:nowrap}
+.nlbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--panel)}
+.nlhead{display:block;font-weight:600;margin-bottom:6px}
+.nlbox .controls input{flex:1 1 320px;min-width:0}
+.nlex{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.nlex button{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.nlex button:hover{color:var(--accent);border-color:var(--accent)}
+.nlnote{font-size:12px;color:var(--muted);margin:6px 0 0}
 .pill.k{background:transparent;border:1px solid var(--line);color:var(--muted)}
 /* MAP-004: source / confidence badge and evidence grade */
 .prov{display:inline-block;padding:0 6px;border-radius:4px;font-size:10px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap;vertical-align:middle}
@@ -297,6 +304,12 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 
   <section class="view" id="v-sql">
     <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks), <span class="mono">setup</span> (the setup layer each check needs).</p>
+    <div id="nlbox" class="nlbox" hidden>
+      <label for="nlq" class="nlhead">Ask in plain English</label>
+      <div class="controls"><input type="search" id="nlq" maxlength="500" placeholder="e.g. Which business processes write to the worker table?" autocomplete="off"><button class="primary" id="nlgo">Write SQL</button><span class="status" id="nlstat" role="status"></span></div>
+      <div class="nlex" id="nlex"></div>
+      <p class="nlnote">Your question and the list of views (no data) go to an AI model, which writes SQL into the editor below. Check it before you trust the answer: DuckDB checks it is a read-only query on the map's views, then runs it here in your browser.</p>
+    </div>
     <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
 from tbl group by all order by area, tables desc;</textarea>
     <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>

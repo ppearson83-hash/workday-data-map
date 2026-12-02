@@ -41,8 +41,12 @@ def h(v) -> str:
 # ---------------------------------------------------------------- prepare
 def prepare(template: dict, now: dt.datetime) -> dict:
     since = now - dt.timedelta(hours=template.get("window_hours", 26))
-    subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d")}
+    month_end = now.date().replace(day=1) - dt.timedelta(days=1)
+    subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d"),
+            "{until_date}": now.strftime("%Y-%m-%d"), "{prev_month_end}": month_end.isoformat()}
     out = json.loads(json.dumps(template))
+    # monthly sources carry days_of_month: they are read only on those days
+    out["items"] = [it for it in out["items"] if now.day in it.get("days_of_month", range(1, 32))]
     # per-account sources need account ids from this run's sign-ons, so they wait for `expand` after the first pass
     out["deferred"] = [it for it in out["items"] if it.get("per_account")]
     out["items"] = [it for it in out["items"] if not it.get("per_account")]
@@ -109,7 +113,11 @@ def minimise(row: dict, item: dict) -> dict:
             out[f] = v
     if mode == "hashed":  # volatile fields stay out of the hash, or every sign-in would read as a change
         vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
-        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS and not any(p.search(f) for p in vol)})
+        # hash_fields limits the hash to stable fields: worker rows carry thousands of date-relative fields (age,
+        # days since, hours in the last 12 months) that change every day without anything happening
+        hf = [re.compile(p) for p in item.get("hash_fields", [])]
+        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS and not any(p.search(f) for p in vol)
+                         and (not hf or any(p.search(f) for p in hf))})
     return out
 
 

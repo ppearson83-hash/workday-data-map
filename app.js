@@ -2,6 +2,7 @@
 // big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
 import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
 import { insight, barList, statTile } from './design/dist/charts.mjs';
+import { guardSql, checkTables } from './nl2sql/guard.mjs';
 
 const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 const AREA_BLURB = {
@@ -486,7 +487,62 @@ async function initSql() {
   $('#sqlex').addEventListener('change', e => { if (EXAMPLES[e.target.value]) { $('#sqlq').value = EXAMPLES[e.target.value]; runSql(); } });
   $('#sqlrun').addEventListener('click', runSql);
   $('#sqlq').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') runSql(); });
+  initAsk();
 }
+/* ---------- ask in plain English (AI-032) ---------- */
+// The Worker's /api/nl2sql writes the SQL (nl2sql/server.mjs). Its answer is untrusted: guardSql, then DuckDB's own
+// parser (getTableNames, prepare) must pass before it runs (nl2sql/guard.mjs). It runs here, on public data.
+const NL_EXAMPLES = [
+  'Which business processes write to the worker table?',
+  'Which tables have the most security domains?',
+  'List the web service operations for hiring',
+  'How many tables does each area have?',
+  'Which security groups approve expense reports?',
+  'Health checks with severity 5',
+];
+const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : [])];
+async function initAsk() {
+  let on = false;
+  try { const r = await fetch('api/nl2sql', {headers: {Accept: 'application/json'}}); on = r.ok && (await r.json()).enabled === true; } catch { on = false; }
+  if (!on) return; // not switched on here (local without a key, or the old Vercel site): the box stays hidden
+  $('#nlbox').hidden = false;
+  $('#nlex').innerHTML = NL_EXAMPLES.map(q => `<button type="button">${esc(q)}</button>`).join('');
+  $('#nlex').addEventListener('click', e => { if (e.target.tagName === 'BUTTON' && !asking) { $('#nlq').value = e.target.textContent; askSql(); } });
+  $('#nlgo').addEventListener('click', askSql);
+  $('#nlq').addEventListener('keydown', e => { if (e.key === 'Enter') askSql(); });
+}
+async function vetSql(sql) {
+  const g = guardSql(sql);
+  if (!g.ok) return g;
+  try {
+    const c = checkTables(await conn.getTableNames(g.sql), SQL_VIEWS());
+    if (!c.ok) return c;
+    const st = await conn.prepare(g.sql); // one statement that parses and binds; nothing runs here
+    await st.close();
+  } catch (e) { return { ok: false, reason: 'DuckDB refused it: ' + e.message }; }
+  return g;
+}
+let asking = false;
+async function askSql() {
+  const question = $('#nlq').value.trim();
+  if (!question || asking) return;
+  asking = true; $('#nlgo').disabled = true; $('#nlstat').textContent = 'Writing SQL…';
+  const before = $('#sqlq').value;
+  try {
+    const r = await fetch('api/nl2sql', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question})});
+    const a = await r.json().catch(() => ({}));
+    if (!r.ok) { $('#nlstat').textContent = a.message || `Could not write SQL (${r.status}).`; return; }
+    if ($('#sqlq').value !== before) { $('#nlstat').textContent = 'You edited the SQL while it was being written, so it was left as you have it. Ask again to replace it.'; return; }
+    if (a.sql) $('#sqlq').value = a.sql;
+    if (!a.ok) { $('#nlstat').textContent = `Not run: ${a.reason || 'the SQL failed the safety check'}. Edit it or ask again.`; return; }
+    const v = await vetSql(a.sql);
+    if (!v.ok) { $('#nlstat').textContent = `Not run: ${v.reason}. Edit it or ask again.`; return; }
+    $('#nlstat').textContent = `Written by ${a.model}. Check it, edit it and run again if needed.`;
+    await runSql();
+  } catch (e) { $('#nlstat').textContent = 'Could not reach the SQL writer: ' + e.message; }
+  finally { asking = false; $('#nlgo').disabled = false; }
+}
+
 async function runSql() {
   const t0 = performance.now();
   try {
