@@ -19,6 +19,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SEP = ' | '
+ROOT = Path(__file__).resolve().parents[3]
+BLUEPRINT = ROOT / 'blueprint' / 'finance'
 VERDICTS = ('catalog-backed', 'API-only', 'inferred', 'missing')
 SOURCES = ('catalog', 'api_list', 'workday_docs', 'tenant_read', 'inference')
 GROUPS = ('record_to_report', 'procure_to_pay', 'cash_and_bank', 'ar_cash_application', 'budgets', 'payroll_cost', 'indirect_tax')
@@ -219,12 +221,36 @@ def check(kb, item):
     if kind in ('approver', 'initiator'):
         col = 'approving_groups' if kind == 'approver' else 'initiating_groups'
         return kb.find('security/bp_security.csv', lambda r: r['bp_id'] == val and [g for g in split(r.get(col)) if g != 'none documented'])
+    if kind == 'blueprint':  # blueprint:<name>, a table, view or function the Finance blueprint defines (a design answer, not Workday)
+        return blueprint_object(val)
+    if kind == 'default_approver':  # default_approver:<bp_id>, the blueprint default for a process Workday names no approver for (FIN-031)
+        return default_approver(kb, val)
     if kind == 'domainof':
         return kb.find('security/table_domain_map.csv', lambda r: r['table_id'] == val)
     if kind == 'rel':
         a, b = val.split('>')
         return kb.find('data_model/relationships.csv', lambda r: r['from_table'] == a and r['to_table'] == b)
     raise ValueError(f'unknown expected item kind: {item}')
+
+
+def blueprint_object(name):
+    """'blueprint/finance/schema.sql#<name>' when the blueprint creates this table, view or function, or None. Named, not
+    numbered: a line number would make the scores stale whenever anyone edits the schema above it."""
+    rx = re.compile(rf'^create (?:or replace )?(?:table|view|function) {re.escape(name)}\b', re.M)
+    return f'blueprint/finance/schema.sql#{name}' if rx.search((BLUEPRINT / 'schema.sql').read_text(encoding='utf-8')) else None
+
+
+def default_approver(kb, bp):
+    """The approval_defaults.csv rule (first match on bp_id) for a process the KB lists with no documented approver,
+    as 'blueprint/finance/approval_defaults.csv#<rule_id>', or None when the KB documents one or no rule matches."""
+    if not kb.find('business_processes/business_processes.csv', lambda r: r['bp_id'] == bp):
+        return None
+    if kb.find('security/bp_security.csv', lambda r: r['bp_id'] == bp and [g for g in split(r.get('approving_groups')) if g != 'none documented']):
+        return None
+    for r in read(BLUEPRINT / 'approval_defaults.csv'):
+        if re.search(r['bp_id_pattern'], bp):
+            return f"blueprint/finance/approval_defaults.csv#{r['rule_id']}"
+    return None
 
 
 def score(kb, qdir):

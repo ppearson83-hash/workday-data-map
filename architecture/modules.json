@@ -53,13 +53,13 @@
       "docs": "mcp/README.md"
     },
     {
-      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
-      "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
-      "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
-      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
-      "workflows": ["act", "evals"],
+      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Tenant Atlas connector (/atlas/mcp)", "backlog": "ai-platform",
+      "summary": "One Claude connector over the map, stored tenant history and the live Workday tenant. It answers from the map first, from history for trends, and calls Workday only when live data is needed, always as the signed-in person.",
+      "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
+      "paths": ["mcp/live.js", "mcp/atlas.js", "mcp/atlas_sources.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/ATLAS.md", "mcp/LIVE.md"],
+      "workflows": ["act", "evals", "tenant-daily"],
       "ai": ["evals-claude", "mcp-clients"],
-      "docs": "mcp/LIVE.md"
+      "docs": "mcp/ATLAS.md"
     },
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
@@ -170,7 +170,7 @@
     {
       "id": "blueprints", "layer": "foundation", "section": "build", "open": [{"label": "Open the blueprint", "href": "#blueprint"}], "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)", "Finance cash position per bank account from statement lines, and default approvers where Workday documents none"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
@@ -265,6 +265,7 @@
     { "from": "nl2sql", "to": "ai_providers", "label": "schema and question only" },
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
+    { "from": "capture", "to": "live_mcp", "label": "daily counts for history (signed)" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
     { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
