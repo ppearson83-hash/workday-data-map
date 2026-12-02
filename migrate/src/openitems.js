@@ -39,7 +39,7 @@ async function postedDocs(bc, docs) {
   const found = new Map();
   for (const part of chunk(docs, 15)) {
     const rows = await bc.list('generalLedgerEntries', { filter: part.map(d => `documentNumber eq ${q(d)}`).join(' or '), select: 'documentNumber,accountNumber,debitAmount,creditAmount' });
-    for (const e of rows) { const m = found.get(e.documentNumber) || { entries: 0, net: 0 }; m.entries++; m.net += cents(e.debitAmount) - cents(e.creditAmount); found.set(e.documentNumber, m); }
+    for (const e of rows) { const m = found.get(e.documentNumber) || { entries: 0, net: 0, debit: 0, accounts: new Set() }; m.entries++; m.net += cents(e.debitAmount) - cents(e.creditAmount); m.debit += cents(e.debitAmount); m.accounts.add(e.accountNumber); found.set(e.documentNumber, m); }
   }
   return found;
 }
@@ -73,15 +73,25 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
     tables.push({ id: kind.group_table.id, name: kind.group_table.name, rows: [{ Code: o.posting_group, [kind.group_table.account_field]: control[0] }] },
       { id: kind.party_table.id, name: kind.party_table.name, rows: used.map(n => ({ 'No.': n, [kind.party_table.group_field]: o.posting_group })) });
   }
-  const done = await postedDocs(bc, all.map(l => l.documentNumber));
-  const todo = all.filter(l => !done.has(l.documentNumber));
-  report.lines = all.length; report.already_posted = all.length - todo.length;
-  const verify = async () => { const p = await postedDocs(bc, all.map(l => l.documentNumber)); return { documents_posted: p.size, ledger_net: [...p.values()].reduce((s, m) => s + m.net, 0) / 100, wrong_entry_count: [...p.values()].filter(m => m.entries !== 2).length }; };
-  if (!todo.length) { report.check = await verify(); report.status = all.length ? 'already_posted' : 'empty'; return report; }
+  // The same number on a supplier and a customer invoice would post as one four-entry document.
+  const dupes = all.length - new Set(all.map(l => l.documentNumber)).size;
+  if (dupes) { report.status = 'stopped'; report.duplicate_documents_across_kinds = dupes; return report; }
+  // A document counts as posted only when it is exactly what this load writes: two entries, both on the
+  // control account, for the planned amount. Anything else under that number is a clash, not a rerun.
+  const exact = (m, l) => m.entries === 2 && m.net === 0 && m.debit === Math.abs(l.amountCents) && m.accounts.size === 1 && m.accounts.has(l.control);
+  const state = async () => { const p = await postedDocs(bc, all.map(l => l.documentNumber)); return { posted: all.filter(l => p.has(l.documentNumber) && exact(p.get(l.documentNumber), l)), clash: all.filter(l => p.has(l.documentNumber) && !exact(p.get(l.documentNumber), l)) }; };
+  const before = await state();
+  report.lines = all.length; report.already_posted = before.posted.length;
+  if (before.clash.length) { report.status = 'stopped'; report.document_number_in_use = before.clash.length; return report; }
+  const donePosted = new Set(before.posted.map(l => l.documentNumber));
+  const todo = all.filter(l => !donePosted.has(l.documentNumber));
+  if (!todo.length) { report.status = all.length ? 'already_posted' : 'empty'; return report; }
   if (!apply) { report.status = 'would_post'; return report; }
 
   for (const p of creates) await bc.create(p.resource, { number: p.number, displayName: p.displayName });
-  report.package = await runPackage(bc, o.package_code, packageFile(packageXml(o.package_code, tables)));
+  const pkg = await runPackage(bc, o.package_code, packageFile(packageXml(o.package_code, tables)));
+  // Error text from Business Central can quote record values, so only its presence is reported.
+  report.package = { import_status: pkg.import_status, apply_status: pkg.apply_status, errors: pkg.errors, tables: pkg.tables, has_error_text: !!(pkg.import_error || pkg.apply_error) };
   if (report.package.import_status !== 'Completed' || report.package.apply_status !== 'Completed' || report.package.errors) { report.status = 'setup_failed'; return report; }
   let journal = await bc.findByKey('journals', 'code', o.journal_code);
   if (!journal) journal = await bc.create('journals', { code: o.journal_code, displayName: 'Workday open items' });
@@ -97,7 +107,8 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
   if (staged.length !== todo.length || sum(staged.map(l => cents(l.amount))) !== sum(todo.map(l => l.amountCents)) || staged.some(l => !l.balancingAccountNumber)) { report.status = 'batch_differs'; report.staged = staged.length; return report; }
   await bc.action('journals', journal.id, 'post');
   report.posted = todo.length;
-  report.check = await verify();
-  report.status = report.check.documents_posted === all.length && report.check.ledger_net === 0 && !report.check.wrong_entry_count ? 'posted' : 'posted_differs';
+  const after = await state();
+  report.check = { documents_posted: after.posted.length, not_as_planned: after.clash.length };
+  report.status = after.posted.length === all.length ? 'posted' : 'posted_differs';
   return report;
 }

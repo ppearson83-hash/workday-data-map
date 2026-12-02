@@ -284,3 +284,39 @@ test('open items: sides, credit notes and rejects, with no values in the reject 
   assert.deepEqual([...named.newParties], [[named.lines[0].accountNumber, 'Secret Name']]);
   assert.match(named.lines[0].accountNumber, /^W-NOBODY$/);
 });
+
+test('open items: dry run writes nothing, apply posts once, a rerun posts nothing, a clashing document stops', async () => {
+  const { openItems } = await import('../src/openitems.js');
+  const inv = (n, wid, open) => ({ n, p: { id: wid, descriptor: 'A Payee' }, d: '2026-03-31', open: { value: open } });
+  const kind = (id, type, sign, resource, account, rows) => ({ id, account_type: type, sign, bc_resource: resource, control_account_name: account,
+    group_table: { id: 93, name: 'Vendor Posting Group', account_field: 'Payables Account' }, party_table: { id: 23, name: 'Vendor', group_field: 'Vendor Posting Group' },
+    parties: { source: { kind: 'inline', rows: [{ wid: 'w1', no: 'P-1' }] }, id: 'wid', number: 'no' }, source: { kind: 'inline', rows },
+    fields: { party: 'p.id', party_name: 'p.descriptor', document: 'n', date: 'd', amount: 'open' } });
+  const cfg = { setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '2000', accountName: 'Accounts Payable' }, { identifier: '1200', accountName: 'Receivable' }] } } },
+    open_items: { package_code: 'WDOPEN', posting_group: 'WD', journal_code: 'WDOPEN', kinds: [
+      kind('payables', 'Vendor', -1, 'vendors', 'Accounts Payable', [inv('SINV-1', 'w1', '100'), inv('SINV-2', 'w9', '50.5')]),
+      kind('receivables', 'Customer', 1, 'customers', 'Receivable', [inv('CINV-1', 'w1', '70')])] } };
+  const db = { vendors: [{ number: 'P-1' }], customers: [{ number: 'P-1' }], gl: [], lines: [], writes: 0, posts: 0 };
+  const bc = { sleep: async () => {}, useCompany: async () => {}, co: () => 'x', request: async () => { db.writes++; return {}; }, remove: async () => { db.writes++; },
+    list: async (r, o = {}) => r === 'vendors' ? db.vendors : r === 'customers' ? db.customers : r === 'generalLedgerEntries' ? db.gl.filter(e => o.filter.includes(`'${e.documentNumber}'`))
+      : r === 'configurationPackages' ? [{ importStatus: 'Completed', applyStatus: 'Completed', numberOfErrors: 0, numberOfTables: 4 }] : db.lines,
+    findByKey: async () => ({ id: 'j1' }), create: async (r, body) => { db.writes++; if (db[r]) db[r].push(body); return { id: 'p1', ...body }; },
+    batch: async ops => { for (const op of ops) { db.writes++; if (op.method === 'POST') db.lines.push(op.body); } return ops.map(() => ({})); },
+    action: async (_r, _id, name) => { db.writes++; if (name !== 'post') return; db.posts++;
+      for (const l of db.lines) for (const amt of [l.amount, -l.amount]) db.gl.push({ documentNumber: l.documentNumber, accountNumber: l.balancingAccountNumber, debitAmount: amt > 0 ? amt : 0, creditAmount: amt < 0 ? -amt : 0 });
+      db.lines = []; } };
+  const dry = await openItems({ bc, wd: {} }, cfg, {});
+  assert.equal(dry.status, 'would_post'); assert.equal(db.writes, 0); assert.equal(dry.kinds[0].parties_to_create, 1);
+  assert.ok(!JSON.stringify(dry).includes('A Payee'));
+  const done = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(done.status, 'posted'); assert.equal(done.posted, 3); assert.equal(db.vendors.length, 2);
+  const again = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(again.status, 'already_posted'); assert.equal(db.posts, 1);
+  db.gl.find(e => e.documentNumber === 'CINV-1').accountNumber = '9999';
+  const clash = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(clash.status, 'stopped'); assert.equal(clash.document_number_in_use, 1); assert.equal(db.posts, 1);
+  cfg.open_items.kinds[1].source.rows = [inv('SINV-1', 'w1', '70')];
+  assert.equal((await openItems({ bc, wd: {} }, cfg, {})).duplicate_documents_across_kinds, 1);
+  cfg.open_items.kinds[0].control_account_name = 'Nope';
+  assert.equal((await openItems({ bc, wd: {} }, cfg, {})).kinds[0].status, 'no_single_control_account');
+});
