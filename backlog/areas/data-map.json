@@ -618,7 +618,7 @@
     "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-021",
