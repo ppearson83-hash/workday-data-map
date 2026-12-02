@@ -106,9 +106,19 @@ test('a wrong expectation fails, and a negative fails when the name is found', a
   assert.equal(neg.pass, false);
 });
 
+test('a broken endpoint cannot pass the negative cases', async () => {
+  const negatives = cases.filter(c => c.negative);
+  const failing = { call: async () => ({ ok: false, transport: true, text: 'Unknown tool: find_object', bytes: 0 }) };
+  assert.equal((await runScripted(failing, negatives)).filter(r => r.pass).length, 0, 'JSON-RPC errors are not "does not exist"');
+  const real = await localClient();
+  const noMatch = { call: async (t, a) => { const r = await real.call(t, { ...a, query: 'Hire' }); return r.ok ? { ...r, env: { ...r.env, rows: r.env.rows.map(({ match, ...x }) => x) } } : r; } };
+  assert.equal((await runScripted(noMatch, negatives)).filter(r => r.pass).length, 0, 'rows without a match field are not "does not exist"');
+});
+
 test('id extraction and answer parsing', () => {
-  const refs = refsOf({ subject: { as: 'table', table_id: 'project' }, rows: [{ bp_id: 'hire', op_id: 'Staffing.Hire_Employee', table_ids: ['worker'], domains: ['Job Information'] }] });
-  for (const r of ['table:project', 'bp:hire', 'op:staffing.hire_employee', 'table:worker', 'domain:Job Information']) assert.ok(refs.has(r), r);
+  const refs = refsOf({ subject: { as: 'operation', op_id: 'Echoed_Input.Not_Resolved' }, rows: [{ bp_id: 'hire', op_id: 'Staffing.Hire_Employee', table_ids: ['worker'], domains: ['Job Information'] }] });
+  for (const r of ['bp:hire', 'op:staffing.hire_employee', 'table:worker', 'domain:Job Information']) assert.ok(refs.has(r), r);
+  assert.ok(!refs.has('op:echoed_input.not_resolved'), 'the subject can echo the input, so it is not read');
   assert.deepEqual(parseAnswer('Done.\n```json\n{"exists": false, "ids": []}\n```'), { exists: false, ids: [] });
   assert.deepEqual(parseAnswer('```json\n{"ids": ["bp:hire"]}\n```'), { exists: true, ids: ['bp:hire'] });
   assert.equal(parseAnswer('no json here'), null);

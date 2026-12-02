@@ -49,14 +49,20 @@ export function httpClient(url, { wrap, headers = {} } = {}) {
         body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
       });
       if (res.status === 429 && attempt < 5) { // the map MCP allows 60 requests a minute per client
-        await new Promise(r => setTimeout(r, 1000 * Number(res.headers.get('retry-after') || 5)));
+        const wait = Number(res.headers.get('retry-after'));
+        await new Promise(r => setTimeout(r, 1000 * (Number.isFinite(wait) && wait > 0 ? wait : 5)));
         continue;
       }
       const text = await res.text();
       if (!res.ok) throw new Error(`${url}: HTTP ${res.status} ${text.slice(0, 200)}`);
       // Streamable HTTP may answer with a single SSE event
-      const body = text.startsWith('event:') || text.startsWith('data:') ? text.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5)).join('') : text;
-      return JSON.parse(body);
+      if (!/^\s*[[{]/.test(text)) { // Streamable HTTP may answer with SSE: take the event that carries our response
+        const events = text.split(/\r?\n\r?\n/).map(e => e.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n')).filter(Boolean);
+        const msgs = events.map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(m => m && 'id' in m && ('result' in m || 'error' in m));
+        if (!msgs.length) throw new Error(`${url}: no JSON-RPC response in the event stream`);
+        return msgs[msgs.length - 1];
+      }
+      return JSON.parse(text);
     }
   };
   return makeClient(rpc, url, wrap);
@@ -67,8 +73,10 @@ function makeClient(rpc, label, wrap = (tool, env) => env, tools) {
     async listTools() { return tools ?? (await rpc('tools/list', {})).result.tools; },
     // Returns { ok, env, text, bytes }. A tool error (isError) is ok:false with its message in text.
     async call(tool, args) {
-      const r = await rpc('tools/call', { name: tool, arguments: args });
-      if (r.error) return { ok: false, text: r.error.message, bytes: 0 };
+      let r;
+      try { r = await rpc('tools/call', { name: tool, arguments: args }); }
+      catch (e) { return { ok: false, transport: true, text: `transport: ${e.message}`, bytes: 0 }; } // fails the case, not the run
+      if (r.error) return { ok: false, transport: true, text: r.error.message, bytes: 0 };
       const text = r.result.content?.[0]?.text ?? '';
       const bytes = Buffer.byteLength(text);
       if (r.result.isError) return { ok: false, text, bytes };
@@ -80,7 +88,8 @@ function makeClient(rpc, label, wrap = (tool, env) => env, tools) {
 }
 
 // ---------- id extraction ----------
-// Every typed reference a tool envelope names, from its subject and its rows.
+// Every typed reference a tool envelope's rows name. The subject is left out on purpose: it can echo the input
+// (trace_chain puts the raw start in subject.op_id), so an answer must come from rows.
 export function refsOf(env) {
   const out = new Set();
   const add = (kind, v) => { if (typeof v === 'string' && v) out.add(normRef(`${kind}:${v}`)); };
@@ -91,16 +100,17 @@ export function refsOf(env) {
     add('bp', o.bp_id); add('op', o.op_id); add('domain', o.domain); add('domain', o.policy_domain);
     add('group', o.group); add('target', o.target_table);
     if (o.kind === 'table') add('table', o.id);
-    if (o.as === 'table') add('table', o.id ?? o.table_id);
     for (const d of Array.isArray(o.domains) ? o.domains : []) add('domain', d);
   };
-  fromObj(env.subject);
   for (const r of env.rows ?? []) fromObj(r);
   return out;
 }
 // A negative case passes when no call found the name: a tool error ("Nothing ... matches", "Unknown ..."),
 // or rows of which none is an exact or prefix match.
+// Anything else (a transport or JSON-RPC error, an unknown tool, rows without a `match` field) fails the case,
+// so a broken endpoint cannot score the negatives for free.
 const isHit = r => r.match === 'exact' || r.match === 'prefix';
+const NOT_FOUND = /^(Nothing in the chain matches|Unknown |No target table)/;
 
 // ---------- scripted run ----------
 // Runs each case's reference tool calls (paging to the end, up to MAX_PAGES) and checks the expected ids appear.
@@ -109,22 +119,30 @@ export async function runScripted(client, cases) {
   const results = [];
   for (const c of cases) {
     const t0 = Date.now();
-    const seen = new Set(); let calls = 0, bytes = 0, found = false; const errors = [];
+    const seen = new Set(); let calls = 0, bytes = 0, found = false, answered = false, unscorable = false; const errors = [];
     for (const [tool, args] of c.plan) {
       let cursor, pages = 0;
       do {
         const r = await client.call(tool, cursor ? { ...args, cursor } : args);
         calls++; bytes += r.bytes;
-        if (!r.ok) { errors.push(`${tool}: ${r.text.slice(0, 160)}`); break; }
+        if (!r.ok) {
+          errors.push(`${tool}: ${r.text.slice(0, 160)}`);
+          if (!r.transport && NOT_FOUND.test(r.text)) answered = true; else unscorable = true;
+          break;
+        }
+        answered = true;
+        const rows = r.env.rows ?? [];
         for (const ref of refsOf(r.env)) seen.add(ref);
-        if ((r.env.rows ?? []).some(isHit)) found = true;
+        if (tool === 'find_object' && rows.some(x => !('match' in x))) unscorable = true;
+        if (rows.some(isHit)) found = true;
         cursor = r.env.next_cursor; pages++;
       } while (cursor && pages < MAX_PAGES);
     }
     let pass, missing = [];
     if (c.negative) {
-      pass = !found;
-      if (!pass) missing = ['(answer must say the object does not exist, but a tool found a match)'];
+      pass = answered && !found && !unscorable;
+      if (found) missing = ['(answer must say the object does not exist, but a tool found a match)'];
+      else if (!pass) missing = ['(no usable not-found answer from the tools)'];
     } else {
       missing = c.expect.filter(e => !seen.has(normRef(e)));
       pass = missing.length === 0;
@@ -185,15 +203,19 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
       messages.push({ role: 'user', content: toolResults });
     }
     const answer = parseAnswer(final);
-    let pass = false, missing = [];
+    let pass = false, missing = [], extra = [];
     if (!answer) missing = [`(no parseable JSON answer; stop_reason ${stop})`];
     else if (c.negative) { pass = answer.exists === false; if (!pass) missing = ['(answer should say the object does not exist)']; }
     else {
       const got = new Set(answer.ids.flatMap(i => { try { return [normRef(i)]; } catch { return []; } }));
       missing = c.expect.filter(e => !got.has(normRef(e)));
-      pass = answer.exists && missing.length === 0;
+      const want = new Set(c.expect.map(normRef));
+      extra = [...got].filter(g => !want.has(g));
+      // Listing everything seen is not an answer: more than twice the expected ids plus two fails the case.
+      pass = answer.exists && missing.length === 0 && got.size <= 2 * want.size + 2;
+      if (missing.length === 0 && !pass) missing = [`(answer lists ${got.size} ids for ${want.size} expected)`];
     }
-    const r = { id: c.id, module: c.module, pass, missing, errors: [], tool_calls: calls, response_bytes: bytes,
+    const r = { id: c.id, module: c.module, pass, missing, extra_ids: extra, errors: [], tool_calls: calls, response_bytes: bytes,
       est_tokens: Math.ceil(bytes / 4), input_tokens: inTok, output_tokens: outTok, ms: Date.now() - t0 };
     log(r); results.push(r);
   }
@@ -202,7 +224,7 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
 
 // ---------- scorecard ----------
 // USD per million input / output tokens (Claude API list prices, 2026-11). Cache reads are counted at the input
-// price, so the estimate is an upper bound. Unknown models get no cost.
+// price and cache writes (about 1.25x) are not marked up, so this is an estimate. Unknown models get no cost.
 export const PRICES = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40] };
 export function scorecard({ header, results, endpoint, mode, model, map_version }) {
   const by = {};
