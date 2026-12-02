@@ -47,12 +47,13 @@
     }
   },
   "pipeline": {
-    "code_sha256": "98c2a4f92188f7a26ded5a74eee98615d44e68d6d67bbc0777c42d84aa7b1fa0",
+    "code_sha256": "1a2031f271c393eb2175e42eaa672182f3162bbb272a4573923ebb589d26fc6b",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
       "pipeline/apis.py",
       "pipeline/processes.py",
+      "pipeline/process_model.py",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/to_arrow.py",
@@ -155,6 +156,9 @@
     },
     "blueprint.json": {
       "sha256": "d1ad209daa7addc38479e7a5eb2de0d0678dff80eec2dbc0172751f8b24e886a"
+    },
+    "process_model.json": {
+      "sha256": "84f47fa4dabb804402e688600647988f1e615376f0e3e014f325a79984151d77"
     }
   }
 }
