@@ -23,6 +23,13 @@ ROOT = Path(__file__).resolve().parent.parent
 AUT = ROOT / 'security' / 'autonomy'
 TIERS = {'draft_only', 'rule_completed', 'human_only'}
 JOB_KB = 'job'  # scheduled jobs a service account runs (SEC-029); not KB business processes
+# A job's name is free text, not a KB process id, so it is held to a wider list of words a job may never carry: anything
+# touching pay, money, employment, roles or the ledger stays a person's (or an agent draft's) business.
+JOB_FORBIDDEN_NAME = re.compile(
+    r'pay|wage|salar|bonus|compens|overtime|money|amount|bank|invoice|bill|revenue|journal|ledger|gl$|_gl_|^gl_|post|'
+    r'close|period|accounting|hire|terminat|employ|offboard|onboard|contract|role|security|access|permission|grant_|'
+    r'legal|government|benefit|refund|settle|tax',
+    re.I)
 KB_BPS = [  # every file that names a business process the KB expects a system to run
     ('hr', 'kb/snapshot/hr/data/business_processes_hr.csv'),
     ('hr', 'kb/snapshot/hr/data/bp_steps_hr.csv'),
@@ -129,9 +136,15 @@ def check() -> list[str]:
         errs.append(f'commands.csv: {cid} has no tier (add a row)')
     # A scheduled job (kb "job") is not a business process: it runs only under a rule, as a service account (SEC-029).
     jobs = {r['command_id']: r for r in rows if r['kb'] == JOB_KB}
+    with (AUT / 'ceilings.csv').open(newline='', encoding='utf-8') as f:
+        ceilings = {c['command_id']: c for c in csv.DictReader(f)}
     for cid, r in sorted(jobs.items()):
         if r['tier'] != 'rule_completed':
             errs.append(f'commands.csv {cid}: a scheduled job must be rule_completed under a named rule (has {r["tier"]})')
+        if JOB_FORBIDDEN_NAME.search(r['bp_id']) or HUMAN_ONLY_NAME.search(r['bp_id']) or any(re.search(rx, r['bp_id']) for _, rx in FAMILY_RULES):
+            errs.append(f'commands.csv {cid}: a scheduled job may not touch pay, money, employment, roles or the ledger (by name)')
+        if not (ceilings.get(cid, {}).get('max_rows') or '').strip():
+            errs.append(f'commands.csv {cid}: a scheduled job needs a max_rows ceiling in ceilings.csv')
     for cid in sorted(seen - expected - set(jobs)):
         errs.append(f'commands.csv: {cid} is not a business process in the KB snapshots')
 

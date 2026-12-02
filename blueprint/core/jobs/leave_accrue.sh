@@ -10,7 +10,17 @@ if [ "${1:-}" = --dry-run ]; then dry=true; shift; fi
 conn=()
 if [ -n "${CORE_JOB_DATABASE_URL:-}" ]; then conn=("$CORE_JOB_DATABASE_URL"); fi
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-20}"
-out=$(psql -X -q -A -t -v ON_ERROR_STOP=1 "${conn[@]}" "$@" -c "select leave_accrue_job(current_date, $dry)")
+# Terse errors and no psql connection text: a failure must not print the host, the login or a failing row. Only the
+# job's own refusals (which name the account, the command and counts) reach the log.
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+if ! out=$(psql -X -q -A -t -v ON_ERROR_STOP=1 -v VERBOSITY=terse "${conn[@]}" "$@" \
+             -c "select leave_accrue_job(current_date, $dry)" 2>"$err"); then
+  why=$(sed -n 's/.*ERROR:  \(leave_accrue_job: .*\)$/\1/p' "$err" | head -1 | cut -c1-300)
+  echo "${why:-leave_accrue: could not connect, or the database refused the run (details kept out of the public log)}"
+  echo "::error::leave accrual did not run"
+  exit 1
+fi
 echo "$out"
 python3 - "$out" <<'PY'
 import datetime, json, sys

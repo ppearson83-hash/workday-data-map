@@ -102,6 +102,15 @@ def test_a_dry_run_counts_and_a_run_posts_each_due_line_once_as_the_account(w):
     assert w.val("select last_used_at is not null from service_account where name = 'leave-accrue'") == 't'
 
 
+def test_it_runs_only_while_the_policy_makes_it_a_rule_completion(w):
+    w.sql("update autonomy_command set tier = 'draft_only' where command_id = 'job/accrue_time_off'")
+    try:
+        r, _ = job(w, 'select leave_accrue_job();')
+        assert r.returncode and 'not a rule completion' in r.stderr
+    finally:
+        w.sql("update autonomy_command set tier = 'rule_completed' where command_id = 'job/accrue_time_off'")
+
+
 def test_a_future_date_is_refused(w):
     r, _ = job(w, 'select leave_accrue_job(current_date + 1);')
     assert r.returncode and 'after today' in r.stderr
@@ -130,3 +139,18 @@ def test_the_scheduler_script_prints_counts_only(w):
     # No person or employment id: only the account, counts, dates and the run's event id.
     import re
     assert not re.search(r'[0-9a-f]{8}-[0-9a-f]{4}-', r.stdout) and 'owner' not in r.stdout
+
+
+def test_a_refused_run_prints_only_the_jobs_own_reason(w):
+    import subprocess
+    env = {**os.environ, 'PGUSER': w.job, 'PGPASSWORD': w.password, 'PGDATABASE': w.name}
+    w.sql("update autonomy_command set tier = 'draft_only' where command_id = 'job/accrue_time_off'")
+    try:
+        r = subprocess.run([os.path.join(CORE, 'jobs', 'leave_accrue.sh')], capture_output=True, text=True, env=env)
+    finally:
+        w.sql("update autonomy_command set tier = 'rule_completed' where command_id = 'job/accrue_time_off'")
+    assert r.returncode == 1 and 'leave_accrue_job: job/accrue_time_off is not a rule completion' in r.stdout
+    r = subprocess.run([os.path.join(CORE, 'jobs', 'leave_accrue.sh')], capture_output=True, text=True,
+                       env={**env, 'PGDATABASE': 'no_such_core_db'})
+    assert r.returncode == 1 and 'could not connect' in r.stdout
+    assert w.job not in r.stdout + r.stderr and os.environ['PGHOST'] not in r.stdout + r.stderr
