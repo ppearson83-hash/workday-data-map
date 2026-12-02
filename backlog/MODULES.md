@@ -259,8 +259,8 @@ Owns: `usage/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | USE-006 Read the daily snapshot ledger for usage trends | P1 | proposed | yes |
-| 2 | USE-010 Is this agent worth it: credits against time saved per agent | P1 | proposed | yes |
+| 1 | USE-010 Is this agent worth it: credits against time saved per agent | P1 | in_progress | yes |
+| 2 | USE-006 Read the daily snapshot ledger for usage trends | P1 | proposed | yes |
 | 3 | USE-011 API diet: credits each integration fix would save | P1 | proposed | yes |
 | 4 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
 | 5 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |

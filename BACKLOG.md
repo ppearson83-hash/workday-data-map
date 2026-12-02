@@ -5073,7 +5073,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.m
 
 ### USE-010 Is this agent worth it: credits against time saved per agent
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.
 
