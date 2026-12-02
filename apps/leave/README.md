@@ -1,6 +1,6 @@
 # Leave: the first usable slice (HR-021)
 
-An employee signs in, asks for leave on one plan, their manager approves or denies it on an approvals page, and both steps land in `event_log`. Deliberately narrow: one plan (Annual leave, 25 days), a fixed opening balance, no accrual, no delegation, no agent. HR-003 (the inbox) and HR-005 (time off) widen it.
+An employee signs in, asks for leave on one plan, their manager approves or denies it on an approvals page, and both steps land in `event_log`. Deliberately narrow: one plan (Annual leave, 25 days), a fixed opening balance, no accrual, no agent. HR-005 (time off) widens it. **Inbox** (`/inbox`, HR-003) shows every task waiting for you from any area, decides in one tap, and lets you hand your approvals to a colleague for a date range.
 
 ## Run it
 

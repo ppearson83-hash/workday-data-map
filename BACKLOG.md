@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-284 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+285 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -234,7 +234,7 @@ Personas: cio, ceo, chro. From wishes: CIO-03, CEO-07, CHRO-15, CIO-20. Depends 
 
 ### MAP-019 Add an API field layer: request and response fields for the essential migration operations
 
-P1 · value 5 · effort M · explore · status proposed
+P1 · value 5 · effort M · explore · status in_progress
 
 **Problem.** The map knows operation names but not what they return. For Finance this hides the real source side: there is no journal, ledger or balance table in the catalog, journals are API-only (Financial_Management.Submit_Accounting_Journal, Get_Journals), and operation-to-table mapping finds a catalog table for about 31% of operations. Migration coverage and the cutover reconciliation have nothing to trace to.
 
@@ -1864,7 +1864,7 @@ Personas: chro, ceo, manager, cfo. From wishes: CHRO-08, CEO-02, CEO-05, CEO-06,
 
 ### HR-024 Change personal details only through events: no silent update or delete on the person tables
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** assignment and org_assignment carry an event_id and a recorded range, but person_contact, person_identity, person_sensitive and person_relationship have neither, and migration 0007 grants core_app update and delete on them. An address, emergency contact or recorded gender can change or vanish with no record of who did it, through which agent or what it was before, and the AI-002 write contract can be bypassed for exactly this data. Nothing live holds real people yet (seed data only), so this is P1 and must land before HR-011 or any load of real data. From the inbox (thread 'Publish the shared HR core schema'): core_app can also set recorded_during itself on insert; the server should set it.
 
@@ -2769,7 +2769,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-12, CIO-11, CEO-02, CFO-21, CEO-19. De
 
 ### FIN-017 Capture request and response fields for the essential finance operations as a map layer
 
-P1 · value 4 · effort M · explore · status in_progress
+P1 · value 4 · effort M · explore · status done
 
 **Problem.** The catalog has no journal, ledger or balance tables and 75% of Finance tables are id-only stubs, so a migration field-coverage report built on catalog columns will show Finance as mostly unsourced, which is false. The real source side for journals, balances, assets and tax is what the API operations return, and nobody has recorded those fields.
 
@@ -2842,7 +2842,7 @@ Personas: cfo, ciso, caio, cio. From wishes: . Depends on: MAP-011, SEC-003. Evi
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
-P2 · value 4 · effort M · explore · status proposed
+P2 · value 4 · effort M · explore · status in_progress
 
 **Problem.** The Finance KB ships finance_chain.csv (2,156 rows) but it is a table to business process to operation to security chain, not a document-to-document lineage: it cannot yet answer 'follow this supplier invoice line back to its requisition and forward to its payment and journal'. The CFO wants that trace before trusting any posting design.
 
@@ -2999,6 +2999,24 @@ P2 · value 3 · effort S · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-03
 
+### FIN-028 Post intercompany journals and an eliminated consolidation view
+
+P2 · value 3 · effort M · build · status done
+
+**Problem.** The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.
+
+**Outcome.** One balanced intercompany request writes a journal in each company with a shared group id and due-to and due-from lines, and a consolidated balance view sums a parent's companies, translates them into the parent's currency and eliminates matched intercompany lines.
+
+**Acceptance criteria**
+
+- [ ] Posting a 1,000 USD recharge from company A to company B writes two journals with the same group id; each balances in its own company, A has a due-from line and B a due-to line, and each line names the other company
+- [ ] If either company's period is closed, nothing is written for either company (one transaction)
+- [ ] The consolidated balance for the parent of A and B shows 0 on the due-to and due-from accounts and the original expense once, and equals the sum of the two trial balances minus the eliminated lines
+- [ ] With B in EUR and a dated closing rate, the consolidated view translates B's balances at that rate; a missing rate is an error, never a silent 1.0
+- [ ] A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Evidence: blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02
+
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
 P3 · value 3 · effort S · research · status done
@@ -3077,7 +3095,7 @@ Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, CHRO-16. Depends on: n
 
 ### ASM-003 Enforce privacy controls for pay equity and special-category checks
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** Pay equity checks use gender and ethnicity; individual results must never be exposed.
 
@@ -3113,7 +3131,7 @@ Personas: ciso, cio, ceo. From wishes: CHRO-17, CISO-16. Depends on: SEC-003. Ev
 
 ### ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Reporting deadlines are the buying trigger. The first EU pay transparency report is due by June 2027 on calendar year 2026, so the pack has to exist while the 2026 data can still be checked.
 
@@ -3225,7 +3243,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status in_progress
+P1 · value 4 · effort S · research · status done
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 
@@ -3331,7 +3349,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-21, CEO-17, CHRO-22, MGR-17. Depends 
 
 ### ASM-012 Run checks continuously and diff results at each Workday release
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** A one-off review goes stale; a subscription needs change over time.
 
@@ -3576,7 +3594,7 @@ Personas: cio, security_admin. From wishes: . Depends on: TH-024. Evidence: time
 
 ### TH-004 Run checks.json through the ASM-002 check engine
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** The 87 health checks are a catalogue; the ASM-002 engine runs assessment rules but does not read checks.json, emit the five statuses or the evidence fields the score and ledger need.
 
@@ -3764,7 +3782,7 @@ Personas: cio, ciso, payroll, cfo. From wishes: HC-I-001, HC-I-006, HC-I-007, HC
 
 ### TH-020 Build one tenant access layer and make the health checks read through it
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Each tool that reads a tenant is growing its own client: mcp/live.js holds the read-only rules for WQL, REST, SOAP Get and reports, ASM-004 plans a separate connector with a customer API client, the migration extractor (INT-019, pull request 22) needs its own extract path, and the inbox proposes a fourth route, a short-lived token from wdcli tenant token for local pipeline runs. SEC-020 asks for a signed pull record on every pull but there is no single place to write one, so the owner would approve five credential patterns.
 

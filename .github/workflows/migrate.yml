@@ -43,6 +43,21 @@ jobs:
     concurrency:
       group: migrate-run
       cancel-in-progress: false
+    # INT-029: a request with via=staging builds a staging run in this throwaway database (blueprint tables), which
+    # dies with the job.
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -59,6 +74,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
       - name: Find the request added by this push
         id: req
         env:
@@ -73,6 +91,9 @@ jobs:
           if [ -n "$file" ] && git cat-file -e "origin/main:$file" 2>/dev/null; then file=""; fi
           echo "file=$file" >> "$GITHUB_OUTPUT"
           if [ -n "$file" ]; then echo "Request: $file"; cat "$file"; else echo "No new request file in this push."; fi
+      - name: Staging tools
+        if: steps.req.outputs.file != ''
+        run: pip install --require-hashes -r requirements.lock -q
       - name: Run the request
         if: steps.req.outputs.file != ''
         env:

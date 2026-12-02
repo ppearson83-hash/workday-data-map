@@ -62,6 +62,8 @@ def catalog_check(spec, concepts, decisions):
                 srcs.append(('decisions.yaml', d))
             elif f.get('concept') in concepts:
                 srcs += [(f"concept {f['concept']}", s) for s in concepts[f['concept']].get('workday') or []]
+                srcs += [(f"concept {f['concept']} (calculated field input)", x)
+                         for s in concepts[f['concept']].get('workday') or [] for x in s.get('also_reads') or []]
             for via, s in srcs:
                 if not catalog.column(s['table'], s['column']):
                     out.append({'field': f['name'], 'column': f"{s['table']}.{s['column']}", 'via': via,
