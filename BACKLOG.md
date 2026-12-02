@@ -2537,7 +2537,7 @@ Personas: cfo, ceo, cio. From wishes: CFO-01, CEO-08, CIO-03, CIO-20. Depends on
 
 ### FIN-008 Build fiscal period status and hard period locks
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it. A period lock compares the recorded time of a posting with the time the period closed, so it relies on FIN-023: without it an insert can claim to have happened before the lock.
 
@@ -2626,7 +2626,7 @@ Personas: cfo. From wishes: CFO-18. Depends on: FIN-005, PSA-005. Evidence: fina
 
 ### FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** The PSA schema has invoices and revenue installments but no ledger, and Workday's own journal structure is absent from the catalog. Without one immutable journal, sub-ledgers can drift from the books.
 
