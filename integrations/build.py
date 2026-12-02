@@ -1,0 +1,218 @@
+"""INT-036: the tenant's integrations by type, and what each one maps to. Private output only (SEC-003).
+
+  python3 integrations/build.py <store> [--bulk <run id>]
+
+Reads the bulk capture in <store>/bulk/<run>/ (all_integration_systems_audited, and int036_* when that capture has
+run), classifies every integration system with integrations/families.json, follows its web service operations to
+the data map (data/op_table_map.parquet, data/process_apis.parquet) and writes:
+
+  <store>/integrations/inventory.json   one row per integration
+  <store>/integrations/inventory.html   the same, grouped by type, for a person to read
+
+Nothing here is committed or published: names, accounts and report names are the customer's configuration.
+The public part is the type catalogue (integrations/families.json, explorer #integrations).
+"""
+import argparse, collections, glob, gzip, html, json, os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAMILIES = os.path.join(ROOT, 'integrations', 'families.json')
+# Oldest web service version still treated as current. Workday supports a version for a limited time after newer ones
+# ship; anything older is flagged for review, not called unsupported (the exact cut-off is per Workday's notice).
+OLDEST_CURRENT = 40.0
+
+
+def rows(path):
+    b = open(path, 'rb').read()
+    if b[:2] == b'\x1f\x8b':
+        b = gzip.decompress(b)
+    t = b.decode('utf-8')
+    try:
+        d = json.loads(t)
+        return d if isinstance(d, list) else d.get('data', [d])
+    except json.JSONDecodeError:
+        return [json.loads(x) for x in t.splitlines() if x.strip()]
+
+
+def read(run_dir, name):
+    out = []
+    for f in sorted(glob.glob(os.path.join(run_dir, f'{name}.*.jsonl.gz'))):
+        out += rows(f)
+    return out
+
+
+def desc(v):
+    if isinstance(v, dict):
+        return v.get('descriptor')
+    if isinstance(v, list):
+        return [x.get('descriptor') for x in v if isinstance(x, dict)]
+    return v
+
+
+def families():
+    return json.load(open(FAMILIES))['families']
+
+
+def classify(sys_row, fams):
+    """First family whose rules all match. Rules: template / category regex, direction, has_operations."""
+    template = desc(sys_row.get('integrationTemplate')) or ''
+    cats = desc(sys_row.get('integrationTemplateCategory')) or []
+    inbound, outbound = bool(sys_row.get('inbound')), bool(sys_row.get('outbound'))
+    direction = 'inbound' if inbound and not outbound else 'outbound' if outbound and not inbound else 'both' if inbound else 'unknown'
+    transformation = sys_row.get('transformationType') or ''
+    for f in fams:
+        r = f['recognise']
+        if 'template' in r and not re.search(r['template'], template):
+            continue
+        if 'category' in r and not any(re.search(r['category'], c or '') for c in cats):
+            continue
+        if 'direction' in r and r['direction'] != direction:
+            continue
+        if r.get('has_operations') and not sys_row.get('webServiceOperations'):
+            continue
+        if 'transformation' in r and not re.search(r['transformation'], transformation):
+            continue
+        return f['id'], direction
+    return 'other_delivered', direction
+
+
+def op_name(d):
+    """'Get Payments (Web Service)' -> 'Get_Payments'."""
+    return re.sub(r'\s*\(.*\)\s*$', '', d or '').strip().replace(' ', '_')
+
+
+def map_index():
+    """op name -> services, tables it reads or writes, business processes it starts, tables those processes touch."""
+    import duckdb
+    con = duckdb.connect()
+    q = lambda sql: con.execute(sql.replace('@', ROOT + '/data/')).fetchall()
+    tables, services, bps, via = (collections.defaultdict(set) for _ in range(4))
+    for kb_op, table in q("select kb_op_id, table_name from read_parquet('@op_table_map.parquet')"):
+        if kb_op:
+            n = kb_op.split('.', 1)[-1]
+            services[n].add(kb_op)
+            if table:
+                tables[n].add(table)
+    for seg, name, tbls in q("select segment, name, tables from read_parquet('@apis.parquet')"):
+        svc = (seg or '').replace(' ', '_')
+        pre = svc.lower() + '_'
+        if name and name.startswith(pre):
+            n = '_'.join(w.capitalize() if w.islower() else w for w in name[len(pre):].split('_'))
+            services[n.lower()].add(f'{svc}.{n}')
+            tables[n.lower()].update(tbls or [])
+    for bp, op in q("select bp_id, op_id from read_parquet('@process_apis.parquet') union select bp_id, op_id from read_parquet('@chain.parquet') where op_id is not null and bp_id is not null"):
+        if op:
+            bps[op.split('.', 1)[-1].lower()].add(bp)
+    names = dict(q("select distinct bp_id, bp_name from read_parquet('@chain.parquet') where bp_id is not null"))
+    bp_tables = collections.defaultdict(set)
+    for bp, t in q("select bp_id, table_name from read_parquet('@process_tables.parquet')"):
+        bp_tables[bp].add(t)
+    for op, b in bps.items():
+        for x in b:
+            via[op] |= bp_tables.get(x, set())
+    return tables, services, {k: sorted((names.get(b) or b) for b in v) for k, v in bps.items()}, via
+
+
+VERSION = re.compile(r'v?(\d{2})\.(\d)')
+
+
+def versions(sys_row, events):
+    """Every version string Workday gives for this integration (OMS version, and any version field from the int036
+    capture), newest first."""
+    found = set()
+    for v in [desc(sys_row.get('currentOMSVersion'))] + [x for e in events for k, x in e.items() if 'version' in k.lower()]:
+        for s in (v if isinstance(v, list) else [desc(v)]):
+            if s:
+                found.add(str(s))
+    return sorted(found, reverse=True)
+
+
+def build(store, bulk=None):
+    runs = [bulk] if bulk else sorted(os.listdir(os.path.join(store, 'bulk')))
+    run_dir = next(os.path.join(store, 'bulk', r) for r in reversed(runs)
+                   if glob.glob(os.path.join(store, 'bulk', r, 'all_integration_systems_audited.*')))
+    systems = [r for r in read(run_dir, 'all_integration_systems_audited') if r.get('systemName') or r.get('integrationSystem')]
+    ev_by_system = collections.defaultdict(list)
+    for r in sorted(glob.glob(os.path.join(store, 'bulk', '*', 'int036_eib_events.*.jsonl.gz'))):
+        for e in rows(r):
+            s = desc(e.get('integrationSystem'))
+            if s:
+                ev_by_system[s].append(e)
+    fams = families()
+    fam = {f['id']: f for f in fams}
+    tables, services, bps, via = map_index()
+    out = []
+    for s in systems:
+        fid, direction = classify(s, fams)
+        name = s.get('systemName') or desc(s.get('integrationSystem'))
+        ops = []
+        for d in desc(s.get('webServiceOperations')) or []:
+            n = op_name(d)
+            k = n.lower()
+            t = set(tables.get(n, set())) | set(tables.get(k, set()))
+            v = sorted(via.get(k, set()) - t)
+            ops.append({'operation': n, 'services': sorted(services.get(n, set()) | services.get(k, set())), 'tables': sorted(t),
+                        'tables_via_process': v, 'processes': bps.get(k, []), 'mapped': bool(t or v)})
+        vs = versions(s, ev_by_system.get(desc(s.get('integrationSystem')) or name, []))
+        nums = [float(f'{m.group(1)}.{m.group(2)}') for v in vs for m in [VERSION.search(v)] if m]
+        out.append({
+            'name': name, 'family': fid, 'family_name': fam[fid]['name'], 'group': fam[fid]['group'], 'direction': direction,
+            'template': desc(s.get('integrationTemplate')), 'category': desc(s.get('integrationTemplateCategory')) or [],
+            'operations': ops, 'custom_reports': desc(s.get('customReports')) or [],
+            'tables': sorted({t for o in ops for t in o['tables'] + o['tables_via_process']}), 'processes': sorted({p for o in ops for p in o['processes']}),
+            'runs_as': desc(s.get('workdayAccount')), 'scheduled': len(s.get('scheduledFutureProcess') or []),
+            'maps': len(s.get('maps') or []), 'delivery': desc(s.get('integrationDeliverySetting')) or [],
+            'last_completed': s.get('asOfEntryDateTimeOfLastCompletedIntegrationEvent'),
+            'created': s.get('createdMoment'), 'versions': vs,
+            'version_flag': (f'older than v{OLDEST_CURRENT:.1f}: check it is still supported' if nums and max(nums) < OLDEST_CURRENT else
+                             None if nums else 'version not captured'),
+        })
+    out.sort(key=lambda r: ([f['id'] for f in fams].index(r['family']), (r['name'] or '').lower()))
+    os.makedirs(os.path.join(store, 'integrations'), exist_ok=True)
+    summary = {'run': os.path.basename(run_dir), 'integrations': len(out),
+               'by_type': dict(collections.Counter(r['family_name'] for r in out).most_common()),
+               'with_operations': sum(1 for r in out if r['operations']),
+               'operations_mapped_to_tables': sum(1 for r in out for o in r['operations'] if o['mapped']),
+               'operations': sum(len(r['operations']) for r in out),
+               'version_captured': sum(1 for r in out if r['versions'])}
+    json.dump({'summary': summary, 'integrations': out}, open(os.path.join(store, 'integrations', 'inventory.json'), 'w'), indent=1)
+    open(os.path.join(store, 'integrations', 'inventory.html'), 'w').write(page(summary, out, fams))
+    return summary
+
+
+def page(summary, out, fams):
+    e = html.escape
+    groups = collections.OrderedDict((f['id'], []) for f in fams)
+    for r in out:
+        groups[r['family']].append(r)
+    parts = []
+    for f in fams:
+        rs = groups[f['id']]
+        if not rs:
+            continue
+        trs = []
+        for r in rs:
+            ops = '<br>'.join(f"{e(o['operation'])}" + (f" <small>→ {e(', '.join(o['tables'][:6]))}</small>" if o['tables'] else f" <small>→ via process: {e(', '.join(o['tables_via_process'][:6]))}</small>" if o['tables_via_process'] else ' <small class=n>(no table link)</small>') for o in r['operations'][:8])
+            more = f"<br><small>+{len(r['operations']) - 8} more</small>" if len(r['operations']) > 8 else ''
+            trs.append(f"<tr><td>{e(r['name'] or '')}<br><small>{e(r['template'] or '')}</small></td><td>{e(r['direction'])}</td>"
+                       f"<td>{ops}{more}{'<br>'.join(e(x) for x in r['custom_reports']) if r['custom_reports'] else ''}</td>"
+                       f"<td>{e(', '.join(r['processes'][:4]))}</td><td>{e(r['runs_as'] or '')}</td>"
+                       f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions'])) or '<span class=n>' + e(r['version_flag'] or '') + '</span>'}</td></tr>")
+        parts.append(f"<h2>{e(f['name'])} <small>({len(rs)})</small></h2><p>{e(f['maps_to'])}</p>"
+                     f"<table><tr><th>Integration</th><th>Direction</th><th>Operations → tables / reports</th><th>Processes</th>"
+                     f"<th>Runs as</th><th>Scheduled</th><th>Version</th></tr>{''.join(trs)}</table>")
+    by = ''.join(f"<li>{e(k)}: {v}</li>" for k, v in summary['by_type'].items())
+    return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Integration inventory</title><style>body{{font:14px/1.45 system-ui,sans-serif;margin:16px;color:#1d2433}}
+table{{border-collapse:collapse;width:100%;margin:8px 0 24px}}td,th{{border-top:1px solid #d9dee8;padding:6px;vertical-align:top;text-align:left}}
+small{{color:#5b6475}}.n{{color:#9a5b00}}h2{{margin-top:28px}}</style>
+<h1>Integration inventory (private)</h1><p>Tenant configuration from capture run {e(summary['run'])}. Private: do not publish.
+{summary['integrations']} integrations; {summary['operations_mapped_to_tables']} of {summary['operations']} web service operations link to data map tables;
+versions captured for {summary['version_captured']}.</p><ul>{by}</ul>{''.join(parts)}"""
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('store')
+    ap.add_argument('--bulk')
+    a = ap.parse_args()
+    print(json.dumps(build(a.store, a.bulk), indent=1))
