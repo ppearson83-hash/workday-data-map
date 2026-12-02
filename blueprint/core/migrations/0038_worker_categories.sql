@@ -21,8 +21,10 @@
 -- * A job profile cannot be made or kept active by a person (or a service job) without job family, management level,
 --   pay grade and a category today. The check runs at commit (a deferred constraint trigger), so a profile and its
 --   category can be created in one transaction, and the refusal names every missing field. Owner seeds and
---   core_loader loads are not refused: a load from Workday brings profiles as they are, and the check below lists them. hr_job_profiles_incomplete() lists active profiles missing any of the
---   four (the JA-01 check); on the demo data it is empty.
+--   core_loader loads are not refused: a load from Workday brings profiles as they are. A service job can never
+--   activate a profile, since only a signed-in HR admin assigns a category.
+-- * hr_job_profiles_incomplete() lists active profiles missing any of the four (the JA-01 check); on the demo data it
+--   is empty.
 -- * employment_category_as_of(date) gives every employment its job profile and category version on a date, from the
 --   assignment in force (as now known).
 -- Existing active profiles are not changed by this migration: on an upgraded database without categories,
