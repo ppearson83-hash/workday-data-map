@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-310 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+313 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -427,6 +427,23 @@ P1 · value 4 · effort M · build · status done
 - [ ] It uses published data only, with no tenant data, and a browser test covers the tab
 
 Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence: kb/snapshot/, data/processes
+
+### MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.
+
+**Outcome.** The public map keeps table, column and operation names and flags, and carries descriptions written in our own words. The verbatim text stays in the private store for local use.
+
+**Acceptance criteria**
+
+- [ ] No published file contains a verbatim catalog description, checked by a test against the private source when it is present.
+- [ ] Every column still has a usable description in the explorer.
+- [ ] The rights register rows for the derived tables are updated.
+- [ ] The local viewer can still show the original text from the private store.
+
+Personas: ceo, ciso, cio. From wishes: . Depends on: SEC-035. Evidence: 
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
@@ -1602,6 +1619,22 @@ P1 · value 4 · effort S · safeguard · status proposed
 
 Personas: ciso. From wishes: . Depends on: SEC-020. Evidence: 
 
+### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
+
+P1 · value 4 · effort S · safeguard · status proposed
+
+**Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
+
+**Outcome.** The key is only available to a job that runs from main or behind a protected environment, in the same two-stage pattern as the tenant workflows.
+
+**Acceptance criteria**
+
+- [ ] No pull_request job can read ANTHROPIC_API_KEY.
+- [ ] The eval still runs on main and reports its result.
+- [ ] The workflow lint covers this secret.
+
+Personas: ciso. From wishes: . Depends on: SEC-034. Evidence: 
+
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
 P1 · value 4 · effort M · build · status done
@@ -1832,6 +1865,22 @@ P2 · value 3 · effort S · build · status done
 - [ ] Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)
+
+### SEC-039 Record a 'private' publish decision for raw source rows in the rights register
+
+P2 · value 3 · effort S · safeguard · status proposed
+
+**Problem.** After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.
+
+**Outcome.** Source rows carry a 'private' publish decision that check_rights.py understands, and the rights README describes where raw sources live and how to rerun the pipeline with them.
+
+**Acceptance criteria**
+
+- [ ] F-SOURCE rows for the raw exports are marked private and the check passes.
+- [ ] The check fails if a file matching a private source row appears in the repo.
+- [ ] The rights README is updated.
+
+Personas: ciso. From wishes: . Depends on: SEC-035, SEC-019. Evidence: 
 
 
 ## HR system
