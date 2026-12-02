@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  },
  {
-  "number": 293,
-  "title": "Operating model overlay: teams from a customer pull, no role names written (OPM-004)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/293"
- },
- {
   "number": 296,
   "title": "Tenant Atlas connector: map first, stored history, provenance (AI-040)",
   "state": "Ready for review",
