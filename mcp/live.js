@@ -505,7 +505,7 @@ function receiptLine(r, mine) {
   const what = r.op_id || r.operation || r.tool;
   const on = (r.subject_refs || []).length ? ` for ${r.subject_refs.join(', ')}` : '';
   const out = r.event_type === 'tenant_write.failed' || r.event_type === 'tenant_write.refused' ? `${OUTCOME_WORDS[r.event_type]} (${r.outcome})` : OUTCOME_WORDS[r.event_type] || r.event_type;
-  return `${when}: ${who}, through ${r.via_agent || 'an MCP client'}: ${what}${on} ${out}${r.workday_event_ref ? `, Workday event ${r.workday_event_ref}` : ''}.${r.reason ? ` Reason: ${r.reason}.` : ''}`;
+  return `${when}: ${who}, through ${r.via_agent || 'an MCP client'}: ${what}${on} ${out}${r.workday_event_ref ? `, Workday reference ${r.workday_event_ref}` : ''}.${r.reason ? ` Reason: ${r.reason}.` : ''}`;
 }
 const ledgerStub = (cfg) => cfg.ledger.get(cfg.ledger.idFromName('tenant:' + cfg.tenant));
 async function record(ctx, rec) {
@@ -518,9 +518,12 @@ async function record(ctx, rec) {
 // The stated reason is kept for good, so it may not carry personal data: no email, long number, IBAN or NI number.
 function checkedReason(r) {
   if (r == null || r === '') return null;
-  const t = String(r).replace(/\s+/g, ' ').trim();
-  if (/@|\d{5,}|\b[A-Z]{2}\d{2}[A-Z0-9]{4,}|\b[A-Z]{2} ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b/i.test(t) || /[<>{}]/.test(t))
-    throw new ToolError('reason must not hold an email address, account or ID number or markup: say why in plain words; nothing was sent.');
+  // Normalise first (full-width forms, zero-width characters), then refuse anything that could carry an identifier:
+  // more than 4 digits in all (IDs, phone, card, IBAN, NI in any grouping), an @ or "at … dot", or markup. Names and
+  // dates written in words can't be caught this way; the tool description asks for none.
+  const t = String(r).normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '').replace(/\s+/g, ' ').trim();
+  if ((t.match(/\p{Nd}/gu) || []).length > 4 || /@|\bat\b.*\bdot\b/i.test(t) || /[<>{}]/.test(t))
+    throw new ToolError('reason must not hold an email address, an ID, account, card or phone number (more than 4 digits) or markup: say why in plain words; nothing was sent.');
   return t.slice(0, 200);
 }
 // The contract op_id (kb/kb-contract.md): Service.Operation for SOAP, the allow-list entry's catalog op_id for REST.
@@ -541,7 +544,7 @@ async function recordedWriteCall(name, a, ctx) {
       try {
         const g = writeGate(ctx.cfg, name, a); operation = g.key; op_id = opIdOf(name, g);
         method = name === 'tenant_soap_call' ? 'POST' : a.method;
-        target = name === 'tenant_soap_call' ? g.key.replace('.', '/') : g.key.split(' ')[1];
+        target = name === 'tenant_soap_call' ? g.key.replace('.', '/') : `${g.entry.service}/${g.entry.path}`; // the allow-list pattern, never the caller's ids
       } catch { /* not on the list: no operation */ }
       try { reason = checkedReason(a.reason); } catch { /* not kept */ }
       const req = ledgerHash(ctx.cfg, createHash('sha256').update(JSON.stringify([name, a.service, a.operation, a.method, a.resource, a.request_xml ?? null, a.body ?? null])).digest('base64url'));

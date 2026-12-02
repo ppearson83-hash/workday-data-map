@@ -644,7 +644,7 @@ test('AI-025 scenario: accepted, rejected by Workday and refused writes each lea
   // receipts: readable, own records only, by event reference
   assert.equal(s.receipts.scope, 'your records');
   assert.match(s.receipts.records[0].receipt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC: You, through Claude \(client scenarioclient01\): Absence_Management\.Enter_Time_Off was refused by this server/);
-  assert.ok(s.receipts.records.some(r => /was accepted by Workday, Workday event evt0001scenario\. Reason: book Christmas Eve off\.$/.test(r.receipt)));
+  assert.ok(s.receipts.records.some(r => /was accepted by Workday, Workday reference evt0001scenario\. Reason: book Christmas Eve off\.$/.test(r.receipt)));
   assert.deepEqual(s.byRef.records.map(r => r.event_type), ['tenant_write.sent']);
   assert.deepEqual(s.verify, { ok: true, broken_at: null });
   assert.equal(s.eventLog.rows.length, 7);
@@ -666,10 +666,33 @@ test('AI-025: another person never sees your receipts, and a reason with persona
   assert.equal(env(await call(tk, 'tenant_write_records', {})).returned, 3);
   _setFetch(async (url, opts) => mockWorkday(url, opts));
   calls.length = 0;
-  for (const reason of ['for jane@example.com', 'employee 1234567', 'pay into GB33BUKB20201555555555', 'NI QQ 12 34 56 C', '<script>']) {
+  for (const reason of ['for jane@example.com', 'employee 1234567', 'pay into GB33BUKB20201555555555', 'NI QQ 12 34 56 C', '<script>',
+    'pay into GB33 BUKB 2020 1555 5555 55', 'card 4111 1111 1111 1111', 'employee 21 001', '+44 7700 900 123', 'NI QQ-12-34-56-C', 'jane\uFF20example.com', 'id \uFF12\uFF11\uFF10\uFF10\uFF11', 'id 21\u200B001', 'jane.doe at example dot com']) {
     const r = await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason });
     assert.equal(r.isError, true, reason); assert.match(r.content[0].text, /reason must not hold/);
   }
   assert.equal(sent().length, 0);
   assert.ok(!JSON.stringify(ledgerRecs()).includes('jane@'));
+});
+
+test('AI-025: a ledger created before the new fields upgrades in place in real SQLite and its old records still verify', async (t) => {
+  let sqlite; try { sqlite = await import('node:sqlite'); } catch { return t.skip('node:sqlite needs Node 22+'); }
+  const db = new sqlite.DatabaseSync(':memory:');
+  const exec = (q, ...args) => { const st = db.prepare(q); return /^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...args) : (st.run(...args), []); };
+  // the SEC-025 table, without op_id, reason and workday_event_ref
+  exec(`CREATE TABLE write_record (seq INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at TEXT NOT NULL, event_type TEXT NOT NULL, actor_person_id TEXT NOT NULL, actor_service TEXT, via_agent TEXT,
+    tenant TEXT NOT NULL, tool TEXT NOT NULL, operation TEXT, tier TEXT, method TEXT, target TEXT, subject_refs TEXT NOT NULL, outcome TEXT NOT NULL, request_sha256 TEXT,
+    idempotency_key TEXT, session TEXT, prev_hash TEXT NOT NULL, hash TEXT NOT NULL UNIQUE)`);
+  const { canonical, chainHash } = await import('../ledger.js');
+  const old = { recorded_at: '2026-12-01T10:00:00.000Z', event_type: 'tenant_write.sent', actor_person_id: pseudonym('k', 'w1'), tenant: 't', tool: 'tenant_soap_call', subject_refs: [], outcome: 'ok' };
+  const h = chainHash('genesis', old);
+  exec('INSERT INTO write_record (recorded_at, event_type, actor_person_id, tenant, tool, subject_refs, outcome, prev_hash, hash) VALUES (?,?,?,?,?,?,?,?,?)',
+    old.recorded_at, old.event_type, old.actor_person_id, 't', 'tenant_soap_call', '[]', 'ok', 'genesis', h);
+  assert.ok(canonical(old));
+  const core = new LedgerCore(exec);
+  assert.deepEqual(exec('PRAGMA table_info(write_record)').map(r => r.name).slice(-3), ['op_id', 'reason', 'workday_event_ref']);
+  core.append({ ...old, recorded_at: '2026-12-02T10:00:00.000Z', op_id: 'Absence_Management.Enter_Time_Off', reason: 'day off', workday_event_ref: 'ev1' });
+  assert.deepEqual(core.verify(), { ok: true, broken_at: null });
+  assert.equal(core.find({ event_ref: 'ev1' }).length, 1);
+  assert.throws(() => exec('DELETE FROM write_record'), /append-only/);
 });
