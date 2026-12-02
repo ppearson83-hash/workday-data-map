@@ -4629,7 +4629,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: nothing. Evidence: tenantbu
 
 ### TB-006 Jobs package: job family groups, job families and job profiles through Put_Job_Family_Group, Put_Job_Family and Put_Job_Profile
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status done
 
 **Problem.** The integration system user cannot read or write job architecture yet (Get_Job_Profiles answers 'not authorized'), so the jobs package can only be planned offline.
 
