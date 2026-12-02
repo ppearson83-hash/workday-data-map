@@ -34,5 +34,17 @@
   "title": "MAP-009: migration field coverage report",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
+ },
+ {
+  "number": 213,
+  "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
+ },
+ {
+  "number": 214,
+  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
  }
 ]
