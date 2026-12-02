@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
  },
  {
-  "number": 242,
-  "title": "SEC-006: autonomy policy enforced by the database (kill switches, ceilings)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
- },
- {
   "number": 255,
   "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
   "state": "Draft",
