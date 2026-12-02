@@ -210,6 +210,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
 
+## Owner decision pack (AI-029, 2026-12-02)
+- Transitive "blocks" counts are only as good as depends_on: a loop of more than 50 items made most decisions look like they blocked about 90 items until the backlog thread broke it; build_backlog.py now fails on any new loop.
+- Owner questions are plain strings with no ids, so the register matches each one by area and opening words and keeps the full text. Questions can be reordered or, once taken, removed; a reworded opening fails the build instead of pairing with the wrong default.
+- A check that reads git history needs `fetch-depth: 0` in CI, or it sees only HEAD.
+
 ## Locking down the anonymous map MCP (SEC-017)
 
 - Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
@@ -223,6 +228,16 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Keeping real people out of sample files (SEC-022)
+
+- Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
+- A report about personal data should give the rule, the place and the length, never a masked value: even two letters plus the last one narrow a name down.
+- A header line can look like CSV and match a key pattern ("date of birth" in prose). Only treat text as a table when it has at least one data row.
+- Scrubbing replaces values with placeholder names; add the placeholder words to the allow list, or the second scan flags them.
+- Test a personal-data detector on the shapes real files come in, not the shape you wrote it for: one name column, Workday descriptors, US and month-name dates, JSON Lines, a byte-order mark, title lines above a CSV header, values used as JSON keys.
+- Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
+- Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.
 
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
@@ -245,3 +260,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+## Process map (L1 to L5 swimlanes)
+- Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
+- Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
+- Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.

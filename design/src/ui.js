@@ -1,5 +1,5 @@
 // Shared design system browser helpers (AI-030). Optional: pages work without it.
-// Load with <script src="/design/ui.js" defer></script> (or inline it with the page's CSP nonce).
+// Load it as a deferred script from /design/dist/ui.js, or inline it with the page's CSP nonce.
 //   - Tooltips on any element with data-tip (charts put it on every mark).
 //   - Theme toggle: any button with data-theme-toggle cycles System, Light, Dark and remembers the choice.
 //   - Segmented controls: buttons inside .ds-segmented toggle aria-pressed and fire a "ds-change" event.
