@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
  },
  {
-  "number": 101,
-  "title": "ACT-001: which agents a customer uses, delegated OAuth access and a per-person timeline",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/101"
- },
- {
   "number": 102,
   "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
   "state": "Draft",
@@ -64,5 +58,11 @@
   "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
+ },
+ {
+  "number": 108,
+  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
  }
 ]
