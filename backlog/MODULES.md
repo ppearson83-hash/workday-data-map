@@ -247,3 +247,15 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on SEC-004, INT-014 |
 | 3 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, MAP-016 |
 | 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023, HR-008 |
+
+## Agents and activity
+
+Owns: `activity/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline | P1 | in_progress | yes |
+| 2 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | todo | waits on ACT-001 |
+| 3 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | todo | waits on ACT-001 |
+| 4 | ACT-004 Agent and delegation checks in tenant health | P2 | todo | waits on ACT-001 |
+| 5 | ACT-005 Serve the activity page from the private local viewer | P2 | todo | waits on ACT-001 |
