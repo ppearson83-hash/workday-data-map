@@ -1,11 +1,7 @@
 {
  "area": "integration",
  "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
- "open_questions_for_owner": [
-  "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-  "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
-  "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?"
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "INT-001",
@@ -172,7 +168,7 @@
     "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-007",

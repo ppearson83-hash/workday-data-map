@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "f17115c0e625d8bc2d1e06ed75fb8d3798abd80f953142bab2c946f5751d1c52",
+      "sha256": "86767754aaeefb0d7c4cabecbefa6d9cd6229d9bc22fd4b42b39b91a50764091",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
@@ -155,7 +155,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "0ade48406ecefc0230934bb5c66d7461451e757f2369bb47c7ac8c6b5883893c"
+      "sha256": "7a09a56d6abd854297d97e7d99582ec6cb80d4d52fe3ad60481777557d5eefdc"
     },
     "process_model.json": {
       "sha256": "a4ec07bdf95e23fe8930bb5db75249c180254244e3a01d28411fa4dd4c48ae10"

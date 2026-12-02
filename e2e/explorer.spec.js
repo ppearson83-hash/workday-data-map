@@ -177,3 +177,45 @@ test('needs no DuckDB extension host: loads with extensions.duckdb.org blocked',
   await openExplorer(page);
   await expect(page.locator('#areas .card')).toHaveCount(6);
 });
+
+test('map tab draws the whole map, searches, and zooms from districts down to columns', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="map"]').click();
+  await expect(page.locator('#v-map canvas')).toBeVisible();
+  await expect(page.locator('#mcrumbs')).toContainText('Whole map');
+  const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
+  await expect.poll(async () => (await state()).columns).toBe(true);
+  expect((await state()).tables).toBe(1250);
+  // the canvas is not blank
+  const painted = await page.evaluate(() => {
+    const c = document.querySelector('#mcanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+    return seen.size;
+  });
+  expect(painted).toBeGreaterThan(10);
+  // search flies to a table and opens its panel
+  const k0 = (await state()).k;
+  await page.locator('#mq').fill('worker');
+  await expect(page.locator('#mres .mr').first()).toBeVisible();
+  await page.locator('#mq').press('Enter');
+  await expect(page.locator('#mpanel')).toBeVisible();
+  await expect.poll(async () => (await state()).k).toBeGreaterThan(k0 * 3);
+  expect((await state()).sel).toBe('worker');
+  // a process becomes a transit line
+  await page.evaluate(() => { location.hash = 'map/hire'; });
+  await expect(page.locator('#mpanel')).toContainText('Transit line');
+  // search also reaches columns, security groups and domains
+  for (const [text, kind] of [['legal_name', 'Column'], ['administrator', 'Security group'], ['worker data', 'Domain']]) {
+    await page.locator('#mq').fill(text);
+    await expect(page.locator('#mres .mr .mk', { hasText: kind }).first()).toBeVisible();
+  }
+  await page.locator('#mq').fill('');
+  // switch to the universe view
+  await page.locator('#mlayout button[data-l="galaxy"]').click();
+  await expect.poll(async () => (await state()).layout).toBe('galaxy');
+  await expect(page.locator('#mcrumbs')).toContainText('Universe');
+  // back on the street plan, the transit line sits on its stops (no stale universe positions)
+  await page.locator('#mlayout button[data-l="city"]').click();
+  const ok = await page.evaluate(async () => (await import('./map.js')).routeOnStops());
+  expect(ok).toBe(true);
+});
