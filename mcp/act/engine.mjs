@@ -221,6 +221,12 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   async function audited(session, req, e) {
     // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
     if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
+    // SEC-042 (D5): a looping agent writes one refusal per command and reason per minute, not one per call.
+    const recent = await db.query(
+      `select 1 from event_log where event_type = 'autonomy.refused' and via_agent = $1 and payload->>'command' = $2
+         and payload->>'code' = $3 and recorded_at > now() - interval '1 minute' limit 1`,
+      [session.via_agent, String(req.command), e.code]);
+    if (recent.rows.length) return e;
     await db.query(
       `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
@@ -365,6 +371,9 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         }
       }
     } catch (e) {
+      // SEC-042 (L5): a kill switch flipped between the gate and the rule's task insert is refused by the database
+      // trigger; it is the same refusal as the gate's, so it is answered and audited as one.
+      if (e?.code === '42501' && /stopped by kill switch/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
       if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }

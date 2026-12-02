@@ -32,7 +32,7 @@ jobs:
         run: node mcp/act/kit.mjs --out mcp/act/out
       - name: The kit fails broken commands and servers; engine details
         if: always()
-        run: node --test mcp/act/test/act.test.mjs
+        run: node --test mcp/act/test/act.test.mjs mcp/act/test/autonomy.test.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

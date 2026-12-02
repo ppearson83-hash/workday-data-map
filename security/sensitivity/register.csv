@@ -1337,3 +1337,6 @@ core,payroll_export,period,internal,Which payroll periods were exported.,bluepri
 core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,autonomy_agent_counter,agent,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0030_autonomy_hardening.sql
+core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0030_autonomy_hardening.sql
+core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0030_autonomy_hardening.sql

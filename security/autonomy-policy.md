@@ -50,9 +50,9 @@ enforces it for every writer.
 |---|---|
 | The policy in the database: `autonomy_command` (tier, rule, declared ceilings), `autonomy_rule`, `autonomy_agent_ceiling` | Generated from this folder by `security/autonomy/build_policy_sql.py` into `blueprint/core/policy/autonomy_policy.sql`, which `blueprint/core/migrate.sh` applies after every run. A test fails when the file is stale. |
 | Declared ceilings per act command: rows and amount per call | `security/autonomy/ceilings.csv`; every act command must have a row, and its `amount(plan)` hook gives the amount. |
-| Per-agent ceilings: writes per rolling hour, amount per rolling day (drafts count) | `security/autonomy/agents.csv` (`*` is the default); usage in `autonomy_agent_usage`. |
+| Per-agent ceilings: writes per rolling hour, amount per rolling day (drafts count) | `security/autonomy/agents.csv` (`*` is the default); usage in `autonomy_agent_usage`. Every recorded write also bumps the agent's row in `autonomy_agent_counter`, so a caller counting from an older snapshot (REPEATABLE READ or SERIALIZABLE) fails with 40001 instead of slipping under the ceiling (SEC-042, 0030). Usage inside the daily window cannot be deleted, changed or truncated; `core_autonomy_usage_purge(keep)` (owner, at least 1 day) is the retention path. |
 | Kill switches per agent, per command, per rule, or all | `autonomy_switch`, changed only through `core_set_autonomy_switch(scope, key, off, reason)` by a person holding security_admin, never in an agent session. Every change is an `autonomy.switch_set` and `autonomy.switch_changed` event; the table cannot be truncated. |
-| The gate a command layer calls before any write | `core_autonomy_gate(command, rows, amount, ...)`: unknown command, a ceiling exceeded, a kill switch, or an agent over its ceilings is refused (`UNKNOWN_COMMAND`, `CEILING_EXCEEDED`, `AUTONOMY_OFF`, `AGENT_RATE_LIMIT`, `AGENT_AMOUNT_LIMIT`). In a signed-in session the agent and person come from the token. The act engine calls it on every dry run and submit; an agent's refusal is written as an `autonomy.refused` event. |
+| The gate a command layer calls before any write | `core_autonomy_gate(command, rows, amount, ...)`: unknown command, a ceiling exceeded, a kill switch, or an agent over its ceilings is refused (`UNKNOWN_COMMAND`, `CEILING_EXCEEDED`, `AUTONOMY_OFF`, `AGENT_RATE_LIMIT`, `AGENT_AMOUNT_LIMIT`). In a signed-in session the agent and person come from the token. The act engine calls it on every dry run and submit; an agent's refusal is written as an `autonomy.refused` event, at most one per agent, command and reason a minute, so a looping agent cannot flood the log (SEC-042). A kill switch flipped between the gate and the rule's step is answered and audited as `AUTONOMY_OFF` too. |
 | Rule completions | A `bp_task` completed by a rule must name a rule in `autonomy_rule` at its current version, and no switch may be on for the rule, a command that uses it, the agent that carried it, or all. This trigger runs for every writer, the owner included, so a switch stops rule completions from the next statement. |
 | Agents never decide | Unchanged from SEC-028 (0012): `core_decide_task` refuses an agent session, and core_app has no UPDATE on `bp_task`. |
 
@@ -62,6 +62,14 @@ the database switch is the one that stops every path, the PSA time routing inclu
 What is not done yet: the act engine still connects as the owner and passes the person and agent to the gate as
 arguments; running it as `core_app` with verified token claims is AI-004. A refusal of a direct database call rolls
 back with the call, so it is in the Postgres log, not in `event_log`.
+
+Accepted, with reasons (SEC-042, from the SEC-006 review):
+- Ceilings are per agent name, with no per-person or global ceiling. The agent name comes from the signed token, not
+  from the caller, so only whoever issues tokens can mint new names; an unlisted name gets the `*` default. A person
+  with several agents gets that default once per agent. A per-person cap is left for when agents are registered
+  self-service (noted on SEC-042).
+- The API tests exercise `hr/hire` as the human_only example, not every human_only command. The tier comes from the
+  same policy row for every command, and `test_autonomy_db.py` checks every command is in the policy.
 
 ## How assessment check BP-04 tells these apart
 
