@@ -8,7 +8,7 @@
  {
   "number": 196,
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
@@ -76,12 +76,6 @@
   "title": "USE-006: read the daily snapshots into the usage capture",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/237"
- },
- {
-  "number": 238,
-  "title": "Fabric: fix FTE measure name clash",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/238"
  },
  {
   "number": 239,
