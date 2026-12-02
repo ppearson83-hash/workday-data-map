@@ -1,5 +1,5 @@
 {
- "version": "2026.12.1",
+ "version": "2026.12.2",
  "released": "2026-12-02",
  "types": {
   "benchmark": "Measured from a survey or study of real organisations; the population says which.",
@@ -19,13 +19,16 @@
    "note": "share of managers with span 1-2",
    "thresholds": {
     "green_max": 0.15,
-    "amber_max": 0.3
+    "amber_max": 0.3,
+    "sql_literals": [
+     2
+    ]
    },
    "population": {
-    "org_size_min": 100,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "global",
+    "region": "US managers (Gallup 2025); McKinsey archetypes are not size-bound",
     "year": 2025
    }
   },
@@ -34,7 +37,7 @@
    "checks": [
     "ASM-ORG-02"
    ],
-   "type": "heuristic",
+   "type": "benchmark",
    "citation": "Common org design practice: a manager of one is a layer without a team",
    "note": "",
    "thresholds": {
@@ -60,14 +63,18 @@
    "note": "",
    "thresholds": {
     "green_max": 0,
-    "amber_max": 1
+    "amber_max": 1,
+    "sql_literals": [
+     15
+    ]
    },
    "population": {
-    "org_size_min": 100,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
     "region": "global",
-    "year": 2024
+    "year": 2024,
+    "note": "Archetype guidance; Bain's best-in-class sample is large enterprises."
    }
   },
   {
@@ -95,7 +102,7 @@
    "checks": [
     "ASM-ORG-05"
    ],
-   "type": "heuristic",
+   "type": "benchmark",
    "citation": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice",
    "note": "tune by industry",
    "thresholds": {
@@ -163,7 +170,10 @@
    "note": "mlevel 7+ = individual contributor in the demo tenant's level list",
    "thresholds": {
     "green_max": 0,
-    "amber_max": 5
+    "amber_max": 5,
+    "sql_literals": [
+     7
+    ]
    },
    "population": {
     "org_size_min": null,
@@ -205,7 +215,10 @@
    "note": "",
    "thresholds": {
     "green_max": 0,
-    "amber_max": 1
+    "amber_max": 1,
+    "sql_literals": [
+     2
+    ]
    },
    "population": {
     "org_size_min": null,
@@ -226,14 +239,20 @@
    "note": "",
    "thresholds": {
     "green_max": 0.05,
-    "amber_max": 0.15
+    "amber_max": 0.15,
+    "sql_literals": [
+     0.8,
+     1.2,
+     3
+    ]
    },
    "population": {
-    "org_size_min": 50,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US",
-    "year": 2024
+    "region": "global",
+    "year": null,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   },
   {
@@ -249,11 +268,12 @@
     "amber_max": 3
    },
    "population": {
-    "org_size_min": 50,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
     "region": "global",
-    "year": 2024
+    "year": null,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   },
   {
@@ -261,7 +281,7 @@
    "checks": [
     "ASM-RW-03"
    ],
-   "type": "benchmark",
+   "type": "practice",
    "citation": "Pay compression practice (SHRM): manager typically 10-15% above top report",
    "note": "",
    "thresholds": {
@@ -269,11 +289,12 @@
     "amber_max": 2
    },
    "population": {
-    "org_size_min": 50,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US",
-    "year": 2024
+    "region": "US (SHRM)",
+    "year": null,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   },
   {
@@ -281,7 +302,7 @@
    "checks": [
     "ASM-RW-04"
    ],
-   "type": "benchmark",
+   "type": "practice",
    "citation": "Pay compression practice (SHRM)",
    "note": "",
    "thresholds": {
@@ -290,11 +311,12 @@
     "recent_years": 2
    },
    "population": {
-    "org_size_min": 50,
+    "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US",
-    "year": 2024
+    "region": "US (SHRM)",
+    "year": null,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   },
   {
@@ -302,12 +324,18 @@
    "checks": [
     "ASM-RW-05"
    ],
-   "type": "heuristic",
+   "type": "practice",
    "citation": "Merit matrix practice: increases follow rating x position in range",
    "note": "",
    "thresholds": {
     "green_max": 0.1,
-    "amber_max": 0.2
+    "amber_max": 0.2,
+    "sql_literals": [
+     0.9,
+     1.1,
+     2,
+     4
+    ]
    },
    "population": {
     "org_size_min": null,
@@ -331,10 +359,10 @@
     "amber_max": 0.1
    },
    "population": {
-    "org_size_min": 100,
+    "org_size_min": 150,
     "org_size_max": null,
     "sector": "all",
-    "region": "EU and UK",
+    "region": "EU (150+ report on 2026; 100-149 from 2031); UK gender pay gap applies at 250+",
     "year": 2023
    }
   },
@@ -352,10 +380,10 @@
     "trigger": 0.05
    },
    "population": {
-    "org_size_min": 100,
+    "org_size_min": 150,
     "org_size_max": null,
     "sector": "all",
-    "region": "EU",
+    "region": "EU (joint pay assessment follows the Art. 9 report; 100-149 from 2031)",
     "year": 2023
    }
   },
@@ -373,10 +401,10 @@
     "min_n": 30
    },
    "population": {
-    "org_size_min": 100,
+    "org_size_min": 150,
     "org_size_max": null,
     "sector": "all",
-    "region": "EU",
+    "region": "EU (5% trigger, Art. 10); 2-3% is an internal standard",
     "year": 2023
    }
   },
@@ -406,7 +434,7 @@
    "checks": [
     "CTL-SEC-01"
    ],
-   "type": "regulation",
+   "type": "practice",
    "citation": "SOX segregation of duties; three lines of defence. Practice: record and pay must sit with different people.",
    "note": "",
    "thresholds": {
@@ -417,8 +445,9 @@
     "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US-listed and adopters",
-    "year": 2002
+    "region": "US-listed companies, and others adopting SOX-style controls",
+    "year": 2002,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   },
   {
@@ -426,13 +455,16 @@
    "checks": [
     "CTL-SEC-03"
    ],
-   "type": "heuristic",
+   "type": "practice",
    "citation": "Security review practice (PwC): more than 10 initiating groups on one process is over-broad",
    "note": "",
    "thresholds": {
     "green_max": 0,
     "amber_max": 2,
-    "max_initiators": 10
+    "max_initiators": 10,
+    "sql_literals": [
+     10
+    ]
    },
    "population": {
     "org_size_min": null,
@@ -448,12 +480,15 @@
    "checks": [
     "CTL-SEC-05"
    ],
-   "type": "heuristic",
+   "type": "practice",
    "citation": "Security review practice (PwC): admin groups need 2+ members and no transactional rights",
    "note": "",
    "thresholds": {
     "green_max": 0,
-    "amber_max": 1
+    "amber_max": 1,
+    "sql_literals": [
+     2
+    ]
    },
    "population": {
     "org_size_min": null,
@@ -480,7 +515,7 @@
     "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US-listed and adopters",
+    "region": "US-listed companies, and others adopting SOX-style controls",
     "year": 2002
    }
   },
@@ -500,7 +535,7 @@
     "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US-listed and adopters",
+    "region": "US-listed companies, and others adopting SOX-style controls",
     "year": 2002
    }
   },
@@ -509,7 +544,7 @@
    "checks": [
     "CTL-BP-04c"
    ],
-   "type": "heuristic",
+   "type": "regulation",
    "citation": "Delegation of authority practice; limits must match the approved delegation matrix",
    "note": "",
    "thresholds": {
@@ -530,7 +565,7 @@
    "checks": [
     "CTL-PLT-06"
    ],
-   "type": "regulation",
+   "type": "practice",
    "citation": "SOX IT general controls: change management",
    "note": "",
    "thresholds": {
@@ -541,8 +576,9 @@
     "org_size_min": null,
     "org_size_max": null,
     "sector": "all",
-    "region": "US-listed and adopters",
-    "year": 2002
+    "region": "US-listed companies, and others adopting SOX-style controls",
+    "year": 2002,
+    "note": "Practice guidance, not drawn from a measured population."
    }
   }
  ]

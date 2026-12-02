@@ -36,7 +36,7 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "heuristic",
+    "type": "benchmark",
     "source": "Common org design practice: a manager of one is a layer without a team"
    },
    "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.",
@@ -94,7 +94,7 @@
    "green_max": 0.35,
    "amber_max": 0.5,
    "basis": {
-    "type": "heuristic",
+    "type": "benchmark",
     "source": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice",
     "threshold_note": "tune by industry"
    },
@@ -248,7 +248,7 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "benchmark",
+    "type": "practice",
     "source": "Pay compression practice (SHRM): manager typically 10-15% above top report"
    },
    "why_it_matters": "When a report earns as much as their manager, promotion stops paying, managers disengage, and it is often a sign of compression from market hiring.",
@@ -269,7 +269,7 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "benchmark",
+    "type": "practice",
     "source": "Pay compression practice (SHRM)"
    },
    "why_it_matters": "New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.",
@@ -288,7 +288,7 @@
    "green_max": 0.1,
    "amber_max": 0.2,
    "basis": {
-    "type": "heuristic",
+    "type": "practice",
     "source": "Merit matrix practice: increases follow rating x position in range"
    },
    "why_it_matters": "If pay position does not follow performance, the reward budget is not buying performance. Top performers low in range are the people competitors hire first.",

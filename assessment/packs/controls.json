@@ -34,7 +34,7 @@
     ]
    },
    "basis": {
-    "type": "regulation",
+    "type": "practice",
     "source": "SOX segregation of duties; three lines of defence. Practice: record and pay must sit with different people."
    },
    "why_it_matters": "If the same group can enter an invoice and release the payment, one person can pay a supplier, or themselves, without anyone else seeing it. This is the classic fraud path auditors test first.",
@@ -67,7 +67,7 @@
     ]
    },
    "basis": {
-    "type": "heuristic",
+    "type": "practice",
     "source": "Security review practice (PwC): more than 10 initiating groups on one process is over-broad"
    },
    "why_it_matters": "Every group that can start a process is a door into it. The more doors, the harder it is to say who can create a transaction and the more access reviews cost.",
@@ -108,7 +108,7 @@
     ]
    },
    "basis": {
-    "type": "heuristic",
+    "type": "practice",
     "source": "Security review practice (PwC): admin groups need 2+ members and no transactional rights"
    },
    "why_it_matters": "An administrator who can also post or pay can change the rules and then use them, and the audit trail shows nothing unusual. In a live tenant, implementer access left in place after go-live is a standing audit finding.",
@@ -202,7 +202,7 @@
     ]
    },
    "basis": {
-    "type": "heuristic",
+    "type": "regulation",
     "source": "Delegation of authority practice; limits must match the approved delegation matrix"
    },
    "why_it_matters": "These rules decide how much money can move with fewer approvals. They are only safe if they match the company's signed delegation of authority, and they drift as amounts and currencies change.",
@@ -230,7 +230,7 @@
     ]
    },
    "basis": {
-    "type": "regulation",
+    "type": "practice",
     "source": "SOX IT general controls: change management"
    },
    "why_it_matters": "Auditors test that configuration changes are approved and moved through a controlled path. Without evidence, every control above can be changed silently.",

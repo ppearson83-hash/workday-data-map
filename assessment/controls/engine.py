@@ -119,4 +119,6 @@ def loaded_tables(db):
 
 
 if __name__ == "__main__":
-    json.dump(run_pack(json.load(open(sys.argv[1])), sys.argv[2]), sys.stdout, indent=1)
+    # usage: engine.py packs/controls.json capture_dir [org_size]   (org_size: workers, for the benchmark size fit)
+    json.dump(run_pack(json.load(open(sys.argv[1])), sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None),
+              sys.stdout, indent=1)

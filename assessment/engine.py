@@ -128,7 +128,7 @@ def adjusted_gap(db, params):
     controls = params.get("controls", ["grade", "mlevel", "location"])
     rows = [dict(r) for r in db.execute("SELECT * FROM worker WHERE female IS NOT NULL AND pay_fte > 0")]
     women = sum(r["female"] for r in rows)
-    if len(rows) < params.get("min_n", 30) or min(women, len(rows) - women) < MIN_COHORT:
+    if len(rows) < params["min_n"] or min(women, len(rows) - women) < MIN_COHORT:
         return {"metric": None, "population": len(rows), "detail": [], "note": "too few people of each gender to model"}
     levels = {c: sorted({str(r[c]) for r in rows})[1:] for c in controls}  # drop first level as baseline
     X = [[1.0, float(r["female"])] + [1.0 if str(r[c]) == lv else 0.0 for c in controls for lv in levels[c]] for r in rows]
@@ -143,7 +143,7 @@ def adjusted_gap(db, params):
 def category_gaps(db, params):
     """Gap in median pay per FTE by worker category (equal-value proxy). Metric = categories at or over the trigger."""
     by = params.get("category", ["grade"])
-    trigger = params.get("trigger", 0.05)
+    trigger = params["trigger"]  # no default: every threshold comes from the pack and the library
     groups = defaultdict(lambda: {"F": [], "M": []})
     for r in db.execute(f"SELECT {', '.join(by)}, gender, pay_fte FROM worker WHERE gender IN ('F','M') AND pay_fte > 0"):
         groups[tuple(str(r[c]) for c in by)][r["gender"]].append(r["pay_fte"])
@@ -185,7 +185,7 @@ def headline_gap(db, params):
 
 def new_hire_premium(db, params):
     """Compression: recent hires paid above the median of longer-serving peers in the same profile and grade profile."""
-    as_of, years = params["as_of"], params.get("recent_years", 2)
+    as_of, years = params["as_of"], params["recent_years"]
     cut = f"{int(as_of[:4]) - years}{as_of[4:]}"
     groups = defaultdict(list)
     for r in db.execute("SELECT id, profile, grade_profile, hire_date, pay_fte FROM worker WHERE pay_fte > 0 "

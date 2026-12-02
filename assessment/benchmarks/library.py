@@ -8,7 +8,7 @@ the entry and a size-fit flag when the assessed organisation falls outside that 
 usage: library.py validate [pack.json ...]   exit 1 on any uncited threshold
        library.py report                     basis types across the packs and the check catalogue
 """
-import collections, csv, json, pathlib, sys
+import collections, csv, json, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 PACKS = HERE.parent / "packs"
@@ -21,17 +21,42 @@ def load(path=HERE / "library.json"):
     return lib
 
 
-def thresholds(check):
-    """Every number a check compares against: its bands plus numeric params (lists and patterns are not thresholds)."""
+SQL_KEYS = ("metric_sql", "detail_sql", "evidence_sql", "sql")
+TRIVIAL = {0, 1}  # 0 and 1 are counting and rounding, not cut-offs
+
+
+def sql_literals(check):
+    """Numbers written into a check's SQL (span > 15, compa-ratio 0.8): they are thresholds too."""
+    nums = set()
+    for k in SQL_KEYS:
+        q = re.sub(r"'[^']*'", "''", str(check.get(k) or ""))  # ignore numbers inside string literals
+        q = re.sub(r"\{[a-z_]+\}", "", q)                      # params are checked separately
+        for m in re.finditer(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", q):
+            v = float(m.group(1))
+            if v not in TRIVIAL:
+                nums.add(int(v) if v.is_integer() else v)
+    return sorted(nums)
+
+
+def thresholds(check, shared=None):
+    """Every number a check compares against: its bands, numeric params (shared ones too) and numbers in its SQL."""
     t = {k: check[k] for k in ("green_max", "amber_max") if k in check}
-    for k, v in (check.get("params") or {}).items():
+    for k, v in dict(shared or {}, **(check.get("params") or {})).items():
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             t[k] = v
+    lits = sql_literals(check)
+    if lits:
+        t["sql_literals"] = lits
     return t
 
 
-def validate(pack, lib):
+def catalogue_types(path=HERE / "catalogue_basis.csv"):
+    return {r["check_id"]: r["basis_type"] for r in csv.DictReader(open(path, encoding="utf-8"))}
+
+
+def validate(pack, lib, catalogue=None):
     errs = []
+    catalogue = catalogue_types() if catalogue is None else catalogue
     for c in pack["checks"]:
         ref, e = c.get("basis_ref"), lib["by_id"].get(c.get("basis_ref"))
         where = f"{pack.get('pack', '?')}/{c['id']}"
@@ -49,7 +74,10 @@ def validate(pack, lib):
             errs.append(f"{where}: {ref} does not list this check")
         if c.get("basis", {}).get("type") and c["basis"]["type"] != e.get("type"):
             errs.append(f"{where}: pack says {c['basis']['type']} but {ref} says {e.get('type')}")
-        for k, v in thresholds(c).items():
+        cat = catalogue.get(c.get("catalogue_ref"))
+        if cat and cat != e.get("type"):
+            errs.append(f"{where}: {ref} is {e.get('type')} but the catalogue ({c['catalogue_ref']}) says {cat}")
+        for k, v in thresholds(c, pack.get("shared_params")).items():
             if k not in e.get("thresholds", {}):
                 errs.append(f"{where}: threshold {k}={v} is uncited ({ref} has no {k})")
             elif e["thresholds"][k] != v:
@@ -87,6 +115,10 @@ def annotate(res, lib, org_size=None):
                           "population": f"{size}, {sector}, {pop.get('region', 'global')}"
                                         + (f", {pop['year']}" if pop.get("year") else ""),
                           "size_fit": size_fit(e, org_size)}
+        r["benchmark"]["size_note"] = {
+            "fits": "This organisation's size is inside that population.",
+            "unknown": "The organisation's size was not given, so fit with that population was not checked."}.get(
+            r["benchmark"]["size_fit"], "")
         if r["benchmark"]["size_fit"] == "outside":
             r["benchmark"]["size_note"] = (f"This organisation ({org_size} workers) is outside the population the "
                                            f"threshold was drawn from ({rng} workers); read the finding as indicative.")

@@ -41,7 +41,8 @@ def test_findings_show_version_and_size_fit():
     assert all(r["benchmark"]["library"] == LIB["version"] for r in res["results"])
     assert by["ASM-ORG-04"]["benchmark"]["size_fit"] == "outside"   # Bain layers: 1,000+ workers
     assert "outside the population" in library.basis_line(by["ASM-ORG-04"])
-    assert by["ASM-ORG-01"]["benchmark"]["size_fit"] == "fits"
+    assert by["ASM-PE-01"]["benchmark"]["size_fit"] == "outside"  # EU reporting starts at 150 workers
+    assert by["ASM-ORG-05"]["benchmark"]["size_fit"] == "fits" and "inside" in library.basis_line(by["ASM-ORG-05"])
     assert library.size_fit({"population": {"org_size_min": None, "org_size_max": None}}, None) == "unknown"
 
 
@@ -52,3 +53,27 @@ def test_types_match_catalogue_and_report_counts():
     assert rep["built_total"] == sum(len(p["checks"]) for p in PACKS.values())
     for e in LIB["entries"]:
         assert e["type"] in library.TYPES and e["citation"].strip()
+
+
+def test_sql_numbers_shared_params_and_catalogue_types_are_checked():
+    pack = copy.deepcopy(PACKS["people"])
+    c = next(x for x in pack["checks"] if x["id"] == "ASM-ORG-03")
+    c["metric_sql"] = c["metric_sql"].replace("15", "10")   # a cut-off moved inside the SQL
+    assert any("sql_literals" in e for e in library.validate(pack, LIB))
+    ctl = copy.deepcopy(PACKS["controls"])
+    ctl["shared_params"]["max_groups"] = 7                  # a shared number no entry cites
+    assert any("max_groups=7 is uncited" in e for e in library.validate(ctl, LIB))
+    lib = copy.deepcopy(LIB)
+    lib["by_id"]["BM-ORG-01"]["type"] = "heuristic"
+    pk = copy.deepcopy(PACKS["people"])
+    next(x for x in pk["checks"] if x["id"] == "ASM-ORG-01")["basis"]["type"] = "heuristic"
+    assert any("catalogue (ORG-01) says benchmark" in e for e in library.validate(pk, lib))
+
+
+def test_builtins_have_no_default_thresholds():
+    import engine, synthetic, pytest
+    rows, _ = synthetic.build()
+    pack = copy.deepcopy(PACKS["people"])
+    next(x for x in pack["checks"] if x["id"] == "ASM-PE-02")["params"].pop("trigger")
+    with pytest.raises(KeyError):
+        engine.run_pack(pack, rows, "2026-12-01")
