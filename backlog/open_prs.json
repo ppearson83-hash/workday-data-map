@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/324"
  },
  {
-  "number": 327,
-  "title": "enter_time's rule step says time was submitted, not approved",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/327"
- },
- {
   "number": 328,
   "title": "Upgrade check: skip the policy tables reloaded from repo files",
   "state": "Draft",
@@ -46,5 +40,11 @@
   "title": "PSA-003: billable transaction hub (rating, explain_rate, get_unbilled, hold and write-off, WIP)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/329"
+ },
+ {
+  "number": 330,
+  "title": "SEC-030 slice 2: PSA project read rules, cost at standard or by grant",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/330"
  }
 ]
