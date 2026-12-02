@@ -211,11 +211,37 @@ def test_field_list_check_catches_wrong_values_paths_and_missing_elements():
     assert any('allows one' in e for e in errors(r))
 
 
+def test_fieldcheck_root_namespace_attributes_order_and_text():
+    reqs, _ = inbound.load(SPEC, DEC, *sample())
+    W = lambda t: f'{{{inbound.WD}}}{t}'
+    assert errors(reqs[0]) == []
+    r = copy.deepcopy(reqs[0]); r.set(W('version'), 'v44.0')
+    assert any('wd:version' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); r.tag = W('Put_Location_Request')
+    assert any('root element' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); r.find(W('Enter_Time_Off_Data')).set('onclick', 'x')
+    assert any('unexpected attribute' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); r.find(W('Enter_Time_Off_Data')).append(etree.Element('{urn:other}Worker_Reference'))
+    assert any('outside the' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); d = r.find(W('Enter_Time_Off_Data')); d.text = 'stray'
+    assert any('text inside a group element' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); d = r.find(W('Enter_Time_Off_Data')); w = d.find(W('Worker_Reference')); d.remove(w); d.append(w)
+    assert any('out of order' in e for e in errors(r))
+
+
+def test_decimal_digits_and_scale_are_separate():
+    from ie.fieldcheck import value_error
+    assert value_error('decimal(9,6)', '1234.5') is None
+    assert value_error('decimal(9,6)', '1234.1234567')
+    assert value_error('decimal(9,6)', '1234567.123')
+    assert value_error('decimal(9,6)', '123.123456') is None
+
+
 def test_no_copied_workday_schema_in_the_engine():
     """INT-035: copied schema slices stay private; the check runs from our own field list."""
     import subprocess
-    tracked = subprocess.run(['git', '-C', ENGINE, 'ls-files', '*.xsd', '*.wsdl'], capture_output=True, text=True).stdout.split()
-    assert [p for p in tracked if 'fixtures' not in p] == []
+    tracked = subprocess.run(['git', '-C', ENGINE, 'ls-files', '--full-name', '*.xsd', '*.wsdl'], capture_output=True, text=True).stdout.split()
+    assert [p for p in tracked if p != 'engine/ingest/fixtures/group_life.xsd'] == []   # our own synthetic fixture only
 
 
 def test_inbound_code_never_reaches_a_tenant():

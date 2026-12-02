@@ -9,10 +9,12 @@ the engine can get wrong when it builds a request:
   - an element repeated where the operation allows one
   - a value that is not its type: date, time, dateTime, boolean, decimal(p,s) digits and scale, string(n) length
   - a reference whose children are not ID elements carrying a wd:type
-  - entry elements out of the order the operation config gives (knowledge/inbound_operations.yaml entry_order)
+  - the root element, its namespace and wd:version, elements outside the Workday namespace, unexpected attributes and
+    text inside group elements
+  - elements out of the order the operation config gives (knowledge/inbound_operations.yaml order)
   - a reference ID whose wd:type is not the id_type the operation config gives for that slot
 
-Element order outside the entry and the reference ID enumerations are not in the field list. Workday validates
+The published reference ID enumerations, string patterns and choice groups are not checked. Workday validates
 both again when the request is submitted (preview first), and a schema fetched at run time can be checked too:
 `schema_errors()` uses it when the file named by the operation's `xsd:` exists locally (it is gitignored).
 """
@@ -70,8 +72,8 @@ def value_error(typ, v):
         whole, frac = n.group(1).lstrip('0'), (n.group(2) or '').rstrip('0')
         if len(frac) > scale:
             return f'{v!r} has more than {scale} decimal places ({typ})'
-        if len(whole) > total - scale:
-            return f'{v!r} has more than {total - scale} digits before the point ({typ})'
+        if len(whole) + len(frac) > total:   # XSD totalDigits: significant digits, scale checked on its own
+            return f'{v!r} has more than {total} digits ({typ})'
         return None
     m = re.fullmatch(r'string\((\d+)\)', typ)
     if m and len(v) > int(m.group(1)):
@@ -79,15 +81,35 @@ def value_error(typ, v):
     return None
 
 
+ALLOWED_ATTRS = {'': {'version'}, 'ID': {'type', 'parent_id', 'parent_type'}}
+
+
 def check(op_id, req, op=None):
     """Problems in one request element (the operation's *_Request), as messages with the element path."""
     fl = fields(op_id)
     out = []
+    W = f'{{{WD}}}'
+    if op:
+        if req.tag != W + op['request']:
+            out.append(f"root element is {req.tag}, expected {{{WD}}}{op['request']}")
+        if req.get(W + 'version') != op.get('version'):
+            out.append(f"wd:version is {req.get(W + 'version')!r}, expected {op.get('version')!r}")
+    order = dict((op or {}).get('order') or {})
+
+    def attrs(el, path, allowed):
+        for a in el.attrib:
+            q = etree.QName(a)
+            if q.namespace != WD or q.localname not in allowed:
+                out.append(f'{path or "/"}: unexpected attribute {a}')
 
     def walk(el, path):
         kids = [k for k in el if isinstance(k.tag, str)]
+        if (el.text or '').strip() or any((k.tail or '').strip() for k in kids):
+            out.append(f'{path or "/"}: text inside a group element')
         counts = {}
         for k in kids:
+            if etree.QName(k).namespace != WD:
+                out.append(f'{path}/{k.tag}: element outside the {WD} namespace')
             counts[_local(k.tag)] = counts.get(_local(k.tag), 0) + 1
         for name, n in counts.items():
             p = f'{path}/{name}'
@@ -99,6 +121,12 @@ def check(op_id, req, op=None):
             if p.startswith(prefix) and '/' not in p[len(prefix):] and not p[len(prefix):].startswith('@') \
                     and f['required'] and not f['choice'] and p[len(prefix):] not in counts:
                 out.append(f'{p}: required element missing')
+        want = order.get(path.lstrip('/'))
+        if want:
+            pos = {t: i for i, t in enumerate(want)}
+            seen = [pos[_local(k.tag)] for k in kids if _local(k.tag) in pos]
+            if seen != sorted(seen):
+                out.append(f'{path or "/"}: elements out of order (expected {", ".join(want)})')
         for k in kids:
             p = f'{path}/{_local(k.tag)}'
             f = fl.get(p)
@@ -106,19 +134,26 @@ def check(op_id, req, op=None):
                 out.append(f'{p}: not an element of {op_id} in {SOURCE}')
                 continue
             if f['kind'] == 'reference':
+                attrs(k, p, set())
                 ids = [x for x in k if isinstance(x.tag, str)]
                 if not ids:
                     out.append(f'{p}: reference with no ID')
                 for x in ids:
-                    if _local(x.tag) != 'ID' or not x.get(f'{{{WD}}}type') or not (x.text or '').strip():
+                    attrs(x, p + '/ID', ALLOWED_ATTRS['ID'])
+                    if x.tag != W + 'ID' or not x.get(W + 'type') or not (x.text or '').strip() or len(x):
                         out.append(f'{p}: a reference holds only ID elements with a wd:type and a value')
             elif f['kind'] == 'value':
+                attrs(k, p, set())
+                if len([x for x in k if isinstance(x.tag, str)]):
+                    out.append(f'{p}: a value element holds child elements')
                 err = value_error(f['type'], k.text)
                 if err:
                     out.append(f'{p}: {err}')
             else:
+                attrs(k, p, set())
                 walk(k, p)
 
+    attrs(req, '', ALLOWED_ATTRS[''])
     walk(req, '')
     for slot, s in ((op or {}).get('slots') or {}).items():   # reference ID types: the operation config names each one
         if not s.get('id_type'):
@@ -128,17 +163,8 @@ def check(op_id, req, op=None):
             parts = [_local(req.tag).replace('_Request', '_Data')] + parts
         xp = './' + '/'.join(f'wd:{x}' for x in parts)
         for x in req.xpath(xp, namespaces={'wd': WD}):
-            if x.get(f'{{{WD}}}type') != s['id_type']:
-                out.append(f"/{'/'.join(parts)}: ID type {x.get(f'{{{WD}}}type')!r}, expected {s['id_type']} ({slot})")
-    if op and op.get('entry_order'):
-        order = {t: i for i, t in enumerate(op['entry_order'])}
-        entry_tag = next((s['path'].split('/')[0] for s in (op.get('slots') or {}).values() if s.get('per') == 'entry'), None)
-        for ent in req.iter(f'{{{WD}}}*'):
-            if _local(ent.tag) != entry_tag:
-                continue
-            seen = [order[_local(k.tag)] for k in ent if isinstance(k.tag, str) and _local(k.tag) in order]
-            if seen != sorted(seen):
-                out.append(f'{entry_tag}: elements out of order (expected {", ".join(op["entry_order"])})')
+            if x.get(W + 'type') != s['id_type']:
+                out.append(f"/{'/'.join(parts)}: ID type {x.get(W + 'type')!r}, expected {s['id_type']} ({slot})")
     return out
 
 
