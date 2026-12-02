@@ -912,7 +912,7 @@
    ],
    "depends_on": [],
    "evidence": "index.html, backlog/status/index.html, health/",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-031",
@@ -936,7 +936,7 @@
     "A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it"
    ],
    "depends_on": [],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

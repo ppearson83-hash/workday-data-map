@@ -9,6 +9,12 @@ on:
   pull_request:
     paths: ['migrate/**', '.github/workflows/migrate.yml']
 
+# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# get a group unique to their run, so they never cancel each other or a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('migrate-pr-{0}', github.event.pull_request.number) || format('migrate-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

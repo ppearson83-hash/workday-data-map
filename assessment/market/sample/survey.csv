@@ -1,0 +1,6 @@
+survey_job_code,survey_job_title,p25,p50,p75,currency,effective_date
+FIN-100,Financial Analyst,52000,60000,68000,EUR,2026-04-01
+FIN-200,Senior Financial Analyst,70000,80000,90000,EUR,2026-04-01
+ENG-100,Software Engineer,60000,70000,82000,EUR,2026-04-01
+HR-100,HR Business Partner,62000,70000,78000,EUR,2026-04-01
+OPS-900,Logistics Planner,40000,45000,50000,EUR,2026-04-01

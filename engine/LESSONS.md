@@ -11,3 +11,28 @@
   givenName/familyName, so they stay blank and the test proves only those two differ.
 - The blueprint's worker_current view (migration 0006) is the right spine; joining assignment directly needs the
   bitemporal filters repeated everywhere.
+
+## INT-006 value maps
+- Workday's delivered Genders and Frequencies reports (search the name) list reference values without any API
+  access, so a value check needs only a signed-in browser.
+- A customer's own configuration is tenant data even when it holds no people (Security, SEC-003/SEC-022): the
+  repo lists only delivered defaults; values read from a tenant go to the private capture folder, and customer
+  differences go in that integration's decisions.yaml.
+
+## INT-002 ingest adapters
+- A field list or schema should hold no people, so the gate runs in strict mode there: anything found means the
+  wrong file was sent, and scrubbing it would hide that.
+- Make guesses visible and blocking: adapters mark `unsure`, and the build refuses until a person clears them.
+  A silent best guess in a spec turns into a wrong file at the supplier.
+- Code lists in field tables use ';' both between codes and inside meanings; split on ';' only when a `code=`
+  follows.
+- The runtime writes XML elements only, so XSD attributes are reported in source_notes rather than emitted as
+  fields the build would fail on.
+
+## INT-007 engine tools
+- Take the caller from the transport, never from tool arguments, and refuse unknown arguments, or a caller can
+  name someone else in the audit log.
+- Make the tool and the build share one function for each stage (build.resolved_mapping) and test the tool against
+  the committed CLI output byte for byte; two copies of a stage drift.
+- Log a hash of the spec, not the spec: the audit log should prove what ran without becoming a second copy of a
+  customer's layout.

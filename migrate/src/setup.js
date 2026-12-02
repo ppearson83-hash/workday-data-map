@@ -92,7 +92,7 @@ export function packageTables(m) {
 
 const count = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.length]));
 
-async function runPackage(bc, code, file, { pollMs = 5000, maxPolls = 120 } = {}) {
+export async function runPackage(bc, code, file, { pollMs = 5000, maxPolls = 120 } = {}) {
   if (!/^[A-Z0-9_-]{1,20}$/.test(code)) throw new Error('setup.package_code must be 1-20 of A-Z, 0-9, _ or -');
   for (const old of await bc.list('configurationPackages', { api: AUTOMATION, filter: `code eq '${code}'` })) await bc.remove('configurationPackages', old.id, { api: AUTOMATION });
   const pkg = await bc.create('configurationPackages', { code, packageName: code }, { api: AUTOMATION });

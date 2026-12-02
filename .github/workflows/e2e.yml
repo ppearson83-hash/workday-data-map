@@ -6,6 +6,15 @@ name: e2e
 on:
   workflow_call:
   pull_request:
+    paths:
+      - '**'
+      - '.github/**'
+      - '!backlog/**'
+      - 'backlog/health/**'      # feeds data/health_checks.parquet
+      - 'backlog/tools/**'       # tested by pytest
+      - '!BACKLOG.md'
+      - '!backlog.json'
+      - '!docs/**'
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -14,6 +23,12 @@ on:
         description: 'Deployment to test (blank = local copy of this branch)'
         required: false
         default: 'https://workday-data-map.wdmap.workers.dev'
+
+# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# get a group unique to their run, so they never cancel each other or a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('e2e-pr-{0}', github.event.pull_request.number) || format('e2e-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

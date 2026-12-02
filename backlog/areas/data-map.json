@@ -94,7 +94,7 @@
     "MAP-011"
    ],
    "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7; finance-kb/README.md key finding 1 (515 of 684 stubs, no ledger tables), kb/reports/{hr,psa,finance}.json",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-004",
@@ -131,7 +131,7 @@
     "MAP-011"
    ],
    "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py; mcp/README.md ('a chain row takes the weakest source of its hops'), mcp/data/map.json.gz (1,008 chain rows all inferred); pipeline/kb.py (confidence='' on Finance and PSA process rows)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-005",
@@ -234,7 +234,7 @@
     "MAP-017"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-008",
@@ -587,7 +587,7 @@
     "INT-001"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-019",
@@ -811,7 +811,7 @@
     "MAP-011"
    ],
    "evidence": "data/*.parquet, app.js",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-027",

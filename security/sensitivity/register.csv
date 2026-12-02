@@ -864,6 +864,16 @@ psa,timesheet,approved_by_person_id,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,approved_at,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,created_at,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,updated_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet_submission,id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,employment_id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,period_start,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,period_end,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,timesheet_id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,entry_count,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,total_hours,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,submitted_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,created_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,updated_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql
@@ -887,6 +897,39 @@ psa,worker_unavailability,hours_per_day,employment,Worker availability.,blueprin
 psa,worker_unavailability,reason,special_category,Free-text reason can reveal health.,blueprint/psa/schema.sql
 psa,worker_unavailability,created_at,employment,Worker availability.,blueprint/psa/schema.sql
 psa,worker_unavailability,updated_at,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_skill,last_confirmed_at,employment,One worker's skills and who last changed them.,blueprint/psa/schema.sql
+psa,worker_skill,changed_by_person_id,employment,One worker's skills and who last changed them.,blueprint/psa/schema.sql
+psa,staffing_role,person_id,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,role,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,created_at,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,updated_at,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,project_skill,project_id,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,skill_id,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,proficiency,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,created_at,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,updated_at,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,skill_suggestion,id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,employment_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,skill_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,proficiency,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,project_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,reason,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,status,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,decided_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,created_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,updated_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,staffing_ranking,id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,resource_request_id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,employment_id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,rank,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,score,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,skill_factor,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,availability_factor,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,factors,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,ranked_by,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,ranked_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,created_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,updated_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
 core,sensitivity_class,code,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,sensitivity_class,description,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,sensitivity_register,table_name,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
@@ -906,3 +949,40 @@ core,role_assignment,scope,internal,"Access configuration (roles, grants, class 
 core,role_assignment,org_unit_id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,segment,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,valid_during,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,leave_plan,code,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,name,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,unit,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,opening_balance,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,active,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,plan_code,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,employment_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,requester_person_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,approver_person_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,start_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,end_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,days,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,reason,special_category,Free-text leave reason can reveal health or other special-category data.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,status,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,bp_instance_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,bp_task_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,submit_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,decision_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,created_at,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,employment_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,plan_code,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,entry_type,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,days,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,effective_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,leave_request_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,bp_task_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,submit_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,decision_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,created_at,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,person_id,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,action,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,key,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,params,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,result,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,created_at,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
