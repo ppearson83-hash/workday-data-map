@@ -122,7 +122,7 @@ export async function periodLines(wd, cfg, period, extra = {}) {
 // History, oldest period first. Stops at the first period that does not load and reconcile.
 export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false } = {}) {
   await bc.useCompany();
-  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control, periods: [] };
+  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control?.verified, periods: [] };
   const knownAccounts = new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number));
   const dimensionIds = Object.fromEntries((await bc.list('dimensions', { select: 'id,code' })).map(d => [d.code, d.id]));
   for (const period of periodsBetween(from || h.from, to || h.to)) {
@@ -131,7 +131,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     const r = await loadPeriod(bc, period, lines, h, { dimensionIds, knownAccounts, dryRun: !apply });
     const row = { period, status: r.status, source_lines: r.source_lines, journal_lines: r.journal_lines, debit: r.debit, problems: summarise(r.problems || []), differences: (r.differences || []).length };
     if (detail) { row.problem_detail = (r.problems || []).slice(0, 20); row.difference_detail = (r.differences || []).slice(0, 20); }
-    if (apply && h.control && ['posted', 'already_posted'].includes(r.status)) {
+    if (apply && h.control?.verified && ['posted', 'already_posted'].includes(r.status)) {
       const rec = await control(bc, wd, cfg, period);
       row.trial_balance = { status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length };
       if (detail) row.trial_balance.difference_detail = rec.differences.slice(0, 20);
