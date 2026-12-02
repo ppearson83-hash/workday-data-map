@@ -12,11 +12,17 @@ integration user, for one named tenant, through the gate.
 ## Before the pull (the customer)
 
 1. **Choose the packs** and print the domain list: `python3 security/pull_gate/pull_plan.py --list-packs`, then
-   `python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"`. Each domain is granted **Get** (integration
+   `python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"`. Tenant health packs are chosen the same way as
+   `health:<pack>` (for example `health:people_data`, or a single `HC-D-014`); each check adds the tables it names and
+   the WQL sources, SOAP operations and reports its queries read. Each domain is granted **Get** (integration
    permission) and **View** (report/task permission) only. `--json` also gives the fields, the WQL data sources and
    reports, and what the catalog cannot place (`unresolved`, `no_domain_in_catalog`). A WQL data source is secured
    by a domain of its own in the tenant: name it in the run file's `data_source_domains`
-   (`[{"domain": "...", "source": "wql:allWorkers"}]`), so the gate allows it and the staff notice lists it.
+   (`[{"domain": "...", "source": "wql:allWorkers"}]`), so the gate allows it and the staff notice lists it. A SOAP
+   operation (`op:Service.Get_X`) adds its own domain when the KB records one (`kb/snapshot/*/apis/operations.csv`);
+   every other operation, report and REST source is listed in `source_domain_unknown` (with the KB's
+   `source_domain_hints` where it has one). Look each up in the tenant (View Security for Securable Item) and name it in
+   `data_source_domains` the same way, for example `{"domain": "...", "source": "op:Integrations.Get_Business_Process_Delegations"}`.
 2. **Create the integration user and its security group** in the tenant (integration system security group,
    unconstrained), with exactly those domains (the gate refuses one more, and one fewer, so a cut-off export is caught), and an API client for it. The customer owns and keeps both. We hold no
    standing tenant credential.

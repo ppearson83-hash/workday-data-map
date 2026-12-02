@@ -11,6 +11,13 @@ permission) only. A Put or Modify permission never appears: `assert_read_only` r
     python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"            # the domain list, one per line
     python3 security/pull_gate/pull_plan.py "Org design" --json                  # domains, fields, sources, unresolved
 
+Health check packs (health/packs/*.json, SEC-033) are chosen as `health:<pack>` (or by HC id): each check adds the
+tables data/health_checks.parquet names and the sources its queries read. An `op:` source adds its operation's
+security domain when the KB records one (kb/snapshot/*/apis/operations.csv); otherwise it is listed in
+`source_domain_unknown` with the KB's hint, for the customer to declare in the config's data_source_domains.
+
+    python3 security/pull_gate/pull_plan.py health:people_data "Org design" --json
+
 The plan is what the customer builds the integration user's security group from, what the staff notice lists
 (pull_notice.py) and what the gate compares the credential with (pull_gate.py).
 """
@@ -24,6 +31,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / 'kb' / 'library' / 'assessment' / 'checks.csv'
 DATA = ROOT / 'data'
+HEALTH_PACKS = ROOT / 'health' / 'packs'
+OPERATIONS = sorted((ROOT / 'kb' / 'snapshot').glob('*/apis/operations.csv'))
+HEALTH_PREFIX = 'health:'
 READ_PERMISSIONS = ('Get', 'View')            # integration Get, report/task View
 WRITE_PERMISSIONS = ('Put', 'Modify')          # never granted by a pull plan
 IDENT = re.compile(r'[a-z][a-z0-9_]*')
@@ -126,25 +136,78 @@ def parse_data_needed(text, cat):
     return fields, tables, unresolved
 
 
+def load_health(packs_dir=HEALTH_PACKS):
+    """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack)."""
+    out = {}
+    for f in sorted(Path(packs_dir).glob('*.json')):
+        d = json.loads(f.read_text())
+        if not isinstance(d, dict) or not d.get('checks') or d.get('pack') == 'example':
+            continue
+        out[d['pack']] = [{'id': c['id'], 'sources': sorted({s for k in ('population', 'failing')
+                                                              for s in _query_sources(c.get(k))})}
+                          for c in d['checks']]
+    return out
+
+
+def _query_sources(q):
+    if not isinstance(q, dict):
+        return []
+    a, tool = q.get('args') or {}, q.get('tool')
+    if tool == 'tenant_wql_query':
+        return [f'wql:{m}' for m in re.findall(r'\bFROM\s+([A-Za-z][A-Za-z0-9_]*)', a.get('query', ''), re.I)]
+    if tool == 'tenant_soap_get':
+        return [f"op:{'.'.join(x for x in (a.get('service'), a.get('operation')) if x)}"]
+    if tool == 'tenant_run_report':
+        return [f"report:{a.get('report', '')}"]
+    if tool == 'tenant_rest_get':
+        return [f"rest:{a.get('path', '').lstrip('/')}"]
+    return []
+
+
+def health_tables(data=DATA):
+    import duckdb
+    return {i: list(t or []) for i, t in duckdb.connect().execute(
+        f"select id, tables from read_parquet('{data / 'health_checks.parquet'}')").fetchall()}
+
+
+def op_domains(paths=OPERATIONS):
+    """{operation id, lower case: (security domain or '', hint)} from the KB snapshots."""
+    out = {}
+    for f in paths:
+        with open(f, newline='', encoding='utf-8') as fh:
+            for r in csv.DictReader(fh):
+                d, h = (r.get('security_domain') or '').strip(), (r.get('security_domain_hint') or '').strip()
+                old = out.get(r['op_id'].lower(), ('', ''))
+                out[r['op_id'].lower()] = (d or old[0], h or old[1])
+    return out
+
+
 def _refs(cell):
     return [x.strip() for x in (cell or '').split('|') if x.strip()]
 
 
-def build_plan(selected, checks=None, cat=None):
-    """selected: pack names (case and punctuation ignored) or check ids."""
+def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=None):
+    """selected: pack names (case and punctuation ignored), check ids, `health:<pack>` or health check ids."""
     checks = checks or load_checks()
     cat = cat or default_catalog()
     by_pack = {slug(p): p for p in packs(checks)}
-    want_packs, want_ids = set(), set()
+    hpacks = load_health() if health is None else health
+    hcs = {c['id']: (p, c) for p, cs in hpacks.items() for c in cs}
+    want_packs, want_ids, want_health = set(), set(), {}
     for s in selected:
-        if slug(s) in by_pack:
+        if s.startswith(HEALTH_PREFIX) and s[len(HEALTH_PREFIX):] in hpacks:
+            want_health.update({c['id']: (s[len(HEALTH_PREFIX):], c) for c in hpacks[s[len(HEALTH_PREFIX):]]})
+        elif slug(s) in by_pack:
             want_packs.add(by_pack[slug(s)])
         elif any(c['check_id'] == s for c in checks):
             want_ids.add(s)
+        elif s in hcs:
+            want_health[s] = hcs[s]
         else:
-            raise ValueError(f'unknown pack or check: {s!r} (packs: {", ".join(sorted(packs(checks)))})')
+            raise ValueError(f'unknown pack or check: {s!r} (packs: {", ".join(sorted(packs(checks)))}; health packs: '
+                             f'{", ".join(HEALTH_PREFIX + p for p in sorted(hpacks))})')
     rows = [c for c in checks if c['pack'] in want_packs or c['check_id'] in want_ids]
-    if not rows:
+    if not rows and not want_health:
         raise ValueError('choose at least one pack or check')
     fields, tables, unresolved, sources = set(), set(), {}, set()
     by_id = {c['check_id']: c for c in checks}
@@ -164,18 +227,37 @@ def build_plan(selected, checks=None, cat=None):
         if u:
             unresolved[c['check_id']] = u
         sources |= set(_refs(c['data_sources'])) | {f'op:{o}' for o in _refs(c['op_ids'])}
+    htables = health_tables() if htables is None and want_health else (htables or {})
+    for hid, (_, hc) in sorted(want_health.items()):
+        sources |= set(hc['sources'])
+        named = htables.get(hid, [])
+        tables |= {t for t in named if cat.has(t)} - {tt for tt, _ in fields}
+        if [t for t in named if not cat.has(t)] or not named:
+            unresolved[hid] = [t for t in named if not cat.has(t)] or ['no tables recorded for this health check']
     # Each item (a field, or a whole table named without a field) needs one of its domains.
     needs = {f'{t}.{c}': set(cat.domains(t, c)) for t, c in fields}
     needs.update({t: set(cat.domains(t)) for t in tables})
     no_domain = sorted(k for k, v in needs.items() if not v)
     fallback = sorted(k for k, v in needs.items() if v and all(NOT_FOR_INTEGRATION.match(d) for d in v))
     needs = {k: ({d for d in v if not NOT_FOR_INTEGRATION.match(d)} or v) for k, v in needs.items()}
+    # An operation read needs its own domain where the KB records it (SEC-033); the rest are listed for the customer.
+    ops = op_domains() if ops is None else ops
+    unknown, hints = [], {}
+    for s in sorted(sources):
+        if s.startswith('op:') and ops.get(s[3:].lower(), ('', ''))[0]:
+            needs[s] = {ops[s[3:].lower()][0]}
+        elif s.startswith(('op:', 'report:', 'rest:')):
+            unknown.append(s)
+            if s.startswith('op:') and ops.get(s[3:].lower(), ('', ''))[1]:
+                hints[s] = ops[s[3:].lower()][1]
     domains = _cover({k: v for k, v in needs.items() if v})
     plan = {
-        'packs': sorted({c['pack'] for c in rows}), 'selected': sorted(selected), 'checks': sorted(c['check_id'] for c in rows),
+        'packs': sorted({c['pack'] for c in rows} | {HEALTH_PREFIX + p for p, _ in want_health.values()}),
+        'selected': sorted(selected), 'checks': sorted([c['check_id'] for c in rows] + list(want_health)),
         'domains': [{'domain': d, 'permissions': list(READ_PERMISSIONS)} for d in domains],
         'fields': sorted(f'{t}.{c}' for t, c in fields), 'tables': sorted(tables),
         'sources': sorted(sources), 'unresolved': unresolved, 'no_domain_in_catalog': no_domain, 'fallback': fallback,
+        'source_domain_unknown': unknown, 'source_domain_hints': hints,
     }
     assert_read_only(plan)
     plan['plan_sha256'] = plan_hash(plan)
@@ -212,6 +294,8 @@ def main(argv):
     if '--list-packs' in argv:
         for p, ids in sorted(packs().items()):
             print(f'{p}\t{len(ids)} checks\t{", ".join(ids)}')
+        for p, cs in sorted(load_health().items()):
+            print(f'{HEALTH_PREFIX}{p}\t{len(cs)} checks\t{", ".join(c["id"] for c in cs)}')
         return 0
     sel = [a for a in argv if not a.startswith('--')]
     plan = build_plan(sel)

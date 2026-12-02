@@ -89,8 +89,9 @@ def load_config(path_or_dict):
         if not cfg['store'].get(k):
             bad.append(f'store.{k} is required')
     for i, d in enumerate(cfg.get('data_source_domains') or []):
-        if not (isinstance(d, dict) and d.get('domain') and str(d.get('source', '')).startswith('wql:')):
-            bad.append(f'data_source_domains[{i}] needs domain and source (wql:<alias>)')
+        if not (isinstance(d, dict) and d.get('domain') and recordmod.NAME.match(str(d.get('source', '')))
+                and str(d.get('source', '')).startswith(('wql:', 'op:', 'report:', 'rest:'))):
+            bad.append(f'data_source_domains[{i}] needs domain and source (wql:<alias>, op:<operation>, report:<name> or rest:<path>)')
     if bad:
         raise PullRefused(bad)
     return cfg
