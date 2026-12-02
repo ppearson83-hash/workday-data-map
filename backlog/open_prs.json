@@ -37,14 +37,14 @@
  },
  {
   "number": 159,
-  "title": "Migration: data dictionary from Workday through staging to Business Central",
+  "title": "migrate: data dictionary, and no tenant settings or records in public job logs",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
  },
  {
   "number": 160,
   "title": "USE: module usage heat map, savings proposals and API call forecast",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
  },
  {
@@ -54,15 +54,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
  },
  {
-  "number": 162,
-  "title": "INT-016: send optional supplier fields blank unless a reason is named",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/162"
- },
- {
   "number": 163,
   "title": "MAP-027: explorer and Project status on the shared design system",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
+ },
+ {
+  "number": 165,
+  "title": "INT-014: disclosure record, staff sheet and register from every build",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/165"
  }
 ]
