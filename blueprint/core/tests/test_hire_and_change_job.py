@@ -222,3 +222,47 @@ def test_pay_is_read_only_by_those_with_the_compensation_grant(w):
     assert w.ok(42, f"select count(*) from compensation where employment_id = '{emp(42)}';") == '1'      # their own
     assert w.ok(43, f"select count(*) from compensation where employment_id = '{emp(42)}';") == '0'      # a colleague
     assert int(w.ok(18, f"select count(*) from compensation where employment_id = '{emp(42)}';")) >= 1   # their manager
+
+
+def test_nobody_starts_them_around_hr_event(w):
+    # Starting a job change or hire through the inbox directly would skip the initiate check and let the requester
+    # write what the approver sees.
+    for n, q in ((43, f"select inbox_start('change_job', 'employment', '{emp(43)}', '{{\"request\": {{}}, \"route\": [\"manager_approval\"]}}');"),
+                 (43, "select inbox_start('hire', null, null, '{\"request\": {}, \"route\": []}');"),
+                 (7, "select inbox_start('hire', null, null, '{}');")):
+        r = w.as_(n, q)
+        assert r.returncode and 'started with hr_event' in r.stderr, r.stderr
+    # Nor can the requester post an extra task into one hr_event started.
+    inst = w.event(18, 'change_job', {'employment_id': emp(46), 'effective_date': '2031-01-01', 'fte': 0.6}, dry_run=False)['bp_instance_id']
+    r = w.as_(18, f"select inbox_post_task('{inst}', 'manager_approval', 'approval', 'Update team photo');")
+    assert r.returncode and 'started with hr_event' in r.stderr, r.stderr
+
+
+def test_an_agent_may_dry_run_but_not_submit(w):
+    inp = {'employment_id': emp(45), 'effective_date': '2031-03-01', 'pay': {'amount': 53000}}
+    r = w.session(pid(18), f"select hr_event('change_job', '{json.dumps(inp)}'::jsonb, true, null);", agent='claude-test-agent')
+    assert r.returncode == 0 and json.loads(w.last(r))['dry_run']
+    r = w.session(pid(18), f"select hr_event('change_job', '{json.dumps(inp)}'::jsonb, false, null);", agent='claude-test-agent')
+    assert r.returncode and 'not by an agent' in r.stderr
+
+
+def test_a_move_needs_an_open_position_within_reach(w):
+    mgr_pos = w.val(f"select position_id from worker_current where person_id = '{pid(6)}'")
+    p = w.event(7, 'change_job', {'employment_id': emp(47), 'effective_date': '2031-02-01', 'position_id': mgr_pos})
+    assert p['blocked'] and {'HR-002-POSITION-NOT-OPEN', 'HR-002-POSITION-FILLED'} <= {x['rule_id'] for x in p['warnings']}
+    # A manager cannot move a report into a team outside their own.
+    assert 'that you may change' in w.fail(18, 'change_job', {'employment_id': emp(47), 'effective_date': '2031-02-01',
+                                                              'supervisory_org_id': uid('sup', 30)})
+    # Moving into an open position reopens the old one.
+    w.sql(f"""insert into position (id, public_id, job_profile_id, supervisory_org_id, location_id, status, valid_during)
+              values ('{uid('position', 9002)}', 'POS-HR002B', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}',
+                      'open', daterange('2020-01-01', null));""")
+    old = w.val(f"select position_id from worker_current where id = '{emp(47)}'")
+    inst = w.event(18, 'change_job', {'employment_id': emp(47), 'effective_date': datetime.date.today().isoformat(),
+                                      'position_id': uid('position', 9002)}, dry_run=False)['bp_instance_id']
+    w.decide(6, w.task(inst, 'manager_approval'))
+    # A Specialist (grade G1) moving to an Engineer post (G2) on unchanged pay is below the new grade: HR approves too.
+    w.decide(7, w.task(inst, 'grade_review'))
+    assert w.val(f"select status from bp_instance where id = '{inst}'") == 'completed'
+    assert w.val(f"select position_id from worker_current where id = '{emp(47)}'") == uid('position', 9002)
+    assert w.val(f"select status from position where id = '{old}'") == 'open'

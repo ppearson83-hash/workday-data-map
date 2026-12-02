@@ -90,6 +90,11 @@ alter table bp_action_policy enable row level security;
 alter table hr_event_setting enable row level security;
 alter table hr_event_request enable row level security;
 alter table hr_event_request force row level security;
+alter table pay_grade force row level security;
+alter table compensation force row level security;
+alter table bp_action_policy force row level security;
+alter table hr_event_setting force row level security;
+alter table job_profile add constraint job_profile_pay_grade_fkey foreign key (pay_grade) references pay_grade not valid;
 revoke all on pay_grade, compensation, bp_action_policy, hr_event_setting, hr_event_request from public;
 grant select on pay_grade, compensation, bp_action_policy, hr_event_setting to core_app;
 create policy pay_grade_read on pay_grade for select to core_app using (core_person_id() is not null);
@@ -136,7 +141,7 @@ language sql stable security definer as $$
 $$;
 
 -- The approver of a hire: the manager of the hiring org, never the initiator; past the top of the tree, the HR owner.
-create function hr_hire_approver(p_org uuid, p_initiator uuid, p_on date default current_date)
+create function hr_hire_approver(p_org uuid, p_initiator uuid, p_on date default current_date, p_hired uuid default null)
 returns table (assignee_person_id uuid, normal_assignee_person_id uuid, fallback_reason text)
 language plpgsql stable security definer as $$
 declare first_person uuid; reason text; h record; owner uuid;
@@ -151,6 +156,8 @@ begin
     first_person := coalesce(first_person, h.person_id);
     if h.person_id = p_initiator then
       reason := coalesce(reason, 'manager_is_initiator');
+    elsif h.person_id = p_hired then
+      reason := coalesce(reason, 'manager_is_subject');
     elsif h.status = 'active' then
       return query select h.person_id, case when reason is null then null else first_person end, reason;
       return;
@@ -160,7 +167,7 @@ begin
   end loop;
   select p.id into owner from approval_setting s join person p on p.public_id = s.value
   where s.key = 'hr_owner_public_id' and exists (select 1 from employment e where e.person_id = p.id and e.status = 'active');
-  if owner is null or owner = p_initiator then
+  if owner is null or owner = p_initiator or owner is not distinct from p_hired then
     raise exception 'hr_event: no approver for a hire into this org other than the requester; set approval_setting hr_owner_public_id'
       using errcode = 'invalid_parameter_value';
   end if;
@@ -269,7 +276,7 @@ begin
     if n_pos is distinct from cur.position_id then
       select * into pos from position where id = n_pos;
       if pos.id is null then
-        raise exception 'hr_event: unknown position %', n_pos using errcode = 'invalid_parameter_value';
+        raise exception 'hr_event: no open position % that you may use', n_pos using errcode = 'invalid_parameter_value';
       end if;
     end if;
     n_job := coalesce((inp ->> 'job_profile_id')::uuid, case when pos.id is not null then pos.job_profile_id end, cur.job_profile_id);
@@ -277,6 +284,32 @@ begin
     n_loc := coalesce((inp ->> 'location_id')::uuid, case when pos.id is not null then pos.location_id end, cur.location_id);
     n_fte := coalesce((inp ->> 'fte')::numeric, cur.fte);
     n_tt := coalesce(inp ->> 'time_type', cur.time_type);
+    -- The destination must also be within the requester's reach: moving someone into another team or position
+    -- needs initiate rights there too (positions carry roles, SEC-005).
+    if p_check_access and n_org is distinct from cur.supervisory_org_id
+       and not hr_can_initiate('change_job', array[n_org]) then
+      raise exception 'hr_event: no employment % that you may change', inp ->> 'employment_id'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if pos.id is not null then
+      if p_check_access and not hr_can_initiate('change_job', array[pos.supervisory_org_id]) then
+        raise exception 'hr_event: no employment % that you may change', inp ->> 'employment_id'
+          using errcode = 'insufficient_privilege';
+      end if;
+      if pos.status <> 'open' then
+        warns := warns || hr_rule('HR-002-POSITION-NOT-OPEN', null, 'error', jsonb_build_object('status', pos.status),
+                                  'Position ' || pos.public_id || ' is ' || pos.status || ', not open.');
+      end if;
+      if not (pos.valid_during @> d) then
+        warns := warns || hr_rule('HR-002-POSITION-DATES', null, 'error', jsonb_build_object('valid_during', pos.valid_during::text),
+                                  'Position ' || pos.public_id || ' does not exist on ' || d || '.');
+      end if;
+      if exists (select 1 from assignment x where x.position_id = pos.id and upper_inf(x.recorded_during)
+                 and x.employment_id <> emp.id and x.valid_during && daterange(d, null)) then
+        warns := warns || hr_rule('HR-002-POSITION-FILLED', null, 'error', '{}',
+                                  'Position ' || pos.public_id || ' is held by someone on or after ' || d || '.');
+      end if;
+    end if;
     select * into comp from compensation c where c.employment_id = emp.id and c.component = 'base'
       and c.valid_during @> d and upper_inf(c.recorded_during);
     if exists (select 1 from compensation c where c.employment_id = emp.id and c.component = 'base'
@@ -290,11 +323,9 @@ begin
       raise exception 'hr_event: hire_date is required' using errcode = 'invalid_parameter_value';
     end if;
     select * into pos from position where id = (inp ->> 'position_id')::uuid;
-    if pos.id is null then
-      raise exception 'hr_event: unknown position %', inp ->> 'position_id' using errcode = 'invalid_parameter_value';
-    end if;
-    if p_check_access and not hr_can_initiate('hire', array[pos.supervisory_org_id]) then
-      raise exception 'hr_event: you may not hire into %', (select name from org_unit where id = pos.supervisory_org_id)
+    -- An unknown position and one you may not hire into give the same answer.
+    if pos.id is null or (p_check_access and not hr_can_initiate('hire', array[pos.supervisory_org_id])) then
+      raise exception 'hr_event: you may not hire into position %', inp ->> 'position_id'
         using errcode = 'insufficient_privilege';
     end if;
     if coalesce(inp ->> 'worker_type', '') not in ('employee', 'contingent') then
@@ -445,12 +476,12 @@ begin
       if p_type = 'change_job' then
         select * into a from resolve_approver('manager', emp.id, p_initiator, current_date) limit 1;
       else
-        select * into a from hr_hire_approver(n_org, p_initiator, current_date) limit 1;
+        select * into a from hr_hire_approver(n_org, p_initiator, current_date, per.id) limit 1;
       end if;
       route := route || jsonb_build_object('step_key', st ->> 'key', 'type', st ->> 'type', 'role', 'manager',
         'assignee_person_id', a.assignee_person_id,
         'assignee', (select preferred_name || ' (' || public_id || ')' from person where id = a.assignee_person_id),
-        'fallback_reason', a.fallback_reason);
+        'normal_assignee_person_id', a.normal_assignee_person_id, 'fallback_reason', a.fallback_reason);
     else
       select * into a from hr_role_approver(st ->> 'role',
         case when p_type = 'change_job' then array(select core_person_orgs(emp.person_id)) else array[n_org] end,
@@ -504,6 +535,44 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Only hr_event starts a hire or job change and posts its tasks: inbox_start and inbox_post_task are refused for
+-- them, so nobody skips the initiate check or shows an approver a summary that is not the request. hr_event marks
+-- its own transaction in a table nobody else can write (a caller can set any session setting).
+create unlogged table hr_event_writing (xact bigint primary key);
+alter table hr_event_writing enable row level security;
+alter table hr_event_writing force row level security;
+revoke all on hr_event_writing from public;
+comment on table hr_event_writing is 'Marks the transaction in which hr_event is starting a hire or job change (owner: HR). Empty outside it.';
+
+create function hr_event_guard() returns trigger language plpgsql security definer as $$
+declare typ text;
+begin
+  if not core_in_session() or exists (select 1 from hr_event_writing where xact = txid_current()) then
+    return new;
+  end if;
+  if tg_table_name = 'bp_instance' then
+    typ := new.bp_type;
+  else
+    select bp_type into typ from bp_instance where id = new.bp_instance_id;
+  end if;
+  if typ is null or typ not in ('hire', 'change_job') then
+    return new;
+  end if;
+  -- The inbox's own send-back flow: the to-do it creates for the requester, and the step asked again after it.
+  if tg_table_name = 'bp_task' then
+    if (new.step_key like '%:resubmit' and new.step_type = 'todo')
+       or exists (select 1 from bp_task x where x.bp_instance_id = new.bp_instance_id
+                  and x.step_key = new.step_key || ':resubmit' and x.status = 'done') then
+      return new;
+    end if;
+  end if;
+  raise exception '% is started with hr_event(), which checks who may start it and posts its approvals', typ
+    using errcode = 'insufficient_privilege';
+end $$;
+create trigger bp_instance_hr_event_guard before insert on bp_instance for each row execute function hr_event_guard();
+create trigger bp_task_hr_event_guard before insert on bp_task for each row execute function hr_event_guard();
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- The entry point. Dry run by default (AI-002's write contract).
 create function hr_event(p_type text, p_input jsonb, p_dry_run boolean default true, p_idempotency_key text default null)
 returns jsonb language plpgsql volatile security definer as $$
@@ -517,6 +586,12 @@ begin
   plan := hr_event_plan(p_type, p_input, me, true);
   if coalesce(p_dry_run, true) then
     return plan || jsonb_build_object('dry_run', true);
+  end if;
+  -- Hire and Change Job are human_only (SEC-002, security/autonomy/commands.csv): an agent may dry-run them for the
+  -- person, and the person submits.
+  if core_via_agent() is not null then
+    raise exception 'hr_event: % is submitted by the person, not by an agent (human_only); a dry run is allowed', p_type
+      using errcode = 'insufficient_privilege';
   end if;
 
   h := md5(p_type || ':' || coalesce(p_input, '{}')::text);
@@ -539,6 +614,7 @@ begin
   end if;
 
   emp := case when p_type = 'change_job' then (p_input ->> 'employment_id')::uuid end;
+  insert into hr_event_writing (xact) values (txid_current()) on conflict do nothing;
   inst := inbox_start(p_type, case when emp is not null then 'employment' end, emp,
                       jsonb_build_object('request', p_input,
                                          'route', (select coalesce(jsonb_agg(x ->> 'step_key'), '[]') from jsonb_array_elements(plan -> 'route') x)),
@@ -563,17 +639,17 @@ begin
   -- The manager step: a job change goes through the inbox's own routing; a hire goes to the hiring org's manager.
   -- Other roles (an HR partner for pay outside the grade) are posted here, as the area.
   for r in select x from jsonb_array_elements(plan -> 'route') x loop
-    if r ->> 'role' = 'manager' and p_type = 'change_job' then
-      perform inbox_post_task(inst, r ->> 'step_key', r ->> 'type', summary, null, null, diff, ctx);
-    else
+    begin
       mgr := (r ->> 'assignee_person_id')::uuid;
       insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary, diff,
-                           context, waiting_on, owning_role, fallback_reason, requester_written)
+                           context, waiting_on, owning_role, normal_assignee_person_id, fallback_reason, requester_written)
       values (inst, r ->> 'step_key', r ->> 'type', case when mgr is null then r ->> 'role' end, mgr, 'open', summary, diff,
-              ctx, case when r ->> 'role' = 'hr_partner' then 'hr_partner' else 'approver' end, r ->> 'role', r ->> 'fallback_reason', true)
+              ctx, case when r ->> 'role' = 'hr_partner' then 'hr_partner' else 'approver' end, r ->> 'role',
+              (r ->> 'normal_assignee_person_id')::uuid, r ->> 'fallback_reason', true)
       returning id into t_id;
-    end if;
+    end;
   end loop;
+  delete from hr_event_writing where xact = txid_current();
   if p_idempotency_key is not null then
     insert into hr_event_request (initiator_person_id, idempotency_key, bp_type, input_hash, bp_instance_id)
     values (me, p_idempotency_key, p_type, h, inst);
@@ -592,6 +668,10 @@ declare
   inp jsonb := i.input -> 'request'; plan jsonb; d date; ev bigint; emp_id uuid; per_id uuid; cur assignment;
   comp compensation; a jsonb; mgr uuid; num int; wn text; pub text; prev jsonb;
 begin
+  -- Two approvals into one position queue here, so the second sees the first's holder.
+  if inp ->> 'position_id' is not null then
+    perform pg_advisory_xact_lock(hashtext('hr_event:position:' || (inp ->> 'position_id')));
+  end if;
   plan := hr_event_plan(i.bp_type, inp, i.initiator_person_id, false);
   if (plan ->> 'blocked')::boolean then
     raise exception 'hr_event: the approved % can no longer be applied: %', i.bp_type,
@@ -668,6 +748,9 @@ begin
             a ->> 'time_type', (a ->> 'fte')::numeric, (a ->> 'location_id')::uuid, daterange(d, upper(cur.valid_during)), ev);
     if (a ->> 'position_id')::uuid is distinct from cur.position_id then
       update position set status = 'filled' where id = (a ->> 'position_id')::uuid;
+      update position set status = 'open' where id = cur.position_id and status = 'filled'
+        and not exists (select 1 from assignment x where x.position_id = cur.position_id and upper_inf(x.recorded_during)
+                        and x.employment_id <> emp_id and x.valid_during && daterange(d, null));
     end if;
   end if;
 
@@ -741,10 +824,10 @@ create trigger bp_instance_hr_event before update of status on bp_instance
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['hr_can_initiate(text, uuid[])', 'hr_org_manager(uuid, date, uuid)', 'hr_hire_approver(uuid, uuid, date)', 'hr_role_approver(text, uuid[], uuid[])',
+  foreach f in array array['hr_can_initiate(text, uuid[])', 'hr_org_manager(uuid, date, uuid)', 'hr_hire_approver(uuid, uuid, date, uuid)', 'hr_role_approver(text, uuid[], uuid[])',
                            'hr_rule(text, text, text, jsonb, text)', 'hr_money(numeric)',
                            'hr_event_plan(text, jsonb, uuid, boolean)', 'hr_event(text, jsonb, boolean, text)',
-                           'hr_event_apply(bp_instance)', 'hr_event_task_decided()', 'hr_event_instance_approved()'] loop
+                           'hr_event_apply(bp_instance)', 'hr_event_task_decided()', 'hr_event_instance_approved()', 'hr_event_guard()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;

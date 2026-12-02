@@ -1302,3 +1302,4 @@ core,hr_event_request,bp_type,internal,Idempotency key of a hire or job change r
 core,hr_event_request,input_hash,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,bp_instance_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,created_at,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_writing,xact,internal,Transaction marker while hr_event starts a process; holds no data.,blueprint/core/migrations/0026_hire_and_change_job.sql
