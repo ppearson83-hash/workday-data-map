@@ -35,6 +35,8 @@ Test run on the synthetic sample in `out/test/`:
 | supplier file header and layout match the spec | 0 | 0 | pass |
 | supplier record count = rows in the file | 9 | 9 | pass |
 | supplier control total = total hours in the file | 54.5 | 54.5 | pass |
+| every hours value is a number, so the totals cover every row | [] | [] | pass |
+| at least one request to load | > 0 | 4 | pass |
 | rows in = rows loaded + rows rejected | 9 | 9 | pass |
 | rows loaded = entries in the requests | 7 | 7 | pass |
 | total of loaded rows = total Requested in the requests | 47 | 47 | pass |

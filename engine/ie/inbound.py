@@ -65,7 +65,7 @@ def bind(spec, op, decisions):
             problems.append(f"slot {slot} is filled by both {binding[slot][0]} and {f['id']}")
             continue
         ops = list(d.get('transform') or [])
-        if op['slots'][slot].get('id_type') and f.get('type') == 'enum':
+        if op['slots'][slot].get('id_type') and slot != op['group_by']:
             maps = [o for o in ops if o['op'] == 'map']
             if not maps:
                 problems.append(f"field {f['id']} sends supplier codes to {slot}: decisions.yaml needs a value map")
@@ -207,14 +207,19 @@ def load(spec, decisions, text, ctl):
     rec = detail_record(spec)
     spec_fields = {f['id']: f for f in rec['fields']}
     c = spec['control']
-    loaded, rejected = [], []
+    loaded, rejected, seen = [], [], {}
     bad_rows = {i['row'] for i in file_check['issues'] if isinstance(i.get('row'), int) and i['row'] > 0}
     for i, row in enumerate(rows, start=1):
         if i in bad_rows:
             rejected.append({'row': i, 'reason': '; '.join(f"{x['field']}: {x['error']}" for x in file_check['issues'] if x['row'] == i)})
             continue
         try:
-            loaded.append((i, row, map_row(row, binding, op, spec_fields)))
+            m = map_row(row, binding, op, spec_fields)
+            key = (m.get(op['group_by']),) + tuple(m.get(k) for k in op.get('unique_per_group', []))
+            if key in seen:
+                raise ValueError(f"duplicate of row {seen[key]}: same {op['group_by']} and {', '.join(op.get('unique_per_group', []))}")
+            seen[key] = i
+            loaded.append((i, row, m))
         except ValueError as e:
             rejected.append({'row': i, 'reason': str(e)})
     group_slot, total_slot = op['group_by'], op['control_total']
@@ -229,9 +234,11 @@ def load(spec, decisions, text, ctl):
         if not schema.validate(r):
             schema_errors += [f'request {n}: {e.message}' for e in schema.error_log]
     total_path = op['slots'][total_slot]['path'].split('/')[-1]
-    total_rows = sum((Decimal(r[c['total_of']].strip() or 0) for r in rows if _num(r[c['total_of']])), Decimal(0))
-    total_loaded = sum((Decimal(row[c['total_of']]) for _, row, _ in loaded), Decimal(0))
-    total_rejected = sum((Decimal(rows[x['row'] - 1][c['total_of']]) for x in rejected if _num(rows[x['row'] - 1][c['total_of']])), Decimal(0))
+    amount = lambda r: r.get(c['total_of'], '')
+    not_numbers = [i for i, r in enumerate(rows, start=1) if not _num(amount(r))]
+    total_rows = sum((Decimal(amount(r).strip()) for r in rows if _num(amount(r))), Decimal(0))
+    total_loaded = sum((Decimal(amount(row)) for _, row, _ in loaded), Decimal(0))
+    total_rejected = sum((Decimal(amount(rows[x['row'] - 1]).strip()) for x in rejected if _num(amount(rows[x['row'] - 1]))), Decimal(0))
     total_requests = sum((Decimal(e.text) for r in reqs for e in r.iter(Q(total_path))), Decimal(0))
     entries = sum(1 for r in reqs for e in r.iter(Q(total_path)))
     want_count, want_total = ctl.get(c['count_key']), ctl.get(c['total_key'])
@@ -241,9 +248,12 @@ def load(spec, decisions, text, ctl):
         {'check': 'supplier file header and layout match the spec', 'expected': 0, 'actual': len(file_level), 'ok': not file_level,
          **({'issues': file_level} if file_level else {})},
         {'check': 'supplier record count = rows in the file', 'expected': want_count, 'actual': len(rows),
-         'ok': want_count is not None and int(want_count) == len(rows)},
+         'ok': _count(want_count) == len(rows)},
         {'check': f"supplier control total = total {c['total_of']} in the file", 'expected': want_total, 'actual': fmt_d(total_rows),
          'ok': want_total is not None and _num(str(want_total)) and Decimal(str(want_total)) == total_rows},
+        {'check': f"every {c['total_of']} value is a number, so the totals cover every row", 'expected': [], 'actual': not_numbers,
+         'ok': not not_numbers},
+        {'check': 'at least one request to load', 'expected': '> 0', 'actual': len(reqs), 'ok': len(reqs) > 0},
         {'check': 'rows in = rows loaded + rows rejected', 'expected': len(rows), 'actual': len(loaded) + len(rejected),
          'ok': len(rows) == len(loaded) + len(rejected)},
         {'check': 'rows loaded = entries in the requests', 'expected': len(loaded), 'actual': entries, 'ok': len(loaded) == entries},
@@ -264,6 +274,17 @@ def load(spec, decisions, text, ctl):
         'submitted': False,
     }
     return reqs, report
+
+
+def _count(v):
+    """A record count from the control file: a whole number or a string of digits, nothing else."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str) and v.strip().isdigit() and v.strip().isascii():
+        return int(v.strip())
+    return None
 
 
 def _num(v):

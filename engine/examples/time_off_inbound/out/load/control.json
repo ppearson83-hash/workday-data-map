@@ -34,6 +34,18 @@
       "ok": true
     },
     {
+      "check": "every hours value is a number, so the totals cover every row",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "check": "at least one request to load",
+      "expected": "> 0",
+      "actual": 4,
+      "ok": true
+    },
+    {
       "check": "rows in = rows loaded + rows rejected",
       "expected": 9,
       "actual": 9,

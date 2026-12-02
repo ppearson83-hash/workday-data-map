@@ -55,6 +55,7 @@ def test_supplier_control_mismatch_stops_the_load():
 def test_bad_rows_are_rejected_with_a_reason_and_still_reconcile():
     text, ctl = sample()
     lines = text.split('\r\n')
+    hours = [l.split(',')[2] for l in lines[1:] if l]
     cells = lines[1].split(',')
     lines[1] = ','.join([cells[0], '2026-13-40'] + cells[2:])        # impossible date
     cells = lines[2].split(',')
@@ -62,13 +63,80 @@ def test_bad_rows_are_rejected_with_a_reason_and_still_reconcile():
     cells = lines[3].split(',')
     lines[3] = ','.join(cells[:3] + ['XYZ'] + cells[4:])             # code the spec doesn't allow
     text = '\r\n'.join(lines)
-    old = ctl['total_hours']
-    _, rep = inbound.load(SPEC, DEC, text, {**ctl, 'total_hours': inbound.load(SPEC, DEC, text, ctl)[1]['control_total']['file']})
+    from decimal import Decimal
+    total = sum(Decimal(h) for h in hours) - Decimal(hours[1])        # row 2 now sends 0 hours
+    _, rep = inbound.load(SPEC, DEC, text, {**ctl, 'total_hours': str(total)})
     rows = {x['row']: x['reason'] for x in rep['rejected']}
     assert {1, 2, 3} <= set(rows)
     assert 'date' in rows[1].lower() and 'more than zero' in rows[2] and 'XYZ' in rows[3]
     assert not failed(rep), failed(rep)
-    assert old != rep['control_total']['file']
+    assert Decimal(rep['control_total']['file']) == total
+
+
+def test_short_rows_blank_lines_and_bad_amounts_are_rejected_not_crashed():
+    text, ctl = sample()
+    lines = text.split('\r\n')
+    lines[1] = ','.join(lines[1].split(',')[:2])                     # too few columns
+    lines.insert(2, '')                                              # blank line inside the file
+    text = '\r\n'.join(lines)
+    _, rep = inbound.load(SPEC, DEC, text, {**ctl, 'records': ctl['records'] + 1})
+    assert {1, 2} <= {x['row'] for x in rep['rejected']}
+    assert not rep['ready_for_human_step']
+    assert any('is a number' in c for c in failed(rep))
+    text, ctl = sample()
+    lines = text.split('\r\n')
+    cells = lines[1].split(',')
+    lines[1] = ','.join(cells[:2] + ['abc'] + cells[3:])
+    _, rep = inbound.load(SPEC, DEC, '\r\n'.join(lines), ctl)
+    assert any('is a number' in c for c in failed(rep))
+
+
+def test_control_count_must_be_a_whole_number():
+    text, ctl = sample()
+    n = ctl['records']
+    for bad in ('one', n + 0.9, True, None, f'{n}.0', [n]):
+        _, rep = inbound.load(SPEC, DEC, text, {**ctl, 'records': bad})
+        assert failed(rep) == ['supplier record count = rows in the file'], bad
+    for good in (n, str(n), f' {n} '):
+        assert not failed(inbound.load(SPEC, DEC, text, {**ctl, 'records': good})[1])
+
+
+def test_a_second_row_for_the_same_worker_and_day_is_rejected():
+    text, ctl = sample()
+    lines = text.split('\r\n')
+    lines.insert(2, lines[1])
+    from decimal import Decimal
+    _, rep = inbound.load(SPEC, DEC, '\r\n'.join(lines), {'records': ctl['records'] + 1,
+                          'total_hours': str(Decimal(ctl['total_hours']) + Decimal(lines[1].split(',')[2]))})
+    assert any(x['row'] == 2 and 'duplicate of row 1' in x['reason'] for x in rep['rejected'])
+    assert not failed(rep)
+
+
+def test_an_empty_or_fully_rejected_file_is_not_ready():
+    text, ctl = sample()
+    header = text.split('\r\n')[0] + '\r\n'
+    _, rep = inbound.load(SPEC, DEC, header, {'records': 0, 'total_hours': '0'})
+    assert failed(rep) == ['at least one request to load']
+    lines = text.split('\r\n')
+    study = [l for l in lines[1:] if l and l.split(',')[3] == 'STUDY']
+    assert study
+    _, rep = inbound.load(SPEC, DEC, header + '\r\n'.join(study) + '\r\n',
+                          {'records': len(study), 'total_hours': str(sum(float(l.split(',')[2]) for l in study))})
+    assert failed(rep) == ['at least one request to load']
+
+
+def test_codes_need_a_value_map_whatever_the_field_type():
+    s = copy.deepcopy(SPEC)
+    f = next(f for f in s['records'][0]['fields'] if f['id'] == 'absence_code')
+    f['type'] = 'string'
+    f.pop('allowed')
+    d = copy.deepcopy(DEC)
+    d['fields']['absence_code']['transform'] = [{'op': 'trim'}]
+    with pytest.raises(inbound.LoadRefused, match='value map'):
+        inbound.bind(s, OP, d)
+    text, ctl = inbound.synthetic_supplier_file(SPEC, DEC)
+    _, rep = inbound.load(s, DEC, text.replace(',HOL,', ',WHATEVER,'), ctl)
+    assert any('WHATEVER' in x['reason'] for x in rep['rejected'])
 
 
 def test_header_that_does_not_match_the_spec_stops_the_load():

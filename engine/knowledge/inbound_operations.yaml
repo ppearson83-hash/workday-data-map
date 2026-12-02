@@ -11,6 +11,7 @@ Absence_Management.Enter_Time_Off:
   xsd: knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd
   request: Enter_Time_Off_Request
   group_by: worker_id            # one request per worker, holding that worker's rows as entries
+  unique_per_group: [date]       # one entry per worker per day: a second row for the same day is rejected
   control_total: quantity        # the slot whose sum must match the supplier's control total
   business_process: Request Time Off
   slots:
