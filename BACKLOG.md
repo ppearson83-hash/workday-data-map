@@ -4029,7 +4029,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.
 
@@ -4064,7 +4064,7 @@ Personas: manager, employee, chro, cfo. From wishes: MGR-28. Depends on: INT-021
 
 ### INT-009 Support the inbound direction: supplier to Workday
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The engine only builds outbound integrations.
 
