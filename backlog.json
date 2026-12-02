@@ -987,7 +987,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },

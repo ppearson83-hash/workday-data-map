@@ -176,7 +176,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-001 Stand up the PSA core schema slice with a seeded demo practice | P0 | picked | waits on SEC-004 |
+| 1 | PSA-001 Stand up the PSA core schema slice with a seeded demo practice | P0 | in_progress | waits on SEC-004 |
 | 2 | PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | P0 | proposed | waits on PSA-001, AI-002, SEC-001 |
 | 3 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-001, PSA-002, PSA-004 |
 | 4 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on PSA-002, SEC-002, SEC-006, SEC-009, HR-003, ASM-016 |
