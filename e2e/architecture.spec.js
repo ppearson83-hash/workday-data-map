@@ -6,8 +6,8 @@ test('architecture tab draws every module and explains a selected one', async ({
   await page.goto('/#arch');
   await expect(page.locator('#v-arch')).toBeVisible();
   await expect(page.locator('#nav button[data-v="arch"]')).toHaveClass(/\bon\b/);
-  const n = await page.locator('#v-arch .ar-node').count();
-  expect(n).toBeGreaterThan(20);
+  // the tab fetches architecture/modules.json and then draws, so wait for the nodes (count() does not wait)
+  await expect.poll(() => page.locator('#v-arch .ar-node').count()).toBeGreaterThan(20);
   await expect(page.locator('#ar-edges path[marker-end]').first()).toBeAttached();
   await page.locator('#v-arch .ar-node[data-id="nl2sql"]').click();
   await expect(page).toHaveURL(/#arch\/nl2sql$/);
