@@ -501,4 +501,6 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
     out["agent_worth"] = worth.assess(out, contract)
     from usage import apidiet
     out["api_diet"] = apidiet.assess(out, contract)
+    from usage import meter
+    out["credit_meter"] = meter.daily(cap, out, contract)
     return out
