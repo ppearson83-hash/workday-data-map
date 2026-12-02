@@ -72,9 +72,13 @@ def test_a_diff_needs_the_new_run_guarded_against_the_last():
     unguarded = engine.run_pack(pack, _people(6), "2026-12-01", "s")
     with pytest.raises(ValueError, match="prior"):
         rerun.diff_findings(last, unguarded)
-    other = engine.run_pack(_pack(_count("LOW", "compa_ratio < 0.8")), _people(0), "2026-01-01", "s")
+    other = engine.run_pack(pack, _people(0, 40), "2026-06-01", "s")  # same date, different run
     with pytest.raises(ValueError, match="prior"):
         rerun.diff_findings(other, engine.run_pack(pack, _people(6), "2026-12-01", "s", prior=last))
+    mid = engine.run_pack(pack, _people(0, 40), "2026-09-01", "s", prior=last)
+    late = engine.run_pack(pack, _people(0, 50), "2026-12-01", "s", prior=last)
+    with pytest.raises(ValueError, match="prior"):  # a run released in between must be the one compared with
+        rerun.diff_findings(mid, late)
 
 
 def test_the_diff_never_reveals_a_suppressed_change():
@@ -127,3 +131,35 @@ def test_the_cli_runs_with_prior_and_diffs(tmp_path):
                 "--prior", str(tmp_path / "a.json")])
     d = rerun.diff_findings(json.loads((tmp_path / "a.json").read_text()), json.loads((tmp_path / "b.json").read_text()))
     assert d["counts"]["unchanged"] == 1
+
+
+def test_operations_match_across_the_map_and_catalogue_spellings():
+    snap = rerun.catalog_snapshot("now")
+    cut = dict(snap, release="next", op_ids=[o for o in snap["op_ids"] if o != "human_resources.get_organizations"])
+    assert len(cut["op_ids"]) == len(snap["op_ids"]) - 1
+    d = rerun.catalog_diff(snap, cut)
+    broken = {a["check"] for a in d["checks_affected"] if a["impact"] == "breaks"}
+    assert {"ORG-01", "ORG-02"} <= broken
+    assert rerun.canonical_op("Human Resources", "human_resources_get_organizations") == \
+        rerun.canonical_op("Human_Resources", "get_organizations")
+
+
+def test_a_figure_recounted_after_the_guard_is_not_compared():
+    pe = [c for c in PACK["checks"] if c["id"] == "ASM-PE-02"]
+    def grade(g, n, start, gap):
+        return [_row(start + i, grade=g, gender="F" if i % 2 else "M",
+                     base_pay=50000 * ((1 - gap) if i % 2 else 1)) for i in range(n)]
+    pack = {"pack": "T", "title": "t", "version": "1", "checks": pe}
+    last = engine.run_pack(pack, grade("G1", 12, 0, 0.2) + grade("G2", 12, 100, 0.0), "2026-06-01", "s")
+    new = engine.run_pack(pack, grade("G1", 13, 0, 0.2) + grade("G2", 12, 100, 0.0), "2026-12-01", "s", prior=last)
+    r = rerun.diff_findings(last, new)["findings"][0]
+    assert r["state"] == "withheld" and "metric_change" not in r and "subtracted" in r["note"]
+
+
+def test_special_category_group_labels_stay_out_of_the_diff():
+    chk = dict(_count("G", "fte = 1", 100, 100), detail_sql="SELECT gender AS grp, COUNT(*) AS n FROM worker GROUP BY gender")
+    rows = [_row(i, gender="F" if i % 2 else "M") for i in range(20)]
+    last = engine.run_pack(_pack(chk), rows, "2026-06-01", "s")
+    new = engine.run_pack(_pack(chk), rows + [_row(100 + i, gender="F") for i in range(6)], "2026-12-01", "s", prior=last)
+    r = rerun.diff_findings(last, new)["findings"][0]
+    assert r["groups"]["changed"] == 1 and "F" not in json.dumps(r["groups"])
