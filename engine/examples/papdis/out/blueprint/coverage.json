@@ -1,9 +1,9 @@
 {
   "summary": {
-    "bound": 15,
+    "bound": 9,
     "gap": 13,
     "unbound": 0,
-    "workday_sourced_fields": 28
+    "workday_sourced_fields": 22
   },
   "fields": [
     {
@@ -113,13 +113,8 @@
       "field": "Forename2",
       "alias": "forename2",
       "concept": "person.legal_middle_name",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "p.legal_name->>'middle'",
-      "columns": [
-        "person.legal_name"
-      ],
-      "confidence": "medium"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",
@@ -178,14 +173,8 @@
       "field": "NationalInsuranceNumber",
       "alias": "national_insurance_number",
       "concept": "person.national_insurance_number",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "pi_nino.id_value",
-      "columns": [
-        "person_identity.id_value",
-        "person_identity.id_type"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",
@@ -218,26 +207,16 @@
       "field": "Address3",
       "alias": "address3",
       "concept": "address.line3",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "pc.home_address->>'line3'",
-      "columns": [
-        "person_contact.home_address"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",
       "field": "Address4",
       "alias": "address4",
       "concept": "address.line4",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "pc.home_address->>'line4'",
-      "columns": [
-        "person_contact.home_address"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",
@@ -257,26 +236,16 @@
       "field": "Country",
       "alias": "country",
       "concept": "address.country",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "pc.home_address->>'country'",
-      "columns": [
-        "person_contact.home_address"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",
       "field": "EmailAddress",
       "alias": "email_address",
       "concept": "contact.email_work",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "p.work_email",
-      "columns": [
-        "person.work_email"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "detail",

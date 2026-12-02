@@ -102,7 +102,7 @@ def test_bindings_point_at_real_blueprint_columns():
 
 
 def test_coverage_is_reported_for_every_example():
-    for ex, bound in (('scim', 12), ('papdis', 15)):
+    for ex, bound in (('scim', 10), ('papdis', 9)):   # INT-016 sends optional fields blank unless a reason is named
         cov = json.load(open(os.path.join(ENGINE, 'examples', ex, 'out', 'blueprint', 'coverage.json')))
         assert cov['summary']['bound'] == bound and cov['summary']['unbound'] == 0, (ex, cov['summary'])
         assert all(f['reason'] for f in cov['fields'] if f['blueprint'] == 'gap')
