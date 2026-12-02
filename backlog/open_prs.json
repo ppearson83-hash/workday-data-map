@@ -76,5 +76,11 @@
   "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
+ },
+ {
+  "number": 285,
+  "title": "SEC-038: toxic roles on different days count as both; no changing your own position's roles",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/285"
  }
 ]
