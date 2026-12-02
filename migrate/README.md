@@ -144,3 +144,16 @@ which workers (the company filter is ordinary config). A blank value from Workda
 Business Central (for example a leaving date after a rehire). The first load request (0037) was pushed before
 this gate existed and was cancelled before it ran; the load that ran (0038) came after the sign-off.
 Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.
+
+## Through staging (INT-029)
+
+`masters --via staging` takes the hub route for entities that have one (employees first): Workday rows become rows
+of the blueprint tables (`src/stage.js`, ids derived from the source key, so the same rows always give the same staged files),
+`stage/build.sh` loads them into a throwaway Postgres with the core migrations and writes a staging run with
+`staging/writer.py` (contract in `staging/README.md`), `stage/export.py` checks each file against the manifest,
+and the Business Central mapping (`staging_fields` in `config/pipeline.json`) reads only staged columns. The
+report adds the run id, the row count and sha256 of each staged table, and a `cannot_map` list of source fields
+the blueprint has no column for. It needs `psql` (PG* variables) and the Python packages in `requirements.lock`.
+A row the stager cannot stage (no id, no active flag, an unreadable date, a work email already used by another
+worker) is counted as a `staging_` reject and stops a real load, as a rejected row does on the direct route. Job
+title has no blueprint column, so the staged route does not send it. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.

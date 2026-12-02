@@ -69,7 +69,7 @@ Why unconstrained: {{ sec.group.reason }}
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
 {% for d in sec.domains %}
-| {{ d.domain }} | {{ d.class }}{% if d.class_from != 'crosswalk' %} (set in decisions){% endif %} | {{ d.fields | join(', ') }} | {{ d.exposes_columns if d.exposes_columns is not none else 'not in catalog' }} | {{ d.columns_per_mapped_field if d.columns_per_mapped_field is not none else 'n/a' }}{% if d.warning %} ⚠{% endif %} |
+| {{ d.domain }} | {{ d.class }}{% if d.class_from == 'decisions.yaml' %} (set in decisions){% elif d.class_from == 'concept library' %} (from the concept library){% endif %} | {{ (d.fields + (d.calculated_field_inputs or [])) | join(', ') }} | {{ d.exposes_columns if d.exposes_columns is not none else 'not in catalog' }} | {{ d.columns_per_mapped_field if d.columns_per_mapped_field is not none else 'n/a' }}{% if d.warning %} ⚠{% endif %} |
 {% endfor %}
 
 {% for wn in sec.warnings %}

@@ -129,7 +129,7 @@
       "docs": "migrate/README.md"
     },
     {
-      "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map", "status": "in_review", "pr": 151,
+      "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map",
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
       "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main"],
       "paths": ["fabric"],
@@ -155,7 +155,7 @@
       "docs": "blueprint/README.md"
     },
     {
-      "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration", "status": "in_review", "pr": 151,
+      "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
       "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets"],
       "paths": ["staging"],

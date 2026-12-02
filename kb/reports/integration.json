@@ -10,11 +10,11 @@
  },
  "library": {
   "summary": {
-   "concepts": 127,
-   "resolved": 117,
+   "concepts": 141,
+   "resolved": 118,
    "partly_resolved": 0,
    "unresolved": 0,
-   "no_workday_source": 10,
+   "no_workday_source": 23,
    "rows_with_op_id": 97,
    "ops_not_in_catalog": [
     "Get_Payment_Elections"
@@ -90,6 +90,16 @@
     "op_ids": [
      "Human_Resources.Get_Workers"
     ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.line2_or_town",
+    "group": "address",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
     "ops_not_in_catalog": [],
     "note": ""
    },
@@ -292,6 +302,16 @@
     "note": ""
    },
    {
+    "concept_id": "benefits.deduction_start_date",
+    "group": "benefits",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
     "concept_id": "benefits.dependent",
     "group": "benefits",
     "sources": 2,
@@ -334,11 +354,31 @@
     "note": ""
    },
    {
+    "concept_id": "benefits.election_status",
+    "group": "benefits",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Current, Prior or Future. The same Benefit_Election_Data sits under every coverage type (health care, insurance, retirement savings, spending and health savings accounts, additional benefits)."
+   },
+   {
     "concept_id": "benefits.hsa_election",
     "group": "benefits",
     "sources": 1,
     "sources_resolved": 1,
     "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.insurance_coverage_amount",
+    "group": "benefits",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
     "op_ids": [],
     "ops_not_in_catalog": [],
     "note": ""
@@ -354,6 +394,16 @@
     ],
     "ops_not_in_catalog": [],
     "note": ""
+   },
+   {
+    "concept_id": "benefits.retirement_savings_employee_percent",
+    "group": "benefits",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "A plan elected as an amount uses Employee_Contribution_Amount_Data/Contribution_Amount_Data/Contribution_Amount instead. The employer's share is Employer_Contribution_Percentage_Data."
    },
    {
     "concept_id": "compensation.annual_salary",
@@ -772,6 +822,26 @@
     "note": ""
    },
    {
+    "concept_id": "payroll.pay_result_line_amount",
+    "group": "payroll",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Each line carries its pay component (earning or deduction code), worktags, period and payment dates, and QTD and YTD amounts. Payroll results imported from a third-party payroll arrive through Payroll_Interface/Import_External_Payroll_Results."
+   },
+   {
+    "concept_id": "payroll.pay_result_line_component",
+    "group": "payroll",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "An earning or a deduction, each identified by its code."
+   },
+   {
     "concept_id": "payroll.pay_through_date",
     "group": "payroll",
     "sources": 2,
@@ -799,17 +869,27 @@
     "status": "no_workday_source",
     "op_ids": [],
     "ops_not_in_catalog": [],
-    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+    "note": "Workday Payroll for the UK assesses workers each pay run. The web service returns the assessment history (worker type, assessment date, deferral, opt in and opt out dates); the report reads the assessment Workday ran itself. Clients on a third-party payroll get the category back from that payroll (Payroll Interface) or hold it on a custom object."
+   },
+   {
+    "concept_id": "pension.avc_amount",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
    },
    {
     "concept_id": "pension.employee_contribution_amount",
     "group": "pension",
-    "sources": 1,
-    "sources_resolved": 1,
-    "status": "resolved",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
     "op_ids": [],
     "ops_not_in_catalog": [],
-    "note": ""
+    "note": "The same pay result lines give the control total a run reconciles to (INT-017)."
    },
    {
     "concept_id": "pension.employee_contribution_percent",
@@ -826,12 +906,12 @@
    {
     "concept_id": "pension.employer_contribution_amount",
     "group": "pension",
-    "sources": 1,
-    "sources_resolved": 1,
-    "status": "resolved",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
     "op_ids": [],
     "ops_not_in_catalog": [],
-    "note": ""
+    "note": "The same pay result lines give the control total a run reconciles to (INT-017). Clients on a third-party payroll get these lines back through the payroll results import (Payroll Interface)."
    },
    {
     "concept_id": "pension.employer_contribution_percent",
@@ -866,6 +946,26 @@
     "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
    },
    {
+    "concept_id": "pension.enrolment_event_code",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Automatic enrolment comes from the assessment (pension.assessment_category); a worker's own opt in is the Opt_In flag on the details effective in the period. No event is the provider's 'none' code."
+   },
+   {
+    "concept_id": "pension.enrolment_event_date",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
     "concept_id": "pension.enrolment_type",
     "group": "pension",
     "sources": 0,
@@ -876,17 +976,7 @@
     "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
    },
    {
-    "concept_id": "pension.opt_out_date",
-    "group": "pension",
-    "sources": 0,
-    "sources_resolved": 0,
-    "status": "no_workday_source",
-    "op_ids": [],
-    "ops_not_in_catalog": [],
-    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
-   },
-   {
-    "concept_id": "pension.pensionable_earnings",
+    "concept_id": "pension.exit_reason_code",
     "group": "pension",
     "sources": 1,
     "sources_resolved": 1,
@@ -896,6 +986,36 @@
     "note": ""
    },
    {
+    "concept_id": "pension.gross_qualifying_earnings",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.opt_out_date",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "The reason is Reason_for_Opt_Out_Reference on the same record."
+   },
+   {
+    "concept_id": "pension.pensionable_earnings",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Salary (compensation.base_pay) is not pensionable pay; the scheme rules decide which earnings count, and payroll holds them in a pay accumulation."
+   },
+   {
     "concept_id": "pension.postponement_date",
     "group": "pension",
     "sources": 0,
@@ -903,7 +1023,7 @@
     "status": "no_workday_source",
     "op_ids": [],
     "ops_not_in_catalog": [],
-    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+    "note": "A company-wide deferral (Pensions Auto Enrolment Company Details) applies when the worker has no date of their own."
    },
    {
     "concept_id": "pension.qualifying_earnings",
@@ -934,6 +1054,16 @@
     "op_ids": [
      "Human_Resources.Get_Workers"
     ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.scheme_exit_date",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
     "ops_not_in_catalog": [],
     "note": ""
    },
@@ -1134,6 +1264,16 @@
     "op_ids": [
      "Human_Resources.Get_Workers"
     ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.reporting_gender_or_gender",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
     "ops_not_in_catalog": [],
     "note": ""
    },
@@ -1484,7 +1624,43 @@
    "severity": "info",
    "file": "concepts.csv",
    "code": "concept_unresolved",
+   "message": "benefits.deduction_start_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "benefits.election_status: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "benefits.insurance_coverage_amount: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "benefits.retirement_savings_employee_percent: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
    "message": "payroll.gross_pay: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "payroll.pay_result_line_amount: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "payroll.pay_result_line_component: no_workday_source"
   },
   {
    "severity": "info",
@@ -1502,7 +1678,37 @@
    "severity": "info",
    "file": "concepts.csv",
    "code": "concept_unresolved",
+   "message": "pension.avc_amount: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.employee_contribution_amount: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.employer_contribution_amount: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
    "message": "pension.enrolment_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.enrolment_event_code: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.enrolment_event_date: no_workday_source"
   },
   {
    "severity": "info",
@@ -1514,7 +1720,19 @@
    "severity": "info",
    "file": "concepts.csv",
    "code": "concept_unresolved",
+   "message": "pension.gross_qualifying_earnings: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
    "message": "pension.opt_out_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.pensionable_earnings: no_workday_source"
   },
   {
    "severity": "info",
@@ -1552,10 +1770,10 @@
   {
    "path": "concepts.csv",
    "format": "csv",
-   "declared_rows": 226,
-   "actual_rows": 226,
-   "declared_lines": 227,
-   "actual_lines": 227,
+   "declared_rows": 240,
+   "actual_rows": 240,
+   "declared_lines": 241,
+   "actual_lines": 241,
    "sha256_ok": true,
    "primary_key": [
     "concept_id",
@@ -1571,9 +1789,9 @@
      "kind": "column_ref",
      "multi": false,
      "separator": null,
-     "rows": 226,
-     "rows_empty": 10,
-     "values": 216,
+     "rows": 240,
+     "rows_empty": 23,
+     "values": 217,
      "distinct": 197,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1591,8 +1809,8 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 226,
-     "rows_empty": 129,
+     "rows": 240,
+     "rows_empty": 143,
      "values": 97,
      "distinct": 1,
      "format_fail_rows": 0,
@@ -1611,9 +1829,9 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 226,
-     "rows_empty": 10,
-     "values": 216,
+     "rows": 240,
+     "rows_empty": 23,
+     "values": 217,
      "distinct": 25,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
