@@ -24,7 +24,8 @@ WHY_COLUMNS = ('why_it_matters', 'business_risk', 'affected', 'next_step', 'sour
 IMPACT_AREAS = ('Compliance', 'Financial accuracy', 'Payroll accuracy', 'Security', 'Data quality',
                 'Operational resilience', 'Employee experience')
 # What health/catalogue.json (bundled into the private /health function) keeps of each row.
-CATALOGUE_KEYS = ('id', 'title', 'pillar', 'domain', 'severity', 'fix_hint') + WHY_COLUMNS
+# frameworks feeds the per-framework table of the score (health/score.mjs).
+CATALOGUE_KEYS = ('id', 'title', 'pillar', 'domain', 'severity', 'frameworks', 'fix_hint') + WHY_COLUMNS
 LIST_COLUMNS = ('frameworks', 'tables', 'personas')
 
 # Text that must never be published: demo tenant provenance and group names from its capture.

@@ -183,7 +183,7 @@ export const TOOLS = [
       section: { type: 'string', enum: ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations'], description: 'Detail rows to return (default columns).' }, ...page },
       required: ['table'], additionalProperties: false }, annotations: { title: 'Describe a table', ...ann } },
   { name: 'trace_chain', title: 'Trace table, process, operation and domain',
-    description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id.',
+    description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id. For a business process, subject.group_status says per knowledge base whether initiate, approve and view groups are known or not_known with a reason.',
     inputSchema: { type: 'object', properties: { start: { type: 'string', maxLength: 100, description: 'Business process name or bp_id, operation (op_id or bare name), or table id.' },
       kb: { type: 'string', enum: KBS, description: 'Limit to one knowledge base.' }, ...page },
       required: ['start'], additionalProperties: false }, annotations: { title: 'Trace a chain', ...ann } },
@@ -193,7 +193,7 @@ export const TOOLS = [
       read_only: { type: 'boolean', description: 'true = only read operations, false = only write operations.' }, ...page },
       required: ['target'], additionalProperties: false }, annotations: { title: 'List operations', ...ann } },
   { name: 'who_can_see', title: 'Who can see this',
-    description: 'Security domains that secure a table or column (from the catalog) and the security groups typically granted them (inferred), or the groups that initiate, approve and view a business process.',
+    description: 'Security domains that secure a table or column (from the catalog) and the security groups typically granted them (inferred), or the groups that initiate, approve and view a business process. A role the knowledge base has no published group for comes back as a row with kind not_known, status not_known and a reason (no_documentation_source or tenant_only_not_published), never as an empty list; subject.group_status gives the same per knowledge base and role.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', maxLength: 100, description: 'Table id, "table.column", or business process name/id.' },
       kb: { type: 'string', enum: KBS, description: 'Limit group rows to one knowledge base.' }, ...page },
       required: ['target'], additionalProperties: false }, annotations: { title: 'Who can see', ...ann } },
@@ -244,7 +244,7 @@ function traceChain(m, a) {
   if (!s) throw new ToolError('start is required.');
   let rows, matched;
   const bp = findBp(m, s);
-  if (bp) { rows = m.B.chain.filter(c => c.bp_id === bp.bp_id); matched = { as: 'business_process', bp_id: bp.bp_id, name: bp.name, kbs: [...new Set(bp.rows.map(b => b.kb))], input_alias: bp.alias || undefined }; }
+  if (bp) { rows = m.B.chain.filter(c => c.bp_id === bp.bp_id); matched = { as: 'business_process', bp_id: bp.bp_id, name: bp.name, kbs: [...new Set(bp.rows.map(b => b.kb))], input_alias: bp.alias || undefined, group_status: groupStatus(m, bp.rows.filter(b => !a.kb || b.kb === a.kb)) }; }
   if (!rows?.length) { const r = findOpRows(m, s); if (r.rows.length) { rows = r.rows; matched = { as: 'operation', op_id: r.alias ? r.alias.use : s, input_alias: r.alias || undefined }; } }
   if (!rows?.length && m.idx.table.has(snake(s))) { rows = m.idx.chainByTable.get(snake(s)) || []; matched = { as: 'table', table_id: snake(s) }; }
   if (!matched) throw new ToolError(`Nothing in the chain matches "${s}". Did you mean: ${suggest(m, s).join(', ') || 'nothing close'}?`);
@@ -283,6 +283,23 @@ function listOps(m, a) {
   return { subject, rows };
 }
 
+// MAP-023: who initiates, approves and views a business process, per knowledge base: known (with the groups'
+// source) or not_known with a reason from the bundle (meta.not_known_reasons). Never an empty list without a status.
+const ROLES = [['initiate', 'initiators'], ['approve', 'approvers'], ['view', 'viewers']];
+function notKnown(m, b, role) {
+  const reason = b.group_status?.[role]?.reason || 'no_documentation_source';
+  return { status: 'not_known', reason, reason_text: (m.B.meta.not_known_reasons || []).find(r => r.reason === reason)?.text || null };
+}
+function groupStatus(m, bpRows) {
+  const out = {};
+  for (const b of bpRows) {
+    out[b.kb] = {};
+    for (const [role, key] of ROLES)
+      out[b.kb][role] = b[key]?.length ? { status: 'known', groups: b[key], source: b.groups_source || 'inferred' } : notKnown(m, b, role);
+  }
+  return out;
+}
+
 function whoCanSee(m, a) {
   const s = String(a.target || '').trim();
   const rows = [];
@@ -313,13 +330,17 @@ function whoCanSee(m, a) {
     const notes = [];
     for (const b of bp.rows) {
       if (a.kb && b.kb !== a.kb) continue;
-      for (const [role, list] of [['initiate', b.initiators], ['approve', b.approvers], ['view', b.viewers]])
-        for (const g of list || []) rows.push({ id: `${b.id}|${role}|${g}`, kind: 'security_group', bp_id: b.bp_id, role, group: g, kb: b.kb, source: b.groups_source || 'inferred', fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant });
+      for (const [role, list] of [['initiate', b.initiators], ['approve', b.approvers], ['view', b.viewers]]) {
+        for (const g of list || []) rows.push({ id: `${b.id}|${role}|${g}`, kind: 'security_group', bp_id: b.bp_id, role, group: g, status: 'known', kb: b.kb, source: b.groups_source || 'inferred', fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant });
+        // MAP-023: a role with no published group is an explicit not_known row with a reason, never just absent.
+        if (!list?.length) { const st = notKnown(m, b, role); rows.push({ id: `${b.id}|${role}|not_known`, kind: 'not_known', bp_id: b.bp_id, role, group: null, status: 'not_known', reason: st.reason, reason_text: st.reason_text, kb: b.kb, source: b.source || 'inferred', kb_conformant: b.kb_conformant }); }
+      }
       if (b.policy_domain) rows.push({ id: `${b.id}|policy|${b.policy_domain}`, kind: 'security_domain', bp_id: b.bp_id, role: 'policy', domain: b.policy_domain, kb: b.kb, source: b.source, fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant });
       if (b.kb === 'finance' && !b.approvers.length && !b.viewers.length)
-        notes.push('finance: Workday docs (as recorded in the Finance knowledge base) name the initiating groups and the business process policy domain only. No approve or view groups are published for Finance.');
+        notes.push('finance: Workday docs (as recorded in the Finance knowledge base) name the initiating groups and the business process policy domain only. No approve or view groups are published for Finance: those roles are returned as not_known with a reason.');
     }
-    return { subject: { as: 'business_process', bp_id: bp.bp_id, name: bp.name, kbs: [...new Set(bp.rows.map(b => b.kb))], input_alias: bp.alias || undefined, notes: notes.length ? [...new Set(notes)] : undefined }, rows };
+    return { subject: { as: 'business_process', bp_id: bp.bp_id, name: bp.name, kbs: [...new Set(bp.rows.map(b => b.kb))], input_alias: bp.alias || undefined,
+      group_status: groupStatus(m, bp.rows.filter(b => !a.kb || b.kb === a.kb)), notes: notes.length ? [...new Set(notes)] : undefined }, rows };
   }
   throw new ToolError(`"${s}" is not a table, table.column or business process. Did you mean: ${suggest(m, s).join(', ') || 'nothing close'}?`);
 }

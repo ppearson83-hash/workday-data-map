@@ -15,6 +15,14 @@ uniqueness; every declared key column's values for canonical format and for
 resolution (table_id -> data/tables.parquet, op_id -> data/apis.parquet,
 domain_id -> data/domains.parquet, bp_id -> kb/bp_registry.csv).
 
+Then, for the HR, PSA and Finance knowledge bases, what the KB does not know
+(MAP-023, kb/coverage.py): a coverage matrix per fact type with rows by source,
+a named gap for each fact type with no publishable row, and <kb>.fact_status.csv
+with known / not_known and a reason per business process and fact type. Two rules
+fail the build as integrity errors: an approve or view group whose only source is a
+tenant read (tenant_group_published, SEC-003), and a fact type that had rows in the
+committed report and now has none (coverage_regression).
+
 Writes <report-dir>/<kb id>.json and .md. Output is deterministic (sorted,
 no timestamps). Exit code 0 when there are no errors, 1 when there are, 2 when
 the manifest itself is unusable."""
@@ -26,7 +34,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from kb import snapshot
+from kb import coverage, snapshot
 from kb.keys import MULTI_SEP, REPO, TYPED_PREFIX, Resolver, check_format
 from kb.gen_manifest import load_records, sha256
 
@@ -35,7 +43,7 @@ SCHEMA = REPO / "kb" / "schema" / "kb_manifest.schema.json"
 EXAMPLES = 5
 # Issue codes that mean the files are not what the manifest describes.
 INTEGRITY = {"manifest_schema", "file_not_in_manifest", "missing_file", "sha256_mismatch",
-             "line_count_mismatch", "row_count_mismatch"}
+             "line_count_mismatch", "row_count_mismatch", "tenant_group_published", "coverage_regression"}
 
 
 def split_values(v, sep):
@@ -211,6 +219,12 @@ def validate(kb_dir: Path, manifest: dict, resolver: Resolver):
                         f"{k['column']} ({k['kind']}): {st['unresolved_soft_rows']} rows do not resolve" + (f" ({what})" if what else ""))
             if st["alias_fixable_rows"]:
                 add("info", f["path"], "alias_fixable", f"{k['column']}: {st['alias_fixable_rows']} failing rows can be fixed from kb/bp_aliases.csv")
+    kb_id = manifest.get("kb", {}).get("id")
+    cov = None
+    if kb_id in coverage.ADAPTERS:
+        cov = coverage.matrix(kb_id, kb_dir)
+        for msg in coverage.tenant_group_violations(kb_id, kb_dir):
+            add("error", "<coverage>", "tenant_group_published", msg)
     errors = sum(i["severity"] == "error" for i in issues)
     warnings = sum(i["severity"] == "warning" for i in issues)
     order = {"error": 0, "warning": 1, "info": 2}
@@ -218,8 +232,45 @@ def validate(kb_dir: Path, manifest: dict, resolver: Resolver):
     return {"kb": manifest.get("kb", {}).get("id"), "contract_version": manifest.get("contract_version"),
             "summary": {"files": len(files), "errors": errors, "warnings": warnings,
                         "key_columns": sum(len(f["keys"]) for f in files),
-                        "key_rows_failing": sum(k["fail_rows"] for f in files for k in f["keys"])},
+                        "key_rows_failing": sum(k["fail_rows"] for f in files for k in f["keys"]),
+                        **({"coverage_gaps": sum(e["status"] == "gap" for e in cov)} if cov is not None else {})},
+            **({"coverage": cov, "coverage_gaps": [coverage.gap_label(e) for e in cov if e["status"] == "gap"]} if cov is not None else {}),
             "issues": issues, "files": files}
+
+
+def coverage_regressions(rep, previous):
+    """Fact types that had publishable rows in the previous (committed) report and have none now."""
+    before = {e["fact_type"]: e["rows"] for e in (previous or {}).get("coverage", [])}
+    return [e["fact_type"] for e in rep.get("coverage", []) if before.get(e["fact_type"], 0) > 0 and e["rows"] == 0]
+
+
+def coverage_markdown(rep):
+    if "coverage" not in rep:
+        return []
+    out = ["## Coverage: what this knowledge base knows", "",
+           "One line per fact type. Group facts count business processes with at least one published group; "
+           "the others count rows. A fact type with no publishable row is a gap, and the MCP tools and the explorer "
+           "say `not_known` with the reason instead of returning an empty list (MAP-023). Tenant rows are never published (SEC-003).", "",
+           "| Fact type | Rows | Of | " + " | ".join(coverage.SOURCES) + " | tenant | Processes covered | Status |",
+           "|---|---|---|" + "---|" * len(coverage.SOURCES) + "---|---|---|"]
+    for e in rep["coverage"]:
+        bs = e["by_source"]
+        cov = f"{e['processes_covered']} of {e['processes_total']}" if "processes_covered" in e else ""
+        status = "covered" if e["status"] == "covered" else f"**gap**: {e['reason']}"
+        out.append(f"| {coverage.FACT_LABEL[e['fact_type']]} | {e['rows']} | {e['of'] if e['of'] is not None else ''} | "
+                   + " | ".join(str(bs.get(k, 0)) for k in coverage.SOURCES) + f" | {bs.get('tenant', 0)} | {cov} | {status} |")
+    out += ["", "### Gaps", ""] + ([f"- {g}" for g in rep["coverage_gaps"]] or ["None."]) + [""]
+    return out
+
+
+def write_fact_status(kb_id, kb_dir, path):
+    st = coverage.process_status(kb_id, kb_dir)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["bp_id", "fact_type", "status", "reason", "n", "source"])
+        for bp in sorted(st):
+            for fact, v in st[bp].items():
+                w.writerow([bp, fact, v["status"], v.get("reason", ""), v["n"], v.get("source", "")])
 
 
 def to_markdown(rep):
@@ -227,7 +278,10 @@ def to_markdown(rep):
     out = [f"# KB conformance report: {rep['kb']}", "",
            f"Contract version {rep['contract_version']}. {s['files']} files, {s['key_columns']} declared key columns, "
            f"{s['errors']} errors, {s['warnings']} warnings, {s['key_rows_failing']} failing key-column rows.", "",
+           *([f"**{s['errors']} contract errors, {s['coverage_gaps']} coverage gaps**"
+              + (": " + "; ".join(rep["coverage_gaps"]) + "." if rep["coverage_gaps"] else "."), ""] if "coverage_gaps" in s else []),
            "Generated by `python3 -m kb.validate`. Do not edit by hand.", "",
+           *coverage_markdown(rep),
            "## Files and declared keys", "",
            "| File | Rows (manifest / file) | Lines | sha256 | PK dups | Key column | Kind | Rows with value | Format fails | Unresolved | Fixable by alias |",
            "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -268,14 +322,26 @@ def run_one(kb_dir: Path, mpath: Path, resolver, report_dir, fail_on):
     rep = validate(kb_dir, manifest, resolver)
     if report_dir:
         d = Path(report_dir)
+        prev_path = d / f"{rep['kb']}.json"
+        try:
+            previous = json.load(open(prev_path)) if prev_path.is_file() else None
+        except ValueError:
+            previous = None
+        for fact in coverage_regressions(rep, previous):
+            rep["issues"].insert(0, {"severity": "error", "file": "<coverage>", "code": "coverage_regression",
+                                     "message": f"{coverage.FACT_LABEL[fact]} had rows in the committed report and now has none"})
+            rep["summary"]["errors"] += 1
         d.mkdir(parents=True, exist_ok=True)
+        if "coverage" in rep:
+            write_fact_status(rep["kb"], kb_dir, d / f"{rep['kb']}.fact_status.csv")
         (d / f"{rep['kb']}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n")
         (d / f"{rep['kb']}.md").write_text(to_markdown(rep))
     s = rep["summary"]
     errors = [i for i in rep["issues"] if i["severity"] == "error"]
     integrity = [i for i in errors if i["code"] in INTEGRITY]
     print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors ({len(integrity)} integrity), {s['warnings']} warnings, "
-          f"{s['key_rows_failing']} failing key-column rows")
+          f"{s['key_rows_failing']} failing key-column rows"
+          + (f", {s['coverage_gaps']} coverage gaps" + (f" ({'; '.join(rep['coverage_gaps'])})" if rep['coverage_gaps'] else "") if "coverage_gaps" in s else ""))
     for i in (integrity if fail_on == "integrity" else errors):
         print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
     return 1 if (integrity if fail_on == "integrity" else errors) else 0

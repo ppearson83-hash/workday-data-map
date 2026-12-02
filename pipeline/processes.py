@@ -4,7 +4,7 @@ Usage: python3 pipeline/processes.py <out data dir>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pandas as pd
-from kb import snapshot
+from kb import coverage, snapshot
 out = sys.argv[1]
 KB_LABEL = {'hr': 'hr-kb', 'finance': 'finance-kb', 'psa': 'psa-kb'}   # value of the source column
 tables = pd.read_parquet(f'{out}/tables.parquet')
@@ -95,6 +95,18 @@ Odf = pd.DataFrame(O).drop_duplicates(['bp_id','table_name'])
 Adf = pd.DataFrame(A).dropna().drop_duplicates()
 Gdf = pd.DataFrame(G).drop_duplicates(['group_name','area'])
 Sdf = pd.DataFrame(S)
+# MAP-023: a process with no published group says why ("not documented" + reason), never a blank cell.
+FACT_STATUS = {kb: coverage.process_status(kb, snapshot.kb_dir(kb)) for kb in KB_LABEL}
+LABEL_KB = {v: k for k, v in KB_LABEL.items()}
+def _status(row, col, fact):
+    if row[col]:
+        return 'known', ''
+    st = FACT_STATUS[LABEL_KB[row['source'].split(':', 1)[0]]].get(row['bp_id'], {}).get(fact, {})
+    return 'not_known', st.get('reason') or 'no_documentation_source'
+for col, fact in (('initiators', 'initiate_groups'), ('approvers', 'approve_groups')):
+    st = Pdf.apply(lambda r: _status(r, col, fact), axis=1)
+    Pdf[f'{col}_status'] = [x[0] for x in st]
+    Pdf[f'{col}_reason'] = [x[1] for x in st]
 Pdf['n_tables'] = Pdf.bp_id.map(Odf.groupby('bp_id').table_name.nunique()).fillna(0).astype(int)
 Pdf['n_apis'] = Pdf.bp_id.map(Adf.groupby('bp_id').op_id.nunique()).fillna(0).astype(int)
 for n, f in [('processes', Pdf), ('process_tables', Odf), ('process_apis', Adf), ('security_groups', Gdf), ('process_steps', Sdf)]:
