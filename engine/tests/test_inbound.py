@@ -4,14 +4,13 @@ import ast, copy, json, os, sys
 import pytest, yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from lxml import etree
-from ie import build, inbound, pattern, specmodel, tools
+from ie import build, fieldcheck, inbound, pattern, specmodel, tools
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 EX = os.path.join(ENGINE, 'examples', 'time_off_inbound')
 SPEC = yaml.safe_load(open(os.path.join(EX, 'spec.yaml')))
 DEC = yaml.safe_load(open(os.path.join(EX, 'decisions.yaml')))
 OP = inbound.operations()['Absence_Management.Enter_Time_Off']
-SCHEMA = etree.XMLSchema(etree.parse(os.path.join(ENGINE, OP['xsd'])))
 
 
 def sample(spec=SPEC, dec=DEC):
@@ -30,7 +29,7 @@ def test_example_builds_a_load_that_validates_and_reconciles():
     assert len(reqs) == r['requests'] > 1
     for f in reqs:
         doc = etree.parse(os.path.join(out, f))
-        assert SCHEMA.validate(doc), (f, SCHEMA.error_log)
+        assert errors(doc.getroot()) == [], f
         assert doc.getroot().find(f'{{{inbound.WD}}}Business_Process_Parameters/{{{inbound.WD}}}Auto_Complete').text == 'false'
     ctl = json.load(open(os.path.join(out, 'control.json')))
     assert ctl['submitted'] is False and not failed(ctl)
@@ -175,18 +174,48 @@ def test_inbound_specs_need_a_control_block():
     assert 'control applies to inbound specs only' in specmodel.validate(out)
 
 
-def test_schema_subset_is_strict_about_order_and_reference_types():
+def errors(r):
+    return fieldcheck.check('Absence_Management.Enter_Time_Off', r, OP)
+
+
+def test_field_list_check_is_strict_about_order_and_reference_types():
     reqs, _ = inbound.load(SPEC, DEC, *sample())
     r = copy.deepcopy(reqs[0])
-    assert SCHEMA.validate(r)
+    assert errors(r) == []
     entry = r.find(f'.//{{{inbound.WD}}}Enter_Time_Off_Entry_Data')
     date = entry.find(f'{{{inbound.WD}}}Date')
     entry.remove(date)
     entry.append(date)                                   # Date after Comment: out of schema order
-    assert not SCHEMA.validate(r)
+    assert any('out of order' in e for e in errors(r))
     r = copy.deepcopy(reqs[0])
     r.find(f'.//{{{inbound.WD}}}Worker_Reference/{{{inbound.WD}}}ID').set(f'{{{inbound.WD}}}type', 'Badge_ID')
-    assert not SCHEMA.validate(r)
+    assert any("'Badge_ID'" in e for e in errors(r))
+
+
+def test_field_list_check_catches_wrong_values_paths_and_missing_elements():
+    reqs, _ = inbound.load(SPEC, DEC, *sample())
+    W = lambda t: f'{{{inbound.WD}}}{t}'
+    r = copy.deepcopy(reqs[0])
+    r.find(f'.//{W("Date")}').text = '02/11/2026'
+    r.find(f'.//{W("Requested")}').text = '7.1234567'         # decimal(9,6): seven places
+    assert any('not a date' in e for e in errors(r)) and any('decimal places' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0])
+    r.find(f'.//{W("Enter_Time_Off_Entry_Data")}').append(etree.Element(W('Hours')))
+    assert any('Hours: not an element' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0])
+    data = r.find(W('Enter_Time_Off_Data'))
+    data.remove(data.find(W('Worker_Reference')))
+    assert any('Worker_Reference: required element missing' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0])
+    r.append(copy.deepcopy(r.find(W('Enter_Time_Off_Data'))))
+    assert any('allows one' in e for e in errors(r))
+
+
+def test_no_copied_workday_schema_in_the_engine():
+    """INT-035: copied schema slices stay private; the check runs from our own field list."""
+    import subprocess
+    tracked = subprocess.run(['git', '-C', ENGINE, 'ls-files', '*.xsd', '*.wsdl'], capture_output=True, text=True).stdout.split()
+    assert [p for p in tracked if 'fixtures' not in p] == []
 
 
 def test_inbound_code_never_reaches_a_tenant():
