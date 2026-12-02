@@ -892,6 +892,57 @@
    "depends_on": [],
    "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
    "status": "in_progress"
+  },
+  {
+   "id": "MAP-030",
+   "title": "Work the Finance migration coverage worklist",
+   "type": "build",
+   "problem": "The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.",
+   "outcome": "Each uncovered Finance column is either hand mapped to an operation field or catalog column, or marked 'defaulted by the new system' with a reason.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No Finance table is under 50% covered, except tables marked defaulted",
+    "A hand-map file feeds the migration coverage build, with confidence shown as medium",
+    "The Coverage view shows the defaulted columns separately from the unmapped ones"
+   ],
+   "depends_on": [
+    "MAP-009",
+    "MAP-019"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-031",
+   "title": "Measure HR migration coverage column by column",
+   "type": "build",
+   "problem": "HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.",
+   "outcome": "HR target columns are read from the HR blueprint schema and matched to the fields of the worker operations, the same way as Finance and PSA.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every HR schema column appears exactly once in the migration coverage data",
+    "The per-table percentage works for HR",
+    "The Finance and PSA counts do not change"
+   ],
+   "depends_on": [
+    "MAP-009"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
   }
  ]
 }
