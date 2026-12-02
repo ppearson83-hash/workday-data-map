@@ -18,7 +18,7 @@ while IFS= read -r hit; do
   elif ! grep -qE '#[[:space:]]*v?[0-9]' <<<"$text"; then
     echo "::error file=$file,line=$line::'$ref' needs its version in a comment, e.g. # v4.4.0"; bad=1
   fi
-done < <(grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml /dev/null | sed -E 's/^([^:]+):([0-9]+):/\1:\2:/')
+done < <(grep -nE '^[[:space:]-]*uses:' .github/workflows/*.y*ml /dev/null | sed -E 's/^([^:]+):([0-9]+):/\1:\2:/')
 
 for lock in requirements.lock engine/requirements.lock; do
   [ -f "$lock" ] || continue
@@ -29,11 +29,16 @@ for lock in requirements.lock engine/requirements.lock; do
   fi
 done
 
+# service and container images must be pinned by digest
+if grep -nE '^[[:space:]]*image:' .github/workflows/*.y*ml | grep -v '@sha256:[0-9a-f]\{64\}'; then
+  echo "::error::a workflow image is not pinned by @sha256 digest"; bad=1
+fi
+
 # installs in workflows must be hash-checked
-if grep -nE 'pip install' .github/workflows/*.yml | grep -v -- '--require-hashes'; then
+if grep -nE 'pip install' .github/workflows/*.y*ml | grep -v -- '--require-hashes'; then
   echo "::error::a workflow runs pip install without --require-hashes"; bad=1
 fi
-if grep -nE '(^|[^a-z])npm (i|install)( |$)|npx --yes' .github/workflows/*.yml; then
+if grep -nE '(^|[^a-z])npm (i|install)( |$)|npx --yes' .github/workflows/*.y*ml; then
   echo "::error::a workflow installs npm packages outside package-lock.json (use npm ci)"; bad=1
 fi
 [ "$bad" = 0 ] && echo "supply chain check: all actions pinned by SHA, lock files hashed, installs hash-checked"

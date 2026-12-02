@@ -5,7 +5,7 @@ only path to production, and it deploys only after the full CI for the same comm
 
 ## How the gate works
 
-On every push to `main` (and on a manual run, which is refused for any other branch), `deploy-cloudflare.yml`:
+On every push to `main` (and on a manual run; on any other branch the checks run but `deploy` is skipped), `deploy-cloudflare.yml`:
 
 1. Runs the CI as reusable workflows on the commit being deployed:
    - `pipeline.yml`: supply-chain check (below), pytest, KB validator, rebuild and drift check, the publish
