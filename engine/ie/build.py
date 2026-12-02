@@ -4,7 +4,7 @@ Nothing is deployed anywhere: the build is a set of artefacts a consultant confi
 import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
-from . import blueprint, catalog, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -68,12 +68,19 @@ def catalog_check(spec, concepts, decisions):
     return out
 
 
+class SpecNotReady(ValueError):
+    """The spec fails the Interface Spec Model checks, or still has fields a drafting route marked unsure (INT-002)."""
+
+
 class DecisionMissing(ValueError):
     """A coded field would recode values the supplier cannot carry without a recorded register decision (INT-013)."""
 
 
 def run(folder, n_rows=6, register=None):
     spec = load(os.path.join(folder, 'spec.yaml'))
+    probs = specmodel.validate(spec) + [f'{r}.{f} is marked unsure: {why}' for r, f, why in specmodel.unsure(spec)]
+    if probs:
+        raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: build stopped, spec not ready:\n- " + '\n- '.join(probs))
     decisions = load(os.path.join(folder, 'decisions.yaml'), {})
     concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
     kb = load(os.path.join(ENGINE, 'knowledge', 'patterns.yaml'))

@@ -1,5 +1,7 @@
 """python3 -m ie build <integration folder>   (run from engine/)
-python3 -m ie ingest <supplier sample>      (PII gate before any model reads it; see ie/ingest.py)"""
+python3 -m ie ingest <supplier sample>      (PII gate before any model reads it; see ie/ingest.py)
+python3 -m ie convert-all                   (rebuild ingest/out/*.spec.yaml from ingest/conversions.yaml; INT-002)
+python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)"""
 import json, sys
 from . import build
 
@@ -7,6 +9,24 @@ if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'ingest':
         from . import ingest
         sys.exit(ingest.main(sys.argv[2:]))
+    if len(sys.argv) == 2 and sys.argv[1] == 'convert-all':
+        from . import adapters
+        print('\n'.join(adapters.convert_all()))
+        sys.exit(0)
+    if len(sys.argv) >= 3 and sys.argv[1] == 'check-spec':
+        import yaml
+        from . import specmodel
+        bad = 0
+        for p in sys.argv[2:]:
+            s = yaml.safe_load(open(p))
+            probs = specmodel.validate(s)
+            bad += bool(probs)
+            print(f"{p}: {'valid' if not probs else 'INVALID'}")
+            for x in probs:
+                print(f'  - {x}')
+            for r, f, why in specmodel.unsure(s):
+                print(f'  ? {r}.{f}: {why}')
+        sys.exit(1 if bad else 0)
     if len(sys.argv) < 3 or sys.argv[1] != 'build':
         sys.exit(__doc__)
     bad = []
