@@ -160,6 +160,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
 - `pipeline/publish.mjs` fails on any unlisted file in a published folder, so publish a generated `dist/` folder rather than a source folder with tests and docs in it. Add new published folders to the `repo_copy` fixture in `tests/test_publish.py` too.
+
 ## Guarding the live write tools (SEC-024, AI-024)
 - SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
 - Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
