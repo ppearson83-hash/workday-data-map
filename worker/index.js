@@ -3,6 +3,7 @@
 // only the paths in wrangler.jsonc assets.run_worker_first reach this code.
 //   /mcp                                  read-only map MCP (mcp/server.js)
 //   /live/mcp, /oauth/*, /.well-known/*   live tenant MCP and its OAuth proxy (mcp/live.js)
+//   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
@@ -10,6 +11,7 @@ import mapGz from '../mcp/data/map.json.gz';
 import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from '../mcp/server.js';
 import { handleLive, config } from '../mcp/live.js';
 import { handleHealth } from '../health/server.mjs';
+import { handleNl2Sql } from '../nl2sql/server.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { LedgerCore } from '../mcp/ledger.js';
@@ -105,6 +107,17 @@ export default {
         const limited = request.method === 'POST' && await sharedLimited(env, ip);
         const out = handleHttp({ method: request.method, body, ip, limited });
         console.log(JSON.stringify(out.log)); // per-tool counts; no address, arguments or query text (mcp/README.md)
+        return send(out, request.method);
+      }
+      if (p === '/api/nl2sql') {
+        // AI-NL2SQL: its own limits (NL2SQL_RATE_*), tighter than /mcp because each call runs a model
+        let limited = false;
+        if (request.method === 'POST') try {
+          if (env.NL2SQL_RATE_CLIENT && !(await env.NL2SQL_RATE_CLIENT.limit({ key: ip })).success) limited = true;
+          else if (env.NL2SQL_RATE_ALL && !(await env.NL2SQL_RATE_ALL.limit({ key: 'all' })).success) limited = true;
+        } catch { /* binding missing: the model provider's own limits still apply */ }
+        const out = await handleNl2Sql({ method: request.method, body: await readBody(request, 4_000), limited }, env);
+        if (out.log) console.log(JSON.stringify(out.log)); // provider, outcome, ms; no question, SQL or address
         return send(out, request.method);
       }
       const cfgEnv = { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin };

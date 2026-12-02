@@ -189,6 +189,40 @@ test('SQL tab runs the default query and an example', async ({ page }) => {
   await expect(page.locator('#sqlout pre')).toBeVisible();
 });
 
+test('SQL tab: a plain-English question fills the editor and runs only SQL that passes the checks (AI-NL2SQL)', async ({ page }) => {
+  // The model is mocked here; evals/nl2sql scores the real one. Its answers are untrusted, so the browser re-checks them.
+  let answer = { ok: true, sql: 'select area, count(*)::int as tables from tbl group by all order by tables desc', provider: 'test', model: 'test-model' };
+  await page.route('**/api/nl2sql', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { enabled: true, provider: 'test' } })
+    : route.fulfill({ json: answer }));
+  await openExplorer(page, 'sql');
+  await expect(page.locator('#nlbox')).toBeVisible();
+  await page.locator('#nlq').fill('How many tables does each area have?');
+  await page.locator('#nlgo').click();
+  await expect(page.locator('#sqlq')).toHaveValue(answer.sql);
+  await expect(page.locator('#sqlout thead')).toContainText('tables');
+  await expect(page.locator('#nlstat')).toContainText('test-model');
+  // a reply that claims ok but reads a file is stopped by DuckDB's parser check, and shown but not run
+  answer = { ok: true, sql: "select * from tbl, 'secret.csv'", provider: 'test', model: 'test-model' };
+  await page.locator('#nlex button').first().click();
+  await expect(page.locator('#nlstat')).toContainText('Not run');
+  await expect(page.locator('#sqlq')).toHaveValue(answer.sql);
+  await expect(page.locator('#sqlout thead')).toContainText('tables'); // the earlier result is still there
+  // CTEs and unnest pass the parser gate
+  answer = { ok: true, sql: 'with t as (select table_name, domains from tbl) select table_name, unnest(domains) as domain_name from t limit 5', provider: 'test', model: 'test-model' };
+  await page.locator('#nlex button').nth(1).click();
+  await expect(page.locator('#nlstat')).toContainText('test-model');
+  await expect(page.locator('#sqlout thead')).toContainText('domain_name');
+});
+
+test('SQL tab hides the plain-English box when the site has no model', async ({ page }) => {
+  await page.route('**/api/nl2sql', route => route.fulfill({ json: { enabled: false, provider: null } }));
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlrun').click();
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#nlbox')).toBeHidden();
+});
+
 test('needs no DuckDB extension host: loads with extensions.duckdb.org blocked', async ({ page }) => {
   await page.route('https://extensions.duckdb.org/**', route => route.abort());
   await openExplorer(page);

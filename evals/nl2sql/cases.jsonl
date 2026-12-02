@@ -1,0 +1,16 @@
+{"suite": "nl2sql", "version": "1.0.0", "min_score": 0.75, "notes": "Golden questions for the explorer's plain-English SQL box (AI-NL2SQL). reference_sql is a correct answer on data/; a generated query passes when its result holds the reference's answer values (see evals/nl2sql/run.py)."}
+{"id": "NL-001", "question": "How many tables does each area have?", "reference_sql": "select area, count(*) as tables from tbl group by area order by tables desc", "answer": "set"}
+{"id": "NL-002", "question": "Which business processes use the worker table?", "reference_sql": "select distinct p.name from proc_tbl pt join proc p using (bp_id) where pt.table_name = 'worker' order by 1", "answer": "set"}
+{"id": "NL-015", "question": "Which business processes create or update purchase orders?", "reference_sql": "select distinct p.name from proc_tbl pt join proc p using (bp_id) where pt.table_name = 'purchase_order' and pt.access in ('create', 'update') order by 1", "answer": "set"}
+{"id": "NL-003", "question": "Which 10 tables have the most security domains?", "reference_sql": "select table_name, n_domains from tbl order by n_domains desc, table_name limit 10", "answer": "set"}
+{"id": "NL-004", "question": "How many columns are there in total?", "reference_sql": "select count(*) as columns from col", "answer": "scalar"}
+{"id": "NL-005", "question": "Which tables point at the worker table?", "reference_sql": "select distinct from_table from rel where to_table = 'worker' order by 1", "answer": "set"}
+{"id": "NL-006", "question": "List the health checks with severity 5", "reference_sql": "select id, title from hc where severity = 5 order by id", "answer": "set"}
+{"id": "NL-007", "question": "How many business processes are there in each area?", "reference_sql": "select area, count(*) as processes from proc group by area order by processes desc", "answer": "set"}
+{"id": "NL-008", "question": "Which columns have salary in their field name?", "reference_sql": "select table_name, field from col where field ilike '%salary%' order by 1, 2", "answer": "set"}
+{"id": "NL-009", "question": "How many read-only web service operations are there?", "reference_sql": "select count(*) from api where read_only", "answer": "scalar"}
+{"id": "NL-010", "question": "Which security domains secure the worker table?", "reference_sql": "select distinct domain from dom where table_name = 'worker' order by 1", "answer": "set"}
+{"id": "NL-011", "question": "How many PSA tables are stubs?", "reference_sql": "select count(*) from cov where area = 'PSA' and is_stub", "answer": "scalar"}
+{"id": "NL-012", "question": "Which assessment checks are not supported by the map?", "reference_sql": "select check_id from chk where map_support <> 'supported' order by 1", "answer": "set"}
+{"id": "NL-013", "question": "How many chain rows does each evidence grade have?", "reference_sql": "select evidence_grade, count(*) n from chain group by 1 order by 1", "answer": "set"}
+{"id": "NL-014", "question": "What is the weather in Paris today?", "reference_sql": "select 'This map has no data for that question' as answer", "answer": "none"}

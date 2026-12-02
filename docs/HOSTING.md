@@ -39,6 +39,16 @@ No deployment cap: deploys come only from main through GitHub Actions.
 
 **Rate limits for the anonymous `/mcp`** (SEC-017) are two rate limiting bindings in `wrangler.jsonc`, `MCP_RATE_CLIENT` and `MCP_RATE_ALL`. They need no dashboard setup. Invocation logs are off, so request metadata isn't stored; console lines stay 3 days. See mcp/README.md, Anonymous access.
 
+## Plain-English SQL (/api/nl2sql)
+
+The explorer's SQL tab has an "Ask in plain English" box (AI-NL2SQL, `nl2sql/`). The Worker sends the question and the list of views (`nl2sql/schema.mjs`: names, types, allowed values, no rows) to a model and returns one SQL query. The browser checks it (`nl2sql/guard.mjs`: read-only SELECT, map views only, then DuckDB's parser) before running it on the public data in the page.
+
+- Default model: Workers AI through the `AI` binding in wrangler.jsonc, on the free daily allowance. Nothing to set up. When the allowance runs out the box says the model did not answer until the next day (UTC).
+- Claude instead: the owner adds an `ANTHROPIC_API_KEY` secret to the Worker in the Cloudflare dashboard (Workers, workday-data-map, Settings, Variables and Secrets, type Secret). Never paste it in chat or commit it. `NL2SQL_CLAUDE_MODEL` overrides the model; `NL2SQL_PROVIDER` (`claude`, `workers-ai`, `off`) forces one.
+- Limits: `NL2SQL_RATE_CLIENT` 6 questions a minute per address, `NL2SQL_RATE_ALL` 120 a minute overall. Logs hold provider, outcome and time only.
+- Score a deployment: `python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql`.
+- Local: `ANTHROPIC_API_KEY=... npm run local` turns the box on at http://localhost:4000/; without a key it stays hidden.
+
 ## How a deploy happens
 
 `.github/workflows/deploy-cloudflare.yml` runs on every push to main (and on demand): build `public/`, run the
