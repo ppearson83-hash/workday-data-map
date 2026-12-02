@@ -507,6 +507,21 @@ def test_heat_layers_sources_and_retention(cap):
     assert layers["People signing in"]["series"][-1] == 2
     assert layers["Report runs"]["series"][-1] == 3 and layers["Reports run"]["series"][-1] == 2
     assert layers[f"Usage metrics: {area}"]["series"][-1] == 1
+    assert layers["People signing in"]["total_12m"] == 2 and layers["Reports run"]["total_12m"] == 2 and layers["Report runs"]["total_12m"] == 3
     assert all(l["source"] and l["retention"] for l in layers.values())
     html = page.render(m)
     assert "Other layers" in html and "indexedReportRunHistory" in html
+
+
+def test_report_runs_accumulate_across_captures(tmp_path):
+    import gzip
+    dirs = []
+    for i, (stamp, runs) in enumerate((("2026-06-01T00:00:00Z", ["2026-01-05", "2026-05-05"]), ("2026-11-01T00:00:00Z", ["2026-05-05", "2026-10-05"]))):
+        d = tmp_path / f"run{i}"; d.mkdir()
+        with gzip.open(d / "r.0.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps({"reportName": "Headcount", "startDateAndTime": f"{x}T08:00:00Z"}) + "\n" for x in runs))
+        (d / "manifest.json").write_text(json.dumps({"captured_at": stamp, "items": [{"name": "report_runs", "status": "ok",
+            "query": "SELECT reportName FROM indexedReportRunHistory", "parts": [{"file": "r.0.jsonl.gz", "query": "SELECT reportName FROM indexedReportRunHistory"}]}]}))
+        dirs.append(d)
+    got = sorted(r["startDateAndTime"][:7] for r in collect(dirs)["indexedReportRunHistory"]["rows"])
+    assert got == ["2026-01", "2026-05", "2026-10"]

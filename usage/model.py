@@ -174,7 +174,8 @@ def heat_layers(cap: dict, hm: dict) -> list[dict]:
             people[m].add(acct)
     if people:
         layers.append({"layer": "People signing in", "unit": "distinct accounts (API sign-ons left out)", "source": "allSystemAccountSignons",
-                       "retention": LAYER_RETENTION["allSystemAccountSignons"], "series": [len(people[m]) for m in months]})
+                       "retention": LAYER_RETENTION["allSystemAccountSignons"], "series": [len(people[m]) for m in months],
+                       "total_12m": len(set().union(*(people[m] for m in months[-12:])))})
     runs, reports = Counter(), defaultdict(set)
     for r in rows(cap, "indexedReportRunHistory"):
         m = month_of(r.get("startDateAndTime") or r.get("completedDateAndTime"))
@@ -183,20 +184,23 @@ def heat_layers(cap: dict, hm: dict) -> list[dict]:
             reports[m].add(_d(r.get("reportName")) or r.get("reportName") or "?")
     if runs:
         layers.append({"layer": "Report runs", "unit": "runs", "source": "indexedReportRunHistory",
-                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [runs[m] for m in months]})
+                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [runs[m] for m in months],
+                       "total_12m": sum(runs[m] for m in months[-12:])})
         layers.append({"layer": "Reports run", "unit": "distinct reports", "source": "indexedReportRunHistory",
-                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [len(reports[m]) for m in months]})
+                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [len(reports[m]) for m in months],
+                       "total_12m": len(set().union(*(reports[m] for m in months[-12:])))})
     feats = feature_metrics(cap)
     if feats["has_values"]:
         area_of = {n: a for a, names in feats["areas"].items() for n in names}
-        used: dict[str, Counter] = defaultdict(Counter)
+        used: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
         for name, by_month in feats["values"].items():
             for m, v in by_month.items():
                 if m in mset and v not in (None, False, 0, "0", "false", "False"):
-                    used[area_of.get(name, "Other")][m] += 1
+                    used[area_of.get(name, "Other")][m].add(name)
         for a in sorted(used):
             layers.append({"layer": f"Usage metrics: {a}", "unit": "Workday Usage Metrics in use", "source": "workdayUsageMetrics",
-                           "retention": LAYER_RETENTION["workdayUsageMetrics"], "series": [used[a][m] for m in months]})
+                           "retention": LAYER_RETENTION["workdayUsageMetrics"], "series": [len(used[a][m]) for m in months],
+                           "total_12m": len(set().union(*(used[a][m] for m in months[-12:])))})
     return layers
 
 

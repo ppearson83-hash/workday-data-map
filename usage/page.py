@@ -123,7 +123,7 @@ def layers_table(hm: dict) -> str:
     for l in layers:
         cells = "".join(f'<td class="{q(v)}" tabindex="0" title="{e(l["layer"])} {e(m)}: {v:,} {e(l["unit"])}">{v if v else ""}</td>'
                         for m, v in zip(months, l["series"]))
-        body.append(f'<tr><th scope="row" title="{e(l["unit"])}">{e(l["layer"])}</th>{cells}<td class="use-tot">{sum(l["series"][-12:]):,}</td></tr>')
+        body.append(f'<tr><th scope="row" title="{e(l["unit"])}">{e(l["layer"])}</th>{cells}<td class="use-tot">{l["total_12m"]:,}</td></tr>')
     sources = "".join(f'<li><b>{e(l["layer"])}</b> ({e(l["unit"])}): {e(l["source"])}. {e(l["retention"])}</li>' for l in layers)
     return (f'<h3>Other layers</h3><div class="ds-table-wrap"><table class="use-heat"><caption class="ds-sr">Other usage layers per month</caption>'
             f'<thead><tr><th scope="col">Layer</th>{head}<th scope="col">Last 12 months</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>'
