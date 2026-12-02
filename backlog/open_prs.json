@@ -6,63 +6,87 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
  },
  {
-  "number": 30,
-  "title": "Assessment: synthetic tenant, check engine and people pack (ASM-001, ASM-002, ASM-019)",
+  "number": 29,
+  "title": "Show demo-tenant example rows in the local explorer only",
   "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
+ },
+ {
+  "number": 30,
+  "title": "Add people-side assessment engine and synthetic tenant",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/30"
  },
  {
+  "number": 32,
+  "title": "Finance KB: BP types from tenant BP definitions",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/32"
+ },
+ {
   "number": 33,
-  "title": "Shared core denies access by default (SEC-027)",
-  "state": "Draft",
+  "title": "SEC-027: deny by default on the shared core",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/33"
  },
  {
   "number": 34,
-  "title": "Integration engine: output validation and map version pin (INT-003, INT-012)",
-  "state": "Draft",
+  "title": "Engine: validate JSON and XML output, pin to map version, run examples in CI (INT-003, INT-012)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
  },
  {
   "number": 35,
-  "title": "Live tenant writes behind a server-side allow-list, preview and off switch (SEC-024, AI-024)",
-  "state": "Draft",
+  "title": "Guard the live tenant write tools (SEC-024, AI-024)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/35"
  },
  {
+  "number": 36,
+  "title": "Point docs and e2e at the Cloudflare Worker",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/36"
+ },
+ {
   "number": 38,
-  "title": "Finance running cost model by headcount band (FIN-004)",
-  "state": "Draft",
+  "title": "Finance: running-cost model by headcount band (FIN-004)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/38"
  },
  {
   "number": 39,
-  "title": "First usable slice: leave request to manager approval (HR-021)",
+  "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
  },
  {
   "number": 40,
-  "title": "Golden-question eval set for the map, run in CI (AI-003)",
-  "state": "Draft",
+  "title": "Golden-question eval for the map MCP, run in CI (AI-003)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
  },
  {
   "number": 41,
-  "title": "CI gates the public site: pinned actions, hashed installs, deploy only when all checks pass (SEC-018)",
-  "state": "Draft",
+  "title": "Make CI the gate to the public site (SEC-018)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
  },
  {
   "number": 42,
-  "title": "PSA table ownership and PSA schema loading beside HR and Finance (PSA-017)",
-  "state": "Draft",
+  "title": "PSA-017: PSA table ownership; PSA loads in its own schema beside HR and Finance",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/42"
  },
  {
   "number": 43,
-  "title": "Coverage matrix per knowledge base and explicit not-known answers (MAP-023)",
+  "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/43"
+ },
+ {
+  "number": 44,
+  "title": "Map tab: zoom the data map from districts down to columns (MAP-026)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
  }
 ]
