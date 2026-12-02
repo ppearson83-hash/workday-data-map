@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
  },
  {
-  "number": 301,
-  "title": "Request workflows: start stage 1 by hand when a push starts no run (SEC-032/034)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/301"
- },
- {
   "number": 303,
   "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
@@ -72,9 +66,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/306"
  },
  {
-  "number": 307,
-  "title": "AI-004: single command registry generates MCP tools, validators and docs",
+  "number": 308,
+  "title": "SEC-042: autonomy guard hardening (race-safe ceilings, capped refusal log)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/307"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/308"
  }
 ]
