@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
  },
  {
-  "number": 275,
-  "title": "MAP-031: measure HR migration coverage column by column",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/275"
- },
- {
   "number": 276,
   "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
   "state": "Draft",
@@ -74,7 +68,7 @@
  {
   "number": 302,
   "title": "Explorer: retry a stalled DuckDB download; architecture e2e waits for nodes",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/302"
  },
  {
@@ -84,9 +78,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
  },
  {
-  "number": 304,
-  "title": "AI-039: run the live evals on the free Workers AI model",
+  "number": 305,
+  "title": "MAP-031: HR migration coverage column by column",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/304"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  }
 ]
