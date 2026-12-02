@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
  },
  {
-  "number": 257,
-  "title": "Coverage tab: module-level scorecard, tables on drill-down",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
- },
- {
   "number": 260,
   "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
   "state": "Draft",
@@ -88,5 +82,11 @@
   "title": "MAP-032: our own column summaries on the public site",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
+ },
+ {
+  "number": 266,
+  "title": "INT-031: approval processes become a workflow plan or a cannot-map entry",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/266"
  }
 ]
