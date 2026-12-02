@@ -8,8 +8,8 @@
 - Lowest maturity: Org design, Job architecture, Reward, Pay equity, Data quality at 2 of 4 (Defined). (ASM-ORG-01, ASM-ORG-02, ASM-ORG-03, ASM-ORG-04, ASM-ORG-05, ASM-ORG-06, ASM-JA-01, ASM-JA-02, ASM-JA-03, ASM-JA-04, ASM-RW-01, ASM-RW-02, ASM-RW-03, ASM-RW-04, ASM-RW-05, ASM-PE-01, ASM-PE-02, ASM-PE-03, ASM-DQ-01)
 - Staying as you are costs £55,000 to £68,800 a year; none of the priced fixes needs a pay lift. (ASM-RW-02)
 - Listed below but left out of those figures (heuristic, ill-fitting benchmark, context only, or already counted): fixing £40,000 to £75,000 a year. (ASM-PE-02)
-- Every finding can be fixed in Workday; none needs you to leave it. (ASM-PE-02, ASM-DQ-01, ASM-JA-03, ASM-ORG-02, ASM-JA-02, ASM-RW-02, ASM-RW-04, ASM-RW-01)
-- Findings are ranked by severity and 10 interview answers; ASM-PE-02 ranks first. (ASM-PE-02, ASM-DQ-01, ASM-JA-03, ASM-ORG-02, ASM-JA-02, ASM-RW-02, ASM-RW-04, ASM-RW-01)
+- Every finding can be fixed in Workday; none needs you to leave it. (ASM-PE-02, ASM-JA-03, ASM-ORG-02, ASM-DQ-01, ASM-JA-02, ASM-RW-02, ASM-RW-04, ASM-RW-01)
+- Findings are ranked by severity and 10 interview answers; ASM-PE-02 ranks first. (ASM-PE-02, ASM-JA-03, ASM-ORG-02, ASM-DQ-01, ASM-JA-02, ASM-RW-02, ASM-RW-04, ASM-RW-01)
 - fewer than 5 team(s) carry an annotation (fewer than 5 player-coach); they explain findings and are still counted. (ASM-ORG-01, ASM-ORG-02)
 - Scores for Job architecture, Pay equity rest partly on checks the map only partly supports. (ASM-JA-03, ASM-PE-01)
 
@@ -45,16 +45,6 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: fixing £40,000 to £75,000 a year (regulation basis: In each worker category at or over the 5% trigger, the cost of raising the lower-paid gender's pay in proportion until its median reaches 96% (low, just under the trigger) or 100% (high) of the other gender's median pay per FTE. When ASM-PE-03 is priced, the same unexplained gap counts there.) Left out of the headline: the finding's benchmark does not fit this organisation's size (organisations of 150+ workers, all sectors, EU (joint pay assessment follows the Art. 9 report; 100-149 from 2031), 2023).
 
-### ASM-DQ-01: Missing fields that pay equity and reward checks need (amber)
-
-- Measured: 3.0% (Data quality; threshold basis: heuristic)
-- Why it matters: Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.
-- What to do: Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
-- Verdict: Fix in Workday by configuration or data correction
-- Yearly cost: not priced. Missing fields cost in reports that cannot be run; the cost is not in the extract.
-- no gender (fewer than 5): the groups that may start the process that sets it (Change Personal Information) are Employee As Self, HR Partner, HR Administrator (inferred from the map, confirm in the tenant). The worker declares it; HR does not supply it.
-- no current rating (fewer than 5): the groups that may start the process that sets it (Performance Review (Employee Review)) are Manager, Talent Administrator, HR Partner (inferred from the map, confirm in the tenant).
-
 ### ASM-JA-03: Manager flag that disagrees with the reporting line (red)
 
 - Measured: fewer than 5 (Job architecture; threshold basis: heuristic)
@@ -73,6 +63,16 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Yearly cost: not priced. Fewer than 5 people in that group of managers, so a sum would come close to one person's pay.
 - Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5.
 - fewer than 5 of the teams behind this finding carry an annotation; they are still counted.
+
+### ASM-DQ-01: Missing fields that pay equity and reward checks need (amber)
+
+- Measured: 3.0% (Data quality; threshold basis: heuristic)
+- Why it matters: Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.
+- What to do: Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
+- Verdict: Fix in Workday by configuration or data correction
+- Yearly cost: not priced. Missing fields cost in reports that cannot be run; the cost is not in the extract.
+- no gender (fewer than 5): the groups that may start the process that sets it (Change Personal Information) are Employee As Self, HR Partner, HR Administrator (inferred from the map, confirm in the tenant). The worker declares it; HR does not supply it.
+- no current rating (fewer than 5): the groups that may start the process that sets it (Performance Review (Employee Review)) are Manager, Talent Administrator, HR Partner (inferred from the map, confirm in the tenant).
 
 ### ASM-JA-02: Manager or director titles on individual-contributor levels (red)
 
@@ -113,7 +113,7 @@ Questions 2026.12.1; the answers reorder findings and never change a status.
 - Q01 Reduce cost: Cost reviews start with the structure and the cost of management.
 - Q02 Reports nobody trusts: Untrusted reports usually trace back to missing fields and messy job data.
 - Q03 Yes: Reporting will be required, so gaps and the gender and category data behind them come first.
-- Q06 A mix: Line spans tell part of the story.
+- Q06 A mix: Line spans tell part of the story. This applies only when the extract has no project span.
 - Q09 Legal and compliance risk: Equal pay claims and reports that cannot be filed are the main people risks.
 - Q10 No owner: Without an owner, data gaps grow and every other check gets less reliable.
 

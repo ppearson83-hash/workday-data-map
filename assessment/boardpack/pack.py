@@ -126,8 +126,14 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
         rs = [r for r in people if r["pack"] == key]
         s, used = score(rs)
         skipped = [c for c, pk in CHECK_PACK.items() if pk == key and c in ((results.get("interview") or {}).get("skipped") or {})]
+        if skipped:
+            s = None
         packs.append({"pack": key, "label": label, "score": s,
-                      "level": LEVELS.get(s) if s is not None else ("Skipped by the interview" if skipped and not rs else "Not scored"),
+                      # a pack with skipped checks is not scored: scoring the checks that ran would change its maturity
+                      # because of an answer, and answers only reorder findings
+                      "level": ("Skipped by the interview" if skipped and not rs else
+                                f"Not scored: {len(skipped)} check(s) skipped by the interview" if skipped else
+                                LEVELS.get(s) if s is not None else "Not scored"),
                       "skipped": skipped,
                       "findings": [{"id": r["id"], "status": r["status"], "support_mark": support_mark(r, support)} for r in rs],
                       "counts": {k: sum(r["status"] == k for r in rs) for k in ("red", "amber", "green", "not_assessable")},
@@ -207,7 +213,9 @@ def lines(doc):
     priced_in = [f["id"] for f in doc["findings"] if f["price"] and f["price"]["in_total"]]
     scored = [p for p in doc["packs"] if p["score"] is not None]
     lowest = [p for p in scored if p["score"] == min(q["score"] for q in scored)] if scored else []
-    out = [(f"{len(red)} red and {len(amb)} amber findings across {sum(p['checks'] for p in doc['packs'])} people checks.",
+    nskip = sum(len(p["skipped"]) for p in doc["packs"])
+    out = [(f"{len(red)} red and {len(amb)} amber findings across {sum(p['checks'] for p in doc['packs'])} people checks"
+            + (f" ({nskip} more skipped by the interview, listed below)." if nskip else "."),
             [f["id"] for f in red + amb])]
     if lowest:
         names = ", ".join(p["label"] for p in lowest)
@@ -344,7 +352,12 @@ def html_page(doc):
                  + (f'<p class="ids">{f["annotated"]} of the teams behind this finding carry an annotation; they are still counted.</p>'
                     if f["annotated"] else "")
                  + (f'<p class="flag">Partly supported: {e(f["support_mark"])}.</p>' if f["support_mark"] else "") + '</article>')
-    o.append(f'</div><p class="muted">{e(doc["pay_definition"])} This pack names no person and carries no detail rows.</p>'
+    o.append('</div>')   # end of the findings cards
+    if doc["interview"]:
+        o.append('<h2>Interview</h2><div class="panel"><p class="basis">The answers reorder findings and never change a status.</p><ul>'
+                 + "".join(f'<li>{e(w["question"])} {e(w["answer"])}: {e(w["why"])}</li>' for w in doc["interview"]["why"])
+                 + "".join(f'<li>Skipped {e(c)}: {e(why)}</li>' for c, why in doc["interview"]["skipped"].items()) + '</ul></div>')
+    o.append(f'<p class="muted">{e(doc["pay_definition"])} This pack names no person and carries no detail rows.</p>'
              f'</main><div id="tip"></div><script>{JS}</script></body></html>')
     return "".join(o)
 

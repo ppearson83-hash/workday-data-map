@@ -17,6 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SEVERITY = {"red": 3.0, "amber": 1.0}
+MAX_WEIGHT = 3.0   # per pack and per check, so stacked answers cannot push one amber past every red
 STATUS_ORDER = ["red", "amber", "green", "not_assessable"]
 
 
@@ -36,8 +37,9 @@ def validate(answers, qs=None):
     return dict(sorted((answers or {}).items()))
 
 
-def effects(answers, pack, qs=None):
-    """Weights per pack or check id (multiplied across answers) and the checks each answer skips."""
+def effects(answers, pack, qs=None, has_project_span=False):
+    """Weights per pack or check id (multiplied across answers, capped at MAX_WEIGHT) and the checks each answer
+    skips."""
     qs = qs or load()
     answers = validate(answers, qs)
     checks = {c["id"]: c["pack"] for c in pack["checks"]}
@@ -47,10 +49,10 @@ def effects(answers, pack, qs=None):
         if q["id"] not in answers:
             continue
         o = next(o for o in q["options"] if o["value"] == answers[q["id"]])
-        for k, w in o.get("weights", {}).items():
+        for k, w in ({} if o.get("only_without_project_span") and has_project_span else o.get("weights", {})).items():
             if k not in checks and k not in packs:
                 raise ValueError(f"{q['id']}/{o['value']}: {k!r} is not a check or pack in {pack['pack']}")
-            weights[k] = round(weights.get(k, 1.0) * w, 4)
+            weights[k] = round(min(MAX_WEIGHT, weights.get(k, 1.0) * w), 4)
         for k in o.get("skip", []):
             if k not in checks and k not in packs:
                 raise ValueError(f"{q['id']}/{o['value']}: cannot skip {k!r}, not a check or pack in {pack['pack']}")
@@ -61,16 +63,18 @@ def effects(answers, pack, qs=None):
     return {"weights": dict(sorted(weights.items())), "skipped": dict(sorted(skipped.items())), "why": why}
 
 
-def apply(pack, answers):
+def apply(pack, answers, has_project_span=False):
     """The pack with skipped checks removed, and the interview record to store with the results."""
     if answers is None:
         return pack, None
     qs = load()
     ans = validate(answers, qs)
-    eff = effects(ans, pack, qs)
+    eff = effects(ans, pack, qs, has_project_span)
     kept = dict(pack, checks=[c for c in pack["checks"] if c["id"] not in eff["skipped"]])
-    record = {"version": qs["version"], "answers": ans, **eff,
-              "digest": hashlib.sha256(json.dumps(ans, sort_keys=True).encode()).hexdigest()[:16]}
+    record = {"version": qs["version"], "answers": ans, **eff, "pack_order": list(dict.fromkeys(c["pack"] for c in pack["checks"]))}
+    # the digest covers what the answers did, not only what they were, so a change to the questions shows
+    record["digest"] = hashlib.sha256(json.dumps({k: record[k] for k in ("version", "answers", "weights", "skipped")},
+                                                 sort_keys=True).encode()).hexdigest()[:16]
     return kept, record
 
 
@@ -84,23 +88,28 @@ def rank(results):
     Ties keep the default order (status, pack, id). Without an interview this is the default order."""
     iv = results.get("interview")
     rs = [r for r in results["results"] if r["status"] in SEVERITY]
-    return sorted(rs, key=lambda r: (-SEVERITY[r["status"]] * weight(r, iv), STATUS_ORDER.index(r["status"]), r["pack"], r["id"]))
+    packs = (iv or {}).get("pack_order") or list(dict.fromkeys(r["pack"] for r in results["results"]))
+    return sorted(rs, key=lambda r: (-SEVERITY[r["status"]] * weight(r, iv), STATUS_ORDER.index(r["status"]),
+                                     packs.index(r["pack"]) if r["pack"] in packs else len(packs), r["id"]))
 
 
-def ask(qs=None, inp=input, out=sys.stderr):
-    qs = qs or load()
+def ask(qs=None, inp=None, out=None):
+    """Questions and prompts go to stderr, so `ask > answers.json` writes only the JSON."""
+    qs, inp, out = qs or load(), inp or input, out or sys.stderr
     answers = {}
     for q in qs["questions"]:
         print(f"\n{q['id']}. {q['text']}", file=out)
         for i, o in enumerate(q["options"], 1):
             print(f"  {i}. {o['label']}", file=out)
         while True:
-            a = inp("Answer (number, or blank to skip): ").strip()
+            print("Answer (number, or blank to skip): ", end="", file=out, flush=True)   # prompts never reach stdout
+            a = inp("").strip()
             if not a:
                 break
             if a.isdigit() and 1 <= int(a) <= len(q["options"]):
                 answers[q["id"]] = q["options"][int(a) - 1]["value"]
                 break
+            print(f"Pick a number from 1 to {len(q['options'])}, or leave it blank.", file=out)
     return answers
 
 

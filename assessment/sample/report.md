@@ -5,16 +5,16 @@
 ## Key insights
 
 - **Worker categories with a gap of 5% or more**: 1 of 5. Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives. *Next step:* For each flagged category, document the objective factors or budget remediation within 6 months.
-- **Missing fields that pay equity and reward checks need**: 3.0% of 134. Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence. *Next step:* Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
 - **Manager flag that disagrees with the reporting line**: 3 of 134. Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not. *Next step:* Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
 - **Managers of one**: 3 of 22. Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5. A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix. *Next step:* Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
+- **Missing fields that pay equity and reward checks need**: 3.0% of 134. Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence. *Next step:* Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
 - **Manager or director titles on individual-contributor levels**: 6 of 112. Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong. *Next step:* Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.
 
 Key insights are ranked by severity and the interview answers (questions 2026.12.1, 10 of 10 answered).
 - Q01 Reduce cost: Cost reviews start with the structure and the cost of management.
 - Q02 Reports nobody trusts: Untrusted reports usually trace back to missing fields and messy job data.
 - Q03 Yes: Reporting will be required, so gaps and the gender and category data behind them come first.
-- Q06 A mix: Line spans tell part of the story.
+- Q06 A mix: Line spans tell part of the story. This applies only when the extract has no project span.
 - Q09 Legal and compliance risk: Equal pay claims and reports that cannot be filed are the main people risks.
 - Q10 No owner: Without an owner, data gaps grow and every other check gets less reliable.
 

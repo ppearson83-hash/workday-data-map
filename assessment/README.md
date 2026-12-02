@@ -62,6 +62,6 @@ A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in th
 
 Ten questions cover what the extract cannot show: strategy, pain points, pay transparency, restructure plans, ratings, project work, the law on recording gender, recent mergers, the board's concern and data ownership. They live in `interview/questions.json`. Run `python3 assessment/interview/interview.py ask > answers.json`, then pass the file as the engine's fifth argument (`-` skips annotations): `engine.py packs/people.json extract.tsv 2026-12-01 - answers.json`.
 
-- **Effects.** Each answer can weight a pack or a check, which moves its findings up or down the ranking, or skip checks that do not apply. For example, "no ratings" skips ASM-RW-05. Weights never change a metric or a status.
+- **Effects.** Each answer can weight a pack or a check, which moves its findings up or down the ranking, or skip checks that do not apply. For example, "no ratings" skips ASM-RW-05. Weights multiply and are capped at 3, and they never change a metric or a status. A pack with skipped checks is not scored in the board pack. The project-work weights apply only when the extract has no project span.
 - **Ranking.** Key insights and the board pack are ranked by severity times weight, so a weighted amber can outrank a red. Every skipped check is listed with the answer that skipped it.
 - **Storage.** The answers, the question version and a digest are stored in the results. Put `answers.json` into the private snapshot with the extract, so a rerun ranks the same way. See `sample/answers.json`.

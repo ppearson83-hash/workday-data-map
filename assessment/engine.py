@@ -362,7 +362,7 @@ def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None):
     apply and weights the ranking, and is stored in the results."""
     rows = derive(normalise(rows))
     anns = load_annotations(annotations, rows, as_of)
-    pack, iv = interview.apply(pack, answers)
+    pack, iv = interview.apply(pack, answers, has_project_span=any(r.get("project_span") is not None for r in rows))
     db = load(rows)
     salt = salt or secrets.token_hex(16)
     res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),

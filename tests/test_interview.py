@@ -93,6 +93,50 @@ def test_board_pack_follows_the_ranking(tmp_path):
 
 def test_ask_on_the_terminal():
     import io
-    replies = iter(["2", "", "9", "1"] + [""] * 7)
+    replies = iter(["2", "", "9", "1"] + [""] * 8)
     out = interview.ask(inp=lambda _: next(replies), out=io.StringIO())
     assert out == {"Q01": "cost", "Q03": "yes"}
+
+
+def test_skipping_a_check_never_changes_a_maturity_score(tmp_path):
+    import pack, sheets
+    rows = synthetic.build()[0]
+    sheets.run(rows, tmp_path, "2026-12-01", "2026-12-02")
+    doc = pack.build(run({"Q05": "no", "Q07": "no"}), rows, tmp_path, today="2026-12-02")
+    rw = next(p for p in doc["packs"] if p["pack"] == "reward")
+    assert rw["score"] is None and "skipped by the interview" in rw["level"]
+    assert "4 more skipped by the interview" in pack.lines(doc)[0][0]
+    page = pack.html_page(doc)
+    assert "Skipped ASM-PE-01" in page and "Skipped ASM-RW-05" in page
+
+
+def test_no_change_answers_keep_the_default_order(tmp_path):
+    import pack, sheets
+    rows = synthetic.build()[0]
+    sheets.run(rows, tmp_path, "2026-12-01", "2026-12-02")
+    a = pack.build(run(), rows, tmp_path, today="2026-12-02")
+    b = pack.build(run({"Q01": "stability", "Q04": "no"}), rows, tmp_path, today="2026-12-02")
+    assert [f["id"] for f in a["findings"]] == [f["id"] for f in b["findings"]]
+
+
+def test_weights_are_capped_and_project_weights_need_no_project_span():
+    every = {"Q02": "bad_reports", "Q03": "yes", "Q08": "yes", "Q09": "risk", "Q10": "no", "Q06": "mostly_projects"}
+    iv = run(every)["interview"]
+    assert max(iv["weights"].values()) <= interview.MAX_WEIGHT
+    assert "ASM-ORG-01" not in iv["weights"]                # the synthetic extract carries project span
+    rows = [{k: v for k, v in r.items() if k not in ("project_span", "combined_span")} for r in synthetic.build()[0]]
+    iv2 = engine.run_pack(PACK, rows, "2026-12-01", salt="fixed", answers=every)["interview"]
+    assert iv2["weights"]["ASM-ORG-01"] == 0.5 and iv2["digest"] != iv["digest"]
+
+
+def test_ask_writes_only_json_to_stdout(capsys):
+    replies = iter(["7", "2"] + [""] * 9)
+    import builtins
+    orig = builtins.input
+    builtins.input = lambda prompt="": next(replies)
+    try:
+        ans = interview.ask()
+    finally:
+        builtins.input = orig
+    out, err = capsys.readouterr()
+    assert out == "" and "Pick a number" in err and ans == {"Q01": "cost"}
