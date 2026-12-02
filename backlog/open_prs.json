@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 225,
-  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
- },
- {
   "number": 227,
   "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
   "state": "Draft",
