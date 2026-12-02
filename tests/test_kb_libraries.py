@@ -60,7 +60,7 @@ def test_every_check_has_counts_and_disagreements_are_listed(reports):
     listed = {i["message"].split(":")[0] for i in rep["issues"] if i["code"] == "map_support_differs"}
     assert differ == listed and rep["library"]["summary"]["disagreements"] == len(differ)
     by = {c["check_id"]: c for c in checks}
-    assert by["ORG-01"]["computed"] == "supported" and by["ORG-01"]["columns_resolved"] == 3
+    assert by["ORG-01"]["computed"] == "supported" and by["ORG-01"]["columns_resolved"] == 7   # 3 line + 4 project (ASM-021)
     assert by["FIN-04"]["computed"] == "not_in_map"          # journals are not in the catalog
     assert by["PSA-02"]["stub_tables"]                        # project tables are stubs
 
