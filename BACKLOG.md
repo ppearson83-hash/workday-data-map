@@ -447,7 +447,7 @@ Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.
 
 ### MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy
 
-P2 · value 4 · effort M · explore · status proposed
+P2 · value 4 · effort M · explore · status in_progress
 
 **Problem.** The blueprint collapses about 1,072 Workday domains into nine roles and eight sensitivity classes, but reviewers cannot see the mapping line by line or find domains with no target. Employees want to check nothing about them becomes more visible.
 

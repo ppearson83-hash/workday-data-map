@@ -8067,7 +8067,7 @@
     "SEC-005"
    ],
    "evidence": "data/domains.parquet; hr-kb/data/security_domains_hr.csv, table_security_domains.csv, docs/security-model.md; psa-kb/security/domains.csv, table_domain_map.csv (1,023 rows)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
