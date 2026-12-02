@@ -277,7 +277,7 @@ async function openProcess(bp) {
     ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
     : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
   $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
-    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · evidence ${gradeBadge(p.evidence_grade)} · source ${prov(p.source, p.confidence)} <span class="desc">${esc(p.source_note)}</span></div>
+    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · evidence ${gradeBadge(p.evidence_grade)} · source ${prov(p.source, p.confidence)} <span class="desc">${esc(p.source_note)}</span> · <a href="#flows/bp:${encodeURIComponent(p.bp_id)}">Open swimlane (L4) ›</a></div>
     <p>${esc(p.purpose)}</p>
     <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(withProv(tabs), {...RAW_SOURCE, table_name: tableLink})}</div>
