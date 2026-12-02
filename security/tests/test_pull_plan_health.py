@@ -184,6 +184,7 @@ def test_an_assessment_only_plan_keeps_its_old_hash():
     'SELECT workdayID FROM allWorkdayAccounts WHERE n = " FROM allActiveEmployees "',
     "SELECT workdayID FROM allWorkdayAccounts -- FROM allActiveEmployees",
     'SELECT workdayID FROM allActiveEmployees WHERE n = "\\" FROM allWorkdayAccounts',
+    'SELECT workdayID FROM "allWorkdayAccounts" WHERE a = 1 AND from allActiveEmployees',
 ])
 def test_the_gate_refuses_a_wql_query_that_hides_its_source(q):
     import urllib.parse
@@ -195,7 +196,9 @@ def test_the_gate_refuses_a_wql_query_that_hides_its_source(q):
         g.read('wql:allActiveEmployees', [t], lambda gg: gg.request(
             'GET', f"https://{HOST}/ccx/api/wql/v1/{TENANT}/data?" + urllib.parse.urlencode({'query': q})))
     for url in (f'https://{HOST}/ccx/api/wql/v1/{TENANT}/dataSources',
-                f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?Query=SELECT+a+FROM+allWorkdayAccounts'):
+                f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?Query=SELECT+a+FROM+allWorkdayAccounts',
+                f'https://{HOST}/ccx/api/wql/v1/{TENANT}/dataSources?query=SELECT+a+FROM+allActiveEmployees',
+                f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?query=SELECT+a+FROM+allActiveEmployees&query='):
         with pytest.raises(gate.PullRefused):
             g.read('wql:allActiveEmployees', [t], lambda gg: gg.request('GET', url))
     g._reading = {'source': 'wql:allActiveEmployees'}

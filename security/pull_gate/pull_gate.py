@@ -280,17 +280,20 @@ class Gate:
         if m == 'POST' and path == f'/ccx/oauth2/{tenant}/token':
             return
         if m == 'GET' and path.startswith(f'/ccx/api/wql/v1/{tenant}/'):
+            if path != f'/ccx/api/wql/v1/{tenant}/data':
+                raise PullRefused(f'{path} is not the WQL data endpoint')
             src = (self._reading or {}).get('source', '')
             if not src.startswith('wql:'):
                 raise PullRefused(f'a WQL request inside the read of {src}')
-            qs = parse_qs(u.query)
+            qs = parse_qs(u.query, keep_blank_values=True)
             if set(qs) - {'query', 'limit', 'offset'} or len(qs.get('query', [])) != 1:
                 raise PullRefused('a WQL request needs exactly one query and only limit and offset beside it')
             q = qs['query'][0]
             if re.search(r'--|/\*|\*/|\\', q):
                 raise PullRefused('comments and backslashes are not allowed in a WQL query')
             froms = planmod.WQL_FROM.findall(q)
-            if froms != planmod.wql_froms(q) or (src != 'wql:any' and {f'wql:{f}' for f in froms} != {src}):
+            bare = len(re.findall(r'(?i)\bfrom\b', re.sub(r'"[^"]*"|\'(?:[^\']|\'\')*\'', '""', q)))
+            if froms != planmod.wql_froms(q) or bare != len(froms) or (src != 'wql:any' and {f'wql:{f}' for f in froms} != {src}):
                 raise PullRefused(f'the WQL query reads {", ".join(froms) or "nothing"}, not the read source {src}')
             return
         # Each request must be the read's own source (SEC-033), so a domain named for one source covers only that read.
