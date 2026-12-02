@@ -330,7 +330,35 @@
 }
 .ds-topbar__inner { max-width: var(--page-max); margin: 0 auto; padding: var(--space-3) var(--page-gutter); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .ds-brand { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); color: var(--ink); text-decoration: none; }
-.ds-brand__mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--series-1), var(--series-7)); }
+.ds-brand__mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
+/* Brand mark (brandMark()): accent tile, faint grid, one white route ending in a pin. */
+.ds-mark { flex: none; display: block; }
+.ds-mark__tile { fill: var(--accent); }
+.ds-mark__dots circle { fill: var(--ink-on-accent); opacity: .45; }
+.ds-mark__route { fill: none; stroke: var(--ink-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-mark__pin { fill: var(--ink-on-accent); }
+/* Sections (BRAND-001). Each section has one identity colour, used only as a small dot or a 3px rule, never on text. */
+.ds-sec--map { --sec: var(--series-1); }
+.ds-sec--check { --sec: var(--series-3); }
+.ds-sec--build { --sec: var(--series-7); }
+.ds-sec--move { --sec: var(--series-2); }
+.ds-sec--platform { --sec: var(--series-muted); }
+.ds-nav--sections a { display: inline-flex; align-items: center; gap: 6px; }
+.ds-nav--sections a::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sec, var(--line-strong)); }
+.ds-nav--sections a[aria-current] { color: var(--ink); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--sec, var(--accent)); }
+.ds-crumb { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
+.ds-crumb a { color: var(--ink-2); text-decoration: none; }
+.ds-crumb a:hover { color: var(--accent-ink); text-decoration: underline; }
+.ds-site-footer { max-width: var(--page-max); margin: var(--space-12) auto 0; padding: var(--space-6) var(--page-gutter) var(--space-8); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-xs); line-height: var(--lh-body); }
+.ds-site-footer p { margin: 0 0 var(--space-2); }
+.ds-site-footer b { color: var(--ink-2); }
+/* Section landing cards (the explorer's Check, Build, Move and Platform overviews) */
+.ds-module { display: flex; flex-direction: column; gap: var(--space-2); background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--sec, var(--accent)); border-radius: var(--radius-lg); padding: var(--space-4); min-width: 0; }
+.ds-module h3 { margin: 0; font-size: var(--fs-lg); }
+.ds-module p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.ds-module ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-sm); }
+.ds-module__links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-2); }
+.ds-module__where { font-size: var(--fs-xs); color: var(--ink-3); }
 .ds-nav { display: flex; gap: var(--space-1); margin-left: auto; flex-wrap: wrap; }
 .ds-nav a { color: var(--ink-2); text-decoration: none; font-size: var(--fs-sm); font-weight: var(--fw-medium); padding: 6px 10px; border-radius: var(--radius-md); }
 .ds-nav a:hover { color: var(--ink); background: var(--surface-2); }
@@ -451,6 +479,10 @@
 .ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); }
 .ds-btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-accent); }
 .ds-btn--ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+/* A link styled as a button keeps the button's colours, not the link colour from .ds a */
+.ds a.ds-btn { text-decoration: none; color: var(--ink); }
+.ds a.ds-btn--primary, .ds a.ds-btn--primary:hover { color: var(--ink-on-accent); }
+.ds a.ds-btn--ghost { color: var(--accent-ink); }
 .ds-segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); flex-wrap: wrap; }
 .ds-segmented button { font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .ds-segmented button:hover { color: var(--ink); }
@@ -561,6 +593,13 @@
   .ds { background: #fff; }
   .ds-topbar, .ds-theme-toggle, .ds-segmented { display: none; }
   .ds-card, .ds-stat, .ds-insight { box-shadow: none; break-inside: avoid; }
+}
+/* Phones: the five sections stay on one row that scrolls sideways inside itself */
+@media (max-width: 700px) {
+  .ds-nav--sections { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); padding-right: 28px; }
+  .ds-nav--sections::-webkit-scrollbar { display: none; }
+  .ds-nav--sections a { flex: none; }
+  .ds-crumb { display: none; }
 }
 /* ds:end design.css */
 
@@ -1121,6 +1160,53 @@ export function checkRowNode(doc, opts) {
   det.appendChild(sum);
   det.appendChild(insightNode(doc, { ...opts, headingLevel: 4 }));
   return det;
+}
+
+// ---------- Site structure (BRAND-001) ----------
+// One list of sections for every page: the explorer's two-row nav, the Worker pages' header and docs/BRAND.md.
+// Sections follow the job a person comes to do, not the module that does it. Each section opens on its own
+// "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
+export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
+export const SECTIONS = [
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'coverage', 'sql'] },
+  { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
+  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel'] },
+  { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
+  { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
+];
+/** The section an explorer view belongs to, or '' for a view no section claims (it then shows in every section). */
+export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?.id || '';
+
+/** The brand mark: a 3 by 3 grid of points with one route through it. Colours come from CSS (.ds-mark). */
+export function brandMark({ size = 22 } = {}) {
+  const dots = [];
+  for (const y of [6, 12, 18]) for (const x of [6, 12, 18]) dots.push(`<circle cx="${x}" cy="${y}" r="1.6"/>`);
+  return `<svg class="ds-mark" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">`
+    + `<rect class="ds-mark__tile" x="0" y="0" width="24" height="24" rx="6"/><g class="ds-mark__dots">${dots.join('')}</g>`
+    + `<path class="ds-mark__route" d="M6 18 L12 12 L18 12 L18 6"/><circle class="ds-mark__pin" cx="18" cy="6" r="2.6"/></svg>`;
+}
+
+/**
+ * The site header for pages outside the explorer (Worker pages, reports): brand, the five sections, and where you are.
+ *   section  which section is current ('check', 'platform', ...)
+ *   page     the page's own name, shown after the section ("Tenant health")
+ *   base     prefix for links, '' on the site itself, the site origin on pages served elsewhere
+ */
+export function siteHeader({ section = '', page = '', base = '', toggle = true } = {}) {
+  const sec = SECTIONS.find((s) => s.id === section);
+  const links = SECTIONS.map((s) => `<a class="ds-sec ds-sec--${s.id}" href="${esc(base + s.href)}"${s.id === section ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
+  const crumb = sec && page ? `<span class="ds-crumb"><a href="${esc(base + sec.href)}">${esc(sec.label)}</a><span aria-hidden="true">/</span>${esc(page)}</span>` : '';
+  return `<header class="ds-topbar"><div class="ds-topbar__inner">`
+    + `<a class="ds-brand" href="${esc(base + '/#overview')}">${brandMark()}<span>${esc(BRAND.name)}</span></a>${crumb}`
+    + `<nav class="ds-nav ds-nav--sections" aria-label="Sections">${links}</nav>`
+    + (toggle ? `<button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>` : '')
+    + `</div></header>`;
+}
+
+/** The footer every page ends with: what this is, and that it is independent of Workday. */
+export function siteFooter() {
+  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)}</p>`
+    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
 }
 /* ds:end charts.mjs */
 

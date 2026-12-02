@@ -1306,6 +1306,560 @@ alter table party_bank_account enable row level security;
 alter table party_bank_account_history enable row level security;
 revoke all on party_bank_account, party_bank_account_history from public;
 
+-- ---------- approvals routed to dated role holders on dimension values (FIN-021) ----------
+-- Who approves a finance document line is the person who holds the routed role on each of the line's dimension values
+-- when the document is submitted. Role holders are ordinary shared-core role assignments (HR-001 / SEC-005
+-- role_assignment) with scope 'segment' and segment {"dimension_value_id": ...}: dated by role_assignment.valid_during
+-- and by who sits in the position on that date. Finance defines no second role structure. A segment assignment grants
+-- no data access (core access ignores scope 'segment').
+--
+-- Stated fallback when a value has no active holder on the date, or its holder is the submitter or a person the document
+-- is for: the holder of the same role on the nearest parent value in the same company, then the holder of
+-- finance_controller for the document's company. Never an administrator; if neither exists the submission is refused.
+-- Two holders of one role on one value, or a value from another company, are refused rather than guessed. The fallback
+-- used is stored on the task (normal_assignee_person_id, fallback_reason) and on the document's workflow_event (detail).
+insert into role_definition (code, area, description) values
+  ('cost_center_manager', 'finance', 'Approves finance document lines charged to a cost center (FIN-021)'),
+  ('fund_manager', 'finance', 'Approves finance document lines charged to a fund (FIN-021)'),
+  ('region_costing_manager', 'finance', 'Approves finance document lines charged to a region (FIN-021)'),
+  ('budget_owner', 'finance', 'Owns the budget of a dimension value and approves budget amendments on it (FIN-021)')
+  on conflict do nothing;
+
+-- Approving finance documents is a duty (SEC-009): whoever assigns roles must not also approve, so a security_admin
+-- cannot make themselves an approver.
+insert into sod_duty values ('approve_finance_document', 'Approve finance document lines as a dimension role holder (FIN-021)')
+  on conflict do nothing;
+insert into sod_role_duty values
+  ('cost_center_manager', 'approve_finance_document'), ('fund_manager', 'approve_finance_document'),
+  ('region_costing_manager', 'approve_finance_document'), ('budget_owner', 'approve_finance_document'),
+  ('project_manager', 'approve_finance_document'), ('finance_controller', 'approve_finance_document')
+  on conflict do nothing;
+insert into sod_rule (code, kind, duty_a, duty_b, description) values
+  ('roles_and_finance_approval', 'toxic_pair', 'assign_roles', 'approve_finance_document',
+   'Assign roles and approve finance documents (FIN-021)')
+  on conflict do nothing;
+
+-- Which role approves which dimension on which document type. project lines use the shared project_manager role.
+create table fin_approval_route (
+  doc_type text not null, dimension_type text not null references dimension_type,
+  role_code text not null references role_definition, primary key (doc_type, dimension_type));
+comment on table fin_approval_route is 'Which role approves lines on which dimension, per document type (FIN-021). Workday: Cost Center Manager, Project Manager, Fund Manager and Region Costing Manager approval steps.';
+comment on column fin_approval_route.doc_type is 'document.doc_type the route applies to.';
+comment on column fin_approval_route.dimension_type is 'The dimension whose value decides the approver.';
+comment on column fin_approval_route.role_code is 'The shared-core role whose holder on the value approves (role_definition).';
+alter table fin_approval_route enable row level security;
+revoke all on fin_approval_route from public;
+
+-- The one approval process of a submitted document, so nothing else can stand in for it.
+create table fin_document_approval (
+  document_id uuid primary key references document, bp_instance_id uuid not null unique references bp_instance,
+  routed_hash text not null, submitted_on date not null);
+comment on table fin_document_approval is 'The approval process bound to each submitted finance document, and a hash of the lines it routed (FIN-021).';
+comment on column fin_document_approval.document_id is 'The document.';
+comment on column fin_document_approval.bp_instance_id is 'Its current approval process; only this one moves the document.';
+comment on column fin_document_approval.routed_hash is 'Hash of the document header and lines that were routed; approval is refused if they differ.';
+comment on column fin_document_approval.submitted_on is 'The date the approvers were resolved for.';
+alter table fin_document_approval enable row level security;
+revoke all on fin_document_approval from public;
+
+alter table workflow_event add column detail jsonb;
+comment on column workflow_event.detail is 'Structured detail of the transition, e.g. the approvers and any fallback used on submission (FIN-021).';
+-- detail names approvers: deny by default, as the other finance history tables do.
+alter table workflow_event enable row level security;
+revoke all on workflow_event from public;
+
+-- What was approved: the document header and every line with its dimensions. Changes after submit change the hash.
+create function fin_document_hash(p_document uuid) returns text
+language sql stable security definer as $$
+  select md5(coalesce((select concat_ws('|', d.doc_type, d.company_id, d.doc_date, d.currency, d.total, d.party_id)
+                         from document d where d.id = p_document), '')
+             || coalesce((select string_agg(concat_ws(',', l.id, l.amount, l.ledger_account_id, ld.dimension_type, ld.value_id, ld.share),
+                                            ';' order by l.id, ld.dimension_type, ld.value_id)
+                            from document_line l left join line_dimension ld on ld.line_id = l.id
+                           where l.document_id = p_document), ''))
+$$;
+
+-- A submitted document is frozen: its header, lines and dimensions change only as draft. A line's dimension value
+-- must belong to the document's company (or to none).
+create function fin_document_frozen() returns trigger language plpgsql security definer as $$
+declare doc uuid; st text; co uuid; vco uuid;
+begin
+  if tg_table_name = 'document' then
+    if tg_op = 'DELETE' then
+      if old.state <> 'draft' then
+        raise exception 'document % is %: only a draft can be deleted', coalesce(old.number, old.id::text), old.state
+          using errcode = 'check_violation';
+      end if;
+      return old;
+    end if;
+    -- State moves only along the lifecycle, and in and out of submitted only with the bound approval process.
+    if new.state is distinct from old.state then
+      if not (old.state, new.state) in (('draft','submitted'), ('draft','canceled'), ('submitted','approved'), ('submitted','draft'),
+                                         ('approved','posted'), ('approved','canceled'), ('posted','paid'), ('posted','reversed'),
+                                         ('posted','closed'), ('paid','closed'), ('paid','reversed')) then
+        raise exception 'document %: % cannot move to %', coalesce(old.number, old.id::text), old.state, new.state
+          using errcode = 'check_violation';
+      end if;
+      if (old.state, new.state) in (('draft','submitted'), ('submitted','approved'), ('submitted','draft'))
+         and not exists (select 1 from fin_document_approval b join bp_instance i on i.id = b.bp_instance_id
+                          where b.document_id = old.id
+                            and i.status = case new.state when 'submitted' then 'in_progress' when 'approved' then 'approved'
+                                                          else i.status end
+                            and (new.state <> 'draft' or i.status in ('denied', 'cancelled'))) then
+        raise exception 'document %: % to % happens only through its approval process', coalesce(old.number, old.id::text),
+          old.state, new.state using errcode = 'check_violation';
+      end if;
+    end if;
+    if old.state <> 'draft' and (new.doc_type, new.company_id, new.doc_date, new.currency, new.total, new.party_id, new.created_by)
+                                 is distinct from
+                                (old.doc_type, old.company_id, old.doc_date, old.currency, old.total, old.party_id, old.created_by) then
+      raise exception 'document % is %: its header changes only as a draft', coalesce(old.number, old.id::text), old.state
+        using errcode = 'check_violation';
+    end if;
+    return new;
+  end if;
+  if tg_table_name = 'document_line' then
+    doc := case when tg_op = 'DELETE' then old.document_id else new.document_id end;
+    if tg_op = 'UPDATE' and old.document_id <> new.document_id then
+      perform 1 from document where id = old.document_id and state <> 'draft';
+      if found then
+        raise exception 'document line %: its document is not a draft', old.id using errcode = 'check_violation';
+      end if;
+    end if;
+  else
+    doc := (select l.document_id from document_line l where l.id = case when tg_op = 'DELETE' then old.line_id else new.line_id end);
+  end if;
+  select state, company_id into st, co from document where id = doc;
+  if st is distinct from 'draft' and st is not null then
+    raise exception 'document %: lines and dimensions change only while it is a draft (it is %)', doc, st
+      using errcode = 'check_violation';
+  end if;
+  if tg_table_name = 'line_dimension' and tg_op <> 'DELETE' then
+    select company_id into vco from dimension_value where id = new.value_id;
+    if vco is not null and vco <> co then
+      raise exception 'line dimension: % belongs to another company than the document', new.value_id using errcode = 'check_violation';
+    end if;
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+create trigger document_frozen before update or delete on document for each row execute function fin_document_frozen();
+create trigger document_line_frozen before insert or update or delete on document_line for each row execute function fin_document_frozen();
+create trigger line_dimension_frozen before insert or update or delete on line_dimension for each row execute function fin_document_frozen();
+
+-- The holder of p_role on dimension value p_value on p_on: (person, state). state is held, vacant, inactive (the only
+-- holder is not an active employee) or ambiguous (two people hold it).
+create function fin_value_holder(p_role text, p_value uuid, p_on date, out person_id uuid, out state text)
+language plpgsql stable security definer as $$
+declare n int; active_n int;
+begin
+  select count(distinct h.person_id), count(distinct h.person_id) filter (where h.status = 'active'),
+         (array_agg(h.person_id order by h.person_id) filter (where h.status = 'active'))[1]
+    into n, active_n, person_id
+    from role_assignment ra cross join lateral approver_holder(ra.position_id, p_on) h
+   where ra.role_code = p_role and ra.scope = 'segment' and ra.segment ->> 'dimension_value_id' = p_value::text
+     and ra.valid_during @> p_on;
+  state := case when n = 0 then 'vacant' when active_n = 0 then 'inactive' when active_n > 1 then 'ambiguous' else 'held' end;
+  if state <> 'held' then
+    person_id := null;
+  end if;
+end $$;
+
+-- The active person holding p_role on p_value on p_on, or null (vacant, inactive or ambiguous).
+create function fin_dimension_role_holder(p_role text, p_value uuid, p_on date) returns uuid
+language sql stable security definer as $$
+  select (fin_value_holder(p_role, p_value, p_on)).person_id
+$$;
+
+-- The active people holding finance_controller for a company on p_on (scope all, or an org or org subtree reaching
+-- the company's own org unit), less p_exclude: (person, candidates). person is null unless exactly one remains, so two
+-- controllers are never resolved by picking one.
+create function fin_company_controllers(p_company uuid, p_on date, p_exclude uuid[] default '{}',
+                                        out person_id uuid, out candidates int)
+language sql stable security definer as $$
+  select case when count(distinct h.person_id) = 1 then min(h.person_id::text)::uuid end, count(distinct h.person_id)::int
+    from role_assignment ra cross join lateral approver_holder(ra.position_id, p_on) h
+   where ra.role_code = 'finance_controller' and ra.valid_during @> p_on and h.status = 'active'
+     and h.person_id <> all (coalesce(p_exclude, '{}'))
+     and (ra.scope = 'all'
+          or exists (select 1 from org_unit o
+                      where o.org_type = 'company' and o.company_id = p_company
+                        and (o.id = ra.org_unit_id
+                             or (ra.scope = 'org_subtree'
+                                 and exists (select 1 from org_closure c where c.ancestor_id = ra.org_unit_id and c.descendant_id = o.id)))))
+$$;
+
+-- The single finance controller for a company on p_on, or null (none, or more than one).
+create function fin_company_controller(p_company uuid, p_on date, p_exclude uuid[] default '{}') returns uuid
+language sql stable security definer as $$
+  select (fin_company_controllers(p_company, p_on, p_exclude)).person_id
+$$;
+
+-- Who a value's approvals go to on p_on for a document of p_company: (approver, normal holder, reason). reason is null
+-- when the holder approves, else '<why>:<where it went>' or '<why>' when nobody can (the caller refuses).
+create function fin_route_value(p_role text, p_value uuid, p_company uuid, p_on date, p_exclude uuid[],
+                                out approver uuid, out normal uuid, out reason text)
+language plpgsql stable security definer as $$
+declare v dimension_value; h record; seen uuid[] := '{}'; why text;
+begin
+  select * into v from dimension_value where id = p_value;
+  if v.company_id is not null and p_company is not null and v.company_id <> p_company then
+    reason := 'other_company';
+    return;
+  end if;
+  h := fin_value_holder(p_role, p_value, p_on);
+  normal := h.person_id;
+  if h.state = 'ambiguous' then
+    reason := 'ambiguous';
+    return;
+  end if;
+  approver := case when h.person_id <> all (p_exclude) then h.person_id end;
+  if approver is not null then
+    return;
+  end if;
+  why := case h.state when 'vacant' then 'vacant' when 'inactive' then 'holder_inactive' else 'holder_excluded' end;
+  -- 1. the same role on the nearest parent value of the same company
+  while approver is null and v.parent_id is not null loop
+    seen := seen || v.id;
+    if v.parent_id = any (seen) or cardinality(seen) > 50 then
+      raise exception 'dimension value % has a parent chain that loops', v.code using errcode = 'check_violation';
+    end if;
+    select * into v from dimension_value where id = v.parent_id;
+    exit when v.company_id is not null and p_company is not null and v.company_id <> p_company;
+    h := fin_value_holder(p_role, v.id, p_on);
+    if h.state = 'ambiguous' then
+      reason := 'ambiguous';
+      return;
+    end if;
+    approver := case when h.person_id <> all (p_exclude) then h.person_id end;
+    if approver is not null then
+      reason := why || ':parent ' || v.code;
+      return;
+    end if;
+  end loop;
+  -- 2. the company's finance controller, when there is exactly one
+  approver := fin_company_controller(p_company, p_on, p_exclude);
+  reason := why || case when approver is not null then ':company finance_controller'
+                        when (fin_company_controllers(p_company, p_on, p_exclude)).candidates > 1 then ':two finance_controllers'
+                        else '' end;
+end $$;
+
+-- The people a document is for or from, who may not approve it: its creator and, for a worker party, that worker.
+create function fin_document_people(p_document uuid) returns uuid[]
+language sql stable security definer as $$
+  select coalesce(array_agg(distinct x) filter (where x is not null), '{}')
+    from document d left join party p on p.id = d.party_id,
+         lateral unnest(array[d.created_by, p.person_id]) x
+   where d.id = p_document
+$$;
+
+-- For every line of a document and every routed dimension value on it: the role, who approves it on p_on (today by
+-- default), who would normally (when a fallback was used) and why. p_exclude lists people who may not approve (the
+-- submitter); the people the document is for are always excluded.
+create function fin_resolve_approvers(p_document uuid, p_on date default current_date, p_exclude uuid[] default '{}')
+returns table (line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric,
+               amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text)
+language plpgsql stable security definer as $$
+declare d document; r record; rt record; ex uuid[];
+begin
+  select * into d from document where id = p_document;
+  if d.id is null then
+    return;
+  end if;
+  ex := coalesce(p_exclude, '{}') || fin_document_people(p_document);
+  for r in
+    select l.id as lid, l.line_no as lno, l.amount as lamount, ld.dimension_type as dtype, ld.value_id as vid, ld.share as lshare,
+           a.role_code as rcode
+      from document_line l join line_dimension ld on ld.line_id = l.id
+      join fin_approval_route a on a.doc_type = d.doc_type and a.dimension_type = ld.dimension_type
+     where l.document_id = d.id
+     order by l.line_no, ld.dimension_type, ld.value_id
+  loop
+    rt := fin_route_value(r.rcode, r.vid, d.company_id, coalesce(p_on, current_date), ex);
+    line_id := r.lid; line_no := r.lno; dimension_type := r.dtype; value_id := r.vid;
+    value_code := (select code from dimension_value where id = r.vid); share := r.lshare;
+    amount := round(r.lamount * r.lshare, 4); role_code := r.rcode; approver_person_id := rt.approver;
+    normal_person_id := case when rt.reason is not null then rt.normal end; fallback_reason := rt.reason;
+    return next;
+  end loop;
+end $$;
+comment on function fin_resolve_approvers(uuid, date, uuid[]) is 'FIN-021: the approver of every routed dimension value on every line of a document as of a date, with the stated fallback (parent value in the same company, then the company finance controller) and why it was used.';
+
+-- Signed-in person with a finance role for the company (owners pass); one refusal for every other case.
+create function fin_require_finance_role(p_company uuid, p_what text) returns void
+language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() = 'owner' then
+    return;
+  end if;
+  if core_writer_kind() <> 'app' or core_person_id() is null or p_company is null
+     or not (fin_controls_company(p_company, 'finance_accountant') or fin_controls_company(p_company, 'finance_controller')) then
+    raise exception '%: you need finance_accountant or finance_controller for the document''s company', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+end $$;
+
+-- Who approves a document, for people with a finance role in its company: the resolver's rows.
+create function fin_document_approvers(p_document uuid, p_on date default current_date)
+returns table (line_no int, dimension_type text, value_code text, share numeric, amount numeric, role_code text,
+               approver_person_id uuid, normal_person_id uuid, fallback_reason text)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role((select company_id from document where id = p_document), 'document approvers');
+  return query select r.line_no, r.dimension_type, r.value_code, r.share, r.amount, r.role_code, r.approver_person_id,
+                      r.normal_person_id, r.fallback_reason
+                 from fin_resolve_approvers(p_document, p_on) r;
+end $$;
+
+-- Dimension values that have a routed role but no active holder on p_on, and where their approvals go instead. Values
+-- of one company show only to people with a finance role in it; shared values (no company) to those with scope all.
+create function fin_approval_vacancies(p_on date default current_date)
+returns table (dimension_type text, value_code text, value_name text, role_code text, company_code text,
+               holder_state text, fallback_person_id uuid, fallback_reason text)
+language plpgsql stable security definer as $$
+declare r record; rt record;
+begin
+  if core_writer_kind() = 'loader' or (core_writer_kind() = 'app' and core_person_id() is null) then
+    raise exception 'approval vacancies: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  for r in
+    select distinct dv.id, dv.dimension_type as dtype, dv.code, dv.name, a.role_code as rcode, dv.company_id,
+           (fin_value_holder(a.role_code, dv.id, p_on)).state as hstate
+      from dimension_value dv join fin_approval_route a on a.dimension_type = dv.dimension_type
+     where dv.valid_from <= p_on and (dv.valid_to is null or dv.valid_to >= p_on)
+       and (core_writer_kind() = 'owner'
+            or (dv.company_id is not null and (fin_controls_company(dv.company_id, 'finance_accountant')
+                                                or fin_controls_company(dv.company_id, 'finance_controller')))
+            or (dv.company_id is null and exists (select 1 from core_my_roles() m
+                                                   where m.role_code in ('finance_accountant', 'finance_controller')
+                                                     and m.scope = 'all')))
+  loop
+    continue when r.hstate = 'held';
+    dimension_type := r.dtype; value_code := r.code; value_name := r.name; role_code := r.rcode;
+    company_code := (select code from company where id = r.company_id); holder_state := r.hstate;
+    fallback_person_id := null;
+    if r.hstate = 'ambiguous' then
+      fallback_reason := 'none: two holders, submissions are refused';
+    elsif r.company_id is null then
+      fallback_reason := 'the document company''s finance_controller';
+    else
+      rt := fin_route_value(r.rcode, r.id, r.company_id, p_on, '{}');
+      fallback_person_id := rt.approver;
+      fallback_reason := coalesce(split_part(rt.reason, ':', 2), '');
+      fallback_reason := case when rt.approver is not null then fallback_reason
+                              when rt.reason like '%two finance_controllers%' then 'none: two finance_controllers, submissions are refused'
+                              else 'none: submissions are refused' end;
+    end if;
+    return next;
+  end loop;
+end $$;
+comment on function fin_approval_vacancies(date) is 'FIN-021: dimension values with a routed approval role and no active holder on the date, and the stated fallback their approvals go to.';
+
+insert into bp_definition (bp_type, version, active, input_schema, steps) values
+  ('fin_document_approval', 1, true,
+   '{"type":"object","required":["document_id"],"properties":{"document_id":{"type":"string","format":"uuid"}}}',
+   '[{"key":"line_approval","type":"approval","role":"dimension_holder"}]')
+  on conflict do nothing;
+
+-- Submit a draft document for approval: one inbox task per approver, listing only that approver's lines, resolved for
+-- today. The process is about the person the document is for (its subject), so the inbox and SEC-009 refuse them as
+-- approver even through a delegation. The document is approved when every task is approved.
+create function fin_submit_for_approval(p_document uuid) returns jsonb
+language plpgsql volatile security definer as $$
+declare
+  me uuid := core_person_id(); d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
+  people uuid[]; subj uuid; bad text;
+begin
+  if me is null then
+    raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'submit for approval: an agent can draft a document but a person submits it' using errcode = 'insufficient_privilege';
+  end if;
+  select * into d from document where id = p_document for update;
+  perform fin_require_finance_role(d.company_id, 'submit for approval');
+  if d.state <> 'draft' then
+    raise exception 'submit for approval: document % is %, not draft', coalesce(d.number, d.id::text), d.state using errcode = 'check_violation';
+  end if;
+  if not exists (select 1 from fin_resolve_approvers(p_document, current_date, array[me])) then
+    raise exception 'submit for approval: no line of % has a routed dimension (fin_approval_route)', coalesce(d.number, d.id::text)
+      using errcode = 'check_violation';
+  end if;
+  select string_agg(distinct x.dimension_type || ' ' || x.value_code || ' (' || x.fallback_reason || ')', ', ') into bad
+    from fin_resolve_approvers(p_document, current_date, array[me]) x where x.approver_person_id is null;
+  if bad is not null then
+    raise exception 'submit for approval: no approver for %: no active holder, no parent holder and no finance_controller for the company, or a value that is ambiguous or from another company',
+      bad using errcode = 'check_violation';
+  end if;
+  people := fin_document_people(p_document);
+  subj := (select p.person_id from party p where p.id = d.party_id and p.person_id is not null);
+  subj := coalesce(subj, (select x from unnest(people) x where x <> me limit 1));
+  insert into bp_instance (bp_type, bp_version, subject_type, subject_id, input, effective_date, status)
+  values ('fin_document_approval', 1, case when subj is not null then 'person' end, subj,
+          jsonb_build_object('document_id', d.id), current_date, 'in_progress')
+  returning id into inst;
+  for a in
+    select x.approver_person_id as pid,
+           array_agg(distinct x.role_code order by x.role_code) as roles,
+           (array_agg(x.normal_person_id order by x.line_no) filter (where x.normal_person_id is not null))[1] as normal,
+           string_agg(distinct x.fallback_reason, '; ') as reason,
+           bool_or(x.fallback_reason like 'holder_excluded%') as excluded,
+           bool_or(x.fallback_reason like 'holder_inactive%') as inactive,
+           jsonb_agg(jsonb_build_object('field', 'line ' || x.line_no,
+                                        'before', null,
+                                        'after', format('%s %s, %s%% = %s', x.dimension_type, x.value_code,
+                                                        round(x.share * 100, 2), x.amount))
+                     order by x.line_no, x.dimension_type) as diff,
+           count(distinct x.line_id) as n
+      from fin_resolve_approvers(p_document, current_date, array[me]) x group by x.approver_person_id order by x.approver_person_id
+  loop
+    insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, diff, waiting_on,
+                         owning_role, normal_assignee_person_id, fallback_reason)
+    values (inst, 'line_approval', 'approval', a.pid, 'open',
+            format('%s %s: approve %s line(s) as %s', replace(d.doc_type, '_', ' '), coalesce(d.number, ''), a.n,
+                   array_to_string(a.roles, ', ')) || coalesce(' (fallback: ' || a.reason || ')', ''),
+            -- bp_task.fallback_reason takes the shared HR-026 codes; the full route is in the summary and on the workflow event
+            a.diff, 'approver', array_to_string(a.roles, ','), a.normal,
+            case when a.excluded then 'manager_is_initiator' when a.inactive then 'manager_terminated'
+                 when a.reason is not null then 'vacant' end)
+    returning id into tid;
+    tasks := tasks || jsonb_build_object('task_id', tid, 'approver_person_id', a.pid, 'roles', to_jsonb(a.roles),
+                                         'lines', a.n, 'fallback', a.reason);
+  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('line_no', x.line_no, 'dimension_type', x.dimension_type,
+                                               'value', x.value_code, 'role', x.role_code, 'approver', x.approver_person_id,
+                                               'normal', x.normal_person_id, 'reason', x.fallback_reason)
+                            order by x.line_no, x.dimension_type), '[]')
+    into fallbacks from fin_resolve_approvers(p_document, current_date, array[me]) x where x.fallback_reason is not null;
+  insert into fin_document_approval (document_id, bp_instance_id, routed_hash, submitted_on)
+  values (d.id, inst, fin_document_hash(d.id), current_date)
+  on conflict (document_id) do update set bp_instance_id = excluded.bp_instance_id, routed_hash = excluded.routed_hash,
+                                          submitted_on = excluded.submitted_on;
+  update document set state = 'submitted' where id = d.id;
+  insert into workflow_event (document_id, from_state, to_state, action, actor, actor_type, comment, detail)
+  values (d.id, 'draft', 'submitted', 'submit', me, 'human',
+          case when jsonb_array_length(fallbacks) > 0 then 'fallback approver used for ' || jsonb_array_length(fallbacks) || ' value(s)' end,
+          jsonb_build_object('bp_instance_id', inst, 'routed_on', current_date, 'doc_date', d.doc_date,
+                             'routed_hash', fin_document_hash(d.id), 'tasks', tasks, 'fallbacks', fallbacks));
+  return jsonb_build_object('document_id', d.id, 'bp_instance_id', inst, 'tasks', tasks, 'fallbacks', fallbacks);
+end $$;
+comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft finance document; posts one inbox task per approver with only their lines, resolved from the lines'' dimensions as of today.';
+
+-- The document follows its bound approval process: approved when the process is approved (and the document still
+-- matches what was routed), back to draft when it is denied or sent back (a send-back cancels the process, so a
+-- resubmission is routed afresh). Idempotent.
+create function fin_sync_document_approval_core(p_document uuid) returns text
+language plpgsql volatile security definer as $$
+declare b fin_document_approval; i bp_instance; s text; act text; dstate text;
+begin
+  select * into b from fin_document_approval where document_id = p_document;
+  select state into dstate from document where id = p_document for update;
+  if b.document_id is null or dstate <> 'submitted' then
+    return dstate;
+  end if;
+  select * into i from bp_instance where id = b.bp_instance_id for update;
+  if i.status = 'approved' then
+    if exists (select 1 from bp_task t where t.bp_instance_id = i.id and t.status = 'approved'
+                and (t.decided_by = any (fin_document_people(p_document))
+                     or t.on_behalf_of_person_id = any (fin_document_people(p_document)))) then
+      raise exception 'document %: approved by a person it is for, so the approval does not count', p_document
+        using errcode = 'check_violation';
+    end if;
+    if fin_document_hash(p_document) <> b.routed_hash then
+      raise exception 'document %: it changed after it was submitted, so the approval does not cover it', p_document
+        using errcode = 'check_violation';
+    end if;
+    s := 'approved'; act := 'approve';
+  elsif i.status = 'denied' then
+    s := 'draft'; act := 'deny';
+  elsif i.status = 'in_progress' and exists (select 1 from bp_task where bp_instance_id = i.id and status = 'sent_back') then
+    update bp_task set status = 'cancelled' where bp_instance_id = i.id and status = 'open';
+    update bp_instance set status = 'cancelled' where id = i.id;
+    s := 'draft'; act := 'send_back';
+  else
+    return dstate;
+  end if;
+  update document set state = s where id = p_document;
+  insert into workflow_event (document_id, from_state, to_state, action, actor, actor_type, detail)
+  values (p_document, 'submitted', s, act, core_person_id(), case when core_person_id() is null then 'system' else 'human' end,
+          jsonb_build_object('bp_instance_id', i.id,
+                             'decisions', (select jsonb_agg(jsonb_build_object('task_id', t.id, 'decision', t.status,
+                                                                               'decided_by', t.decided_by,
+                                                                               'on_behalf_of', t.on_behalf_of_person_id)
+                                                            order by t.decided_at)
+                                             from bp_task t where t.bp_instance_id = i.id and t.decided_at is not null)));
+  return s;
+end $$;
+
+-- For the inbox and anyone involved: bring a document in line with its approval after a decision made anywhere
+-- (inbox_decide included). Callers: a finance role in the company, or a person on the process.
+create function fin_sync_document_approval(p_document uuid) returns text
+language plpgsql volatile security definer as $$
+declare me uuid := core_person_id(); inst uuid; co uuid;
+begin
+  if core_via_agent() is not null then
+    raise exception 'document approval: an agent session cannot move a document; the person does' using errcode = 'insufficient_privilege';
+  end if;
+  if core_writer_kind() <> 'owner' then
+    select b.bp_instance_id, d.company_id into inst, co
+      from fin_document_approval b join document d on d.id = b.document_id where b.document_id = p_document;
+    if me is null or inst is null
+       or not (fin_controls_company(co, 'finance_accountant') or fin_controls_company(co, 'finance_controller')
+               or exists (select 1 from bp_task t where t.bp_instance_id = inst
+                           and me in (t.assignee_person_id, t.decided_by, t.on_behalf_of_person_id))
+               or exists (select 1 from bp_instance x where x.id = inst and x.initiator_person_id = me)) then
+      raise exception 'document approval: no submitted document % for you', p_document using errcode = 'no_data_found';
+    end if;
+  end if;
+  return fin_sync_document_approval_core(p_document);
+end $$;
+
+-- Decide a finance approval task: inbox_decide (who may decide, delegation, segregation of duties), then the document
+-- follows its process.
+create function fin_decide(p_task uuid, p_decision text, p_comment text default null) returns jsonb
+language plpgsql volatile security definer as $$
+declare r jsonb; doc uuid;
+begin
+  if core_person_id() is null or core_via_agent() is not null then
+    raise exception 'inbox_decide: an agent session cannot decide; the person decides it themselves'
+      using errcode = 'insufficient_privilege';
+  end if;
+  select b.document_id into doc
+    from bp_task t join fin_document_approval b on b.bp_instance_id = t.bp_instance_id where t.id = p_task;
+  if doc is null then   -- the same refusal inbox_decide gives a task you may not see
+    raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
+  end if;
+  -- Nobody the document is for decides it, directly or for someone else.
+  if core_person_id() = any (fin_document_people(doc))
+     or (inbox_access(p_task, core_person_id())).on_behalf_of = any (fin_document_people(doc)) then
+    raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
+  end if;
+  r := inbox_decide(p_task, p_decision, p_comment);
+  return r || jsonb_build_object('document_state', fin_sync_document_approval_core(doc));
+end $$;
+
+revoke execute on function fin_company_controllers(uuid, date, uuid[]) from public;
+revoke execute on function fin_document_hash(uuid), fin_document_frozen(), fin_value_holder(text, uuid, date),
+  fin_dimension_role_holder(text, uuid, date), fin_company_controller(uuid, date, uuid[]),
+  fin_route_value(text, uuid, uuid, date, uuid[]), fin_document_people(uuid), fin_resolve_approvers(uuid, date, uuid[]),
+  fin_require_finance_role(uuid, text), fin_document_approvers(uuid, date), fin_approval_vacancies(date),
+  fin_submit_for_approval(uuid), fin_sync_document_approval_core(uuid), fin_sync_document_approval(uuid),
+  fin_decide(uuid, text, text) from public;
+grant execute on function fin_document_approvers(uuid, date), fin_approval_vacancies(date), fin_submit_for_approval(uuid),
+  fin_sync_document_approval(uuid), fin_decide(uuid, text, text) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_company_controllers(uuid, date, uuid[])', 'fin_document_hash(uuid)', 'fin_document_frozen()', 'fin_value_holder(text, uuid, date)',
+                           'fin_dimension_role_holder(text, uuid, date)', 'fin_company_controller(uuid, date, uuid[])',
+                           'fin_route_value(text, uuid, uuid, date, uuid[])', 'fin_document_people(uuid)',
+                           'fin_resolve_approvers(uuid, date, uuid[])', 'fin_require_finance_role(uuid, text)',
+                           'fin_document_approvers(uuid, date)', 'fin_approval_vacancies(date)', 'fin_submit_for_approval(uuid)',
+                           'fin_sync_document_approval_core(uuid)', 'fin_sync_document_approval(uuid)',
+                           'fin_decide(uuid, text, text)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
 -- reporting views (examples)
 create view v_trial_balance as
   select j.company_id, j.fiscal_period_id, l.ledger_account_id, sum(l.debit) debit, sum(l.credit) credit, sum(l.debit - l.credit) net

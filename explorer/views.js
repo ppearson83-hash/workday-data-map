@@ -8,4 +8,6 @@ import './view-security.js';
 import './view-coverage.js';
 import './view-health.js';
 import './view-blueprint.js';
+import './view-opmodel.js';
 import './view-sql.js';
+import './view-hubs.js';

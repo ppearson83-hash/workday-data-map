@@ -163,7 +163,7 @@ def timeline(cap: dict, account: str, ambiguous: frozenset = frozenset()) -> lis
         if who in starters or on_behalf == who:
             agent = _d(b.get("initiatingAgent"))
             ev.append({"at": b["dateAndTimeInitiated"], "kind": "agent_process" if agent else "process", "source": "bp_events",
-                       "title": f"Started {_d(b['businessProcessType'])}",
+                       "title": f"Started {_d(b.get('businessProcessType')) or 'a business process'}",
                        "detail": " ".join(filter(None, [f"by agent {agent}" if agent else "",
                                                         f"by {', '.join(sorted(starters))} on their behalf" if who not in starters and starters else "",
                                                         f"on behalf of {on_behalf}" if on_behalf and on_behalf != who else ""]))})

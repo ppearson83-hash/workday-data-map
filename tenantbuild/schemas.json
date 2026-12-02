@@ -1,0 +1,70 @@
+{
+ "note": "TB-012: where each operation's schema slice comes from. No Workday schema is kept in the repository: tb/schemas.py fetches the service WSDL from Workday's public API directory at run time, cuts these root elements out of it with tb/xsd.py, and refuses a WSDL or a cut whose sha256 differs (the WSDL is hashed before it is parsed). Element names and hashes are our own record of what we check against.",
+ "source": "https://community.workday.com/sites/default/files/file-hosting/productionapi/<Service>/<version>/<Service>.wsdl",
+ "operations": {
+  "Human_Resources.Add_Update_Organization": {
+   "service": "Human_Resources",
+   "version": "v45.0",
+   "elements": [
+    "Get_Organizations_Request",
+    "Get_Organizations_Response"
+   ],
+   "sha256": "398c9fb0c110482c7efe2fe58abe8cd3740154381e37753bb6f5db91a5ecb7b9",
+   "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
+  },
+  "Human_Resources.Put_Job_Family": {
+   "service": "Human_Resources",
+   "version": "v45.0",
+   "elements": [
+    "Get_Job_Families_Request",
+    "Put_Job_Family_Group_Request",
+    "Put_Job_Family_Request"
+   ],
+   "sha256": "918259fa4ba4a770b7362caeb972791ca281c08886fe864f43de025885592bec",
+   "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
+  },
+  "Human_Resources.Put_Job_Family_Group": {
+   "service": "Human_Resources",
+   "version": "v45.0",
+   "elements": [
+    "Get_Job_Families_Request",
+    "Put_Job_Family_Group_Request",
+    "Put_Job_Family_Request"
+   ],
+   "sha256": "918259fa4ba4a770b7362caeb972791ca281c08886fe864f43de025885592bec",
+   "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
+  },
+  "Human_Resources.Put_Location": {
+   "service": "Human_Resources",
+   "version": "v45.0",
+   "elements": [
+    "Get_Locations_Request",
+    "Get_Locations_Response",
+    "Put_Location_Request",
+    "Put_Location_Response"
+   ],
+   "sha256": "6f48395fd7d8d3b0e381d822fd2c5c9135c079eb4d6ffee81c4144f0b51ff1e9",
+   "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
+  },
+  "Human_Resources.Submit_Job_Profile": {
+   "service": "Human_Resources",
+   "version": "v45.0",
+   "elements": [
+    "Get_Job_Profiles_Request",
+    "Get_Job_Profiles_Response",
+    "Submit_Job_Profile_Request"
+   ],
+   "sha256": "f5f974aa6534960e9a0549eb3fea69b5b122ff2f8a5cf3dbad18ad0b0fc1698d",
+   "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
+  },
+  "Staffing.Hire_Employee": {
+   "service": "Staffing",
+   "version": "v45.0",
+   "elements": [
+    "Hire_Employee_Request"
+   ],
+   "sha256": "94459277b0faeddd639481d06bd6a9617cc1326c87af5d8a9f9fd37b7c61210c",
+   "wsdl_sha256": "7cd56b63b20159e69a69426927dedfc88f3145f1f87d3314ac0d2e4402b5190f"
+  }
+ }
+}

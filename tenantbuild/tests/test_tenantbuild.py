@@ -6,7 +6,7 @@ import pytest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from tb import client as C, runner, template as T            # noqa: E402
+from tb import client as C, runner, schemas, template as T   # noqa: E402
 from tb.objects import location                               # noqa: E402
 from tb.xsd import Validator                                  # noqa: E402
 
@@ -133,7 +133,7 @@ def test_client_refuses_writes_off_the_list_and_writes_in_preview():
 
 
 def test_built_request_matches_workday_schema_and_validator_catches_order():
-    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    v = Validator(schemas.load("Human_Resources.Put_Location"))
     vals = {"location_id": "X", "name": "X", "usage": ["BUSINESS SITE"], "type": "Local_Office", "hours": "Standard_Hours_40",
             "time_zone": "US/Central", "locale": "en_US", "currency": "USD", "address_line_1": "a", "address_line_2": "b",
             "city": "c", "region": "TX", "postal_code": "1", "country": "US", "inactive": False}
@@ -163,8 +163,11 @@ def test_catalogue_is_a_dag_and_ready_steps_have_templates_and_demo_data():
         assert set(p["depends_on"]) <= ids
         for s in p["steps"]:
             assert s["method"] in ("api", "eib", "guided", "delivered") and s["status"] in ("ready", "next", "planned")
-            if s["status"] == "ready":
+            if s["status"] == "ready" and s["method"] == "api":
                 assert s["operation"] in C.write_ops()
+            if s["status"] == "ready" and s["method"] == "eib":   # a person loads it: Tenant Build may never send it
+                assert s["operation"] not in C.write_ops()
+            if s["status"] == "ready" and (s["method"] != "guided" or s.get("template")):
                 T.load(s["template"]); assert os.path.exists(os.path.join(HERE, s["demo"]))
         assert p["report_pack"] is None or p["report_pack"] in cat["report_packs"]
     order, done = [], set()
@@ -179,7 +182,9 @@ def test_demo_data_is_fictional():
         for s in p["steps"]:
             if s.get("demo") and os.path.exists(os.path.join(HERE, s["demo"])):
                 rows, rejects = T.read(T.load(s["template"]), open(os.path.join(HERE, s["demo"])).read())
-                assert not rejects and all(r["values"][T.load(s["template"])["key"]].startswith("TB_") for r in rows)
+                # the last key part (the record's own name) is a TB_ code or a "TB " name; a domain name is Workday's
+                keys = [T.row_key(T.load(s["template"]), r["values"]).split(" | ")[-1] for r in rows]
+                assert not rejects and rows and all(re.match(r"TB[_ ]", k) for k in keys)
 
 
 def test_requests_name_a_fingerprint_never_a_tenant():
@@ -258,7 +263,7 @@ def test_report_is_written_when_the_tenant_read_fails(tmp_path):
 
 
 def test_validator_rejects_elements_outside_the_workday_namespace():
-    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    v = Validator(schemas.load("Human_Resources.Put_Location"))
     el = ET.fromstring('<wd:Put_Location_Request xmlns:wd="urn:com.workday/bsvc" xmlns:z="urn:x"><wd:Location_Data>'
                        '<wd:Location_Name>X</wd:Location_Name><z:Inactive>1</z:Inactive></wd:Location_Data></wd:Put_Location_Request>')
     assert v.validate(el)
@@ -313,7 +318,7 @@ def test_job_requests_match_workday_schema():
         (job_family_group, "Put_Job_Family_Group", {"job_family_group_id": "TB_G", "name": "G", "families": ["TB_X", "TB_Y"]}),
         (job_profile, "Submit_Job_Profile", {"job_profile_id": "TB_P", "title": "P", "family": "TB_X",
                                               "management_level": "6_Manager", "job_category": "Direct_Labor", "public_job": True})):
-        xsd = Validator(open(os.path.join(HERE, "schemas", f"Human_Resources.{op}.xsd")).read())
+        xsd = Validator(schemas.load(f"Human_Resources.{op}"))
         for add_only in (True, False):
             body = mod.build(v, add_only)
             assert xsd.validate(ET.fromstring(f'<x xmlns:wd="{location.WD}">{body}</x>')[0]) == [], (op, add_only)

@@ -162,3 +162,16 @@ test('DOM variants use only safe DOM calls and keep the same structure', () => {
   assert.equal(row.tag, 'details');
   assert.equal(row.childNodes[0].childNodes[0].childNodes[0].textContent, 'w1');
 });
+
+test('site header and footer are CSP-safe and list every section once (BRAND-001)', () => {
+  const html = ds.siteHeader({ section: 'check', page: 'Tenant health' }) + ds.siteFooter() + ds.brandMark();
+  assert.ok(!/\sstyle=/.test(html), 'found a style attribute');
+  assert.ok(!/#[0-9a-f]{6}\b/i.test(html), 'found a raw hex colour');
+  for (const s of ds.SECTIONS) assert.equal(html.split(`ds-sec--${s.id}"`).length - 1, 1, s.id);
+  assert.match(html, /aria-current="true">Check</);
+  assert.match(html, /not affiliated with or endorsed by Workday/);
+  const views = ds.SECTIONS.flatMap((s) => s.views);
+  assert.equal(new Set(views).size, views.length, 'a view sits in two sections');
+  assert.equal(ds.sectionOf('arch'), 'platform');
+  assert.equal(ds.sectionOf('nope'), '');
+});

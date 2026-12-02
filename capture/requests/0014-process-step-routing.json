@@ -1,0 +1,9 @@
+{
+ "note": "INT-031: which security group each business process step was routed to, taken from step history. Four configuration columns only: no person, subject, date or comment. GET only.",
+ "items": [
+  {
+   "name": "bp_step_routing",
+   "query": "SELECT businessProcessDefinition, step, stepType, workflowStepSecurityGroup FROM businessProcessSteps"
+  }
+ ]
+}
