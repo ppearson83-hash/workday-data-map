@@ -86,7 +86,8 @@ export class LedgerCore {
     const row = this.exec('SELECT seq FROM write_record WHERE hash = ?', hash)[0];
     return { seq: row?.seq ?? null, hash, recorded_at: rec.recorded_at };
   }
-  // Filters: actor_person_id, subject (substring of a subject reference), since (ISO time), limit (max 200).
+  // Filters: actor_person_id, subject (substring of a subject reference), since (ISO time), event_type, outcome,
+  // limit (max 200).
   find(f = {}) {
     const where = [], args = [];
     if (f.actor_person_id) { where.push('actor_person_id = ?'); args.push(String(f.actor_person_id)); }
@@ -94,6 +95,8 @@ export class LedgerCore {
     if (f.subject) { where.push("subject_refs LIKE ? ESCAPE '\\'"); args.push('%' + String(f.subject).replace(/[\\%_]/g, c => '\\' + c) + '%'); }
     if (f.since) { where.push('recorded_at >= ?'); args.push(String(f.since)); }
     if (f.event_ref) { where.push('workday_event_ref = ?'); args.push(String(f.event_ref)); }
+    if (f.event_type) { where.push('event_type = ?'); args.push(String(f.event_type)); }
+    if (f.outcome) { where.push('outcome = ?'); args.push(String(f.outcome)); }
     const limit = Math.max(1, Math.min(200, Number(f.limit) || 50));
     const rows = this.exec(`SELECT * FROM write_record ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY seq DESC LIMIT ${limit}`, ...args);
     return rows.map(r => ({ ...r, subject_refs: safeJson(r.subject_refs) }));
@@ -136,6 +139,8 @@ export function memoryExec() {
       if (/subject_refs LIKE \?/.test(s)) { const v = args[i++].slice(1, -1).replace(/\\(.)/g, '$1'); out = out.filter(r => String(r.subject_refs).includes(v)); }
       if (/recorded_at >= \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.recorded_at >= v); }
       if (/workday_event_ref = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.workday_event_ref === v); }
+      if (/event_type = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.event_type === v); }
+      if (/outcome = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.outcome === v); }
       const lim = Number(s.match(/LIMIT (\d+)/)[1]);
       return out.reverse().slice(0, lim).map(r => ({ ...r }));
     }
