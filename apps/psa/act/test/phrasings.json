@@ -1,0 +1,31 @@
+{
+  "about": "PSA-002 free-text time entry. Each phrase is read for PSA demo consultant 1 (Alex Archer, PSA-0001), who is assigned to PRJ-001 (Northwind Retail) and PRJ-021 (Acme discovery) and may book internal time to INT-001. Dates are relative to as_of 2026-11-25, a Wednesday. 'entries' must match exactly; 'needs_choice' lists the reason for each clarifying question, and then nothing may be written; 'error' is the refusal code.",
+  "worker": 1,
+  "as_of": "2026-11-25",
+  "cases": [
+    {"text": "4h on Acme discovery yesterday, 2h internal training", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-24", "hours": 4}, {"project_code": "INT-001", "task": "Training", "work_date": "2026-11-24", "hours": 2}]}},
+    {"text": "3 hours Northwind testing on Monday", "expect": {"entries": [{"project_code": "PRJ-001", "task": "Testing", "work_date": "2026-11-23", "hours": 3}]}},
+    {"text": "7.5h PRJ-001 configuration yesterday", "expect": {"entries": [{"project_code": "PRJ-001", "task": "Configuration", "work_date": "2026-11-24", "hours": 7.5}]}},
+    {"text": "half a day Acme workshops today", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-25", "hours": 3.75}]}},
+    {"text": "1h30 admin", "expect": {"entries": [{"project_code": "INT-001", "task": "Admin", "work_date": "2026-11-25", "hours": 1.5}]}},
+    {"text": "90 minutes team meeting yesterday", "expect": {"entries": [{"project_code": "INT-001", "task": "Team meetings", "work_date": "2026-11-24", "hours": 1.5}]}},
+    {"text": "4h on Acme discovery 24 Nov", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-24", "hours": 4}]}},
+    {"text": "an hour presales last friday and 2h recruiting", "expect": {"entries": [{"project_code": "INT-001", "task": "Presales", "work_date": "2026-11-20", "hours": 1}, {"project_code": "INT-001", "task": "Recruiting", "work_date": "2026-11-20", "hours": 2}]}},
+    {"text": "2.5 hrs northwind design document 2026-11-23", "expect": {"entries": [{"project_code": "PRJ-001", "task": "Design document", "work_date": "2026-11-23", "hours": 2.5}]}},
+    {"text": "6h Acme on Tuesday", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-24", "hours": 6}]}},
+    {"text": "30m admin today, 7h northwind configuration today", "expect": {"entries": [{"project_code": "INT-001", "task": "Admin", "work_date": "2026-11-25", "hours": 0.5}, {"project_code": "PRJ-001", "task": "Configuration", "work_date": "2026-11-25", "hours": 7}]}},
+    {"text": "Spent 2 hours on training on Monday", "expect": {"entries": [{"project_code": "INT-001", "task": "Training", "work_date": "2026-11-23", "hours": 2}]}},
+    {"text": "4h acme yesterday; 3h northwind yesterday", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-24", "hours": 4}, {"project_code": "PRJ-001", "task": "Testing", "work_date": "2026-11-24", "hours": 3}]}},
+    {"text": "a full day on acme 23/11", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-23", "hours": 7.5}]}},
+    {"text": "2h on Acme the day before yesterday", "expect": {"entries": [{"project_code": "PRJ-021", "task": "Discovery workshops", "work_date": "2026-11-23", "hours": 2}]}},
+    {"text": "discovery 2h", "expect": {"needs_choice": ["more_than_one_match"]}},
+    {"text": "4h zebra", "expect": {"needs_choice": ["no_match"]}},
+    {"text": "Acme yesterday", "expect": {"needs_choice": ["no_hours"]}},
+    {"text": "3h yesterday", "expect": {"needs_choice": ["no_project_named"]}},
+    {"text": "2h on PRJ-005", "expect": {"error": "NOT_AUTHORIZED"}},
+    {"text": "2h on PRJ-999", "expect": {"error": "INPUT_INVALID"}},
+    {"text": "1h internal", "expect": {"needs_choice": ["more_than_one_task"]}},
+    {"text": "2h northwind design", "expect": {"needs_choice": ["more_than_one_task"]}},
+    {"text": "4h acme, 2h discovery", "expect": {"needs_choice": ["more_than_one_match"]}}
+  ]
+}
