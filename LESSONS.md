@@ -416,3 +416,4 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - An upper bound on extract fields breaks on filtered extracts, because span counts only the reports present. Check only the lower bound.
 - Hiding a small count in one place is not enough. The same count shows up beside annotations, in per-finding notes and in summary lines, so run every count through one helper.
 - Interview answers and annotations must change the ranking, never a metric or a status. Store them with the results, and list everything they skip, so nothing disappears quietly.
+- Adding a FIN row to backlog/areas/finance.json also needs a row in blueprint/finance/ledger_target/README.md (needed, reduced or not needed). blueprint/finance/tests/test_ledger_target.py compares the two lists, and the backlog-only CI job does not run it, so a status PR can pass and still turn main red. FIN-026 and FIN-027 did this on 2026-12-02.
