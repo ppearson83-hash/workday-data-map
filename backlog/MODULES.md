@@ -11,12 +11,11 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | in_progress | yes |
-| 2 | AI-031 Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget | P0 | in_progress | yes |
-| 3 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 4 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 5 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
-| 6 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
-| 7 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-007, SEC-011 |
+| 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
+| 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
+| 4 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
+| 5 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
+| 6 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-007, SEC-011 |
 
 ## Security and trust
 
