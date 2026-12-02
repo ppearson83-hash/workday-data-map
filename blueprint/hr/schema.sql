@@ -10,16 +10,7 @@ create extension if not exists vector;      -- pgvector
 -- counterparty equivalent (FIN-005 decides whether worker payees use this table or party_bank_account).
 create table person_bank_account (id uuid primary key default gen_random_uuid(), person_id uuid references person, iban text, sort_code text, account_no text, valid_during daterange not null); -- class: bank
 
--- 3.6 Compensation (class: compensation)
-create table compensation (
-  id bigserial primary key, employment_id uuid not null references employment,
-  component text not null,                      -- base|allowance|bonus_target|hourly
-  amount numeric(14,2) not null, currency char(3) not null,
-  -- HR-027: a fixed code list. annual..weekly are pay periods; daily and hourly are rates, not periods.
-  -- semimonthly is twice a month (24 a year): it is not biweekly (26) and has no PAPDIS frequency code.
-  frequency text not null check (frequency in ('annual','semiannual','quarterly','monthly','semimonthly','biweekly','weekly','daily','hourly')),
-  pay_grade text, valid_during daterange not null,
-  recorded_during tstzrange not null default tstzrange(now(), null), event_id bigint not null references event_log);
+-- 3.6 Compensation (class: compensation): pay_grade and compensation are in the shared core (HR-002, migration 0026).
 
 -- 3.7 Absence: requests + ledger (balance = sum(ledger))
 create table time_off_plan (code text primary key, name text, unit text, accrual_rule jsonb, carryover_rule jsonb);

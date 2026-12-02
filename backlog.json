@@ -97,11 +97,17 @@
    "name": "Tenant connections",
    "vision": "One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "operating-model",
+   "name": "Operating model",
+   "vision": "One page that shows who does what on every Workday process: teams, tiers, who is responsible and accountable, where duties must be kept apart, and where an agent can take a step, so a customer can design the operating model around the process map.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 323,
+  "items": 327,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2715,7 +2721,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -3191,6 +3197,34 @@
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "OPM-001",
+   "title": "Operating model page: teams, tiers, RACI, separation of duties and agent slots on the process map",
+   "type": "build",
+   "problem": "The process map shows what Workday does, but not who should do each step, which steps must be kept apart or where an agent could help.",
+   "outcome": "A page in the Build section lays teams, service tiers, RACI, separation-of-duties pairs and agent slots over the process map, built from the published data.",
+   "personas": [
+    "ceo",
+    "cio",
+    "chro",
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page is built by opmodel/build.py from data/ and a test fails when the build is stale",
+    "Every finding states why it matters and what to do",
+    "The architecture view lists the operating model module in the Build section"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner, 2026-12-02; pull request 277 and opmodel/",
+   "status": "done",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -3710,7 +3744,7 @@
     "TB-004"
    ],
    "evidence": "tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },
@@ -5147,9 +5181,12 @@
     "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
     "Every active thread has re-cloned or reset to the new main, and CI is green on it",
     "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
-    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed",
+    "The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push"
    ],
    "depends_on": [
+    "MAP-032",
+    "MAP-033",
     "SEC-035"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
@@ -5178,7 +5215,7 @@
    "depends_on": [
     "SEC-020"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5203,7 +5240,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5846,7 +5883,7 @@
     "ASM-023"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5926,7 +5963,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -6123,7 +6160,7 @@
     "SEC-009"
    ],
    "evidence": "finance-kb/README.md key finding 3; finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv (approving groups by BP); finance_chain.csv bp_approvers for accounting_journal_event (Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager); blueprint/finance/schema.sql dimension_value.manager_party_id and approval_policy(rule jsonb)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6159,7 +6196,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -6477,7 +6514,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6512,7 +6549,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6770,7 +6807,34 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "picked",
+   "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
+   "status": "proposed",
    "area": "data-map",
    "recommended": false
   },
@@ -6899,7 +6963,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -7125,7 +7189,7 @@
     "INT-029",
     "MAP-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7423,7 +7487,7 @@
    "depends_on": [
     "AI-030"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9281,6 +9345,39 @@
    "recommended": false
   },
   {
+   "id": "OPM-002",
+   "title": "Private tenant overlay: show who really does each step, from business process step history",
+   "type": "build",
+   "problem": "The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.",
+   "outcome": "A private overlay reads business process step history from the tenant and lays actual performers, volumes, waiting time and separation-of-duties breaches over the operating model page. It runs locally or in the private store and never reaches the public site.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Step history is read by API as the signed-in person through the pull gate, never by screen automation",
+    "The overlay is tenant-derived, so it is excluded whole from the repository and the public site (SEC-003) and lives in the private store",
+    "People are shown by role and team by default; names appear only for a viewer the access model allows",
+    "The overlay marks each difference between designed and actual model with why it matters and what to do",
+    "Separation-of-duties breaches found in history use the same rule ids as the security module"
+   ],
+   "depends_on": [
+    "OPM-001",
+    "ASM-004"
+   ],
+   "evidence": "Asked for by the coordinator on the owner's operating model thread, 2026-12-02",
+   "status": "proposed",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-008",
    "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
    "type": "build",
@@ -9524,7 +9621,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9581,6 +9678,32 @@
     "AI-030"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-029",
+   "title": "Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt",
+   "type": "build",
+   "problem": "The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.",
+   "outcome": "FIN-03 reports days to close per period from periodCloses joined to fiscalPeriods, with the company prompt passed safely through the pull gate.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull template passes the company prompt through the gate without free text.",
+    "FIN-03 gives a figure on the demo tenant or says exactly why it cannot.",
+    "The check's why, who can fix and what to do are filled in.",
+    "No tenant data leaves the private store."
+   ],
+   "depends_on": [
+    "ASM-025"
+   ],
    "status": "proposed",
    "area": "assessment",
    "recommended": false
@@ -9801,7 +9924,7 @@
     "SEC-035",
     "SEC-019"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -10246,7 +10369,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },

@@ -20,6 +20,9 @@ the decision to publish, rewrite or withdraw it, with its status for commercial 
   (domain permissions, business process policies, security groups) are in this group and live only in the private
   project store.
 - `pending`: no decision yet. The row names an owner and a review date.
+- `private`: kept in the private project store and never in the repository (SEC-039). Unlike a withdrawn file, its
+  name and hash may be recorded (pipeline/source/SOURCES.json, data/manifest.json) so a build can prove what it read.
+  The raw Workday catalog and operations exports are in this group since SEC-035.
 
 `commercial_use` is `cleared` only for rows whose `terms` are an open source licence: our own work (Apache License
 2.0, owner decision 2026-12-02) and third-party open source (MIT). Everything copied or derived from Workday material
@@ -41,6 +44,9 @@ warning, not a failure, so CI does not go red on a calendar day.
 - a file (tracked, or new and not ignored) that matches a `withdraw` row, or a published file that holds the name of
   a withdrawn tenant export. Cell-level scanning of the published output for tenant data is SEC-003's
   `pipeline/scan_public.py`;
+- a file (tracked, or new and not ignored) that matches a `private` row, has a private export's file name in any
+  folder or case, or has the size and sha256 SOURCES.json records for a raw export (the raw source exports belong in
+  the private project store). Every SOURCES.json entry must be covered by a `private` row;
 - a CSV or JSON file anywhere whose source column names a Workday source but that only `F-OURS` covers (add it to
   `F-WORKDAY-DERIVED`, `F-WORKDAY-SCHEMAS` or a row of its own);
 - a row whose patterns do not compile, or a missing duckdb (needed to scan the published parquet files);
@@ -52,17 +58,17 @@ warning, not a failure, so CI does not go red on a calendar day.
 
 - A new data product built by pipeline/run.sh: add `data/<name>.*` to `data_files.txt`.
 - A new source name or linked host: add it to the `patterns` of the source row it comes from, or add a row.
-- A new raw export in pipeline/source/: its own `files` row, `pending` until decided.
+- A new raw export: its own `files` row, `private` (it lives in the private project store and is named with its hash
+  in pipeline/source/SOURCES.json).
 
 ## Open items for the owner
 
-- The raw Workday exports `pipeline/source/workday_core_catalog.xlsx` and `workday_api_operations.csv` are in the
-  public repository, and the right to redistribute them is not confirmed (`S-CATALOG`, `S-MCP-TOOLS`). SEC-035 moves
-  them to the private store, not published; the history purge is SEC-036.
+- The raw Workday exports `workday_core_catalog.xlsx` and `workday_api_operations.csv` left the repository in SEC-035
+  and are `private` (SEC-039). Older commits still hold them until the history purge (SEC-036).
 - Catalog descriptions (MAP-032): the published data carries our own column summaries built from names and keys
   (`pipeline/summaries.py`); `pipeline/catalog_text.py` and `tests/test_catalog_text.py` fail CI if a catalog sentence
   reaches a published file (checked against `pipeline/catalog_text_hashes.txt`, digests only). Workday's text stays in
-  the private store. The KB snapshots in the repository (`F-KB-SNAPSHOT`) still copy those descriptions.
+  the private store. The KB snapshots in the repository (`F-KB-SNAPSHOT`) still copy those descriptions (MAP-033).
 - Pending rights decisions: catalog descriptions in the KB snapshots (`F-KB-SNAPSHOT`), Workday schema slices
   (`F-WORKDAY-SCHEMAS`), demo tenant data and its derived files (`S-TENANT`, `F-TENANT-DERIVED`, `F-TENANT-SAMPLES`;
   the 2026-12-02 public decision settled privacy, not redistribution), and the third-party schema repositories

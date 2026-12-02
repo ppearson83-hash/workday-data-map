@@ -7,8 +7,14 @@ Checks:
 - every file in the working tree (tracked, or new and not ignored) matches a `files` row. The repository is public, so
   every file in it is published. When several rows match, a row other than the catch-all F-OURS wins;
 - every file in the public site's allow-list (pipeline/publish.json), mcp/data/map.json.gz and pipeline/source/ matches
-  a row of its own, not only the catch-all F-OURS, so a new data file or source export needs a decision;
+  a row of its own, not only the catch-all F-OURS, so a new data file needs a decision. The raw source exports are not
+  in the repository (SEC-035): pipeline/source/ holds only SOURCES.json, which names them with their hashes;
 - every pipeline/source/SOURCES.json entry has a source row, through the file row that covers it;
+- no file matches a row whose decision is `private` (kept in the private project store, SEC-039), and no file anywhere
+  has a private export's file name (any case) or the size and sha256 SOURCES.json records for a raw export. Unlike a
+  withdrawn file, its name may appear in text such as SOURCES.json and data/manifest.json, which record what a build
+  read. Every SOURCES.json entry must be covered by a private row. Only files in the working tree (tracked, or new and
+  not ignored) are checked;
 - every source named in kb/, blueprint/ and the published data/ maps to a source row: the source columns of CSV and
   parquet files (`source`, `sources`, `answer_source`, `link_origin`, `source_note`, `*_source` for bp, approve,
   initiate and view), JSON `source` and `sources` values, and the host of every link in a CSV, MD, JSON, parquet or
@@ -36,7 +42,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = ROOT / 'security' / 'rights'
-DECISIONS = {'publish', 'rewrite', 'withdraw', 'pending'}
+DECISIONS = {'publish', 'rewrite', 'withdraw', 'pending', 'private'}
 COMMERCIAL = {'cleared', 'not-cleared', 'unknown'}
 CATCH_ALL = 'F-OURS'
 NOT_CLEARED = 'not cleared for commercial use'
@@ -249,7 +255,8 @@ def suggest(p):
                 f"security/rights/data_files.txt (F-DATA); otherwise add a row with its own origin and decision")
     if p.startswith('pipeline/source/'):
         return (f"add a files row for {p} in security/rights/register.csv naming its source row, the terms and a "
-                f"decision (pending, with an owner and a review_by date, until it is known)")
+                f"decision (private for a raw export kept in the private project store, SEC-039; otherwise pending, "
+                f"with an owner and a review_by date, until it is known)")
     return f"add ';{p}' to the row that covers its kind of file in security/rights/register.csv (F-SITE for site code)"
 
 
@@ -288,6 +295,35 @@ def _published_text(root, p):
     return ''
 
 
+def _private_marks(frows, root):
+    """Lower-case file names of the private rows, and the {bytes: {sha256}} SOURCES.json records for raw exports."""
+    names = set()
+    for r in frows:
+        if r['publish_decision'] == 'private':
+            for g in patterns(r, root):
+                name = PurePosixPath(g).name
+                if '*' not in name and '?' not in name:
+                    names.add(name.lower())
+    hashes = {}
+    sources_json = root / 'pipeline' / 'source' / 'SOURCES.json'
+    for meta in (json.loads(sources_json.read_text()) if sources_json.exists() else {}).values():
+        if isinstance(meta, dict) and meta.get('sha256') and meta.get('bytes'):
+            hashes.setdefault(int(meta['bytes']), set()).add(meta['sha256'])
+    return names, hashes
+
+
+def _same_bytes(f, hashes):
+    """True when the file has the size and sha256 of a raw export; only same-size files are hashed."""
+    try:
+        size = f.stat().st_size
+    except OSError:
+        return False
+    if size not in hashes or not f.is_file():
+        return False
+    import hashlib
+    return hashlib.sha256(f.read_bytes()).hexdigest() in hashes[size]
+
+
 def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, warnings=None):
     rows = rows if rows is not None else load(root / 'security' / 'rights' / 'register.csv')
     files = files if files is not None else tracked(root)
@@ -322,13 +358,24 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
         usable.append(r)
     frows = [r for r in usable if r['kind'] == 'files']
     srows = [r for r in usable if r['kind'] == 'source']
+    private_names, private_hashes = _private_marks(frows, root)
     for p in files:
         decide = rows_for(p, frows, root)
+        if not any(r['publish_decision'] == 'private' for r in decide):
+            # A copy of a private export under another path, name case or folder is still the export. (SEC-039)
+            if PurePosixPath(p).name.lower() in private_names:
+                bad.append(f"{p}: has the name of a private export ({PurePosixPath(p).name}), so it must not be in "
+                           f"the repository under any path")
+            elif _same_bytes(root / p, private_hashes):
+                bad.append(f"{p}: is byte for byte a private export named in pipeline/source/SOURCES.json, so it must "
+                           f"not be in the repository under any name")
         if not decide:
             bad.append(f'{p}: no register row covers this file')
         for r in decide:
             if r['publish_decision'] == 'withdraw':
                 bad.append(f"{p}: {r['id']} is withdrawn, so the file must not be in the repository")
+            elif r['publish_decision'] == 'private':
+                bad.append(f"{p}: {r['id']} is kept in the private store, so the file must not be in the repository")
     strict = [p for p in published(root) if (root / p).exists()]
     strict += [p for p in files if p.startswith('pipeline/source/')]
     stems = _withdrawn_stems(frows, root)
@@ -339,6 +386,8 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
                        + suggest(p))
         elif any(r['publish_decision'] == 'withdraw' for r in own):
             bad.append(f'{p}: published but withdrawn')
+        elif p not in files and any(r['publish_decision'] == 'private' for r in own):
+            bad.append(f'{p}: published but private')
         text = _published_text(root, p) if stems else ''
         for s in stems:
             if s in text:
@@ -349,6 +398,8 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
         if not any(r['id'] != CATCH_ALL and any(matches(f'pipeline/source/{n}', g) for g in patterns(r, root))
                    for r in frows):
             bad.append(f'pipeline/source/{n}: SOURCES.json names it but no register row covers it')
+        elif not any(r['publish_decision'] == 'private' for r in rows_for(f'pipeline/source/{n}', frows, root)):
+            bad.append(f'pipeline/source/{n}: SOURCES.json names a raw export, so its row must be private (SEC-039)')
     workday = [r for r in srows if r['id'] not in NOT_WORKDAY]
     for p in files:
         if not p.endswith(('.csv', '.json')) or p.startswith(SKIP + ('tests/',)) or not (root / p).is_file():

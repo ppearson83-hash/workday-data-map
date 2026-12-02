@@ -424,7 +424,7 @@ export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, 
 export const SECTIONS = [
   { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
-  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint'] },
+  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
