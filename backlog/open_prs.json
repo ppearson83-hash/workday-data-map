@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/306"
  },
  {
-  "number": 308,
-  "title": "SEC-042: autonomy guard hardening (race-safe ceilings, capped refusal log)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/308"
- },
- {
   "number": 311,
   "title": "AI-011: trace every agent run and enforce model budgets (core 0032)",
   "state": "Draft",
