@@ -180,10 +180,14 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
         if events:
             # only the fields that stand for a field of the plan are selected, so the query cannot read outside it
             bad = evx.outside_plan(mapping, set(plan['fields']))
+            unnamed = [r for r in bad if not mapping['fields'][r].get('field')]
+            if unnamed:     # the data source has no such field (a period end, say): nothing honest could be shaped
+                raise gatemod.PullRefused(f"the data source has no field for: {', '.join(unnamed)}; nothing is read")
             if bad:
                 raise gatemod.PullRefused(f"the plan for these packs names no field for: {', '.join(bad)}")
-            # The plan names catalogue fields (for BP-02, a performance review's); the read takes every business
-            # process type, the row key and a filter field. The notice and the preview say so in full.
+            # The plan names catalogue fields (for BP-02, an event record's and a performance review's); the read
+            # takes every business process type, the row key, a filter field and the source's prompts. The notice
+            # and the preview say so in full.
             cfg['read_scope'] = evx.scope(mapping, set(plan['fields']), today)
         else:
             bad = outside_plan(mapping, plan)

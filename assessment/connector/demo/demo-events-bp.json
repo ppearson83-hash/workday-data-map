@@ -1,12 +1,12 @@
 {
- "about": "ASM-025: the run file template for a gated pull of business process transactions from the Workday demo tenant (dummy data only), shaped into the engine's bp_step table at instance level (assessment/events/README.md). One read-only WQL GET; only the mapped fields that stand for a field of the plan for BP-02 and BP-06 are selected, so the process type and the awaiting step and persons are not read here. It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice.",
+ "about": "ASM-025: the run file template for a gated pull of business process event records (steps) from the Workday demo tenant (dummy data only), shaped into the engine's bp_step table at step level (assessment/events/README.md). It gives BP-02; BP-06 is not assessable on step-level rows and comes from demo-events-bp-instances. One read-only WQL GET; only the mapped fields that stand for a field of the plan for BP-02 are selected (the step, its type, the business process name, the status and the created and completed dates), plus the row key. The awaiting roles and persons and the transaction are not plan fields, so they are not read here: waiting_on comes from the step type and no approver is keyed. No row of this source has been read from a tenant yet, and its prompt form is not proven. It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice.",
  "kind": "events",
- "mapping": "bp_step_wql.json",
+ "mapping": "bp_step_steps_wql.json",
  "retention_days": 30,
  "engine_packs": ["events"],
  "run": {
   "run_id": null,
-  "packs": ["BP-02", "BP-06"],
+  "packs": ["BP-02"],
   "organisation": "Workday demo tenant (dummy data only)",
   "contact": "the project owner",
   "tenant": {"host": null, "name": null},
