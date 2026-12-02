@@ -40,7 +40,7 @@
     "source": "Common org design practice: a manager of one is a layer without a team"
    },
    "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.",
-   "fix_hint": "Remove the layer or give the manager a real team.",
+   "fix_hint": "Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.",
    "basis_ref": "BM-ORG-02"
   },
   {
@@ -78,7 +78,7 @@
     "source": "Bain: best-in-class companies run at most 7 layers; average 8-9"
    },
    "why_it_matters": "Each extra layer slows decisions and distorts information on its way to the top. Bain finds best-in-class firms run at most 7 layers.",
-   "fix_hint": "Remove a layer where a manager has one or two managers below them.",
+   "fix_hint": "Flatten the structure where a manager has one or two managers below them, by re-parenting organisations.",
    "unit": "layers, counting the top role",
    "basis_ref": "BM-ORG-04"
   },

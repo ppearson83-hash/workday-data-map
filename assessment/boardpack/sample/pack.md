@@ -1,14 +1,15 @@
 # Board pack: people assessment (2026-12-01)
 
-134 people. Every manager's team sheet was issued on 2026-12-03 (22 sheets) before this pack. Benchmark library 2026.12.3, pricing library 2026.12.2.
+134 people. Every manager's team sheet was issued on 2026-12-02 (22 sheets) before this pack. Benchmark library 2026.12.3, pricing library 2026.12.2.
 
 ## Summary
 
 - 6 red and 2 amber findings across 19 people checks. (ASM-ORG-02, ASM-JA-02, ASM-JA-03, ASM-RW-02, ASM-RW-04, ASM-PE-02, ASM-RW-01, ASM-DQ-01)
-- Lowest maturity: Org design, Job architecture, Reward, Pay equity, Data quality at 2 of 4 (Defined). (ASM-ORG-02, ASM-JA-02, ASM-JA-03, ASM-RW-01, ASM-RW-02, ASM-RW-04, ASM-PE-02, ASM-DQ-01)
+- Lowest maturity: Org design, Job architecture, Reward, Pay equity, Data quality at 2 of 4 (Defined). (ASM-ORG-01, ASM-ORG-02, ASM-ORG-03, ASM-ORG-04, ASM-ORG-05, ASM-ORG-06, ASM-JA-01, ASM-JA-02, ASM-JA-03, ASM-JA-04, ASM-RW-01, ASM-RW-02, ASM-RW-03, ASM-RW-04, ASM-RW-05, ASM-PE-01, ASM-PE-02, ASM-PE-03, ASM-DQ-01)
 - Staying as you are costs £55,000 to £68,800 a year; none of the priced fixes needs a pay lift. (ASM-RW-02)
-- A further £40,000 to £75,000 is listed below but left out of those figures (heuristic, ill-fitting benchmark, context only, or already counted). (ASM-PE-02)
+- Listed below but left out of those figures (heuristic, ill-fitting benchmark, context only, or already counted): fixing £40,000 to £75,000 a year. (ASM-PE-02)
 - Every finding can be fixed in Workday; none needs you to leave it. (ASM-ORG-02, ASM-JA-02, ASM-JA-03, ASM-RW-02, ASM-RW-04, ASM-PE-02, ASM-RW-01, ASM-DQ-01)
+- Scores for Job architecture, Pay equity rest partly on checks the map only partly supports. (ASM-JA-03, ASM-PE-01)
 
 ## Maturity by pack
 
@@ -17,10 +18,12 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 | Pack | Score | Level | Red | Amber | Green | Not assessable | Findings behind it |
 |---|---|---|---|---|---|---|---|
 | Org design | 2 | Defined | 1 | 0 | 5 | 0 | ASM-ORG-01, ASM-ORG-02, ASM-ORG-03, ASM-ORG-04, ASM-ORG-05, ASM-ORG-06 |
-| Job architecture | 2 | Defined | 2 | 0 | 2 | 0 | ASM-JA-01, ASM-JA-02, ASM-JA-03, ASM-JA-04 |
+| Job architecture | 2 | Defined | 2 | 0 | 2 | 0 | ASM-JA-01, ASM-JA-02, ASM-JA-03*, ASM-JA-04 |
 | Reward | 2 | Defined | 2 | 1 | 2 | 0 | ASM-RW-01, ASM-RW-02, ASM-RW-03, ASM-RW-04, ASM-RW-05 |
-| Pay equity | 2 | Defined | 1 | 0 | 2 | 0 | ASM-PE-01, ASM-PE-02, ASM-PE-03 |
+| Pay equity | 2 | Defined | 1 | 0 | 2 | 0 | ASM-PE-01*, ASM-PE-02, ASM-PE-03 |
 | Data quality | 2 | Defined | 0 | 1 | 0 | 0 | ASM-DQ-01 |
+
+\* the map only partly supports this check from the catalog alone; confirm the data before acting.
 
 ## Operating model signals
 
@@ -34,9 +37,9 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 
 ### ASM-ORG-02: Managers of one (red)
 
-- Measured: 3 (Org design; threshold basis: benchmark)
+- Measured: fewer than 5 (Org design; threshold basis: benchmark)
 - Why it matters: A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.
-- What to do: Remove the layer or give the manager a real team.
+- What to do: Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Fewer than 5 people in that group of managers, so a sum would come close to one person's pay.
 
@@ -50,7 +53,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 
 ### ASM-JA-03: Manager flag that disagrees with the reporting line (red)
 
-- Measured: 3 (Job architecture; threshold basis: heuristic)
+- Measured: fewer than 5 (Job architecture; threshold basis: heuristic)
 - Why it matters: Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not.
 - What to do: Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
 - Verdict: Fix in Workday by configuration or data correction
@@ -63,11 +66,11 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Why it matters: Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.
 - What to do: Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.
 - Verdict: Fix in Workday by configuration or data correction
-- Yearly cost: £55,000 to £68,800 (computed basis: Cost to lift pay below the range minimum to the minimum, plus the yearly pay above the range maximum. The range is solved from each worker's compa-ratio and range penetration, so no range table is needed. On-costs widen the high end.)
+- Yearly cost: staying £55,000 to £68,800 a year (computed basis: Cost to lift pay below the range minimum to the minimum, plus the yearly pay above the range maximum. The range is solved from each worker's compa-ratio and range penetration, so no range table is needed. On-costs widen the high end.)
 
 ### ASM-RW-04: Recent hires paid above longer-serving peers (red)
 
-- Measured: 3 (Reward; threshold basis: practice)
+- Measured: fewer than 5 (Reward; threshold basis: practice)
 - Why it matters: New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.
 - What to do: Review incumbents in the same profile at the next pay review; budget the gap as remediation.
 - Verdict: Fix in Workday by configuration or data correction
@@ -75,11 +78,11 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 
 ### ASM-PE-02: Worker categories with a gap of 5% or more (red)
 
-- Measured: 1 (Pay equity; threshold basis: regulation)
+- Measured: fewer than 5 (Pay equity; threshold basis: regulation)
 - Why it matters: Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.
 - What to do: For each flagged category, document the objective factors or budget remediation within 6 months.
 - Verdict: Fix in Workday by configuration or data correction
-- Yearly cost: £40,000 to £75,000 (regulation basis: In each worker category at or over the 5% trigger, the cost of raising the lower-paid gender's pay in proportion until its median reaches 96% (low, just under the trigger) or 100% (high) of the other gender's median pay per FTE. When ASM-PE-03 is priced, the same unexplained gap counts there.) Left out of the headline: the finding's benchmark does not fit this organisation's size (organisations of 150+ workers, all sectors, EU (joint pay assessment follows the Art. 9 report; 100-149 from 2031), 2023).
+- Yearly cost: fixing £40,000 to £75,000 a year (regulation basis: In each worker category at or over the 5% trigger, the cost of raising the lower-paid gender's pay in proportion until its median reaches 96% (low, just under the trigger) or 100% (high) of the other gender's median pay per FTE. When ASM-PE-03 is priced, the same unexplained gap counts there.) Left out of the headline: the finding's benchmark does not fit this organisation's size (organisations of 150+ workers, all sectors, EU (joint pay assessment follows the Art. 9 report; 100-149 from 2031), 2023).
 
 ### ASM-RW-01: Pay off market position (compa-ratio below 0.80 or above 1.20) (amber)
 

@@ -72,8 +72,15 @@ def support_mark(r, support):
     a, b = support[ref]
     if a == "supported":
         return ""
-    return (f"the map only partly supports check {ref} from the catalog alone ({a}; {b} with the setup layer), "
+    what = "does not support" if a == "not_in_map" else "only partly supports"
+    return (f"the map {what} check {ref} from the catalog alone ({a}; {b} with the setup layer), "
             "so confirm the data before acting")
+
+
+def is_count(r):
+    m = r.get("metric")
+    return isinstance(m, (int, float)) and not isinstance(m, bool) and float(m).is_integer() and not r.get("unit") \
+        and not (float(r.get("amber_max") or 0) <= 1 and 0 < m < 1)
 
 
 def fmt_metric(r):
@@ -82,6 +89,8 @@ def fmt_metric(r):
         return "not assessable"
     if isinstance(m, float) and r.get("unit") is None and float(r.get("amber_max") or 0) <= 1 and 0 <= m <= 1:
         return f"{m:.1%}"
+    if is_count(r) and 0 < m < engine.MIN_COHORT:
+        return f"fewer than {engine.MIN_COHORT}"      # a group under the cohort size is never published
     return f"{m:g}" + (f" {r['unit']}" if r.get("unit") else "")
 
 
@@ -92,6 +101,10 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
     issued = json.loads((Path(sheets_dir) / "issued.json").read_text(encoding="utf-8"))
     if issued.get("as_of") != results.get("as_of"):
         raise BoardPackBlocked(f"the team sheets are for {issued.get('as_of')} but the findings are for {results.get('as_of')}")
+    want = {m["manager"] for m in sheets.leadership(rows, results["as_of"])["managers"]}
+    if want != set(issued["issued"]):
+        raise BoardPackBlocked(f"{len(want - set(issued['issued']))} manager(s) in this extract have no issued team sheet "
+                               "(the sheets were built from a different extract)")
     pricing = price.build(results, rows, currency=currency)
     prices = {f["finding"]: f for f in pricing["findings"]}
     support = map_support(data_dir)
@@ -101,7 +114,7 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
         rs = [r for r in people if r["pack"] == key]
         s, used = score(rs)
         packs.append({"pack": key, "label": label, "score": s, "level": LEVELS.get(s) if s is not None else "Not scored",
-                      "findings": [{"id": r["id"], "status": r["status"]} for r in rs],
+                      "findings": [{"id": r["id"], "status": r["status"], "support_mark": support_mark(r, support)} for r in rs],
                       "counts": {k: sum(r["status"] == k for r in rs) for k in ("red", "amber", "green", "not_assessable")},
                       "assessed": len(used), "checks": len(rs)})
     shown = []
@@ -114,21 +127,25 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
                       "verdict": p.get("verdict_label"),
                       "price": (None if not p.get("priced") else
                                 {"low": p["low"], "high": p["high"], "basis": p["basis"], "rule": p["rule"],
+                                 **{k: p[k] for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")},
                                  "in_total": p["in_total"], "excluded_because": p.get("excluded_because")}),
                       "not_priced": p.get("not_priced"), "support_mark": support_mark(r, support)})
     by = {r["id"]: r for r in people}
-    signals = [{"id": i, "label": label, "value": fmt_metric(by[i]), "status": by[i]["status"]}
+    signals = [{"id": i, "label": label, "value": fmt_metric(by[i]), "status": by[i]["status"],
+                "support_mark": support_mark(by[i], support)}
                for i, label in (("ASM-ORG-04", "Layers from the top"), ("ASM-ORG-01", "Managers with one or two reports"),
                                 ("ASM-ORG-03", "Managers with more than 15 reports"),
                                 ("ASM-ORG-05", "Manager share of base pay"), ("ASM-JA-01", "Job profiles with one person"))
                if i in by]
-    return {"as_of": results["as_of"], "today": today, "population": results.get("population"),
+    excl = [f for f in pricing["findings"] if f["priced"] and not f["in_total"]]
+    return {"as_of": results["as_of"], "population": results.get("population"),
             "library_version": results.get("library_version"), "pricing_version": pricing["library_version"],
             "sheets_issued_on": max(issued["issued"].values()) if issued["issued"] else None,
             "managers_with_sheets": len(issued["issued"]), "score_rule": SCORE_RULE, "packs": packs,
             "findings": shown, "signals": signals, "money": pricing["rollup"], "currency": currency,
-            "excluded": [{"id": f["finding"], "low": f["low"], "high": f["high"], "why": f["excluded_because"]}
-                         for f in pricing["findings"] if f["priced"] and not f["in_total"]],
+            "excluded": [{"id": f["finding"], "low": f["low"], "high": f["high"], "why": f["excluded_because"],
+                          **{k: f[k] for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")}} for f in excl],
+            "excluded_money": {k: sum(f[k] for f in excl) for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")},
             "pay_definition": pricing["pay_definition"]}
 
 
@@ -136,6 +153,16 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
 
 def rg(a, b, c):
     return price.fmt(a, c) if a == b else f"{price.fmt(a, c)} to {price.fmt(b, c)}"
+
+
+def split(x, c):
+    """Staying and fixing kept apart; they are never added together."""
+    parts = []
+    if x["staying_high"]:
+        parts.append(f"staying {rg(x['staying_low'], x['staying_high'], c)} a year")
+    if x["fixing_high"]:
+        parts.append(f"fixing {rg(x['fixing_low'], x['fixing_high'], c)} a year")
+    return " and ".join(parts) or "nothing"
 
 
 def lines(doc):
@@ -151,19 +178,25 @@ def lines(doc):
     if lowest:
         names = ", ".join(p["label"] for p in lowest)
         out.append((f"Lowest maturity: {names} at {lowest[0]['score']} of 4 ({lowest[0]['level']}).",
-                    [f["id"] for p in lowest for f in p["findings"] if f["status"] in ("red", "amber")]))
-    fixing = (f"fixing the priced gaps costs {rg(m['fixing_low'], m['fixing_high'], c)} a year in pay lifts. "
-              "The two are not added together." if m["fixing_high"] else "none of the priced fixes needs a pay lift.")
-    out.append((f"Staying as you are costs {rg(m['staying_low'], m['staying_high'], c)} a year; {fixing}", priced_in))
+                    [f["id"] for p in lowest for f in p["findings"] if f["status"] in POINTS]))
+    if priced_in:
+        fixing = (f"fixing the priced gaps costs {rg(m['fixing_low'], m['fixing_high'], c)} a year in pay lifts. "
+                  "The two are not added together." if m["fixing_high"] else "none of the priced fixes needs a pay lift.")
+        out.append((f"Staying as you are costs {rg(m['staying_low'], m['staying_high'], c)} a year; {fixing}", priced_in))
     if doc["excluded"]:
-        out.append((f"A further {rg(m['excluded_low'], m['excluded_high'], c)} is listed below but left out of those "
-                    "figures (heuristic, ill-fitting benchmark, context only, or already counted).",
-                    [e["id"] for e in doc["excluded"]]))
+        x = doc["excluded_money"]
+        out.append((f"Listed below but left out of those figures (heuristic, ill-fitting benchmark, context only, or "
+                    f"already counted): {split(x, c)}.", [e["id"] for e in doc["excluded"]]))
     leave = [f["id"] for f in doc["findings"] if f["verdict"] and f["verdict"].startswith("Cannot")]
-    out.append(((f"{len(leave)} finding(s) cannot be fixed without leaving Workday." if leave else
-                 "Every finding can be fixed in Workday; none needs you to leave it."),
-                leave or [f["id"] for f in doc["findings"]]))
-    return out
+    if doc["findings"]:
+        out.append(((f"{len(leave)} finding(s) cannot be fixed without leaving Workday." if leave else
+                     "Every finding can be fixed in Workday; none needs you to leave it."),
+                    leave or [f["id"] for f in doc["findings"]]))
+    partial = [p["label"] for p in doc["packs"] if p["score"] is not None and any(f["support_mark"] for f in p["findings"])]
+    if partial:
+        out.append((f"Scores for {', '.join(partial)} rest partly on checks the map only partly supports.",
+                    [f["id"] for p in doc["packs"] if p["label"] in partial for f in p["findings"] if f["support_mark"]]))
+    return [(t, ids) for t, ids in out if ids]
 
 
 def markdown(doc):
@@ -178,16 +211,17 @@ def markdown(doc):
     for p in doc["packs"]:
         k = p["counts"]
         o.append(f"| {p['label']} | {'' if p['score'] is None else p['score']} | {p['level']} | {k['red']} | {k['amber']} | "
-                 f"{k['green']} | {k['not_assessable']} | {', '.join(f['id'] for f in p['findings'])} |")
+                 f"{k['green']} | {k['not_assessable']} | {', '.join(f['id'] + ('*' if f['support_mark'] else '') for f in p['findings'])} |")
+    o += ["", "\\* the map only partly supports this check from the catalog alone; confirm the data before acting."]
     o += ["", "## Operating model signals", ""]
-    o += [f"- {s['label']}: {s['value']} ({s['status']}, {s['id']})" for s in doc["signals"]]
+    o += [f"- {s['label']}: {s['value']} ({s['status']}, {s['id']}{'*' if s['support_mark'] else ''})" for s in doc["signals"]]
     o += ["", "## Findings", ""]
     for f in doc["findings"]:
         o += [f"### {f['id']}: {f['title']} ({f['status']})", "", f"- Measured: {f['metric']} ({f['pack']}; threshold basis: {f['basis']})",
               f"- Why it matters: {f['why']}", f"- What to do: {f['todo']}", f"- Verdict: {f['verdict']}"]
         if f["price"]:
             p = f["price"]
-            o.append(f"- Yearly cost: {rg(p['low'], p['high'], c)} ({p['basis']} basis: {p['rule']})"
+            o.append(f"- Yearly cost: {split(p, c)} ({p['basis']} basis: {p['rule']})"
                      + ("" if p["in_total"] else f" Left out of the headline: {p['excluded_because']}."))
         else:
             o.append(f"- Yearly cost: not priced. {f['not_priced']}")
@@ -235,20 +269,22 @@ def html_page(doc):
          f'<div class="tile"><div class="n">{sum(f["status"] == "red" for f in doc["findings"])}</div><div class="l">{dot("red")}Red findings</div></div>',
          f'<div class="tile"><div class="n">{e(rg(m["staying_low"], m["staying_high"], c))}</div><div class="l">Staying as you are, a year</div></div>',
          f'<div class="tile"><div class="n">{e(rg(m["fixing_low"], m["fixing_high"], c))}</div><div class="l">Fixing, a year in pay lifts</div></div>',
-         f'<div class="tile"><div class="n">{e(rg(m["excluded_low"], m["excluded_high"], c))}</div><div class="l">Listed, left out of the headline</div></div></div>',
+         f'<div class="tile"><div class="n">{len(doc["excluded"])}</div><div class="l">Priced findings listed but left out of the headline</div></div></div>',
          '<h2>Summary</h2><div class="panel">']
     o += [f'<div class="insight"><div></div><div><p>{e(t)}</p><p class="ids">{e(", ".join(ids))}</p></div></div>' for t, ids in lines(doc)]
     o += ['</div>', f'<h2>Maturity by pack</h2><div class="panel">{maturity_chart(doc)}<p class="basis">{e(doc["score_rule"])}</p>',
           '<details><summary>Findings behind each score</summary><table><tr><th>Pack</th><th>Score</th><th>Findings</th></tr>']
     o += [f'<tr><td>{e(p["label"])}</td><td class="num">{"" if p["score"] is None else p["score"]}</td><td>'
-          + ", ".join(f'{dot(f["status"])} {e(f["id"])}' for f in p["findings"]) + '</td></tr>' for p in doc["packs"]]
+          + ", ".join(f'{dot(f["status"])} {e(f["id"])}' + ("*" if f["support_mark"] else "") for f in p["findings"]) + '</td></tr>'
+          for p in doc["packs"]]
+    o += ['<tr><td colspan="3" class="ids">* the map only partly supports this check from the catalog alone; confirm the data before acting.</td></tr>']
     o += ['</table></details></div>', '<h2>Operating model signals</h2><div class="panel"><table>']
-    o += [f'<tr><td>{dot(s["status"])} {e(s["label"])}</td><td class="num">{e(s["value"])}</td><td class="ids">{e(s["id"])}</td></tr>'
+    o += [f'<tr><td>{dot(s["status"])} {e(s["label"])}</td><td class="num">{e(s["value"])}</td><td class="ids">{e(s["id"])}{"*" if s["support_mark"] else ""}</td></tr>'
           for s in doc["signals"]]
     o += ['</table></div>', '<h2>Findings</h2><div class="cards">']
     for f in doc["findings"]:
         p = f["price"]
-        cost = (e(rg(p["low"], p["high"], c)) + f' <span class="ids">({e(p["basis"])} basis)</span>'
+        cost = (e(split(p, c)) + f' <span class="ids">({e(p["basis"])} basis)</span>'
                 + ("" if p["in_total"] else f'<br><span class="ids">Left out of the headline: {e(p["excluded_because"])}</span>')
                 if p else f'Not priced. <span class="ids">{e(f["not_priced"] or "")}</span>')
         o.append(f'<article class="card"><header><div><h3>{e(f["title"])}</h3><p class="sub">{e(f["id"])} · {e(f["pack"])} · measured {e(f["metric"])}</p></div>'
@@ -268,6 +304,9 @@ def main(argv=None):
     ap.add_argument("--currency", default="GBP")
     ap.add_argument("--format", choices=("md", "json", "html"), default="md")
     a = ap.parse_args(argv)
+    import datetime
+    if a.today > datetime.date.today().isoformat():
+        sys.exit(f"board pack not generated: --today {a.today} is after the real date, and the team sheet gate needs the real date")
     try:
         doc = build(json.load(open(a.results, encoding="utf-8")), engine.read_tsv(a.extract), a.sheets_dir, a.today,
                     currency=a.currency)
