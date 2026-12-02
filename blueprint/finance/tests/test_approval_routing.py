@@ -372,3 +372,82 @@ def test_an_agent_learns_nothing_from_fin_decide(db):
     b = db.decide('m200b', str(uuid.uuid4()), agent='helper', check=False)
     assert a.returncode != 0 and b.returncode != 0
     assert a.stderr.splitlines()[0] == b.stderr.splitlines()[0]
+
+
+# ---- security review round 2 ---------------------------------------------------------------------------------------
+
+def delegate(db, delegator, to):
+    db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
+                          values ('task.delegated', 'person', '{pid(delegator)}', 'fin_test') returning id)
+               insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
+               select '{pid(delegator)}', '{pid(to)}', daterange(current_date, current_date + 5), id from e""")
+
+
+def test_the_creator_cannot_approve_as_a_delegate_when_someone_else_is_the_subject(db):
+    # The claimant is the subject; m200 created the claim. m100b (CC100's holder) delegates to m200.
+    doc = document(db, [(13, [('cost_center', 'CC100', 1)])], doc_type='expense_report',
+                   created_by=pid('m200'), party=pid('claimant'))
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m100b']['id']
+    delegate(db, 'm100b', 'm200')
+    try:
+        r = db.decide('m200', task, check=False)
+        assert r.returncode != 0 and 'no open task' in r.stderr
+        # Deciding in the plain inbox does not get round it: the document will not count that approval.
+        db.as_person('m200', f"select inbox_decide('{task}', 'approved')")
+        r = db.as_person('m200', f"select fin_sync_document_approval('{doc}')", check=False)
+        assert r.returncode != 0 and 'approved by a person it is for' in r.stderr
+        assert db.state(doc) == 'submitted'
+    finally:
+        db.run(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid('m200')}'")
+
+
+def test_the_controller_fallback_carries_the_approve_duty(db):
+    assert db.run("select count(*) from sod_role_duty where role_code = 'finance_controller' "
+                  "and duty_code = 'approve_finance_document'") == '1'
+    db.run(f"""insert into role_assignment (position_id, role_code, scope)
+               select '{pid('sec')}', 'security_admin', 'all' where not exists (
+                 select 1 from role_assignment where position_id = '{pid('sec')}' and role_code = 'security_admin')""")
+    r = db.run(f"insert into role_assignment (position_id, role_code, scope) values ('{pid('sec')}', 'finance_controller', 'all')",
+               check=False)
+    assert r.returncode != 0 and 'segregation of duties' in r.stderr
+
+
+def test_two_finance_controllers_are_refused_not_picked(db):
+    db.run(f"{cost_center('CC-NOBODY')} insert into role_assignment (position_id, role_code, scope) "
+           f"values ('{pid('m200b')}', 'finance_controller', 'all')")
+    try:
+        assert db.run(f"select fin_company_controller('{CO}', current_date)") == ''
+        vacancies = json.loads(db.as_person('sub', "select json_agg(v) from fin_approval_vacancies() v").stdout.strip())
+        empty = next(v for v in vacancies if v['value_code'] == 'CC-NOBODY')
+        assert empty['fallback_person_id'] is None and 'two finance_controllers' in empty['fallback_reason']
+        doc = document(db, [(14, [('cost_center', 'CC-NOBODY', 1)])])
+        r = db.submit('sub', doc, check=False)
+        assert r.returncode != 0 and 'two finance_controllers' in r.stderr
+        assert db.state(doc) == 'draft'
+    finally:
+        db.run(f"delete from role_assignment where position_id = '{pid('m200b')}' and role_code = 'finance_controller'")
+
+
+def test_an_agent_session_cannot_sync_a_document(db):
+    doc = document(db, [(15, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    r = db.as_person('m200', f"select fin_sync_document_approval('{doc}')", agent='ap-assistant', check=False)
+    assert r.returncode != 0 and 'agent session' in r.stderr
+
+
+def test_state_moves_only_along_the_lifecycle_even_for_the_owner(db):
+    draft = document(db, [(16, [('cost_center', 'CC200', 1)])])
+    for to in ('posted', 'approved', 'paid'):
+        r = db.run(f"update document set state = '{to}' where id = '{draft}'", check=False)
+        assert r.returncode != 0 and 'cannot move' in r.stderr
+    r = db.run(f"update document set state = 'submitted' where id = '{draft}'", check=False)
+    assert r.returncode != 0 and 'only through its approval process' in r.stderr
+    db.submit('sub', draft)
+    r = db.run(f"update document set state = 'approved' where id = '{draft}'", check=False)
+    assert r.returncode != 0 and 'only through its approval process' in r.stderr
+    r = db.run(f"update document set state = 'draft' where id = '{draft}'", check=False)
+    assert r.returncode != 0 and 'only through its approval process' in r.stderr
+    approve_all(db, draft)
+    assert db.state(draft) == 'approved'
+    db.run(f"update document set state = 'posted' where id = '{draft}'")

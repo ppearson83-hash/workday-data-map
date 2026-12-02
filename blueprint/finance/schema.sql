@@ -1332,7 +1332,7 @@ insert into sod_duty values ('approve_finance_document', 'Approve finance docume
 insert into sod_role_duty values
   ('cost_center_manager', 'approve_finance_document'), ('fund_manager', 'approve_finance_document'),
   ('region_costing_manager', 'approve_finance_document'), ('budget_owner', 'approve_finance_document'),
-  ('project_manager', 'approve_finance_document')
+  ('project_manager', 'approve_finance_document'), ('finance_controller', 'approve_finance_document')
   on conflict do nothing;
 insert into sod_rule (code, kind, duty_a, duty_b, description) values
   ('roles_and_finance_approval', 'toxic_pair', 'assign_roles', 'approve_finance_document',
@@ -1391,6 +1391,24 @@ begin
           using errcode = 'check_violation';
       end if;
       return old;
+    end if;
+    -- State moves only along the lifecycle, and in and out of submitted only with the bound approval process.
+    if new.state is distinct from old.state then
+      if not (old.state, new.state) in (('draft','submitted'), ('draft','canceled'), ('submitted','approved'), ('submitted','draft'),
+                                         ('approved','posted'), ('approved','canceled'), ('posted','paid'), ('posted','reversed'),
+                                         ('posted','closed'), ('paid','closed'), ('paid','reversed')) then
+        raise exception 'document %: % cannot move to %', coalesce(old.number, old.id::text), old.state, new.state
+          using errcode = 'check_violation';
+      end if;
+      if (old.state, new.state) in (('draft','submitted'), ('submitted','approved'), ('submitted','draft'))
+         and not exists (select 1 from fin_document_approval b join bp_instance i on i.id = b.bp_instance_id
+                          where b.document_id = old.id
+                            and i.status = case new.state when 'submitted' then 'in_progress' when 'approved' then 'approved'
+                                                          else i.status end
+                            and (new.state <> 'draft' or i.status in ('denied', 'cancelled'))) then
+        raise exception 'document %: % to % happens only through its approval process', coalesce(old.number, old.id::text),
+          old.state, new.state using errcode = 'check_violation';
+      end if;
     end if;
     if old.state <> 'draft' and (new.doc_type, new.company_id, new.doc_date, new.currency, new.total, new.party_id, new.created_by)
                                  is distinct from
@@ -1452,11 +1470,13 @@ language sql stable security definer as $$
   select (fin_value_holder(p_role, p_value, p_on)).person_id
 $$;
 
--- The person holding finance_controller for a company on p_on (scope all, or an org or org subtree reaching the
--- company's own org unit), or null.
-create function fin_company_controller(p_company uuid, p_on date, p_exclude uuid[] default '{}') returns uuid
+-- The active people holding finance_controller for a company on p_on (scope all, or an org or org subtree reaching
+-- the company's own org unit), less p_exclude: (person, candidates). person is null unless exactly one remains, so two
+-- controllers are never resolved by picking one.
+create function fin_company_controllers(p_company uuid, p_on date, p_exclude uuid[] default '{}',
+                                        out person_id uuid, out candidates int)
 language sql stable security definer as $$
-  select h.person_id
+  select case when count(distinct h.person_id) = 1 then min(h.person_id::text)::uuid end, count(distinct h.person_id)::int
     from role_assignment ra cross join lateral approver_holder(ra.position_id, p_on) h
    where ra.role_code = 'finance_controller' and ra.valid_during @> p_on and h.status = 'active'
      and h.person_id <> all (coalesce(p_exclude, '{}'))
@@ -1466,8 +1486,12 @@ language sql stable security definer as $$
                         and (o.id = ra.org_unit_id
                              or (ra.scope = 'org_subtree'
                                  and exists (select 1 from org_closure c where c.ancestor_id = ra.org_unit_id and c.descendant_id = o.id)))))
-   order by (ra.scope = 'all'), lower(ra.valid_during) desc, h.person_id
-   limit 1
+$$;
+
+-- The single finance controller for a company on p_on, or null (none, or more than one).
+create function fin_company_controller(p_company uuid, p_on date, p_exclude uuid[] default '{}') returns uuid
+language sql stable security definer as $$
+  select (fin_company_controllers(p_company, p_on, p_exclude)).person_id
 $$;
 
 -- Who a value's approvals go to on p_on for a document of p_company: (approver, normal holder, reason). reason is null
@@ -1512,9 +1536,11 @@ begin
       return;
     end if;
   end loop;
-  -- 2. the company's finance controller
+  -- 2. the company's finance controller, when there is exactly one
   approver := fin_company_controller(p_company, p_on, p_exclude);
-  reason := why || case when approver is not null then ':company finance_controller' else '' end;
+  reason := why || case when approver is not null then ':company finance_controller'
+                        when (fin_company_controllers(p_company, p_on, p_exclude)).candidates > 1 then ':two finance_controllers'
+                        else '' end;
 end $$;
 
 -- The people a document is for or from, who may not approve it: its creator and, for a worker party, that worker.
@@ -1619,7 +1645,9 @@ begin
       rt := fin_route_value(r.rcode, r.id, r.company_id, p_on, '{}');
       fallback_person_id := rt.approver;
       fallback_reason := coalesce(split_part(rt.reason, ':', 2), '');
-      fallback_reason := case when rt.approver is null then 'none: submissions are refused' else fallback_reason end;
+      fallback_reason := case when rt.approver is not null then fallback_reason
+                              when rt.reason like '%two finance_controllers%' then 'none: two finance_controllers, submissions are refused'
+                              else 'none: submissions are refused' end;
     end if;
     return next;
   end loop;
@@ -1730,6 +1758,12 @@ begin
   end if;
   select * into i from bp_instance where id = b.bp_instance_id for update;
   if i.status = 'approved' then
+    if exists (select 1 from bp_task t where t.bp_instance_id = i.id and t.status = 'approved'
+                and (t.decided_by = any (fin_document_people(p_document))
+                     or t.on_behalf_of_person_id = any (fin_document_people(p_document)))) then
+      raise exception 'document %: approved by a person it is for, so the approval does not count', p_document
+        using errcode = 'check_violation';
+    end if;
     if fin_document_hash(p_document) <> b.routed_hash then
       raise exception 'document %: it changed after it was submitted, so the approval does not cover it', p_document
         using errcode = 'check_violation';
@@ -1762,6 +1796,9 @@ create function fin_sync_document_approval(p_document uuid) returns text
 language plpgsql volatile security definer as $$
 declare me uuid := core_person_id(); inst uuid; co uuid;
 begin
+  if core_via_agent() is not null then
+    raise exception 'document approval: an agent session cannot move a document; the person does' using errcode = 'insufficient_privilege';
+  end if;
   if core_writer_kind() <> 'owner' then
     select b.bp_instance_id, d.company_id into inst, co
       from fin_document_approval b join document d on d.id = b.document_id where b.document_id = p_document;
@@ -1791,10 +1828,16 @@ begin
   if doc is null then   -- the same refusal inbox_decide gives a task you may not see
     raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
   end if;
+  -- Nobody the document is for decides it, directly or for someone else.
+  if core_person_id() = any (fin_document_people(doc))
+     or (inbox_access(p_task, core_person_id())).on_behalf_of = any (fin_document_people(doc)) then
+    raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
+  end if;
   r := inbox_decide(p_task, p_decision, p_comment);
   return r || jsonb_build_object('document_state', fin_sync_document_approval_core(doc));
 end $$;
 
+revoke execute on function fin_company_controllers(uuid, date, uuid[]) from public;
 revoke execute on function fin_document_hash(uuid), fin_document_frozen(), fin_value_holder(text, uuid, date),
   fin_dimension_role_holder(text, uuid, date), fin_company_controller(uuid, date, uuid[]),
   fin_route_value(text, uuid, uuid, date, uuid[]), fin_document_people(uuid), fin_resolve_approvers(uuid, date, uuid[]),
@@ -1806,7 +1849,7 @@ grant execute on function fin_document_approvers(uuid, date), fin_approval_vacan
 do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
 begin
-  foreach f in array array['fin_document_hash(uuid)', 'fin_document_frozen()', 'fin_value_holder(text, uuid, date)',
+  foreach f in array array['fin_company_controllers(uuid, date, uuid[])', 'fin_document_hash(uuid)', 'fin_document_frozen()', 'fin_value_holder(text, uuid, date)',
                            'fin_dimension_role_holder(text, uuid, date)', 'fin_company_controller(uuid, date, uuid[])',
                            'fin_route_value(text, uuid, uuid, date, uuid[])', 'fin_document_people(uuid)',
                            'fin_resolve_approvers(uuid, date, uuid[])', 'fin_require_finance_role(uuid, text)',
