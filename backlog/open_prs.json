@@ -46,5 +46,17 @@
   "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
+ },
+ {
+  "number": 215,
+  "title": "ASM-011 follow-up: catalogue read sources for BP and PSA event checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/215"
+ },
+ {
+  "number": 216,
+  "title": "migrate: ledger history through the blueprint ledger tables (INT-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/216"
  }
 ]
