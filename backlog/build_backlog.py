@@ -3,9 +3,9 @@
 Area files are the source of truth for items; edit those (or let a PM agent), then rerun."""
 import json, glob, os, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment", "tenant-health", "integration", "agents-activity"]
+ORDER = ["data-map", "ai-platform", "security", "hr", "psa", "finance", "assessment", "tenant-health", "integration", "agents-activity", "tenant-build"]
 NAMES = {"data-map": "Data map and explorer", "ai-platform": "AI/agent platform and MCP", "security": "Security and trust",
-         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment", "tenant-health": "Tenant health", "integration": "Integration build engine", "agents-activity": "Agents and activity"}
+         "hr": "HR system", "psa": "PSA system", "finance": "Finance system", "assessment": "Setup and operating model assessment", "tenant-health": "Tenant health", "integration": "Integration build engine", "agents-activity": "Agents and activity", "tenant-build": "Tenant build"}
 EFF = {"S": 1, "M": 2, "L": 3, "XL": 4}
 areas = {}
 for p in glob.glob(os.path.join(ROOT, "backlog/areas/*.json")):

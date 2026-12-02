@@ -157,5 +157,16 @@
   "areas": [
    "agents-activity"
   ]
+ },
+ {
+  "key": "tenant-build",
+  "name": "Tenant build",
+  "owns": [
+   "tenantbuild/",
+   ".github/workflows/tenant-build.yml"
+  ],
+  "areas": [
+   "tenant-build"
+  ]
  }
 ]
