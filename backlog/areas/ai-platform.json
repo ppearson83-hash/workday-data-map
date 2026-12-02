@@ -150,7 +150,7 @@
     "FIN-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 (act-tool schemas generated from bp_definition.input_schema, under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 (19 tools, no generator)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-005",

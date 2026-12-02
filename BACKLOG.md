@@ -816,7 +816,7 @@ Personas: caio, cfo, manager, cio. From wishes: CAIO-16, CFO-16, MGR-22, CFO-29.
 
 ### AI-004 Stand up the single command registry that generates MCP tools, validators and docs
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status picked
 
 **Problem.** PSA lists 19 hand-specified tools and HR says tool schemas are generated from bp_definition.input_schema, but no generator exists. Hand-written schemas will drift from the API as soon as a process changes.
 
