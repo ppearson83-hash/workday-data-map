@@ -21,7 +21,7 @@
 alter table bp_task add column on_behalf_of_person_id uuid references person;   -- HR-003 delegation fills it
 alter table bp_task add column normal_assignee_person_id uuid references person; -- who it would normally have gone to
 alter table bp_task add column fallback_reason text
-  check (fallback_reason in ('vacant','manager_terminated','manager_is_subject','manager_is_initiator','top_of_tree'));
+  check (fallback_reason in ('vacant','manager_terminated','manager_is_subject','manager_is_initiator','top_of_tree','no_assignment'));
 comment on column bp_task.on_behalf_of_person_id is 'The person the assignee acts for under a dated delegation (HR-003). Null when they act for themselves.';
 comment on column bp_task.normal_assignee_person_id is 'Who the role would normally resolve to, recorded when a fallback was used.';
 comment on column bp_task.fallback_reason is 'Why the task did not go to the normal assignee (HR-026). Null when it did.';
@@ -92,7 +92,7 @@ language plpgsql stable security definer set search_path from current as $$
 declare
   subject_person uuid;
   org record; h_emp uuid; h_person uuid; h_status text;
-  normal uuid; first_seen boolean := false; reason text; owner uuid;
+  normal uuid; first_seen boolean := false; saw_org boolean := false; reason text; owner uuid;
 begin
   if p_role is distinct from 'manager' then
     raise exception 'no resolution rule for approver role %', p_role using errcode = 'invalid_parameter_value';
@@ -110,6 +110,7 @@ begin
     where a.employment_id = p_subject_employment_id and a.valid_during @> p_on and upper_inf(a.recorded_during)
     order by c.depth
   loop
+    saw_org := true;
     h_emp := null; h_person := null; h_status := null;
     if org.manager_position_id is not null then
       select x.employment_id, x.person_id, x.status into h_emp, h_person, h_status
@@ -139,16 +140,19 @@ begin
     end if;
   end loop;
 
-  select p.id into owner from approval_setting s join person p on p.public_id = s.value where s.key = 'hr_owner_public_id';
+  -- The HR owner must still be employed: a departed owner is the same as none.
+  select p.id into owner from approval_setting s join person p on p.public_id = s.value
+  where s.key = 'hr_owner_public_id'
+    and exists (select 1 from employment e where e.person_id = p.id and e.status = 'active');
   if owner is null then
-    raise exception 'no approver for %: the top of the tree was reached and no HR owner is configured', p_subject_employment_id
+    raise exception 'no approver for %: the top of the tree was reached and no active HR owner is configured', p_subject_employment_id
       using errcode = 'invalid_parameter_value';
   end if;
   if owner = subject_person or owner = p_initiator_person_id then
     raise exception 'no approver for %: the HR owner is the subject or the initiator', p_subject_employment_id
       using errcode = 'invalid_parameter_value';
   end if;
-  return query select owner, normal, coalesce(reason, 'top_of_tree');
+  return query select owner, normal, coalesce(reason, case when saw_org then 'top_of_tree' else 'no_assignment' end);
 end $$;
 comment on function resolve_approver(text, uuid, uuid, date) is 'HR-026: the named approver for a role and subject, the person it would normally be, and why a fallback was used. Use it whenever a task is created.';
 
@@ -256,4 +260,18 @@ begin
                                'approver_person_id', appr.assignee_person_id, 'fallback_reason', appr.fallback_reason);
   insert into leave_idempotency (person_id, action, key, params, result) values (me, 'submit', p_idempotency_key, params, result);
   return result;
+end $$;
+
+-- Pin every security definer function of the leave slice and of this migration to the core schema with pg_temp
+-- last. SET search_path FROM CURRENT (0010) left pg_temp implicit, which Postgres searches first, so a caller's
+-- temporary table named approval_setting, org_unit or leave_request could have redirected them. Same pattern as
+-- org_closure_rebuild() in 0003.
+do $$ declare f text; begin
+  foreach f in array array[
+    'leave_actor()', 'leave_balance_of(uuid, text)',
+    'leave_submit(text, date, date, text, text, boolean, text)', 'leave_decide(uuid, text, text, text, boolean, text)',
+    'leave_me()', 'leave_my_requests()', 'leave_my_approvals()', 'leave_demo_sign_in(text)',
+    'approver_holder(uuid, date)', 'org_manager_of(uuid, date)', 'resolve_approver(text, uuid, uuid, date)'] loop
+    execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
+  end loop;
 end $$;

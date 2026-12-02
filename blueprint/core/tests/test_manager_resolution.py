@@ -87,7 +87,7 @@ def test_top_of_the_tree_goes_to_the_hr_owner_never_to_nobody(db):
     assert resolve(db, 1) == (pid(2), '-', 'top_of_tree')
     # With nobody configured it is an error, not a task for nobody.
     r = q(db, f"begin; delete from approval_setting; select * from resolve_approver('manager', '{emp(1)}'); rollback;", check=False)
-    assert r.returncode and 'no HR owner is configured' in r.stderr
+    assert r.returncode and 'no active HR owner is configured' in r.stderr
 
 
 def test_open_approval_task_with_a_role_must_name_its_assignee(db):
@@ -119,3 +119,28 @@ select t.assignee_person_id || '|' || t.fallback_reason || '|' || coalesce(t.nor
 from bp_task t join leave_request r on r.bp_task_id = t.id where r.requester_person_id = '{pid(1)}';
 rollback;""").stdout.strip().splitlines()[-1]
     assert out == f"{pid(2)}|top_of_tree|-"
+
+
+def test_a_temporary_table_cannot_redirect_routing(db):
+    # A caller's temp table named like a core table must not stand in for it inside the security definer functions.
+    out = q(db, f"""begin; set local role core_app; set local app.person_id = '{pid(1)}';
+create temp table approval_setting (key text, value text);
+insert into approval_setting values ('hr_owner_public_id', 'P-000150');
+create temp table leave_request (id uuid);
+select leave_submit('ANNUAL', current_date + 40, current_date + 46, null, 'mgr-test-temp')->>'approver_person_id';
+rollback;""").stdout.strip().splitlines()[-1]
+    assert out == pid(2)
+
+
+def test_a_departed_hr_owner_is_not_used(db):
+    term = f"update employment set status = 'terminated' where id = '{emp(2)}';"
+    r = q(db, f"begin; {term} select * from resolve_approver('manager', '{emp(1)}'); rollback;", check=False)
+    assert r.returncode and 'no active HR owner' in r.stderr
+
+
+def test_a_worker_with_no_assignment_goes_to_the_hr_owner_with_that_reason(db):
+    setup = f"""
+insert into employment (id, person_id, worker_number, worker_type, status, hire_date)
+values ('{uid('employment', 9002)}', '{pid(150)}', 'W09002', 'employee', 'active', '2020-01-01');"""
+    out = q(db, f"begin; {setup} select assignee_person_id || '|' || fallback_reason from resolve_approver('manager', '{uid('employment', 9002)}'); rollback;").stdout.strip().splitlines()[-1]
+    assert out == f"{pid(2)}|no_assignment"
