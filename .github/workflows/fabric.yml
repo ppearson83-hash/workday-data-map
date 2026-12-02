@@ -1,13 +1,13 @@
 name: fabric
-# FAB-001/002 and INT-029: build the synthetic staging run from the core seed, check the shared staging contract,
+# FAB-001/002 and INT-029: build the synthetic staging run from the core, HR, Finance and PSA seeds, check the shared staging contract,
 # rebuild the Microsoft Fabric items from it and fail if the committed fabric/workspace or fabric/out are stale.
 # Deploy (FAB-002) runs only by hand from main, in the `fabric` environment, so no fork or PR can reach its secrets.
 on:
   pull_request:
-    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/finance/schema.sql', 'blueprint/finance/seed/**', 'blueprint/psa/migrations/**', 'blueprint/psa/seed/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
   push:
     branches: [main]
-    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/finance/schema.sql', 'blueprint/finance/seed/**', 'blueprint/psa/migrations/**', 'blueprint/psa/seed/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
   workflow_dispatch:
     inputs:
       deploy:

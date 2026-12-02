@@ -175,7 +175,7 @@
     {
       "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
-      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets"],
+      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
       "paths": ["staging"],
       "ai": [],
       "docs": "staging"
