@@ -141,3 +141,47 @@ def test_change_that_only_follows_a_removal_is_not_reported():
     assert d["tables"]["removed"] == ["b"] and d["columns"]["removed"] == []
     assert d["columns"]["changed"] == []
     assert d["tables"]["changed"] == [{"id": "a", "changes": {"pk": {"from": "id", "to": "key"}}}]
+
+
+def test_renamed_table_flags_rows_citing_its_columns(tmp_path):
+    t = lambda: {"business_object": "X", "pk": "id", "domains": []}
+    c = lambda: {"data_type": "VARCHAR", "key": None, "ref_tables": [], "column_domains": []}
+    cols = ("id", "workday_id", "display_id", "amount", "currency")
+    old = {"tables": {"pay_line": t()}, "columns": {f"pay_line.{x}": c() for x in cols}, "operations": {}, "domains": {}}
+    new = {"tables": {"pay_line_v2": t()}, "columns": {f"pay_line_v2.{x}": c() for x in cols}, "operations": {}, "domains": {}}
+    d = map_diff.diff_builds(old, new)
+    assert d["tables"]["renamed"] == [{"from": "pay_line", "to": "pay_line_v2"}]
+    assert all(d["columns"][s] == [] for s in ("added", "removed", "renamed", "changed"))
+    (tmp_path / "facts.csv").write_text("id,table,col,ref\n1,pay_line,pay_line.amount,column:pay_line.currency\n2,other,other.x,table:other\n")
+    man = {"files": [{"path": "facts.csv", "format": "csv", "primary_key": ["id"], "keys": [
+        {"column": "table", "kind": "table_id"}, {"column": "col", "kind": "column_ref"}, {"column": "ref", "kind": "typed_ref"}]}]}
+    stale = map_diff.stale_rows(d, [("test", tmp_path, man)])
+    assert [s["key"] for s in stale] == [{"id": "1"}]
+    assert sorted((h["value"], h["status"], h["now"]) for h in stale[0]["refs"]) == [
+        ("pay_line", "renamed", "pay_line_v2"), ("pay_line.amount", "renamed", "pay_line_v2.amount"),
+        ("pay_line.currency", "renamed", "pay_line_v2.currency")]
+
+
+def test_similar_names_alone_do_not_make_a_rename():
+    old = {"tables": {}, "columns": {}, "operations": {}, "domains": {
+        "Process: Inventory Pick List - Create/Edit": {"secures": ["pick_list"]}}}
+    new = {"tables": {}, "columns": {}, "operations": {}, "domains": {
+        "Process: Par Inventory - Create/Edit": {"secures": ["par_location"]}}}
+    d = map_diff.diff_builds(old, new)["domains"]
+    assert d["renamed"] == [] and len(d["removed"]) == 1 and len(d["added"]) == 1
+    # Tables with the same three standard columns but unrelated names are not paired either.
+    t = {"business_object": "X", "pk": "id", "domains": []}
+    c = {"data_type": "VARCHAR", "key": None, "ref_tables": [], "column_domains": []}
+    std = ("id", "workday_id", "display_id")
+    old = {"tables": {"award_line": t}, "columns": {f"award_line.{x}": c for x in std}, "operations": {}, "domains": {}}
+    new = {"tables": {"shipment": t}, "columns": {f"shipment.{x}": c for x in std}, "operations": {}, "domains": {}}
+    assert map_diff.diff_builds(old, new)["tables"]["renamed"] == []
+
+
+def test_markdown_escapes_pipes_in_keys():
+    rep = {"old": "data", "new": "fx", "counts": {k: {s: 0 for s in ("added", "removed", "renamed", "changed")} for k in map_diff.KINDS},
+           "diff": {k: {"added": [], "removed": [], "renamed": [], "changed": []} for k in map_diff.KINDS},
+           "stale_kb_rows": [{"kb": "hr", "file": "f.csv", "key": {"raw": "a | b"}, "refs": [
+               {"column": "op_id", "kind": "op_id", "value": "S.Op", "status": "removed"}]}]}
+    line = [l for l in map_diff.to_markdown(rep).splitlines() if l.startswith("| hr |")][0]
+    assert "a \\| b" in line and line.count(" | ") == 4

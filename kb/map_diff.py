@@ -14,8 +14,10 @@ Ids follow the KB contract (kb/kb-contract.md): table_id, column_ref (<table>.<c
 kb_manifest.json key columns, for the snapshots (hr, psa, finance) and the libraries (assessment, integration).
 
 Renames: a removed and an added id are paired as one rename when they are one-to-one and clearly the same thing:
-operations in the same service with similar names, tables whose column sets mostly match, columns in the same
-table with the same type and similar names. Anything less certain stays a removal plus an addition.
+operations in the same service with similar names, tables with similar names whose column sets mostly match,
+columns in the same table with the same type and similar names, domains with similar names that secure mostly the
+same tables. Anything less certain stays a removal plus an addition. Columns of a renamed table are not listed again;
+KB rows citing them are listed as renamed, with the new <table>.<column>.
 
 Changes that only follow from an addition, removal or rename (a column's ref_tables losing a removed table, an
 operation's tables list following a renamed table) are not reported again as changes.
@@ -42,7 +44,8 @@ ATTRS = {
     "domains": {"secures": "tables"},
 }
 RENAME_RATIO = 0.8        # name similarity for operations and columns
-RENAME_OVERLAP = 0.8      # column-set overlap for tables
+RENAME_OVERLAP = 0.8      # column-set overlap for tables, secured-table overlap for domains
+TABLE_NAME_RATIO = 0.6    # tables must also have similar names: many share the same three columns
 MD_LIMIT = 50             # rows per section in the markdown; the JSON has them all
 
 
@@ -104,8 +107,15 @@ def _pair_renames(kind, removed, added, old, new, renamed_tables):
                 ca = {c.split(".", 1)[1] for c in old["columns"] if c.startswith(a + ".")}
                 cb = {c.split(".", 1)[1] for c in new["columns"] if c.startswith(b + ".")}
                 score = len(ca & cb) / len(ca | cb) if ca | cb else 0
-                if score >= RENAME_OVERLAP:
+                if score >= RENAME_OVERLAP and difflib.SequenceMatcher(None, a, b).ratio() >= TABLE_NAME_RATIO:
                     cands.append((score, a, b))
+                continue
+            if kind == "domains":
+                sa = {renamed_tables.get(t, t) for t in old[kind][a]["secures"]}
+                sb = set(new[kind][b]["secures"])
+                overlap = len(sa & sb) / len(sa | sb) if sa | sb else 0
+                if overlap >= RENAME_OVERLAP and difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() >= RENAME_RATIO:
+                    cands.append((overlap, a, b))
                 continue
             pa, pb = _parent(kind, a), _parent(kind, b)
             if kind == "columns":
@@ -202,8 +212,9 @@ def stale_rows(diff: dict, targets=None) -> list:
             gone[(kind, _op_key(x) if kind == "operations" else x)] = ("removed", x, None)
         for x in diff[kind]["renamed"]:
             gone[(kind, _op_key(x["from"]) if kind == "operations" else x["from"])] = ("renamed", x["from"], x["to"])
-    # A column of a removed table is gone too.
-    gone_tables = {x for x in diff["tables"]["removed"]}
+    # A column of a removed table is gone too; a column of a renamed table now lives under the new table name.
+    gone_tables = {x: None for x in diff["tables"]["removed"]}
+    gone_tables.update({x["from"]: x["to"] for x in diff["tables"]["renamed"]})
     out = []
     for kb, d, man in (targets if targets is not None else _kb_targets()):
         for f in man.get("files", []):
@@ -228,13 +239,15 @@ def stale_rows(diff: dict, targets=None) -> list:
                         kk = KB_KINDS[kind]
                         look = _op_key(val) if kk == "operations" and "." in val else val
                         g = gone.get((kk, look))
-                        if not g and kk == "columns" and val.split(".", 1)[0] in gone_tables:
-                            g = ("removed", val, None)
+                        if not g and kk == "columns" and "." in val and val.split(".", 1)[0] in gone_tables:
+                            t, col = val.split(".", 1)
+                            g = ("renamed", val, f"{gone_tables[t]}.{col}") if gone_tables[t] else ("removed", val, None)
                         if g:
                             hits.append({"column": k["column"], "kind": kind, "value": val, "status": g[0], **({"now": g[2]} if g[2] else {})})
                 if hits:
                     pk = f.get("primary_key") or []
-                    key = {c: r.get(c) for c in pk} if pk and all(c in r for c in pk) else {"row": i + 1}
+                    # The row's primary key, or its record number (1 = first record) when the file declares none.
+                    key = {c: r.get(c) for c in pk} if pk and all(c in r for c in pk) else {"record": i + 1}
                     out.append({"kb": kb, "file": f["path"], "key": key, "refs": hits})
     return sorted(out, key=lambda x: (x["kb"], x["file"], json.dumps(x["key"], sort_keys=True, default=str)))
 
@@ -260,6 +273,8 @@ def to_markdown(rep: dict) -> str:
     L += [f"| {k.capitalize()} | {v['added']} | {v['removed']} | {v['renamed']} | {v['changed']} |" for k, v in c.items()]
     L.append("")
 
+    cell = lambda x: str(x).replace("|", "\\|").replace("\n", " ")
+
     def lst(title, items, fmt):
         if not items:
             return
@@ -276,10 +291,10 @@ def to_markdown(rep: dict) -> str:
     else:
         L += ["| KB | File | Row | Cites | Now |", "|---|---|---|---|---|"]
         for s in stale[:MD_LIMIT]:
-            key = ", ".join(f"{k}={v}" for k, v in s["key"].items())
+            key = cell(", ".join(f"{k}={v}" for k, v in s["key"].items()))
             for h in s["refs"]:
-                now = f"renamed to `{h['now']}`" if h["status"] == "renamed" else "removed"
-                L.append(f"| {s['kb']} | `{s['file']}` | {key} | `{h['value']}` ({h['column']}) | {now} |")
+                now = f"renamed to `{cell(h['now'])}`" if h["status"] == "renamed" else "removed"
+                L.append(f"| {s['kb']} | `{s['file']}` | {key} | `{cell(h['value'])}` ({h['column']}) | {now} |")
         if len(stale) > MD_LIMIT:
             L.append(f"\nand {len(stale) - MD_LIMIT} more rows (see map_diff.json)")
         L.append("")
@@ -312,8 +327,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = Path(a.out).resolve()
     for protected in (REPO / "data", REPO / "kb"):
-        if out == protected.resolve() or protected.resolve() in out.parents:
+        p = str(protected.resolve()).lower()
+        if str(out).lower() == p or str(out).lower().startswith(p + "/"):   # lower(): case-insensitive file systems
             ap.error(f"--out must not be inside {protected.relative_to(REPO)}/: the diff never writes to data or knowledge bases")
+    for name in ("map_diff.json", "map_diff.md"):
+        if (out / name).is_symlink():
+            ap.error(f"{out / name} is a link; give an --out folder without one")
     rep = run(a.old, a.new)
     out.mkdir(parents=True, exist_ok=True)
     (out / "map_diff.json").write_text(json.dumps(rep, indent=1, sort_keys=True, default=str) + "\n")
