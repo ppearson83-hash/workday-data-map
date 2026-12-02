@@ -3,19 +3,13 @@
   <wd:Report_Entry>
     <wd:title>Mr</wd:title>
     <wd:forename1>Aisha</wd:forename1>
-    <wd:forename2>Jane</wd:forename2>
     <wd:surname>O'Neill</wd:surname>
     <wd:employee_id>E10021</wd:employee_id>
     <wd:birth_date>1960-01-10</wd:birth_date>
     <wd:gender>Male</wd:gender>
-    <wd:national_insurance_number>QQ 12 34 56 A</wd:national_insurance_number>
     <wd:address1>1 High Street</wd:address1>
     <wd:address2>Northside</wd:address2>
-    <wd:address3>Leeds</wd:address3>
-    <wd:address4>West Yorkshire</wd:address4>
     <wd:postcode>LS1 4AP</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person0@example.com</wd:email_address>
     <wd:employment_start_date>2010-01-01</wd:employment_start_date>
     <wd:assessment_code>Excluded</wd:assessment_code>
     <wd:event_code>0</wd:event_code>
@@ -33,13 +27,9 @@
     <wd:employee_id>E10022</wd:employee_id>
     <wd:birth_date>1965-02-11</wd:birth_date>
     <wd:gender>Female</wd:gender>
-    <wd:national_insurance_number>QQ 13 34 56 B</wd:national_insurance_number>
     <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
     <wd:address2>Belfast</wd:address2>
-    <wd:address3>Belfast</wd:address3>
     <wd:postcode>BT1 5GS</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person1@example.com</wd:email_address>
     <wd:employment_start_date>2011-02-01</wd:employment_start_date>
     <wd:assessment_code>Eligible Jobholder</wd:assessment_code>
     <wd:event_code>1</wd:event_code>
@@ -53,19 +43,13 @@
   <wd:Report_Entry>
     <wd:title>Dr</wd:title>
     <wd:forename1>Siobhán</wd:forename1>
-    <wd:forename2>Jane</wd:forename2>
     <wd:surname>Smith-Jones</wd:surname>
     <wd:employee_id>E10023</wd:employee_id>
     <wd:birth_date>1970-03-12</wd:birth_date>
     <wd:gender>Male</wd:gender>
-    <wd:national_insurance_number>QQ 14 34 56 C</wd:national_insurance_number>
     <wd:address1>The "Old" Rectory</wd:address1>
     <wd:address2>Northside</wd:address2>
-    <wd:address3>Cardiff</wd:address3>
-    <wd:address4>West Yorkshire</wd:address4>
     <wd:postcode>CF10 1EP</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person2@example.com</wd:email_address>
     <wd:employment_start_date>2012-03-01</wd:employment_start_date>
     <wd:exit_date>2026-11-15</wd:exit_date>
     <wd:exit_reason_code>1</wd:exit_reason_code>
@@ -87,13 +71,9 @@
     <wd:employee_id>E10024</wd:employee_id>
     <wd:birth_date>1975-04-13</wd:birth_date>
     <wd:gender>Not Known Value</wd:gender>
-    <wd:national_insurance_number>QQ 15 34 56 D</wd:national_insurance_number>
     <wd:address1>45 Station Road</wd:address1>
     <wd:address2>Glasgow</wd:address2>
-    <wd:address3>Glasgow</wd:address3>
     <wd:postcode>G1 1XQ</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person3@example.com</wd:email_address>
     <wd:employment_start_date>2013-04-01</wd:employment_start_date>
     <wd:assessment_code>Not Known Value</wd:assessment_code>
     <wd:event_code>3</wd:event_code>
@@ -107,19 +87,13 @@
   <wd:Report_Entry>
     <wd:title>Mr</wd:title>
     <wd:forename1>Emma</wd:forename1>
-    <wd:forename2>Jane</wd:forename2>
     <wd:surname>MacDonald</wd:surname>
     <wd:employee_id>E10025</wd:employee_id>
     <wd:birth_date>1980-05-14</wd:birth_date>
     <wd:gender>Male</wd:gender>
-    <wd:national_insurance_number>QQ 16 34 56 A</wd:national_insurance_number>
     <wd:address1>1 High Street</wd:address1>
     <wd:address2>Northside</wd:address2>
-    <wd:address3>Bristol</wd:address3>
-    <wd:address4>West Yorkshire</wd:address4>
     <wd:postcode>BS1 4DJ</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person4@example.com</wd:email_address>
     <wd:employment_start_date>2014-05-01</wd:employment_start_date>
     <wd:assessment_code>Not provided / unknown</wd:assessment_code>
     <wd:event_code>4</wd:event_code>
@@ -137,13 +111,9 @@
     <wd:employee_id>E10026</wd:employee_id>
     <wd:birth_date>1985-06-15</wd:birth_date>
     <wd:gender>Female</wd:gender>
-    <wd:national_insurance_number>QQ 17 34 56 B</wd:national_insurance_number>
     <wd:address1>Flat 2, 10 Mill Lane</wd:address1>
     <wd:address2>Leeds</wd:address2>
-    <wd:address3>Leeds</wd:address3>
     <wd:postcode>LS1 4AP</wd:postcode>
-    <wd:country>United Kingdom</wd:country>
-    <wd:email_address>person5@example.com</wd:email_address>
     <wd:employment_start_date>2015-06-01</wd:employment_start_date>
     <wd:assessment_code>Excluded</wd:assessment_code>
     <wd:event_code>5</wd:event_code>
