@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-245 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+246 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1214,7 +1214,7 @@ Personas: ciso, chro, employee, caio. From wishes: CISO-01, CISO-14, EMP-15, CAI
 
 ### SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Time-entry notes, receipts, contracts, CVs, KB rows and comments all reach models. One planted sentence must not be able to change a bank account, approve time or pull a pay list.
 
@@ -1250,7 +1250,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1448,7 +1448,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC
 
 ### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
 
@@ -2321,6 +2321,22 @@ P1 · value 3 · effort S · research · status done
 
 Personas: manager, chro. From wishes: MGR-18. Depends on: MAP-017, ASM-001, ASM-002. Evidence: consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task
 
+### PSA-020 Point PSA customers at the shared core party record
+
+P1 · value 3 · effort S · build · status in_progress
+
+**Problem.** PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.
+
+**Outcome.** psa.customer refers to core party, so a project, its time and its invoices all name the same customer record. Existing PSA seed data is carried over with no orphaned rows.
+
+**Acceptance criteria**
+
+- [ ] Every psa.customer row maps to exactly one core party row after the migration, and the PSA load check passes.
+- [ ] A PSA project and a Finance invoice for the same customer join on the core party id with no name matching.
+- [ ] The sensitivity register and the PSA ownership check pass with the new columns.
+
+Personas: cfo, manager. From wishes: . Depends on: FIN-005, PSA-001. Evidence: blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)
+
 ### PSA-009 Forecast estimate at completion with what-if and drift alerts
 
 P2 · value 4 · effort M · build · status proposed
@@ -2376,7 +2392,7 @@ Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends o
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Invoices wait on late timesheets and project managers spend Fridays sending reminders. Calendar-derived entries need a calendar connector from the AI platform, which has no backlog item yet; the assignments-only draft and the missing-time list do not wait for it.
 
@@ -2505,7 +2521,7 @@ Personas: cfo, ceo, cio. From wishes: CFO-01, CEO-08, CIO-03, CIO-20. Depends on
 
 ### FIN-008 Build fiscal period status and hard period locks
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it. A period lock compares the recorded time of a posting with the time the period closed, so it relies on FIN-023: without it an insert can claim to have happened before the lock.
 
@@ -2540,7 +2556,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-24. Depends on: HR-001. Evidence: blu
 
 ### FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** There is now a published Finance schema (blueprint/finance/schema.sql, about 30 tables) but it is a research draft: it redefines company, bank_account and outbox that HR and PSA also define, has no tax structure, holds one undated manager per dimension value, and has known control holes. The foundation tables need to be settled against the shared core before any posting code is written. The shared core (HR-001) is now on main and its design note lists what Finance does next: map cost center dimension values to org_unit, write approval_policy as bp_definition rows, and decide whether worker payees use the HR bank account table or party_bank_account. The three blueprint schemas are loaded into one Postgres in CI by HR-020, which reports every collision (CIO-17).
 
@@ -3011,7 +3027,7 @@ Personas: employee, chro, ceo, manager, ciso. From wishes: EMP-19, CHRO-22, CEO-
 
 ### ASM-022 Price each finding as a range and give a stay, fix or leave verdict
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** The fix plan and the maturity score put no money on a finding and do not say whether fixing it needs the customer to leave Workday, which is the question a board asks.
 
@@ -3158,7 +3174,7 @@ Personas: cio, chro, cfo, ciso. From wishes: CFO-19. Depends on: MAP-003, MAP-00
 
 ### ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.
 
@@ -3171,11 +3187,11 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] Each DQ-02 gap is attributed to a role using the map's security data (who can edit the column), and attributions marked inferred say so
 - [ ] The catalogue rows for ORG-01 and ORG-04 name the project-side data source
 
-Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, MAP-007, PSA-015. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see
+Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, MAP-007, PSA-018. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The assessment report is the consultancy's deliverable.
 

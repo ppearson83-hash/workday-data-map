@@ -1,11 +1,5 @@
 [
  {
-  "number": 109,
-  "title": "Migration: one-command sync and a daily scheduled run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
- },
- {
   "number": 114,
   "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
   "state": "Draft",
@@ -36,33 +30,33 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 127,
-  "title": "Finance foundation schema on the shared core (FIN-005)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
- },
- {
   "number": 132,
   "title": "TH-018: run each capture request once",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 135,
-  "title": "PSA-013: pre-fill timesheets and list missing time",
+  "number": 142,
+  "title": "FIN-008: fiscal period status and hard period locks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/142"
+ },
+ {
+  "number": 144,
+  "title": "PSA-020: point PSA customers at the shared core party",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/135"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
  },
  {
-  "number": 136,
-  "title": "ASM-022: price each finding as a range with a stay, fix or leave verdict",
+  "number": 146,
+  "title": "ASM-021: project span, team annotations and who can fix each gap",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/136"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/146"
  },
  {
-  "number": 138,
-  "title": "SEC-031: split person_sensitive into statutory and special-category tables",
+  "number": 147,
+  "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
  }
 ]
