@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
  },
  {
-  "number": 185,
-  "title": "ASM-017: Finance controls pack with read paths from the Finance KB",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/185"
- },
- {
   "number": 187,
   "title": "TH-004: score a connector pull with the health checks",
   "state": "Draft",
@@ -52,5 +46,11 @@
   "title": "Build the approvals inbox with dated delegation (HR-003)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/192"
+ },
+ {
+  "number": 193,
+  "title": "migrate: employees through the shared staging run (INT-029, first slice)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/193"
  }
 ]
