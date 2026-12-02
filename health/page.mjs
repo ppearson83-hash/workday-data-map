@@ -182,7 +182,7 @@ const BODY = String.raw`
 <body class="ds">${siteHeader({ section: 'check', page: 'Tenant health', toggle: false })}<main class="ds-page">
 <header class="ds-hero">
  <div class="ds-row ds-row--between">
-  <div class="ds-stack ds-stack--tight"><span class="ds-eyebrow">Private · read-only</span><h1>Tenant health</h1><p class="ds-meta">Private to your Workday sign-in. Read-only checks; snapshots stay in this browser.</p></div>
+  <div class="ds-stack ds-stack--tight"><span class="ds-eyebrow">Check · Private · read-only</span><h1>Tenant health</h1><p class="ds-meta">Private to your Workday sign-in. Read-only checks; snapshots stay in this browser.</p></div>
   <div class="ds-row h-actions"><button id="run" class="ds-btn ds-btn--primary">Run checks</button><button id="dl" class="ds-btn" disabled>Download snapshot JSON</button><button id="clear" class="ds-btn">Clear history</button>
   <button class="ds-theme-toggle" data-theme-toggle aria-label="Colour theme">Theme: system</button>
   <form method="post" action="/health/signout"><button type="submit" class="ds-btn ds-btn--ghost">Sign out</button></form></div>

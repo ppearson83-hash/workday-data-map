@@ -367,7 +367,7 @@ def render(m: dict) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Module usage and API forecast</title><style>{CSS}{EXTRA_CSS}</style></head>
 <body class="ds"><main class="ds-page">
-<section class="ds-hero"><p class="ds-eyebrow">Module usage</p><h1 class="ds-title">What the customer has, what they use, and what their APIs will cost</h1>
+<section class="ds-hero"><p class="ds-eyebrow">Check · Module usage</p><h1 class="ds-title">What the customer has, what they use, and what their APIs will cost</h1>
 <p class="ds-lede">Functional areas switched on against business process activity per month, work done by people, automation and agents, and integration and API volume with a 12-month forecast. Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div></section>
 <section class="ds-section" aria-labelledby="h-top"><div class="ds-section__head"><h2 id="h-top">What we found</h2></div>
@@ -444,7 +444,7 @@ def render_renewal(m: dict) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Renewal pack</title><style>{CSS}{EXTRA_CSS}</style></head>
 <body class="ds"><main class="ds-page">
-<section class="ds-hero"><p class="ds-eyebrow">Renewal pack</p><h1 class="ds-title">What to drop, and how many Flex Credits to buy</h1>
+<section class="ds-hero"><p class="ds-eyebrow">Check · Renewal pack</p><h1 class="ds-title">What to drop, and how many Flex Credits to buy</h1>
 <p class="ds-lede">{e(r["headline"])} Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div>{('<p>' + badges + '</p>') if badges else ''}</section>
 <section class="ds-section" aria-labelledby="h-r-sum"><h2 id="h-r-sum" class="ds-sr">Summary</h2><div class="ds-grid ds-grid--stats">{tiles}</div></section>
