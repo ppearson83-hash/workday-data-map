@@ -1,0 +1,261 @@
+{
+ "pack": "area_integrations",
+ "title": "Integrations (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-I-002",
+   "title": "Failed or errored events of payroll-category integration systems (90-day window)",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, integrationSystem, statusName, backgroundProcessCompletedWithErrors, backgroundProcessCompletedWithCriticalErrors FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-90d}}\""
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, integrationTemplateCategory FROM allIntegrationSystemsAudited"
+     }
+    },
+    "on": [
+     "integrationSystem",
+     "workdayID"
+    ],
+    "how": "inner",
+    "prefix": "sys_"
+   },
+   "fail_when": {
+    "all": [
+     {
+      "field": "sys_integrationTemplateCategory",
+      "op": "eq",
+      "value": [
+       {
+        "descriptor": "Cloud Connect for Payroll",
+        "id": "dc76530a446c11de98360015c5e6daf6"
+       }
+      ]
+     },
+     {
+      "any": [
+       {
+        "field": "statusName",
+        "op": "in",
+        "value": [
+         "Failed",
+         "Completed with Errors",
+         "Completed With Errors",
+         "Aborted",
+         "Cancelled"
+        ]
+       },
+       {
+        "field": "backgroundProcessCompletedWithErrors",
+        "op": "eq",
+        "value": true
+       },
+       {
+        "field": "backgroundProcessCompletedWithCriticalErrors",
+        "op": "eq",
+        "value": true
+       }
+      ]
+     }
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (delivered WID, the same in every tenant; compared as the whole one-item value, so a system filed under two categories is not matched). Add the delivered third-party payroll (PECI/PICOF) category to the value list once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
+  },
+  {
+   "id": "HC-I-005",
+   "title": "Employees hired in the last 90 days with no background check on the worker record",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE hireDate >= \"{{as_of-90d}}\""
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE hireDate >= \"{{as_of-90d}}\" AND backgroundCheck is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "allActiveEmployees: hireDate (date) and backgroundCheck (instance, emptiness only; nothing of the check or the worker is selected). Counts recent hires with no background check event on the record; it does not test that the check is Completed or Cleared, nor whether the job requires screening, so a tenant that screens only some roles will over-count and a pending check passes. Catalogue rule: any hire without a check is red, so amber_max is 0. The integration half (failed vendor runs) is not included. Rehires and contingent workers are outside the population. A tenant that keeps screening results outside Workday fails for every recent hire."
+  },
+  {
+   "id": "HC-I-009",
+   "title": "Integration system security groups with Put on security, bank, payment or payroll domains",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allSecurityGroups WHERE type = \"Integration System Security Group (Unconstrained)\" OR type = \"Integration System Security Group (Constrained)\""
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, domainName, putSecurityGroups FROM domainSecurityPolicies WHERE policyIsActive = true"
+     }
+    },
+    "on": [
+     "workdayID",
+     "putSecurityGroups"
+    ],
+    "how": "inner",
+    "prefix": "dom_",
+    "max_rows": 10000
+   },
+   "fail_when": {
+    "field": "dom_domainName",
+    "op": "in",
+    "value": [
+     "Security Configuration",
+     "Security Administration",
+     "Security Activation",
+     "User-Based Security Group Administration",
+     "Workday Accounts",
+     "Workday Account Passwords",
+     "Integration Security",
+     "Process: Settlement",
+     "Process: Payroll Settlement",
+     "Set Up: Settlement",
+     "Set Up: Supplier Settlement Bank",
+     "Set Up: Bank Account Signatory",
+     "Process: Bank Account Transfer",
+     "Manage: Payment Election",
+     "Set Up: Payment Election",
+     "Worker Data: Payroll (Payment Elections)",
+     "Worker Data: Payroll Interface (Payment Elections)",
+     "Worker Data: Payroll (Payroll Input)",
+     "Set Up: Payroll - Pay Group Specific"
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "Counts integration system security groups (ISSGs), not domain rows: a group fails once whatever the number of sensitive domains. The domain list is delivered Workday domain names (security configuration and administration, Workday accounts and passwords, settlement, bank and payment elections, payroll input and pay group setup); keep it with the catalogue and extend it per release. Catalogue red is 'Put on bank, payroll or security domains it does not need'; need cannot be read, so any such group is red (amber_max 0) and a payroll or payment integration will need an accepted-exception note. Only active policies and only Put (Get-only breadth and the 25-domain count are not tested). join max_rows is 10000 because the active domain list is longer than the default 2000."
+  },
+  {
+   "id": "HC-I-026",
+   "title": "Enabled integration system users that must change their password at next sign-in",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false AND requireNewPasswordAtNextSignIn = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "allWorkdayAccounts booleans only. An ISU that is in use with the flag set would already be failing, so this mostly finds ISUs that were created or reset and never used; read it with HC-I-008."
+  },
+  {
+   "id": "HC-I-027",
+   "title": "Integration systems whose integration system user is locked, disabled or expired",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, workdayAccount FROM allIntegrationSystemsAudited WHERE workdayAccount is not empty"
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE accountLockedDisabledOrExpired = true"
+     }
+    },
+    "on": [
+     "workdayAccount",
+     "workdayID"
+    ],
+    "how": "inner",
+    "prefix": "acct_"
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "Inner join, no fail_when: every system whose ISU is in the locked/disabled/expired list fails. Systems with no ISU on the system record (most EIBs) are outside the population. A deliberately retired integration should lose its ISU link or be accepted as an exception."
+  },
+  {
+   "id": "HC-I-028",
+   "title": "Integration events still running after a day or running longer than two hours (90-day window)",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, sentOn, backgroundProcessIsRunning, totalDurationS FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-90d}}\""
+    }
+   },
+   "fail_when": {
+    "any": [
+     {
+      "all": [
+       {
+        "field": "backgroundProcessIsRunning",
+        "op": "eq",
+        "value": true
+       },
+       {
+        "field": "sentOn",
+        "op": "older_than_days",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "field": "totalDurationS",
+      "op": "gt",
+      "value": 7200
+     }
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Same event text and window as the bulk read, so it replays offline. Tenant-wide count, the delivered status poller included (it never runs long). The two-hour line is a practitioner figure; lower it per integration when run history is read per system."
+  },
+  {
+   "id": "HC-I-029",
+   "title": "Enabled integration system users not exempt from password expiration",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false AND exemptFromPasswordExpiration = false"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "allWorkdayAccounts booleans only. Not harmful where the password rules set no expiry; the rules are not read. An exempt ISU needs a rotation record, which no read gives."
+  }
+ ]
+}

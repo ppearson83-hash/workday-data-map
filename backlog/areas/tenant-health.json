@@ -1061,6 +1061,35 @@
    ],
    "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
    "status": "in_progress"
+  },
+  {
+   "id": "TH-033",
+   "title": "Grow the health check catalogue by area and run an area agent on every snapshot",
+   "type": "build",
+   "problem": "Only 43% of the catalogue (severity-weighted) could run from saved tenant data, so the whole-tenant score was 'Not scored' (it needs 60%). Several areas (absence and time, PSA, release adoption, AI agents and API clients) had no checks, and nobody looked at one area's results as a whole.",
+   "outcome": "Twelve canonical areas split the catalogue; researched checks per area are recorded with source, sourced threshold, severity and whether they run from capture; runnable ones are in the catalogue with packs; an area agent writes each area's findings, sub-score, coverage gap and changes for every snapshot.",
+   "personas": [
+    "cio",
+    "ciso",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "backlog/health/areas.json puts every catalogue check in exactly one of 12 areas, with a proposal prefix per area; a test fails otherwise",
+    "backlog/health/proposals/<area>.json records every researched check with why, data source, threshold and its source, severity and runnable flag; dropped ones say why",
+    "Runnable proposals enter the catalogue through health_govern with a version bump, each with a pack check that replays offline",
+    "health/areas.py writes per-area findings for every snapshot in a private store, refuses a git checkout, and capture.py score runs it",
+    "The whole-tenant score on the demo capture is scored (coverage at least 60%)"
+   ],
+   "depends_on": [
+    "TH-003",
+    "TH-016"
+   ],
+   "evidence": "Thread 'Expand the health checks by area', 2026-12-02",
+   "status": "in_progress"
   }
  ]
 }

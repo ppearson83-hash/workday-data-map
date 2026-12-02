@@ -20,7 +20,11 @@
     "HC-C-015",
     "HC-C-016",
     "HC-C-025",
-    "HC-C-026"
+    "HC-C-026",
+    "HC-C-048",
+    "HC-C-049",
+    "HC-C-050",
+    "HC-C-051"
    ]
   },
   {
@@ -33,7 +37,12 @@
     "HC-C-009",
     "HC-C-027",
     "HC-D-001",
-    "HC-D-021"
+    "HC-D-021",
+    "HC-C-034",
+    "HC-C-035",
+    "HC-C-036",
+    "HC-C-037",
+    "HC-C-038"
    ]
   },
   {
@@ -52,7 +61,16 @@
     "HC-D-020",
     "HC-D-022",
     "HC-D-023",
-    "HC-C-029"
+    "HC-C-029",
+    "HC-D-051",
+    "HC-D-052",
+    "HC-D-053",
+    "HC-D-054",
+    "HC-D-055",
+    "HC-D-056",
+    "HC-D-057",
+    "HC-D-058",
+    "HC-D-059"
    ]
   },
   {
@@ -78,7 +96,13 @@
     "HC-D-036",
     "HC-D-037",
     "HC-I-002",
-    "HC-I-015"
+    "HC-I-015",
+    "HC-D-043",
+    "HC-D-044",
+    "HC-D-045",
+    "HC-D-046",
+    "HC-D-047",
+    "HC-D-048"
    ]
   },
   {
@@ -86,7 +110,16 @@
    "title": "Absence and time tracking",
    "scope": "Leave plans, balances, time entry and time exceptions.",
    "proposal_prefix": "P-ABS",
-   "checks": []
+   "checks": [
+    "HC-D-038",
+    "HC-D-039",
+    "HC-C-031",
+    "HC-D-040",
+    "HC-C-032",
+    "HC-C-033",
+    "HC-D-041",
+    "HC-D-042"
+   ]
   },
   {
    "area": "finance_close",
@@ -110,7 +143,13 @@
     "HC-D-013",
     "HC-I-003",
     "HC-I-004",
-    "HC-I-016"
+    "HC-I-016",
+    "HC-C-041",
+    "HC-C-042",
+    "HC-C-043",
+    "HC-D-049",
+    "HC-D-050",
+    "HC-C-044"
    ]
   },
   {
@@ -139,7 +178,11 @@
     "HC-I-017",
     "HC-I-018",
     "HC-I-019",
-    "HC-I-020"
+    "HC-I-020",
+    "HC-I-026",
+    "HC-I-027",
+    "HC-I-028",
+    "HC-I-029"
    ]
   },
   {
@@ -151,7 +194,10 @@
     "HC-C-010",
     "HC-C-023",
     "HC-C-024",
-    "HC-C-028"
+    "HC-C-028",
+    "HC-I-030",
+    "HC-C-046",
+    "HC-C-047"
    ]
   },
   {
@@ -160,7 +206,12 @@
    "scope": "API clients, OAuth refresh tokens, Workday agents and delegated access.",
    "proposal_prefix": "P-AIA",
    "checks": [
-    "HC-I-010"
+    "HC-I-010",
+    "HC-I-021",
+    "HC-I-022",
+    "HC-I-023",
+    "HC-I-024",
+    "HC-I-025"
    ]
   },
   {
@@ -172,7 +223,9 @@
     "HC-C-007",
     "HC-C-008",
     "HC-C-017",
-    "HC-C-030"
+    "HC-C-030",
+    "HC-C-039",
+    "HC-C-040"
    ]
   },
   {
@@ -180,7 +233,9 @@
    "title": "Release and feature adoption",
    "scope": "Workday release readiness, deprecated features and feature opt-ins.",
    "proposal_prefix": "P-REL",
-   "checks": []
+   "checks": [
+    "HC-C-045"
+   ]
   }
  ]
 }

@@ -53,7 +53,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Real data for assessment proofs (assessment#1)
-- **Blocks 30** (3 directly: ASM-004, SEC-020, TH-003)
+- **Blocks 31** (3 directly: ASM-004, SEC-020, TH-003)
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
@@ -112,6 +112,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
 - **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
+### Extend the demo tenant past 8 December (tenant-health#2)
+- **Blocks 2** (1 directly: TH-003)
+- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
+
 ### Showing Finance capture findings outside (assessment#3)
 - **Blocks 1** (1 directly: ASM-017)
 - **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
@@ -135,12 +141,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Showing it later is a release.
-
-### Extend the demo tenant past 8 December (tenant-health#2)
-- **Blocks 1** (1 directly: TH-003)
-- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### Live write tools while the guard is built (ai-platform#2)
 - **Blocks 0** (0 directly: none)

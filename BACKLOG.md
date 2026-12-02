@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-244 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+245 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -41,6 +41,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
+| TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso, auditor | in_progress |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | done |
@@ -3331,6 +3332,24 @@ P0 · value 5 · effort M · build · status done
 - [ ] The importer issues no write, and a report that cannot be read returns status error (not red) with the reason
 
 Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-C-027, HC-C-028, HC-C-029, HC-C-030, HC-D-013, HC-I-019, HC-I-020. Depends on: ASM-016, TH-001. Evidence: /mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)
+
+### TH-033 Grow the health check catalogue by area and run an area agent on every snapshot
+
+P0 · value 5 · effort M · build · status in_progress
+
+**Problem.** Only 43% of the catalogue (severity-weighted) could run from saved tenant data, so the whole-tenant score was 'Not scored' (it needs 60%). Several areas (absence and time, PSA, release adoption, AI agents and API clients) had no checks, and nobody looked at one area's results as a whole.
+
+**Outcome.** Twelve canonical areas split the catalogue; researched checks per area are recorded with source, sourced threshold, severity and whether they run from capture; runnable ones are in the catalogue with packs; an area agent writes each area's findings, sub-score, coverage gap and changes for every snapshot.
+
+**Acceptance criteria**
+
+- [ ] backlog/health/areas.json puts every catalogue check in exactly one of 12 areas, with a proposal prefix per area; a test fails otherwise
+- [ ] backlog/health/proposals/<area>.json records every researched check with why, data source, threshold and its source, severity and runnable flag; dropped ones say why
+- [ ] Runnable proposals enter the catalogue through health_govern with a version bump, each with a pack check that replays offline
+- [ ] health/areas.py writes per-area findings for every snapshot in a private store, refuses a git checkout, and capture.py score runs it
+- [ ] The whole-tenant score on the demo capture is scored (coverage at least 60%)
+
+Personas: cio, ciso, auditor. From wishes: . Depends on: TH-003, TH-016. Evidence: Thread 'Expand the health checks by area', 2026-12-02
 
 ### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
 

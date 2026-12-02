@@ -1,0 +1,513 @@
+{
+ "area": "hr_data",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like: every active worker has the attributes that pay, tax, reporting and access depend on (manager, organisation, job data, home address, right-to-work basis), dates make sense, and nothing is kept longer than the law allows. Fixed-term and contingent engagements carry an end date that is acted on, expired certifications and work authorisations are chased, and former workers are purged on schedule. Four skipped catalogue checks (HC-D-017, HC-D-019, HC-D-022, HC-D-023) can run today as two counts on the worker bulk reads, and ten of the eleven new proposals also run from them. The demo tenant is small (79 active employees, 30 terminated, 3 contingent, 108 positions), so rates move in steps of more than 1%.",
+ "proposals": [
+  {
+   "id": "P-HRD-01",
+   "title": "Active contingent workers with no contract end date or past it",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Contractors and agency staff should have an end date in Workday. Without one, or once it has passed, nobody is prompted to renew or end the engagement and the person keeps their access.",
+   "business_risk": "Contractors working without a valid contract, spend with no purchase order cover, access kept after the engagement ended, and co-employment claims.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "contractEndDate"
+    ],
+    "logic": "Active contingent workers where contractEndDate is empty or earlier than the run date."
+   },
+   "metric": "% of active contingent workers with no contract end date or one in the past",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for the bands. Basis of the control: ISO 27001:2022 A.5.18 (access rights removed when the engagement ends) and A.6.5; SOC 2 CC6.2; HC-D-022 uses the same rule for employees.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.5.18",
+    "ISO 27001 A.6.5",
+    "SOC 2 CC6.2",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; it does not cap the score.",
+   "runnable_from_capture": true,
+   "capture_source": "all_contingent_workers",
+   "duplicate_of": null,
+   "extends": "HC-D-022",
+   "priority": 1,
+   "catalogue_id": "HC-D-051"
+  },
+  {
+   "id": "P-HRD-02",
+   "title": "Contingent workers engaged for more than 24 months",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "A contractor who has been in place for years looks like an employee to a court or tax authority. Long engagements should be reviewed and either converted or ended.",
+   "business_risk": "Misclassification and co-employment claims, back taxes and benefits, and in some countries a legal limit on agency assignments.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "hireDate"
+    ],
+    "logic": "Active contingent workers whose hireDate (contract start) is more than 730 days before the run date."
+   },
+   "metric": "% of active contingent workers engaged longer than 24 months",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%",
+    "red": "more than 10%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "Germany Arbeitnehmerueberlassungsgesetz (AUeG) s.1(1b): 18-month maximum for agency assignments; UK Agency Workers Regulations 2010 (equal treatment after 12 weeks); US co-employment case law (Vizcaino v. Microsoft, 9th Cir. 1997). The 24-month cut-off and the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Global; statutory limits differ by country",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: employment law (worker classification)"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_contingent_workers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-052"
+  },
+  {
+   "id": "P-HRD-03",
+   "title": "Active employees with no manager",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Every approval in Workday routes to the worker's manager. An employee with no manager has requests that go nowhere or fall to an administrator.",
+   "business_risk": "Stuck or wrongly routed approvals (time off, expenses, pay changes) and nobody accountable for the worker.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workersManager"
+    ],
+    "logic": "Active employees where workersManager is empty. One is expected (the top of the organisation)."
+   },
+   "metric": "count of active employees with no manager",
+   "threshold": {
+    "green": "0 or 1 (the top of the organisation)",
+    "amber": "2 or 3",
+    "red": "4 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement; Workday's delivered supervisory organisation audits flag organisations without a manager (see HC-C-029). COSO Principle 3 (reporting lines) is the control basis.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Principle 3",
+    "SOX 404"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-020",
+   "priority": 1,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-D-020, which already reports active workers with a missing manager; use this query as the runnable form of that part.",
+   "duplicate_of_check": "HC-D-020"
+  },
+  {
+   "id": "P-HRD-04",
+   "title": "Active employees with no home address",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "The home address decides which taxes apply and where statutory letters and year-end tax forms go.",
+   "business_risk": "Wrong tax withholding, undeliverable year-end forms and statutory notices, and failed downstream benefits and payroll feeds.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "primaryHomeAddress",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where primaryHomeAddress is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no primary home address",
+   "threshold": {
+    "green": "up to 0.5%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Bands follow HC-D-020 (practitioner judgement). Basis: GDPR Art. 5(1)(d) accuracy; IRS Publication 15 and General Instructions for Forms W-2 (employee address required on the wage statement).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 5(1)(d)",
+    "SOX 404"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-020",
+   "priority": 2,
+   "catalogue_id": "HC-D-053"
+  },
+  {
+   "id": "P-HRD-05",
+   "title": "Active employees with inconsistent job data (FTE, weekly hours, time type, pay rate type)",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "FTE, weekly hours and time type drive pay, benefits eligibility and headcount reports. An FTE above 1 or zero hours is almost always a keying error.",
+   "business_risk": "Wrong pay and leave accrual, wrong benefits eligibility (for example the US 30-hour full-time test), and headcount and cost reports nobody trusts.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "FTE",
+     "scheduledWeeklyHours",
+     "timeType",
+     "payRateType"
+    ],
+    "logic": "Active employees where FTE > 1 or FTE <= 0, scheduledWeeklyHours <= 0 or > 60, or timeType or payRateType is empty."
+   },
+   "metric": "% of active employees with an out-of-range FTE or weekly hours, or no time type or pay rate type",
+   "threshold": {
+    "green": "up to 0.5%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Bands follow HC-D-020 (practitioner judgement). Legal hooks: 26 U.S.C. 4980H (30 hours a week = full-time for the US employer mandate); EU Directive 2003/88/EC Art. 6 (48-hour average week) for the upper hours bound.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 5(1)(d)",
+    "SOX 404"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-020",
+   "priority": 2,
+   "catalogue_id": "HC-D-054"
+  },
+  {
+   "id": "P-HRD-06",
+   "title": "US employees with no race/ethnicity recorded (EEO-1 readiness)",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "US employers with 100 or more staff file the EEO-1 report each year and need a race/ethnicity category for every employee.",
+   "business_risk": "A late or incomplete EEO-1 filing, and last-minute manual classification by HR.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workAddress_Country",
+     "raceEthnicity"
+    ],
+    "logic": "Active employees with a US work address where raceEthnicity is empty."
+   },
+   "metric": "% of US active employees with no race/ethnicity value",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "29 CFR 1602.7 (annual EEO-1 Component 1 report) and the EEOC EEO-1 instruction booklet, which lets the employer classify from records or observation when an employee declines, so close to 0% is achievable. The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": 100,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: EEOC EEO-1 (29 CFR 1602.7)"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-018",
+   "priority": 3,
+   "catalogue_id": "HC-D-055"
+  },
+  {
+   "id": "P-HRD-07",
+   "title": "Active employees with no citizenship status recorded",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Outside the US, the right to work is evidenced from the worker's citizenship or immigration status. If none is recorded, nobody can tell whether a permit check is due.",
+   "business_risk": "Illegal working penalties (in the UK up to GBP 60,000 per worker) and no trigger for visa expiry follow-up.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "citizenshipStatusLocaleSensitive",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where citizenshipStatusLocaleSensitive is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no citizenship status",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "UK Immigration, Asylum and Nationality Act 2006 s.15 and the Home Office 'Employer's guide to right to work checks'; US 8 CFR 274a.2 (Form I-9 citizenship attestation). The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: right-to-work law",
+    "GDPR Art. 5(1)(d)"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap. HC-D-014 (severity 5) stays the capping check for missing evidence.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-014",
+   "priority": 2,
+   "catalogue_id": "HC-D-056"
+  },
+  {
+   "id": "P-HRD-08",
+   "title": "Active employees with no emergency contact",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "When someone is hurt or goes missing at work, HR needs to know who to call.",
+   "business_risk": "Duty-of-care failure in an incident and a common finding in HR data audits.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "emergencyContacts",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where emergencyContacts is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no emergency contact",
+   "threshold": {
+    "green": "up to 5%",
+    "amber": "up to 20%",
+    "red": "more than 20%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (no published threshold). Related: ISO 22301:2019 clause 8.4 (incident response communication).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: ISO 22301"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-D-057"
+  },
+  {
+   "id": "P-HRD-09",
+   "title": "Vacant positions open for more than 180 days with no requisition",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "An approved position that has sat empty for six months with nobody recruiting for it is usually dead budget or a forgotten clean-up.",
+   "business_risk": "Overstated headcount plans and budgets, and stale positions that can be filled without a fresh approval.",
+   "query": {
+    "type": "WQL",
+    "source": "allPositions",
+    "fields": [
+     "workdayID",
+     "availableForHire",
+     "openJobRequisition",
+     "availabilityDate"
+    ],
+    "logic": "Positions available for hire with no open job requisition and an availability date more than 180 days before the run date, over all positions available for hire."
+   },
+   "metric": "% of positions available for hire that are older than 180 days and have no open requisition",
+   "threshold": {
+    "green": "up to 10%",
+    "amber": "up to 25%",
+    "red": "more than 25%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (position management hygiene; no published number).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Principle 12"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_positions",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-D-058"
+  },
+  {
+   "id": "P-HRD-10",
+   "title": "Workers with multiple jobs in different organisations (delivered audit)",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "Workday ships an audit that lists people whose additional jobs sit in a different company or cost centre from their main job, which often breaks costing and security.",
+   "business_risk": "Costs posted to the wrong company or cost centre and role-based access that follows the wrong organisation.",
+   "query": {
+    "type": "WQL",
+    "source": "audit_WorkersWithMultipleJobsHavingDifferentOrganizationAssignments",
+    "fields": [
+     "workdayID"
+    ],
+    "logic": "Every row of the delivered audit data source is a finding; population is all workers."
+   },
+   "metric": "count of workers returned by the audit",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday delivered audit data source 'Audit - Workers with Multiple Jobs having Different Organization Assignments'; the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "workers_multiple_jobs_diff_org",
+   "duplicate_of": null,
+   "extends": "HC-C-029",
+   "priority": 2,
+   "catalogue_id": "HC-D-059"
+  },
+  {
+   "id": "P-HRD-11",
+   "title": "Hires, job changes and terminations entered after their effective date",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "When HR keys a hire or a leaver weeks after it happened, pay, benefits and system access were wrong in the meantime and have to be corrected backwards.",
+   "business_risk": "Overpayments to leavers, late pay for joiners, retro payroll runs and leaver accounts open longer than policy allows.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessTransactions",
+    "fields": [
+     "workdayID",
+     "businessProcessType",
+     "effectiveDate",
+     "initiatedOn (date and time initiated)",
+     "completedOn",
+     "status"
+    ],
+    "logic": "Completed Hire, Change Job and Termination events in the last 90 days where the date initiated is later than the effective date; split by more than 7 and more than 30 days late. Needs a field-to-field date comparison (not possible in the small WHERE) or a calculated days-late field."
+   },
+   "metric": "% of staffing events in 90 days entered more than 7 days after their effective date",
+   "threshold": {
+    "green": "up to 5%",
+    "amber": "up to 15%",
+    "red": "more than 15%, or any termination entered more than 30 days late"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (HR data timeliness KPI used in HR shared-service SLAs; no published threshold). GDPR Art. 5(1)(d) accuracy; SOX 404 ITGC (timely leaver processing feeds HC-C-001).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 5(1)(d)",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). Cannot run from the capture, so adding it lowers data-pillar coverage by 4 weight points until business process transactions can be read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

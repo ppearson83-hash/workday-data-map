@@ -1,5 +1,5 @@
 {
- "catalogue_version": "0.2",
+ "catalogue_version": "0.3",
  "scoring_version": "2.0",
  "generated_from": [
   "backlog/health/checks/cfo.json",
@@ -5648,6 +5648,2767 @@
     "cio",
     "ciso"
    ]
+  },
+  {
+   "id": "HC-D-038",
+   "title": "Employees still on leave after their estimated return date",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Wrong pay and benefits (people at work but unpaid, or absent but paid), wrong leave entitlement counts and wrong headcount.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "onLeave",
+     "estimatedLastDayOfLeave"
+    ],
+    "logic": "Active employees on leave whose estimatedLastDayOfLeave is more than 14 days before the run date, over employees on leave. Live alternative: WQL leaveOfAbsenceByEstimatedLastDayOfLeave."
+   },
+   "metric": "count of employees on leave more than 14 days past the estimated last day of leave",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement for 14 days and the bands (same shape as HC-D-022). Legal hook: US FMLA, 29 CFR 825.200 (12 workweeks) and 825.214 (reinstatement); statutory maternity and sick leave limits elsewhere.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "Other: FMLA (29 CFR Part 825)"
+   ],
+   "fix_hint": "HR operations checks leaves that pass their estimated return date each week and requires an updated date or a return event.",
+   "existing_ref": "researched as P-ABS-01 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A leave of absence has an expected last day. If it has passed and the worker is still on leave in Workday, either they are back and nobody recorded it, or the leave was extended without approval.",
+   "business_risk": "Wrong pay and benefits (people at work but unpaid, or absent but paid), wrong leave entitlement counts and wrong headcount.",
+   "affected": "Employees on leave, their managers, payroll and benefits teams",
+   "next_step": "Run the Workers on Leave report, pick out employees whose estimated last day of leave has passed, and either return them with Return Worker from Leave or correct the estimated date.",
+   "source": "Practitioner judgement for 14 days and the bands (same shape as HC-D-022). Legal hook: US FMLA, 29 CFR 825.200 (12 workweeks) and 825.214 (reinstatement); statutory maternity and sick leave limits elsewhere.",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-D-039",
+   "title": "Employees on leave for more than 12 months",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Benefits and leave accrual cost for people who will not return, and legal exposure if a long-term absentee is handled inconsistently.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "onLeave",
+     "firstDayOfLeave"
+    ],
+    "logic": "Active employees on leave whose firstDayOfLeave is more than 365 days before the run date. Live alternative: WQL leaveOfAbsenceOutstandingByDateRange."
+   },
+   "metric": "count of employees on leave for more than 365 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (no statutory number that fits all countries). Context: FMLA 12 workweeks (29 CFR 825.200); EU Directive 2019/1158 Art. 5 (parental leave); long-term sickness rules by country.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Other: leave law"
+   ],
+   "fix_hint": "HR sets a review point for every leave at 6 and 12 months so that long leaves are a decision and not an oversight.",
+   "existing_ref": "researched as P-ABS-02 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Very long leaves need a decision: return, extend with approval or end employment. They also keep accruing benefits and sit in headcount.",
+   "business_risk": "Benefits and leave accrual cost for people who will not return, and legal exposure if a long-term absentee is handled inconsistently.",
+   "affected": "Employees on long leave, HR business partners, benefits team",
+   "next_step": "Run the Workers on Leave report, filter to leaves that started more than 12 months ago, and confirm with the HR business partner whether each one should be returned, extended or ended.",
+   "source": "Practitioner judgement (no statutory number that fits all countries). Context: FMLA 12 workweeks (29 CFR 825.200); EU Directive 2019/1158 Art. 5 (parental leave); long-term sickness rules by country.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-C-031",
+   "title": "US non-exempt employees not set up for time tracking",
+   "pillar": "config",
+   "domain": "hr_compliance",
+   "risk": "Unpaid overtime and no defence in a wage-and-hour claim because the employer has no time records.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "exempt",
+     "workerUsesTimeTracking"
+    ],
+    "logic": "US payroll employees who are not exempt and where workerUsesTimeTracking is false, over US payroll non-exempt employees."
+   },
+   "metric": "% of US non-exempt employees not using time tracking",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US FLSA 29 U.S.C. 211(c) and 29 CFR 516.2(a)(7) (records of hours worked each workday and workweek for non-exempt employees). The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Other: FLSA recordkeeping (29 CFR Part 516)",
+    "SOX 404"
+   ],
+   "fix_hint": "Time tracking eligibility is driven by the job profile exempt flag, so every non-exempt hire is picked up without manual set-up.",
+   "existing_ref": "researched as P-ABS-03 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Hourly, overtime-eligible staff must have their hours recorded. If they are not set up to enter time in Workday, hours and overtime are either not recorded or kept somewhere Workday cannot see.",
+   "business_risk": "Unpaid overtime and no defence in a wage-and-hour claim because the employer has no time records.",
+   "affected": "US hourly employees, payroll team, managers who approve time",
+   "next_step": "List US non-exempt employees who are not eligible for time tracking, then correct the eligibility rule on the time entry template or the exempt flag on the job profile.",
+   "source": "US FLSA 29 U.S.C. 211(c) and 29 CFR 516.2(a)(7) (records of hours worked each workday and workweek for non-exempt employees). The percentage bands are practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-040",
+   "title": "Time-tracking employees with no time block at all",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Hours paid without a record, or missed pay, and time set-up that drifts away from reality.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workerUsesTimeTracking",
+     "timeBlocksForWorker",
+     "hireDate"
+    ],
+    "logic": "Employees using time tracking, hired more than 30 days ago, where timeBlocksForWorker is empty. Live alternative for one period: WQL workersWithNoTimeBlocks (prompts for dates)."
+   },
+   "metric": "% of time-tracking employees with no time block",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 10%",
+    "red": "more than 10%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement for the bands. Workday delivers the same test per period as the data source 'Workers with no Time Blocks'. Legal hook: FLSA 29 CFR 516.2; CJEU C-55/18 (CCOO v Deutsche Bank, 2019) on recording daily working time.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Other: FLSA recordkeeping (29 CFR Part 516)",
+    "Other: EU Directive 2003/88/EC"
+   ],
+   "fix_hint": "Time administrators review workers with no reported time every pay period and keep the time tracking eligibility rules in line with who really records time.",
+   "existing_ref": "researched as P-ABS-04 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Someone set up to record time who has never recorded any is either not being paid for hours worked, is paid from estimates, or should not be on time tracking.",
+   "business_risk": "Hours paid without a record, or missed pay, and time set-up that drifts away from reality.",
+   "affected": "Hourly and time-tracking employees, payroll team, managers",
+   "next_step": "Report on time-tracking employees with no time blocks, and for each decide whether they should be entering time or should be removed from time tracking eligibility.",
+   "source": "Practitioner judgement for the bands. Workday delivers the same test per period as the data source 'Workers with no Time Blocks'. Legal hook: FLSA 29 CFR 516.2; CJEU C-55/18 (CCOO v Deutsche Bank, 2019) on recording daily working time.",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-C-032",
+   "title": "Active employees with no work schedule calendar or holiday calendar",
+   "pillar": "config",
+   "domain": "hr_compliance",
+   "risk": "Leave deducted on non-working days or holidays, wrong holiday pay, and time calculations that default silently.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workScheduleCalendars",
+     "holidayCalendars"
+    ],
+    "logic": "Active employees where workScheduleCalendars or holidayCalendars is empty."
+   },
+   "metric": "% of active employees with no work schedule calendar or no holiday calendar",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (Workday absence and time tracking set-up practice). HC-C-022 states the same rule per location for holiday calendars.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: local working time and holiday law"
+   ],
+   "fix_hint": "Work schedule and holiday calendars are assigned by eligibility rule on location or organisation, so new hires and transfers get them automatically.",
+   "existing_ref": "researched as P-ABS-05 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Workday needs to know each person's working days and public holidays to count days of leave, apply holiday pay and calculate time.",
+   "business_risk": "Leave deducted on non-working days or holidays, wrong holiday pay, and time calculations that default silently.",
+   "affected": "Employees whose time off and time entry are calculated wrongly, payroll and absence teams",
+   "next_step": "List active employees with no work schedule calendar or holiday calendar, then use Assign Work Schedule and check the holiday calendar rules cover their location.",
+   "source": "Practitioner judgement (Workday absence and time tracking set-up practice). HC-C-022 states the same rule per location for holiday calendars.",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-C-033",
+   "title": "Active employees eligible for no time off plan",
+   "pillar": "config",
+   "domain": "hr_compliance",
+   "risk": "Statutory annual leave not granted or tracked, leave taken off-system, and an understated leave liability.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "allEligibleTimeOffPlansForWorker",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where allEligibleTimeOffPlansForWorker is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) eligible for no time off plan",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Directive 2003/88/EC Art. 7 (at least 4 weeks paid annual leave); UK Working Time Regulations 1998 regs 13 and 13A (5.6 weeks). No federal entitlement in the US, where the basis is company policy and state or city sick leave laws. The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU, UK and other countries with statutory annual leave; policy-based in the US",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: EU Directive 2003/88/EC",
+    "Other: UK Working Time Regulations 1998"
+   ],
+   "fix_hint": "The absence lead tests time off plan eligibility rules whenever a new country, company or worker type is added.",
+   "existing_ref": "researched as P-ABS-06 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Almost every employee is entitled to paid leave by law or policy. Someone eligible for no time off plan cannot request leave in Workday and builds no balance.",
+   "business_risk": "Statutory annual leave not granted or tracked, leave taken off-system, and an understated leave liability.",
+   "affected": "Employees who cannot request time off, their managers, absence team",
+   "next_step": "List active employees who are eligible for no time off plan and check the eligibility rules on each time off plan for the countries and worker types they belong to.",
+   "source": "EU Directive 2003/88/EC Art. 7 (at least 4 weeks paid annual leave); UK Working Time Regulations 1998 regs 13 and 13A (5.6 weeks). No federal entitlement in the US, where the basis is company policy and state or city sick leave laws. The percentage bands are practitioner judgement.",
+   "impact_area": "Employee experience"
+  },
+  {
+   "id": "HC-D-041",
+   "title": "Time-tracking employees with unsubmitted hours",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Underpayment of hours worked, retro pay in the next period and pressure to approve time without review.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workerUsesTimeTracking",
+     "unsubmittedHours"
+    ],
+    "logic": "Employees using time tracking where unsubmittedHours is greater than 0."
+   },
+   "metric": "% of time-tracking employees with unsubmitted hours",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (payroll cut-off practice; no published number). Legal hook: FLSA 29 CFR 778.106 (overtime due on the regular pay day).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "Other: FLSA"
+   ],
+   "fix_hint": "Turn on time entry reminders and a manager escalation before each payroll cut-off.",
+   "existing_ref": "researched as P-ABS-07 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Hours entered but not submitted are not approved and not paid. A pile of them before payroll means late or short pay.",
+   "business_risk": "Underpayment of hours worked, retro pay in the next period and pressure to approve time without review.",
+   "affected": "Time-tracking employees, their managers, payroll team",
+   "next_step": "Run your unsubmitted time report for the current period and remind the employees and their managers to submit before payroll cut-off.",
+   "source": "Practitioner judgement (payroll cut-off practice; no published number). Legal hook: FLSA 29 CFR 778.106 (overtime due on the regular pay day).",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-D-042",
+   "title": "Employees terminated while on leave",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Retaliation and unfair dismissal claims.",
+   "query": {
+    "type": "WQL",
+    "source": "allTerminatedEmployees",
+    "fields": [
+     "workdayID",
+     "terminatedWhileOnLeave"
+    ],
+    "logic": "Terminated employees where Workday's delivered flag terminatedWhileOnLeave is true."
+   },
+   "metric": "count of employees terminated while on leave (all history in the source)",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 3 (confirm each was reviewed)",
+    "red": "more than 3"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US FMLA 29 U.S.C. 2615 (interference and retaliation) and 29 CFR 825.216; EU Directive 92/85/EEC Art. 10 (no dismissal during maternity leave). The count bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing terminated employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: FMLA",
+    "Other: EU Directive 92/85/EEC"
+   ],
+   "fix_hint": "Add a condition to the Termination business process that routes any worker on leave to an HR partner or legal review step.",
+   "existing_ref": "researched as P-ABS-08 (TH-033, backlog/health/proposals/absence_time.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Ending someone's employment during protected leave is legal only in narrow cases. Each one should have been reviewed by HR or legal.",
+   "business_risk": "Retaliation and unfair dismissal claims.",
+   "affected": "Employees on protected leave, HR business partners, legal",
+   "next_step": "List the employees terminated while on leave and ask HR and legal to confirm each termination was reviewed against leave protection rules.",
+   "source": "US FMLA 29 U.S.C. 2615 (interference and retaliation) and 29 CFR 825.216; EU Directive 92/85/EEC Art. 10 (no dismissal during maternity leave). The count bands are practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-I-021",
+   "title": "Enabled agent system users allowed user interface sessions",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "Actions that cannot be attributed to a person, taken with the agent's permissions; the same weakness HC-I-006 tests for integration users.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isAgentSystemUser",
+     "accountDisabledOrExpired",
+     "doNotAllowUISessions"
+    ],
+    "logic": "Failing: enabled agent system users with doNotAllowUISessions = false. Population: enabled agent system users."
+   },
+   "metric": "count of enabled agent system users that may open UI sessions",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "OWASP Non-Human Identities Top 10 (2025): NHI10 Human Use of NHI; ISO 27001:2022 A.5.16 Identity management; Workday practice for integration system users (Do Not Allow UI Sessions), applied to agent system users. The zero tolerance is practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing agent accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.16",
+    "OWASP NHI10",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "The security admin makes Do Not Allow UI Sessions part of the standard set-up for every agent system user.",
+   "existing_ref": "researched as P-AIA-01 (TH-033, backlog/health/proposals/ai_agents_oauth.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An AI agent should act only through its own API channel. If its account can also open a normal browser session, a person can sign in as the agent and act under its name.",
+   "business_risk": "Actions that cannot be attributed to a person, taken with the agent's permissions; the same weakness HC-I-006 tests for integration users.",
+   "affected": "IT security, owners of AI agents, external auditors",
+   "next_step": "For each enabled agent system user, open Edit Workday Account and tick Do Not Allow UI Sessions.",
+   "source": "OWASP Non-Human Identities Top 10 (2025): NHI10 Human Use of NHI; ISO 27001:2022 A.5.16 Identity management; Workday practice for integration system users (Do Not Allow UI Sessions), applied to agent system users. The zero tolerance is practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-I-022",
+   "title": "Agent identities shared with an implementer or integration account",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "Over-broad access for the agent and an audit trail that mixes agent and integration or consultant activity.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isAgentSystemUser",
+     "isImplementer",
+     "isIntegrationUser"
+    ],
+    "logic": "Population: agent system users. Failing: isImplementer = true or isIntegrationUser = true."
+   },
+   "metric": "count of agent system users that are also implementer or integration accounts",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "OWASP Non-Human Identities Top 10 (2025): NHI9 NHI Reuse and NHI5 Overprivileged NHI; ISO 27001:2022 A.5.16. Zero tolerance is practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing agent accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "OWASP NHI9",
+    "ISO 27001 A.5.16",
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "One identity per purpose: agents, integrations and implementation partners each get a separate account so activity can be traced.",
+   "existing_ref": "researched as P-AIA-02 (TH-033, backlog/health/proposals/ai_agents_oauth.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Each agent needs an identity of its own. If the agent account is also an implementer or an integration system user, one credential serves two purposes and its activity cannot be told apart.",
+   "business_risk": "Over-broad access for the agent and an audit trail that mixes agent and integration or consultant activity.",
+   "affected": "IT security, integration team, external auditors",
+   "next_step": "Review each agent system user that is also flagged as an implementer or integration account and give the agent its own dedicated account.",
+   "source": "OWASP Non-Human Identities Top 10 (2025): NHI9 NHI Reuse and NHI5 Overprivileged NHI; ISO 27001:2022 A.5.16. Zero tolerance is practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-I-023",
+   "title": "Agent system users with no agent definition",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "Shadow agents: non-human access outside the inventory, missed by reviews and by offboarding.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isAgentSystemUser",
+     "agentDefinition"
+    ],
+    "logic": "Failing: agent system users where agentDefinition is empty. Population: agent system users. (The reverse, an account with an agent definition that is not flagged as an agent system user, is a second count.)"
+   },
+   "metric": "count of agent system users not linked to an agent definition",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "NIST AI Risk Management Framework 1.0, GOVERN 1.6 (inventory of AI systems); ISO/IEC 42001:2023 (AI system inventory and ownership); OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding. Zero tolerance is practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing agent accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "NIST AI RMF GOVERN 1.6",
+    "ISO/IEC 42001",
+    "OWASP NHI1",
+    "SOC 2 CC6.2"
+   ],
+   "fix_hint": "Agent accounts are only created as part of registering an agent, and are disabled when the agent is retired.",
+   "existing_ref": "researched as P-AIA-03 (TH-033, backlog/health/proposals/ai_agents_oauth.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "The agent registry is the inventory. An account flagged as an agent that points at no registered agent definition is an agent nobody has described, owned or approved.",
+   "business_risk": "Shadow agents: non-human access outside the inventory, missed by reviews and by offboarding.",
+   "affected": "IT security, owners of AI agents",
+   "next_step": "List agent system users with no agent definition and either link each one to its registered agent or disable the account.",
+   "source": "NIST AI Risk Management Framework 1.0, GOVERN 1.6 (inventory of AI systems); ISO/IEC 42001:2023 (AI system inventory and ownership); OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding. Zero tolerance is practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-I-024",
+   "title": "Enabled agent system users holding user-based security groups",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "An agent with administrator rights can change or read far more than its task needs, and a prompt-injection or a bug turns into a tenant-wide action.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isAgentSystemUser",
+     "accountDisabledOrExpired",
+     "user_BasedSecurityGroups"
+    ],
+    "logic": "Failing: enabled agent system users where user_BasedSecurityGroups is not empty. Population: enabled agent system users."
+   },
+   "metric": "count of enabled agent system users in any user-based security group",
+   "threshold": {
+    "green": "0",
+    "amber": "1 with a documented, reviewed reason",
+    "red": "2 or more, or any admin group"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency; OWASP Non-Human Identities Top 10 (2025): NHI5 Overprivileged NHI; SOC 2 CC6.3 (least privilege). Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing agent accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "OWASP LLM06",
+    "OWASP NHI5",
+    "SOC 2 CC6.3",
+    "ISO 27001 A.8.2"
+   ],
+   "fix_hint": "Agents get access only through a dedicated, least-privilege security group, never through groups meant for administrators.",
+   "existing_ref": "researched as P-AIA-04 (TH-033, backlog/health/proposals/ai_agents_oauth.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "User-based groups are how people get administrator rights. An agent should get its access from the skills it is registered for, not from a human admin group.",
+   "business_risk": "An agent with administrator rights can change or read far more than its task needs, and a prompt-injection or a bug turns into a tenant-wide action.",
+   "affected": "IT security, owners of AI agents, external auditors",
+   "next_step": "Run View Security Groups for User on each enabled agent system user and remove any user-based security group, replacing it with a group built for that agent.",
+   "source": "OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency; OWASP Non-Human Identities Top 10 (2025): NHI5 Overprivileged NHI; SOC 2 CC6.3 (least privilege). Bands are practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-I-025",
+   "title": "Enabled agent system users not used in 90 days",
+   "pillar": "integration",
+   "domain": "security",
+   "risk": "Forgotten non-human access that still works if its credential leaks.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isAgentSystemUser",
+     "accountDisabledOrExpired",
+     "timeOfMostRecentSignOn"
+    ],
+    "logic": "Population: enabled agent system users. Failing: timeOfMostRecentSignOn empty or more than 90 days before the run date."
+   },
+   "metric": "count of enabled agent system users with no sign-on in 90 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding; PCI DSS v4.0.1 Requirement 8.2.6 (90 days of inactivity), applied to non-human accounts; bands follow HC-I-008 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing agent accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "OWASP NHI1",
+    "SOC 2 CC6.2",
+    "PCI DSS 8.2.6"
+   ],
+   "fix_hint": "The security admin reviews agent accounts quarterly and disables any that are unused.",
+   "existing_ref": "researched as P-AIA-05 (TH-033, backlog/health/proposals/ai_agents_oauth.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An agent that is switched on but never runs is access with no purpose. It should be disabled until it is needed.",
+   "business_risk": "Forgotten non-human access that still works if its credential leaks.",
+   "affected": "IT security, owners of AI agents",
+   "next_step": "List enabled agent system users with no sign-on in 90 days, confirm with the agent owner that each is still needed, and disable the rest.",
+   "source": "OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding; PCI DSS v4.0.1 Requirement 8.2.6 (90 days of inactivity), applied to non-human accounts; bands follow HC-I-008 (practitioner judgement)",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-034",
+   "title": "Key process types that a security group can manually advance",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "An administrator completes a payment, journal or pay change that the approver never saw, and the approval control fails its test for the period.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes",
+    "fields": [
+     "workdayID",
+     "referenceID1",
+     "manuallyAdvanceableBy"
+    ],
+    "logic": "In-scope types (the HC-C-004 list) whose policy grants Advance to at least one group. Follow-up outside the pack: which groups, and events with a non-empty commentForAdvance on businessProcessTransactions."
+   },
+   "metric": "count of in-scope business process types with any group allowed to advance",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5 types, each limited to an administrator group and every use reviewed",
+    "red": "more than 5 types"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "SOX 404 and COSO 2013 Principle 10 (authorisation controls must not be bypassable) for the rule; the 0 / 5 cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing business process types, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "The process owner limits Advance to a small administrator group and reviews advanced events each month.",
+   "existing_ref": "researched as P-BPC-01 (TH-033, backlog/health/proposals/bp_config.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "The Advance action lets its holder push an event past the step it is waiting on, including an Approval step. On journals, payments and pay changes that is a way round the approval.",
+   "business_risk": "An administrator completes a payment, journal or pay change that the approver never saw, and the approval control fails its test for the period.",
+   "affected": "Financial controller, payroll lead, process owners, external auditors",
+   "next_step": "Open View Business Process Security Policy for each key payment, journal, payroll and compensation process and remove the Advance permission from groups that do not need it.",
+   "source": "SOX 404 and COSO 2013 Principle 10 (authorisation controls must not be bypassable) for the rule; the 0 / 5 cut-offs are practitioner judgement",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-C-035",
+   "title": "Business process definitions with autocomplete enabled",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Hires, job changes or contingent worker contracts take effect, with their pay, with no approval record.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessDefinitions",
+    "fields": [
+     "workdayID",
+     "autocompleteEnabled",
+     "inactive"
+    ],
+    "logic": "Active definitions with Enable Autocomplete ticked. Operation side (not in the capture): businessProcessTransactions WHERE eventAutocompleted = true."
+   },
+   "metric": "count of active definitions with autocomplete enabled",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2, each documented with the steps set to route normally",
+    "red": "more than 2"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday Administrator Guide, 'Concept: Autocomplete Business Processes' (doc.workday.com/admin-guide/en-us/manage-workday/business-processes/manage-business-processes/pvh1611879797294.html) for what is skipped; the 0 / 2 cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing business process definitions, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation"
+   ],
+   "fix_hint": "Autocomplete is kept off in production and any exception goes through change control with the process owner's sign-off.",
+   "existing_ref": "researched as P-BPC-02 (TH-033, backlog/health/proposals/bp_config.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Autocomplete finishes hire and job-change events that start in Recruiting without their approvals, reviews and to-dos. It is a deliberate switch on the definition, so each use should be a known decision.",
+   "business_risk": "Hires, job changes or contingent worker contracts take effect, with their pay, with no approval record.",
+   "affected": "Process owners in finance and HR, external auditors",
+   "next_step": "Open each active business process definition that has autocomplete enabled and switch it off unless the owner has approved it in writing.",
+   "source": "Workday Administrator Guide, 'Concept: Autocomplete Business Processes' (doc.workday.com/admin-guide/en-us/manage-workday/business-processes/manage-business-processes/pvh1611879797294.html) for what is skipped; the 0 / 2 cut-offs are practitioner judgement",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-C-036",
+   "title": "Cost centres with a required role unassigned",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Invoices, requisitions and expenses stall, or are pushed through by an administrator in place of the budget owner.",
+   "query": {
+    "type": "WQL",
+    "source": "costCenters",
+    "fields": [
+     "workdayID",
+     "unassignedOrganizationRoles"
+    ],
+    "logic": "Cost centres where unassignedOrganizationRoles is not empty. The same field exists on other organisation sources (companies, supervisory organisations) for a wider version."
+   },
+   "metric": "share of cost centres with at least one unassigned organisation role",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Workday Administrator Guide, 'Role-Related Reports' (Unassigned Organization Roles Audit; doc.workday.com/admin-guide/en-us/manage-workday/roles/yxc1470853383352.html) for the audit and the field; the 2% / 10% bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing cost centres, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Role assignments are updated as part of every job change and termination, with role inheritance from the hierarchy as a fallback.",
+   "existing_ref": "researched as P-BPC-03 (TH-033, backlog/health/proposals/bp_config.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Spend approvals route to roles such as Cost Center Manager. Where the role is neither assigned nor inherited, the step has nobody to go to and the event waits or is advanced by an administrator.",
+   "business_risk": "Invoices, requisitions and expenses stall, or are pushed through by an administrator in place of the budget owner.",
+   "affected": "Cost centre managers, people waiting on approvals, finance operations",
+   "next_step": "Run the Unassigned Roles Audit for cost centres and use Assign Roles to fill each gap, starting with roles that approve spend.",
+   "source": "Workday Administrator Guide, 'Role-Related Reports' (Unassigned Organization Roles Audit; doc.workday.com/admin-guide/en-us/manage-workday/roles/yxc1470853383352.html) for the audit and the field; the 2% / 10% bands are practitioner judgement",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-037",
+   "title": "Business process types that can be initiated but have no definition",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "Users hit errors on a task they can see, or a process goes live later with initiators that were never approved for it.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes",
+    "fields": [
+     "workdayID",
+     "initiatedBy",
+     "defaultBusinessProcessDefinition"
+    ],
+    "logic": "Types with initiating groups and no default definition, over types with initiating groups."
+   },
+   "metric": "share of initiable types with no default definition",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement (least privilege, ISO/IEC 27001:2022 A.5.15 and A.8.2, gives the rule; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing business process types, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "ISO 27001 A.5.15",
+    "SOC 2 CC6.1"
+   ],
+   "fix_hint": "When a module is switched on, the configurator creates the definition and the security policy together, and removes both when it is switched off.",
+   "existing_ref": "researched as P-BPC-04 (TH-033, backlog/health/proposals/bp_config.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A security policy lets groups start the process, but there is no definition to say what happens next. It is left-over or half-finished configuration, and a later definition would inherit a policy nobody reviewed.",
+   "business_risk": "Users hit errors on a task they can see, or a process goes live later with initiators that were never approved for it.",
+   "affected": "Employees and managers who start a process that cannot run, HRIS and finance configurators",
+   "next_step": "List the business process types that have initiating groups but no default definition, and for each either create the definition or remove the initiating groups.",
+   "source": "practitioner judgement (least privilege, ISO/IEC 27001:2022 A.5.15 and A.8.2, gives the rule; no published number)",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-038",
+   "title": "Custom business process definitions never used",
+   "pillar": "config",
+   "domain": "sox_controls",
+   "risk": "A reorganisation silently changes who approves, through a definition nobody has reviewed since it was built.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessDefinitions",
+    "fields": [
+     "workdayID",
+     "defaultDefinition",
+     "mostRecentlyUsedDate"
+    ],
+    "logic": "Non-default definitions with no most recently used date, over non-default definitions."
+   },
+   "metric": "share of non-default definitions with no recorded use",
+   "threshold": {
+    "green": "10% or less",
+    "amber": "over 10% up to 30%",
+    "red": "over 30%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing business process definitions, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 ITGC change management"
+   ],
+   "fix_hint": "The configurator removes organisation-specific definitions when they are no longer needed, as part of the release clean-up.",
+   "existing_ref": "researched as P-BPC-05 (TH-033, backlog/health/proposals/bp_config.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Organisation-specific definitions replace the default approval chain for part of the business. Ones nobody uses are untested routing that will apply the day an organisation moves under them.",
+   "business_risk": "A reorganisation silently changes who approves, through a definition nobody has reviewed since it was built.",
+   "affected": "HRIS and finance configurators, process owners",
+   "next_step": "List the custom business process definitions that have never been used and ask each owner whether to retire them.",
+   "source": "practitioner judgement",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-039",
+   "title": "Domain security policies whose activation failed",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Access that differs from what was approved, in either direction, with no error anyone is watching.",
+   "query": {
+    "type": "WQL",
+    "source": "allDomainSecurityPolicies",
+    "fields": [
+     "domainActivationFailed"
+    ],
+    "logic": "Failing: domainActivationFailed = true. Population: all domain security policies."
+   },
+   "metric": "count of domain security policies flagged as failed activation",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 on domains of functional areas not in use",
+    "red": "3 or more, or any on an active policy"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Workday field Domain Activation Failed on the domain security policy (also surfaced by the delivered Security Exception Audit, HC-C-025); SOC 2 CC8.1 change management; ISO 27001:2022 A.8.9 Configuration management. Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing domain security policies, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.9"
+   ],
+   "fix_hint": "The security admin checks that every activation completed and records it in the change log.",
+   "existing_ref": "researched as P-CHG-01 (TH-033, backlog/health/proposals/change_hygiene.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A failed activation means the security policy people think is live is not the one in force. Somebody changed access, pressed activate, and it did not take.",
+   "business_risk": "Access that differs from what was approved, in either direction, with no error anyone is watching.",
+   "affected": "IT security, users whose access is not what was approved",
+   "next_step": "Open each domain security policy flagged as failed activation, correct the pending change, and run Activate Pending Security Policy Changes again.",
+   "source": "Workday field Domain Activation Failed on the domain security policy (also surfaced by the delivered Security Exception Audit, HC-C-025); SOC 2 CC8.1 change management; ISO 27001:2022 A.8.9 Configuration management. Bands are practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-040",
+   "title": "Implementer accounts created in the last 30 days",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Partner access to production opened outside change control; the changes that follow are made under accounts the customer does not manage.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isImplementer",
+     "accountDisabledOrExpired",
+     "createdOn"
+    ],
+    "logic": "Failing: enabled implementer accounts with createdOn in the 30 days before the run date. Population: enabled implementer accounts."
+   },
+   "metric": "count of enabled implementer accounts created in the last 30 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2, each with a ticket and an expiry date",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (privileged access provisioning and change management); SOC 2 CC6.2 and CC8.1; ISO 27001:2022 A.8.2. Bands follow HC-C-002 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing implementer accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.2"
+   ],
+   "fix_hint": "Implementer accounts are only created against a change ticket and always with an expiry date.",
+   "existing_ref": "researched as P-CHG-02 (TH-033, backlog/health/proposals/change_hygiene.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A new implementer account in production is a door opened for a consultant. Each one should match a current project and a ticket.",
+   "business_risk": "Partner access to production opened outside change control; the changes that follow are made under accounts the customer does not manage.",
+   "affected": "IT security, HRIS and finance systems owners, external auditors",
+   "next_step": "List the implementer accounts created in the last 30 days and match each one to an approved request with an end date.",
+   "source": "SOX 404 IT general controls (privileged access provisioning and change management); SOC 2 CC6.2 and CC8.1; ISO 27001:2022 A.8.2. Bands follow HC-C-002 (practitioner judgement)",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-D-043",
+   "title": "Employees on payroll with no payment in the last 45 days",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Unpaid staff, or active records for people who have left (the opening for a ghost employee), and a failed headcount-to-payroll reconciliation.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "lastPaymentDate",
+     "onLeave"
+    ],
+    "logic": "Active employees not on leave whose lastPaymentDate is more than 45 days before the run date, over active employees who have a lastPaymentDate."
+   },
+   "metric": "% of previously paid active employees (not on leave) with no payment in 45 days",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement for 45 days (one monthly cycle plus two weeks) and the bands. Control basis: headcount-to-payroll reconciliation, SOX 404 payroll completeness; ACFE Report to the Nations (payroll schemes, ghost employees).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "COSO Principle 10"
+   ],
+   "fix_hint": "Payroll compares the active headcount with the list of people paid in every pay period before it completes the run.",
+   "existing_ref": "researched as P-PAY-02 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Everyone who is active and on the payroll should have been paid in the last cycle. Someone who was paid before and then stops, while still active, is either a missed payment or a leaver nobody terminated.",
+   "business_risk": "Unpaid staff, or active records for people who have left (the opening for a ghost employee), and a failed headcount-to-payroll reconciliation.",
+   "affected": "Employees who may have missed pay, payroll team",
+   "next_step": "List active employees who are not on leave and have had no payment in 45 days, then check their pay group and whether they were picked up in the last pay calculation.",
+   "source": "Practitioner judgement for 45 days (one monthly cycle plus two weeks) and the bands. Control basis: headcount-to-payroll reconciliation, SOX 404 payroll completeness; ACFE Report to the Nations (payroll schemes, ghost employees).",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-D-044",
+   "title": "US exempt employees paid by the hour",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Unpaid overtime claims with back pay and liquidated damages under the FLSA, often as a class action.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "exempt",
+     "hourlyRate_Currency"
+    ],
+    "logic": "US payroll employees flagged exempt who have an hourly pay rate (hourlyRate_Currency is not empty marks hourly pay), over US payroll employees flagged exempt."
+   },
+   "metric": "count of US exempt employees with an hourly pay rate",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2 (confirm a documented exception)",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US Fair Labor Standards Act, 29 CFR 541.602 (salary basis test); exceptions at 29 CFR 541.400(b) (hourly computer employees) and 541.605 (fee basis) are why 1 or 2 is amber. The amber/red split is practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Other: FLSA (29 CFR Part 541)",
+    "SOX 404"
+   ],
+   "fix_hint": "A condition on the hire, job change and compensation change processes warns when exempt status and pay rate type disagree.",
+   "existing_ref": "researched as P-PAY-03 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "In the US, staff classed as exempt from overtime must normally be paid a salary. An exempt flag on an hourly-paid worker usually means the classification is wrong and overtime is owed.",
+   "business_risk": "Unpaid overtime claims with back pay and liquidated damages under the FLSA, often as a class action.",
+   "affected": "US employees, payroll team, HR compliance",
+   "next_step": "List US employees flagged exempt who have an hourly pay rate and correct either the exempt flag on the job profile or the compensation plan.",
+   "source": "US Fair Labor Standards Act, 29 CFR 541.602 (salary basis test); exceptions at 29 CFR 541.400(b) (hourly computer employees) and 541.605 (fee basis) are why 1 or 2 is amber. The amber/red split is practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-045",
+   "title": "Active employees with no compensation plan",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Missed or manual pay, and pay reporting (pay equity, budgets) that silently leaves people out.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "compensationPlansEffective"
+    ],
+    "logic": "Active employees where compensationPlansEffective is empty."
+   },
+   "metric": "% of active employees with no effective compensation plan",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (common Workday compensation practice). EU Directive 2023/970 (pay transparency) needs complete pay data for every worker.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "Other: EU Directive 2023/970"
+   ],
+   "fix_hint": "Compensation is a required step in the hire and job change processes, with eligibility rules that default the plan.",
+   "existing_ref": "researched as P-PAY-04 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An employee with no compensation plan has no base pay in Workday, so payroll either pays nothing or relies on a manual input each period.",
+   "business_risk": "Missed or manual pay, and pay reporting (pay equity, budgets) that silently leaves people out.",
+   "affected": "Employees, compensation team, payroll team",
+   "next_step": "Report on active employees with no compensation plan and assign one with Request Compensation Change.",
+   "source": "Practitioner judgement (common Workday compensation practice). EU Directive 2023/970 (pay transparency) needs complete pay data for every worker.",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-D-046",
+   "title": "Contingent workers in a pay group or on a compensation plan",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Duplicate payment (invoice plus payroll) and worker misclassification with tax and benefits liabilities.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "payGroup",
+     "compensationPlansEffective"
+    ],
+    "logic": "Active contingent workers where payGroup or compensationPlansEffective is not empty."
+   },
+   "metric": "count of contingent workers with a pay group or compensation plan",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement. Legal hook: IRS common-law control test for worker classification (IRS Publication 15-A); UK off-payroll working rules (ITEPA 2003 Part 2 Chapter 10).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing contingent worker records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404",
+    "Other: worker classification"
+   ],
+   "fix_hint": "Pay group and compensation eligibility rules exclude contingent workers.",
+   "existing_ref": "researched as P-PAY-05 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Contractors are paid through supplier invoices, not payroll. One who sits in a pay group or has a compensation plan may be paid twice or is really an employee.",
+   "business_risk": "Duplicate payment (invoice plus payroll) and worker misclassification with tax and benefits liabilities.",
+   "affected": "Payroll team, procurement, HR compliance",
+   "next_step": "List contingent workers who have a pay group or a compensation plan and remove the assignment, or convert the worker if they are really an employee.",
+   "source": "Practitioner judgement. Legal hook: IRS common-law control test for worker classification (IRS Publication 15-A); UK off-payroll working rules (ITEPA 2003 Part 2 Chapter 10).",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-D-047",
+   "title": "US payroll employees with no workers' compensation code",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Premium audit adjustments and wrong workers' compensation accruals.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "workersCompensationCode"
+    ],
+    "logic": "US payroll employees where workersCompensationCode is empty."
+   },
+   "metric": "% of US payroll employees with no workers' compensation code",
+   "threshold": {
+    "green": "up to 1%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement for the bands. Basis: US state workers' compensation statutes and the NCCI Basic Manual classification rules (payroll is reported by class code).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: US state workers' compensation law"
+   ],
+   "fix_hint": "Workers' compensation codes are maintained on job profiles, so every new job gets one by default.",
+   "existing_ref": "researched as P-PAY-06 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "The workers' compensation class code sets the insurance premium for each job. A missing code means premiums are estimated or audited at the highest rate.",
+   "business_risk": "Premium audit adjustments and wrong workers' compensation accruals.",
+   "affected": "US employees, payroll team, risk and insurance",
+   "next_step": "List US payroll employees with no workers' compensation code and set the code on their job profile or location.",
+   "source": "Practitioner judgement for the bands. Basis: US state workers' compensation statutes and the NCCI Basic Manual classification rules (payroll is reported by class code).",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-048",
+   "title": "Employees whose payment elections have more than one 'balance' line",
+   "pillar": "data",
+   "domain": "payroll",
+   "risk": "Failed or misdirected net pay and manual corrections at settlement.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "hasPaymentElectionsWithMoreThanOneBalanceOption"
+    ],
+    "logic": "Active employees where Workday's delivered flag hasPaymentElectionsWithMoreThanOneBalanceOption is true."
+   },
+   "metric": "count of active employees flagged",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered worker field 'Has Payment Elections with More Than One Balance Option' (a payment election rule allows one balance line per pay type); the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404"
+   ],
+   "fix_hint": "Payroll reviews this delivered flag before each pay run and helps the employee correct the election.",
+   "existing_ref": "researched as P-PAY-07 (TH-033, backlog/health/proposals/comp_pay.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "When pay is split across accounts, exactly one line must take 'the rest'. Two such lines make the split ambiguous and the payment can fail or go to the wrong place.",
+   "business_risk": "Failed or misdirected net pay and manual corrections at settlement.",
+   "affected": "Employees whose pay may be split wrongly, payroll team",
+   "next_step": "Open Payment Elections for each flagged employee and leave only one line that takes the balance of pay.",
+   "source": "Workday delivered worker field 'Has Payment Elections with More Than One Balance Option' (a payment election rule allows one balance line per pay type); the bands are practitioner judgement.",
+   "impact_area": "Payroll accuracy"
+  },
+  {
+   "id": "HC-C-041",
+   "title": "Companies with no fiscal schedule, ledger, account set or posting rule set",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "Transactions for that company fail or post nowhere, found at the first close.",
+   "query": {
+    "type": "WQL",
+    "source": "companies",
+    "fields": [
+     "workdayID",
+     "fiscalSchedule",
+     "allLedgers",
+     "accountSet",
+     "accountPostingRuleSet",
+     "currency"
+    ],
+    "logic": "Companies where any of the five is empty."
+   },
+   "metric": "count of companies missing any core ledger set-up item",
+   "threshold": {
+    "green": "0",
+    "amber": "1, confirmed as a company that never posts (HCM only)",
+    "red": "2 or more, or any company with transactions"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement (Workday financials set-up order: account set, fiscal schedule, ledger, posting rules per company; COSO 2013 Principle 11)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing companies, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 (ITGC configuration)",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "The controller uses a new-company checklist that covers all the ledger set-up items before the company is used.",
+   "existing_ref": "researched as P-FIN-01 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A company cannot post, close or report without these. A company missing them is either not a ledger company or a set-up that was never finished.",
+   "business_risk": "Transactions for that company fail or post nowhere, found at the first close.",
+   "affected": "Financial controller, general ledger team",
+   "next_step": "Open View Company for each flagged company and complete the missing fiscal schedule, ledger, account set or posting rule set in the company accounting details.",
+   "source": "practitioner judgement (Workday financials set-up order: account set, fiscal schedule, ledger, posting rules per company; COSO 2013 Principle 11)",
+   "impact_area": "Financial accuracy"
+  },
+  {
+   "id": "HC-C-042",
+   "title": "Ledger accounts not included in any ledger account summary",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "Balances missing from the balance sheet or income statement, found as an unexplained difference to the trial balance.",
+   "query": {
+    "type": "WQL",
+    "source": "ledgerAccounts",
+    "fields": [
+     "workdayID",
+     "retired",
+     "includedByLedgerAccountSummary"
+    ],
+    "logic": "Accounts not retired with no including summary, over accounts not retired."
+   },
+   "metric": "share of live ledger accounts in no ledger account summary",
+   "threshold": {
+    "green": "0",
+    "amber": "up to 2%, none with a balance",
+    "red": "over 2%, or any with a balance"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement (completeness assertion, PCAOB AS 1105 paragraph 11; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing ledger accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 financial reporting",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Adding the account to a summary is part of the new ledger account request.",
+   "existing_ref": "researched as P-FIN-02 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Financial statements and many reports are built on ledger account summaries. An account outside every summary can hold a balance that no statement shows.",
+   "business_risk": "Balances missing from the balance sheet or income statement, found as an unexplained difference to the trial balance.",
+   "affected": "Financial reporting, FP&A, general ledger team",
+   "next_step": "List the live ledger accounts that are in no ledger account summary and add each one to the right summary.",
+   "source": "practitioner judgement (completeness assertion, PCAOB AS 1105 paragraph 11; no published number)",
+   "impact_area": "Financial accuracy"
+  },
+  {
+   "id": "HC-C-043",
+   "title": "Companies with no account control rule set",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "Large manual postings to control or sensitive accounts follow the ordinary journal route.",
+   "query": {
+    "type": "WQL",
+    "source": "companies",
+    "fields": [
+     "workdayID",
+     "accountControlRuleSet"
+    ],
+    "logic": "Companies where accountControlRuleSet is empty. Follow-up: ledgerAccounts.usedByAccountControlRule for which accounts are covered."
+   },
+   "metric": "count of companies with no account control rule set",
+   "threshold": {
+    "green": "0",
+    "amber": "1, a company that never posts",
+    "red": "2 or more"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday Administrator Guide, 'Create Account Control Rules' (doc.workday.com/admin-guide/en-us/financial-management/financial-accounting/ledger-accounts/dan1370797394399.html) for the control; the cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing companies, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "The controller assigns an account control rule set to every company so that control accounts only take postings from their subledger.",
+   "existing_ref": "researched as P-FIN-03 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Account control rules send a journal for approval when a line on a sensitive account goes over its limit. A company with no rule set has no such tripwire.",
+   "business_risk": "Large manual postings to control or sensitive accounts follow the ordinary journal route.",
+   "affected": "Financial controller, general ledger team, external auditors",
+   "next_step": "Check which companies have no account control rule set and decide with the controller whether control accounts should be protected from manual journals.",
+   "source": "Workday Administrator Guide, 'Create Account Control Rules' (doc.workday.com/admin-guide/en-us/financial-management/financial-accounting/ledger-accounts/dan1370797394399.html) for the control; the cut-offs are practitioner judgement",
+   "impact_area": "Financial accuracy"
+  },
+  {
+   "id": "HC-D-049",
+   "title": "Suppliers with no invoice in the last 18 months",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Payment fraud through a revived dormant supplier, and a supplier file too large to review.",
+   "query": {
+    "type": "WQL",
+    "source": "suppliers1(dataSourceFilter = defaultFilter)",
+    "fields": [
+     "workdayID",
+     "lastInvoiceDate"
+    ],
+    "logic": "Suppliers never invoiced or last invoiced more than 548 days before the run date, over all suppliers returned."
+   },
+   "metric": "share of suppliers with no invoice in 18 months",
+   "threshold": {
+    "green": "10% or less",
+    "amber": "over 10% up to 25%",
+    "red": "over 25%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Office of the Washington State Auditor, 'Protect your vendor master file from fraudsters' (6 April 2023): review the vendor file at least yearly, inactivating and archiving unused vendors. The 18-month window and the 10% / 25% bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing suppliers, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Principle 8 (fraud risk)"
+   ],
+   "fix_hint": "The supplier master data team reviews and inactivates dormant suppliers every year.",
+   "existing_ref": "researched as P-FIN-04 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A supplier that is open for payment but not trading is the record a fraudster reuses: change the bank details, raise an invoice, and nobody at the supplier notices.",
+   "business_risk": "Payment fraud through a revived dormant supplier, and a supplier file too large to review.",
+   "affected": "Accounts payable, procurement, supplier master data team",
+   "next_step": "Run Find Suppliers, pick out those with no invoice in 18 months, and inactivate the ones procurement confirms are no longer used.",
+   "source": "Office of the Washington State Auditor, 'Protect your vendor master file from fraudsters' (6 April 2023): review the vendor file at least yearly, inactivating and archiving unused vendors. The 18-month window and the 10% / 25% bands are practitioner judgement",
+   "impact_area": "Financial accuracy"
+  },
+  {
+   "id": "HC-D-050",
+   "title": "Suppliers missing payment terms, currency or an address",
+   "pillar": "data",
+   "domain": "finance",
+   "risk": "Late or failed payments and manual fixes at pay run time.",
+   "query": {
+    "type": "WQL",
+    "source": "suppliers1(dataSourceFilter = defaultFilter)",
+    "fields": [
+     "workdayID",
+     "defaultPaymentTerms",
+     "defaultCurrency",
+     "allAddresses"
+    ],
+    "logic": "Suppliers where any of the three is empty."
+   },
+   "metric": "share of suppliers missing any of the three",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing suppliers, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "fix_hint": "These fields are made required on the supplier request and supplier change processes.",
+   "existing_ref": "researched as P-FIN-05 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Half-built supplier records cause wrong due dates, payment rejects and returned remittances, and are a sign the supplier was created outside the request process.",
+   "business_risk": "Late or failed payments and manual fixes at pay run time.",
+   "affected": "Accounts payable, procurement, supplier master data team",
+   "next_step": "List suppliers with no payment terms, currency or address and complete the missing details on each supplier record.",
+   "source": "practitioner judgement",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-C-044",
+   "title": "Cost centres outside every cost centre hierarchy",
+   "pillar": "config",
+   "domain": "finance",
+   "risk": "Costs missing from management reports and approvals with no route.",
+   "query": {
+    "type": "WQL",
+    "source": "costCenters",
+    "fields": [
+     "workdayID",
+     "costCenterHierarchies"
+    ],
+    "logic": "Cost centres where costCenterHierarchies is empty."
+   },
+   "metric": "count of cost centres in no hierarchy",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "more than 2"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing cost centres, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Placing the cost centre in a hierarchy is part of the request to create it.",
+   "existing_ref": "researched as P-FIN-06 (TH-033, backlog/health/proposals/finance_close.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Budgets, role inheritance and management reports follow the hierarchy. A cost centre outside it is missing from roll-ups and has no inherited approvers.",
+   "business_risk": "Costs missing from management reports and approvals with no route.",
+   "affected": "FP&A, finance cost reporting, cost centre managers",
+   "next_step": "List the cost centres that sit in no cost centre hierarchy and assign each one to the right place in the hierarchy.",
+   "source": "practitioner judgement",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-D-051",
+   "title": "Active contingent workers with no contract end date or past it",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Contractors working without a valid contract, spend with no purchase order cover, access kept after the engagement ended, and co-employment claims.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "contractEndDate"
+    ],
+    "logic": "Active contingent workers where contractEndDate is empty or earlier than the run date."
+   },
+   "metric": "% of active contingent workers with no contract end date or one in the past",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement for the bands. Basis of the control: ISO 27001:2022 A.5.18 (access rights removed when the engagement ends) and A.6.5; SOC 2 CC6.2; HC-D-022 uses the same rule for employees.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing contingent worker records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "ISO 27001 A.5.18",
+    "ISO 27001 A.6.5",
+    "SOC 2 CC6.2",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "A contract end date is required when a contingent worker is contracted, and managers get an alert 30 days before it passes.",
+   "existing_ref": "researched as P-HRD-01 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Contractors and agency staff should have an end date in Workday. Without one, or once it has passed, nobody is prompted to renew or end the engagement and the person keeps their access.",
+   "business_risk": "Contractors working without a valid contract, spend with no purchase order cover, access kept after the engagement ended, and co-employment claims.",
+   "affected": "Managers, procurement, IT security, the contingent workers concerned",
+   "next_step": "List active contingent workers with no contract end date or one in the past, and ask each manager to extend the contract or run End Contingent Worker Contract.",
+   "source": "Practitioner judgement for the bands. Basis of the control: ISO 27001:2022 A.5.18 (access rights removed when the engagement ends) and A.6.5; SOC 2 CC6.2; HC-D-022 uses the same rule for employees.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-052",
+   "title": "Contingent workers engaged for more than 24 months",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Misclassification and co-employment claims, back taxes and benefits, and in some countries a legal limit on agency assignments.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "hireDate"
+    ],
+    "logic": "Active contingent workers whose hireDate (contract start) is more than 730 days before the run date."
+   },
+   "metric": "% of active contingent workers engaged longer than 24 months",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%",
+    "red": "more than 10%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "Germany Arbeitnehmerueberlassungsgesetz (AUeG) s.1(1b): 18-month maximum for agency assignments; UK Agency Workers Regulations 2010 (equal treatment after 12 weeks); US co-employment case law (Vizcaino v. Microsoft, 9th Cir. 1997). The 24-month cut-off and the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Global; statutory limits differ by country",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing contingent worker records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: employment law (worker classification)"
+   ],
+   "fix_hint": "Set a maximum engagement length policy and an alert as each contingent worker nears it.",
+   "existing_ref": "researched as P-HRD-02 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A contractor who has been in place for years looks like an employee to a court or tax authority. Long engagements should be reviewed and either converted or ended.",
+   "business_risk": "Misclassification and co-employment claims, back taxes and benefits, and in some countries a legal limit on agency assignments.",
+   "affected": "Managers, procurement, HR compliance, legal",
+   "next_step": "List contingent workers engaged for more than 24 months and review each with HR and procurement to decide whether to convert, renew or end the engagement.",
+   "source": "Germany Arbeitnehmerueberlassungsgesetz (AUeG) s.1(1b): 18-month maximum for agency assignments; UK Agency Workers Regulations 2010 (equal treatment after 12 weeks); US co-employment case law (Vizcaino v. Microsoft, 9th Cir. 1997). The 24-month cut-off and the bands are practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-053",
+   "title": "Active employees with no home address",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Wrong tax withholding, undeliverable year-end forms and statutory notices, and failed downstream benefits and payroll feeds.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "primaryHomeAddress",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where primaryHomeAddress is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no primary home address",
+   "threshold": {
+    "green": "up to 0.5%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Bands follow HC-D-020 (practitioner judgement). Basis: GDPR Art. 5(1)(d) accuracy; IRS Publication 15 and General Instructions for Forms W-2 (employee address required on the wage statement).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "GDPR Art. 5(1)(d)",
+    "SOX 404"
+   ],
+   "fix_hint": "Home address is a required onboarding step before the first payroll.",
+   "existing_ref": "researched as P-HRD-04 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "The home address decides which taxes apply and where statutory letters and year-end tax forms go.",
+   "business_risk": "Wrong tax withholding, undeliverable year-end forms and statutory notices, and failed downstream benefits and payroll feeds.",
+   "affected": "Employees, payroll and tax, benefits team",
+   "next_step": "Report on active employees with no primary home address and ask them to complete Change Home Contact Information.",
+   "source": "Bands follow HC-D-020 (practitioner judgement). Basis: GDPR Art. 5(1)(d) accuracy; IRS Publication 15 and General Instructions for Forms W-2 (employee address required on the wage statement).",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-D-054",
+   "title": "Active employees with inconsistent job data (FTE, weekly hours, time type, pay rate type)",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Wrong pay and leave accrual, wrong benefits eligibility (for example the US 30-hour full-time test), and headcount and cost reports nobody trusts.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "FTE",
+     "scheduledWeeklyHours",
+     "timeType",
+     "payRateType"
+    ],
+    "logic": "Active employees where FTE > 1 or FTE <= 0, scheduledWeeklyHours <= 0 or > 60, or timeType or payRateType is empty."
+   },
+   "metric": "% of active employees with an out-of-range FTE or weekly hours, or no time type or pay rate type",
+   "threshold": {
+    "green": "up to 0.5%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Bands follow HC-D-020 (practitioner judgement). Legal hooks: 26 U.S.C. 4980H (30 hours a week = full-time for the US employer mandate); EU Directive 2003/88/EC Art. 6 (48-hour average week) for the upper hours bound.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "GDPR Art. 5(1)(d)",
+    "SOX 404"
+   ],
+   "fix_hint": "Validation rules on the hire and job change processes block out-of-range FTE and hours and require time type.",
+   "existing_ref": "researched as P-HRD-05 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "FTE, weekly hours and time type drive pay, benefits eligibility and headcount reports. An FTE above 1 or zero hours is almost always a keying error.",
+   "business_risk": "Wrong pay and leave accrual, wrong benefits eligibility (for example the US 30-hour full-time test), and headcount and cost reports nobody trusts.",
+   "affected": "Employees, payroll team, workforce reporting",
+   "next_step": "List employees with an FTE or weekly hours out of range, or with no time type or pay rate type, and correct each with Change Job.",
+   "source": "Bands follow HC-D-020 (practitioner judgement). Legal hooks: 26 U.S.C. 4980H (30 hours a week = full-time for the US employer mandate); EU Directive 2003/88/EC Art. 6 (48-hour average week) for the upper hours bound.",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-D-055",
+   "title": "US employees with no race/ethnicity recorded (EEO-1 readiness)",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "A late or incomplete EEO-1 filing, and last-minute manual classification by HR.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workAddress_Country",
+     "raceEthnicity"
+    ],
+    "logic": "Active employees with a US work address where raceEthnicity is empty."
+   },
+   "metric": "% of US active employees with no race/ethnicity value",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "29 CFR 1602.7 (annual EEO-1 Component 1 report) and the EEOC EEO-1 instruction booklet, which lets the employer classify from records or observation when an employee declines, so close to 0% is achievable. The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": 100,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: EEOC EEO-1 (29 CFR 1602.7)"
+   ],
+   "fix_hint": "Voluntary self-identification is part of US onboarding, with a reminder campaign before each EEO-1 filing.",
+   "existing_ref": "researched as P-HRD-06 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "US employers with 100 or more staff file the EEO-1 report each year and need a race/ethnicity category for every employee.",
+   "business_risk": "A late or incomplete EEO-1 filing, and last-minute manual classification by HR.",
+   "affected": "HR compliance, US employees",
+   "next_step": "Report the share of US employees with no race or ethnicity recorded and run a self-identification campaign through Change Personal Information.",
+   "source": "29 CFR 1602.7 (annual EEO-1 Component 1 report) and the EEOC EEO-1 instruction booklet, which lets the employer classify from records or observation when an employee declines, so close to 0% is achievable. The percentage bands are practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-056",
+   "title": "Active employees with no citizenship status recorded",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Illegal working penalties (in the UK up to GBP 60,000 per worker) and no trigger for visa expiry follow-up.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "citizenshipStatusLocaleSensitive",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where citizenshipStatusLocaleSensitive is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no citizenship status",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "UK Immigration, Asylum and Nationality Act 2006 s.15 and the Home Office 'Employer's guide to right to work checks'; US 8 CFR 274a.2 (Form I-9 citizenship attestation). The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "Other: right-to-work law",
+    "GDPR Art. 5(1)(d)"
+   ],
+   "fix_hint": "Citizenship status is required at onboarding in the countries where right-to-work checks depend on it.",
+   "existing_ref": "researched as P-HRD-07 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Outside the US, the right to work is evidenced from the worker's citizenship or immigration status. If none is recorded, nobody can tell whether a permit check is due.",
+   "business_risk": "Illegal working penalties (in the UK up to GBP 60,000 per worker) and no trigger for visa expiry follow-up.",
+   "affected": "HR compliance, HR operations, the employees concerned",
+   "next_step": "List active employees with no citizenship status and collect it through Change Personal Information or the onboarding ID step.",
+   "source": "UK Immigration, Asylum and Nationality Act 2006 s.15 and the Home Office 'Employer's guide to right to work checks'; US 8 CFR 274a.2 (Form I-9 citizenship attestation). The percentage bands are practitioner judgement.",
+   "impact_area": "Compliance"
+  },
+  {
+   "id": "HC-D-057",
+   "title": "Active employees with no emergency contact",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Duty-of-care failure in an incident and a common finding in HR data audits.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "emergencyContacts",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where emergencyContacts is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) with no emergency contact",
+   "threshold": {
+    "green": "up to 5%",
+    "amber": "up to 20%",
+    "red": "more than 20%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (no published threshold). Related: ISO 22301:2019 clause 8.4 (incident response communication).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing employee records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "Other: ISO 22301"
+   ],
+   "fix_hint": "Emergency contact is an onboarding step and employees are reminded once a year.",
+   "existing_ref": "researched as P-HRD-08 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "When someone is hurt or goes missing at work, HR needs to know who to call.",
+   "business_risk": "Duty-of-care failure in an incident and a common finding in HR data audits.",
+   "affected": "Employees, managers, health and safety",
+   "next_step": "Report on active employees with no emergency contact and send them the Change Emergency Contacts task.",
+   "source": "Practitioner judgement (no published threshold). Related: ISO 22301:2019 clause 8.4 (incident response communication).",
+   "impact_area": "Employee experience"
+  },
+  {
+   "id": "HC-D-058",
+   "title": "Vacant positions open for more than 180 days with no requisition",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Overstated headcount plans and budgets, and stale positions that can be filled without a fresh approval.",
+   "query": {
+    "type": "WQL",
+    "source": "allPositions",
+    "fields": [
+     "workdayID",
+     "availableForHire",
+     "openJobRequisition",
+     "availabilityDate"
+    ],
+    "logic": "Positions available for hire with no open job requisition and an availability date more than 180 days before the run date, over all positions available for hire."
+   },
+   "metric": "% of positions available for hire that are older than 180 days and have no open requisition",
+   "threshold": {
+    "green": "up to 10%",
+    "amber": "up to 25%",
+    "red": "more than 25%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement (position management hygiene; no published number).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing positions, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "COSO Principle 12"
+   ],
+   "fix_hint": "Workforce planning reviews vacant positions each quarter and closes those that are not funded.",
+   "existing_ref": "researched as P-HRD-09 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An approved position that has sat empty for six months with nobody recruiting for it is usually dead budget or a forgotten clean-up.",
+   "business_risk": "Overstated headcount plans and budgets, and stale positions that can be filled without a fresh approval.",
+   "affected": "Managers, recruiting, FP&A headcount planning",
+   "next_step": "List positions that have been vacant for more than 180 days with no requisition and ask each manager to open a requisition or close the position.",
+   "source": "Practitioner judgement (position management hygiene; no published number).",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-D-059",
+   "title": "Workers with multiple jobs in different organisations (delivered audit)",
+   "pillar": "data",
+   "domain": "hr_compliance",
+   "risk": "Costs posted to the wrong company or cost centre and role-based access that follows the wrong organisation.",
+   "query": {
+    "type": "WQL",
+    "source": "audit_WorkersWithMultipleJobsHavingDifferentOrganizationAssignments",
+    "fields": [
+     "workdayID"
+    ],
+    "logic": "Every row of the delivered audit data source is a finding; population is all workers."
+   },
+   "metric": "count of workers returned by the audit",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered audit data source 'Audit - Workers with Multiple Jobs having Different Organization Assignments'; the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing worker records, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOX 404"
+   ],
+   "fix_hint": "HRIS checks organisation assignments whenever an additional job is added.",
+   "existing_ref": "researched as P-HRD-10 (TH-033, backlog/health/proposals/hr_data.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Workday ships an audit that lists people whose additional jobs sit in a different company or cost centre from their main job, which often breaks costing and security.",
+   "business_risk": "Costs posted to the wrong company or cost centre and role-based access that follows the wrong organisation.",
+   "affected": "Workers with more than one job, payroll team, finance cost reporting",
+   "next_step": "Run the delivered audit of workers with multiple jobs in different organisations and confirm or correct each worker's organisation assignments.",
+   "source": "Workday delivered audit data source 'Audit - Workers with Multiple Jobs having Different Organization Assignments'; the bands are practitioner judgement.",
+   "impact_area": "Data quality"
+  },
+  {
+   "id": "HC-I-026",
+   "title": "Integration system users that must change their password at next sign-in",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "A new or reset integration silently fails on its first scheduled run; payroll, bank or benefits files are late.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "accountDisabledOrExpired",
+     "requireNewPasswordAtNextSignIn"
+    ],
+    "logic": "Count enabled integration system users with requireNewPasswordAtNextSignIn = true; population is all enabled ISUs."
+   },
+   "metric": "count of enabled ISUs with the flag set",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Third-party connector setup guides for Workday ISUs tell the administrator to clear 'Require New Password at Next Sign In' (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com; NetIQ Identity Manager Workday driver guide). The 1-2 amber band is practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing integration accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "ITIL service operation"
+   ],
+   "fix_hint": "The security admin clears this flag whenever an integration system user is created or has its password reset.",
+   "existing_ref": "researched as P-INT-01 (TH-033, backlog/health/proposals/integrations.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An integration account flagged 'Require New Password at Next Sign In' cannot authenticate over web services, so the first run of its integration fails.",
+   "business_risk": "A new or reset integration silently fails on its first scheduled run; payroll, bank or benefits files are late.",
+   "affected": "Integration team, the business owners of each interface",
+   "next_step": "For each flagged integration system user, open Edit Workday Account and clear Require New Password at Next Sign In.",
+   "source": "Third-party connector setup guides for Workday ISUs tell the administrator to clear 'Require New Password at Next Sign In' (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com; NetIQ Identity Manager Workday driver guide). The 1-2 amber band is practitioner judgement.",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-I-027",
+   "title": "Integration systems whose integration system user is locked, disabled or expired",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "A production feed stops until someone notices; for payroll, bank and benefits feeds that is a missed deadline.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited joined to allWorkdayAccounts",
+    "fields": [
+     "workdayAccount",
+     "accountLockedDisabledOrExpired"
+    ],
+    "logic": "Systems with a workdayAccount, inner join to accounts WHERE accountLockedDisabledOrExpired = true on workdayAccount = workdayID; every joined system fails."
+   },
+   "metric": "count of integration systems with an unusable ISU",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement; SOC 2 CC7.2 (system operation anomalies are detected) and SOX 404 interface completeness controls give the control objective, not a number",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 4,
+   "evidence": "Hashed Workday IDs of the failing integration systems, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC7.2",
+    "ISO 27001 A.5.18"
+   ],
+   "fix_hint": "Integration accounts are tracked in the integration inventory, so an account is never disabled or left to expire while its integration is live.",
+   "existing_ref": "researched as P-INT-02 (TH-033, backlog/health/proposals/integrations.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An integration whose account is locked, disabled or expired cannot run at all; the schedule fires and fails, or never fires.",
+   "business_risk": "A production feed stops until someone notices; for payroll, bank and benefits feeds that is a missed deadline.",
+   "affected": "Integration team, payroll, treasury, benefits, the vendors that receive the data",
+   "next_step": "Open each flagged integration system, check its integration system user in Edit Workday Account, and unlock or re-enable the account or retire the integration.",
+   "source": "practitioner judgement; SOC 2 CC7.2 (system operation anomalies are detected) and SOX 404 interface completeness controls give the control objective, not a number",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-I-028",
+   "title": "Integration events stuck running or running longer than two hours",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Downstream systems work from stale data while the event shows 'in progress' rather than 'failed', so failure alerts never fire.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationEvents (90-day window)",
+    "fields": [
+     "sentOn",
+     "backgroundProcessIsRunning",
+     "totalDurationS"
+    ],
+    "logic": "Fail when backgroundProcessIsRunning = true and sentOn is more than 1 day old, or totalDurationS > 7200."
+   },
+   "metric": "count of stuck or over-long events in 90 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement (two hours is the processing limit commonly quoted by Workday integration practitioners for Studio and EIB runs; not confirmed against vendor documentation)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing integration events, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "SOC 2 A1.1 (capacity)"
+   ],
+   "fix_hint": "The integration lead sets a run-time alert for each scheduled integration and tunes the reports behind the slow ones.",
+   "existing_ref": "researched as P-INT-03 (TH-033, backlog/health/proposals/integrations.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A run that never finishes blocks the next scheduled run and usually means a hung endpoint or a runaway data set; very long runs are the early warning.",
+   "business_risk": "Downstream systems work from stale data while the event shows 'in progress' rather than 'failed', so failure alerts never fire.",
+   "affected": "Integration team, the business owners of each interface",
+   "next_step": "Open Process Monitor, find integration events that are still running after a day or ran for more than two hours, cancel the stuck ones and raise the slow ones with the integration owner.",
+   "source": "practitioner judgement (two hours is the processing limit commonly quoted by Workday integration practitioners for Studio and EIB runs; not confirmed against vendor documentation)",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-I-029",
+   "title": "Integration system users not exempt from password expiration",
+   "pillar": "integration",
+   "domain": "integration",
+   "risk": "Unplanned outage of every integration that uses the account; the usual emergency fix (reset by an administrator) breaks credential custody.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "accountDisabledOrExpired",
+     "exemptFromPasswordExpiration"
+    ],
+    "logic": "Rate of enabled ISUs with exemptFromPasswordExpiration = false."
+   },
+   "metric": "share of enabled ISUs subject to password expiration",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Third-party connector setup guides for Workday ISUs tell the administrator to add the ISU to 'System Users exempt from password expiration' in Maintain Password Rules (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com). The 10% band is practitioner judgement. Exempt accounts need a documented rotation instead: ISO/IEC 27001:2022 A.5.17.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing integration accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "ISO 27001 A.5.17",
+    "SOC 2 CC6.1"
+   ],
+   "fix_hint": "Integration passwords are rotated on a schedule agreed with the counterparty, so an expiry never stops an interface without warning.",
+   "existing_ref": "researched as P-INT-04 (TH-033, backlog/health/proposals/integrations.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "When the tenant's password rules expire passwords, an integration account that is not on the exemption list stops working on the expiry day.",
+   "business_risk": "Unplanned outage of every integration that uses the account; the usual emergency fix (reset by an administrator) breaks credential custody.",
+   "affected": "Integration team, IT security",
+   "next_step": "Open Maintain Password Rules and add the integration system users to the list of system users exempt from password expiration, with a planned rotation instead.",
+   "source": "Third-party connector setup guides for Workday ISUs tell the administrator to add the ISU to 'System Users exempt from password expiration' in Maintain Password Rules (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com). The 10% band is practitioner judgement. Exempt accounts need a documented rotation instead: ISO/IEC 27001:2022 A.5.17.",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-045",
+   "title": "X.509 certificates signed with SHA-1",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Sign-on or signed integrations stop when the partner or Workday rejects the certificate; forged signatures are feasible.",
+   "query": {
+    "type": "WQL",
+    "source": "allCertificates",
+    "fields": [
+     "usesInvalidSignatureAlgorithmSHA1"
+    ],
+    "logic": "Count certificates with usesInvalidSignatureAlgorithmSHA1 = true; population all certificates."
+   },
+   "metric": "count of certificates signed with SHA-1",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "NIST SP 800-131A Rev. 2 (2019), section 3: SHA-1 is disallowed for digital signature generation; ISO/IEC 27001:2022 A.8.24",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing certificates, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "NIST SP 800-131A",
+    "ISO 27001 A.8.24",
+    "SOC 2 CC6.1"
+   ],
+   "fix_hint": "The integration lead requires SHA-256 or stronger for every new and renewed certificate.",
+   "existing_ref": "researched as P-REL-01 (TH-033, backlog/health/proposals/release_adoption.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "SHA-1 signatures are no longer accepted for digital signatures; Workday itself marks such certificates as using an invalid algorithm. SSO, web-service and file-signing set-ups that still use one are a retirement waiting to happen.",
+   "business_risk": "Sign-on or signed integrations stop when the partner or Workday rejects the certificate; forged signatures are feasible.",
+   "affected": "Integration team, IT security, every user if single sign-on is affected",
+   "next_step": "List the x509 certificates signed with SHA-1 and replace each one with a SHA-256 certificate agreed with the counterparty.",
+   "source": "NIST SP 800-131A Rev. 2 (2019), section 3: SHA-1 is disallowed for digital signature generation; ISO/IEC 27001:2022 A.8.24",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-I-030",
+   "title": "Integration reports owned by a disabled or expired account",
+   "pillar": "integration",
+   "domain": "config_integrity",
+   "risk": "A production feed depends on an object nobody can change; the fix under pressure is an ownership transfer by an administrator with no review.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited joined to allWorkdayAccounts",
+    "fields": [
+     "customReports",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Systems with customReports, inner join on customReports to accounts WHERE customReports is not empty AND accountDisabledOrExpired = true; every joined system fails."
+   },
+   "metric": "count of integration systems fed by a report with a disabled owner",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC1.3 (assigned responsibility) and PCAOB AS 2201 / AS 1105 (reports used in controls and interfaces must be complete and maintained); no published number, any is red by practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing integration systems, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC1.3",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "Transferring report ownership is part of the leaver checklist, and integration reports are owned by a stable service owner.",
+   "existing_ref": "researched as P-RPT-01 (TH-033, backlog/health/proposals/reporting.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "A report-as-a-service integration runs a custom report; when the report's owner account is disabled the report can no longer be maintained and, depending on how it is shared and run, the integration starts failing.",
+   "business_risk": "A production feed depends on an object nobody can change; the fix under pressure is an ownership transfer by an administrator with no review.",
+   "affected": "Integration team, the business owners of each interface",
+   "next_step": "For each integration fed by a report whose owner account is disabled or expired, run Transfer Ownership of Custom Reports to move the report to an active owner.",
+   "source": "SOC 2 CC1.3 (assigned responsibility) and PCAOB AS 2201 / AS 1105 (reports used in controls and interfaces must be complete and maintained); no published number, any is red by practitioner judgement",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-046",
+   "title": "Custom reports owned by implementer accounts",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Key reports become uneditable when implementation partners leave; implementer accounts are kept alive in production just to keep reports working.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "customReports",
+     "isImplementer"
+    ],
+    "logic": "Accounts with customReports not empty and isImplementer = true; population is accounts that own reports."
+   },
+   "metric": "count of implementer accounts owning custom reports",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "practitioner judgement; control objective from SOC 2 CC1.3 and the catalogue's own rule for implementer access in production (HC-C-002)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing owner accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOC 2 CC1.3",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "Report ownership is handed to the customer's reporting lead at go-live and before any implementer account is disabled.",
+   "existing_ref": "researched as P-RPT-02 (TH-033, backlog/health/proposals/reporting.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Reports built by the implementation partner under implementer accounts stay tied to accounts that are removed or locked after go-live, and nobody in the organisation is accountable for them.",
+   "business_risk": "Key reports become uneditable when implementation partners leave; implementer accounts are kept alive in production just to keep reports working.",
+   "affected": "Reporting lead, report users, integration team",
+   "next_step": "List the custom reports owned by implementer accounts and use Transfer Ownership of Custom Reports to move them to named internal owners.",
+   "source": "practitioner judgement; control objective from SOC 2 CC1.3 and the catalogue's own rule for implementer access in production (HC-C-002)",
+   "impact_area": "Operational resilience"
+  },
+  {
+   "id": "HC-C-047",
+   "title": "Report writing or report administration granted to broad or self-service groups",
+   "pillar": "config",
+   "domain": "config_integrity",
+   "risk": "Uncontrolled extracts of personal and pay data; report sprawl.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups joined to domainSecurityPolicies",
+    "fields": [
+     "type",
+     "domainName",
+     "modifySecurityGroups"
+    ],
+    "logic": "Security groups with Modify on the domains Custom Report Creation, Custom Report Administration or Manage: All Custom Reports whose type is one of the delivered all-population or self-service groups."
+   },
+   "metric": "count of broad or self-service groups with report-writing rights",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "ISO/IEC 27001:2022 A.8.2 (privileged access rights) and A.5.15; SOC 2 CC6.3. No published number: any is red by practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing security groups, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "ISO 27001 A.8.2",
+    "GDPR Art. 25"
+   ],
+   "fix_hint": "Report writing is limited to trained report writers through a dedicated security group.",
+   "existing_ref": "researched as P-RPT-04 (TH-033, backlog/health/proposals/reporting.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Whoever can create custom reports can combine any field they can see into an exportable list; that right belongs to a small trained group, not to all employees or all users.",
+   "business_risk": "Uncontrolled extracts of personal and pay data; report sprawl.",
+   "affected": "Data protection officer, reporting lead, employees whose data could be reported on",
+   "next_step": "Open the domain security policies for Custom Report Creation, Custom Report Administration and Manage: All Custom Reports and remove any all-employee or self-service group.",
+   "source": "ISO/IEC 27001:2022 A.8.2 (privileged access rights) and A.5.15; SOC 2 CC6.3. No published number: any is red by practitioner judgement.",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-048",
+   "title": "Enabled human accounts with no sign-on in 90 days or never used",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Unused accounts are a common way in for attackers and former staff, and auditors test for them in every access review.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "isAgentSystemUser",
+     "accountDisabledOrExpired",
+     "timeOfMostRecentSignOn"
+    ],
+    "logic": "Population: enabled accounts that are not integration or agent system users. Failing: timeOfMostRecentSignOn empty or more than 90 days before the run date."
+   },
+   "metric": "share of enabled human accounts dormant for 90 days or never signed on",
+   "threshold": {
+    "green": "<= 2%",
+    "amber": "> 2% and <= 10%",
+    "red": "> 10%"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "PCI DSS v4.0.1 Requirement 8.2.6 (inactive user accounts removed or disabled within 90 days); CIS Controls v8 Safeguard 5.3 (disable dormant accounts after 45 days); the 2% and 10% bands are practitioner judgement (new hires before their start date and workers on leave are expected)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "ISO 27001 A.5.18",
+    "PCI DSS 8.2.6"
+   ],
+   "fix_hint": "The security admin disables accounts after 90 days without a sign-on and re-enables them on request.",
+   "existing_ref": "researched as P-SEC-01 (TH-033, backlog/health/proposals/security_access.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "An account nobody uses is an account nobody would notice being misused. Dormant accounts should be disabled.",
+   "business_risk": "Unused accounts are a common way in for attackers and former staff, and auditors test for them in every access review.",
+   "affected": "IT security, access reviewers, external auditors",
+   "next_step": "List enabled human accounts with no sign-on in 90 days or never used, confirm with HR or the manager whether each is still needed, and disable the rest in Edit Workday Account.",
+   "source": "PCI DSS v4.0.1 Requirement 8.2.6 (inactive user accounts removed or disabled within 90 days); CIS Controls v8 Safeguard 5.3 (disable dormant accounts after 45 days); the 2% and 10% bands are practitioner judgement (new hires before their start date and workers on leave are expected)",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-049",
+   "title": "Enabled accounts that belong to no worker, integration, implementer or agent",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Shared and ownerless accounts cannot be attributed to a person in the audit trail and are missed by joiner-mover-leaver controls.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "worker",
+     "isIntegrationUser",
+     "isImplementer",
+     "isAgentSystemUser",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Failing: enabled accounts where worker is empty and the three account-type flags are false. Population: enabled non-integration accounts."
+   },
+   "metric": "count of enabled accounts with no worker and no declared non-human type",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2, each with a named owner",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "ISO 27001:2022 A.5.16 Identity management (identities tied to one person; shared identities only when approved and documented); SOC 2 CC6.2; the bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOC 2 CC6.2",
+    "ISO 27001 A.5.16",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "Every non-worker account is created with a named owner and a declared purpose, and is reviewed each quarter.",
+   "existing_ref": "researched as P-SEC-03 (TH-033, backlog/health/proposals/security_access.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Every account should have an accountable owner. An enabled account that is not tied to a worker and is not a declared integration, implementer or agent account is a generic or left-over login.",
+   "business_risk": "Shared and ownerless accounts cannot be attributed to a person in the audit trail and are missed by joiner-mover-leaver controls.",
+   "affected": "IT security, external auditors",
+   "next_step": "List enabled accounts that are linked to no worker and are not flagged as integration, implementer or agent accounts, find an owner for each, and disable those with none.",
+   "source": "ISO 27001:2022 A.5.16 Identity management (identities tied to one person; shared identities only when approved and documented); SOC 2 CC6.2; the bands are practitioner judgement",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-050",
+   "title": "Enabled implementer accounts with no expiry date",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Standing partner access to production configuration and data, outside the joiner-leaver process.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isImplementer",
+     "accountDisabledOrExpired",
+     "accountExpirationDate"
+    ],
+    "logic": "Failing: enabled implementer accounts where accountExpirationDate is empty. Population: enabled implementer accounts."
+   },
+   "metric": "count of enabled implementer accounts without an expiry date",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 on the approved firecall list",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (privileged access is time-bound); ISO 27001:2022 A.8.2 Privileged access rights (allocated for limited periods); the bands follow HC-C-002 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "evidence": "Hashed Workday IDs of the failing implementer accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "per extract",
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.2"
+   ],
+   "fix_hint": "Implementer accounts are always created with an expiry date and extended only on request.",
+   "existing_ref": "researched as P-SEC-04 (TH-033, backlog/health/proposals/security_access.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "Consultant accounts should switch themselves off. An implementer account with no expiry date stays open after the project ends unless someone remembers it.",
+   "business_risk": "Standing partner access to production configuration and data, outside the joiner-leaver process.",
+   "affected": "IT security, HRIS and finance systems owners, external auditors",
+   "next_step": "For each enabled implementer account with no expiry date, open Edit Workday Account and set an expiry date that matches the end of the engagement.",
+   "source": "SOX 404 IT general controls (privileged access is time-bound); ISO 27001:2022 A.8.2 Privileged access rights (allocated for limited periods); the bands follow HC-C-002 (practitioner judgement)",
+   "impact_area": "Security"
+  },
+  {
+   "id": "HC-C-051",
+   "title": "Human accounts exempt from password expiration",
+   "pillar": "config",
+   "domain": "security",
+   "risk": "Long-lived passwords on accounts that sign in outside SSO; the exemption is usually found on admin or shared accounts.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "exemptFromPasswordExpiration",
+     "isIntegrationUser",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Failing: enabled non-integration accounts with exemptFromPasswordExpiration = true. Population: enabled non-integration accounts."
+   },
+   "metric": "count of enabled human accounts exempt from password expiration",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 documented break-glass accounts",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Practitioner judgement: Workday's exemption is meant for integration system users, whose passwords are rotated by process (compare HC-I-008). ISO 27001:2022 A.5.17 Authentication information. NIST SP 800-63B does not ask for periodic expiry, so an organisation fully on SSO with MFA may accept this as amber",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "evidence": "Hashed Workday IDs of the failing accounts, the failing and population counts, the query hash and the extract timestamp; never names, pay, bank or tax values.",
+   "frequency": "monthly",
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.17"
+   ],
+   "fix_hint": "Exemptions are limited to integration accounts, and people sign in through single sign-on.",
+   "existing_ref": "researched as P-SEC-06 (TH-033, backlog/health/proposals/security_access.json)",
+   "personas": [],
+   "tables": [],
+   "source_checks": [],
+   "why_it_matters": "The tenant's password rules should apply to every person. An exemption on a human account is a quiet exception to policy that nobody reviews.",
+   "business_risk": "Long-lived passwords on accounts that sign in outside SSO; the exemption is usually found on admin or shared accounts.",
+   "affected": "IT security, external auditors",
+   "next_step": "Open Maintain Password Rules, review the human accounts that are exempt from password expiration, and remove any exemption that has no documented reason.",
+   "source": "Practitioner judgement: Workday's exemption is meant for integration system users, whose passwords are rotated by process (compare HC-I-008). ISO 27001:2022 A.5.17 Authentication information. NIST SP 800-63B does not ask for periodic expiry, so an organisation fully on SSO with MFA may accept this as amber",
+   "impact_area": "Security"
   }
  ],
  "dropped": [

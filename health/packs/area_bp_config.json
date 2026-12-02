@@ -1,0 +1,161 @@
+{
+ "pack": "area_bp_config",
+ "title": "Business process configuration (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-003",
+   "title": "Key finance, payroll and HR process types where one security group may both initiate and approve",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, initiatedBy, approvableBy FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+    }
+   },
+   "fail_when": {
+    "field": "initiatedBy",
+    "op": "shares_id_with",
+    "value": "approvableBy"
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID"
+  },
+  {
+   "id": "HC-C-004",
+   "title": "Key finance, payroll and HR process types whose security policy has no approver group",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE approvable = true AND initiatedBy is not empty AND approvableBy is empty"
+     }
+    },
+    "on": "workdayID",
+    "how": "inner"
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "allBusinessProcessTypes, one row per business process type; only workdayID is selected. Population = the 33 in-scope types, named by their delivered Business_Process_Type reference id (referenceID1, a text field): journals, bank and ad hoc payments, settlement, supplier invoice and supplier master, expenses, customer invoice and refund, write-off, asset events, budget amendment, hire, terminate, job and compensation change, one-time payment, payment elections, pay cycle and off-cycle. Failing = in-scope types that allow approval (approvable), have at least one initiating group (initiatedBy) and have no group in the Approve action of the policy (approvableBy), found by an inner join on workdayID. Any hit is red, as the catalogue rule says for a payment or journal process: amber (a documented compensating review) cannot be read from the tenant. Design half only: whether each definition has an Approval step, step conditions that route around approval and events that skipped approval are not tested (step types sit inside the businessProcessSteps descriptors, which no WHERE can match). Types Workday does not make approvable and types nobody can initiate are left out. Recurring Journal Template Event is left out of scope on purpose (journals raised from a template still go through Accounting Journal Event); add it if templates post directly. Not yet run live: `referenceID1 = \"...\"` joined by OR is unconfirmed on the tenant."
+  },
+  {
+   "id": "HC-C-034",
+   "title": "Key process types that a security group can manually advance",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE manuallyAdvanceableBy is not empty"
+     }
+    },
+    "on": "workdayID",
+    "how": "inner"
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "Same 33 in-scope types as HC-C-004. Failing = in-scope types whose policy grants the Advance action to at least one group (manuallyAdvanceableBy). Which group holds it is not read. Amber up to 5 types (an administrator-only break-glass is common), red above."
+  },
+  {
+   "id": "HC-C-035",
+   "title": "Business process definitions with autocomplete enabled",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessDefinitions"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessDefinitions WHERE autocompleteEnabled = true AND inactive = false"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "businessProcessDefinitions; autocompleteEnabled is the Enable Autocomplete box on the definition, inactive definitions left out. Autocomplete skips approvals, reviews and to-dos on events that start in Recruiting (Hire, Change Job, Add Additional Job, Contract Contingent Worker). Count of definitions, tenant-wide."
+  },
+  {
+   "id": "HC-C-036",
+   "title": "Cost centres with a required role unassigned",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM costCenters"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM costCenters WHERE unassignedOrganizationRoles is not empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR); the demo read has none."
+  },
+  {
+   "id": "HC-C-037",
+   "title": "Business process types that can be initiated but have no definition",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE initiatedBy is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE initiatedBy is not empty AND defaultBusinessProcessDefinition is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "allBusinessProcessTypes. Population = types with at least one initiating group; failing = those with no default definition. Org-specific definitions without a default are not seen."
+  },
+  {
+   "id": "HC-C-038",
+   "title": "Custom business process definitions never used",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessDefinitions WHERE defaultDefinition = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessDefinitions WHERE defaultDefinition = false AND mostRecentlyUsedDate is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.1,
+   "amber_max": 0.3,
+   "evidence_field": "workdayID",
+   "notes": "businessProcessDefinitions. Population = non-default (organisation-specific or alternate) definitions; failing = those with no most recently used date. How far back Workday keeps that date is not documented, so read a hit as 'not used in the retained history'."
+  }
+ ]
+}

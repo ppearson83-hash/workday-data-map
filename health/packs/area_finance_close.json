@@ -1,0 +1,155 @@
+{
+ "pack": "area_finance_close",
+ "title": "Finance controls and close (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-018",
+   "title": "Retired ledger accounts still set as a posting rule default",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = true AND defaultForAccountPostingRule is not empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "ledgerAccounts (no filter needed). One of the catalogue's red rules only: a retired account that is still the default of an account posting rule. The fiscal calendar half (next year built, gaps and overlaps, company ledger periods, year-end close rule) is not covered: no captured source holds fiscal periods. Accounts returned only by a posting rule condition (returnedByAccountPostingRuleCondition) are not tested, because the WHERE would mix AND and OR."
+  },
+  {
+   "id": "HC-C-041",
+   "title": "Companies with no fiscal schedule, ledger, account set or posting rule set",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM companies"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM companies WHERE fiscalSchedule is empty OR allLedgers is empty OR accountSet is empty OR accountPostingRuleSet is empty OR currency is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 1,
+   "evidence_field": "workdayID",
+   "notes": "companies. Emptiness only. A company used only for HCM legitimately has no ledger, so one hit is amber (confirm it never posts), more is red. Inactive companies are not filtered out."
+  },
+  {
+   "id": "HC-C-042",
+   "title": "Ledger accounts not included in any ledger account summary",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false AND includedByLedgerAccountSummary is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.02,
+   "evidence_field": "workdayID",
+   "notes": "ledgerAccounts. Population = accounts not retired; failing = those no ledger account summary includes, which summary-based financial statements leave out."
+  },
+  {
+   "id": "HC-C-043",
+   "title": "Companies with no account control rule set",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM companies"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM companies WHERE accountControlRuleSet is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 1,
+   "evidence_field": "workdayID",
+   "notes": "companies. Emptiness only: which accounts and limits the rule set holds is not read."
+  },
+  {
+   "id": "HC-D-049",
+   "title": "Suppliers with no invoice in the last 18 months",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter)"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE lastInvoiceDate is empty OR lastInvoiceDate < \"{{as_of-548d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.1,
+   "amber_max": 0.25,
+   "evidence_field": "workdayID",
+   "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented (every supplier in the demo read is active and approved); suppliers created in the last 18 months and not yet invoiced also count."
+  },
+  {
+   "id": "HC-D-050",
+   "title": "Suppliers missing payment terms, currency or an address",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter)"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE defaultPaymentTerms is empty OR defaultCurrency is empty OR allAddresses is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "suppliers1 with dataSourceFilter defaultFilter. Emptiness only; no address, term or currency value is read. Tax id and settlement bank account are left out on purpose (pack rule)."
+  },
+  {
+   "id": "HC-C-044",
+   "title": "Cost centres outside every cost centre hierarchy",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM costCenters"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM costCenters WHERE costCenterHierarchies is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "costCenters. Emptiness only. Inactive cost centres are not filtered out."
+  }
+ ]
+}

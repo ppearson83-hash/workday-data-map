@@ -584,9 +584,10 @@
         "TH-019",
         "TH-020",
         "TH-022",
-        "TH-023"
+        "TH-023",
+        "TH-033"
       ],
-      "blocks_count": 30
+      "blocks_count": 31
     },
     {
       "key": "ai-platform#1",
@@ -850,6 +851,28 @@
       "blocks_count": 2
     },
     {
+      "key": "tenant-health#2",
+      "area": "tenant-health",
+      "short": "Extend the demo tenant past 8 December",
+      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
+      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-05",
+      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "TH-003"
+      ],
+      "blocks": [
+        "TH-003",
+        "TH-033"
+      ],
+      "blocks_count": 2
+    },
+    {
       "key": "assessment#3",
       "area": "assessment",
       "short": "Showing Finance capture findings outside",
@@ -930,27 +953,6 @@
       ],
       "blocks": [
         "TH-013"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "tenant-health#2",
-      "area": "tenant-health",
-      "short": "Extend the demo tenant past 8 December",
-      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-05",
-      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "TH-003"
-      ],
-      "blocks": [
-        "TH-003"
       ],
       "blocks_count": 1
     },

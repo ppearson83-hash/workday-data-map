@@ -1,0 +1,520 @@
+{
+ "area": "finance_close",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like this: every company that posts has a fiscal schedule, a ledger, an account set, posting rules and account control rules, and every live ledger account rolls up into the financial statements. The supplier file is small and clean: no dormant or half-built suppliers, tax and bank data complete, bank changes approved by someone else. Journals are approved by a second person, manual and late journals are few and explained, and periods close on the calendar with reconciliations certified. Payments leave through settlement runs with bank acknowledgements, and currency rates are current at each period end.",
+ "proposals": [
+  {
+   "id": "P-FIN-01",
+   "title": "Companies with no fiscal schedule, ledger, account set or posting rule set",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A company cannot post, close or report without these. A company missing them is either not a ledger company or a set-up that was never finished.",
+   "business_risk": "Transactions for that company fail or post nowhere, found at the first close.",
+   "query": {
+    "type": "WQL",
+    "source": "companies",
+    "fields": [
+     "workdayID",
+     "fiscalSchedule",
+     "allLedgers",
+     "accountSet",
+     "accountPostingRuleSet",
+     "currency"
+    ],
+    "logic": "Companies where any of the five is empty."
+   },
+   "metric": "count of companies missing any core ledger set-up item",
+   "threshold": {
+    "green": "0",
+    "amber": "1, confirmed as a company that never posts (HCM only)",
+    "red": "2 or more, or any company with transactions"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (Workday financials set-up order: account set, fiscal schedule, ledger, posting rules per company; COSO 2013 Principle 11)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 (ITGC configuration)",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Amber on the demo tenant (half credit).",
+   "runnable_from_capture": true,
+   "capture_source": "companies",
+   "duplicate_of": null,
+   "extends": "HC-C-018",
+   "priority": 1,
+   "catalogue_id": "HC-C-041"
+  },
+  {
+   "id": "P-FIN-02",
+   "title": "Ledger accounts not included in any ledger account summary",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Financial statements and many reports are built on ledger account summaries. An account outside every summary can hold a balance that no statement shows.",
+   "business_risk": "Balances missing from the balance sheet or income statement, found as an unexplained difference to the trial balance.",
+   "query": {
+    "type": "WQL",
+    "source": "ledgerAccounts",
+    "fields": [
+     "workdayID",
+     "retired",
+     "includedByLedgerAccountSummary"
+    ],
+    "logic": "Accounts not retired with no including summary, over accounts not retired."
+   },
+   "metric": "share of live ledger accounts in no ledger account summary",
+   "threshold": {
+    "green": "0",
+    "amber": "up to 2%, none with a balance",
+    "red": "over 2%, or any with a balance"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (completeness assertion, PCAOB AS 1105 paragraph 11; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 financial reporting",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Green on the demo tenant, so it adds 4 weight points of coverage and credit.",
+   "runnable_from_capture": true,
+   "capture_source": "ledger_accounts",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-C-042"
+  },
+  {
+   "id": "P-FIN-03",
+   "title": "Companies with no account control rule set",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Account control rules send a journal for approval when a line on a sensitive account goes over its limit. A company with no rule set has no such tripwire.",
+   "business_risk": "Large manual postings to control or sensitive accounts follow the ordinary journal route.",
+   "query": {
+    "type": "WQL",
+    "source": "companies",
+    "fields": [
+     "workdayID",
+     "accountControlRuleSet"
+    ],
+    "logic": "Companies where accountControlRuleSet is empty. Follow-up: ledgerAccounts.usedByAccountControlRule for which accounts are covered."
+   },
+   "metric": "count of companies with no account control rule set",
+   "threshold": {
+    "green": "0",
+    "amber": "1, a company that never posts",
+    "red": "2 or more"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday Administrator Guide, 'Create Account Control Rules' (doc.workday.com/admin-guide/en-us/financial-management/financial-accounting/ledger-accounts/dan1370797394399.html) for the control; the cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Green on the demo tenant; adds 2 weight points of coverage.",
+   "runnable_from_capture": true,
+   "capture_source": "companies",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-C-043"
+  },
+  {
+   "id": "P-FIN-04",
+   "title": "Suppliers with no invoice in the last 18 months",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "A supplier that is open for payment but not trading is the record a fraudster reuses: change the bank details, raise an invoice, and nobody at the supplier notices.",
+   "business_risk": "Payment fraud through a revived dormant supplier, and a supplier file too large to review.",
+   "query": {
+    "type": "WQL",
+    "source": "suppliers1(dataSourceFilter = defaultFilter)",
+    "fields": [
+     "workdayID",
+     "lastInvoiceDate"
+    ],
+    "logic": "Suppliers never invoiced or last invoiced more than 548 days before the run date, over all suppliers returned."
+   },
+   "metric": "share of suppliers with no invoice in 18 months",
+   "threshold": {
+    "green": "10% or less",
+    "amber": "over 10% up to 25%",
+    "red": "over 25%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Office of the Washington State Auditor, 'Protect your vendor master file from fraudsters' (6 April 2023): review the vendor file at least yearly, inactivating and archiving unused vendors. The 18-month window and the 10% / 25% bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Principle 8 (fraud risk)"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Red on the demo tenant (demo data): costs 4 weight points in the data pillar, no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "suppliers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-D-049"
+  },
+  {
+   "id": "P-FIN-05",
+   "title": "Suppliers missing payment terms, currency or an address",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "Half-built supplier records cause wrong due dates, payment rejects and returned remittances, and are a sign the supplier was created outside the request process.",
+   "business_risk": "Late or failed payments and manual fixes at pay run time.",
+   "query": {
+    "type": "WQL",
+    "source": "suppliers1(dataSourceFilter = defaultFilter)",
+    "fields": [
+     "workdayID",
+     "defaultPaymentTerms",
+     "defaultCurrency",
+     "allAddresses"
+    ],
+    "logic": "Suppliers where any of the three is empty."
+   },
+   "metric": "share of suppliers missing any of the three",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the data pillar). Red on the demo tenant; low weight.",
+   "runnable_from_capture": true,
+   "capture_source": "suppliers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-050"
+  },
+  {
+   "id": "P-FIN-06",
+   "title": "Cost centres outside every cost centre hierarchy",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Budgets, role inheritance and management reports follow the hierarchy. A cost centre outside it is missing from roll-ups and has no inherited approvers.",
+   "business_risk": "Costs missing from management reports and approvals with no route.",
+   "query": {
+    "type": "WQL",
+    "source": "costCenters",
+    "fields": [
+     "workdayID",
+     "costCenterHierarchies"
+    ],
+    "logic": "Cost centres where costCenterHierarchies is empty."
+   },
+   "metric": "count of cost centres in no hierarchy",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "more than 2"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Green on the demo tenant; adds 2 weight points of coverage.",
+   "runnable_from_capture": true,
+   "capture_source": "cost_centers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-C-044"
+  },
+  {
+   "id": "P-FIN-07",
+   "title": "US 1099 suppliers with no taxpayer identification number",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Paying a reportable US supplier without a TIN makes the payer liable for backup withholding and puts the year-end 1099 filing at risk.",
+   "business_risk": "Backup withholding at 24% that was not taken, and penalties for incorrect information returns.",
+   "query": {
+    "type": "WQL",
+    "source": "suppliers1(dataSourceFilter = defaultFilter)",
+    "fields": [
+     "workdayID",
+     "IRS1099Supplier",
+     "taxIDs"
+    ],
+    "logic": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE IRS1099Supplier = true AND taxIDs is empty; population WHERE IRS1099Supplier = true."
+   },
+   "metric": "count of 1099 suppliers with no tax id on file",
+   "threshold": {
+    "green": "0",
+    "amber": "suppliers not yet paid",
+    "red": "any paid supplier"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "Internal Revenue Code section 3406 (backup withholding, 24%); IRS Publication 1281; sections 6721 and 6722 (information return penalties)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "United States",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "IRS information reporting",
+    "SOX 404 business process controls"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Held back from the pack, so it would lower data coverage by 4 weight points if added as is.",
+   "runnable_from_capture": false,
+   "capture_source": "suppliers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-FIN-08",
+   "title": "Currency conversion rates stale at period end",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Foreign currency balances and intercompany items are revalued with the rates in the tenant. If the rate load stops, revaluation and translation run on old rates and nothing errors.",
+   "business_risk": "Misstated FX gains and losses and intercompany differences at close.",
+   "query": {
+    "type": "WQL",
+    "source": "currencyRatesAsOfDate",
+    "fields": [
+     "workdayID",
+     "fromCurrency",
+     "toCurrency",
+     "rateType",
+     "effectiveTimestamp"
+    ],
+    "logic": "For each currency pair in use (company and transaction currencies) and rate type, the newest rate; flag pairs whose newest rate is older than 5 business days, or older than the last period end. Field names to be confirmed on the source."
+   },
+   "metric": "count of in-use currency pairs with no rate in the last 5 business days",
+   "threshold": {
+    "green": "0",
+    "amber": "pairs with no open balances",
+    "red": "any pair with balances or intercompany activity"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "IAS 21 paragraphs 21 to 23 and ASC 830-20-35 (closing rate at each reporting date). The 5-day freshness window is practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 financial reporting",
+    "IFRS IAS 21",
+    "US GAAP ASC 830"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Not runnable from the capture; lowers config coverage until the source is read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-FIN-09",
+   "title": "Manual journals posted late in the close or by few people",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Auditors test manual journals because they are how results get adjusted. A high share of manual lines, or manual journals bunched after period end, means the close leans on adjustments.",
+   "business_risk": "Management override of controls goes unseen; audit sample sizes and fees rise.",
+   "query": {
+    "type": "WQL",
+    "source": "journalLines(dataSourceFilter = journalLinesForBusinessView)",
+    "fields": [
+     "workdayID",
+     "journalSource",
+     "journalStatus",
+     "accountingDate",
+     "createdMoment"
+    ],
+    "logic": "Posted lines in the last 12 months: share whose journal source is manual entry or spreadsheet upload; count of manual journals created after their period end date."
+   },
+   "metric": "share of posted journal lines from manual sources; count of manual journals created after period end",
+   "threshold": {
+    "green": "manual share under 10% and none unexplained after period end",
+    "amber": "10% to 25%",
+    "red": "over 25%, or post-close manual journals without controller approval"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "PCAOB AS 2401 paragraphs .58 to .62 and ISA 240 (testing journal entries and other adjustments). The 10% / 25% bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "PCAOB AS 2401",
+    "SOX 404 period-end close",
+    "ISA 240"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable as the capture stands.",
+   "runnable_from_capture": false,
+   "capture_source": "journal_lines",
+   "duplicate_of": null,
+   "extends": "HC-D-013",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-FIN-10",
+   "title": "Supplier payments made outside a settlement run",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Settlement runs are where payment approval, bank file controls and acknowledgements sit. Ad hoc and manual payments skip part of that chain.",
+   "business_risk": "Payments released with fewer checks: the usual route for urgent-request fraud.",
+   "query": {
+    "type": "WQL",
+    "source": "payments",
+    "fields": [
+     "workdayID",
+     "paymentType",
+     "settlementRun",
+     "transactionDate",
+     "cancelPaymentDate"
+    ],
+    "logic": "Non-cancelled supplier payments in the last 12 months with no settlement run (ad hoc or manual), over all such payments. Field names to be confirmed on the source."
+   },
+   "metric": "share of supplier payments made outside a settlement run",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (COSO 2013 Principle 10; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO payments"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": "payments",
+   "duplicate_of": null,
+   "extends": "HC-I-004",
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-FIN-11",
+   "title": "Supplier invoices paid with no purchase order",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "A purchase order is the approval of the spend before it happens. Invoices without one rely on approval after the event and cannot be matched to a receipt.",
+   "business_risk": "Unbudgeted spend and weaker duplicate and price checks.",
+   "query": {
+    "type": "WQL",
+    "source": "supplierInvoiceLines",
+    "fields": [
+     "workdayID",
+     "purchaseOrderLine",
+     "invoiceStatus",
+     "invoiceDate"
+    ],
+    "logic": "Approved invoice lines in the last 12 months with no purchase order line, over all approved lines, leaving out spend categories the policy exempts (a run parameter). Field names to be confirmed on the source."
+   },
+   "metric": "share of approved supplier invoice lines with no purchase order",
+   "threshold": {
+    "green": "within the policy's exempt categories only",
+    "amber": "up to 10% outside them",
+    "red": "over 10% outside them"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (three-way match as a standard purchase-to-pay control; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the data pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-D-011",
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

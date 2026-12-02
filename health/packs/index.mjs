@@ -205,6 +205,1644 @@ export default [
   ]
  },
  {
+  "pack": "area_absence_time",
+  "title": "Absence and time tracking (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-D-038",
+    "title": "Employees still on leave after their estimated return date",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true AND estimatedLastDayOfLeave < \"{{as_of-14d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 5,
+    "evidence_field": "workdayID",
+    "notes": "onLeave (boolean) and estimatedLastDayOfLeave (date) only; the leave type is not read, so no health information is touched."
+   },
+   {
+    "id": "HC-D-039",
+    "title": "Employees on leave for more than 12 months",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true AND firstDayOfLeave < \"{{as_of-365d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Dates only; the leave type is not read. Some leaves (military, statutory parental leave in some countries) legitimately run longer: review the list."
+   },
+   {
+    "id": "HC-C-031",
+    "title": "US non-exempt employees not set up for time tracking",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = false AND workerUsesTimeTracking = false"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "Only meaningful where Workday Time Tracking is the system of record; a tenant that keeps time in a third-party clock system fails for everyone and should mark the check not applicable. The EU duty to record daily working time (CJEU C-55/18) would need a non-US population rule."
+   },
+   {
+    "id": "HC-D-040",
+    "title": "Time-tracking employees with no time block at all",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true AND timeBlocksForWorker is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only; no hours are read. Salaried employees who enter exceptions only (time off) will show here: scope to hourly staff if that is the tenant's design."
+   },
+   {
+    "id": "HC-C-032",
+    "title": "Active employees with no work schedule calendar or holiday calendar",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workScheduleCalendars is empty OR holidayCalendars is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only. Worker-level view of HC-C-022's location rule. Workday's delivered audit source audit_WorkersWithMultipleWorkScheduleCalendars covers the opposite fault (proposal P-ABS-11)."
+   },
+   {
+    "id": "HC-C-033",
+    "title": "Active employees eligible for no time off plan",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE allEligibleTimeOffPlansForWorker is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.01,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness of the eligibility list only. Only meaningful where Workday Absence is in use; a tenant that manages leave elsewhere fails for everyone and should mark the check not applicable."
+   },
+   {
+    "id": "HC-D-041",
+    "title": "Time-tracking employees with unsubmitted hours",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true AND unsubmittedHours > 0"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "unsubmittedHours is a count of hours, not pay; tested in the WHERE and never selected. Best run on the day before payroll cut-off."
+   },
+   {
+    "id": "HC-D-042",
+    "title": "Employees terminated while on leave",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allTerminatedEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allTerminatedEmployees WHERE terminatedWhileOnLeave = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 3,
+    "evidence_field": "workdayID",
+    "notes": "A delivered boolean; neither the leave type nor the termination reason is read. Counts all terminated employees in the source, not a period; add terminationDate1 > \"{{as_of-365d}}\" to look at one year."
+   }
+  ]
+ },
+ {
+  "pack": "area_ai_agents_oauth",
+  "title": "AI, agents and API clients (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-I-021",
+    "title": "Enabled agent system users allowed UI sessions",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false AND doNotAllowUISessions = false"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allWorkdayAccounts: isAgentSystemUser (boolean, present since Workday's agent registry), doNotAllowUISessions. A tenant with no agents has population 0 and is green."
+   },
+   {
+    "id": "HC-I-022",
+    "title": "Agent system users that are also implementer or integration accounts",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, isImplementer, isIntegrationUser FROM allWorkdayAccounts WHERE isAgentSystemUser = true"
+     }
+    },
+    "fail_when": {
+     "any": [
+      {
+       "field": "isImplementer",
+       "op": "eq",
+       "value": true
+      },
+      {
+       "field": "isIntegrationUser",
+       "op": "eq",
+       "value": true
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker), also replays offline and returned 0."
+   },
+   {
+    "id": "HC-I-023",
+    "title": "Agent system users with no agent definition",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND agentDefinition is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "agentDefinition is tested for emptiness only. Reverse count: `agentDefinition is not empty AND isAgentSystemUser = false`."
+   },
+   {
+    "id": "HC-I-024",
+    "title": "Enabled agent system users in a user-based security group",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false AND user_BasedSecurityGroups is not empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 1,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way and returned 0."
+   },
+   {
+    "id": "HC-I-025",
+    "title": "Enabled agent system users with no sign-on in 90 days",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, timeOfMostRecentSignOn FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "fail_when": {
+     "any": [
+      {
+       "field": "timeOfMostRecentSignOn",
+       "op": "empty"
+      },
+      {
+       "field": "timeOfMostRecentSignOn",
+       "op": "older_than_days",
+       "value": 90
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Same rule as HC-I-008. Unverified assumption: an agent's activity records a sign-on on its agent system user; if agents authenticate without one, use the agent session sources of P-AIA-08 instead."
+   }
+  ]
+ },
+ {
+  "pack": "area_bp_config",
+  "title": "Business process configuration (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-003",
+    "title": "Key finance, payroll and HR process types where one security group may both initiate and approve",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, initiatedBy, approvableBy FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+     }
+    },
+    "fail_when": {
+     "field": "initiatedBy",
+     "op": "shares_id_with",
+     "value": "approvableBy"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID"
+   },
+   {
+    "id": "HC-C-004",
+    "title": "Key finance, payroll and HR process types whose security policy has no approver group",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE approvable = true AND initiatedBy is not empty AND approvableBy is empty"
+      }
+     },
+     "on": "workdayID",
+     "how": "inner"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allBusinessProcessTypes, one row per business process type; only workdayID is selected. Population = the 33 in-scope types, named by their delivered Business_Process_Type reference id (referenceID1, a text field): journals, bank and ad hoc payments, settlement, supplier invoice and supplier master, expenses, customer invoice and refund, write-off, asset events, budget amendment, hire, terminate, job and compensation change, one-time payment, payment elections, pay cycle and off-cycle. Failing = in-scope types that allow approval (approvable), have at least one initiating group (initiatedBy) and have no group in the Approve action of the policy (approvableBy), found by an inner join on workdayID. Any hit is red, as the catalogue rule says for a payment or journal process: amber (a documented compensating review) cannot be read from the tenant. Design half only: whether each definition has an Approval step, step conditions that route around approval and events that skipped approval are not tested (step types sit inside the businessProcessSteps descriptors, which no WHERE can match). Types Workday does not make approvable and types nobody can initiate are left out. Recurring Journal Template Event is left out of scope on purpose (journals raised from a template still go through Accounting Journal Event); add it if templates post directly. Not yet run live: `referenceID1 = \"...\"` joined by OR is unconfirmed on the tenant."
+   },
+   {
+    "id": "HC-C-034",
+    "title": "Key process types that a security group can manually advance",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE referenceID1 = \"Accounting Journal Event\" OR referenceID1 = \"Accounting Journal Intercompany Event\" OR referenceID1 = \"Accounting_Adjustment_Event\" OR referenceID1 = \"Ad hoc Bank Transaction Event\" OR referenceID1 = \"Ad hoc Payment Event\" OR referenceID1 = \"Bank Account Transfer Event\" OR referenceID1 = \"Bank Account Transfer for Settlement Event\" OR referenceID1 = \"Settlement Run Event\" OR referenceID1 = \"Supplier Invoice Event\" OR referenceID1 = \"Supplier Event\" OR referenceID1 = \"Supplier Change Event\" OR referenceID1 = \"Supplier Settlement Bank Account Change Event\" OR referenceID1 = \"Supplier Refund Event\" OR referenceID1 = \"Miscellaneous Payment Request Event\" OR referenceID1 = \"Expense Report Event\" OR referenceID1 = \"Procurement Card Transaction Verification Event\" OR referenceID1 = \"Customer Invoice Event\" OR referenceID1 = \"Customer Refund Event\" OR referenceID1 = \"Bad Debt Write-off Event\" OR referenceID1 = \"Asset Register Event\" OR referenceID1 = \"Asset Adjustment Event\" OR referenceID1 = \"Asset Dispose Event\" OR referenceID1 = \"Asset Impairment Event\" OR referenceID1 = \"Business Plan Amendment Event\" OR referenceID1 = \"Hire Employee\" OR referenceID1 = \"Terminate Employee\" OR referenceID1 = \"Contract Contingent Worker\" OR referenceID1 = \"Change Job\" OR referenceID1 = \"Request Compensation Change\" OR referenceID1 = \"Request One-Time Payment\" OR referenceID1 = \"Payment Election Enrollment Event\" OR referenceID1 = \"Pay Cycle Event\" OR referenceID1 = \"Off-Cycle Event\""
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE manuallyAdvanceableBy is not empty"
+      }
+     },
+     "on": "workdayID",
+     "how": "inner"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 5,
+    "evidence_field": "workdayID",
+    "notes": "Same 33 in-scope types as HC-C-004. Failing = in-scope types whose policy grants the Advance action to at least one group (manuallyAdvanceableBy). Which group holds it is not read. Amber up to 5 types (an administrator-only break-glass is common), red above."
+   },
+   {
+    "id": "HC-C-035",
+    "title": "Business process definitions with autocomplete enabled",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM businessProcessDefinitions"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM businessProcessDefinitions WHERE autocompleteEnabled = true AND inactive = false"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "businessProcessDefinitions; autocompleteEnabled is the Enable Autocomplete box on the definition, inactive definitions left out. Autocomplete skips approvals, reviews and to-dos on events that start in Recruiting (Hire, Change Job, Add Additional Job, Contract Contingent Worker). Count of definitions, tenant-wide."
+   },
+   {
+    "id": "HC-C-036",
+    "title": "Cost centres with a required role unassigned",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM costCenters"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM costCenters WHERE unassignedOrganizationRoles is not empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR); the demo read has none."
+   },
+   {
+    "id": "HC-C-037",
+    "title": "Business process types that can be initiated but have no definition",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE initiatedBy is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allBusinessProcessTypes WHERE initiatedBy is not empty AND defaultBusinessProcessDefinition is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "allBusinessProcessTypes. Population = types with at least one initiating group; failing = those with no default definition. Org-specific definitions without a default are not seen."
+   },
+   {
+    "id": "HC-C-038",
+    "title": "Custom business process definitions never used",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM businessProcessDefinitions WHERE defaultDefinition = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM businessProcessDefinitions WHERE defaultDefinition = false AND mostRecentlyUsedDate is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.1,
+    "amber_max": 0.3,
+    "evidence_field": "workdayID",
+    "notes": "businessProcessDefinitions. Population = non-default (organisation-specific or alternate) definitions; failing = those with no most recently used date. How far back Workday keeps that date is not documented, so read a hit as 'not used in the retained history'."
+   }
+  ]
+ },
+ {
+  "pack": "area_change_hygiene",
+  "title": "Tenant change hygiene (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-039",
+    "title": "Domain security policies with a failed activation",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allDomainSecurityPolicies"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allDomainSecurityPolicies WHERE domainActivationFailed = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "One boolean test. Same source as HC-C-007, so no new read is needed. The amber rule 'only on unused functional areas' is not applied; 1-2 rows are amber whatever the policy."
+   },
+   {
+    "id": "HC-C-040",
+    "title": "Enabled implementer accounts created in the last 30 days",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false AND createdOn >= \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "createdOn is a plain date (not a date-time), which is why this window replays offline when the change-stamp windows of P-CHG-04 to P-CHG-06 do not. Tickets are not read, so 1-2 accounts are amber."
+   }
+  ]
+ },
+ {
+  "pack": "area_comp_pay",
+  "title": "Compensation and payroll (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-D-031",
+    "title": "US payroll employees with no federal W-4 election on file",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND workerFederalWithholdingElection is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "federalWithholdingCompany not empty marks an employee set up for US payroll withholding, so no country text is needed. Every counted employee was hired more than 30 days ago, which stands in for 'after the first pay date' (catalogue red), so amber_max is 0; new hires inside 30 days (catalogue amber) are not counted. Emptiness only: no allowance, status or amount is read, and neither field name contains a tax identifier. Not included: state and local elections, UK tax codes, Canadian TD1, and the jurisdiction mismatch half of the catalogue metric. Without a W-4 the IRS default (single, no adjustments) applies, so pay still runs: the finding is the missing form."
+   },
+   {
+    "id": "HC-D-043",
+    "title": "Employees on payroll with no payment in the last 45 days",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE lastPaymentDate is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE lastPaymentDate < \"{{as_of-45d}}\" AND onLeave = false"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.01,
+    "evidence_field": "workdayID",
+    "notes": "lastPaymentDate is a date, not an amount. Employees never paid in Workday (external payroll) have no date and are out of both counts. Unpaid leave is excluded by onLeave. A tenant whose payroll is not run in Workday any more fails for everyone, which is the right reading."
+   },
+   {
+    "id": "HC-D-044",
+    "title": "US exempt employees paid by the hour",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = true AND hourlyRate_Currency is not empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "hourlyRate_Currency is the currency of the hourly rate and is empty for salaried employees; only its emptiness is tested, never a rate. The cleaner test is the pay rate type, but that is an instance field and the offline replay cannot compare instances."
+   },
+   {
+    "id": "HC-D-045",
+    "title": "Active employees with no compensation plan",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE compensationPlansEffective is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.01,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness of the plan assignment only; no amount is read. HC-D-018 tests the grade; this tests the plan."
+   },
+   {
+    "id": "HC-D-046",
+    "title": "Contingent workers in a pay group or on a compensation plan",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers WHERE payGroup is not empty OR compensationPlansEffective is not empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only. Contract pay rates are not read."
+   },
+   {
+    "id": "HC-D-047",
+    "title": "US payroll employees with no workers' compensation code",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND workersCompensationCode is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.01,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only. The code comes from the job profile or the position, so a miss is usually a job profile set-up gap."
+   },
+   {
+    "id": "HC-D-048",
+    "title": "Employees whose payment elections have more than one balance line",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE hasPaymentElectionsWithMoreThanOneBalanceOption = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "A delivered boolean; no election, account or bank detail is read."
+   }
+  ]
+ },
+ {
+  "pack": "area_finance_close",
+  "title": "Finance controls and close (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-018",
+    "title": "Retired ledger accounts still set as a posting rule default",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM ledgerAccounts"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = true AND defaultForAccountPostingRule is not empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "ledgerAccounts (no filter needed). One of the catalogue's red rules only: a retired account that is still the default of an account posting rule. The fiscal calendar half (next year built, gaps and overlaps, company ledger periods, year-end close rule) is not covered: no captured source holds fiscal periods. Accounts returned only by a posting rule condition (returnedByAccountPostingRuleCondition) are not tested, because the WHERE would mix AND and OR."
+   },
+   {
+    "id": "HC-C-041",
+    "title": "Companies with no fiscal schedule, ledger, account set or posting rule set",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM companies"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM companies WHERE fiscalSchedule is empty OR allLedgers is empty OR accountSet is empty OR accountPostingRuleSet is empty OR currency is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 1,
+    "evidence_field": "workdayID",
+    "notes": "companies. Emptiness only. A company used only for HCM legitimately has no ledger, so one hit is amber (confirm it never posts), more is red. Inactive companies are not filtered out."
+   },
+   {
+    "id": "HC-C-042",
+    "title": "Ledger accounts not included in any ledger account summary",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false AND includedByLedgerAccountSummary is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "ledgerAccounts. Population = accounts not retired; failing = those no ledger account summary includes, which summary-based financial statements leave out."
+   },
+   {
+    "id": "HC-C-043",
+    "title": "Companies with no account control rule set",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM companies"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM companies WHERE accountControlRuleSet is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 1,
+    "evidence_field": "workdayID",
+    "notes": "companies. Emptiness only: which accounts and limits the rule set holds is not read."
+   },
+   {
+    "id": "HC-D-049",
+    "title": "Suppliers with no invoice in the last 18 months",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter)"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE lastInvoiceDate is empty OR lastInvoiceDate < \"{{as_of-548d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.1,
+    "amber_max": 0.25,
+    "evidence_field": "workdayID",
+    "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented (every supplier in the demo read is active and approved); suppliers created in the last 18 months and not yet invoiced also count."
+   },
+   {
+    "id": "HC-D-050",
+    "title": "Suppliers missing payment terms, currency or an address",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter)"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE defaultPaymentTerms is empty OR defaultCurrency is empty OR allAddresses is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "suppliers1 with dataSourceFilter defaultFilter. Emptiness only; no address, term or currency value is read. Tax id and settlement bank account are left out on purpose (pack rule)."
+   },
+   {
+    "id": "HC-C-044",
+    "title": "Cost centres outside every cost centre hierarchy",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM costCenters"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM costCenters WHERE costCenterHierarchies is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "costCenters. Emptiness only. Inactive cost centres are not filtered out."
+   }
+  ]
+ },
+ {
+  "pack": "area_hr_data",
+  "title": "HR data quality and compliance (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-D-017",
+    "title": "Terminated employees still held more than a year past a 7-year retention period",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allTerminatedEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allTerminatedEmployees WHERE terminationDate1 < \"{{as_of-2920d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "terminationDate1 (date) on allTerminatedEmployees. A purged person no longer returns from the source, so a row older than the cut-off is a record that was kept. 7 years stands in for the per-country retention table (US federal 7 years by common policy, UK 6 years); the extra 365 days make every counted row 'over 1 year overdue', which the catalogue makes red, so amber_max is 0. Records between 7 and 8 years (the catalogue's amber) are not counted. Candidates and contingent workers are not covered. Uses the token {{as_of-2920d}} (runner.render accepts any day count)."
+   },
+   {
+    "id": "HC-D-019",
+    "title": "Active employees with an implausible age or a future hire or service date",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE age < 16 OR age > 90 OR hireDate > \"{{as_of}}\" OR originalHireDate > \"{{as_of}}\" OR continuousServiceDate > \"{{as_of}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 5,
+    "evidence_field": "workdayID",
+    "notes": "Illogical dates only. age is Workday's derived number, tested in the WHERE and never selected; the date of birth itself is not named. Not included: duplicates (grouping is not possible in a small WHERE; the delivered field that lists workers sharing an identifier exists but a pack check may not name an identifier field) and field-to-field comparisons (termination before hire, hire before original hire). The catalogue's red for 'any duplicate both active' therefore cannot fire."
+   },
+   {
+    "id": "HC-D-022",
+    "title": "Active employees more than 30 days past their contract or employment end date",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE contractEndDate < \"{{as_of-30d}}\" OR endEmploymentDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "An employee who is still active more than 30 days after the end date is the catalogue's red ('any > 30 days'), so amber_max is 0; end dates passed by less than 30 days (catalogue amber) are not counted. Probation is left out: probationEndDate stays on the worker after the probation is completed, and the outcome is not a worker field, so 'passed without outcome' cannot be told from 'passed and confirmed' here (WQL source probationPeriodsForWorkers would be needed). Contingent worker contracts are proposal P-HRD-01."
+   },
+   {
+    "id": "HC-D-023",
+    "title": "Active employees holding an expired certification",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE expiredCertifications is not empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate."
+   },
+   {
+    "id": "HC-D-051",
+    "title": "Active contingent workers with no contract end date or past it",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers WHERE contractEndDate is empty OR contractEndDate < \"{{as_of}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "allContingentWorkers returns current contingent workers. contractEndDate (date) tested only."
+   },
+   {
+    "id": "HC-D-052",
+    "title": "Contingent workers engaged for more than 24 months",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allContingentWorkers WHERE hireDate < \"{{as_of-730d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "hireDate on a contingent worker is the contract start. One threshold for all countries; a German tenant would use 548 days."
+   },
+   {
+    "id": "HC-D-053",
+    "title": "Active employees with no home address",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE primaryHomeAddress is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.005,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "primaryHomeAddress is an instance field tested for emptiness only; no address line is read or named."
+   },
+   {
+    "id": "HC-D-054",
+    "title": "Active employees with inconsistent job data",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE FTE > 1 OR FTE <= 0 OR scheduledWeeklyHours <= 0 OR scheduledWeeklyHours > 60 OR timeType is empty OR payRateType is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.005,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "FTE is a fraction (1 = full time). Numbers are tested in the WHERE and never selected. payRateType names the kind of rate (hourly or salaried), not an amount. Multi-job workers are judged on the primary job only."
+   },
+   {
+    "id": "HC-D-055",
+    "title": "US employees with no race/ethnicity recorded",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\""
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\" AND raceEthnicity is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only: no race or ethnicity value is read. Same country test as HC-D-014. Special-category data under GDPR: run for US workers only."
+   },
+   {
+    "id": "HC-D-056",
+    "title": "Active employees with no citizenship status recorded",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE citizenshipStatusLocaleSensitive is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.01,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only; no status or country is read. A proxy for 'right-to-work basis recorded' in countries without a Form I-9."
+   },
+   {
+    "id": "HC-D-057",
+    "title": "Active employees with no emergency contact",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE emergencyContacts is empty AND hireDate < \"{{as_of-30d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.05,
+    "amber_max": 0.2,
+    "evidence_field": "workdayID",
+    "notes": "Emptiness only; no contact is read."
+   },
+   {
+    "id": "HC-D-058",
+    "title": "Vacant positions open for more than 180 days with no requisition",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allPositions WHERE availableForHire = true"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allPositions WHERE availableForHire = true AND openJobRequisition is empty AND availabilityDate < \"{{as_of-180d}}\""
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.1,
+    "amber_max": 0.25,
+    "evidence_field": "workdayID",
+    "notes": "Position management tenants only; a job management organisation has no positions to count."
+   },
+   {
+    "id": "HC-D-059",
+    "title": "Workers with multiple jobs in different organisations (delivered audit)",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkers"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM audit_WorkersWithMultipleJobsHavingDifferentOrganizationAssignments"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 5,
+    "evidence_field": "workdayID",
+    "notes": "Failing is every row of the audit source; population is allWorkers. Rows are intentional for some matrix organisations: review before fixing."
+   }
+  ]
+ },
+ {
+  "pack": "area_integrations",
+  "title": "Integrations (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-I-002",
+    "title": "Failed or errored events of payroll-category integration systems (90-day window)",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, integrationSystem, statusName, backgroundProcessCompletedWithErrors, backgroundProcessCompletedWithCriticalErrors FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-90d}}\""
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID, integrationTemplateCategory FROM allIntegrationSystemsAudited"
+      }
+     },
+     "on": [
+      "integrationSystem",
+      "workdayID"
+     ],
+     "how": "inner",
+     "prefix": "sys_"
+    },
+    "fail_when": {
+     "all": [
+      {
+       "field": "sys_integrationTemplateCategory",
+       "op": "eq",
+       "value": [
+        {
+         "descriptor": "Cloud Connect for Payroll",
+         "id": "dc76530a446c11de98360015c5e6daf6"
+        }
+       ]
+      },
+      {
+       "any": [
+        {
+         "field": "statusName",
+         "op": "in",
+         "value": [
+          "Failed",
+          "Completed with Errors",
+          "Completed With Errors",
+          "Aborted",
+          "Cancelled"
+         ]
+        },
+        {
+         "field": "backgroundProcessCompletedWithErrors",
+         "op": "eq",
+         "value": true
+        },
+        {
+         "field": "backgroundProcessCompletedWithCriticalErrors",
+         "op": "eq",
+         "value": true
+        }
+       ]
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (delivered WID, the same in every tenant; compared as the whole one-item value, so a system filed under two categories is not matched). Add the delivered third-party payroll (PECI/PICOF) category to the value list once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
+   },
+   {
+    "id": "HC-I-005",
+    "title": "Employees hired in the last 90 days with no background check on the worker record",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE hireDate >= \"{{as_of-90d}}\""
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE hireDate >= \"{{as_of-90d}}\" AND backgroundCheck is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allActiveEmployees: hireDate (date) and backgroundCheck (instance, emptiness only; nothing of the check or the worker is selected). Counts recent hires with no background check event on the record; it does not test that the check is Completed or Cleared, nor whether the job requires screening, so a tenant that screens only some roles will over-count and a pending check passes. Catalogue rule: any hire without a check is red, so amber_max is 0. The integration half (failed vendor runs) is not included. Rehires and contingent workers are outside the population. A tenant that keeps screening results outside Workday fails for every recent hire."
+   },
+   {
+    "id": "HC-I-009",
+    "title": "Integration system security groups with Put on security, bank, payment or payroll domains",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allSecurityGroups WHERE type = \"Integration System Security Group (Unconstrained)\" OR type = \"Integration System Security Group (Constrained)\""
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID, domainName, putSecurityGroups FROM domainSecurityPolicies WHERE policyIsActive = true"
+      }
+     },
+     "on": [
+      "workdayID",
+      "putSecurityGroups"
+     ],
+     "how": "inner",
+     "prefix": "dom_",
+     "max_rows": 10000
+    },
+    "fail_when": {
+     "field": "dom_domainName",
+     "op": "in",
+     "value": [
+      "Security Configuration",
+      "Security Administration",
+      "Security Activation",
+      "User-Based Security Group Administration",
+      "Workday Accounts",
+      "Workday Account Passwords",
+      "Integration Security",
+      "Process: Settlement",
+      "Process: Payroll Settlement",
+      "Set Up: Settlement",
+      "Set Up: Supplier Settlement Bank",
+      "Set Up: Bank Account Signatory",
+      "Process: Bank Account Transfer",
+      "Manage: Payment Election",
+      "Set Up: Payment Election",
+      "Worker Data: Payroll (Payment Elections)",
+      "Worker Data: Payroll Interface (Payment Elections)",
+      "Worker Data: Payroll (Payroll Input)",
+      "Set Up: Payroll - Pay Group Specific"
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "Counts integration system security groups (ISSGs), not domain rows: a group fails once whatever the number of sensitive domains. The domain list is delivered Workday domain names (security configuration and administration, Workday accounts and passwords, settlement, bank and payment elections, payroll input and pay group setup); keep it with the catalogue and extend it per release. Catalogue red is 'Put on bank, payroll or security domains it does not need'; need cannot be read, so any such group is red (amber_max 0) and a payroll or payment integration will need an accepted-exception note. Only active policies and only Put (Get-only breadth and the 25-domain count are not tested). join max_rows is 10000 because the active domain list is longer than the default 2000."
+   },
+   {
+    "id": "HC-I-026",
+    "title": "Enabled integration system users that must change their password at next sign-in",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false AND requireNewPasswordAtNextSignIn = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "allWorkdayAccounts booleans only. An ISU that is in use with the flag set would already be failing, so this mostly finds ISUs that were created or reset and never used; read it with HC-I-008."
+   },
+   {
+    "id": "HC-I-027",
+    "title": "Integration systems whose integration system user is locked, disabled or expired",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, workdayAccount FROM allIntegrationSystemsAudited WHERE workdayAccount is not empty"
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM allWorkdayAccounts WHERE accountLockedDisabledOrExpired = true"
+      }
+     },
+     "on": [
+      "workdayAccount",
+      "workdayID"
+     ],
+     "how": "inner",
+     "prefix": "acct_"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "Inner join, no fail_when: every system whose ISU is in the locked/disabled/expired list fails. Systems with no ISU on the system record (most EIBs) are outside the population. A deliberately retired integration should lose its ISU link or be accepted as an exception."
+   },
+   {
+    "id": "HC-I-028",
+    "title": "Integration events still running after a day or running longer than two hours (90-day window)",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, sentOn, backgroundProcessIsRunning, totalDurationS FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-90d}}\""
+     }
+    },
+    "fail_when": {
+     "any": [
+      {
+       "all": [
+        {
+         "field": "backgroundProcessIsRunning",
+         "op": "eq",
+         "value": true
+        },
+        {
+         "field": "sentOn",
+         "op": "older_than_days",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "field": "totalDurationS",
+       "op": "gt",
+       "value": 7200
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Same event text and window as the bulk read, so it replays offline. Tenant-wide count, the delivered status poller included (it never runs long). The two-hour line is a practitioner figure; lower it per integration when run history is read per system."
+   },
+   {
+    "id": "HC-I-029",
+    "title": "Enabled integration system users not exempt from password expiration",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true AND accountDisabledOrExpired = false AND exemptFromPasswordExpiration = false"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "allWorkdayAccounts booleans only. Not harmful where the password rules set no expiry; the rules are not read. An exempt ISU needs a rotation record, which no read gives."
+   }
+  ]
+ },
+ {
+  "pack": "area_release_adoption",
+  "title": "Release and feature adoption (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-045",
+    "title": "X.509 certificates signed with SHA-1",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allCertificates"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allCertificates WHERE usesInvalidSignatureAlgorithmSHA1 = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allCertificates boolean, tested in the WHERE; nothing of the certificate is selected. Expired SHA-1 certificates count too (the source has no 'in use' flag); read with HC-I-007."
+   }
+  ]
+ },
+ {
+  "pack": "area_reporting",
+  "title": "Reporting and analytics (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-024",
+    "title": "Disabled or expired accounts that still own custom reports",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty AND accountDisabledOrExpired = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Ownerless half only, counted as owner accounts (a disabled account with 1 report and one with 200 both count 1); the runner cannot count the reports inside the list. Bands follow that unit: 0 green, 1-2 amber, 3 or more red (practitioner judgement; the catalogue's bands are per report). The 'not run in 12 months' half and the delivered exception audit are not included. Nothing of the account is selected."
+   },
+   {
+    "id": "HC-I-030",
+    "title": "Integration systems fed by a custom report whose owner account is disabled or expired",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, customReports FROM allIntegrationSystemsAudited WHERE customReports is not empty"
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID, customReports FROM allWorkdayAccounts WHERE customReports is not empty AND accountDisabledOrExpired = true"
+      }
+     },
+     "on": "customReports",
+     "how": "inner",
+     "prefix": "own_"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "Join on the report instance ids in both customReports lists (any shared id matches). Assumes allWorkdayAccounts.customReports is the list of reports the account owns. A system with several reports fails once."
+   },
+   {
+    "id": "HC-C-046",
+    "title": "Implementer accounts that own custom reports",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty AND isImplementer = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Counts owner accounts, not reports. Expected to be red on a demo or freshly implemented tenant. Nothing of the account is selected."
+   },
+   {
+    "id": "HC-C-047",
+    "title": "Broad or self-service security groups that can create or administer custom reports",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, type FROM allSecurityGroups"
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID, modifySecurityGroups FROM domainSecurityPolicies WHERE domainName = \"Custom Report Creation\" OR domainName = \"Custom Report Administration\" OR domainName = \"Manage: All Custom Reports\""
+      }
+     },
+     "on": [
+      "workdayID",
+      "modifySecurityGroups"
+     ],
+     "how": "inner",
+     "prefix": "dom_"
+    },
+    "fail_when": {
+     "field": "type",
+     "op": "in",
+     "value": [
+      "All Users Group",
+      "All Employees Group",
+      "All Contingent Workers Group",
+      "Self Employee Group",
+      "Self Contingent Worker Group",
+      "All Pre-Employees Group",
+      "All Pre-Contingent Workers Group",
+      "All Terminees Group",
+      "All Retirees Group",
+      "Any Organization Role Group",
+      "All System Accounts Group"
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "The broad list is delivered Workday group types (all users, all employees, all contingent workers, self-service and similar). It does not judge how many named groups hold the right, nor intersection or aggregation groups that include a broad group."
+   }
+  ]
+ },
+ {
+  "pack": "area_security_access",
+  "title": "Security and access (area agent)",
+  "catalogue_version": "0.3",
+  "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-C-015",
+    "title": "Custom role-based security groups that are unconstrained and hold domain permissions",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allSecurityGroups WHERE workday_Owned = false AND inactive = false AND assignableRole is not empty"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allSecurityGroups WHERE workday_Owned = false AND inactive = false AND assignableRole is not empty AND context_Type = \"Unconstrained\" AND domainsGrantedToSecurityGroup is not empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "allSecurityGroups: assignableRole (the role that feeds the group, so the group is assigned per organisation), context_Type (text, Workday's own value \"Unconstrained\"). A role-based group that is unconstrained is assigned on one organisation but sees every organisation, which is the catalogue's 'unconstrained group doing organisation-scoped work'. Stand-in limits: the group name is not read, and which domains it holds (the catalogue's red rule is Modify on Worker Data: Compensation or Person Data) is not tested because a WHERE cannot look inside the domain list; any domain permission counts. Not yet sent to a live tenant."
+   },
+   {
+    "id": "HC-C-048",
+    "title": "Enabled human accounts with no sign-on in 90 days",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, timeOfMostRecentSignOn FROM allWorkdayAccounts WHERE isIntegrationUser = false AND isAgentSystemUser = false AND accountDisabledOrExpired = false"
+     }
+    },
+    "fail_when": {
+     "any": [
+      {
+       "field": "timeOfMostRecentSignOn",
+       "op": "empty"
+      },
+      {
+       "field": "timeOfMostRecentSignOn",
+       "op": "older_than_days",
+       "value": 90
+      }
+     ]
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.1,
+    "evidence_field": "workdayID",
+    "notes": "Same shape as HC-I-008 (which does this for integration system users). timeOfMostRecentSignOn is absent when the account never signed on. Implementer accounts are in the population on purpose. No sign-on value leaves the runner beyond the date used by the rule."
+   },
+   {
+    "id": "HC-C-049",
+    "title": "Enabled accounts with no worker that are not integration, implementer or agent accounts",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND isImplementer = false AND isAgentSystemUser = false AND accountDisabledOrExpired = false AND worker is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "worker is tested for emptiness only. Tenants that give accounts to people who are not workers (supplier contacts, service centre representatives, students, retirees) will see those here; exclude them by their own source before trusting a red."
+   },
+   {
+    "id": "HC-C-050",
+    "title": "Enabled implementer accounts with no expiry date",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false AND accountExpirationDate is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "accountExpirationDate is tested for emptiness only."
+   },
+   {
+    "id": "HC-C-051",
+    "title": "Enabled human accounts exempt from password expiration",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false AND exemptFromPasswordExpiration = true"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "Boolean tests only. Agent system users are in the population; none is exempt on the demo tenant."
+   }
+  ]
+ },
+ {
   "pack": "finance_controls",
   "title": "Finance close and controls",
   "catalogue_version": "0.1",

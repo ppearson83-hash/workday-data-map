@@ -1,0 +1,128 @@
+{
+ "pack": "area_ai_agents_oauth",
+ "title": "AI, agents and API clients (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-I-021",
+   "title": "Enabled agent system users allowed UI sessions",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false AND doNotAllowUISessions = false"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "allWorkdayAccounts: isAgentSystemUser (boolean, present since Workday's agent registry), doNotAllowUISessions. A tenant with no agents has population 0 and is green."
+  },
+  {
+   "id": "HC-I-022",
+   "title": "Agent system users that are also implementer or integration accounts",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, isImplementer, isIntegrationUser FROM allWorkdayAccounts WHERE isAgentSystemUser = true"
+    }
+   },
+   "fail_when": {
+    "any": [
+     {
+      "field": "isImplementer",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "field": "isIntegrationUser",
+      "op": "eq",
+      "value": true
+     }
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker), also replays offline and returned 0."
+  },
+  {
+   "id": "HC-I-023",
+   "title": "Agent system users with no agent definition",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND agentDefinition is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "agentDefinition is tested for emptiness only. Reverse count: `agentDefinition is not empty AND isAgentSystemUser = false`."
+  },
+  {
+   "id": "HC-I-024",
+   "title": "Enabled agent system users in a user-based security group",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false AND user_BasedSecurityGroups is not empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 1,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way and returned 0."
+  },
+  {
+   "id": "HC-I-025",
+   "title": "Enabled agent system users with no sign-on in 90 days",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, timeOfMostRecentSignOn FROM allWorkdayAccounts WHERE isAgentSystemUser = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "fail_when": {
+    "any": [
+     {
+      "field": "timeOfMostRecentSignOn",
+      "op": "empty"
+     },
+     {
+      "field": "timeOfMostRecentSignOn",
+      "op": "older_than_days",
+      "value": 90
+     }
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Same rule as HC-I-008. Unverified assumption: an agent's activity records a sign-on on its agent system user; if agents authenticate without one, use the agent session sources of P-AIA-08 instead."
+  }
+ ]
+}
