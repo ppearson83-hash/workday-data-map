@@ -5,7 +5,7 @@
 import { css } from '../design/dist/design.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { suggestServicesHost } from './workday.mjs';
-import { jobEligibility } from './server.mjs';
+import { jobEligibility } from './eligibility.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 

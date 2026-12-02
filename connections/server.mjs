@@ -124,19 +124,7 @@ function clientFor(cfg, c, settings, secrets) {
   return settings.client_id && secrets?.client_secret ? { id: settings.client_id, secret: secrets.client_secret } : null;
 }
 
-/**
- * May an unattended job (CONN-002) use this connection? Only a service-account kind (ISU or API Client for
- * Integrations), whose last test passed, that the owner attested is a service account, and where no test has found it
- * to be a person's token (backlog/decisions/CONN-001-connection-credentials.md). Anything unknown is "no".
- */
-export function jobEligibility(c) {
-  const s = typeof c?.settings === 'string' ? parseSettings(c) : c?.settings || {};
-  if (METHODS[c?.method]?.use !== 'unattended') return { eligible: false, reason: 'Authorise tokens are for interactive use only' };
-  if (s.person_detected) return { eligible: false, reason: 'a test found this token belongs to a person (workers/me answered)' };
-  if (!s.service_account) return { eligible: false, reason: 'not attested as a service account' };
-  if (c.status !== 'ready') return { eligible: false, reason: 'the last test did not pass' };
-  return { eligible: true, reason: 'service account, last test passed' };
-}
+export { jobEligibility } from './eligibility.mjs';
 
 function statusAfterSave(c, settings, secrets, cfg) {
   if (c.method === 'isu_password') return settings.username && secrets.password ? 'untested' : 'needs_credentials';
@@ -157,14 +145,19 @@ async function runTest(cfg, store, c, email) {
     const client = clientFor(cfg, c, settings, secrets);
     res = client ? await probe(c, { client_id: client.id, client_secret: client.secret, refresh_token: secrets.refresh_token }) : { ok: false, note: 'No API client is set up for this connection.' };
   }
+  // A person behind the token is recorded first and unconditionally: it only ever makes the connection less usable.
+  if (res.person === true && c.method === 'refresh_token') await store.markPerson(c.id, email);
+  let used = c.creds;
   // Compare-and-swap on the blob we read: if another request rotated the token meanwhile, ours is not stored over it.
-  if (res.refresh && !(await store.setCreds(c.id, binding, sealCreds(cfg.keys.current, binding, { ...secrets, refresh_token: res.refresh }), 'ready', email, 'refresh_token_rotated', c.creds))) {
-    res = { ok: false, note: 'Another request changed this connection at the same time. Test again.' };
+  if (res.refresh) {
+    const blob = sealCreds(cfg.keys.current, binding, { ...secrets, refresh_token: res.refresh });
+    if (await store.setCreds(c.id, binding, blob, c.status, email, 'refresh_token_rotated', c.creds)) used = blob;
+    else { audit(cfg, 'test_dropped', c.id, email, { reason: 'changed_meanwhile' }); return false; }
   }
-  // Once a test shows the token is a person's, the connection is never job-eligible until its secrets change.
-  if (res.person === true && !settings.person_detected) await store.setSettings(c.id, JSON.stringify({ ...settings, person_detected: true }), email, 'person_detected');
+  const verdict = c.method !== 'refresh_token' ? null : res.person === true ? 'person' : res.person === false ? 'not_worker' : 'inconclusive';
   const status = res.ok ? 'ready' : (c.method === 'oauth_code' && !secrets.refresh_token ? 'needs_authorise' : 'failing');
-  await store.recordTest(c.id, status, res.note, email);
+  // Stored only if the secrets are still the ones tested (a save in between makes this result about other secrets).
+  if (!(await store.recordTest(c.id, status, res.note, email, verdict, used))) { audit(cfg, 'test_dropped', c.id, email, { reason: 'changed_meanwhile' }); return false; }
   audit(cfg, res.ok ? 'test_passed' : 'test_failed', c.id, email);
   return res.ok;
 }
@@ -233,15 +226,16 @@ async function save(cfg, store, f, email) {
     settings.pkce = method === 'oauth_code' && f.pkce === 'on';
     delete secrets.password;
   }
-  // What a test found about whose token this is holds while the secrets are the same ones.
-  if (prevSettings.person_detected && ['refresh_token', 'password'].every((k) => secrets[k] === prev[k]) && clientSame(prevSettings, settings)) settings.person_detected = true;
+  // What tests found about whose token this is (person_check) holds while the secrets and client are the same ones.
+  const secretsSame = same && ['client_secret', 'refresh_token', 'password'].every((k) => secrets[k] === prev[k]) && clientSame(prevSettings, settings);
   const status = statusAfterSave(c, settings, secrets, cfg);
   const creds = Object.keys(secrets).length ? sealCreds(cfg.keys.current, binding, secrets) : null;
   const notes = [];
   if (old && !same) notes.push('binding changed: secrets cleared');
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
+  if (METHODS[method].use === 'unattended' && !!settings.service_account !== !!prevSettings.service_account) notes.push(settings.service_account ? 'attested: an Integration System User, not a person' : 'attestation removed');
   // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
-  const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, ...(old ? { expect: old.creds } : {}) }, email);
+  const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
   if (!saved) return back('changed_meanwhile', id);
   audit(cfg, old ? 'updated' : 'added', id, email, old && !same ? { secrets_cleared: true } : {});
   if (status === 'untested') { const ok = await runTest(cfg, store, await store.get(id), email); return back(ok ? 'saved_tested' : 'saved_test_failed', id); }
