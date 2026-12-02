@@ -161,29 +161,32 @@ end $$;
 -- The live tables keep 0008's no-delete; a "prefer not to say" or a correction is an update, kept in history.
 
 -- Move the existing rows (a load: no session, so declared_by stays null and source is 'load').
-create temporary table person_sensitive_move on commit drop as
-select person_id, date_of_birth, nullif(btrim(gender), '') as gender_raw, lower(nullif(btrim(gender), '')) as g,
-       nullif(btrim(ethnicity), '') as ethnicity,
-       case when jsonb_typeof(disability) = 'null' then null else disability end as disability
-  from person_sensitive;
--- Values that say the person did not answer, for gender and ethnicity alike.
-create temporary table person_sensitive_declined (v text primary key) on commit drop;
-insert into person_sensitive_declined values ('not_declared'), ('not declared'), ('not_disclosed'), ('not disclosed'),
-  ('undisclosed'), ('declined'), ('declined to state'), ('prefer not to say'), ('prefer_not_to_say'), ('unknown'),
-  ('not_known'), ('not known'), ('n/a'), ('u');
+-- No temporary tables: some loaders run each statement on its own, outside one transaction.
 insert into person_statutory (person_id, date_of_birth, legal_sex)
+with m as (
+  select person_id, date_of_birth, nullif(btrim(gender), '') as gender_raw, lower(nullif(btrim(gender), '')) as g,
+         nullif(btrim(ethnicity), '') as ethnicity,
+         case when jsonb_typeof(disability) = 'null' then null else disability end as disability
+    from person_sensitive)
 select person_id, date_of_birth,
        case when g in ('female', 'f') then 'female' when g in ('male', 'm') then 'male' when g = 'x' then 'x' else 'not_known' end
-  from person_sensitive_move;
+  from m;
+-- Values that say the person did not answer, for gender and ethnicity alike: array['not_declared', 'not declared', 'not_disclosed', 'not disclosed', 'undisclosed', 'declined', 'declined to state', 'prefer not to say', 'prefer_not_to_say', 'unknown', 'not_known', 'not known', 'n/a', 'u'].
 insert into person_special_category (person_id, category, value, prefer_not_to_say, purpose)
-select person_id, 'gender_identity', to_jsonb(gender_raw), false, 'equality_monitoring' from person_sensitive_move
- where g is not null and g not in ('female', 'f', 'male', 'm', 'x') and g not in (select v from person_sensitive_declined)
+with m as (
+  select person_id, date_of_birth, nullif(btrim(gender), '') as gender_raw, lower(nullif(btrim(gender), '')) as g,
+         nullif(btrim(ethnicity), '') as ethnicity,
+         case when jsonb_typeof(disability) = 'null' then null else disability end as disability
+    from person_sensitive),
+declined as (select unnest(array['not_declared', 'not declared', 'not_disclosed', 'not disclosed', 'undisclosed', 'declined', 'declined to state', 'prefer not to say', 'prefer_not_to_say', 'unknown', 'not_known', 'not known', 'n/a', 'u']) as v)
+select person_id, 'gender_identity', to_jsonb(gender_raw), false, 'equality_monitoring' from m
+ where g is not null and g not in ('female', 'f', 'male', 'm', 'x') and g not in (select v from declined)
 union all
-select person_id, 'ethnicity', case when lower(ethnicity) in (select v from person_sensitive_declined) then null else to_jsonb(ethnicity) end,
-       lower(ethnicity) in (select v from person_sensitive_declined), 'equality_monitoring'
-  from person_sensitive_move where ethnicity is not null
+select person_id, 'ethnicity', case when lower(ethnicity) in (select v from declined) then null else to_jsonb(ethnicity) end,
+       lower(ethnicity) in (select v from declined), 'equality_monitoring'
+  from m where ethnicity is not null
 union all
-select person_id, 'disability', disability, false, 'reasonable_adjustment' from person_sensitive_move where disability is not null;
+select person_id, 'disability', disability, false, 'reasonable_adjustment' from m where disability is not null;
 drop table person_sensitive;
 
 -- Register and access (SEC-005): the classes, then deny by default, then the policies.
