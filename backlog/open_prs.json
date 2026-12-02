@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
  },
  {
-  "number": 245,
-  "title": "SEC-035: keep the raw Workday exports out of the repository",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/245"
- },
- {
   "number": 247,
   "title": "Connections: job eligibility and small hardening before the token broker (CONN-001, Security round 2)",
   "state": "Draft",
