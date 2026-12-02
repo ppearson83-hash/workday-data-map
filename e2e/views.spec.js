@@ -14,7 +14,8 @@ const COUNTS = {
   '#plist .row': `select count(*)::int n from proc`,
   '#dlist .row': `select least(count(distinct domain), 500)::int n from dom`,
   '#hctable tr[data-id]': `select count(*)::int n from hc`,
-  '#covlist tbody tr': `select least(count(*), 2000)::int n from cov`,
+  // The coverage tab opens at module level since its table list moved behind a drill-down: one row per module.
+  '#covmods tr.mod': `select count(distinct area)::int n from cov`,
 };
 
 async function counts(page) {
@@ -30,7 +31,7 @@ async function counts(page) {
 
 test('every tab shows the same row counts as before the view registry', async ({ page }) => {
   await openExplorer(page);
-  await expect(page.locator('#covlist tbody tr').first()).toBeAttached();
+  await expect(page.locator('#covmods tr.mod').first()).toBeAttached();
   await expect(page.locator('#hctable tr[data-id]').first()).toBeAttached();
   const got = await counts(page);
   expect(got['#areas .card']).toBe(6);
