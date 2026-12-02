@@ -221,4 +221,6 @@ def test_overlaps_past_dates_and_overdrawing_are_refused(db):
     assert 'not enough leave' in db.as_person_error(51, f"select leave_submit('ANNUAL', '{monday(20)}', '{monday(20) + timedelta(weeks=5)}', null, '{uuid.uuid4().hex}')")
     sat = monday(10) - timedelta(days=2)
     assert 'no working days' in db.as_person_error(51, f"select leave_submit('ANNUAL', '{sat}', '{sat + timedelta(days=1)}', null, '{uuid.uuid4().hex}')")
-    assert 'no manager' in db.as_person_error(1, f"select leave_submit('ANNUAL', '{monday(10)}', '{monday(10)}', null, '{uuid.uuid4().hex}')")
+    # The top of the tree has no manager: since HR-026 the request goes to the configured HR owner, never to nobody.
+    top = db.submit(1, monday(10), monday(10))
+    assert top['approver_person_id'] == pid(2) and top['fallback_reason'] == 'top_of_tree'
