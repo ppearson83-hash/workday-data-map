@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
  },
  {
-  "number": 88,
-  "title": "Engine: PII gate at ingest (INT-028) and value maps checked (INT-006)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/88"
- },
- {
   "number": 91,
   "title": "Move the explorer onto the shared design system (AI-030 adoption)",
   "state": "Ready for review",
