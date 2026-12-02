@@ -170,6 +170,8 @@ test('the page answers 503 naming the missing settings, and 403 without Access',
   assert.match(ok.headers['Content-Security-Policy'], /default-src 'none'/);
   assert.match(ok.headers['Content-Security-Policy'], /form-action 'self'/);
   assert.equal(ok.headers['Cache-Control'], 'no-store');
+  // no-referrer would make browsers send Origin: null on the page's own POSTs, which the Origin check refuses
+  assert.equal(ok.headers['Referrer-Policy'], 'same-origin');
   assert.ok(!/<script/i.test(ok.body));
 });
 
