@@ -1,0 +1,133 @@
+{
+ "note": "Tenant Build package menu (TB-001). Each package is an ordered list of steps; each step loads one object through one method. Methods: api (a Tenant Build template loaded through an operation on tenantbuild/ops.json, preview first, read back after every write), eib (the template is turned into a Workday EIB file a person loads, because the operation is human_only under SEC-002 or not on ops.json yet), guided (a checklist a person follows in the Workday UI, because Workday has no web service for it), delivered (Workday ships it; Tenant Build only checks it exists). status: ready (runs today), next (template written, operation not yet allowed or not yet granted), planned.",
+ "version": "0.1",
+ "packages": [
+  {
+   "id": "foundation",
+   "name": "Foundation: locations and organisations",
+   "what": "Where people work and how the company is cut up: locations, the location hierarchy, companies, cost centres and the supervisory organisation tree.",
+   "depends_on": [],
+   "report_pack": "foundation_reports",
+   "steps": [
+    {"id": "locations", "object": "location", "method": "api", "operation": "Human_Resources.Put_Location", "template": "location", "demo": "demo/foundation/locations.csv", "status": "ready"},
+    {"id": "location_hierarchy", "object": "location_hierarchy", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "status": "planned"},
+    {"id": "companies", "object": "company", "method": "api", "operation": "Financial_Management.Put_Company_Organization", "status": "planned"},
+    {"id": "cost_centers", "object": "cost_center", "method": "api", "operation": "Financial_Management.Put_Cost_Center", "status": "planned"},
+    {"id": "supervisory_orgs", "object": "supervisory_organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "supervisory_organization", "status": "next"}
+   ]
+  },
+  {
+   "id": "jobs",
+   "name": "Jobs and job architecture",
+   "what": "Job family groups, job families and job profiles, with management levels and job categories.",
+   "depends_on": ["foundation"],
+   "report_pack": "jobs_reports",
+   "steps": [
+    {"id": "job_family_groups", "object": "job_family_group", "method": "api", "operation": "Human_Resources.Put_Job_Family_Group", "template": "job_family_group", "demo": "demo/jobs/job_family_groups.csv", "status": "next"},
+    {"id": "job_families", "object": "job_family", "method": "api", "operation": "Human_Resources.Put_Job_Family", "template": "job_family", "demo": "demo/jobs/job_families.csv", "status": "next"},
+    {"id": "job_profiles", "object": "job_profile", "method": "api", "operation": "Human_Resources.Put_Job_Profile", "template": "job_profile", "demo": "demo/jobs/job_profiles.csv", "status": "next"}
+   ]
+  },
+  {
+   "id": "security",
+   "name": "Security groups and policies",
+   "what": "Role-based and user-based security groups, domain and business process policies. Security group and role assignment writes are human_only (SEC-002), so this package produces the plan and checklist and a person applies it.",
+   "depends_on": ["foundation"],
+   "report_pack": "security_reports",
+   "steps": [
+    {"id": "security_groups", "object": "security_group", "method": "guided", "status": "planned"},
+    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "status": "planned"},
+    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "planned"}
+   ]
+  },
+  {
+   "id": "business_processes",
+   "name": "Business process definitions",
+   "what": "Approval chains and routing for hire, change job, time off, expenses and the rest. Workday has no web service to write a business process definition, so this is a guided build checked by reading the definitions back.",
+   "depends_on": ["security"],
+   "report_pack": "bp_reports",
+   "steps": [
+    {"id": "bp_definitions", "object": "bp_definition", "method": "guided", "status": "planned"}
+   ]
+  },
+  {
+   "id": "hr_core",
+   "name": "HR core: workers",
+   "what": "Positions and workers. Hire is human_only under SEC-002, so the simplified worker template is validated and turned into an EIB a person loads.",
+   "depends_on": ["foundation", "jobs", "business_processes"],
+   "report_pack": "hr_reports",
+   "steps": [
+    {"id": "positions", "object": "position", "method": "eib", "operation": "Staffing.Create_Position", "status": "planned"},
+    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "status": "planned"}
+   ]
+  },
+  {
+   "id": "compensation",
+   "name": "Compensation",
+   "what": "Grades, grade profiles, pay ranges and plans. Compensation writes are human_only (SEC-002): EIB for a person.",
+   "depends_on": ["jobs"],
+   "report_pack": "comp_reports",
+   "steps": [
+    {"id": "grades", "object": "compensation_grade", "method": "eib", "operation": "Compensation.Put_Compensation_Grade", "status": "planned"},
+    {"id": "plans", "object": "compensation_plan", "method": "eib", "status": "planned"}
+   ]
+  },
+  {
+   "id": "absence",
+   "name": "Absence",
+   "what": "Time off types, plans and leave types, then balances.",
+   "depends_on": ["foundation"],
+   "report_pack": "absence_reports",
+   "steps": [
+    {"id": "time_off_types", "object": "time_off_type", "method": "guided", "status": "planned"},
+    {"id": "time_off_plans", "object": "time_off_plan", "method": "guided", "status": "planned"}
+   ]
+  },
+  {
+   "id": "finance_core",
+   "name": "Finance core",
+   "what": "Fiscal schedule, worktags, spend categories, suppliers and customers. Ledger, journal, invoice and payment writes are human_only (SEC-002).",
+   "depends_on": ["foundation"],
+   "report_pack": "finance_reports",
+   "steps": [
+    {"id": "fiscal_schedule", "object": "fiscal_schedule", "method": "guided", "status": "planned"},
+    {"id": "ledger_accounts", "object": "ledger_account", "method": "eib", "status": "planned"},
+    {"id": "spend_categories", "object": "spend_category", "method": "api", "operation": "Resource_Management.Put_Resource_Category", "status": "planned"},
+    {"id": "suppliers", "object": "supplier", "method": "api", "operation": "Resource_Management.Submit_Supplier", "status": "planned"},
+    {"id": "customers", "object": "customer", "method": "api", "operation": "Revenue_Management.Put_Customer", "status": "planned"}
+   ]
+  },
+  {
+   "id": "psa",
+   "name": "Projects (PSA)",
+   "what": "Project hierarchies, projects, plan phases and tasks.",
+   "depends_on": ["foundation", "finance_core"],
+   "report_pack": "psa_reports",
+   "steps": [
+    {"id": "projects", "object": "project", "method": "api", "operation": "Resource_Management.Put_Project", "status": "planned"},
+    {"id": "project_tasks", "object": "project_task", "method": "api", "operation": "Resource_Management.Put_Project_Task", "status": "planned"}
+   ]
+  },
+  {
+   "id": "integrations",
+   "name": "Integrations",
+   "what": "Outbound and inbound integrations built by the integration engine (engine/) from a supplier spec.",
+   "depends_on": ["hr_core"],
+   "report_pack": null,
+   "steps": [
+    {"id": "engine_builds", "object": "integration", "method": "guided", "status": "planned"}
+   ]
+  }
+ ],
+ "report_packs": {
+  "foundation_reports": {"name": "Foundation reports", "reports": ["Locations with address and time profile", "Supervisory organisations with manager and parent"]},
+  "jobs_reports": {"name": "Jobs reports", "reports": ["Job profiles by family and level"]},
+  "security_reports": {"name": "Security reports", "reports": ["Security groups and members", "Domain policies by group"]},
+  "bp_reports": {"name": "Business process reports", "reports": ["Business process definitions and steps"]},
+  "hr_reports": {"name": "HR reports", "reports": ["Active workers", "Headcount by organisation"]},
+  "comp_reports": {"name": "Compensation reports", "reports": ["Grades and pay ranges"]},
+  "absence_reports": {"name": "Absence reports", "reports": ["Time off balances"]},
+  "finance_reports": {"name": "Finance reports", "reports": ["Suppliers and customers", "Spend categories"]},
+  "psa_reports": {"name": "Project reports", "reports": ["Projects and tasks"]}
+ }
+}

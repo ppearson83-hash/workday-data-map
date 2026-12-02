@@ -1,0 +1,9 @@
+{
+ "note": "TB-004 rerun of 0004: expect 3 same and no write.",
+ "command": "apply",
+ "apply": true,
+ "tenant": "7caff83d6888",
+ "package": "foundation",
+ "steps": ["locations"],
+ "max_writes": 3
+}

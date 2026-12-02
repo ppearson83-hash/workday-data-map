@@ -1,7 +1,7 @@
 {
   "summary": {
-    "bound": 10,
-    "gap": 2,
+    "bound": 12,
+    "gap": 0,
     "unbound": 0,
     "workday_sourced_fields": 12
   },
@@ -38,8 +38,13 @@
       "alias": "given_name",
       "concept": "person.preferred_first_name",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "person.preferred_name is one display string. Given and family names exist only as legal names (person.legal_name). Needs preferred given/family on person, or a decision to send legal names."
+      "blueprint": "bound",
+      "expr": "person_given_name(p)",
+      "columns": [
+        "person.preferred_given_name",
+        "person.legal_name"
+      ],
+      "confidence": "high"
     },
     {
       "record": "user",
@@ -47,8 +52,13 @@
       "alias": "family_name",
       "concept": "person.preferred_last_name",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as person.preferred_first_name."
+      "blueprint": "bound",
+      "expr": "person_family_name(p)",
+      "columns": [
+        "person.preferred_family_name",
+        "person.legal_name"
+      ],
+      "confidence": "high"
     },
     {
       "record": "user",
