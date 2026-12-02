@@ -8,7 +8,8 @@
     "procmap.js",
     "nl2sql/guard.mjs",
     "architecture/arch.js",
-    "architecture/modules.json"
+    "architecture/modules.json",
+    "opmodel/operating_model.json"
   ],
   "dirs": {
     "data": [

@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "4f39053271e5a0146fb1c07c7f2983a566da4bcff6ad98086190614c22f8f849",
+      "sha256": "918b665947c0dce790bb6e37b64c8c17dac6e5bad5b8997004fb1fb133e35c49",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "03223bf809050d8ffd79dfc18e11027cee7f908f8ea4d2e8a8794d0d31e2d26f",
+    "code_sha256": "ecfdede927f17eb8987e13a3e994d6387b038be11b2cc78834fa0b9708c61b31",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -131,11 +131,11 @@
     },
     "columns.parquet": {
       "rows": 19331,
-      "sha256": "4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057"
+      "sha256": "9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d"
     },
     "columns.arrow": {
       "rows": 19331,
-      "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+      "sha256": "c41485adfaab51c961a9f0fbf0c957a291fed19555e309690f56ee7730623fa2"
     },
     "coverage.parquet": {
       "rows": 1250,
@@ -266,7 +266,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "1366d16bfc1501f47b2e098a20c02f5c3c09548bb6a9ad32a4f85ca9b4f2befb"
+      "sha256": "8db5129bf9579c15232092870693df0876b0b53698fff7558b34f3e0fc7d4d11"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

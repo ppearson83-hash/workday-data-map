@@ -126,6 +126,8 @@ Nobody decides an approval for a process they started or that is about them, dir
 
 `seed.sh` loads a fictional organisation: 3 companies (a group and two subsidiaries), 3 locations, 8 cost centers, a supervisory tree four levels deep (1 executive office, 4 divisions, 12 departments, 24 teams) and 209 people, each with a position, employment, assignment, company and cost center membership and a `worker.hired` event. Ids are md5 hashes of a label and a number, so every run produces the same rows. `seed/expected_counts.csv` holds the expected counts and `seed.sh` fails if they differ.
 
+On top of those, 25 more people in a division of their own (`SUP-042`) carry the awkward cases (HR-023): a leaver, a rehire, two employments at once, part-time and term-time, long leave, a pre-hire, a future-dated transfer, a retro-dated correction, a vacant manager seat, a manager of one, a project manager who is not the line manager, a manager on leave with a dated delegation, a manager change mid-month and a team of fewer than five. `seed/cases.json` holds the expected answer for each and `tests/test_seed_cases.py` checks them; the table is in `README.md`. PSA-001 and AI-014 extend this seed and that file, and do not build their own.
+
 ## Running it
 
 ```

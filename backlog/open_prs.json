@@ -54,18 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
  },
  {
-  "number": 271,
-  "title": "HR-002: Hire and Change Job as events with a dry-run diff (core 0026)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/271"
- },
- {
-  "number": 274,
-  "title": "SEC-037: the credential scan's fake marker matches by prefix only",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/274"
- },
- {
   "number": 275,
   "title": "MAP-031: measure HR migration coverage column by column",
   "state": "Ready for review",
@@ -78,15 +66,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
  },
  {
-  "number": 277,
-  "title": "Operating model page: teams, tiers, RACI, SoD and agents on the process map",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/277"
- },
- {
   "number": 278,
   "title": "HR-023: awkward cases in the core seed (leaver, rehire, two jobs, pre-hire, part-time, delegation)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/278"
+ },
+ {
+  "number": 280,
+  "title": "SEC-039: a 'private' publish decision for raw source exports",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
  }
 ]

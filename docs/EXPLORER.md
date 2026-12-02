@@ -47,3 +47,6 @@ Every tab is `#<id>`. Detail views add an argument: `#tables/<table>`, `#process
 `#security/<domain>`, `#health/<check id>`, `#coverage/<area>:<kind>`, `#map/<table>`. Reloading a URL restores
 the same tab and selection. `#coverage` alone is the module-level scorecard (one row per module with its coverage
 score); `#coverage/<area>` drills down to that module's tables. The Flows (`procmap.js`) and Architecture (`architecture/arch.js`) tabs route themselves.
+
+The Operating model page (`explorer/view-opmodel.js`, `#opmodel`, `#opmodel/HR`, `#opmodel/team:<id>`) reads
+`opmodel/operating_model.json` and needs no DuckDB, so it renders as soon as it is opened. See opmodel/README.md.

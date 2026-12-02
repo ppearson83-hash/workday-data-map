@@ -9,6 +9,8 @@
 //   /mcp         the read-only map MCP server (same handler Vercel runs)
 //   /private/activity  agents, delegated access and per-person timeline (ACT-005), built on request from the
 //                capture or private store named by ACTIVITY_SOURCE; output goes to a temp folder, never the repo
+//   /private/catalog-text.json  Workday's own column descriptions (MAP-032) from PIPELINE_SOURCE_DIR, shown in the
+//                explorer under our summaries; the public site never has them
 //   /api/nl2sql  plain-English SQL box; on only when ANTHROPIC_API_KEY is in your environment (nl2sql/server.mjs)
 //   *.md         rendered as readable pages; folders get a file listing
 import http from 'node:http';
@@ -115,6 +117,12 @@ http.createServer(async (req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type }); res.end(body); };
   if (url.pathname === '/hub' || url.pathname === '/hub/') return send(200, TYPES['.html'], hub());
   if (url.pathname === '/private/activity' || url.pathname === '/private/activity/') return activityPage(res);
+  // MAP-032: Workday's own column text, from the private store only (pipeline/run.sh writes it beside the exports).
+  // The public site carries our summaries; the explorer shows this text under them when it is served here.
+  if (url.pathname === '/private/catalog-text.json') {
+    const f = process.env.PIPELINE_SOURCE_DIR && path.join(process.env.PIPELINE_SOURCE_DIR, 'catalog_descriptions.json');
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set PIPELINE_SOURCE_DIR to the private store'); }
+  }
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return send(400, 'text/plain', 'bad request'); }
   const file = path.resolve(ROOT, '.' + rel);
   const parts = path.relative(ROOT, file).split(path.sep);
