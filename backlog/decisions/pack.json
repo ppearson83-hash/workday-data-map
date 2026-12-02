@@ -668,27 +668,6 @@
       "blocks_count": 1
     },
     {
-      "key": "assessment#3",
-      "area": "assessment",
-      "short": "Showing Finance capture findings outside",
-      "question": "May findings from the Finance tenant capture (an implementation tenant) be shown outside the project, with or without the tenant named, or are they internal proof only?",
-      "default": "Internal proof only until the rights-to-publish sign-off (security#2) exists.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Publishing later is a release, and nothing has been shown yet.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "ASM-017"
-      ],
-      "blocks": [
-        "ASM-017"
-      ],
-      "blocks_count": 1
-    },
-    {
       "key": "data-map#3",
       "area": "data-map",
       "short": "Undocumented Finance approvers",
@@ -818,6 +797,23 @@
       "default": "Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.",
       "take_by": "2026-12-02",
       "reverse": "Low. Splitting it out later is packaging, not code.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "assessment#3",
+      "area": "assessment",
+      "short": "Showing Finance capture findings outside",
+      "question": "May findings from the Finance tenant capture (an implementation tenant) be shown outside the project, with or without the tenant named, or are they internal proof only?",
+      "default": "Internal proof only until the rights-to-publish sign-off (security#2) exists.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Publishing later is a release, and nothing has been shown yet.",
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "standing approval",
