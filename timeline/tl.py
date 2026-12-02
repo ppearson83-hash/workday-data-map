@@ -7,6 +7,8 @@ that every other module reads. Stdlib only, so it runs in GitHub Actions without
   unseal   <sealed.cms> <key.pem> <snap_dir>          decrypt a sealed snapshot (see seal.sh) and verify it
   ingest   <store> --key <key.pem> [--keep]           pull new tenant-daily artifacts into <store>/daily/snapshots
   diff     <store>                                    ledger for every new pair of snapshots, then timeline.json
+  atlas-points <snap_dir> <template.json> <out.json> [--run ID]   counts per source for the Tenant Atlas history (AI-040)
+  atlas-push   <points.json> --url URL                 POST them, signed with ATLAS_INGEST_KEY from the environment
 
 Privacy: snapshots only ever exist in the private store (SEC-003). Inside the store they are still minimised:
 fields that look personal are replaced by a short hash, and 'hashed' sources keep only a row hash plus named
@@ -356,6 +358,48 @@ def diff_store(store: Path) -> dict:
     return timeline
 
 
+# ---------------------------------------------------------------- Tenant Atlas history (AI-040)
+ATLAS_SCHEMA = "atlas-points/1"
+_FIXED_FILTER = re.compile(r"^[A-Za-z0-9_ =]{1,120}$")
+
+
+def atlas_points(snap: Path, template: dict, run: str | None = None) -> dict:
+    """Counts only (rows and fields per source) from a reduced snapshot's manifest: no record, no value, no name.
+    The Tenant Atlas keeps them as daily series (mcp/ATLAS.md). wql_source is given only for sources read by a fixed
+    alias, so the Atlas can check a person's own access with one row before showing them a series."""
+    m = json.loads((snap / "manifest.json").read_text())
+    by_name = {it["name"]: it for it in template.get("items", [])}
+    series, points = [], []
+    for it in m["items"]:
+        if it.get("status") not in ("ok", "partial") or not isinstance(it.get("rows"), int):
+            continue  # a failed read is a gap, never a zero
+        t = by_name.get(it["name"], {})
+        flt = t.get("filter")
+        fixed = bool(t.get("source")) and (not flt or bool(_FIXED_FILTER.match(flt)))
+        base = {"label": it["name"].replace("_", " ").capitalize(), "domain": it.get("domain", "other"),
+                "wql_source": t.get("source") if fixed else None, "wql_filter": flt if fixed and flt else None}
+        series.append({"metric": f"rows:{it['name']}", "unit": "rows", **base})
+        points.append({"metric": f"rows:{it['name']}", "value": it["rows"]})
+        if it.get("fields"):
+            series.append({"metric": f"fields:{it['name']}", "unit": "fields", **base, "label": base["label"] + " (fields)"})
+            points.append({"metric": f"fields:{it['name']}", "value": len(it["fields"])})
+    if isinstance(m.get("calls"), int):
+        series.append({"metric": "capture:api_calls", "unit": "calls", "label": "API calls used by the daily snapshot", "domain": "usage"})
+        points.append({"metric": "capture:api_calls", "value": m["calls"]})
+    at = m.get("captured_at") or iso(now_utc())
+    return {"schema": ATLAS_SCHEMA, "run": run or ("snap_" + re.sub(r"[^0-9A-Za-z]", "", at)), "at": at, "series": series, "points": points}
+
+
+def atlas_push(points: dict, url: str, key: str) -> dict:
+    import hmac, urllib.request
+    body = json.dumps(points, separators=(",", ":")).encode()
+    t = str(int(now_utc().timestamp()))
+    sig = hmac.new(key.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
+    rq = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json", "X-Atlas-Signature": f"t={t},v1={sig}"})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        return json.loads(r.read() or b"{}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -367,6 +411,8 @@ def main(argv=None):
     p = sub.add_parser("ingest"); p.add_argument("store"); p.add_argument("--key", required=True)
     p.add_argument("--repo", default=os.environ.get("REPO", "ppearson83-hash/workday-data-map")); p.add_argument("--keep", action="store_true")
     p = sub.add_parser("diff"); p.add_argument("store")
+    p = sub.add_parser("atlas-points"); p.add_argument("snap"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--run")
+    p = sub.add_parser("atlas-push"); p.add_argument("points"); p.add_argument("--url", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "prepare":
         now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
@@ -388,6 +434,17 @@ def main(argv=None):
     elif a.cmd == "diff":
         t = diff_store(Path(a.store))
         print(f"{len(t['snapshots'])} snapshots, {len(t['pairs'])} compared pairs")
+    elif a.cmd == "atlas-points":
+        pts = atlas_points(Path(a.snap), json.loads(Path(a.template).read_text()), a.run)
+        Path(a.out).write_text(json.dumps(pts))
+        print(f"{len(pts['points'])} points")  # the Actions log is public: how many, never the values
+    elif a.cmd == "atlas-push":
+        key = os.environ.get("ATLAS_INGEST_KEY", "")
+        if len(key) < 32:
+            print("ATLAS_INGEST_KEY is not set: history not sent")
+            return
+        r = atlas_push(json.loads(Path(a.points).read_text()), a.url, key)
+        print(f"history: stored {r.get('stored')} points{' (already sent)' if r.get('duplicate') else ''}")
 
 
 if __name__ == "__main__":
