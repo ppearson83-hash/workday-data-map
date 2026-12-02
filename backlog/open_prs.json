@@ -64,5 +64,11 @@
   "title": "PSA table ownership and PSA schema loading beside HR and Finance (PSA-017)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/42"
+ },
+ {
+  "number": 43,
+  "title": "Coverage matrix per knowledge base and explicit not-known answers (MAP-023)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/43"
  }
 ]
