@@ -25,18 +25,17 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | in_progress | yes |
-| 2 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | in_progress | yes |
-| 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
+| 2 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | in_progress | yes |
+| 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-032, MAP-033 |
 | 6 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
-| 7 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | yes |
-| 8 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 9 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 10 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 11 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 12 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
-| 13 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
+| 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 10 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 11 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
+| 12 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -69,7 +68,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | waits on PSA-004 |
 | 4 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 5 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002 |
+| 5 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | yes |
 | 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
@@ -83,7 +82,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 16 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-028 |
 | 17 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on AI-011 |
 | 18 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
-| 19 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-005 |
+| 19 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on PSA-005 |
 | 20 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
 | 21 | AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time | P2 | proposed | waits on PSA-004 |
 
@@ -93,25 +92,24 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | in_progress | yes |
-| 2 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | in_progress | yes |
+| 1 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | in_progress | yes |
+| 2 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | picked | yes |
 | 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
 | 4 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on AI-004 |
-| 5 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-002, HR-023 |
-| 6 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019 |
-| 7 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | proposed | waits on HR-002 |
-| 8 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-002, HR-010 |
-| 9 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-005 |
-| 10 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-002, HR-017, HR-023 |
-| 11 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, SEC-014, MAP-016 |
-| 12 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, SEC-016 |
-| 13 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-017, SEC-010, SEC-008 |
-| 14 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-017, SEC-010, FIN-014 |
-| 15 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-007, SEC-010, SEC-008 |
-| 16 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
-| 17 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-002, HR-012, HR-017, SEC-011 |
-| 18 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-002, HR-004, HR-007, HR-019 |
-| 19 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
+| 5 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-023 |
+| 6 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007, INT-019 |
+| 7 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 8 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-005 |
+| 9 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-017, HR-023 |
+| 10 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, SEC-014, MAP-016 |
+| 11 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 12 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-004, HR-005, HR-012, INT-017, SEC-010, SEC-008 |
+| 13 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-017, SEC-010, FIN-014 |
+| 14 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-007, SEC-010, SEC-008 |
+| 15 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
+| 16 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, HR-017, SEC-011 |
+| 17 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-004, HR-007, HR-019 |
+| 18 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
 
 ## Finance app
 
@@ -269,3 +267,11 @@ Owns: `connections/`.
 | 1 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | in_progress | yes |
 | 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | yes |
 | 3 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
+
+## Operating model
+
+Owns: `opmodel/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | OPM-002 Private tenant overlay: show who really does each step, from business process step history | P2 | proposed | yes |

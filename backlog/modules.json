@@ -211,5 +211,15 @@
   "areas": [
    "connections"
   ]
+ },
+ {
+  "key": "operating-model",
+  "name": "Operating model",
+  "owns": [
+   "opmodel/"
+  ],
+  "areas": [
+   "operating-model"
+  ]
  }
 ]
