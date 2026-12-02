@@ -194,6 +194,34 @@ test('a looping agent leaves one refusal per command and reason per minute, not 
     const h = await go(s, me, hire, hire.conformance.valid, 'sec042-loop-hire');
     assert.equal(h.error?.code, 'AUTONOMY_OFF', JSON.stringify(h));
     assert.equal(await count(), before + 2);
+    // The same refusal for another person the agent acts for is its own line too.
+    const other = await go(s, { ...me, person_id: await person(43) }, timeOff, timeOff.conformance.valid, 'sec042-loop-p43');
+    assert.equal(other.error?.code, 'AUTONOMY_OFF', JSON.stringify(other));
+    assert.equal(await count(), before + 3);
+  } finally { await db.close(); }
+});
+
+test('an agent cannot forge the refusal rows the dedup reads, and its refusals a minute are capped (D5)', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    await assert.rejects(as(me.person_id, `select core_append_event('autonomy.refused', 'command', null, current_date,
+      '{"command": "hr/request_time_off", "code": "AGENT_RATE_LIMIT"}'::jsonb)`, [], AGENT), /written by the act engine only/);
+    // 29 refusals this minute already (written by the engine's own connection); the 30th says the rest are not written.
+    for (let i = 0; i < 29; i++) {
+      await db.query(`insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: 'x', code: 'AUTONOMY_OFF', reason: `earlier ${i}` }), me.person_id, AGENT]);
+    }
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const r1 = await go(s, me, timeOff, timeOff.conformance.valid, 'sec042-cap-0001');
+    assert.equal(r1.error?.code, 'AUTONOMY_OFF', JSON.stringify(r1));
+    const last = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
+    assert.match(last.payload.capped, /not written/);
+    const r2 = await go(s, me, hire, hire.conformance.valid, 'sec042-cap-0002');
+    assert.equal(r2.error?.code, 'AUTONOMY_OFF', JSON.stringify(r2));
+    assert.equal((await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused' and via_agent = $1`, [AGENT])).rows[0].n, 30);
   } finally { await db.close(); }
 });
 
@@ -235,7 +263,7 @@ test('usage inside the ceiling window cannot be deleted or truncated; old usage 
     await assert.rejects(db.query(`delete from autonomy_agent_usage`), /inside the daily ceiling window/);
     await assert.rejects(db.exec(`truncate autonomy_agent_usage`), /cannot be truncated/);
     await assert.rejects(db.query(`update autonomy_agent_usage set at = now() - interval '2 days'`), /not changed/);
-    await assert.rejects(db.query(`select core_autonomy_usage_purge(interval '1 hour')`), /keep at least 1 day/);
+    await assert.rejects(db.query(`select core_autonomy_usage_purge(interval '1 day')`), /keep at least 25 hours/);
     assert.equal((await db.query(`select core_autonomy_usage_purge() as n`)).rows[0].n, 0);
     assert.equal((await db.query(`select writes::int from autonomy_agent_counter where agent = $1`, [AGENT])).rows[0].writes, 1);
     const reg = (await db.query(`select table_name, person_column from sensitivity_register where table_name like 'autonomy_%' order by 1`)).rows;

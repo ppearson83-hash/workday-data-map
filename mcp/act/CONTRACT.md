@@ -128,7 +128,7 @@ Every error is returned as `{ contract, error: { code, message } }`, and nothing
 | `IDEMPOTENCY_CONFLICT` | The key was already used for a different request. |
 | `EVENT_NOT_FOUND`, `NOT_REQUESTER`, `NOT_RULE_DECISION` | `requestHuman` was called on a missing event, by someone other than the requester, or on an event a rule did not complete. |
 | `CEILING_EXCEEDED` | The plan writes more rows or moves more than the command declares in `security/autonomy/ceilings.csv` (SEC-006). Nothing is written. |
-| `AUTONOMY_OFF` | A kill switch is on for this agent, this command or everything (SEC-006). An agent's refusal is written as an `autonomy.refused` event, at most one per agent, command and reason a minute (SEC-042). |
+| `AUTONOMY_OFF` | A kill switch is on for this agent, this command or everything (SEC-006). A kill switch flipped mid-submit (agent or rule switch) is answered the same way. An agent's refusal is written as an `autonomy.refused` event: the same refusal once a minute, at most 30 a minute per agent (SEC-042). |
 | `AGENT_RATE_LIMIT`, `AGENT_AMOUNT_LIMIT` | The agent is over its writes per hour or amount per day in `security/autonomy/agents.csv` (SEC-006). Also written as `autonomy.refused`. |
 
 ## 6. Worked examples

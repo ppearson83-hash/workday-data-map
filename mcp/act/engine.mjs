@@ -41,6 +41,7 @@ export const ERROR_CODES = {
   AGENT_AMOUNT_LIMIT: 'The agent would move more in a day than its ceiling allows (security/autonomy/agents.csv).',
 };
 /** Refusals by the database's autonomy gate (SEC-006); an agent's refusal is recorded as an autonomy.refused event. */
+const REFUSALS_PER_MINUTE = 30;   // SEC-042: refusal rows an agent can cause a minute
 const GATE_CODES = new Set(['UNKNOWN_COMMAND', 'CEILING_EXCEEDED', 'AUTONOMY_OFF', 'AGENT_RATE_LIMIT', 'AGENT_AMOUNT_LIMIT']);
 
 /** Fields only the server sets. In a request (top level or input) they are dropped and reported. */
@@ -221,16 +222,21 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   async function audited(session, req, e) {
     // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
     if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
-    // SEC-042 (D5): a looping agent writes one refusal per command and reason per minute, not one per call.
-    const recent = await db.query(
-      `select 1 from event_log where event_type = 'autonomy.refused' and via_agent = $1 and payload->>'command' = $2
-         and payload->>'code' = $3 and recorded_at > now() - interval '1 minute' limit 1`,
-      [session.via_agent, String(req.command), e.code]);
-    if (recent.rows.length) return e;
+    // SEC-042 (D5): a looping agent writes the same refusal (person, command, code and reason) once a minute, and at
+    // most REFUSALS_PER_MINUTE refusals a minute in all; the last one written says so. Sessions cannot write these rows.
+    const seen = (await db.query(
+      `select count(*)::int as n,
+              count(*) filter (where actor_person_id = $2 and payload->>'command' = $3 and payload->>'code' = $4
+                                 and payload->>'reason' = $5)::int as same
+         from event_log where event_type = 'autonomy.refused' and via_agent = $1 and recorded_at > now() - interval '1 minute'`,
+      [session.via_agent, session.person_id, String(req.command), e.code, e.message])).rows[0];
+    if (seen.same > 0 || seen.n >= REFUSALS_PER_MINUTE) return e;
+    const capped = seen.n + 1 === REFUSALS_PER_MINUTE;
     await db.query(
       `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
-      [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message }), session.person_id, session.via_agent]);
+      [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message,
+        ...(capped ? { capped: `more refusals by this agent in this minute are not written` } : {}) }), session.person_id, session.via_agent]);
     return e;
   }
 
@@ -372,8 +378,9 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       }
     } catch (e) {
       // SEC-042 (L5): a kill switch flipped between the gate and the rule's task insert is refused by the database
-      // trigger; it is the same refusal as the gate's, so it is answered and audited as one.
-      if (e?.code === '42501' && /stopped by kill switch/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
+      // trigger. Had it been on at the gate, an agent switch would have refused and a rule switch would have routed
+      // the request to a person; either way nothing was written, so it is answered and audited as AUTONOMY_OFF.
+      if (e?.code === '42501' && /^bp_task: rule completions are stopped by kill switch \S+$/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
       if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }
