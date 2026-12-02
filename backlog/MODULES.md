@@ -55,26 +55,25 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | P0 | in_progress | yes |
 | 2 | MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer | P1 | in_progress | yes |
-| 3 | MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group | P1 | in_progress | yes |
-| 4 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | proposed | yes |
-| 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 6 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | proposed | yes |
-| 7 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 8 | MAP-007 Publish one chain dataset: table to business process to operation to security domain | P1 | proposed | waits on MAP-004 |
-| 9 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
-| 10 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on MAP-004, FIN-002 |
-| 11 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | waits on MAP-004 |
-| 12 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-007, MAP-013 |
-| 13 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-007, MAP-004, MAP-013 |
-| 14 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 15 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | waits on AI-030 |
-| 16 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 17 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on MAP-004, SEC-004, SEC-005 |
-| 18 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-007, MAP-008, FIN-003 |
-| 19 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | waits on SEC-013 |
-| 20 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-004, MAP-007, MAP-013, INT-014 |
-| 21 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 22 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
+| 3 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | proposed | yes |
+| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
+| 5 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | proposed | yes |
+| 6 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 7 | MAP-007 Publish one chain dataset: table to business process to operation to security domain | P1 | proposed | waits on MAP-004 |
+| 8 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
+| 9 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on MAP-004, FIN-002 |
+| 10 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | waits on MAP-004 |
+| 11 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-007, MAP-013 |
+| 12 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-007, MAP-004, MAP-013 |
+| 13 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 14 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | waits on AI-030 |
+| 15 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 16 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on MAP-004, SEC-004, SEC-005 |
+| 17 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-007, MAP-008, FIN-003 |
+| 18 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | waits on SEC-013 |
+| 19 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-004, MAP-007, MAP-013, INT-014 |
+| 20 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
+| 21 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
 
 ## MCP and AI platform
 

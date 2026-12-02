@@ -5240,7 +5240,7 @@
     "MAP-011"
    ],
    "evidence": "kb/snapshot/, data/processes",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },

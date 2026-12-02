@@ -387,7 +387,7 @@ Personas: ceo, cio, manager. From wishes: . Depends on: AI-030. Evidence: index.
 
 ### MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.
 
