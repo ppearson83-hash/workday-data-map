@@ -588,7 +588,7 @@ finance,Lodestar Integrations,internal,inferred,Domain name and functional area;
 finance,Maintain: Org Designs,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Manage Pre-Hire Process: Consider Pre-Hires,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Manage: Ad Hoc Project Costing,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Advanced Project Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Advanced Project Resource Management,employment,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Billable Projects,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Business Process Definitions,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Capital Projects,internal,inferred,Domain name and functional area; not read from tenant
@@ -621,13 +621,13 @@ finance,Manage: Project Labor Cost Accounting,internal,inferred,Domain name and 
 finance,Manage: Project Plan,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Project Portfolio Funding,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Project Portfolios,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Project Resource Forecast,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Project Resource Requests,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Project Resources,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Project Task Resources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resource Forecast,employment,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resource Requests,employment,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resources,employment,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Task Resources,employment,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Region,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Replenishment,internal,inferred,Domain name and functional area; not read from tenant
-finance,Manage: Resource Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Resource Pool,employment,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Search Service Purchase,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Student Applicant,internal,inferred,Domain name and functional area; not read from tenant
 finance,Manage: Student Financial Accounts,internal,inferred,Domain name and functional area; not read from tenant
@@ -1253,8 +1253,8 @@ finance,Self-Service: Requests,internal,inferred,Domain name and functional area
 finance,Self-Service: Requisition,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Self-Service: Requisition Template,internal,inferred,Domain name and functional area; not read from tenant
 finance,Self-Service: Requisitions and Templates,internal,inferred,Domain name and functional area; not read from tenant
-finance,Self-Service: Resource Forecast,internal,inferred,Domain name and functional area; not read from tenant
-finance,Self-Service: Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Resource Forecast,employment,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Resource Management,employment,inferred,Domain name and functional area; not read from tenant
 finance,Self-Service: Role Requested Feedback,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Self-Service: Self Requested Feedback,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Self-Service: Skill Ratings,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
@@ -1277,7 +1277,7 @@ finance,Set Up: Accounts,internal,inferred,Domain name and functional area; not 
 finance,Set Up: Ad Hoc Bank Transaction Template,bank,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Ad Hoc Payment Template,internal,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Adaptive Planning,internal,inferred,Domain name and functional area; not read from tenant
-finance,Set Up: Advanced Project Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Advanced Project Resource Management,employment,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Advanced Revenue Allocations,internal,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Allocation Pool,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
 finance,Set Up: Allocation Pool Hierarchy,employment,inferred,Domain name and functional area; not read from tenant; aligned with the HR class for the same domain
@@ -1323,7 +1323,7 @@ finance,Set Up: Customer Milestones,internal,inferred,Domain name and functional
 finance,Set Up: Customer Settlement,bank,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Disbursement,internal,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Dock Logging,internal,inferred,Domain name and functional area; not read from tenant
-finance,Set Up: Dynamic Resource Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Dynamic Resource Pool,employment,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Endowments,internal,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Expense Item,employment,inferred,Domain name and functional area; not read from tenant
 finance,Set Up: Expense Protect,employment,inferred,Domain name and functional area; not read from tenant
