@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "776badb390d6c63d85d2deab3683e83d81c35ee5630fc4cda18abcbebadcf8a8",
+    "code_sha256": "f57260f405692f8a13949704706da6bb37e845910ab00f94a9ba2f09cf7c86ab",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -210,6 +210,14 @@
     "tables.arrow": {
       "rows": 1250,
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
+    },
+    "target_map.parquet": {
+      "rows": 169,
+      "sha256": "7c5b39e2272ee63b9bbdca2ed1d4fa877ae64cdbbc13616583bf7d2819537cba"
+    },
+    "target_map.arrow": {
+      "rows": 169,
+      "sha256": "3fcac05cf8d11218b51dabfc2cd1ca2c1efad2b9bc4790919b4a01eea0917062"
     },
     "blueprint.json": {
       "sha256": "4720f4318e841f9966f78e20f0e2ef5f6b5c68871766d0ca56c2eacadf044b1a"
