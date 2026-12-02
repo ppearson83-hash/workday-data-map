@@ -277,11 +277,12 @@ def test_reverse_hides_journals_from_people_without_the_role(db):
 
 def test_a_load_needs_a_batch_and_leaves_an_event(db):
     login = f'fin_loader_{uuid.uuid4().hex[:6]}'
-    db.run(f"create role {login} login; grant core_loader to {login}")
+    password = uuid.uuid4().hex
+    db.run(f"create role {login} login password '{password}'; grant core_loader to {login}")
     try:
         def as_loader(q):
-            return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-U', login, '-d', db.name, '-c', q],
-                                  capture_output=True, text=True)
+            return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', db.name, '-c', q],
+                                  capture_output=True, text=True, env={**os.environ, 'PGUSER': login, 'PGPASSWORD': password})
         doc = json.dumps(journal(amounts=((6400, '7.00', '0.00'), (2000, '0.00', '7.00'))))
         r = as_loader(f"select fin_post_journal($j${doc}$j$::jsonb)")
         assert r.returncode != 0 and 'open load batch' in r.stderr
