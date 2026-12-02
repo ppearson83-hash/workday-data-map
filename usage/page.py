@@ -113,6 +113,23 @@ def heat_table(hm: dict) -> str:
             f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
+def layers_table(hm: dict) -> str:
+    layers = hm.get("layers") or []
+    if not layers:
+        return '<p class="use-small">No sign-on, report run or Workday Usage Metrics layers in this capture.</p>'
+    months = hm["months"]
+    head = "".join(f'<th scope="col">{e(m)}</th>' for m in months)
+    body = []
+    for l in layers:
+        cells = "".join(f'<td class="{q(v)}" tabindex="0" title="{e(l["layer"])} {e(m)}: {v:,} {e(l["unit"])}">{v if v else ""}</td>'
+                        for m, v in zip(months, l["series"]))
+        body.append(f'<tr><th scope="row" title="{e(l["unit"])}">{e(l["layer"])}</th>{cells}<td class="use-tot">{l["total_12m"]:,}</td></tr>')
+    sources = "".join(f'<li><b>{e(l["layer"])}</b> ({e(l["unit"])}): {e(l["source"])}. {e(l["retention"])}</li>' for l in layers)
+    return (f'<h3>Other layers</h3><div class="ds-table-wrap"><table class="use-heat"><caption class="ds-sr">Other usage layers per month</caption>'
+            f'<thead><tr><th scope="col">Layer</th>{head}<th scope="col">Last 12 months</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+            f'<ul class="use-small">{sources}</ul>')
+
+
 def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180, label_every: int = 3,
                     aria: str = "Events per month by who started them") -> str:
     n = len(months)
@@ -341,6 +358,7 @@ def render(m: dict) -> str:
 <div class="use-chips" role="group" aria-label="Filter by state">{chips}</div>
 <div class="use-key" aria-hidden="true">Events: <i class="q0" style="background:var(--surface-sunken)"></i>0 <i style="background:var(--seq-1)"></i>1-9 <i style="background:var(--seq-2)"></i>10-49 <i style="background:var(--seq-3)"></i>50-199 <i style="background:var(--seq-5)"></i>200-999 <i style="background:var(--seq-7)"></i>1,000+</div>
 {heat_table(hm)}
+{layers_table(hm)}
 <details><summary>Features Workday itself measures ({feats['defined']} Workday Usage Metrics{', values present' if feats['has_values'] else ', no values in this capture'})</summary>
 <p class="use-small">Workday's own adoption flags ("Uses ...") per area. Their monthly values come from the Workday Usage Metrics source, which Workday fills in production tenants.</p><ul>{feat_list}</ul></details></section>
 <section class="ds-section" aria-labelledby="h-ai"><div class="ds-section__head"><h2 id="h-ai">2. Base use and AI use</h2>

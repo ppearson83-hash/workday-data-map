@@ -155,3 +155,30 @@ def test_project_span_and_attribution_in_the_pack(doc):
     assert "project" in side and not re.search(r": [1-4](\D|$)", side)     # counts under 5 are hidden here too
     dq = " ".join(by["ASM-DQ-01"]["fair"])
     assert "Employee As Self" in dq and "inferred" in dq
+
+
+def test_every_finding_says_why_who_and_what(doc):
+    """ASM-024: each finding carries why it matters, who can fix it and what to do, in markdown and HTML."""
+    assert doc["findings"]
+    for f in doc["findings"]:
+        assert f["why"] and f["todo"] and f["owner"] and f["owner"] != pack.NO_OWNER, f["id"]
+    md, page = pack.markdown(doc), pack.html_page(doc)
+    assert md.count("- Who can fix: ") == len(doc["findings"])
+    assert page.count("<b>Who can fix</b>") == len(doc["findings"])
+
+
+def test_every_people_check_has_an_owner_that_is_a_role():
+    ids = {c["id"] for c in PEOPLE["checks"]}
+    assert set(pack.OWNERS) == ids
+    for cid, o in pack.OWNERS.items():
+        assert o["accountable"].strip(), cid
+        if o.get("map_key"):
+            assert o["map_key"] in sheets.ROLES, (cid, o["map_key"])
+        assert not re.search(r"@|\bW\d{4,}\b", o["accountable"]), cid
+
+
+def test_owner_line_marks_inferred_groups():
+    assert "inferred from the map" in pack.who_can_fix("ASM-ORG-01")
+    assert "Reorganization" in pack.who_can_fix("ASM-ORG-01")
+    assert "confirm them in the tenant" in pack.who_can_fix("ASM-RW-03")
+    assert pack.who_can_fix("ASM-NOPE") == pack.NO_OWNER
