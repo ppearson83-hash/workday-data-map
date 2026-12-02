@@ -177,5 +177,15 @@
   ],
   "link": "https://claude.ai/artifact/7MmeV1fupC2ACK5HD1Eku6",
   "link_label": "Design"
+ },
+ {
+  "key": "usage",
+  "name": "Module usage and API forecast",
+  "owns": [
+   "usage/"
+  ],
+  "areas": [
+   "usage"
+  ]
  }
 ]

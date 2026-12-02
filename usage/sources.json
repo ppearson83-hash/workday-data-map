@@ -1,0 +1,141 @@
+{
+  "about": "Workday sources for module usage, AI usage and API volume (USE). Query templates only, never tenant data. 'verified' = ran live on the demo tenant on 2026-12-02 (capture runs 46854779358, 46858441839) as the capture account; 'empty_in_demo' = runs, but the demo tenant has no rows (it is populated in production tenants); 'needs_parameter' = runs only with the named prompt.",
+  "sources": [
+    {
+      "id": "functional_areas",
+      "alias": "allFunctionalAreas",
+      "status": "verified",
+      "use": "available",
+      "query": "SELECT functionalAreaName, functionalAreaIsEnabled, statusMessage, functionalAreaDescription, domainSecurityPolicies FROM allFunctionalAreas",
+      "note": "116 functional areas in the demo: 84 Active, 32 Suspended. Enabled areas follow the customer's subscription (some platform areas are on for everyone), so enabled is evidence of entitlement, not proof of a paid SKU."
+    },
+    {
+      "id": "bp_types",
+      "alias": "allBusinessProcessTypes",
+      "status": "verified",
+      "use": "available",
+      "query": "SELECT businessProcessType, functionalAreaS FROM allBusinessProcessTypes",
+      "note": "Maps each business process type to its functional area(s): 737 of 823 have one area, 84 have two or three."
+    },
+    {
+      "id": "bp_events",
+      "alias": "businessProcessTransactions",
+      "status": "verified",
+      "use": "used",
+      "query": "SELECT workdayID, businessProcessType, dateAndTimeInitiated, automaticallyInitiated, initiatingAgent FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{from}\"",
+      "note": "Every business process event since the tenant went live (59,675 in the demo, back to 2023). Integration Process Event is a type here too, which gives a long history of integration runs."
+    },
+    {
+      "id": "usage_metric_catalog",
+      "alias": "allAppUsageMetricsForDataSource",
+      "status": "verified",
+      "use": "available",
+      "query": "SELECT name, area, category, description, reportType, isDeprecated FROM allAppUsageMetricsForDataSource",
+      "note": "Workday's own adoption metric definitions. reportType 'Workday Usage Metrics' marks the 393 that feed the customer-facing Workday Usage Metrics report, mostly 'Uses <feature>' flags per area."
+    },
+    {
+      "id": "usage_metrics",
+      "alias": "workdayUsageMetrics",
+      "status": "empty_in_demo",
+      "use": "used",
+      "query": "SELECT * FROM workdayUsageMetrics (metricDate = \"{month_end}\")",
+      "note": "Monthly values of the Workday Usage Metrics. Required prompt metricDate. Returned no rows for any month of 2026 in the demo tenant; production tenants are populated monthly by Workday. Also workdayUsageMetricsHistorical (toMetricDate, metricSelection). Checked 2026-12-02 with month-end and first-of-month dates for all of 2026 (empty), and the Historical source with a single metricSelection id (accepted, empty); a list of ids is refused."
+    },
+    {
+      "id": "report_runs",
+      "alias": "indexedReportRunHistory",
+      "status": "verified",
+      "use": "used",
+      "query": "SELECT * FROM indexedReportRunHistory",
+      "note": "One row per report run, last 6 months only, so capture monthly."
+    },
+    {
+      "id": "signons",
+      "alias": "allSystemAccountSignons",
+      "status": "verified",
+      "use": "used",
+      "query": "SELECT workdayID, sign_OnTime, systemAccount1, authenticationType, requestOriginator, failedSignOn FROM allSystemAccountSignons (dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = \"{from}\", toMoment = \"{to}\")",
+      "note": "Active users per month, and API sign-ons: authenticationType OAuth 2.0 or requestOriginator Web Services are API clients and integration system users. History reached back to May 2026 in the demo."
+    },
+    {
+      "id": "integration_events",
+      "alias": "allIntegrationEvents",
+      "status": "verified",
+      "use": "api",
+      "query": "SELECT workdayID, integrationSystem, actualStartDateAndTime, ranAsSystemUser, itemsProcessed, rowCount, eventType, integrationEventStatus, processType FROM allIntegrationEvents WHERE actualStartDateAndTime >= \"{from}\"",
+      "note": "Integration runs per integration system and month (14,381 since June 2025 in the demo)."
+    },
+    {
+      "id": "api_activity_monthly",
+      "alias": "PCCActivityMonthlyTotalAPICount",
+      "status": "empty_in_demo",
+      "use": "api",
+      "query": "SELECT yearMonth, totalCount FROM PCCActivityMonthlyTotalAPICount",
+      "note": "Workday's API Activity Report: total API requests per month for the customer's billing ID, from July 2026, rolling 12 months. This is the number Workday meters, so it beats every proxy. No rows in the demo tenant (no billing ID)."
+    },
+    {
+      "id": "api_activity_top_names",
+      "alias": "APIActivityReport_Top10APINames",
+      "status": "empty_in_demo",
+      "use": "api",
+      "query": "SELECT rank, APIName, transport, requestCount, PctofTop10 FROM APIActivityReport_Top10APINames",
+      "note": "Top 10 APIs by requests (running total up to 12 months). Also APIActivityReportTop10APIRequests (request sources) and APIActivityReportTop10IPAddresses."
+    },
+    {
+      "id": "wql_raas_usage",
+      "alias": "WQLRaaSUsage_Daily",
+      "status": "empty_in_demo",
+      "use": "api",
+      "query": "SELECT date, source, mode, status, environment, totalExecutionCount FROM WQLRaaSUsage_Daily (startDate = \"{from_date}\", endDate = \"{to_date}\")",
+      "note": "WQL and RaaS executions per day. Required prompts startDate and endDate."
+    },
+    {
+      "id": "adoption_items",
+      "alias": "allAdoptionItemsHistorical",
+      "status": "verified",
+      "use": "available",
+      "query": "SELECT * FROM allAdoptionItemsHistorical",
+      "note": "Release features the customer tracks, with status (Completed, On Roadmap, In Backlog, Will Not Do), including ones hidden from the hub."
+    },
+    {
+      "id": "tenant_setup",
+      "alias": "tenantSetup",
+      "status": "verified",
+      "use": "ai",
+      "query": "SELECT userSuccessPlatformAIQuickTipsDisabled, userSuccessPlatformMLSuggestionsDisabled, eSignByAdobeEnabled, workdayExtendTenantAlias FROM tenantSetup",
+      "note": "Tenant-wide switches, including two AI ones."
+    },
+    {
+      "id": "agents",
+      "alias": "allAgentDefinitions",
+      "status": "verified",
+      "use": "ai",
+      "query": "SELECT agent, builtBy, registered, skill FROM allAgentDefinitions",
+      "note": "See activity/sources.json."
+    },
+    {
+      "id": "agent_registrations",
+      "alias": "allAgentRegistrations",
+      "status": "verified",
+      "use": "ai",
+      "query": "SELECT agent, agentActive, registrationDate FROM allAgentRegistrations",
+      "note": "See activity/sources.json."
+    },
+    {
+      "id": "agent_sessions",
+      "alias": "countOfAllAgentSessionsByDay",
+      "status": "empty_in_demo",
+      "use": "ai",
+      "query": "SELECT agent, agentSessionStartDate, countOfAgentSessions, countOfUniqueUsers FROM countOfAllAgentSessionsByDay",
+      "note": "Agent sessions per agent per day, last 30 days, so capture daily. Also allAgentSkillInvocationsByUniqueUser. No agent sessions in the demo."
+    },
+    {
+      "id": "ai_audit_logs",
+      "alias": "AIAuditLogs",
+      "status": "needs_parameter",
+      "use": "ai",
+      "query": "SELECT * FROM AIAuditLogs (feature = \"{feature_id}\", StartTime = \"{from}\", EndTime = \"{to}\")",
+      "note": "Generative AI calls per feature. Needs a Feature instance id per call."
+    }
+  ]
+}
