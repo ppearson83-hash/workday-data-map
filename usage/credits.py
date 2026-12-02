@@ -45,7 +45,7 @@ def meter_for(agent: str, overrides: dict) -> str | None:
         if mid not in METERS:
             raise ValueError(f"agent_meters: {agent!r} maps to {mid!r}, which is not a meter on rate card {CARD['version']}")
         return mid
-    for hint, mid in CARD["agent_meter_hints"].items():
+    for hint, mid in CARD.get("agent_meter_hints", {}).items():
         if hint != "about" and hint.lower() in (agent or "").lower():
             return mid
     return None
@@ -85,7 +85,9 @@ def plan(model: dict, contract: dict | None = None) -> dict:
     allowance_basis = "contract"
     if allowance is None and api.get("entitlement"):
         allowance, allowance_basis = api["entitlement"]["calls"], "third_party"
-    if cf:
+    if cf and "api_requests" not in METERS:
+        notes.append(f"Rate card {CARD['version']} has no API meter, so API calls are not priced.")
+    elif cf:
         # monthly low/high: scale the point by the yearly range (the monthly shape is the point's)
         lo_k = cf["total_low"] / cf["total"] if cf["total"] else 1
         hi_k = cf["total_high"] / cf["total"] if cf["total"] else 1

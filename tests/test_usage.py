@@ -162,9 +162,13 @@ def test_partial_month_and_stopped_history():
 from usage import credits
 
 
-@pytest.fixture(autouse=True)
-def _example_card(monkeypatch):
-    monkeypatch.delenv("USAGE_RATECARD", raising=False)
+@pytest.fixture(scope="module", autouse=True)
+def _example_card():
+    # module scope + autouse: runs before the module-scoped cap/m fixtures, so a developer's USAGE_RATECARD never leaks in
+    with pytest.MonkeyPatch.context() as mp:
+        mp.delenv("USAGE_RATECARD", raising=False)
+        credits.load_card()
+        yield
     credits.load_card()
 
 
@@ -253,9 +257,28 @@ def test_private_card_loaded_and_page_marks_example(tmp_path, cap):
     card["meters"][0]["credits"] = 7
     p = tmp_path / "card.json"
     p.write_text(_json.dumps(card))
-    credits.load_card(p)
-    assert credits.credits_for("api_requests", 10000) == 7
-    html = page.render(model.build_model(cap))
-    assert "vTEST" in html and "Illustrative rates" not in html
-    credits.load_card()
+    try:
+        credits.load_card(p)
+        assert credits.credits_for("api_requests", 10000) == 7
+        html = page.render(model.build_model(cap))
+        assert "vTEST" in html and "Illustrative rates" not in html
+    finally:
+        credits.load_card()
     assert "Illustrative rates" in page.render(model.build_model(cap))
+
+
+def test_card_without_api_meter_or_hints(tmp_path, cap):
+    import json as _json
+    card = _json.loads(credits.EXAMPLE.read_text())
+    card["meters"] = [x for x in card["meters"] if x["id"] != "api_requests"]
+    card.pop("agent_meter_hints")
+    p = tmp_path / "card.json"
+    p.write_text(_json.dumps(card))
+    try:
+        credits.load_card(p)
+        c = model.build_model(cap)["credits"]
+        assert not any(l["meter"] == "api_requests" for l in c["lines"])
+        assert any("no API meter" in n for n in c["notes"])
+        page.render(model.build_model(cap))
+    finally:
+        credits.load_card()

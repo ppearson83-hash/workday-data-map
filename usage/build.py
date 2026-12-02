@@ -22,7 +22,7 @@ def guard_out(out: Path, cap: dict, from_fixture: bool = False, private_inputs: 
     out = out.resolve()
     inside = out == ROOT or ROOT in out.parents
     if inside and private_inputs:
-        raise SystemExit(f"refusing to write output built from a contract, prices or headcount inside the repo ({out}); use the private store")
+        raise SystemExit(f"refusing to write output built from a contract, prices, headcount or rate card inside the repo ({out}); use the private store")
     if inside and not (cap.get("synthetic") and from_fixture):
         raise SystemExit(f"refusing to write tenant-derived output inside the repo ({out}); use the private store")
 
