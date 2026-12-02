@@ -18,7 +18,7 @@ Apps set `search_path = psa, <core schema>` or write `psa.project`.
 | org_unit | shared-core (HR owns) | core `org_unit`, `org_type` team, practice or business_unit | done (HR-001) |
 | event_log | shared-core | core `event_log` | done (HR-001) |
 | worker | dropped | core `person` + `employment` (+ `assignment`, `org_assignment`), PSA-only facts in `psa.worker_profile` | done (PSA-001) |
-| customer | dropped | Finance `party` with role customer | FIN-005 |
+| customer | dropped | Finance `party` with role customer, PSA-only facts in `psa.customer_account` | done (PSA-021) |
 | approval_task | dropped | core `bp_task` (+ `bp_instance` for the subject) | done (PSA-001) |
 | note, ai_embedding | psa-owned | | |
 | worker_profile | psa-owned (PSA-001) | | |
@@ -27,15 +27,17 @@ Apps set `search_path = psa, <core schema>` or write `psa.project`.
 PSA has no outbox of its own: it writes to the core `outbox`.
 
 Since PSA-001, work rows (time entries, assignments, expenses) carry `employment_id` and people acting on a record
-(approver, owner, manager, salesperson, author) carry `*_person_id`. Only `customer` is still transitional: it stays
-in `psa` until FIN-005 puts Finance `party` in the core (`fk_targets.csv` names the target of every key).
+(approver, owner, manager, salesperson, author) carry `*_person_id`. Customer keys (`customer_id`,
+`bill_to_customer_id`) point at core `party` since PSA-021, so no table is transitional any more
+(`fk_targets.csv` names the target of every key).
 
 What the shared tables lack, as input to PSA-001 and FIN-005 (full text in `ownership.csv`):
 
 - **worker**: done. weekly_capacity_hours, cost_rate, cost_currency, location, bio and attributes moved to
   `psa.worker_profile` keyed by `employment_id`, so the core stays HR's. Worker type `placeholder` was not carried:
   an unnamed demand is a `resource_request` with `to_be_hired`.
-- **customer**: category, billing_email, billing_address, notes and attributes are not on `party`.
+- **customer**: done. category, billing_email, billing_address, notes and attributes are not on `party`, so they
+  moved to `psa.customer_account` keyed by `party_id` (PSA-021).
 - **approval_task**: `delegated` has no core status (the core reassigns `assignee_person_id` instead). Most PSA
   business processes in the tenant are initiation-only, so most PSA work creates a `bp_instance` with no `bp_task`;
   the approvals that exist go to roles such as Project Billing Specialist through `assignee_role`.

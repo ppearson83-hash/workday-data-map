@@ -18,34 +18,16 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
  },
  {
-  "number": 155,
-  "title": "FIN-006: posting engine first slice, manual journals to trial balance",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/155"
- },
- {
   "number": 156,
   "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  },
  {
-  "number": 158,
-  "title": "PSA-021: point PSA customer keys at core party and drop psa.customer",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/158"
- },
- {
   "number": 159,
-  "title": "Migration: data dictionary from Workday through staging to Business Central",
+  "title": "migrate: data dictionary, and no tenant settings or records in public job logs",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
- },
- {
-  "number": 160,
-  "title": "USE: module usage heat map, savings proposals and API call forecast",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
  },
  {
   "number": 161,
@@ -54,15 +36,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
  },
  {
-  "number": 162,
-  "title": "INT-016: send optional supplier fields blank unless a reason is named",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/162"
+  "number": 169,
+  "title": "FIN-015: multi-company design note and reserved columns",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/169"
  },
  {
-  "number": 163,
-  "title": "MAP-027: explorer and Project status on the shared design system",
+  "number": 171,
+  "title": "Tenant Build: jobs package (job families, groups, profiles) (TB-006)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/171"
+ },
+ {
+  "number": 173,
+  "title": "INT-015: no live run without a named owner sign-off on the current mapping",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
  }
 ]

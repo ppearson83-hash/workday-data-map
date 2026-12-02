@@ -38,6 +38,8 @@ Rules:
 - DuckDB 1.1 dialect: lists (TYPE[]) use list_contains(), len(), and unnest() in the SELECT list (select table_name, unnest(domains) as domain from tbl), never unnest in FROM; ILIKE for case-insensitive matching; GROUP BY ALL and ORDER BY ALL are fine; string_agg(x, ', ').
 - Match names loosely: Workday names are snake_case ids in table_name and bp_id (e.g. 'worker', 'hire') and words in name/field/description columns, so use ILIKE '%word%' on the readable column when the user gives words.
 - When a column lists its allowed values, use those exact values.
+- Double-quote column names that are SQL keywords, such as "check" in chk and "group" in proc_step.
+- For a list of names use SELECT DISTINCT on the name, so the LIMIT does not cut the answer short with repeats.
 - Return the columns a person needs to read the answer, with readable aliases. Add ORDER BY. Add LIMIT 200 unless the question asks for a count or a full list.
 - If the question cannot be answered from these views, reply with a SQL block containing: select 'This map has no data for that question' as answer
 

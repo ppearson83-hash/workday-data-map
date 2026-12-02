@@ -42,7 +42,7 @@ jobs:
       - name: Run the sync
         env:
           APPLY: ${{ inputs.apply }}
-          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}

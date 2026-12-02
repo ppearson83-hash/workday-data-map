@@ -22,29 +22,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
-### Revenue recognition in the first PSA release (psa#1)
-- **Blocks 55** (4 directly: FIN-006, PSA-005, PSA-007, PSA-008)
-- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
-
-### Finance v1: one entity or many (finance#1)
-- **Blocks 46** (3 directly: FIN-006, FIN-015, FIN-020)
-- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
-
-### Ledger of record or beside an existing one (finance#2)
-- **Blocks 44** (2 directly: FIN-006, FIN-016)
-- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 43** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
+
+### Revenue recognition in the first PSA release (psa#1)
+- **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
+- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
 
 ### Integration engine: product or migration tool (integration#1)
 - **Blocks 34** (1 directly: INT-019)
@@ -57,6 +45,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
+
+### Ledger of record or beside an existing one (finance#2)
+- **Blocks 27** (1 directly: FIN-016)
+- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 13** (4 directly: ASM-009, HR-012, HR-017, HR-018)
@@ -87,6 +81,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
+
+### Finance v1: one entity or many (finance#1)
+- **Blocks 2** (2 directly: FIN-015, FIN-020)
+- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)

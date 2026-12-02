@@ -56,13 +56,21 @@ In GitHub Actions, push a new file under `migrate/requests/` to run one command 
 ## Settings
 
 Secrets: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
-Non-secret settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`:
+Tenant settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`. In GitHub Actions
+`MIGRATE_SETTINGS` must be a repository secret, never a variable: the repository is public and a variable is
+printed in every job log. The settings are:
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
 
 `MIGRATE_PARAMS` (a JSON object, inside `MIGRATE_SETTINGS` or on its own) carries tenant-specific run
 parameters that the config refers to as `{name}`: `company` and `posted_status` are Workday instance ids
 used by the journal line query. They stay out of the repo.
+
+Public logs: in Actions (`MIGRATE_SEAL_DIR` set) every result is written to a file, sealed with
+`timeline/seal.sh` and printed as base64. Only a scrubbed copy is printed in clear: statuses, codes, dates, flags
+and whole-number counts, with names, ids, amounts, field lists and error text left out. A failure prints its HTTP
+status and code only. `migrate/tools/fetch_run.sh <run_id> <dir>` opens the full result with the private key from
+the private store. Run locally, results print in full.
 
 Journal lines come from WQL `journalLines(dataSourceFilter=journalLinesForBusinessView)`; without a data
 source filter that source returns a WQL error. Operational journals have no journal number, so documents
@@ -106,3 +114,14 @@ type to Business Central dimension code. Setup, history, the control check and o
 chart that is created, the lines that are posted and the totals that are compared can never use different codes.
 `account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
 A map that would merge two accounts is refused. A test checks both files against the same rules.
+
+## Data dictionary
+
+`DATA_DICTIONARY.md` lists every field the pipeline moves: Workday source and field, the blueprint (staging) column
+that holds the same value, the Business Central field, the rule the code applies and whether the Workday query
+has been run against the tenant. The pipeline does not write the staging tables yet (INT-029), so the blueprint
+column says where the value will sit, not where it passes today. The list of fields, their sources and the entity
+targets come from the config; the rule text and the other targets are written in `config/dictionary.json`.
+`node migrate/tools/dictionary.mjs` rebuilds it, and CI fails when it is out of date, names a blueprint column
+that does not exist, or a field's transform steps changed without its rule being reviewed. Planned rows (people,
+approval processes) are marked as such.

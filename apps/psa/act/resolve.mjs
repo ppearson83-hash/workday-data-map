@@ -19,7 +19,7 @@ export async function loadOptions(tx, worker) {
   const projects = (await tx.query(`select pj.id, pj.code, pj.name, pj.status, pj.start_date, pj.end_date, pj.manager_person_id,
       pj.billing_type, c.name as customer, (pj.customer_id is null and pj.billing_type = 'non_billable') as internal,
       ra.task_id as assigned_task_id, ra.project_role_id, (ra.id is not null) as assigned
-    from project pj left join customer c on c.id = pj.customer_id
+    from project pj left join party c on c.id = pj.customer_id
     left join lateral (select * from resource_assignment r where r.project_id = pj.id and r.employment_id = $1
                        order by r.created_at, r.id limit 1) ra on true
     where ra.id is not null or (pj.customer_id is null and pj.billing_type = 'non_billable')

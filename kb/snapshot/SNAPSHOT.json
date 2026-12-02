@@ -1,15 +1,17 @@
 {
  "finance": {
-  "snapshot_sha256": "452f1a290bdbf029e0dccd0d3fec3297c5b575c2132efbb3572630925ae03acd",
-  "manifest_sha256": "338b01474a4d9447125e285076f5bd3ebdf1b655cf2b9c740e509a30a702929f",
+  "snapshot_sha256": "723b36764218e741c3f6c3480f1b757967b0a597e1762f5b49a8b3709482b5e2",
+  "manifest_sha256": "49f8cd675c525e46341cfc646fa514d092275a60e521b2aefbf1b8080dafcba6",
   "excluded_from_master": [
    "README.md",
+   "scripts/apply.py",
    "scripts/assemble_finance_kb.py",
    "scripts/build_apis.py",
    "scripts/build_bp_kb.py",
    "scripts/build_finance_kb.py",
    "scripts/classify_finance.py",
    "scripts/conform_contract.py",
+   "scripts/links.csv",
    "tenant/README_tenant.md",
    "tenant/README_tenant_bp_definitions.md",
    "tenant/README_tenant_setup.md",
@@ -40,13 +42,17 @@
     "master_sha256": "0c9e6451aeb1fdafa77dddeca6fe271cc6103cb8a10ff861db150d9e14732d17",
     "sha256": "0c9e6451aeb1fdafa77dddeca6fe271cc6103cb8a10ff861db150d9e14732d17"
    },
+   "apis/op_bp_links.csv": {
+    "master_sha256": "adaad69b32a0761ea708c5984a8d04c0af840b7ea1a2bb71eb92e34e66513b58",
+    "sha256": "adaad69b32a0761ea708c5984a8d04c0af840b7ea1a2bb71eb92e34e66513b58"
+   },
    "apis/op_table_map.csv": {
     "master_sha256": "64a4c5224593f917612dad670a294bb5fdf9b4b0f6bf6e3b57ab06ed4119cf76",
     "sha256": "64a4c5224593f917612dad670a294bb5fdf9b4b0f6bf6e3b57ab06ed4119cf76"
    },
    "apis/operations.csv": {
-    "master_sha256": "10596c0094e2b7d3c66d744c419bc2cad025584d27066954eb06c4eb3406d1d3",
-    "sha256": "10596c0094e2b7d3c66d744c419bc2cad025584d27066954eb06c4eb3406d1d3"
+    "master_sha256": "666031b3d2dcfa6fce3c6e195b488d93c9b70815c3ea4c3becb9bb8a8aed0a25",
+    "sha256": "666031b3d2dcfa6fce3c6e195b488d93c9b70815c3ea4c3becb9bb8a8aed0a25"
    },
    "apis/operations_unresolved.csv": {
     "master_sha256": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96",
@@ -92,8 +98,8 @@
     "sha256": "395d3d293249b7824b4a9d1dfdd41c3f4aabf01a97d96fcee66d47d67c7e62d3"
    },
    "finance_chain.csv": {
-    "master_sha256": "1eaae7a109399b8da0c6e6a90a8da1f8754000fb33d6cd08800e4b16365fe79a",
-    "sha256": "e5468055ee2cf319bd7acfe5c2719ec52b2bf1eba13232ed0d1f216815fe8bae",
+    "master_sha256": "37453e6528d89184a20c45aeed40473e3a0cb51c8fc4c4704d564b141dc9b2be",
+    "sha256": "91e754b42d30b174908b9bc02359454c0acbb961431eb87224305a4deaf3b095",
     "redacted": [
      "column tenant_initiating_groups",
      "column bp_approvers"
@@ -107,24 +113,24 @@
     ]
    },
    "quality/finance_coverage.csv": {
-    "master_sha256": "fbaf1d055878891d18a29bc14aca6adad83482ede1a8d34947e7c4bb11cada0e",
-    "sha256": "fbaf1d055878891d18a29bc14aca6adad83482ede1a8d34947e7c4bb11cada0e"
+    "master_sha256": "0fe2e756c30a6fb107907e46606f79f464d4ac4a3b6e3865471331ff70083f07",
+    "sha256": "0fe2e756c30a6fb107907e46606f79f464d4ac4a3b6e3865471331ff70083f07"
    },
    "quality/finance_coverage_summary.csv": {
     "master_sha256": "ac3b6b6a3bc3c165b5916a4f8ecf4f0aea41c646c92788f9c790a36aeda27110",
     "sha256": "ac3b6b6a3bc3c165b5916a4f8ecf4f0aea41c646c92788f9c790a36aeda27110"
    },
    "quality/finance_question_scores.csv": {
-    "master_sha256": "371fb07bc27e33fc55af16753874c0cef7aa3535bdd39dd5db46ded33b4972d0",
-    "sha256": "371fb07bc27e33fc55af16753874c0cef7aa3535bdd39dd5db46ded33b4972d0"
+    "master_sha256": "5447cc9943740285772fc625d97b07ae9a7449765425608610925d9b62c8c0a2",
+    "sha256": "5447cc9943740285772fc625d97b07ae9a7449765425608610925d9b62c8c0a2"
    },
    "quality/finance_questions.csv": {
-    "master_sha256": "faefd56e0c05664d4604585026bb49a3e37308a1b79f29b3b8c9894b284f7af6",
-    "sha256": "faefd56e0c05664d4604585026bb49a3e37308a1b79f29b3b8c9894b284f7af6"
+    "master_sha256": "7a9b2726b1bdfabf333054b97c0f3f257181bf07e8b7bd8d7889734382db42a7",
+    "sha256": "7a9b2726b1bdfabf333054b97c0f3f257181bf07e8b7bd8d7889734382db42a7"
    },
    "quality/known_gaps.csv": {
-    "master_sha256": "d035ae01f575ae5e230013bd30531b758878eee56444fad307fa4a5098261132",
-    "sha256": "d035ae01f575ae5e230013bd30531b758878eee56444fad307fa4a5098261132"
+    "master_sha256": "3a781e29e68e24bf227d87cbaf6dbe4409962ed5dd48f11ebc7e3958a606fcde",
+    "sha256": "3a781e29e68e24bf227d87cbaf6dbe4409962ed5dd48f11ebc7e3958a606fcde"
    },
    "security/bp_security.csv": {
     "master_sha256": "af9c07a1518d68839ad7bf76112d4faa5c17b30691e6074b5e0bad8d72a37a08",
