@@ -456,7 +456,8 @@ def process_volume(cap: dict, hm: dict) -> tuple[Counter, Counter]:
     return per_type, auto_type
 
 
-def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = None) -> list[dict]:
+def proposals(cap: dict, hm: dict, ai: dict, api: dict, of: dict | None = None) -> list[dict]:
+    from usage import orderform
     th, tv = LEVERS["thresholds"], LEVERS["time_value"]
     lev = {l["rule"]: l for l in LEVERS["levers"]}
     out = []
@@ -468,11 +469,7 @@ def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = No
 
     idle = [a for a in hm["areas"] if a["state"] == "idle" and a["enabled"]]
     if idle:
-        priced = [(a, (prices or {}).get(a["area"])) for a in idle]
-        known = [p for _, p in priced if p]
-        val = ({"low": sum(known), "high": sum(known), "unit": "per year", "basis": "contract", "in_total": True,
-                "formula": f"order-form price of {len(known)} of {len(idle)} idle areas"} if known
-               else {"basis": "not_priced", "reason": "Subscription prices unknown; pass --prices with the order form lines."})
+        val = orderform.value(of, "idle")
         add("idle_area", f"{len(idle)} functional areas are switched on and have business process types, but no events in the last 12 months: "
             + ", ".join(f"{a['area']} ({a['process_types']} types)" for a in idle) + ".", "warning", val,
             "allFunctionalAreas, allBusinessProcessTypes, businessProcessTransactions", f"{len(idle)} areas")
@@ -480,7 +477,8 @@ def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = No
     if falling:
         add("falling_area", f"{len(falling)} areas fell to under a quarter of their usual monthly volume in the last 3 months: "
             + ", ".join(f"{a['area']} ({sum(a['series'][-3:])} vs {sum(a['series'][-12:-3])} in the 9 months before)" for a in falling) + ".",
-            "warning", {"basis": "not_priced", "reason": "Needs the cost of whatever replaced it."}, "businessProcessTransactions", f"{len(falling)} areas")
+            "warning", orderform.value(of, "falling") if of else {"basis": "not_priced", "reason": "Needs the cost of whatever replaced it, or the order form (--prices)."},
+            "businessProcessTransactions", f"{len(falling)} areas")
     # manual volume per BP type, last 12 months
     per_type, auto_type = process_volume(cap, hm)
     hints = LEVERS["automation_hints"]
@@ -534,8 +532,10 @@ def rollup(props: list[dict]) -> dict:
             tot_lo += v["low"]; tot_hi += v["high"]
         else:
             left_lo += v["low"]; left_hi += v["high"]
-    return {"in_total": [round(tot_lo), round(tot_hi)], "left_out": [round(left_lo), round(left_hi)],
-            "note": "Only contract-priced figures count in the total. Heuristic time value and third-party credit estimates are shown but left out."}
+    illus = any((p.get("value") or {}).get("basis") == "illustrative" and (p.get("value") or {}).get("in_total") for p in props)
+    return {"in_total": [round(tot_lo), round(tot_hi)], "left_out": [round(left_lo), round(left_hi)], "illustrative": illus,
+            "note": ("Only order-form prices count in the total" + (" (here an illustrative order form, not the customer's)" if illus else "")
+                     + ". Heuristic time value and third-party credit estimates are shown but left out.")}
 
 
 def build_model(cap: dict, prices: dict | None = None, contract: dict | None = None) -> dict:
@@ -548,9 +548,11 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
         api["entitlement"] = entitlement(contract["headcount"])
     if contract and contract.get("api_allowance_calls") is not None:
         api["entitlement"] = {**(api.get("entitlement") or {}), "calls": contract["api_allowance_calls"], "basis": "contract", "source": "customer order form"}
-    props = proposals(cap, hm, ai, api, prices)
+    from usage import orderform
+    of = orderform.price(prices, hm)
+    props = proposals(cap, hm, ai, api, of)
     out = {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")), "levers_version": LEVERS["version"],
-            "heat_map": hm, "ai": ai, "api": api, "proposals": props, "rollup": rollup(props)}
+            "heat_map": hm, "ai": ai, "api": api, "proposals": props, "rollup": rollup(props), "order_form": of}
     out["credits"] = credits.plan(out, contract)
     per_type, auto_type = process_volume(cap, hm)
     out["process_volume"] = {t: {"events": n, "auto": auto_type[t]} for t, n in per_type.most_common()}

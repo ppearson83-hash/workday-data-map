@@ -303,6 +303,28 @@ def meter_section(c: dict) -> str:
             + (f'<p class="use-small">{e(" ".join(c["notes"]))}</p>' if c["notes"] else "") + '</section>')
 
 
+VERDICT = {"idle": ("warning", "No area in use"), "falling": ("warning", "Falling"), "in_use": ("good", "In use"),
+           "unknown": ("neutral", "No process data"), "not_in_tenant": ("neutral", "Not switched on")}
+
+
+def orderform_section(of: dict | None) -> str:
+    if not of:
+        return ""
+    rws = [{"s": e(l["sku"]), "p": f'{fmt(l["annual_price"])}', "v": badge(*VERDICT[l["verdict"]]),
+            "a": e(", ".join(f'{a["area"]} ({a["state"].replace("_", " ")})' for a in l["areas"]) or "none in the tenant"),
+            "t": "Yes" if l["in_total"] else "No"} for l in of["lines"]]
+    cur = e(of["currency"])
+    unm = ", ".join(f'{e(u["sku"])} ({fmt(u["annual_price"])})' for u in of["unmapped"])
+    return (f'<section class="ds-section" aria-labelledby="h-order"><div class="ds-section__head"><h2 id="h-order">8. Order form lines</h2>'
+            f'<p>Each subscription line mapped to the functional areas it switches on (usage/sku_areas.json, version {e(of["map_version"] or "")}). '
+            f'A line counts as a saving only when none of its areas is in use, because part of a line cannot be dropped. '
+            f'Idle lines: {fmt(of["idle"])} {cur} a year. Falling lines: {fmt(of["falling"])} {cur} a year.</p></div>'
+            + (f'<p>{badge("warning", "Illustrative prices")} This order form is made up, not the customer\'s.</p>' if of["illustrative"] else "")
+            + table([("s", "Order-form line", False), ("p", f"Yearly price {cur}".strip(), True), ("v", "Usage", False), ("a", "Areas", False), ("t", "Counts in total", False)], rws, "Order form lines")
+            + (f'<p>Not mapped to any functional area, so not priced: {unm}. Add an "areas" list to these lines or a row to usage/sku_areas.json.</p>' if unm else "")
+            + f'<p class="use-small">{e(of["map_basis"] or "")}</p></section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -351,7 +373,7 @@ def render(m: dict) -> str:
 {stat('Work started by people', f"{share['person']:.0%}", f"automatic {share['automatic']:.0%}, agents {share['agent']:.0%}, last 12 months")}
 {stat('Integrations that ran', len(api['integrations']), 'in the capture window')}
 {stat('Integration runs next 12 months', fmt(pf['total']), f"80% range {fmt(pf['total_low'])} to {fmt(pf['total_high'])}, {pf['confidence']} confidence")}</div>
-<p class="use-small">Value roll-up (order-form prices only): {fmt(roll['in_total'][0])} to {fmt(roll['in_total'][1])} a year. Shown but left out: {fmt(roll['left_out'][0])} to {fmt(roll['left_out'][1])} of time value based on assumptions. {e(roll['note'])}</p>
+<p class="use-small">{badge('warning', 'Illustrative prices') + ' ' if roll.get('illustrative') else ''}Value roll-up (order-form prices only): {fmt(roll['in_total'][0])} to {fmt(roll['in_total'][1])} a year. Shown but left out: {fmt(roll['left_out'][0])} to {fmt(roll['left_out'][1])} of time value based on assumptions. {e(roll['note'])}</p>
 <div class="ds-stack">{''.join(insight(p) for p in m['proposals']) or '<p class="ds-empty">No proposals from this capture.</p>'}</div></section>
 <section class="ds-section" aria-labelledby="h-heat"><div class="ds-section__head"><h2 id="h-heat">1. Module heat map</h2>
 <p>Each row is a Workday functional area; each cell counts business process events started that month for the process types in that area (a type in two areas counts in both). Hatched rows are switched off. Hover or focus a cell for the number.</p></div>
@@ -384,5 +406,6 @@ def render(m: dict) -> str:
 {worth_section(m['agent_worth']) if m.get('agent_worth') else ''}
 {diet_section(m.get('api_diet'))}
 {meter_section(m.get('credit_meter'))}
+{orderform_section(m.get('order_form'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
