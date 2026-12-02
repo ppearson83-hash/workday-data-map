@@ -12,7 +12,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
-| AI-031 | Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget | AI/agent platform and MCP | 5 | S | cio, cfo | picked |
+| AI-031 | Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget | AI/agent platform and MCP | 5 | S | cio, cfo | in_progress |
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | done |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | in_progress |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
@@ -546,7 +546,7 @@ Any agent or person can ask the map, and later the target system, a question and
 
 ### AI-031 Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget
 
-P0 · value 5 · effort S · build · status picked
+P0 · value 5 · effort S · build · status in_progress
 
 **Problem.** On 2 December the repository used all its included Actions minutes in about a day (673 runs), and every check and deploy stopped for six hours until billing was fixed. Each push starts three to six workflows whatever it changes, superseded runs keep going, and a backlog-only push runs the full pipeline.
 
@@ -1356,7 +1356,7 @@ Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** The live explorer loads code from cdn.jsdelivr.net and a DuckDB extension from extensions.duckdb.org, and vercel.json sets cache headers only. A changed third-party script would run on our origin today and, later, next to HR data.
 

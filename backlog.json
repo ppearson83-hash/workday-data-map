@@ -159,7 +159,7 @@
     "A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it"
    ],
    "depends_on": [],
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4100,7 +4100,7 @@
    ],
    "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
