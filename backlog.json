@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 223,
+  "items": 225,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -336,7 +336,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
-   "status": "picked",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -369,7 +369,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0007_app_role.sql (grants; 'Row-level security policies come with SEC-005'); blueprint/core/design.md ('On Supabase, run grant core_app to authenticated; after migrating'); blueprint/core/tests/test_core.py",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": true
   },
@@ -522,7 +522,7 @@
     "AI-017"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set ... run it in CI') and roadmap phase 2 exit criteria (>= 90% correct); psa-kb/README.md finding 4 (non-existent names); psa-kb/psa_chain.csv; hr-kb/data/web_services_key_ops.json; kb/kb-contract.md v1.0 (bp_id, op_id forms); finance-kb/finance_chain.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": true
   },
@@ -657,7 +657,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/finance-kb/tenant/README_tenant.md and its four CSV files; /mnt/project-files/consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04, PLT-06; feeds security: SEC-009 (its first slice lists only PSA and HR processes) and waits on security: SEC-002 only to classify rule-completed steps",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -987,7 +987,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -1134,7 +1134,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/health/SCORE.md; backlog/health/score.py; backlog/health/checks.json (catalogue 0.1, 87 checks)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -1208,6 +1208,52 @@
    "recommended": false
   },
   {
+   "id": "SEC-005",
+   "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
+   "type": "build",
+   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.",
+   "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
+   "personas": [
+    "ciso",
+    "manager",
+    "caio",
+    "employee",
+    "chro"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "CISO-03",
+    "MGR-14",
+    "CAIO-13",
+    "EMP-09"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
+    "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
+    "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
+    "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
+    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result",
+    "The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover",
+    "The login role is linked to person.auth_user_id and an own-row policy is proven by a test",
+    "core_app can insert into event_log and use the core sequences through policies, proven by a test"
+   ],
+   "depends_on": [
+    "SEC-001",
+    "SEC-004",
+    "HR-001",
+    "HR-002",
+    "PSA-001",
+    "SEC-027"
+   ],
+   "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
+   "status": "picked",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "FIN-019",
    "title": "Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package",
    "type": "research",
@@ -1262,7 +1308,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": true
   },
@@ -1294,7 +1340,7 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": true
   },
@@ -1726,7 +1772,7 @@
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
-   "status": "picked",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -2518,7 +2564,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); backlog/ITERATION_3.md; backlog/waiting.json (demo tenant expires 8 December 2026)",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -2860,7 +2906,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012; blueprint/core/migrations/0002_person.sql (person_sensitive)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3578,49 +3624,6 @@
    "recommended": false
   },
   {
-   "id": "SEC-005",
-   "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
-   "type": "build",
-   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in.",
-   "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
-   "personas": [
-    "ciso",
-    "manager",
-    "caio",
-    "employee",
-    "chro"
-   ],
-   "source_wishes": [
-    "CISO-02",
-    "CISO-03",
-    "MGR-14",
-    "CAIO-13",
-    "EMP-09"
-   ],
-   "value": 5,
-   "effort": "L",
-   "priority": "P1",
-   "acceptance_criteria": [
-    "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
-    "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
-    "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
-    "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
-    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result"
-   ],
-   "depends_on": [
-    "SEC-001",
-    "SEC-004",
-    "HR-001",
-    "HR-002",
-    "PSA-001",
-    "SEC-027"
-   ],
-   "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "proposed",
-   "area": "security",
-   "recommended": false
-  },
-  {
    "id": "SEC-009",
    "title": "Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report",
    "type": "build",
@@ -3860,7 +3863,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -3923,7 +3926,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -4125,7 +4128,7 @@
     "SEC-003"
    ],
    "evidence": ".github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": true
   },
@@ -4513,7 +4516,7 @@
    ],
    "depends_on": [],
    "evidence": "mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4845,7 +4848,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -5216,6 +5219,36 @@
    "recommended": false
   },
   {
+   "id": "MAP-028",
+   "title": "Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group",
+   "type": "build",
+   "problem": "Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.",
+   "outcome": "A Process map tab in the explorer: value chains at L1 down to task cards at L5, BPMN-style swimlanes with security groups as the lanes, hand-offs marked, and an insight on each process saying why it matters.",
+   "personas": [
+    "ceo",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every published business process appears at some level from L1 to L5",
+    "A process opens as swimlanes with one lane per security group and the hand-offs between them",
+    "Each process shows an insight: why it matters and what to look at",
+    "It uses published data only, with no tenant data, and a browser test covers the tab"
+   ],
+   "depends_on": [
+    "MAP-011"
+   ],
+   "evidence": "kb/snapshot/, data/processes",
+   "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
    "id": "SEC-023",
    "title": "Make each generated integration security design least-privilege and fail the build when a control is missing",
    "type": "build",
@@ -5579,6 +5612,33 @@
     "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-027",
+   "title": "Make the engine's number transform give the same result in the runtime and the XSLT",
+   "type": "build",
+   "problem": "Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.",
+   "outcome": "One documented rounding rule used by both targets, and a leading plus sign either normalised or rejected the same way in both, so the runtime file and the XSLT file stay byte-identical.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test runs half-way values (0.005, 0.015, 0.025, negative cases) at 0, 2 and 3 decimals through both targets and the outputs are identical",
+    "A leading plus sign gives the same result in both targets, either the normalised number or the same named error",
+    "The rounding rule is stated in the engine docs",
+    "The papdis and scim examples are rebuilt and the two targets are byte-identical"
+   ],
+   "depends_on": [
+    "INT-004"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false

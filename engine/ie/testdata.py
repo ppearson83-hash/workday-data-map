@@ -49,6 +49,7 @@ def guess(row, i, rnd, f=None):
     if 'phone' in c: return f"07700 900{100 + i}"
     if 'employee_id' in c or 'worker_id' in c or c.endswith('.id'): return f"E{10021 + i}"
     if t in ('date', 'datetime'): return f"2026-11-0{1 + i % 9}"
+    if 'annual_salary' in c: return f"{round(rnd.uniform(18000, 95000), 2):.2f}"
     if t == 'decimal': return f"{round(rnd.uniform(50, 4000), 2):.2f}"
     if t == 'integer': return str(rnd.randint(1, 40))
     if t == 'boolean': return ['true', 'false'][i % 2]
