@@ -6,7 +6,7 @@ supplier:
   standard: Insurer member file (XML)
   version: '1'
   source_notes: 'Converted from the insurer''s XSD by ie.adapters.from_xsd; fields marked unsure need a person to check. NOT
-    CONVERTED: Member attributes category (the engine writes XML elements only; add them by hand).'
+    CONVERTED: attributes category (the engine writes XML elements only; add them by hand).'
 direction: outbound
 business_purpose: Send the insured member list to the group life insurer at each scheme renewal.
 domain: benefits

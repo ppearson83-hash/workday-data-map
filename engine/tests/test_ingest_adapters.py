@@ -27,7 +27,9 @@ def test_converted_specs_match_hand_written_except_listed_differences():
             continue
         got = adapters.differences(yaml.safe_load(open(os.path.join(ING, c['out']))),
                                    yaml.safe_load(open(os.path.join(ING, c['compare_to']))))
-        assert {k: sorted(v) for k, v in got.items()} == {k: sorted(v) for k, v in (listed.get(c['out']) or {}).items()}, c['out']
+        want = {f: {k: [v['converted'], v['hand']] for k, v in kv.items()} for f, kv in (listed.get(c['out']) or {}).items()}
+        assert got == want, c['out']
+        assert all(v['why'] for kv in (listed.get(c['out']) or {}).values() for v in kv.values())
         compared += 1
     assert compared == 2
 
@@ -80,5 +82,56 @@ def test_validator_catches_broken_specs():
 
 def test_xsd_attributes_are_reported_not_dropped():
     gl = yaml.safe_load(open(os.path.join(ING, 'out', 'group_life.spec.yaml')))
-    assert 'NOT CONVERTED: Member attributes category' in gl['supplier']['source_notes']
+    assert 'NOT CONVERTED: attributes category' in gl['supplier']['source_notes']
     assert gl['format']['root'] == 'Members' and gl['records'][0]['xml_element'] == 'Member'
+
+
+B = {'spec_id': 't', 'supplier': {'name': 'x'}, 'direction': 'outbound', 'format': {}}
+XS = '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:t" targetNamespace="urn:t">%s</xs:schema>'
+WRAP = '<xs:element name="Ms"><xs:complexType><xs:sequence><xs:element name="Member" maxOccurs="unbounded">%s</xs:element></xs:sequence></xs:complexType></xs:element>'
+
+
+def oa(schemas):
+    return adapters.from_openapi(yaml.safe_dump({'openapi': '3.1.0', 'components': {'schemas': schemas}}), 'A', B)
+
+
+def test_nothing_is_dropped_silently():
+    """Review cases: every supplier field either converts or is marked unsure; unconvertible shapes stop with a reason."""
+    f = oa({'A': {'allOf': [{'type': 'object', 'properties': {'z': {'type': 'string'}}}],
+                  'properties': {'m': {'type': 'object', 'additionalProperties': True}, 'n': {'type': ['string', 'null']}}}})
+    got = {x['json_path']: x for x in f['records'][0]['fields']}
+    assert set(got) == {'z', 'm', 'n'} and got['m']['unsure'] and got['n']['type'] == 'string'
+    for bad in ({'A': {'type': 'object', 'properties': {'s': {'$ref': '#/components/schemas/A'}}}}, {'A': {'type': 'object'}}):
+        with pytest.raises(adapters.InvalidSpec):
+            oa(bad)
+    body = ('<xs:complexType name="Base"><xs:sequence><xs:element name="Id" type="xs:int"/></xs:sequence></xs:complexType>'
+            '<xs:group name="G"><xs:sequence><xs:element name="GX" type="xs:string"/></xs:sequence></xs:group>'
+            '<xs:element name="Ref1" type="xs:int"/><xs:simpleType name="string"><xs:restriction base="xs:string">'
+            '<xs:maxLength value="3"/></xs:restriction></xs:simpleType>'
+            + WRAP % ('<xs:complexType><xs:complexContent><xs:extension base="t:Base"><xs:sequence><xs:element ref="t:Ref1"/>'
+                      '<xs:group ref="t:G"/><xs:choice><xs:element name="C1" type="xs:string"/><xs:element name="C2" type="xs:string"/>'
+                      '</xs:choice><xs:sequence minOccurs="0"><xs:element name="S" type="xs:string"/></xs:sequence><xs:element name="Amt">'
+                      '<xs:complexType><xs:simpleContent><xs:extension base="xs:decimal"><xs:attribute name="cur" type="xs:string"/>'
+                      '</xs:extension></xs:simpleContent></xs:complexType></xs:element></xs:sequence></xs:extension>'
+                      '</xs:complexContent></xs:complexType>'))
+    s = adapters.from_xsd(XS % body, 'Member', B)
+    got = {x['xml_path']: x for x in s['records'][0]['fields']}
+    assert list(got) == ['Id', 'Ref1', 'GX', 'C1', 'C2', 'S', 'Amt']
+    assert got['Id']['type'] == got['Ref1']['type'] == 'integer' and 'max_length' not in got['GX']
+    assert got['C1']['required'] == got['S']['required'] == 'O' and got['C1']['unsure'] and got['Amt']['type'] == 'decimal'
+    assert 'NOT CONVERTED' not in (s['supplier'].get('source_notes') or '')    # cur belongs to Amt, which is marked
+    with pytest.raises(adapters.InvalidSpec):
+        adapters.from_xsd(XS % ('<xs:complexType name="R"><xs:sequence><xs:element name="Kid" type="t:R" minOccurs="0"/>'
+                                '</xs:sequence></xs:complexType>' + WRAP.replace('maxOccurs="unbounded">%s', 'maxOccurs="unbounded" type="t:R">')), 'Member', B)
+
+
+def test_field_table_code_lists_and_gaps():
+    t = lambda av, hdr='Field Name,Status,Type,Allowed Values': adapters.from_field_table(f'{hdr}\nX,M,Code,"{av}"\n', B)['records'][0]['fields'][0]
+    assert [a['code'] for a in t('M;F;U')['allowed']] == ['M', 'F', 'U']
+    assert [a['code'] for a in t('A, B, C')['allowed']] == ['A', 'B', 'C']
+    assert t('Y=Yes, N=No')['allowed'] == [{'code': 'Y', 'meaning': 'Yes'}, {'code': 'N', 'meaning': 'No'}]
+    assert 'no status column' in adapters.from_field_table('Field Name,Type\nX,Text\n', B)['records'][0]['fields'][0]['unsure']
+    fx = adapters.from_field_table('Field Name,Status,Type,Length\nX,M,Text,5\n', {**B, 'format': {'type': 'fixed'}})
+    assert 'start' in fx['records'][0]['fields'][0]['unsure']
+    with pytest.raises(adapters.InvalidSpec, match='no header row'):
+        adapters.from_field_table('a,b\n1,2\n', B)

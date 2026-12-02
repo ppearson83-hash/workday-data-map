@@ -1,15 +1,59 @@
 # INT-002: where a converted spec differs from the hand-written one, and why. tests/test_ingest_adapters.py fails if
-# a conversion differs anywhere else, or if a listed difference disappears (then remove it here).
+# a conversion differs anywhere else, or if a listed difference disappears or changes value (then update it here).
 # Never compared: id (our naming), concept (our interpretation), unsure (a review marker).
 out/papdis.spec.yaml:
-  detail.1 PAPDISVersion: {default: "the field list has no default column; the hand spec sends PAP11 when blank"}
-  detail.36 EmployerContributionsAmount: {default: "no default column; the hand spec sends 0.00 when blank"}
-  detail.37 EmployeeContributionsAmount: {default: "no default column; the hand spec sends 0.00 when blank"}
-  detail.52 MessageFunctionCode: {default: "no default column; the hand spec sends 0 when blank"}
+  detail.1 PAPDISVersion:
+    default:
+      converted: null
+      hand: PAP11
+      why: the field list has no default column; the hand spec sends PAP11 when blank
+  detail.36 EmployerContributionsAmount:
+    default:
+      converted: null
+      hand: '0.00'
+      why: no default column; the hand spec sends 0.00 when blank
+  detail.37 EmployeeContributionsAmount:
+    default:
+      converted: null
+      hand: '0.00'
+      why: no default column; the hand spec sends 0.00 when blank
+  detail.52 MessageFunctionCode:
+    default:
+      converted: null
+      hand: '0'
+      why: no default column; the hand spec sends 0 when blank
 out/scim.spec.yaml:
-  user.7 emails.work.value: {name: "the converter names a field by its JSON path; the hand spec uses a short label"}
-  user.8 active: {allowed: "OpenAPI booleans carry no code list; the hand spec lists true/false with meanings"}
-  user.9 enterprise:employeeNumber: {name: "full URN path instead of the hand spec's enterprise: shorthand"}
-  user.10 enterprise:costCenter: {name: "full URN path instead of the enterprise: shorthand"}
-  user.11 enterprise:department: {name: "full URN path instead of the enterprise: shorthand"}
-  user.12 enterprise:manager.value: {name: "full URN path instead of the enterprise: shorthand"}
+  user.7 emails.work.value:
+    name:
+      converted: emails[type=work].value
+      hand: emails.work.value
+      why: the converter names a field by its JSON path; the hand spec uses a short label
+  user.8 active:
+    allowed:
+      converted: null
+      hand:
+      - code: 'true'
+        meaning: Active
+      - code: 'false'
+        meaning: Inactive
+      why: OpenAPI booleans carry no code list; the hand spec lists true/false with meanings
+  user.9 enterprise:employeeNumber:
+    name:
+      converted: urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.employeeNumber
+      hand: enterprise:employeeNumber
+      why: 'full URN path instead of the hand spec''s enterprise: shorthand'
+  user.10 enterprise:costCenter:
+    name:
+      converted: urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.costCenter
+      hand: enterprise:costCenter
+      why: 'full URN path instead of the enterprise: shorthand'
+  user.11 enterprise:department:
+    name:
+      converted: urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.department
+      hand: enterprise:department
+      why: 'full URN path instead of the enterprise: shorthand'
+  user.12 enterprise:manager.value:
+    name:
+      converted: urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.manager.value
+      hand: enterprise:manager.value
+      why: 'full URN path instead of the enterprise: shorthand'

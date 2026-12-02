@@ -58,56 +58,101 @@ OA_TYPES = {('string', None): 'string', ('string', 'date'): 'date', ('string', '
 def from_openapi(text, schema, base, record_id='record', occurs='per_worker'):
     doc = yaml.safe_load(gated(text, 'sample.yaml'))
     schemas = (doc.get('components') or {}).get('schemas') or {}
+    if schema not in schemas:
+        raise InvalidSpec(f'schema {schema} not in components.schemas')
 
-    def deref(s):
+    def deref(s, seen=()):
+        """Follow $ref and merge allOf parts. Returns (schema, refs followed)."""
         while isinstance(s, dict) and '$ref' in s:
-            s = schemas[s['$ref'].rsplit('/', 1)[1]]
-        return s or {}
+            name = s['$ref'].rsplit('/', 1)[1]
+            if name in seen:
+                raise InvalidSpec(f'schema {name} refers to itself; recursive structures cannot be one flat record')
+            seen = seen + (name,)
+            s = schemas.get(name) or {}
+        s = dict(s or {})
+        if s.get('allOf'):
+            props, req = {}, list(s.get('required') or [])
+            for part in s['allOf']:
+                p, seen2 = deref(part, seen)
+                props.update(p.get('properties') or {})
+                req += p.get('required') or []
+            s = {**s, 'type': 'object', 'properties': {**props, **(s.get('properties') or {})}, 'required': req}
+            s.pop('allOf')
+        return s, seen
 
     fields = []
 
-    def walk(s, path, required):
-        s = deref(s)
+    def add(f, prop, required, note=None):
+        f.update(field_type(prop, required))
+        notes = [n for n in (f.pop('unsure', None), note) if n]
+        if notes:
+            f['unsure'] = '; '.join(notes)
+        fields.append(f)
+
+    def walk(s, path, required, seen):
+        s, seen = deref(s, seen)
         req = set(s.get('required') or [])
         for key, prop in (s.get('properties') or {}).items():
-            prop = deref(prop)
+            prop, pseen = deref(prop, seen)
             p = f'{path}.{key}' if path else key
-            if prop.get('type') == 'object' or 'properties' in prop:
-                walk(prop, p, required and key in req)
-                continue
-            f = {'id': snake(p.split('.')[-1] if not path else p.replace('.', '_')), 'name': p, 'seq': len(fields) + 1, 'json_path': p}
-            if prop.get('type') == 'array':
-                item = deref(prop.get('items'))
-                sel = deref((item.get('properties') or {}).get('type'))
-                if 'properties' in item and sel.get('enum'):
+            fid = snake(p.replace('.', '_')) if path else snake(key)
+            f = {'id': fid, 'name': p, 'seq': len(fields) + 1, 'json_path': p}
+            kind = otype(prop)
+            if prop.get('oneOf') or prop.get('anyOf'):
+                add(f, {**prop, 'type': 'string'}, required and key in req, 'oneOf/anyOf: alternatives not converted; check which shape the supplier means')
+            elif kind == 'object' and prop.get('properties'):
+                walk(prop, p, required and key in req, pseen)
+            elif kind == 'object':
+                add(f, {**prop, 'type': 'string'}, required and key in req, 'free-form object (no fixed properties); check what the supplier expects here')
+            elif kind == 'array':
+                item, iseen = deref(prop.get('items') or {}, pseen)
+                sel = deref((item.get('properties') or {}).get('type') or {}, iseen)[0]
+                if item.get('properties') and sel.get('enum'):
                     pick = f"{key}[type={sel['enum'][0]}]"
                     for sk, sp in item['properties'].items():
                         if sk == 'type':
                             continue
-                        sp = deref(sp)
+                        sp = deref(sp, iseen)[0]
                         sub = f'{path}.{pick}.{sk}' if path else f'{pick}.{sk}'
                         g = {'id': snake(f"{key}_{sel['enum'][0]}_{sk}"), 'name': sub, 'seq': len(fields) + 1, 'json_path': sub}
-                        g.update(field_type(sp, sk in set(item.get('required') or []) and required and key in req))
-                        g['unsure'] = f"{key} is a list: took the element with type {sel['enum'][0]!r}; check which the supplier means"
-                        fields.append(g)
+                        note = f"{key} is a list: took the element with type {sel['enum'][0]!r}; check which the supplier means"
+                        if otype(sp) in ('object', 'array'):
+                            note += f'; {sk} is itself structured and was not expanded'
+                            sp = {**sp, 'type': 'string'}
+                        add(g, sp, required and key in req and sk in set(item.get('required') or []), note)
                     continue
-                f['unsure'] = f'{key} is a list; the engine sends one value, check which element the supplier means'
-                prop = item
-            f.update(field_type(prop, required and key in req))
-            fields.append(f)
+                note = f'{key} is a list; the engine sends one value, check which element the supplier means'
+                if otype(item) in ('object', 'array'):
+                    note += '; its elements are structured and were not expanded'
+                    item = {**item, 'type': 'string'}
+                add(f, item, required and key in req, note)
+            else:
+                add(f, prop, required and key in req)
 
-    walk(schemas[schema], '', True)
+    walk(schemas[schema], '', True, (schema,))
     return finish(base, 'json', {'id': record_id, 'name': schema, 'occurs': occurs}, fields)
+
+
+def otype(prop):
+    t = prop.get('type')
+    if isinstance(t, list):        # OpenAPI 3.1: type: [string, "null"]
+        t = next((x for x in t if x != 'null'), None)
+    if t is None and prop.get('properties'):
+        t = 'object'
+    return t
 
 
 def field_type(prop, required):
     out = {}
+    t = otype(prop)
     if prop.get('enum'):
         out['type'] = 'enum'
-        out['allowed'] = [{'code': str(v).lower() if isinstance(v, bool) else str(v)} for v in prop['enum']]
+        out['allowed'] = [{'code': str(v).lower() if isinstance(v, bool) else str(v)} for v in prop['enum'] if v is not None]
     else:
-        t = OA_TYPES.get((prop.get('type'), prop.get('format') if prop.get('format') in ('date', 'date-time') else None))
-        out['type'] = t or 'string'
+        fmt = prop.get('format') if prop.get('format') in ('date', 'date-time') else None
+        out['type'] = OA_TYPES.get((t, fmt)) or OA_TYPES.get((t, None)) or 'string'
+        if t not in ('string', 'integer', 'number', 'boolean'):
+            out['unsure'] = f'type {t!r} not a scalar the engine sends; assumed string'
     if prop.get('maxLength'):
         out['max_length'] = int(prop['maxLength'])
     if prop.get('format') == 'date':
@@ -115,8 +160,6 @@ def field_type(prop, required):
     out['required'] = 'M' if required else 'O'
     if prop.get('description'):
         out['description'] = ' '.join(str(prop['description']).split())
-    if not prop.get('type') and not prop.get('enum'):
-        out['unsure'] = 'no type given; assumed string'
     return out
 
 
@@ -124,91 +167,164 @@ def field_type(prop, required):
 XSD_TYPES = {'string': 'string', 'normalizedString': 'string', 'token': 'string', 'date': 'date', 'dateTime': 'datetime',
              'int': 'integer', 'integer': 'integer', 'long': 'integer', 'short': 'integer', 'nonNegativeInteger': 'integer',
              'positiveInteger': 'integer', 'decimal': 'decimal', 'double': 'decimal', 'float': 'decimal', 'boolean': 'boolean'}
+XSD_NS = 'http://www.w3.org/2001/XMLSchema'
 
 
 def from_xsd(text, element, base, occurs='per_worker'):
-    """element: the repeating record element (e.g. Member). Its parent element becomes format.root."""
+    """element: the repeating record element (e.g. Member). The element that contains it becomes format.root."""
     root = etree.fromstring(gated(text, 'sample.xsd').encode(), etree.XMLParser(resolve_entities=False, no_network=True))
-    simple = {e.get('name'): e for e in root.iter(XS + 'simpleType') if e.get('name')}
-    complex_ = {e.get('name'): e for e in root.iter(XS + 'complexType') if e.get('name')}
-    els = [e for e in root.iter(XS + 'element') if e.get('name') == element]
-    if not els:
-        raise InvalidSpec(f'element {element} not in the schema')
-    rec = els[0]
-    parent = next((a for a in rec.iterancestors(XS + 'element')), None)
-    if parent is None:   # referenced from a named complex type: find the element that uses it
-        ct = next(rec.iterancestors(XS + 'complexType'), None)
-        parent = next((e for e in root.iter(XS + 'element') if ct is not None and e.get('type', '').split(':')[-1] == ct.get('name')), None)
-    fields = []
+    named = lambda tag: {e.get('name'): e for e in root.findall(XS + tag) if e.get('name')}   # global declarations only
+    simple, complex_, groups, globals_ = named('simpleType'), named('complexType'), named('group'), named('element')
+
+    def qn(e, attr):
+        """(local name, is the XML Schema namespace) for a type/ref/base attribute."""
+        v = e.get(attr) or ''
+        if ':' in v:
+            pre, local = v.split(':', 1)
+            return local, e.nsmap.get(pre) == XSD_NS
+        return v, e.nsmap.get(None) == XSD_NS and v in XSD_TYPES
+
+    cands = [e for e in root.iter(XS + 'element') if e.get('name') == element and e.get('maxOccurs', '1') != '1']
+    cands = cands or [e for e in root.iter(XS + 'element') if e.get('name') == element]
+    if len(cands) != 1:
+        raise InvalidSpec(f'element {element}: {len(cands)} declarations found; need exactly one repeating declaration')
+    rec = cands[0]
+    ct_of_rec = next(rec.iterancestors(XS + 'complexType'), None)
+    parent = next(rec.iterancestors(XS + 'element'), None)
+    if parent is None and ct_of_rec is not None and ct_of_rec.get('name'):
+        parent = next((e for e in root.iter(XS + 'element') if qn(e, 'type')[0] == ct_of_rec.get('name')), None)
+    fields, attrs = [], []
+
+    def resolve(e):
+        """The element declaration a ref= points to, else e itself."""
+        if e.get('ref'):
+            g = globals_.get(qn(e, 'ref')[0])
+            if g is None:
+                raise InvalidSpec(f"element ref {e.get('ref')} not declared in this schema")
+            return g
+        return e
 
     def ctype(e):
-        if e.get('type') and e.get('type').split(':')[-1] in complex_:
-            return complex_[e.get('type').split(':')[-1]]
+        t, builtin = qn(e, 'type')
+        if t and not builtin and t in complex_:
+            return complex_[t]
         return e.find(XS + 'complexType')
 
-    def children(ct):
-        """Element declarations directly in this type's sequence/all/choice groups (not inside nested elements)."""
-        for node in ct:
-            if node.tag == XS + 'element':
-                yield node
-            elif node.tag in (XS + 'sequence', XS + 'all', XS + 'choice', XS + 'complexContent', XS + 'extension'):
-                yield from children(node)
+    def particles(node, seen, optional=False, choice=False):
+        """(element, optional, in_choice) for element particles of a type, following sequence/all/choice, group refs
+        and complexContent extension (base type first)."""
+        for n in node:
+            opt = optional or n.get('minOccurs') == '0'
+            if n.tag == XS + 'element':
+                yield n, opt, choice
+            elif n.tag in (XS + 'sequence', XS + 'all'):
+                yield from particles(n, seen, opt, choice)
+            elif n.tag == XS + 'choice':
+                yield from particles(n, seen, opt, True)
+            elif n.tag == XS + 'group' and n.get('ref'):
+                g = groups.get(qn(n, 'ref')[0])
+                if g is None:
+                    raise InvalidSpec(f"group {n.get('ref')} not declared in this schema")
+                yield from particles(g, seen, opt, choice)
+            elif n.tag in (XS + 'complexContent',):
+                yield from particles(n, seen, opt, choice)
+            elif n.tag in (XS + 'extension', XS + 'restriction') and n.getparent().tag == XS + 'complexContent':
+                b, builtin = qn(n, 'base')
+                if n.tag == XS + 'extension' and not builtin and b in complex_:
+                    if b in seen:
+                        raise InvalidSpec(f'type {b} extends itself')
+                    yield from particles(complex_[b], seen + (b,), opt, choice)
+                yield from particles(n, seen, opt, choice)
+            elif n.tag == XS + 'attribute':
+                attrs.append(n.get('name') or n.get('ref'))
 
-    def walk(e, path, required):
+    def is_structured(ct):
+        return ct is not None and ct.find(XS + 'simpleContent') is None and any(True for _ in particles(ct, ()))
+
+    def walk(e, path, required, seen):
         ct = ctype(e)
-        for child in children(ct) if ct is not None else []:
-            name = child.get('name') or (child.get('ref') or '').split(':')[-1]
+        for child, opt, choice in list(particles(ct, ())) if ct is not None else []:
+            decl = resolve(child)
+            name = decl.get('name')
             p = f'{path}/{name}' if path else name
-            req = required and child.get('minOccurs', '1') != '0'
-            if ctype(child) is not None and ctype(child).find('.//' + XS + 'element') is not None:
-                walk(child, p, req)
+            req = required and not opt and child.get('minOccurs', '1') != '0' and not choice
+            cct = ctype(decl)
+            key = cct.get('name') if cct is not None and cct.get('name') else id(cct)
+            if is_structured(cct):
+                if key in seen:
+                    raise InvalidSpec(f'{p}: type refers to itself; recursive structures cannot be one flat record')
+                walk(decl, p, req, seen + (key,))
                 continue
             f = {'id': snake(p.replace('/', '_')), 'name': name, 'seq': len(fields) + 1, 'xml_path': p}
-            f.update(xsd_type(child, simple))
+            f.update(xsd_type(decl, simple, qn, cct))
             f['required'] = 'M' if req else 'O'
-            if child.get('maxOccurs', '1') != '1':
-                f['unsure'] = f"{name} may repeat (maxOccurs {child.get('maxOccurs')}); the engine sends one"
-            doc = child.find(f'{XS}annotation/{XS}documentation')
-            if doc is not None and (doc.text or '').strip():
-                f['description'] = ' '.join(doc.text.split())
+            notes = [f.pop('unsure')] if f.get('unsure') else []
+            if choice:
+                notes.append('one of an xs:choice: say when the supplier wants this option')
+            if child.get('maxOccurs', decl.get('maxOccurs', '1')) != '1':
+                notes.append(f"{name} may repeat (maxOccurs {child.get('maxOccurs', decl.get('maxOccurs'))}); the engine sends one")
+            if notes:
+                f['unsure'] = '; '.join(notes)
+            doc = decl.find(f'{XS}annotation/{XS}documentation')
+            if doc is not None and ''.join(doc.itertext()).strip():
+                f['description'] = ' '.join(''.join(doc.itertext()).split())
             fields.append(f)
 
-    walk(rec, '', True)
-    attrs = [a.get('name') for a in (ctype(rec).iter(XS + 'attribute') if ctype(rec) is not None else [])]
+    rec_ct = ctype(rec)
+    walk(rec, '', True, (rec_ct.get('name') if rec_ct is not None and rec_ct.get('name') else id(rec_ct),))
+    # the record's own attributes: those whose nearest enclosing type is the record's type
+    rec_attrs = [a.get('name') or a.get('ref') for a in rec_ct.iter(XS + 'attribute')
+                 if next(a.iterancestors(XS + 'complexType')) is rec_ct] if rec_ct is not None else []
+    if not fields:
+        raise InvalidSpec(f'element {element} has no child elements to convert')
     b = copy.deepcopy(base)
     b['format'] = {**(b.get('format') or {}), 'root': parent.get('name') if parent is not None else 'records'}
-    if attrs:   # the runtime writes elements only; say so rather than drop them silently
+    if parent is None:
+        b['supplier'] = {**b.get('supplier', {}), 'source_notes': (str((b.get('supplier') or {}).get('source_notes') or '')
+                         + f' UNSURE: no element contains {element}; root assumed "records".').strip()}
+    if rec_attrs:   # the runtime writes elements only; say so rather than drop them silently
         sup = b.setdefault('supplier', {})
-        sup['source_notes'] = (str(sup.get('source_notes') or '') + f" NOT CONVERTED: {element} attributes "
-                               f"{', '.join(attrs)} (the engine writes XML elements only; add them by hand).").strip()
+        sup['source_notes'] = (str(sup.get('source_notes') or '') + f" NOT CONVERTED: attributes "
+                               f"{', '.join(sorted(set(rec_attrs)))} (the engine writes XML elements only; add them by hand).").strip()
     return finish(b, 'xml', {'id': snake(element), 'name': element, 'occurs': occurs, 'xml_element': element}, fields)
 
 
-def xsd_type(e, simple):
+def xsd_type(e, simple, qn, cct=None):
     out = {}
     st = e.find(XS + 'simpleType')
-    t = (e.get('type') or '').split(':')[-1]
-    if st is None and t in simple:
+    t, builtin = qn(e, 'type')
+    if st is None and not builtin and t in simple:
         st = simple[t]
-    if st is not None:
+    if cct is not None and cct.find(XS + 'simpleContent') is not None:   # text with attributes: use the text's type
+        ext = cct.find(f'{XS}simpleContent/*')
+        t, builtin = qn(ext, 'base')
+        if not builtin and t in simple:
+            st = simple[t]
+        out['unsure'] = 'element carries attributes as well as a value; only the value is sent'
+    for _ in range(10):            # a named simple type may restrict another named simple type
+        if st is None:
+            break
         r = st.find(XS + 'restriction')
-        t = (r.get('base') or '').split(':')[-1] if r is not None else 'string'
-        enums = [x.get('value') for x in r.iter(XS + 'enumeration')] if r is not None else []
-        ml = r.find(XS + 'maxLength') if r is not None else None
-        if ml is None and r is not None:
-            ml = r.find(XS + 'length')
-        if enums:
+        if r is None:
+            out['unsure'] = 'simple type is a list or union; assumed string'
+            t, builtin = 'string', True
+            break
+        enums = [x.get('value') for x in r.iter(XS + 'enumeration')]
+        ml = r.find(XS + 'maxLength') if r.find(XS + 'maxLength') is not None else r.find(XS + 'length')
+        if enums and 'allowed' not in out:
             out['type'] = 'enum'
             out['allowed'] = [{'code': v} for v in enums]
-        if ml is not None:
+        if ml is not None and 'max_length' not in out:
             out['max_length'] = int(ml.get('value'))
-        pat = r.find(XS + 'pattern') if r is not None else None
-        if pat is not None:
+        pat = r.find(XS + 'pattern')
+        if pat is not None and 'format' not in out:
             out['format'] = pat.get('value')
+        t, builtin = qn(r, 'base')
+        st = None if builtin or t not in simple else simple[t]
     if 'type' not in out:
-        out['type'] = XSD_TYPES.get(t, 'string')
-        if t and t not in XSD_TYPES:
-            out['unsure'] = f'XSD type {t} not recognised; assumed string'
+        out['type'] = XSD_TYPES.get(t, 'string') if (builtin or not t) else 'string'
+        if t and (t not in XSD_TYPES or not builtin):
+            out['unsure'] = '; '.join(x for x in (out.get('unsure'), f'XSD type {t} not recognised; assumed string') if x)
     if out['type'] == 'date':
         out.setdefault('format', 'YYYY-MM-DD')
     return out
@@ -235,7 +351,10 @@ REQ = {'m': 'M', 'mandatory': 'M', 'required': 'M', 'y': 'M', 'yes': 'M', 'o': '
 
 def from_field_table(text, base, record_id='detail', occurs='per_worker'):
     rows = list(csv.reader(io.StringIO(gated(text, 'sample.csv'))))
-    hi = next(i for i, r in enumerate(rows) if sum(1 for c in r if c.strip().lower() in {a for v in COLS.values() for a in v}) >= 2)
+    known = {a for v in COLS.values() for a in v}
+    hi = next((i for i, r in enumerate(rows) if sum(1 for c in r if c.strip().lower() in known) >= 2), None)
+    if hi is None:
+        raise InvalidSpec('no header row found: the field table needs column headings such as Field Name and Type')
     head = [c.strip().lower() for c in rows[hi]]
     col = {k: next((head.index(a) for a in al if a in head), None) for k, al in COLS.items()}
     if col['name'] is None:
@@ -256,7 +375,9 @@ def from_field_table(text, base, record_id='detail', occurs='per_worker'):
         if get(r, 'format'):
             f['format'] = get(r, 'format')
         req = REQ.get(re.split(r'[\s(]', get(r, 'required').lower() or 'o')[0])
-        if req is None:
+        if col['required'] is None:
+            unsure.append('the table has no status column; assumed optional')
+        elif req is None:
             unsure.append(f"status {get(r, 'required')!r} not recognised; assumed optional")
         f['required'] = req or 'O'
         if f['required'] == 'C':
@@ -265,8 +386,17 @@ def from_field_table(text, base, record_id='detail', occurs='per_worker'):
             else:
                 unsure.append('conditional, but the table gives no condition')
         av = get(r, 'allowed')
-        # codes are separated by | or new lines; a ';' separates codes only when a 'code=' follows it
-        codes = [c.strip() for c in re.split(r'[|\n]' if re.search(r'[|\n]', av) else r';\s*(?=[^=;\s]{0,12}=)', av) if c.strip()]
+        # codes are separated by | or new lines; with code=meaning pairs, a ';' or ',' separates codes only when a
+        # 'code=' follows it; bare code lists split on ';' or ','
+        if re.search(r'[|\n]', av):
+            sep = r'[|\n]'
+        elif '=' in av:
+            sep = r'[;,]\s*(?=[^=;,\s]{0,12}=)'
+        else:
+            sep = r'[;,]'
+        codes = [c.strip() for c in re.split(sep, av) if c.strip()]
+        if '=' in av and any('=' not in c for c in codes):
+            unsure.append('code list mixes code=meaning and bare codes; check the split')
         if codes:
             f['allowed'] = [dict(zip(('code', 'meaning'), [x.strip() for x in c.split('=', 1)])) for c in codes]
         elif f['type'] == 'enum':

@@ -31,7 +31,10 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     bad = []
     for folder in sys.argv[2:]:
-        r = build.run(folder)
+        try:
+            r = build.run(folder)
+        except (build.SpecNotReady, build.DecisionMissing) as e:
+            sys.exit(str(e))
         print(json.dumps(r, indent=2, default=str))
         bad += [f"{folder}: field {c['field']} uses {c['column']} ({c['via']}): {c['error']}" for c in r['catalog_check']]
     if bad:

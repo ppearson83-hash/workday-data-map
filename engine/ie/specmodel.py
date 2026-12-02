@@ -42,6 +42,8 @@ def validate(spec):
         rec_ids.add(rid)
         if r.get('occurs', 'per_worker') not in OCCURS:
             p.append(f'{rid}: occurs must be one of {sorted(OCCURS)}')
+        if not r.get('fields'):
+            p.append(f'{rid}: record has no fields')
         ids, seqs = set(), []
         for f in r.get('fields') or []:
             where = f"{rid}.{f.get('id')}"
@@ -67,7 +69,7 @@ def validate(spec):
                     p.append(f'{where}: allowed entries need a code')
             if 'max_length' in f and not (isinstance(f['max_length'], int) and f['max_length'] > 0):
                 p.append(f'{where}: max_length must be a positive integer')
-            if fmt == 'fixed' and not (f.get('position') or {}).get('length'):
+            if fmt == 'fixed' and not (f.get('position') or {}).get('length') and not f.get('unsure'):
                 p.append(f'{where}: fixed-width field needs position.length')
             if 'unsure' in f and not (isinstance(f['unsure'], str) and f['unsure'].strip()):
                 p.append(f'{where}: unsure must say what is unsure')
