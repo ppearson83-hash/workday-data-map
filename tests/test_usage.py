@@ -282,3 +282,85 @@ def test_card_without_api_meter_or_hints(tmp_path, cap):
         page.render(model.build_model(cap))
     finally:
         credits.load_card()
+
+
+# ---- Is this agent worth it (USE-010) ----
+from usage import worth
+
+
+def test_agent_worth_rows_and_verdicts(cap):
+    w = model.build_model(cap, contract={"price_per_credit": 1, "agent_meters": {"Sample Expense Agent": "selfservice_action"}})["agent_worth"]
+    rec = next(r for r in w["rows"] if r["agent"] == "Sample Recruiting Agent")
+    assert rec["processes"][0]["process"] == "Job Application"
+    pv = rec["people_started"]
+    assert rec["units"] == {"low": round(pv * 0.2), "high": round(pv * 0.6)}
+    assert rec["credits"]["high"] == round(credits.credits_for("recruiting_grade", pv * 0.6))
+    assert rec["verdict"] in ("worth it", "not worth it", "depends")
+    assert w["illustrative"]
+    cheap = model.build_model(cap, contract={"price_per_credit": 0.0001})["agent_worth"]
+    assert next(r for r in cheap["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"] == "worth it"
+    dear = model.build_model(cap, contract={"price_per_credit": 1000})["agent_worth"]
+    assert next(r for r in dear["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"] == "not worth it"
+
+
+def test_agent_worth_without_price_or_meter(cap):
+    w = model.build_model(cap)["agent_worth"]
+    assert all(r["verdict"] == "needs price" for r in w["rows"])
+    assert {"agent": "Sample Expense Agent", "status": "active", "reason": "no meter on the rate card"} in w["skipped"]
+    html = page.render(model.build_model(cap))
+    assert "5. Is this agent worth it" in html and "credits per hour saved" in html
+
+
+def test_agent_worth_escapes_names(cap):
+    c = copy.deepcopy(cap)
+    for r in c["allAgentDefinitions"]["rows"]:
+        if "Recruiting" in r["agent"]["descriptor"]:
+            r["agent"]["descriptor"] += " <b>x</b>"
+    html = page.render(model.build_model(c))
+    assert "<b>x</b>" not in html and "&lt;b&gt;x" in html
+
+
+def test_agent_worth_verdict_per_event_and_currency(cap):
+    # example card: 3 credits per candidate graded; one event is worth 1.0 (2 min at 30/h) to 8.0 (8 min at 60/h)
+    def verdict(contract):
+        w = model.build_model(cap, contract=contract)["agent_worth"]
+        return next(r for r in w["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"]
+    assert verdict({"price_per_credit": 0.3}) == "worth it"        # 0.9 per event
+    assert verdict({"price_per_credit": 1}) == "depends"           # 3 per event
+    assert verdict({"price_per_credit": 5}) == "not worth it"      # 15 per event
+    assert verdict({"price_per_credit": 0.3, "currency": "EUR"}) == "currencies differ"
+
+
+# ---- API diet (USE-011) ----
+def test_api_diet_fixes_and_pricing(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 0, "price_per_credit": 2, "currency": "USD"})["api_diet"]
+    shares = sum(r["share"] for r in d["rows"])
+    assert abs(shares - 1) < 0.01
+    kinds = {(f["integration"], f["fix"].split()[0]) for f in d["fixes"]}
+    assert ("Sample Badge Sync", "Load") in kinds and ("Sample Benefits Feed", "Fix") in kinds
+    badge = next(f for f in d["fixes"] if f["integration"] == "Sample Badge Sync")
+    row = next(r for r in d["rows"] if r["integration"] == "Sample Badge Sync")
+    assert badge["calls_saved"]["high"] == pytest.approx(row["calls"]["high"] * 0.9, abs=2)
+    assert badge["credits_saved"]["high"] == pytest.approx(badge["calls_saved"]["high"] / 10000 * 100, abs=1)  # example card, no allowance
+    assert badge["money_saved"]["high"] == badge["credits_saved"]["high"] * 2
+    assert d["apis"][0]["api"] == "Get_Workers" and "changes only" in d["apis"][0]["hint"]
+
+
+def test_api_diet_inside_allowance_and_without_report(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 10**9})["api_diet"]
+    assert all(f["credits_saved"] == {"low": 0, "high": 0} for f in d["fixes"])
+    assert any("inside the allowance" in n for n in d["notes"])
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m0 = model.build_model(c0)
+    assert m0["api_diet"]["fixes"] == [] and "cannot be priced" in m0["api_diet"]["notes"][0]
+    html = page.render(m0)
+    assert "6. API diet" in html
+    assert "6. API diet" in page.render(model.build_model(cap))
+
+
+def test_api_diet_frequent_uses_yearly_rate(cap):
+    c = copy.deepcopy(cap)
+    c["allIntegrationEvents"]["rows"] = [r for r in c["allIntegrationEvents"]["rows"] if (r.get("actualStartDateAndTime") or "") >= "2026-06"]
+    d = model.build_model(c, contract={"api_allowance_calls": 0})["api_diet"]
+    assert any(f["integration"] == "Sample Badge Sync" and f["fix"].startswith("Load") for f in d["fixes"])

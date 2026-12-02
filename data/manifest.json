@@ -51,7 +51,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "922e14d1567e6ea9944eb8e3b5ac151d386f2a7d6afa15fe62049c7467cfa02c",
+    "code_sha256": "65ebce35a02ab7e11d09e5d0336e651c33f9e2929f81ae5934e8a1606f7ad240",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -64,6 +64,7 @@
       "pipeline/coverage.py",
       "pipeline/checks.py",
       "pipeline/api_fields.py",
+      "pipeline/migration_coverage.py",
       "security/sod/build_matrix.py",
       "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
@@ -151,6 +152,14 @@
     "health_checks.arrow": {
       "rows": 140,
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
+    },
+    "migration_coverage.parquet": {
+      "rows": 788,
+      "sha256": "981caaa545cf82e38fc5a9c9960cb14ab0ed7ac59bb83ee2b30f66c6f4e3157a"
+    },
+    "migration_coverage.arrow": {
+      "rows": 788,
+      "sha256": "d0c90e362419c0588fb8736f6f9cf05fad909f29fcdbfd43746f7ec3f9ba1e2b"
     },
     "process_apis.parquet": {
       "rows": 172,
