@@ -33,10 +33,10 @@ export function toWorkersAi({ system, messages, tools = [] }) {
     const parts = [];
     for (const b of m.content) {
       if (b.type === 'text') parts.push(b.text);
-      else if (b.type === 'tool_use') parts.push(`[called ${b.name} with ${JSON.stringify(b.input ?? {})}]`);
+      else if (b.type === 'tool_use') parts.push(`[call ${b.id}: ${b.name} with ${JSON.stringify(b.input ?? {})}]`);
       else if (b.type === 'tool_result') {
         const body = typeof b.content === 'string' ? b.content : (b.content || []).map((x) => x.text ?? '').join('\n');
-        parts.push(`[result of ${b.tool_use_id}${b.is_error ? ' (error)' : ''}]\n${body}`);
+        parts.push(`[result of call ${b.tool_use_id}${b.is_error ? ' (error)' : ''}]\n${body}`);
       }
     }
     out.push({ role: m.role, content: parts.join('\n\n') });
@@ -70,7 +70,7 @@ export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL
         headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
         body: JSON.stringify({ model: m, max_tokens: Math.min(max_tokens || 1024, 2048), ...toWorkersAi({ system, messages, tools }) }),
       });
-      if (r.status === 503) throw new ModelUnavailable('The free Workers AI model is unavailable (daily allowance used, or the model is down).');
+      if (r.status === 503 && /model_unavailable/.test(await r.clone().text())) throw new ModelUnavailable('The free Workers AI model is unavailable (daily allowance used, or the model is down).');
       if (r.status === 429 && attempt < 3) { await new Promise((res) => setTimeout(res, 5000 * (attempt + 1))); continue; }
       const text = await r.text();
       if (!r.ok) throw new Error(`eval-model: HTTP ${r.status} ${text.slice(0, 200)}`);

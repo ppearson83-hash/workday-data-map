@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { handleEvalModel, verifyGithubOidc, resetJwksCache, EVAL_AUDIENCE, EVAL_REPOSITORY, EVAL_WORKFLOW, DEFAULT_EVAL_MODEL } from '../proxy/eval_model.mjs';
+import { handleEvalModel, verifyGithubOidc, resetJwksCache, EVAL_AUDIENCE, EVAL_REPOSITORY, EVAL_REPOSITORY_ID, EVAL_OWNER_ID, EVAL_WORKFLOW, DEFAULT_EVAL_MODEL } from '../proxy/eval_model.mjs';
 import { toWorkersAi, fromWorkersAi, workersAiClient, isWorkersAiModel, ModelUnavailable } from '../model_client.mjs';
 import { sampleCases } from '../lib.mjs';
 
@@ -15,7 +15,7 @@ const NOW = Date.UTC(2026, 11, 2, 12);
 function token(over = {}, header = {}) {
   const t = Math.floor(NOW / 1000);
   const claims = { iss: 'https://token.actions.githubusercontent.com', aud: EVAL_AUDIENCE, exp: t + 300, nbf: t - 5,
-    repository: EVAL_REPOSITORY, ref: 'refs/heads/main', workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main`, ...over };
+    repository: EVAL_REPOSITORY, repository_id: EVAL_REPOSITORY_ID, repository_owner_id: EVAL_OWNER_ID, ref: 'refs/heads/main', workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main`, ...over };
   const h = b64u({ alg: 'RS256', typ: 'JWT', kid: 'k1', ...header }), p = b64u(claims);
   const sig = createSign('RSA-SHA256').update(`${h}.${p}`).sign(privateKey).toString('base64url');
   return `${h}.${p}.${sig}`;
@@ -31,12 +31,27 @@ test('a token from the evals workflow on main is accepted', async () => {
   assert.equal(c.repository, EVAL_REPOSITORY);
 });
 
+test('a stranger\'s token costs no key fetch, and unknown keys refetch at most every few minutes', async () => {
+  resetJwksCache();
+  let fetches = 0;
+  const counting = async (url) => { fetches++; return jwksFetch(url); };
+  await assert.rejects(verifyGithubOidc(token({ repository: 'someone/else' }), { fetchImpl: counting, now: NOW }), /repository/);
+  assert.equal(fetches, 0);
+  await verifyGithubOidc(token(), { fetchImpl: counting, now: NOW });
+  assert.equal(fetches, 1);
+  for (let i = 0; i < 5; i++) await assert.rejects(verifyGithubOidc(token({}, { kid: 'other' }), { fetchImpl: counting, now: NOW + 1000 }));
+  assert.equal(fetches, 1);
+  await assert.rejects(verifyGithubOidc(token({ exp: Math.floor(NOW / 1000) + 3600 }, { kid: 'other' }), { fetchImpl: counting, now: NOW + 6 * 60 * 1000 }));
+  assert.equal(fetches, 2);
+});
+
 test('every other token is refused', async () => {
   const cases = {
     'another branch': token({ ref: 'refs/heads/feature', workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/feature` }),
     'a pull request': token({ ref: 'refs/pull/1/merge' }),
     'another workflow': token({ workflow_ref: `${EVAL_REPOSITORY}/.github/workflows/pipeline.yml@refs/heads/main` }),
     'another repository': token({ repository: 'someone/fork' }),
+    'the same name, another repository': token({ repository_id: '1' }),
     'another audience': token({ aud: 'sts.amazonaws.com' }),
     'expired': token({ exp: Math.floor(NOW / 1000) - 1 }),
     'another issuer': token({ iss: 'https://example.com' }),
@@ -82,9 +97,13 @@ test('the endpoint refuses without a valid token, another model, or bad input', 
   assert.equal((await handleEvalModel(req({ messages: [{ role: 'root', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
   assert.equal((await handleEvalModel({ method: 'GET', headers: {} }, { AI }, jwksFetch, NOW)).status, 405);
   assert.equal(AI.calls.length, 0);
-  // The free allowance used up: 503, which the runners report as skipped.
-  const out = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('daily limit')) }, jwksFetch, NOW);
+  // The free allowance used up: 503, which the runners report as skipped. Any other model error is 502 and fails the run.
+  const out = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('4006: you have used up your daily free allocation of 10,000 neurons')) }, jwksFetch, NOW);
   assert.equal(out.status, 503);
+  const bad = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('5021: The input exceeds the context window')) }, jwksFetch, NOW);
+  assert.equal(bad.status, 502);
+  assert.equal((await handleEvalModel({ ...req({ messages: [{ role: 'user', content: 'x' }] }), limited: true }, { AI }, jwksFetch, NOW)).status, 429);
+  assert.equal((await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), {}, jwksFetch, NOW)).status, 501);
 });
 
 test('the client converts Anthropic-style turns and answers', async () => {
@@ -94,8 +113,8 @@ test('the client converts Anthropic-style turns and answers', async () => {
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a1', content: 'rows', is_error: false }] },
   ] });
   assert.deepEqual(w.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
-  assert.match(w.messages[2].content, /\[called t with \{"x":1\}\]/);
-  assert.match(w.messages[3].content, /result of a1\]\nrows/);
+  assert.match(w.messages[2].content, /\[call a1: t with \{"x":1\}\]/);
+  assert.match(w.messages[3].content, /result of call a1\]\nrows/);
   assert.deepEqual(w.tools, [{ name: 't', description: 'd', parameters: { type: 'object' } }]);
   const m = fromWorkersAi({ response: 'ok', tool_calls: [{ name: 't', arguments: { y: 2 } }], usage: { prompt_tokens: 5, completion_tokens: 2 } }, 'M');
   assert.equal(m.stop_reason, 'tool_use');
@@ -120,8 +139,10 @@ test('the client sends the OIDC token and treats 503 as skipped', async () => {
     assert.match(seen[0].url, /audience=tenant-atlas-evals/);
     assert.equal(seen[1].init.headers.authorization, 'Bearer tok');
     assert.equal(JSON.parse(seen[1].init.body).max_tokens, 2048);
-    const down = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{}', { status: 503 }) });
+    const down = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{"error":"model_unavailable"}', { status: 503 }) });
     await assert.rejects(down.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), ModelUnavailable);
+    const broken = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{"error":"model_error"}', { status: 502 }) });
+    await assert.rejects(broken.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), (e) => !(e instanceof ModelUnavailable) && /502/.test(e.message));
   } finally {
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = env.ACTIONS_ID_TOKEN_REQUEST_URL; process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
     if (env.ACTIONS_ID_TOKEN_REQUEST_URL === undefined) delete process.env.ACTIONS_ID_TOKEN_REQUEST_URL;

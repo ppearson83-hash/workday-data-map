@@ -149,7 +149,11 @@ export default {
       }
       if (p === '/api/eval-model') {
         // AI-039: one eval turn on the free Workers AI model, for the evals workflow on main only (GitHub OIDC).
-        const out = await handleEvalModel({ method: request.method, body: await readBody(request, EVAL_BODY_MAX), headers: Object.fromEntries(request.headers) }, env);
+        let limited = false;
+        if (request.method === 'POST') try {
+          if (env.EVAL_RATE_ALL && !(await env.EVAL_RATE_ALL.limit({ key: 'all' })).success) limited = true;
+        } catch { /* binding missing: the token check and the free allowance still apply */ }
+        const out = await handleEvalModel({ method: request.method, body: await readBody(request, EVAL_BODY_MAX), headers: Object.fromEntries(request.headers), limited }, env);
         if (out.log) console.log(JSON.stringify(out.log)); // model, outcome, ms; no prompt, answer or token
         return send(out, request.method);
       }

@@ -51,7 +51,7 @@ The explorer's SQL tab has an "Ask in plain English" box (AI-032, `nl2sql/`). Th
 
 ## Eval model (/api/eval-model)
 
-AI-039: the evals workflow runs its model turns on the free Workers AI allowance through this route (`evals/proxy/eval_model.mjs`). There is no secret to set. A call must carry a GitHub Actions OIDC token for this repository's `evals.yml` on main; any other caller gets 401. Only the models in `EVAL_MODELS` run, with at most 2,048 output tokens. Logs hold the model, outcome and time. When the daily allowance runs out, the route answers 503 and the evals report the run as skipped. evals/README.md has the details.
+AI-039: the evals workflow runs its model turns on the free Workers AI allowance through this route (`evals/proxy/eval_model.mjs`). There is no secret to set. A call must carry a GitHub Actions OIDC token for this repository's `evals.yml` on main; any other caller gets 401. Only the models in `EVAL_MODELS` run, with at most 2,048 output tokens, and `EVAL_RATE_ALL` allows 60 calls a minute overall. A token whose claims are wrong is refused before any key fetch, and an unknown signing key refetches GitHub's keys at most every 5 minutes. Logs hold the model, outcome and time. When the daily allowance runs out, the route answers 503 and the evals report the run as skipped. evals/README.md has the details.
 
 ## How a deploy happens
 

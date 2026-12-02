@@ -148,12 +148,15 @@ jobs:
           args=()
           [ -n "$ENDPOINT" ] && args+=(--endpoint "$ENDPOINT")
           [ -n "$MODEL" ] && args+=(--model "$MODEL" --effort "${EFFORT:-medium}")
+          # AI-039: the free model runs a dated sample, so a manual run does not use up the day's allowance.
+          live_args=()
+          case "$MODEL" in workers-ai|@*) args+=(--sample 16 --seed "$(date -u +%F)" --report-only); live_args=(--sample 8 --seed "$(date -u +%F)" --report-only) ;; esac
           set +e; node evals/run.mjs --quiet "${args[@]}"; code=$?; set -e
           live=0
           if [ -n "$MODEL" ]; then
             set +e
-            node evals/live/run.mjs --quiet --model "$MODEL" --effort "${EFFORT:-medium}"; live=$?
-            node evals/live/run.mjs --quiet --model "$MODEL" --effort "${EFFORT:-medium}" --ablation instructions
+            node evals/live/run.mjs --quiet --model "$MODEL" --effort "${EFFORT:-medium}" "${live_args[@]}"; live=$?
+            node evals/live/run.mjs --quiet --model "$MODEL" --effort "${EFFORT:-medium}" --ablation instructions "${live_args[@]}"
             set -e
           fi
           cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY"
