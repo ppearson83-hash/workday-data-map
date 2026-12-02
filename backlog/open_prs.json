@@ -6,21 +6,81 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
  },
  {
-  "number": 23,
-  "title": "Tenant health: check packs, public checks tab and private score page",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
+  "number": 29,
+  "title": "Show demo-tenant example rows in the local explorer only",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
  },
  {
-  "number": 24,
-  "title": "Shared core schema: person, organisation, employment, events (HR-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/24"
+  "number": 30,
+  "title": "Add people-side assessment engine and synthetic tenant",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/30"
  },
  {
-  "number": 25,
-  "title": "HR and PSA knowledge bases conform to the KB contract (MAP-017)",
+  "number": 32,
+  "title": "Finance KB: BP types from tenant BP definitions",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/32"
+ },
+ {
+  "number": 33,
+  "title": "SEC-027: deny by default on the shared core",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/33"
+ },
+ {
+  "number": 34,
+  "title": "Engine: validate JSON and XML output, pin to map version, run examples in CI (INT-003, INT-012)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
+ },
+ {
+  "number": 36,
+  "title": "Point docs and e2e at the Cloudflare Worker",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/36"
+ },
+ {
+  "number": 38,
+  "title": "Finance: running-cost model by headcount band (FIN-004)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/38"
+ },
+ {
+  "number": 39,
+  "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
+ },
+ {
+  "number": 40,
+  "title": "Golden-question eval for the map MCP, run in CI (AI-003)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
+ },
+ {
+  "number": 41,
+  "title": "Make CI the gate to the public site (SEC-018)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
+ },
+ {
+  "number": 43,
+  "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/43"
+ },
+ {
+  "number": 44,
+  "title": "Map tab: zoom the data map from districts down to columns (MAP-026)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
+ },
+ {
+  "number": 45,
+  "title": "Shared design system: tokens, charts, insight pattern (AI-030)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
  }
 ]
