@@ -121,17 +121,16 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | in_progress | yes |
-| 2 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on HR-008 |
-| 3 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
-| 4 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004 |
-| 5 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on PSA-005, PSA-007, AI-005 |
-| 6 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-007, FIN-012, PSA-008 |
-| 7 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005 |
-| 8 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006 |
-| 9 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-011, INT-011, SEC-010, HR-011, INT-017 |
-| 10 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
-| 11 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, PSA-012, PSA-006 |
+| 1 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on HR-008 |
+| 2 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
+| 3 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004 |
+| 4 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on PSA-005, PSA-007, AI-005 |
+| 5 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-007, FIN-012, PSA-008 |
+| 6 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005 |
+| 7 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, PSA-006 |
+| 8 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-011, INT-011, SEC-010, HR-011, INT-017 |
+| 9 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
+| 10 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-011, PSA-012, PSA-006 |
 
 ## PSA app
 
@@ -214,7 +213,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 3 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report | P1 | proposed | waits on INT-029 |
+| 5 | INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report | P1 | in_progress | waits on INT-029 |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, MAP-016 |
 | 8 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023, HR-008 |

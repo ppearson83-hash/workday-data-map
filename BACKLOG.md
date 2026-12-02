@@ -3104,7 +3104,7 @@ Personas: cio, cfo. From wishes: CIO-20. Depends on: FIN-002, MAP-005, MAP-009, 
 
 ### FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Workday routes journals, supplier invoices, budgets and plans to Cost Center Manager, Fund Manager, Project Manager and Region Costing Manager resolved from the line's worktags, but the published schema has only one undated manager_party_id per dimension value and an opaque approval_policy rule. An invoice split across cost centers needs several approvers, and a value with no holder stalls or falls to an administrator.
 
@@ -4811,7 +4811,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-019. Evidence:
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 
-P1 · value 4 · effort L · build · status proposed
+P1 · value 4 · effort L · build · status in_progress
 
 **Problem.** Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.
 
