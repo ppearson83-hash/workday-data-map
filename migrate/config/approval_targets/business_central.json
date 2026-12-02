@@ -1,0 +1,27 @@
+{
+  "_about": "INT-031. What Business Central approval workflows can hold, from Microsoft's documentation (docs below), so the mapping never claims more than the target has. A second target tool is added by writing one more file of this shape.",
+  "target": "business_central",
+  "docs": [
+    "https://learn.microsoft.com/en-us/dynamics365/business-central/across-how-to-create-workflows",
+    "https://learn.microsoft.com/en-us/dynamics365/business-central/across-how-to-set-up-approval-users",
+    "https://learn.microsoft.com/en-us/dynamics365/business-central/across-how-to-export-and-import-workflows"
+  ],
+  "create_route": { "how": "Workflows are created from templates or imported from an XML file in the client. Microsoft documents no API for creating a workflow.", "api": false },
+  "subjects": {
+    "supplier_invoice": { "record": "purchase invoice", "event": "approval of a purchase document is requested" },
+    "purchase_order": { "record": "purchase order", "event": "approval of a purchase document is requested" },
+    "customer_invoice": { "record": "sales invoice", "event": "approval of a sales document is requested" },
+    "journal": { "record": "general journal batch", "event": "approval of a general journal batch is requested" },
+    "payment": { "record": "payment journal line", "event": "approval of a general journal line is requested" },
+    "supplier": { "record": "vendor", "event": "approval of a vendor is requested" },
+    "customer": { "record": "customer", "event": "approval of a customer is requested" },
+    "customer_credit": { "record": "customer", "event": "a customer credit limit is changed" }
+  },
+  "step_types": ["approval", "approval_chain"],
+  "approvers": {
+    "line_manager": { "approver_type": "Approver", "approver_limit_type": "Direct Approver", "needs": "Approval User Setup: an Approver ID for each requester" },
+    "line_manager_chain": { "approver_type": "Approver", "approver_limit_type": "Approver Chain", "needs": "Approval User Setup: an Approver ID and an approval amount limit for each user" },
+    "role_group": { "approver_type": "Workflow User Group", "needs": "A workflow user group named after the role, with its members and their sequence numbers entered by hand" }
+  },
+  "one_approver_per_workflow_step": true
+}

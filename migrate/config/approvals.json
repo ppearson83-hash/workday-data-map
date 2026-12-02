@@ -1,0 +1,33 @@
+{
+  "_about": "INT-031. Which source processes the approval mapping looks at, how a source step type is read, and which approver groups mean 'the requester's own manager'. Names here are Workday's delivered names for process types, step types and groups: product vocabulary, not a tenant's data. What a run finds in a tenant (its definitions, its groups) is never committed.",
+  "source": {
+    "definitions": { "kind": "wql", "query": "SELECT businessProcessType, defaultDefinition, inactive, ruleBasedDefinition, businessProcessSteps, initiatingSecurityGroups FROM businessProcessDefinitions" },
+    "history": { "kind": "wql", "note": "Step history, read only for the step letter and the group it was routed to: no person, subject, date or comment is selected.", "query": "SELECT businessProcessDefinition, stepType, order1, workflowStepSecurityGroup FROM businessProcessSteps(eventRecordStartMoment = \"2000-01-01T00:00:00Z\", eventRecordEndMoment = \"{history_end}\")" }
+  },
+  "step_types": [
+    ["Approval Chain", "approval_chain"], ["Consolidated Approval", "consolidated_approval"], ["Approval", "approval"],
+    ["Initiation", "initiation"], ["Action", "action"], ["To Do", "todo"], ["Tasks", "todo"], ["Review Documents", "review"],
+    ["Shared Participation", "todo"], ["Integration", "integration"], ["Service", "system"], ["Batch/Job", "system"],
+    ["Report", "system"], ["Conclusion", "conclusion"]
+  ],
+  "blueprint_step_types": { "approval": "approval", "approval_chain": "approval", "consolidated_approval": "approval", "action": "todo", "todo": "todo", "review": "todo", "integration": "integration", "system": "system", "conclusion": "system", "unknown": "system" },
+  "line_manager_groups": ["Manager", "Management Chain", "Manager's Manager"],
+  "in_scope": [
+    { "process": "Supplier Invoice Event", "subject": "supplier_invoice" },
+    { "process": "Supplier Invoice Request Event", "subject": "supplier_invoice_request" },
+    { "process": "Purchase Order Event", "subject": "purchase_order" },
+    { "process": "Requisition Event", "subject": "requisition" },
+    { "process": "Customer Invoice Event", "subject": "customer_invoice" },
+    { "process": "Accounting Journal Event", "subject": "journal" },
+    { "process": "Ad Hoc Payment Event", "subject": "payment" },
+    { "process": "Expense Report Event", "subject": "expense_report" },
+    { "process": "Supplier Event", "subject": "supplier" },
+    { "process": "Supplier Change Event", "subject": "supplier" },
+    { "process": "Customer Event", "subject": "customer" },
+    { "process": "Customer Credit Change Event", "subject": "customer_credit" },
+    { "process": "Hire", "subject": "hire" },
+    { "process": "Termination", "subject": "termination" },
+    { "process": "Change Job", "subject": "job_change" },
+    { "process": "Request Time Off", "subject": "time_off" }
+  ]
+}

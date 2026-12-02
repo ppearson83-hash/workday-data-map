@@ -48,6 +48,7 @@ node migrate/cli.mjs masters                      # dry run
 node migrate/cli.mjs masters --apply
 node migrate/cli.mjs history --from 2020-01 --to 2020-01 --apply
 node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
+node migrate/cli.mjs approvals                     # plan only: approval workflows and a cannot-map report
 node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node --test migrate/test/migrate.test.js
 ```
@@ -217,6 +218,47 @@ against it, so two things hold. The answer about the person lives only inside th
 never prints (it shows the mode, the number of steps, the overall status and a reason code, and those are about
 the records and the request alone). And on a real tenant set `MIGRATE_NAME_KEY` in the settings and on your own machine: the hash
 is then keyed, and a name list is no use without the key. No name, number or field value appears in the report.
+
+## Approval processes (INT-031)
+
+Approval chains are configuration, not records, so they are mapped, not loaded. `approvals` reads each process
+definition from Workday, stages it as a blueprint `bp_definition` row, and plans a target approval workflow from
+the staged row where the target has one. It writes nothing to either system: `--apply` is refused
+(`approvals_plan_only`), because creating workflows in a target is a separate step that needs a named go-ahead.
+
+**Every in-scope process ends one of two ways, never neither:** a workflow in the plan, or an entry in the
+cannot-map report that says why. A process with a workflow can still have steps and gaps in the report.
+
+| Where it comes from | What | Why it can be trusted |
+|---|---|---|
+| The tenant's process definitions | each definition, its steps in order, each step's type | it is the tenant's own configuration |
+| The tenant's step history (step letter and group only) | which group each approval step was routed to | it is what the tenant actually did |
+| Documentation | nothing | documented approvers were mostly wrong against a real tenant |
+
+An approval step that has never run has no known approver: it is reported as `approver_not_observed`, never
+guessed. The history query selects no person, subject, date or comment.
+
+| Report level | Reasons |
+|---|---|
+| `process` (no workflow is planned) | `not_in_source`, `inactive_in_source`, `no_target_workflow_for_this_record`, `no_approval_step_in_source`, `no_approver_could_be_mapped` |
+| `step` (left out of the workflow) | `step_type_has_no_equivalent` (actions, to-dos, integrations, services, consolidated approvals), `approver_not_observed`, `approver_kind_has_no_equivalent` |
+| `gap` (planned, but not the same) | `step_conditions_not_readable` (a step's entry conditions cannot be read through the API, so every planned step is unconditional), `role_is_resolved_per_organisation_in_source` (the target needs a user group filled in by hand), `steps_at_one_order_become_sequential`, `alternative_steps_become_one_approval`, `step_also_routed_to_another_group`, `rule_based_definition` |
+| `variant` | `definition_for_one_organisation_or_purpose` (a second definition of the same process; only the default one is planned) |
+
+The files: `config/approvals.json` lists the processes in scope, how a source step type is read and which
+groups mean "the requester's own manager"; `config/approval_targets/business_central.json` says what Business
+Central workflows can hold, from Microsoft's documentation. Business Central has no documented API for creating
+a workflow (they are made from templates or imported as a file in the client), so the plan says so on every
+workflow; how they get created is a decision to take with the owner, not something this command does.
+Another target tool is one more file in `config/approval_targets/`.
+
+The staged row keeps what the blueprint can hold (the steps, their order, type and role). Who may start a
+process has no column on the definition row and is reported under staging's own `cannot_map`. The blueprint
+ships seed definitions of its own; only the rows a run staged are read back, and each must come back exactly as
+staged or the run stops (`staging_readback_mismatch`). `--via direct` plans without a staging run.
+
+The report names processes, steps and groups, which are configuration. It is sealed like every run result, and
+the public log shows counts only.
 
 ## Target adapters (INT-029)
 
