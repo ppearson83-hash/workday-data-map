@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  },
  {
-  "number": 94,
-  "title": "Migration: open supplier and customer invoices in Business Central",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
- },
- {
   "number": 99,
   "title": "PSA-002: log_time and submit_timesheet, time entry from one sentence with a confirmable diff",
   "state": "Ready for review",
