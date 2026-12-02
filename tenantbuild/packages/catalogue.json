@@ -10,10 +10,10 @@
    "report_pack": "foundation_reports",
    "steps": [
     {"id": "locations", "object": "location", "method": "api", "operation": "Human_Resources.Put_Location", "template": "location", "demo": "demo/foundation/locations.csv", "status": "ready"},
-    {"id": "location_hierarchy", "object": "location_hierarchy", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "status": "planned"},
+    {"id": "location_hierarchy", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/location_hierarchy.csv", "status": "ready"},
     {"id": "companies", "object": "company", "method": "api", "operation": "Financial_Management.Put_Company_Organization", "status": "planned"},
-    {"id": "cost_centers", "object": "cost_center", "method": "api", "operation": "Financial_Management.Put_Cost_Center", "status": "planned"},
-    {"id": "supervisory_orgs", "object": "supervisory_organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "supervisory_organization", "status": "next"}
+    {"id": "cost_centers", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/cost_centers.csv", "status": "ready"},
+    {"id": "supervisory_orgs", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/supervisory_orgs.csv", "status": "ready"}
    ]
   },
   {

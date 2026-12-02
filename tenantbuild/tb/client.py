@@ -46,18 +46,29 @@ def envelope(body_xml):
             '</env:Body></env:Envelope>' % (ENV_NS, WD, body_xml))
 
 
+def request_elements():
+    """Request elements not named <Operation>_Request, from ops.json: element -> operation name. Workday names a few
+    that way (Add_Update_Organization sends Organization_Add_Update); only ones listed on ops.json are accepted."""
+    return {e["request_element"]: e["operation"].split(".", 1)[1] for e in json.load(open(OPS_PATH))["operations"]
+            if e.get("request_element")}
+
+
 def root_operation(xml_text):
-    """The SOAP body's root element name without _Request, e.g. Put_Location. Parsed, never pattern-matched."""
+    """The SOAP body's root element name without _Request, e.g. Put_Location (or the operation an ops.json
+    request_element stands for). Parsed, never pattern-matched."""
     root = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)
     if root.tag != f"{{{ENV_NS}}}Envelope" or len(root) != 1 or root[0].tag != f"{{{ENV_NS}}}Body":
         raise Refused("SOAP envelope must hold exactly one Body and no Header")
     kids = list(root[0])
-    if len(kids) != 1 or not kids[0].tag.startswith(f"{{{WD}}}") or not kids[0].tag.endswith("_Request"):
+    aliases = request_elements()
+    local = kids[0].tag[len(WD) + 2:] if len(kids) == 1 and kids[0].tag.startswith(f"{{{WD}}}") else ""
+    if len(kids) != 1 or not local or not (local.endswith("_Request") or local in aliases):
         raise Refused("SOAP body must hold exactly one wd:*_Request element")
+    alias_tags = {f"{{{WD}}}{a}" for a in aliases}
     for el in kids[0].iter():   # no second request or envelope smuggled inside the first
-        if el is not kids[0] and (el.tag.endswith("_Request") or el.tag.startswith(f"{{{ENV_NS}}}")):
+        if el is not kids[0] and (el.tag.endswith("_Request") or el.tag in alias_tags or el.tag.startswith(f"{{{ENV_NS}}}")):
             raise Refused("SOAP request must not contain another request or envelope element")
-    return kids[0].tag[len(WD) + 2:-len("_Request")]
+    return aliases[local] if local in aliases else local[:-len("_Request")]
 
 
 def draft_auto_complete(xml_text):
