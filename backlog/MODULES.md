@@ -10,9 +10,9 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 2 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 3 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
+| 1 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | yes |
+| 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
+| 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
 | 4 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
 | 5 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-007, SEC-011 |
 
@@ -25,21 +25,20 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | in_progress | yes |
-| 2 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | in_progress | yes |
-| 3 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
-| 4 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
-| 5 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
-| 6 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-026 |
-| 7 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020 |
-| 8 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 9 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | waits on SEC-028 |
-| 10 | SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another | P1 | proposed | waits on SEC-028 |
-| 11 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | waits on HR-003, SEC-028 |
-| 12 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 13 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 14 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 15 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 16 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on SEC-009, HR-002, HR-006 |
+| 2 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
+| 3 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
+| 4 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
+| 5 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
+| 6 | SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another | P1 | proposed | yes |
+| 7 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-026 |
+| 8 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020 |
+| 9 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
+| 10 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | waits on HR-003 |
+| 11 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 12 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 13 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 14 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 15 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on SEC-009, HR-002, HR-006 |
 
 ## Data map and knowledge bases
 
@@ -124,29 +123,26 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | in_progress | yes |
-| 2 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | in_progress | yes |
-| 3 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | in_progress | yes |
-| 4 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
-| 5 | FIN-001 Score the Finance knowledge base against a written question set | P1 | in_progress | yes |
-| 6 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
-| 7 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | proposed | waits on FIN-018, FIN-019 |
-| 8 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008, FIN-018, FIN-019 |
-| 9 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-018, FIN-023 |
-| 10 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
-| 11 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
-| 12 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on FIN-019, PSA-004, INT-010 |
-| 13 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
-| 14 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
-| 15 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
-| 16 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
-| 17 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
-| 18 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
-| 19 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
-| 20 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, FIN-018, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
-| 21 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007 |
-| 22 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
-| 23 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
+| 1 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | in_progress | yes |
+| 2 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | in_progress | yes |
+| 3 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
+| 4 | FIN-001 Score the Finance knowledge base against a written question set | P1 | in_progress | yes |
+| 5 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008 |
+| 6 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-023 |
+| 7 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
+| 8 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
+| 9 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
+| 10 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
+| 11 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
+| 12 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
+| 13 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
+| 14 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
+| 15 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
+| 16 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
+| 17 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
+| 18 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007 |
+| 19 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
+| 20 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
 
 ## PSA app
 
@@ -157,7 +153,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 1 | PSA-018 Publish the project-side reporting line: who approves time and staffing for whom | P1 | in_progress | yes |
 | 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
 | 3 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
-| 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003, FIN-019 |
+| 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003 |
 | 5 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003 |
 | 6 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
 | 7 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
@@ -206,18 +202,17 @@ Owns: `assessment/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | in_progress | yes |
-| 2 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | in_progress | yes |
-| 3 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
+| 2 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
+| 3 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | yes |
 | 4 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
 | 5 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 6 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-008 |
-| 7 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 8 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
-| 9 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-008, ASM-022 |
-| 10 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
-| 11 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
-| 12 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
-| 13 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
+| 6 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
+| 7 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
+| 8 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-022 |
+| 9 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
+| 10 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
+| 11 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
+| 12 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
 
 ## Integration engine
 
@@ -242,7 +237,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-019, FIN-016 |
+| 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on INT-014 |
 | 3 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, MAP-016 |
 | 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023, HR-008 |
