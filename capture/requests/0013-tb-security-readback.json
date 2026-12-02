@@ -1,0 +1,8 @@
+{
+ "note": "TB-008: field names for the guided security checklist's read-back (security groups and domain security policies), with one page of each. GET only.",
+ "items": [
+  {"name": "tb_sec_describe", "describe": ["allSecurityGroups", "domainSecurityPolicies"]},
+  {"name": "tb_sec_groups", "query": "SELECT workdayID, type, inactive, context_Type, assignableRole FROM allSecurityGroups WHERE workday_Owned = false"},
+  {"name": "tb_sec_domains", "query": "SELECT workdayID, domainName, policyIsActive, viewSecurityGroups, modifySecurityGroups, getSecurityGroups, putSecurityGroups FROM domainSecurityPolicies WHERE domainName = \"Job Information\""}
+ ]
+}
