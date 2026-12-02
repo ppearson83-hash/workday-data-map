@@ -26,6 +26,23 @@ class Fix(Hr):
         self.decide(approver, self.task(r['bp_instance_id'], 'manager_approval'))
         return int(self.val(f"select id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'job.changed'"))
 
+    def position(self, n, org=18):
+        self.sql(f"""insert into position (id, public_id, job_profile_id, supervisory_org_id, location_id, status, valid_during)
+          values ('{uid('position', n)}', 'POS-HR004-{n}', '{uid('job', 5)}', '{uid('sup', org)}', '{uid('location', 1)}',
+                  'open', daterange('2020-01-01', null)) on conflict do nothing""")
+        return uid('position', n)
+
+    def hire(self, given, position, on=None):
+        inp = {'person': {'given': given, 'family': 'Example'}, 'position_id': position, 'hire_date': (on or TODAY).isoformat(),
+               'worker_type': 'employee', 'pay': {'amount': 45000, 'currency': 'GBP', 'frequency': 'annual'}}
+        r = self.event(7, 'hire', inp, dry_run=False)
+        self.decide(18, self.task(r['bp_instance_id'], 'manager_approval'))
+        ev, e_id = self.val(f"select id || ',' || subject_id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'worker.hired'").split(',')
+        return int(ev), e_id
+
+    def held(self, e, on, col='position_id'):
+        return self.val(f"select {col} from assignment where employment_id = '{e}' and upper_inf(recorded_during) and valid_during @> date '{on}'")
+
     def checksum(self):
         return self.val("""select md5(string_agg(x, '|' order by x)) from (
           select format('a %s %s %s %s %s %s %s %s %s %s', employment_id, position_id, job_profile_id, supervisory_org_id,
@@ -105,6 +122,9 @@ def test_correcting_pay_and_the_preview(w):
     assert [x['event_id'] for x in p['later_events']] == [later]
     assert p['exported_payroll_periods'][0]['reference'] == 'PAY-TEST'
     assert 'HR-004-PAYROLL-EXPORTED' in {x['rule_id'] for x in p['warnings']}
+    # Exported periods are for those who may correct, not every colleague.
+    assert w.ok(7, 'select count(*) from payroll_export;') == '1'
+    assert w.ok(43, 'select count(*) from payroll_export;') == '0'
     w.correct(7, ev, {'pay': {'amount': 48000}}, dry_run=False)
     assert w.val(f"select amount from compensation where employment_id = '{emp(48)}' and upper_inf(recorded_during) and valid_during @> date '{d}'") == '48000.00'
     # Pay never goes into the general log.
@@ -146,6 +166,94 @@ def test_who_may_correct_and_rescind(w):
     for q in ("select hr_rebuild(id) from employment limit 1;", "insert into event_detail (event_id, employment_id, table_name, class, data) values (1, null, 'assignment', 'employment', '{}');"):
         r = w.as_(7, q)
         assert r.returncode and 'permission denied' in r.stderr, r.stderr
+
+
+def test_staffing_events_are_written_only_by_the_hr_functions(w):
+    d = next_month()
+    ev = w.change(emp(42), d.isoformat(), {'fte': 0.9})
+    # The approver (person 6) may append events about the worker, but not rescind or correct their job change.
+    for q in (f"select core_append_event('note', 'employment', '{emp(42)}', p_rescinds_event_id => {ev});",
+              f"select core_append_event('job.changed', 'employment', '{emp(42)}', p_corrects_event_id => {ev});",
+              f"select core_append_event('job.changed', 'employment', '{emp(42)}', date '{d + datetime.timedelta(days=5)}');"):
+        r = w.as_(6, q)
+        assert r.returncode and 'hr_correct and hr_rescind only' in r.stderr, r.stderr
+    # Nor may the worker append a job change about themselves.
+    r = w.as_(42, f"select core_append_event('job.changed', 'employment', '{emp(42)}');")
+    assert r.returncode and ('hr_correct and hr_rescind only' in r.stderr or 'no access' in r.stderr), r.stderr
+    assert w.val(f"select status from event_log_status where id = {ev}") == 'in_effect'
+
+
+def test_a_corrected_hire_carries_through_later_changes(w):
+    p1, p2 = w.position(9002), w.position(9003)
+    hired, e = w.hire('Kit', p1)
+    later = next_month()
+    w.change(e, later.isoformat(), {'fte': 0.6})
+    # A caller's own temp table named like an internal one changes nothing (definer functions use none).
+    r = w.as_(7, f"""create temp table hr_fold (table_name text, row_key text, valid_during daterange, event_id bigint, data jsonb);
+      create function pg_temp.evil() returns trigger language plpgsql as $$ begin raise exception 'EVIL'; end $$;
+      create trigger evil before insert or delete on pg_temp.hr_fold for each row execute function pg_temp.evil();
+      select hr_correct({hired}, '{{"position_id": "{p2}"}}', false);""")
+    assert r.returncode == 0 and 'EVIL' not in r.stderr, r.stderr
+    assert w.held(e, TODAY) == p2
+    assert w.held(e, later) == p2                                   # not undone by the later change
+    assert float(w.held(e, later, 'fte')) == 0.6
+    assert w.val(f"select status from position where id = '{p1}'") == 'open'
+    assert w.val(f"select status from position where id = '{p2}'") == 'filled'
+
+
+def test_rescinding_a_change_keeps_later_changes_on_top(w):
+    d = next_month()
+    was = w.held(emp(43), d - datetime.timedelta(days=1), 'location_id')
+    loc = w.val(f"select location_id from position where location_id <> '{was}' order by location_id limit 1")
+    c1 = w.change(emp(43), d.isoformat(), {'location_id': loc})
+    w.change(emp(43), (d + datetime.timedelta(days=30)).isoformat(), {'fte': 0.5})
+    p = w.rescind(7, c1)
+    assert not p['blocked'] and 'HR-004-LATER-EVENTS' in {x['rule_id'] for x in p['warnings']}
+    w.rescind(7, c1, dry_run=False)
+    probe = d + datetime.timedelta(days=40)
+    assert w.held(emp(43), probe, 'location_id') == was
+    assert float(w.held(emp(43), probe, 'fte')) == 0.5
+
+
+def test_a_correction_of_a_correction_keeps_its_place(w):
+    d = next_month()
+    c1 = w.change(emp(47), d.isoformat(), {'fte': 0.9})
+    w.change(emp(47), (d + datetime.timedelta(days=30)).isoformat(), {'fte': 0.7})
+    c1b = w.correct(7, c1, {'fte': 0.8}, dry_run=False)['event_id']
+    p = w.correct(7, c1b, {'effective_date': (d + datetime.timedelta(days=60)).isoformat()})
+    assert p['blocked'] and 'HR-004-ORDER' in {x['rule_id'] for x in p['warnings']}
+    assert float(w.held(emp(47), d + datetime.timedelta(days=5), 'fte')) == 0.8
+    assert float(w.held(emp(47), d + datetime.timedelta(days=40), 'fte')) == 0.7
+    # One fix per worker per transaction: correcting the fresh correction at once is refused cleanly.
+    r = w.as_(7, f"select hr_correct((hr_correct({c1b}, '{{\"fte\": 0.75}}', false) ->> 'event_id')::bigint, '{{\"fte\": 0.7}}', false);")
+    assert r.returncode and 'in a new one' in r.stderr, r.stderr
+
+
+def test_a_correction_stays_within_reach_and_the_manager_follows_the_org(w):
+    d = next_month()
+    ev = w.change(emp(46), d.isoformat(), {'fte': 0.6})
+    w.sql(f"""insert into role_assignment (position_id, role_code, scope)
+      select position_id, 'hr_partner', 'org_subtree' from worker_current where person_id = '{pid(42)}'""")
+    try:
+        r = w.as_(42, f"""select hr_correct({ev}, '{{"supervisory_org_id": "{uid('sup', 30)}"}}', true);""")
+        assert r.returncode and 'that you may correct' in r.stderr, r.stderr
+        r = w.as_(7, f"""select hr_correct({ev}, '{{"manager_employment_id": "{emp(7)}"}}', true);""")
+        assert r.returncode and 'manager follows' in r.stderr, r.stderr
+        w.correct(7, ev, {'supervisory_org_id': uid('sup', 30)}, dry_run=False)
+        assert w.held(emp(46), d, 'supervisory_org_id') == uid('sup', 30)
+        assert w.held(emp(46), d, 'manager_employment_id') == (w.val(
+            f"select employment_id from hr_org_manager('{uid('sup', 30)}', '{d}', '{emp(46)}')") or '')
+    finally:
+        w.sql(f"""delete from role_assignment where role_code = 'hr_partner' and scope = 'org_subtree'
+          and position_id = (select position_id from worker_current where person_id = '{pid(42)}')""")
+
+
+def test_correcting_a_hire_date_moves_the_status(w):
+    hired, e = w.hire('Lou', w.position(9004))
+    assert w.val(f"select status from employment where id = '{e}'") == 'active'
+    w.correct(7, hired, {'effective_date': (TODAY + datetime.timedelta(days=40)).isoformat()}, dry_run=False)
+    assert w.val(f"select status || ' ' || hire_date from employment where id = '{e}'") == f"pre_hire {TODAY + datetime.timedelta(days=40)}"
+    assert w.held(e, TODAY) in (None, '')
 
 
 def test_replaying_the_events_reproduces_the_projections(w):

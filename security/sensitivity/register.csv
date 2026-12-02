@@ -1322,3 +1322,4 @@ core,payroll_export,company_id,internal,Which payroll periods were exported.,blu
 core,payroll_export,period,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql

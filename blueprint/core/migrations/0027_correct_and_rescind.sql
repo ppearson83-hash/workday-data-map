@@ -1,21 +1,27 @@
 -- HR-004, migration 0027: correct and rescind a hire or job change in one step, and see a worker's timeline as of
 -- a business date and as known at a past moment.
 --
--- * event_detail holds what each worker.hired or job.changed event set in the projections: the assignment, each
---   org membership and each pay component, from the event's effective date. Its rows sit in the class of what they
---   hold (employment, compensation), so pay never enters the general event payload. A trigger records it whenever a
---   projection row starts on its event's date (HR-002's apply, loads, the seed); a correction writes its own.
--- * hr_project(employment) folds the in-effect events (not rescinded, not superseded by a correction) by effective
---   date into versions. hr_rebuild(employment) makes the current projection rows equal that fold: rows that no
---   longer hold are closed (recorded_during ends now) and new ones added, so as-known questions about earlier
---   moments still see the old values. Replaying every employment from event_log gives the same rows (tested).
+-- * event_detail holds what each worker.hired or job.changed event changed in the projections: the fields of the
+--   assignment, each org membership and each pay component that differ from what held before (everything, for the
+--   first version), from the event's effective date. Its rows sit in the class of what they hold (employment,
+--   compensation), so pay never enters the general event payload. A trigger records it whenever a projection row
+--   starts on its event's date (HR-002's apply, loads, the seed); a correction writes its own.
+-- * hr_project(employment) merges the in-effect events (not rescinded, not superseded by a correction) by effective
+--   date into versions; a correction takes the place of the event it corrects. So a corrected hire carries through
+--   later changes, and a rescinded change leaves later ones applied on top of what came before. hr_rebuild(employment)
+--   makes the current projection rows written for staffing events equal that fold: rows that no longer hold are
+--   closed (recorded_during ends now) and new ones added, so as-known questions about earlier moments still see the
+--   old values. Replaying every employment from event_log gives the same rows (tested).
 -- * hr_correct(event, changes, dry_run) and hr_rescind(event, reason, dry_run): dry run by default. The preview names
 --   the fields before and after, later events on the same worker, and exported payroll periods the change reaches.
 --   Applying writes one event (corrects_event_id or rescinds_event_id set; the original row is never changed) and
 --   rebuilds. Rescinding a hire leaves no current assignment and makes the employment a no-show (HR-022).
 -- * hr_timeline(employment, known_at) lists the versions and events as they were known at known_at.
--- Who may: bp_action_policy rows with action correct or rescind (HR partner, HR admin), within their role's scope.
--- Agents may preview only (human_only, SEC-002).
+-- Who may: bp_action_policy rows with action correct or rescind (HR partner, HR admin), within their role's scope,
+-- for the worker and for any team or position the correction moves them to. Agents may preview only (human_only,
+-- SEC-002). Staffing events, and rescinds or corrections of them, are written only through these functions and
+-- HR-002's approval: a guard on event_log refuses core_append_event's. One fix per event (unique index) and fixes of
+-- one worker queue on a lock.
 
 -- ---------------------------------------------------------------------------------------------------------------
 create table event_detail (
@@ -53,55 +59,27 @@ revoke all on event_detail, payroll_export from public;
 grant select on event_detail, payroll_export to core_app;
 create policy event_detail_read on event_detail for select to core_app
   using (core_can_employment(employment_id, class));
-create policy payroll_export_read on payroll_export for select to core_app using (core_person_id() is not null);
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Recording: a projection row that starts on its event's effective date is what that event set.
-create function hr_detail_of(p_table text, r jsonb) returns jsonb language sql immutable as $$
-  select case p_table
-    when 'assignment' then jsonb_build_object('position_id', r -> 'position_id', 'job_profile_id', r -> 'job_profile_id',
-           'supervisory_org_id', r -> 'supervisory_org_id', 'manager_employment_id', r -> 'manager_employment_id',
-           'time_type', r -> 'time_type', 'fte', r -> 'fte', 'location_id', r -> 'location_id')
-    when 'org_assignment' then jsonb_build_object('org_unit_id', r -> 'org_unit_id')
-    else jsonb_build_object('amount', r -> 'amount', 'currency', r -> 'currency', 'frequency', r -> 'frequency',
-                            'pay_grade', r -> 'pay_grade') end
+-- Ordering. Events fold by effective date; a correction takes the place of the event it corrects (its root), so a
+-- correction of a correction never jumps past events that were already there.
+create function hr_event_root(p_event bigint) returns bigint language sql stable security definer as $$
+  with recursive r (id, up) as (
+    select id, corrects_event_id from event_log where id = p_event
+    union all
+    select e.id, e.corrects_event_id from event_log e join r on e.id = r.up)
+  select id from r where up is null
 $$;
 
-create function hr_detail_record() returns trigger language plpgsql security definer as $$
-declare e event_log; r jsonb := to_jsonb(new); k text;
-begin
-  if not upper_inf(new.recorded_during) or isempty(new.valid_during) then
-    return null;
-  end if;
-  select * into e from event_log where id = new.event_id;
-  if e.event_type not in ('worker.hired', 'job.changed') or lower(new.valid_during) is distinct from e.effective_date then
-    return null;
-  end if;
-  k := case tg_table_name when 'assignment' then '' when 'org_assignment' then r ->> 'org_type' else r ->> 'component' end;
-  insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
-  values (e.id, new.employment_id, tg_table_name, k,
-          case tg_table_name when 'compensation' then 'compensation' else 'employment' end, hr_detail_of(tg_table_name, r))
-  on conflict do nothing;
-  return null;
-end $$;
-create trigger assignment_detail after insert on assignment for each row execute function hr_detail_record();
-create trigger org_assignment_detail after insert on org_assignment for each row execute function hr_detail_record();
-create trigger compensation_detail after insert on compensation for each row execute function hr_detail_record();
+-- jsonb objects merged left to right: the fold of field changes.
+create aggregate hr_merge(jsonb) (sfunc = jsonb_concat, stype = jsonb, initcond = '{}');
 
--- Backfill: what existing events set, from the rows that start on their dates.
-insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
-select e.id, x.employment_id, x.t, x.k, x.c, hr_detail_of(x.t, x.r)
-from (select employment_id, event_id, valid_during, recorded_during, 'assignment' t, '' k, 'employment' c, to_jsonb(a) r from assignment a
-      union all
-      select employment_id, event_id, valid_during, recorded_during, 'org_assignment', org_type, 'employment', to_jsonb(o) from org_assignment o
-      union all
-      select employment_id, event_id, valid_during, recorded_during, 'compensation', component, 'compensation', to_jsonb(c) from compensation c) x
-join event_log e on e.id = x.event_id
-where upper_inf(x.recorded_during) and not isempty(x.valid_during) and lower(x.valid_during) = e.effective_date
-  and e.event_type in ('worker.hired', 'job.changed')
-on conflict do nothing;
+-- The fields of p_full that differ from p_before.
+create function hr_delta(p_full jsonb, p_before jsonb) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_object_agg(k.key, k.value), '{}') from jsonb_each(p_full) k
+  where coalesce(p_before, '{}') -> k.key is distinct from k.value
+$$;
 
--- ---------------------------------------------------------------------------------------------------------------
 -- Events in effect for an employment: staffing events not rescinded and not superseded by a correction.
 create function hr_events_in_effect(p_employment uuid, p_known_at timestamptz default now())
 returns setof event_log language sql stable security definer as $$
@@ -113,45 +91,175 @@ returns setof event_log language sql stable security definer as $$
   order by e.effective_date, e.id
 $$;
 
+-- What one projection row held just before the event at (p_date, p_root): every earlier event's changes merged.
+create function hr_state_before(p_employment uuid, p_table text, p_key text, p_date date, p_root bigint)
+returns jsonb language sql stable security definer as $$
+  select coalesce(hr_merge(x.data order by x.effective_date, x.root), '{}')
+  from (select dt.data, ev.effective_date, hr_event_root(ev.id) root
+        from hr_events_in_effect(p_employment) ev
+        join event_detail dt on dt.event_id = ev.id and dt.table_name = p_table and dt.row_key = p_key) x
+  where (x.effective_date, x.root) < (p_date, p_root)
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Recording: a projection row that starts on its event's effective date is what that event set. Only the fields
+-- the event changed are kept (all of them for the first version), so correcting an earlier event carries forward
+-- through later ones, and rescinding a change leaves later changes applied on top of what came before.
+create function hr_detail_of(p_table text, r jsonb) returns jsonb language sql immutable as $$
+  select case p_table
+    when 'assignment' then jsonb_build_object('position_id', r -> 'position_id', 'job_profile_id', r -> 'job_profile_id',
+           'supervisory_org_id', r -> 'supervisory_org_id', 'manager_employment_id', r -> 'manager_employment_id',
+           'time_type', r -> 'time_type', 'fte', r -> 'fte', 'location_id', r -> 'location_id')
+    when 'org_assignment' then jsonb_build_object('org_unit_id', r -> 'org_unit_id')
+    else jsonb_build_object('amount', r -> 'amount', 'currency', r -> 'currency', 'frequency', r -> 'frequency',
+                            'pay_grade', r -> 'pay_grade') end
+$$;
+
+create function hr_detail_capture(e event_log, p_employment uuid, p_table text, r jsonb) returns void
+language plpgsql volatile security definer as $$
+declare k text := case p_table when 'assignment' then '' when 'org_assignment' then r ->> 'org_type' else r ->> 'component' end;
+begin
+  if exists (select 1 from event_detail where event_id = e.id and table_name = p_table and row_key = k) then
+    return;
+  end if;
+  insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
+  values (e.id, p_employment, p_table, k, case p_table when 'compensation' then 'compensation' else 'employment' end,
+          hr_delta(hr_detail_of(p_table, r), hr_state_before(p_employment, p_table, k, e.effective_date, hr_event_root(e.id))));
+end $$;
+
+create function hr_detail_record() returns trigger language plpgsql security definer as $$
+declare e event_log;
+begin
+  if not upper_inf(new.recorded_during) or isempty(new.valid_during) then
+    return null;
+  end if;
+  select * into e from event_log where id = new.event_id;
+  if e.event_type in ('worker.hired', 'job.changed') and lower(new.valid_during) = e.effective_date then
+    perform hr_detail_capture(e, new.employment_id, tg_table_name, to_jsonb(new));
+  end if;
+  return null;
+end $$;
+create trigger assignment_detail after insert on assignment for each row execute function hr_detail_record();
+create trigger org_assignment_detail after insert on org_assignment for each row execute function hr_detail_record();
+create trigger compensation_detail after insert on compensation for each row execute function hr_detail_record();
+
+-- Backfill: what existing events set, from the rows that start on their dates, oldest first.
+do $$ declare x record; begin
+  for x in
+    select e, r.employment_id, r.t, r.r
+    from (select employment_id, event_id, valid_during, recorded_during, 'assignment' t, to_jsonb(a) r from assignment a
+          union all
+          select employment_id, event_id, valid_during, recorded_during, 'org_assignment', to_jsonb(o) from org_assignment o
+          union all
+          select employment_id, event_id, valid_during, recorded_during, 'compensation', to_jsonb(c) from compensation c) r
+    join event_log e on e.id = r.event_id
+    where upper_inf(r.recorded_during) and not isempty(r.valid_during) and lower(r.valid_during) = e.effective_date
+      and e.event_type in ('worker.hired', 'job.changed')
+    order by r.employment_id, e.effective_date, e.id
+  loop
+    perform hr_detail_capture(x.e, x.employment_id, x.t, x.r);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Staffing events (hires, job changes, their corrections and rescinds) are written only by hr_event's approval,
+-- hr_correct and hr_rescind. While one writes it marks its transaction here (never granted); in a signed-in session
+-- core_append_event may otherwise append a job change or rescind a hire the caller approved.
+create unlogged table hr_staffing_writing (xact bigint primary key);
+alter table hr_staffing_writing enable row level security;
+alter table hr_staffing_writing force row level security;
+revoke all on hr_staffing_writing from public;
+comment on table hr_staffing_writing is 'Internal to HR-004: set while a staffing event is being written. Never granted.';
+
+create function hr_staffing_event_guard() returns trigger language plpgsql security definer as $$
+begin
+  if core_in_session() and not exists (select 1 from hr_staffing_writing where xact = txid_current())
+     and (new.event_type like any (array['worker.hired%', 'job.changed%'])
+          or exists (select 1 from event_log x where x.id in (new.corrects_event_id, new.rescinds_event_id)
+                     and x.event_type like any (array['worker.hired%', 'job.changed%']))) then
+    raise exception 'event_log: hires and job changes are recorded by hr_event, hr_correct and hr_rescind only'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger event_log_staffing_guard before insert on event_log for each row execute function hr_staffing_event_guard();
+
+-- One correction or rescind per staffing event, even when two arrive at once.
+create unique index event_log_staffing_fixed_once on event_log (coalesce(corrects_event_id, rescinds_event_id))
+  where event_type like any (array['worker.hired%', 'job.changed%'])
+    and coalesce(corrects_event_id, rescinds_event_id) is not null;
+
+-- An approved hire or job change (0026) is applied with the marker set, and a job change queues behind any
+-- correction or rebuild of the same worker.
+create or replace function hr_event_instance_approved() returns trigger language plpgsql security definer as $$
+declare ev bigint;
+begin
+  if new.bp_type not in ('hire', 'change_job') or new.status is not distinct from old.status then
+    return new;
+  end if;
+  if old.status = 'completed' then
+    new.status := 'completed';
+    return new;
+  end if;
+  if new.status = 'approved' then
+    if new.bp_type = 'change_job' then
+      perform pg_advisory_xact_lock(hashtext('hr_rebuild:' || (new.input -> 'request' ->> 'employment_id')));
+    end if;
+    insert into hr_staffing_writing (xact) values (txid_current()) on conflict do nothing;
+    ev := hr_event_apply(new);
+    delete from hr_staffing_writing where xact = txid_current();
+    new.status := 'completed';
+    if new.subject_id is null then
+      new.subject_type := 'employment';
+      new.subject_id := (select subject_id from event_log where id = ev);
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- The fold: versions of each projection row, from the events in effect.
 create function hr_project(p_employment uuid)
 returns table (table_name text, row_key text, valid_during daterange, event_id bigint, data jsonb)
 language sql stable security definer as $$
-  with ev as (select e.id, e.effective_date from hr_events_in_effect(p_employment) e),
-  d as (select dt.table_name, dt.row_key, ev.effective_date, ev.id, dt.data
+  with ev as (select e.id, e.effective_date, hr_event_root(e.id) root from hr_events_in_effect(p_employment) e),
+  d as (select dt.table_name, dt.row_key, ev.effective_date, ev.root, ev.id, dt.data
         from ev join event_detail dt on dt.event_id = ev.id),
-  v as (select d.*, lead(d.effective_date) over (partition by d.table_name, d.row_key order by d.effective_date, d.id) as next_date
+  v as (select d.table_name, d.row_key, d.effective_date, d.id,
+               hr_merge(d.data) over (partition by d.table_name, d.row_key order by d.effective_date, d.root
+                                      rows between unbounded preceding and current row) as data,
+               lead(d.effective_date) over (partition by d.table_name, d.row_key order by d.effective_date, d.root) as next_date
         from d)
   select v.table_name, v.row_key, daterange(v.effective_date, v.next_date), v.id, v.data
   from v where v.next_date is null or v.next_date > v.effective_date
 $$;
 
--- Make the current projection rows equal the fold. Returns the number of rows closed plus added.
+-- Make the current projection rows equal the fold. Only rows written for a staffing event are touched; rows from
+-- any other writer are left as they are. Returns the number of rows closed plus added.
 create function hr_rebuild(p_employment uuid) returns int language plpgsql volatile security definer as $$
 declare n int := 0; m int; pos uuid[];
 begin
   perform pg_advisory_xact_lock(hashtext('hr_rebuild:' || p_employment));
-  create temp table if not exists pg_temp.hr_fold (table_name text, row_key text, valid_during daterange, event_id bigint, data jsonb)
-    on commit drop;
-  delete from pg_temp.hr_fold;
-  insert into pg_temp.hr_fold select * from hr_project(p_employment);
   pos := array(select a.position_id from assignment a where a.employment_id = p_employment and upper_inf(a.recorded_during)
-               union select (f.data ->> 'position_id')::uuid from pg_temp.hr_fold f where f.table_name = 'assignment');
+               union select (f.data ->> 'position_id')::uuid from hr_project(p_employment) f where f.table_name = 'assignment');
 
   update assignment a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and not exists (select 1 from pg_temp.hr_fold f where f.table_name = 'assignment' and f.valid_during = a.valid_during
+    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
+    and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'assignment' and f.valid_during = a.valid_during
                     and f.event_id = a.event_id and f.data = hr_detail_of('assignment', to_jsonb(a)));
   get diagnostics m = row_count; n := n + m;
   update org_assignment a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and not exists (select 1 from pg_temp.hr_fold f where f.table_name = 'org_assignment' and f.row_key = a.org_type
+    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
+    and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'org_assignment' and f.row_key = a.org_type
                     and f.valid_during = a.valid_during and f.event_id = a.event_id
                     and f.data = hr_detail_of('org_assignment', to_jsonb(a)));
   get diagnostics m = row_count; n := n + m;
   update compensation a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and not exists (select 1 from pg_temp.hr_fold f where f.table_name = 'compensation' and f.row_key = a.component
+    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
+    and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'compensation' and f.row_key = a.component
                     and f.valid_during = a.valid_during and f.event_id = a.event_id
                     and f.data = hr_detail_of('compensation', to_jsonb(a)));
   get diagnostics m = row_count; n := n + m;
@@ -161,14 +269,14 @@ begin
   select p_employment, (f.data ->> 'position_id')::uuid, (f.data ->> 'job_profile_id')::uuid, (f.data ->> 'supervisory_org_id')::uuid,
          (f.data ->> 'manager_employment_id')::uuid, f.data ->> 'time_type', (f.data ->> 'fte')::numeric,
          (f.data ->> 'location_id')::uuid, f.valid_during, f.event_id
-  from pg_temp.hr_fold f where f.table_name = 'assignment'
+  from hr_project(p_employment) f where f.table_name = 'assignment'
     and not exists (select 1 from assignment a where a.employment_id = p_employment and upper_inf(a.recorded_during)
                     and a.valid_during = f.valid_during and a.event_id = f.event_id)
   order by f.valid_during;
   get diagnostics m = row_count; n := n + m;
   insert into org_assignment (employment_id, org_unit_id, org_type, valid_during, event_id)
   select p_employment, (f.data ->> 'org_unit_id')::uuid, f.row_key, f.valid_during, f.event_id
-  from pg_temp.hr_fold f where f.table_name = 'org_assignment'
+  from hr_project(p_employment) f where f.table_name = 'org_assignment'
     and not exists (select 1 from org_assignment a where a.employment_id = p_employment and upper_inf(a.recorded_during)
                     and a.org_type = f.row_key and a.valid_during = f.valid_during and a.event_id = f.event_id)
   order by f.valid_during;
@@ -176,7 +284,7 @@ begin
   insert into compensation (employment_id, component, amount, currency, frequency, pay_grade, valid_during, event_id)
   select p_employment, f.row_key, (f.data ->> 'amount')::numeric, f.data ->> 'currency', f.data ->> 'frequency',
          f.data ->> 'pay_grade', f.valid_during, f.event_id
-  from pg_temp.hr_fold f where f.table_name = 'compensation'
+  from hr_project(p_employment) f where f.table_name = 'compensation'
     and not exists (select 1 from compensation a where a.employment_id = p_employment and upper_inf(a.recorded_during)
                     and a.component = f.row_key and a.valid_during = f.valid_during and a.event_id = f.event_id)
   order by f.valid_during;
@@ -191,27 +299,48 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- What a correction or rescind of p_event would reach.
+-- May the signed-in person take p_action on p_bp_type for someone in these orgs? (hr_can_initiate, for any action.)
+create function hr_can_act(p_bp_type text, p_action text, p_orgs uuid[]) returns boolean
+language sql stable security definer as $$
+  select exists (
+    select 1 from core_my_roles() r
+    join bp_action_policy p on p.role_code = r.role_code and p.bp_type = p_bp_type and p.action = p_action
+    join role_definition d on d.code = r.role_code and d.implicit_scope is null
+    where case r.scope
+            when 'all' then true
+            when 'org' then r.org_unit_id = any(p_orgs)
+            when 'org_subtree' then exists (select 1 from org_closure c
+                                            where c.ancestor_id = r.org_unit_id and c.descendant_id = any(p_orgs))
+            else false end)
+$$;
+
+-- Who may see exported payroll periods: those who may correct or rescind.
+create function hr_may_fix() returns boolean language sql stable security definer as $$
+  select exists (select 1 from core_my_roles() r join bp_action_policy p on p.role_code = r.role_code
+                 where p.action in ('correct', 'rescind'))
+$$;
+create policy payroll_export_read on payroll_export for select to core_app using (hr_may_fix());
+
+-- Queue behind any other fix or approval for the same worker, then check what a correction or rescind would reach.
 create function hr_fix_target(p_event bigint, p_action text)
-returns event_log language plpgsql stable security definer as $$
+returns event_log language plpgsql volatile security definer as $$
 declare e event_log; typ text;
 begin
+  perform pg_advisory_xact_lock(hashtext('hr_rebuild:' || coalesce((select subject_id::text from event_log where id = p_event), '')));
   select * into e from event_log where id = p_event;
   typ := case e.event_type when 'worker.hired' then 'hire' when 'job.changed' then 'change_job' end;
   -- An event you may not fix looks the same as one that does not exist.
   if e.id is null or typ is null or e.subject_type <> 'employment'
      or (select person_id from employment where id = e.subject_id) = core_person_id()
-     or not exists (
-       select 1 from core_my_roles() r
-       join bp_action_policy p on p.role_code = r.role_code and p.bp_type = typ and p.action = p_action
-       join role_definition d on d.code = r.role_code and d.implicit_scope is null
-       where case r.scope
-               when 'all' then true
-               when 'org' then r.org_unit_id in (select core_person_orgs((select person_id from employment where id = e.subject_id)))
-               when 'org_subtree' then exists (select 1 from org_closure c where c.ancestor_id = r.org_unit_id
-                                               and c.descendant_id in (select core_person_orgs((select person_id from employment where id = e.subject_id))))
-               else false end) then
+     or not hr_can_act(typ, p_action, array(select core_person_orgs((select person_id from employment where id = e.subject_id)))) then
     raise exception 'hr_%: no event % that you may %', p_action, p_event, p_action using errcode = 'insufficient_privilege';
+  end if;
+  -- A worker's projection rows are closed once per transaction: one fix per worker per transaction.
+  if exists (select 1 from event_log x where x.subject_type = 'employment' and x.subject_id = e.subject_id
+             and x.recorded_at = now() and coalesce(x.corrects_event_id, x.rescinds_event_id) is not null
+             and x.event_type like any (array['worker.hired%', 'job.changed%'])) then
+    raise exception 'hr_%: this worker was already corrected in this transaction; % event % in a new one', p_action, p_action, p_event
+      using errcode = 'invalid_parameter_value';
   end if;
   if exists (select 1 from event_log x where x.rescinds_event_id = e.id) then
     raise exception 'hr_%: event % is rescinded', p_action, p_event using errcode = 'invalid_parameter_value';
@@ -229,66 +358,131 @@ create function hr_fix_impact(e event_log, p_from date) returns jsonb language s
     'later_events', (select coalesce(jsonb_agg(jsonb_build_object('event_id', x.id, 'event_type', x.event_type,
                                                                    'effective_date', x.effective_date) order by x.effective_date, x.id), '[]')
                      from hr_events_in_effect(e.subject_id) x where x.id <> e.id
-                       and (x.effective_date > least(e.effective_date, p_from) or x.id > e.id)),
+                       and (x.effective_date, hr_event_root(x.id)) > (least(e.effective_date, p_from), hr_event_root(e.id))),
     'exported_payroll_periods', (select coalesce(jsonb_agg(jsonb_build_object('period', pe.period::text, 'exported_at', pe.exported_at,
                                                                               'reference', pe.reference) order by pe.period), '[]')
                                  from payroll_export pe where upper(pe.period) is null or upper(pe.period) > least(e.effective_date, p_from)))
 $$;
 
--- Correct: p_changes may hold effective_date, any of the assignment fields, pay {amount, currency, frequency},
--- and reason. Dry run by default.
+-- The window from p_from in which the worker holds the position an event sets: until a later event in effect moves
+-- them. Someone else holding that position in the window blocks a fix.
+create function hr_position_clash(e event_log, p_position uuid, p_from date) returns boolean
+language sql stable security definer as $$
+  with u as (select min(x.effective_date) until from hr_events_in_effect(e.subject_id) x
+             join event_detail dt on dt.event_id = x.id and dt.table_name = 'assignment' and dt.data ? 'position_id'
+             where x.id <> e.id and (x.effective_date, hr_event_root(x.id)) > (e.effective_date, hr_event_root(e.id)))
+  select p_position is not null and exists (
+    select 1 from assignment a, u where a.position_id = p_position and upper_inf(a.recorded_during)
+      and a.employment_id <> e.subject_id
+      and a.valid_during && daterange(p_from, case when u.until is null then null else greatest(u.until, p_from + 1) end))
+$$;
+
+-- Correct: p_changes may hold effective_date, position_id, job_profile_id, supervisory_org_id, time_type, fte,
+-- location_id, pay {amount, currency, frequency}, and reason. The manager follows the supervisory org. Dry run by
+-- default.
 create function hr_correct(p_event bigint, p_changes jsonb, p_dry_run boolean default true)
 returns jsonb language plpgsql volatile security definer as $$
 declare
-  e event_log := hr_fix_target(p_event, 'correct'); ch jsonb := coalesce(p_changes, '{}'); d date; f text;
-  a_old jsonb; a_new jsonb; p_old jsonb; p_new jsonb; diff jsonb := '[]'; warns jsonb := '[]'; ev bigint; emp employment;
-  nxt date; prev date; impact jsonb;
+  e event_log := hr_fix_target(p_event, 'correct'); ch jsonb := coalesce(p_changes, '{}'); d date; f text; typ text;
+  root bigint; b_a jsonb; a_old jsonb; a_new jsonb; o_eff jsonb; n_eff jsonb; pos "position";
+  b_p jsonb; p_old jsonb; p_new jsonb; po_eff jsonb; pn_eff jsonb;
+  diff jsonb := '[]'; warns jsonb := '[]'; ev bigint; emp employment; nxt date; prev date; impact jsonb;
 begin
+  if exists (select 1 from jsonb_object_keys(ch) k where k not in ('effective_date', 'position_id', 'job_profile_id',
+             'supervisory_org_id', 'time_type', 'fte', 'location_id', 'pay', 'reason')) then
+    raise exception 'hr_correct: changes may hold effective_date, position_id, job_profile_id, supervisory_org_id, time_type, fte, location_id, pay and reason (the manager follows the supervisory org)'
+      using errcode = 'invalid_parameter_value';
+  end if;
+  typ := case e.event_type when 'worker.hired' then 'hire' else 'change_job' end;
   d := coalesce((ch ->> 'effective_date')::date, e.effective_date);
+  root := hr_event_root(e.id);
   select * into emp from employment where id = e.subject_id;
+
+  -- The job: what held before the event, what the event changed, and what it would change now.
+  b_a := hr_state_before(e.subject_id, 'assignment', '', e.effective_date, root);
   select data into a_old from event_detail where event_id = e.id and table_name = 'assignment';
-  select data into p_old from event_detail where event_id = e.id and table_name = 'compensation' and row_key = 'base';
-  a_new := a_old;
-  foreach f in array array['position_id', 'job_profile_id', 'supervisory_org_id', 'manager_employment_id', 'time_type', 'fte', 'location_id'] loop
+  o_eff := b_a || coalesce(a_old, '{}');
+  a_new := coalesce(a_old, '{}');
+  foreach f in array array['position_id', 'job_profile_id', 'supervisory_org_id', 'time_type', 'fte', 'location_id'] loop
     if ch ? f then
-      a_new := jsonb_set(coalesce(a_new, '{}'), array[f], ch -> f);
+      a_new := a_new || jsonb_build_object(f, ch -> f);
     end if;
   end loop;
+  -- A new position must be open (or this worker's), exist on the date and be within the corrector's reach; it
+  -- brings its job profile, org and location unless they are given.
+  if (b_a || a_new) ->> 'position_id' is distinct from o_eff ->> 'position_id' then
+    select * into pos from "position" where id = ((b_a || a_new) ->> 'position_id')::uuid;
+    if pos.id is null or not hr_can_act(typ, 'correct', array[pos.supervisory_org_id]) then
+      raise exception 'hr_correct: no position % that you may use', (b_a || a_new) ->> 'position_id'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if not ch ? 'job_profile_id' then a_new := a_new || jsonb_build_object('job_profile_id', pos.job_profile_id); end if;
+    if not ch ? 'supervisory_org_id' then a_new := a_new || jsonb_build_object('supervisory_org_id', pos.supervisory_org_id); end if;
+    if not ch ? 'location_id' then a_new := a_new || jsonb_build_object('location_id', pos.location_id); end if;
+    if pos.status not in ('open', 'filled') then
+      warns := warns || hr_rule('HR-002-POSITION-NOT-OPEN', null, 'error', jsonb_build_object('status', pos.status),
+                                'Position ' || pos.public_id || ' is ' || pos.status || ', not open.');
+    end if;
+    if not (pos.valid_during @> d) then
+      warns := warns || hr_rule('HR-002-POSITION-DATES', null, 'error', jsonb_build_object('valid_during', pos.valid_during::text),
+                                'Position ' || pos.public_id || ' does not exist on ' || d || '.');
+    end if;
+  end if;
+  -- Another team must also be within reach, and brings that team's manager.
+  if (b_a || a_new) ->> 'supervisory_org_id' is distinct from o_eff ->> 'supervisory_org_id' then
+    if not hr_can_act(typ, 'correct', array[((b_a || a_new) ->> 'supervisory_org_id')::uuid]) then
+      raise exception 'hr_correct: no event % that you may correct', p_event using errcode = 'insufficient_privilege';
+    end if;
+    a_new := a_new || jsonb_build_object('manager_employment_id',
+      (select h.employment_id from hr_org_manager(((b_a || a_new) ->> 'supervisory_org_id')::uuid, d, e.subject_id) h));
+  end if;
+  n_eff := b_a || a_new;
+
+  -- Pay: only for someone who may change this worker's pay.
+  b_p := hr_state_before(e.subject_id, 'compensation', 'base', e.effective_date, root);
+  select data into p_old from event_detail where event_id = e.id and table_name = 'compensation' and row_key = 'base';
+  po_eff := case when p_old is not null then b_p || p_old end;
   p_new := p_old;
-  if ch -> 'pay' is not null then
-    p_new := coalesce(p_old, jsonb_build_object('currency', null, 'frequency', 'annual', 'pay_grade', null)) || (ch -> 'pay');
-    if (p_new ->> 'amount')::numeric is null or (p_new ->> 'amount')::numeric <= 0 or p_new ->> 'currency' is null then
+  pn_eff := po_eff;
+  if ch ? 'pay' then
+    if not core_can_employment(e.subject_id, 'compensation', true) then
+      raise exception 'hr_correct: no access to change this worker''s pay' using errcode = 'insufficient_privilege';
+    end if;
+    p_new := coalesce(p_old, '{}') || (select coalesce(jsonb_object_agg(k.key, k.value), '{}') from jsonb_each(ch -> 'pay') k
+                                       where k.key in ('amount', 'currency', 'frequency'));
+    if p_old is null and b_p = '{}' then
+      p_new := jsonb_build_object('currency', null, 'frequency', 'annual', 'pay_grade', null) || p_new;
+    end if;
+    pn_eff := b_p || p_new;
+    if (pn_eff ->> 'amount')::numeric is null or (pn_eff ->> 'amount')::numeric <= 0 or pn_eff ->> 'currency' is null then
       raise exception 'hr_correct: pay needs an amount above zero and a currency' using errcode = 'invalid_parameter_value';
     end if;
   end if;
+
   if d is distinct from e.effective_date then
     diff := diff || jsonb_build_object('field', 'effective_date', 'before', e.effective_date, 'after', d);
   end if;
-  for f in select k from jsonb_object_keys(coalesce(a_new, '{}')) k loop
-    if a_new -> f is distinct from a_old -> f then
-      diff := diff || jsonb_build_object('field', f, 'before', a_old -> f, 'after', a_new -> f);
+  for f in select k from jsonb_object_keys(n_eff || o_eff) k order by k loop
+    if n_eff -> f is distinct from o_eff -> f then
+      diff := diff || jsonb_build_object('field', f, 'before', o_eff -> f, 'after', n_eff -> f);
     end if;
   end loop;
-  if p_new is distinct from p_old then
-    diff := diff || jsonb_build_object('field', 'pay', 'before', p_old, 'after', p_new);
+  if pn_eff is distinct from po_eff then
+    diff := diff || jsonb_build_object('field', 'pay', 'before', po_eff, 'after', pn_eff);
   end if;
   if jsonb_array_length(diff) = 0 then
     warns := warns || hr_rule('HR-004-NO-CHANGE', null, 'error', '{}', 'Nothing would change.');
   end if;
   -- The corrected event keeps its place among the worker's events.
-  select max(x.effective_date) into prev from hr_events_in_effect(e.subject_id) x where x.id <> e.id and x.effective_date <= e.effective_date and x.id < e.id;
-  select min(x.effective_date) into nxt from hr_events_in_effect(e.subject_id) x where x.id <> e.id and x.effective_date >= e.effective_date and x.id > e.id;
-  if e.event_type = 'job.changed' and (d <= prev or d >= nxt) then
+  select max(x.effective_date) into prev from hr_events_in_effect(e.subject_id) x
+  where x.id <> e.id and (x.effective_date, hr_event_root(x.id)) < (e.effective_date, root);
+  select min(x.effective_date) into nxt from hr_events_in_effect(e.subject_id) x
+  where x.id <> e.id and (x.effective_date, hr_event_root(x.id)) > (e.effective_date, root);
+  if d is distinct from e.effective_date and (d <= prev or d >= nxt) then
     warns := warns || hr_rule('HR-004-ORDER', null, 'error', jsonb_build_object('after', prev, 'before', nxt),
                               'The new date must stay between the worker''s neighbouring events (' || coalesce(prev::text, '-') || ' and ' || coalesce(nxt::text, '-') || ').');
   end if;
-  if e.event_type = 'worker.hired' and d >= nxt then
-    warns := warns || hr_rule('HR-004-ORDER', null, 'error', jsonb_build_object('before', nxt),
-                              'The hire date must stay before the worker''s next change on ' || nxt || '.');
-  end if;
-  if (a_new ->> 'position_id') is distinct from (a_old ->> 'position_id') and exists (
-       select 1 from assignment x where x.position_id = (a_new ->> 'position_id')::uuid and upper_inf(x.recorded_during)
-         and x.employment_id <> e.subject_id and x.valid_during && daterange(d, null)) then
+  if hr_position_clash(e, (n_eff ->> 'position_id')::uuid, d) then
     warns := warns || hr_rule('HR-002-POSITION-FILLED', null, 'error', '{}', 'That position is held by someone else from ' || d || '.');
   end if;
   if least(d, e.effective_date) < current_date then
@@ -296,6 +490,10 @@ begin
                               'Back-dated: the change reaches ' || least(d, e.effective_date) || ', before today.');
   end if;
   impact := hr_fix_impact(e, d);
+  if jsonb_array_length(impact -> 'later_events') > 0 then
+    warns := warns || hr_rule('HR-004-LATER-EVENTS', null, 'info', '{}',
+                              'Later changes to this worker stay, applied on top of the corrected values.');
+  end if;
   if jsonb_array_length(impact -> 'exported_payroll_periods') > 0 then
     warns := warns || hr_rule('HR-004-PAYROLL-EXPORTED', null, 'warning', jsonb_build_object('periods', impact -> 'exported_payroll_periods'),
                               'Payroll already exported for a period this reaches: send payroll the correction.');
@@ -314,20 +512,30 @@ begin
       using errcode = 'insufficient_privilege';
   end if;
 
+  insert into hr_staffing_writing (xact) values (txid_current()) on conflict do nothing;
   ev := core_insert_event(e.event_type, 'employment', e.subject_id, d,
           e.payload || jsonb_build_object('corrected_fields', (select coalesce(jsonb_agg(x ->> 'field'), '[]') from jsonb_array_elements(diff) x)),
           jsonb_build_object('effective_date', e.effective_date), coalesce(ch ->> 'reason', 'correction'), null,
           e.bp_instance_id, null, e.id, null);
+  delete from hr_staffing_writing where xact = txid_current();
   insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
   select ev, employment_id, table_name, row_key, class,
          case when table_name = 'assignment' then a_new when table_name = 'compensation' and row_key = 'base' then p_new else data end
   from event_detail where event_id = e.id;
+  if a_old is null then
+    insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
+    values (ev, e.subject_id, 'assignment', '', 'employment', a_new);
+  end if;
   if p_new is not null and p_old is null then
     insert into event_detail (event_id, employment_id, table_name, row_key, class, data)
     values (ev, e.subject_id, 'compensation', 'base', 'compensation', p_new);
   end if;
+  -- A corrected hire date moves the employment's start, and its status follows (pre-hire until the start).
   if e.event_type = 'worker.hired' and d is distinct from emp.hire_date then
-    update employment set hire_date = d, original_hire_date = case when original_hire_date = emp.hire_date then d else original_hire_date end
+    update employment set hire_date = d,
+      original_hire_date = case when original_hire_date = emp.hire_date then d else original_hire_date end,
+      status = case when status in ('active', 'pre_hire') then case when d > current_date then 'pre_hire' else 'active' end
+                    else status end
     where id = emp.id;
   end if;
   perform hr_rebuild(e.subject_id);
@@ -337,11 +545,24 @@ end $$;
 create function hr_rescind(p_event bigint, p_reason text default null, p_dry_run boolean default true)
 returns jsonb language plpgsql volatile security definer as $$
 declare e event_log := hr_fix_target(p_event, 'rescind'); ev bigint; impact jsonb; warns jsonb := '[]'; emp employment;
+  back jsonb;
 begin
   select * into emp from employment where id = e.subject_id;
   impact := hr_fix_impact(e, e.effective_date);
   if e.event_type = 'worker.hired' and jsonb_array_length(impact -> 'later_events') > 0 then
     warns := warns || hr_rule('HR-004-LATER-EVENTS', null, 'error', '{}', 'Rescind the later changes to this worker first.');
+  end if;
+  if e.event_type = 'job.changed' then
+    -- Without this change the worker goes back to the position held before it, until a later change moves them.
+    back := hr_state_before(e.subject_id, 'assignment', '', e.effective_date, hr_event_root(e.id));
+    if hr_position_clash(e, (back ->> 'position_id')::uuid, e.effective_date) then
+      warns := warns || hr_rule('HR-002-POSITION-FILLED', null, 'error', '{}',
+                                'The position this worker held before is now held by someone else.');
+    end if;
+    if jsonb_array_length(impact -> 'later_events') > 0 then
+      warns := warns || hr_rule('HR-004-LATER-EVENTS', null, 'info', '{}',
+                                'Later changes to this worker stay, applied on top of what held before this change.');
+    end if;
   end if;
   if jsonb_array_length(impact -> 'exported_payroll_periods') > 0 then
     warns := warns || hr_rule('HR-004-PAYROLL-EXPORTED', null, 'warning', jsonb_build_object('periods', impact -> 'exported_payroll_periods'),
@@ -359,9 +580,11 @@ begin
     raise exception 'hr_rescind: a rescind is made by the person, not by an agent (human_only); a dry run is allowed'
       using errcode = 'insufficient_privilege';
   end if;
+  insert into hr_staffing_writing (xact) values (txid_current()) on conflict do nothing;
   ev := core_insert_event(e.event_type || '.rescinded', 'employment', e.subject_id, e.effective_date,
           jsonb_build_object('rescinded_event_type', e.event_type), null, coalesce(p_reason, 'rescind'), null,
           e.bp_instance_id, null, null, e.id);
+  delete from hr_staffing_writing where xact = txid_current();
   -- A rescinded hire never happened: a no-show (termination the day before the hire, HR-022).
   if e.event_type = 'worker.hired' then
     update employment set status = 'terminated', termination_date = hire_date - 1 where id = emp.id;
@@ -369,6 +592,7 @@ begin
   perform hr_rebuild(e.subject_id);
   return jsonb_build_object('dry_run', false, 'event_id', ev, 'rescinds_event_id', e.id, 'warnings', warns) || impact;
 end $$;
+
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- A worker's timeline as known at p_known_at: each version of their job and pay, and each staffing event with its
@@ -401,8 +625,12 @@ $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['hr_detail_of(text, jsonb)', 'hr_detail_record()', 'hr_events_in_effect(uuid, timestamptz)',
-                           'hr_project(uuid)', 'hr_rebuild(uuid)', 'hr_fix_target(bigint, text)', 'hr_fix_impact(event_log, date)',
+  foreach f in array array['hr_event_root(bigint)', 'hr_delta(jsonb, jsonb)', 'hr_events_in_effect(uuid, timestamptz)',
+                           'hr_state_before(uuid, text, text, date, bigint)', 'hr_detail_of(text, jsonb)',
+                           'hr_detail_capture(event_log, uuid, text, jsonb)', 'hr_detail_record()',
+                           'hr_staffing_event_guard()', 'hr_event_instance_approved()',
+                           'hr_project(uuid)', 'hr_rebuild(uuid)', 'hr_can_act(text, text, uuid[])', 'hr_may_fix()',
+                           'hr_fix_target(bigint, text)', 'hr_fix_impact(event_log, date)', 'hr_position_clash(event_log, uuid, date)',
                            'hr_correct(bigint, jsonb, boolean)', 'hr_rescind(bigint, text, boolean)',
                            'hr_timeline(uuid, timestamptz)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
@@ -410,4 +638,4 @@ do $$ declare f text; begin
   end loop;
 end $$;
 grant execute on function hr_correct(bigint, jsonb, boolean), hr_rescind(bigint, text, boolean),
-  hr_timeline(uuid, timestamptz) to core_app;
+  hr_timeline(uuid, timestamptz), hr_may_fix() to core_app;
