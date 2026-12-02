@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
  },
  {
-  "number": 112,
-  "title": "MAP-018: check catalogue and concept library under the KB contract",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/112"
- },
- {
   "number": 113,
   "title": "PSA-018: project-side reporting line (project span)",
   "state": "Ready for review",
@@ -64,5 +58,23 @@
   "title": "Engine: least-privilege security design per integration (SEC-023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/117"
+ },
+ {
+  "number": 118,
+  "title": "AI-025: named write records in the event_log shape, with readable receipts",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/118"
+ },
+ {
+  "number": 119,
+  "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
+ },
+ {
+  "number": 120,
+  "title": "ASM-008: fix plan per finding from the map chain",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/120"
  }
 ]
