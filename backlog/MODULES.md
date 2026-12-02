@@ -45,8 +45,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
 | 2 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
 | 3 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
-| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 5 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | yes |
+| 4 | MAP-022 Publish manager task cards generated from the map | P1 | picked | yes |
+| 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 | 7 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
 | 8 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
