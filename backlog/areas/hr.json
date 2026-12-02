@@ -154,7 +154,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "HR-005",

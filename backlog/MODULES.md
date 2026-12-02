@@ -92,7 +92,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | picked | yes |
+| 1 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | in_progress | yes |
 | 2 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | yes |
 | 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
 | 4 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on AI-004 |
