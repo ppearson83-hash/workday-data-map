@@ -177,9 +177,10 @@ def test_only_an_agent_recommends_and_only_on_an_open_step_it_can_see(w):
     task, rid = new_task(w, w.me), agent_run(w)
     r = w.session(w.me, f"select core_recommend('{task}', '{REC}');")
     assert r.returncode != 0 and 'only an agent session' in r.stderr
-    stranger = new_task(w, w.other, initiator=w.other)
-    r = w.session(w.me, f"select core_recommend('{stranger}', '{REC}');", agent=AGENT)
-    assert r.returncode != 0 and 'in a process you are part of' in r.stderr
+    # Not on a step someone else decides, even in a process this person started (the requester's own agent).
+    theirs = new_task(w, w.other, initiator=w.me)
+    r = w.session(w.me, f"select core_recommend('{theirs}', '{REC}');", agent=AGENT)
+    assert r.returncode != 0 and 'no step' in r.stderr and 'for you to decide' in r.stderr
 
 
 def test_the_outcome_cannot_be_set_without_deciding(w):
@@ -193,6 +194,22 @@ def test_the_outcome_cannot_be_set_without_deciding(w):
     assert r.returncode == 0, r.stderr
     assert w.val(f"select coalesce(human_outcome, '-') || '|' || (recommendation ->> 'summary') from bp_task where id = '{task}'") \
         == '-|Approve: within policy'
+
+
+def test_every_decide_path_needs_the_outcome(w):
+    # A definer function that decides the step itself (as an area's own decide function might) is refused too.
+    task, rid = new_task(w, w.me), agent_run(w)
+    w.last(recommend(w, task, rid))
+    w.sql(f"""create or replace function other_decide(p uuid) returns void language sql security definer as $$
+      update bp_task set status = 'approved', decision = 'approved' where id = p $$;
+      grant execute on function other_decide(uuid) to {w.login};""")
+    r = w.session(w.me, f"select other_decide('{task}');")
+    assert r.returncode != 0 and 'decide it with core_decide_recommended' in r.stderr
+
+
+def test_history_without_rule_columns_survives_the_constraint(w):
+    # The rule constraint is NOT VALID: old rows are kept, new ones must comply.
+    assert w.val("""select convalidated from pg_constraint where conname = 'event_log_rule_completed_names_rule'""") == 'f'
 
 
 def test_draft_outcomes_and_cost_per_accepted(w):

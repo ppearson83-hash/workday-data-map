@@ -6,7 +6,7 @@
 -- * event_log gains an idempotency key (the same key from the same actor gives one event: AI-002's kit), a rule id
 --   and version (an event a rule completed must name both: SEC-002), and the agent run it came from.
 -- * bp_task gains a structured recommendation (summary, evidence, checks passed, checks failed, agent run), set
---   only by core_recommend, and the human outcome (accepted, edited, rejected). Deciding a step that carries a
+--   only by core_recommend for the step's decider, and the human outcome (accepted, edited, rejected). Deciding a step that carries a
 --   recommendation needs the outcome, given through core_decide_recommended; core_decide_task and inbox_decide
 --   (HR-003, 0020) are unchanged and refuse such a step without one.
 -- * core_agent_draft_outcomes: per agent and model, the share of recommendations accepted, edited and rejected,
@@ -79,9 +79,11 @@ alter table event_log
   add column rule_id text,
   add column rule_version int,
   add column agent_run_id uuid references agent_run,
-  add constraint event_log_rule_has_version check ((rule_id is null) = (rule_version is null)),
-  add constraint event_log_rule_completed_names_rule check (
-    (payload -> 'completed_by' ->> 'kind') is distinct from 'rule' or rule_id is not null);
+  add constraint event_log_rule_has_version check ((rule_id is null) = (rule_version is null));
+-- NOT VALID: it holds for every new event, but history written before 0023 (the act engine's rule completions named
+-- the rule only in the payload) cannot be backfilled, because event_log is append-only for the owner too.
+alter table event_log add constraint event_log_rule_completed_names_rule check (
+    (payload -> 'completed_by' ->> 'kind') is distinct from 'rule' or rule_id is not null) not valid;
 -- One event per key and actor (a person, or a named service for unattended jobs).
 create unique index event_log_idempotency on event_log
   ((coalesce(actor_person_id::text, 'service:' || actor_service)), idempotency_key) where idempotency_key is not null;
@@ -162,13 +164,23 @@ begin
         using errcode = 'insufficient_privilege';
     end if;
   end if;
-  insert into event_log (event_type, subject_type, subject_id, effective_date, payload, previous, reason_code,
-                         rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id,
-                         actor_person_id, via_agent, recorded_at, idempotency_key, agent_run_id)
-  values (p_event_type, p_subject_type, p_subject_id, coalesce(p_effective_date, current_date),
-          coalesce(p_payload, '{}'), p_previous, p_reason_code, p_rationale, p_bp_instance_id, p_parent_event_id,
-          p_corrects_event_id, p_rescinds_event_id, me, core_via_agent(), now(), p_idempotency_key, p_agent_run_id)
-  returning event_log.id into new_id;
+  begin
+    insert into event_log (event_type, subject_type, subject_id, effective_date, payload, previous, reason_code,
+                           rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id,
+                           actor_person_id, via_agent, recorded_at, idempotency_key, agent_run_id)
+    values (p_event_type, p_subject_type, p_subject_id, coalesce(p_effective_date, current_date),
+            coalesce(p_payload, '{}'), p_previous, p_reason_code, p_rationale, p_bp_instance_id, p_parent_event_id,
+            p_corrects_event_id, p_rescinds_event_id, me, core_via_agent(), now(), p_idempotency_key, p_agent_run_id)
+    returning event_log.id into new_id;
+  exception when unique_violation then
+    -- Two first uses of one key at once: the other committed first, so this is a replay of it (or a clash).
+    select * into prior from event_log where actor_person_id = me and idempotency_key = p_idempotency_key;
+    if found and prior.event_type = p_event_type and prior.subject_type = p_subject_type
+       and prior.subject_id is not distinct from p_subject_id and prior.payload = coalesce(p_payload, '{}') then
+      return prior.id;
+    end if;
+    raise;
+  end;
   return new_id;
 end $$;
 comment on function core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid) is
@@ -239,9 +251,12 @@ begin
   if p_agent_run_id is not null and not core_own_agent_run(p_agent_run_id) then
     raise exception 'core_recommend: agent run % is not this session''s', p_agent_run_id using errcode = 'insufficient_privilege';
   end if;
+  -- A recommendation is for the person who decides: the step's assignee, or someone holding its role. The
+  -- requester's own agent cannot attach "approve" to their approver's step.
   select * into t from bp_task where id = p_task for update;
-  if not found or not core_bp_involved(t.bp_instance_id) then
-    raise exception 'core_recommend: no step % in a process you are part of', p_task using errcode = 'insufficient_privilege';
+  if not found or not (t.assignee_person_id = core_person_id()
+                       or (t.assignee_person_id is null and t.assignee_role is not null and core_has_role(t.assignee_role))) then
+    raise exception 'core_recommend: no step % for you to decide', p_task using errcode = 'insufficient_privilege';
   end if;
   if t.status <> 'open' then
     raise exception 'core_recommend: step % is already %', p_task, t.status;
@@ -254,7 +269,7 @@ begin
   return p_task;
 end $$;
 comment on function core_recommend(uuid, jsonb, text[], text[], uuid) is
-  'An agent session attaches its recommendation to an open step in a process the person is part of. AI-028.';
+  'An agent session attaches its recommendation to an open step its person decides (assignee or assignee role). AI-028.';
 
 -- The person says what they did with a recommendation while deciding: core_decide_recommended sets the outcome for
 -- this transaction and decides through core_decide_task (HR-003's rules and event). The trigger above takes it.
