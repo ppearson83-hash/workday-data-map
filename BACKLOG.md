@@ -4935,7 +4935,7 @@ Personas: cio, ciso. From wishes: . Depends on: FAB-001. Evidence:
 
 ### FAB-001 Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Customers who report in Microsoft want our data model in Fabric, and hand-built Power BI models drift from the schema and its security. It reads the shared staging contract (INT-029, staging/), which lands in the same pull request.
 

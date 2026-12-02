@@ -233,13 +233,12 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-001 Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model | P1 | in_progress | yes |
-| 2 | FAB-002 Deploy to a Fabric workspace and load a synthetic run by API only | P1 | in_progress | waits on FAB-001 |
-| 3 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | proposed | waits on FAB-002 |
-| 4 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | waits on FAB-002 |
-| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | waits on FAB-002 |
-| 6 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
-| 7 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | waits on FAB-002 |
+| 1 | FAB-002 Deploy to a Fabric workspace and load a synthetic run by API only | P1 | in_progress | yes |
+| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | proposed | waits on FAB-002 |
+| 3 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | waits on FAB-002 |
+| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | waits on FAB-002 |
+| 5 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 6 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | waits on FAB-002 |
 
 ## Agents and activity
 

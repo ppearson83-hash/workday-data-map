@@ -5413,7 +5413,7 @@
     "CI fails if the committed fabric/workspace or fabric/out differ from a fresh build"
    ],
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
