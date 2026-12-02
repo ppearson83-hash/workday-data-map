@@ -1,7 +1,7 @@
 """Read-only discovery for Tenant Build (TB-002): web service schemas, a few sample records and reference ID values.
 
 A request item is one of
-  {"name", "schema": "<Service>"}                                   WSDL of one service (public schema)
+  {"name", "schema": "<Service>", "elements"?: [...]}                WSDL of one service, or the XSD subset for elements
   {"name", "service", "get": "Get_X", "count"?: 5, "criteria"?: ""}  first page of a Get_ operation
 Output: <out>/<name>.xml.gz per item and <out>/manifest.json (status, bytes, fault text, sha256).
 The output holds tenant records, so the workflow seals it before upload and it is never committed.
@@ -23,6 +23,9 @@ def run(client, req, out):
         try:
             if "schema" in it:
                 blob, status = client.schema(it["schema"], it.get("kind", "wsdl")), 200
+                if it.get("elements"):   # keep only the types these elements reach (public schema, small)
+                    from .xsd import subset
+                    blob = subset(blob, it["elements"]).encode()
             else:
                 if not it["get"].startswith("Get_"):
                     raise Refused("discover only reads")
