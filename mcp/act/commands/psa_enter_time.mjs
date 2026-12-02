@@ -9,7 +9,7 @@ export default {
   event_prefix: 'time_entry',
   writes: ['time_entry'],
   // SEC-006: the amount checked against ceilings.csv and the agent's daily ceiling.
-  amount: (plan) => Number(plan.reads.billable_value) || 0,
+  amount: (plan) => Number(plan.reads.billable_value ?? 0),   // NaN is refused by the engine, never read as 0
   input_schema: {
     type: 'object', required: ['project_code', 'work_date', 'hours'],
     properties: {

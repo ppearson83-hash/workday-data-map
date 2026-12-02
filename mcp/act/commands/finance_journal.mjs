@@ -12,7 +12,7 @@ export default {
   event_prefix: 'journal',
   writes: ['journal', 'journal_line'],
   // SEC-006: the amount checked against ceilings.csv and the agent's daily ceiling.
-  amount: (plan) => Number(plan.reads.total) || 0,
+  amount: (plan) => Number(plan.reads.total ?? 0),   // NaN is refused by the engine, never read as 0
   input_schema: {
     type: 'object', required: ['company_code', 'accounting_date', 'lines'],
     properties: {

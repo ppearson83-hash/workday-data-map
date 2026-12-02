@@ -121,7 +121,7 @@ returns text language sql stable security definer as $$
   where s.off and (
         (s.scope = 'all')
      or (s.scope = 'command' and s.key = p_command)
-     or (s.scope = 'agent' and s.key = lower(p_agent))
+     or (s.scope = 'agent' and s.key = lower(btrim(p_agent)))
      or (p_for_rule and s.scope = 'rule' and s.key = p_rule)
      or (p_for_rule and s.scope = 'command' and s.key in (select command_id from autonomy_command where rule_id = p_rule)))
   order by s.scope, s.key
@@ -215,8 +215,10 @@ begin
   if core_in_session() then
     v_agent := core_via_agent();
     person := core_person_id();
-  elsif current_setting('role') = 'core_app' or session_user = 'core_app' then
-    -- The application role without verified claims could name any agent, or none: it must sign in first.
+  elsif core_writer_kind() <> 'owner'
+     or (current_setting('role') <> 'none' and pg_has_role(current_setting('role'), 'core_app', 'member')) then
+    -- The application role, or any role that is a member of it, without verified claims could name any agent,
+    -- or none: it must sign in first. Only the owner's own connection (loads, the reference engine) asks unsigned.
     raise exception 'core_autonomy_gate: needs a signed-in session' using errcode = 'insufficient_privilege';
   end if;
   if coalesce(p_rows, 0) < 0 or coalesce(p_amount, 0) < 0 or p_amount = 'NaN'::numeric then

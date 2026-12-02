@@ -129,6 +129,10 @@ test('a rule completion names the rule, version and threshold; the kill switch s
     assert.equal(neg[0].g.ok, false);
     await assert.rejects(db.transaction(async (tx) => { await tx.exec('set local role core_app');
       await tx.query(`select core_autonomy_gate('hr/request_time_off', 1, 0, 'victim-agent')`); }), /needs a signed-in session/);
+    // A role that is a member of core_app (as Supabase's authenticated is) is the application too.
+    await db.exec(`create role app_member nologin; grant core_app to app_member`);
+    await assert.rejects(db.transaction(async (tx) => { await tx.exec('set local role app_member');
+      await tx.query(`select core_autonomy_gate('hr/request_time_off', 1, 0, null)`); }), /needs a signed-in session/);
     // The switch table is written only through the function, and cannot be truncated.
     await assert.rejects(as(admin, `insert into autonomy_switch (scope, key, off, reason) values ('all', '*', false, 'x')`), /permission denied/);
     await assert.rejects(db.exec(`truncate autonomy_switch`), /one by one/);
