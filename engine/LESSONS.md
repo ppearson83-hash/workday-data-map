@@ -36,3 +36,13 @@
   the committed CLI output byte for byte; two copies of a stage drift.
 - Log a hash of the spec, not the spec: the audit log should prove what ran without becoming a second copy of a
   customer's layout.
+
+## INT-009 inbound loads
+- Check the supplier's own count and control total before anything else, and make the totals add up three ways
+  (file = loaded + rejected, loaded = requests). A load that only checks itself can't catch a truncated file.
+- Reference IDs (Time Off Types and the like) are tenant configuration: map supplier codes explicitly and reject
+  unmapped codes. A default type would put a sick day on the holiday balance.
+- Keep a subset of the published schema next to the operation and say it is a subset: a request that passes it
+  passes the full schema, and the file stays small enough to read.
+- The community schema host is blocked from the cloud sandbox. Read it in a signed-in browser and compare
+  element names, order, types and ID enumerations.
