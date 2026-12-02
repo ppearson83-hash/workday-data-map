@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
  },
  {
-  "number": 119,
-  "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
- },
- {
   "number": 122,
   "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
   "state": "Ready for review",
