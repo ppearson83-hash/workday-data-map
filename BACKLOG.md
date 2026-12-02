@@ -173,7 +173,7 @@ Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011.
 
 ### MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)
 
-P1 · value 5 · effort M · explore · status proposed
+P1 · value 5 · effort M · explore · status in_progress
 
 **Problem.** Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, 515 of 684 Finance tables are id-only stubs with no journal, ledger or balance table at all, and only the Finance knowledge base holds anything read from a tenant. CEO, CFO and CHRO all asked for this before they sign anything.
 

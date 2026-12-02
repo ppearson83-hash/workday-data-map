@@ -52,7 +52,7 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | P0 | in_progress | yes |
-| 2 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | proposed | yes |
+| 2 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | in_progress | yes |
 | 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 4 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | proposed | yes |
 | 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
