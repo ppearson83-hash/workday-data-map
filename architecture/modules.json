@@ -116,7 +116,7 @@
     {
       "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
       "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
-      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Observes Workday's agents; runs no model itself"],
+      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Viewed only in the local viewer at /private/activity, never on the public site", "Observes Workday's agents; runs no model itself"],
       "paths": ["activity"],
       "ai": ["workday-agents"],
       "docs": "activity/README.md"
