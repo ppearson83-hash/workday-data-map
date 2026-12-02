@@ -1,5 +1,5 @@
 {
- "catalogue_version": "0.1",
+ "catalogue_version": "0.2",
  "scoring_version": "2.0",
  "generated_from": [
   "backlog/health/checks/cfo.json",
@@ -19,7 +19,10 @@
   "query.type NativeAudit = a delivered Workday exception audit, Tenant Analyzer or Security Health Checkup report, run read-only; rows import as findings by severity Critical/Warning/Information.",
   "domain adds config_integrity for delivered configuration audits (calculated fields, condition rules, custom reports, organisations, Tenant Analyzer).",
   "Severity 5 is reserved for material control failures or legal/money exposure; an open severity-5 red caps the score (SCORE.md).",
-  "Evidence holds Workday IDs, counts, bands and hashes only: never names, bank or tax numbers, or pay amounts."
+  "Evidence holds Workday IDs, counts, bands and hashes only: never names, bank or tax numbers, or pay amounts.",
+  "Governance (TH-016): pipeline/health_govern.py checks this file in CI against catalogue_lock.json and governance.json. Any change to checks, dropped or retired needs a higher catalogue_version and `python3 pipeline/health_govern.py --accept`; the new version is what makes earlier runs restate.",
+  "A check is never deleted or renumbered. To withdraw one, move its id to retired as {id, retired_in, reason, source_checks, replaced_by (optional)}; its number is not issued again.",
+  "threshold_basis is the source tag of a check's threshold in the ASM-007 benchmark library format (type, citation, population). The type is that of the first source cited. The citation fixes what green means; where it gives no number, the amber and red cut-offs are practitioner judgement."
  ],
  "checks": [
   {
@@ -50,6 +53,17 @@
     "green": "0 on all three counts",
     "amber": "1-2 enabled accounts or assignments, all removed within 5 days, no sign-ons",
     "red": "any sign-on after termination, any account enabled after 5 days, or any privileged group still held"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (logical access); SOC 2 CC6.2 and CC6.3; ISO 27001 A.5.18 Access rights",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "Worker, account, role_assignment and signon Workday IDs, termination date, day lag, population count of terminations, query hash, extract timestamp. No names, bank, tax or pay values.",
@@ -115,6 +129,17 @@
     "amber": "dormant or over-list accounts explained by a signed firecall log, or implementer accounts expiring within 30 days",
     "red": "any implementer account without expiry or with a recent production sign-on, any unexplained privileged account, or an admin group with 0-1 members"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (privileged access); SOC 2 CC6.1 and CC6.3; ISO 27001 A.8.2 Privileged access rights",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 5,
    "evidence": "Account and security group Workday IDs, implementer and MFA flags, expiry dates, last sign-on timestamps, member counts per admin group, approved-list version hash, query hash. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -178,6 +203,17 @@
     "green": "0",
     "amber": "conflicts covered by a documented compensating detective control (HC-D-001 green)",
     "red": "any unmitigated conflict, or any initiator/approver overlap on journals, supplier invoices, payments or payroll"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (segregation of duties); COSO Internal Control Framework, control activities; ISO 27001 A.5.3 Segregation of duties",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "BP type and security group Workday IDs of each conflicting pair, rule id from the SoD rule set, count of accounts holding both sides, policy extract hash, timestamp. No names, bank, tax or pay values.",
@@ -243,6 +279,17 @@
     "amber": "design gaps with a documented compensating review",
     "red": "any payment or journal BP without approval, or evidence of threshold splitting"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (authorisation controls); COSO Internal Control Framework, control activities; SOC 1 control objectives for authorisation",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 5,
    "evidence": "BP type and definition Workday IDs, step list hash, condition rule IDs and threshold values, counts of events skipped or manually advanced, amount-band histogram counts. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -304,6 +351,17 @@
     "amber": ">=95% reviewed, review 92-120 days old, or removals late",
     "red": "<95% reviewed, review older than 120 days, or the reviewed member list does not reconcile to the extract"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (periodic access review); SOC 2 CC6.2 and CC6.3; ISO 27001 A.5.18 Access rights",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Hash of the group-to-member snapshot given to reviewers, review and reviewer IDs, sign-off dates, removal list IDs with action timestamps, snapshot-to-extract count tie-out. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -363,6 +421,17 @@
     "amber": ">0% and <=2%, each with a ticket attached afterwards",
     "red": ">2%, or any grant to an admin group"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (access provisioning); SOC 2 CC6.2 and CC6.3",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Group and assignee Workday IDs, grant timestamp, BP event ID or a none marker, initiator and approver IDs, population count of grants. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -416,6 +485,17 @@
     "green": "0",
     "amber": "activations ticketed afterwards within 5 days, or 1-2 pending changes under 7 days",
     "red": "any activation without a ticket, any unexplained diff on a finance, payroll or security domain, or activation by an implementer account"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (change management); SOC 2 CC8.1; ISO 27001 A.8.32 Change management",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Activation IDs and timestamps, editor and activator account IDs, ticket references, hash of the permission diff and of both policy snapshots. No names, bank, tax or pay values.",
@@ -473,6 +553,17 @@
     "green": "0",
     "amber": "1-5 low-risk changes with retrospective approval within 5 days",
     "red": "any unticketed change to a financial, payroll or security BP, an approval step removed, or more than 5 unticketed changes"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (change management); SOC 2 CC8.1; ISO 27001 A.8.32 Change management",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "User activity log entry IDs, task names, target object IDs, account IDs, BP definition before/after hashes, matched ticket or migration event IDs, change-window calendar hash. No names, bank, tax or pay values.",
@@ -535,6 +626,17 @@
     "amber": "open-ended delegations without conflict",
     "red": "any delegation that gives a delegate both initiate and approve on an in-scope BP"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (segregation of duties); SOC 2 CC6.3; common Workday implementation practice for delegation",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Delegation IDs, delegator and delegate Workday IDs, BP type IDs, begin and end dates, SoD rule hit id. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -593,6 +695,17 @@
     "amber": "changed and re-validated, but late",
     "red": "any key report changed without re-validation"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "PCAOB AS 1105 (information produced by the company); SOX 404 IT general controls",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Report definition IDs, baseline and current definition hash, changer account ID, change timestamp, row count and control total hash per control run. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -642,6 +755,17 @@
     "green": "0% and 0 exempt (break-glass accounts named and listed)",
     "amber": "<2% or exempt accounts all documented break-glass",
     "red": "any admin account without MFA, or >2% of sign-ons"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "NIST SP 800-63B; SOC 2 CC6.1; ISO 27001 A.8.5 Secure authentication",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Counts by identity provider and MFA type, exempt account Workday IDs, break-glass register version hash, timestamp. No names, bank, tax or pay values.",
@@ -695,6 +819,17 @@
     "green": "timeout <=30 min, 0 stale admin passwords, failed sign-on rate <2%",
     "amber": "1-10 non-admin accounts over limits, or failed rate 2-5%",
     "red": "tenant timeout >30 min, any admin account over limits, failed rate >5%, or a spray pattern across many accounts"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "ISO 27001 A.8.5 Secure authentication; SOC 2 CC6.1; Workday security configuration guidance",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Tenant session timeout value, counts of stale-password accounts, daily failed sign-on counts, account IDs above the failure limit, timestamp. No names, bank, tax or pay values.",
@@ -750,6 +885,17 @@
     "amber": "policy active but restricted to a test group with no sessions",
     "red": "any proxy session in production"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday documentation: proxy access is intended for non-production environments; SOC 2 CC6.1",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Proxy policy ID, allowed group IDs, count and IDs of proxy sessions with timestamps. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -801,6 +947,17 @@
     "green": "matches the approved list; broad groups only on Workday-delivered self-service rows",
     "amber": "1-3 unapproved groups or 1-5 reviewed broad-group exceptions",
     "red": "any Implementers, Manager or broad group with Modify on a sensitive domain, or any unreviewed All Users Modify"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 32 (security of processing) and Art. 5(1)(f); SOX 404 IT general controls; SOC 2 CC6.1",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Domain, security group IDs and permission flags per exception row, approved-list version hash, report name and run timestamp. No names, bank, tax or pay values.",
@@ -856,6 +1013,17 @@
     "amber": "1-2 with a documented reason",
     "red": "any with Modify on Worker Data: Compensation or Person Data"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 25 (data protection by design and by default); SOC 2 CC6.3 (least privilege)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Security group IDs, context type, domain names, timestamp. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -907,6 +1075,17 @@
     "green": "<5% and 0 accounts",
     "amber": "5-15% or 1-5 accounts",
     "red": ">15% or more than 5 accounts"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC6.3; common Workday implementation practice for security group design",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Group IDs with member and permission counts, assignment counts per account ID, timestamp. No names, bank, tax or pay values.",
@@ -960,6 +1139,17 @@
     "amber": "enabled, not exported",
     "red": "disabled or no rows"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "ISO 27001 A.8.15 Logging; SOC 2 CC7.2; Workday documentation on user activity logging",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Setting value, row count and date range returned by the activity log read, export job ID, timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -1010,6 +1200,17 @@
     "green": "0 calendar defects and 0 misconfigured accounts",
     "amber": "next fiscal year missing with 30-60 days to go, or 1-5 misconfigured accounts",
     "red": "any calendar gap or overlap, next year missing within 30 days, more than 5 misconfigured accounts, or a retired account used by a posting rule"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common Workday financials implementation practice (year-end readiness); COSO Internal Control Framework, control activities",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Ledger account IDs and defect type, account set ID, fiscal schedule and company IDs with defect type. No names, bank, tax or pay values.",
@@ -1071,6 +1272,17 @@
     "amber": "soft check on non-operating budgets only",
     "red": "soft check on operating budgets or any self-approved amendment"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "COSO Internal Control Framework, control activities; common Workday financials implementation practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Budget structure IDs, check setting, amendment IDs, initiator and approver IDs. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -1119,6 +1331,17 @@
     "green": "0",
     "amber": "1 country with fewer than 20 workers",
     "red": "any country with 20 or more workers"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 6 and Art. 9 (lawful basis and special categories); local employment law",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Country codes in use, consent configuration IDs, eligibility rule IDs, worker counts per country, timestamp. No names, bank, tax or pay values.",
@@ -1174,6 +1397,17 @@
     "amber": "1-3 unmapped low value",
     "red": "> 3 unmapped or any used component unmapped"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (accuracy of payroll accounting); common Workday payroll implementation practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Pay component IDs, posting rule set ID, last used period ID. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -1225,6 +1459,17 @@
     "green": "0",
     "amber": "1 pay group with periods ending within 90 days, or 1 location without a calendar",
     "red": "any pay group ending within 30 days, or more than 1 location or any whole country without a calendar"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common Workday payroll implementation practice (year-end readiness); local wage payment laws",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Pay group IDs with last period end date, location and country IDs, holiday calendar IDs and year. No names, bank, tax or pay values.",
@@ -1281,6 +1526,17 @@
     "amber": "1-5 non-integration reports",
     "red": "any integration or RaaS report referencing a field retiring in the next release"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday release notes and Community guidance on deprecated fields",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Report and integration IDs, field names, release ID. No names, bank, tax or pay values.",
    "frequency": "at each Workday release",
@@ -1332,6 +1588,17 @@
     "amber": "Warning rows only, 20-40% dead, or ownerless non-web-service reports",
     "red": "any Critical row, over 40% dead, or any web-service report with a terminated owner"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(c) (data minimisation); Workday delivered Custom Report Exception Audit",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Report IDs, owner account IDs, last run dates, Custom Report exception audit row counts by severity, report run timestamp. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -1380,6 +1647,17 @@
     "green": "0 Critical and at most 5 Warning rows",
     "amber": "0 Critical and more than 5 Warning rows",
     "red": "1 or more Critical rows"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered report: Security Exception Audit; SOC 2 CC6.1",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Report name and version, row count by severity, object Workday IDs, hash of problem text per row, run timestamp. Demo tenant proof run: 25 rows (1 Critical, 8 Warning, 16 Information). No names, bank, tax or pay values.",
@@ -1431,6 +1709,17 @@
     "amber": "0 Critical and more than 3 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered report: View Security Health Checkup",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Report name, finding IDs and counts by severity, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -1479,6 +1768,17 @@
     "green": "0 Critical and at most 10 Warning rows",
     "amber": "0 Critical and more than 10 Warning rows",
     "red": "1 or more Critical rows"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered report: Business Process Exception Audit; SOX 404 (business process controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Report name, BP definition IDs, row counts by severity, problem text hash, run timestamp. No names, bank, tax or pay values.",
@@ -1530,6 +1830,17 @@
     "amber": "0 Critical and more than 20 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered exception audit reports for calculated fields and condition rules",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Report names, calculated field and condition rule IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -1576,6 +1887,17 @@
     "green": "0 Critical and at most 20 Warning rows",
     "amber": "0 Critical and more than 20 Warning rows",
     "red": "1 or more Critical rows"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered organisation exception audit reports; common Workday implementation practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Report names, organization IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
@@ -1627,6 +1949,17 @@
     "amber": "0 Critical and more than 10 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered configuration validations; Workday delivery assurance practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Report name, product and area prompts, validation IDs and counts by severity, Implementation Task with Data Errors task IDs and counts, run timestamp. No names, bank, tax or pay values.",
    "frequency": "at each Workday release",
@@ -1675,6 +2008,17 @@
     "green": "0",
     "amber": "<=0.5% of events, all below materiality and reviewed afterwards",
     "red": ">0.5%, any above materiality, or any manual journal posted after close without controller approval"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (segregation of duties); PCAOB AS 2201 (management override of controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "Event and journal IDs, BP type, step ID, initiator and approver Workday IDs, completion timestamp, amount band only, population counts by BP type. No names, bank, tax or pay values.",
@@ -1738,6 +2082,17 @@
     "amber": "1-3 unpaid invoice pairs, or 1-2 small duplicate payments with an open refund",
     "red": "any paid duplicate invoice, or any duplicate payment above the materiality amount"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "COSO Internal Control Framework, control activities; SOX 404 (procure-to-pay controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 5,
    "evidence": "Invoice and payment ID pairs, supplier ID, match rule, amount band, paid flag. No bank details. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -1795,6 +2150,17 @@
     "green": "0",
     "amber": "payments within 30 days of a change, all with call-back evidence",
     "red": "any unapproved or self-approved bank change, or any payment to a changed account without documented verification"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "ACFE guidance on vendor payment fraud; SOX 404 (supplier master data controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "Supplier IDs, change version IDs, requester and approver IDs, change timestamp, first payment ID after the change. Bank account as a salted hash only. No names, bank, tax or pay values.",
@@ -1855,6 +2221,17 @@
     "amber": "1-2 late company-periods, 1 documented reopen, or 1-5 unposted journals under materiality",
     "red": "more than 2 late, any undocumented reopen of a reported period, or more than 5 unposted journals or any above materiality"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (financial close controls); COSO Internal Control Framework, control activities",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Company and ledger period IDs, period status, journal IDs and status, count of journals by status, amount band only, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -1913,6 +2290,17 @@
     "amber": ">=95% on time or items >90 days below 1% of balance",
     "red": "<95% on time, any high-risk account uncertified, or preparer = reviewer"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (account reconciliation key control); PCAOB AS 2201",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Account certification set IDs, ledger account IDs, period, status, certified date, reconciling item IDs and age buckets. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -1968,6 +2356,17 @@
     "amber": "below 0.1% of assets, nothing >90 days",
     "red": ">=0.1% of assets or any balance >90 days"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (financial close controls); COSO Internal Control Framework, control activities",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Company and ledger account IDs, balance as % of total assets, oldest line age bucket, report name and run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2019,6 +2418,17 @@
     "green": "0 pairs beyond tolerance",
     "amber": "differences below materiality",
     "red": "any pair above materiality at period end"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "IFRS 10 and ASC 810 (elimination of intragroup balances on consolidation); SOX 404",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Company pair IDs, difference band, period ID, report run timestamp. No names, bank, tax or pay values.",
@@ -2075,6 +2485,17 @@
     "amber": "name matches 0.5-2%, no bank matches",
     "red": "any shared bank account or tax id across active suppliers"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "ACFE guidance on fictitious vendor schemes; SOX 404 (supplier master data controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Supplier IDs per duplicate group, match type, hashed match keys only (no bank or tax numbers). No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2129,6 +2550,17 @@
     "amber": "AP 2-5%, AR 5-10%",
     "red": "AP >5% or AR >10%"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "IFRS 9 and ASC 326 (expected credit losses on receivables); SOX 404",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Counts and % of open value by age bucket and company; invoice IDs for items over threshold. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2180,6 +2612,17 @@
     "green": "<1%",
     "amber": "1-3%",
     "red": ">3%"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common Workday financials implementation practice (required worktags); COSO Internal Control Framework, information and communication",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Counts by company and worktag type, sample line IDs. No names, bank, tax or pay values.",
@@ -2233,6 +2676,17 @@
     "green": "<5 overrides per 1,000 with reasons, <10% match overrides, 0 by the entry user",
     "amber": "5-20 per 1,000, or 10-25% match overrides",
     "red": ">20 per 1,000, >25% match overrides, any override by the invoice entry user, or a payment/bank rule overridden without a second approver"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (automated application controls); SOC 1 control objectives for validity and accuracy",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Event and invoice IDs, validation rule and exception reason IDs, overriding user IDs, timestamps, counts by rule, amount band only. No names, bank, tax or pay values.",
@@ -2295,6 +2749,17 @@
     "amber": "5-15 per 1,000, or after close with controller approval",
     "red": ">15 per 1,000, or any after close without approval"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (business process controls); SOC 1 control objectives for validity and accuracy",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Event IDs, BP type, rescind or correct timestamp, actor IDs, period status, counts by type. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2349,6 +2814,17 @@
     "amber": "0 Critical and more than 5 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered report: Journal Entry Exception Audit; SOX 404 (financial close controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Report name, company prompt, journal IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -2396,6 +2872,17 @@
     "green": "0",
     "amber": "1-3 hires inside their statutory window (10 days US, before start elsewhere)",
     "red": "more than 3, or any hired beyond the statutory window"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US 8 CFR 274a.2 (Form I-9 employment verification); UK Immigration, Asylum and Nationality Act 2006",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US and UK",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "Worker Workday IDs (restricted output), country, hire month, counts per country, extract timestamp. No names, bank, tax or pay values.",
@@ -2451,6 +2938,17 @@
     "green": "0 expired; expiring all have a renewal case",
     "amber": "0 expired; >5 expiring with no renewal action",
     "red": ">=1 expired"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US Form I-9 reverification rules (8 CFR 274a.2); UK Immigration, Asylum and Nationality Act 2006",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US and UK",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Worker IDs, document type, expiry bucket (expired, 30, 60, 90 days), counts per country. No names, bank, tax or pay values.",
@@ -2508,6 +3006,17 @@
     "amber": "1 overdue < 60 days",
     "red": "any > 60 days or any erasure overdue"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 12(3) (one-month response time), Art. 15 and Art. 17",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Request IDs, request type, age in days, report run timestamp. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -2557,6 +3066,17 @@
     "green": "0",
     "amber": "1-50 records, all under 1 year overdue",
     "red": "more than 50, or any over 1 year overdue"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(e) (storage limitation) and Art. 17",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Counts by country and overdue bucket, retention policy version, sample IDs (restricted). No names, bank, tax or pay values.",
@@ -2614,6 +3134,17 @@
     "amber": "1-3%",
     "red": "> 3% or any entity unable to form worker categories"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Pay Transparency Directive (EU) 2023/970; UK Equality Act 2010 (Gender Pay Gap Information) Regulations 2017",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Counts by legal entity and missing attribute, frozen snapshot ID for the reporting year. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -2669,6 +3200,17 @@
     "amber": "1-5",
     "red": "> 5 or any duplicate both active"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(d) (accuracy); common Workday data quality practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Worker ID pairs, rule hit, counts. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2719,6 +3261,17 @@
     "green": "<0.5% missing, 0 on inactive objects",
     "amber": "0.5-2% missing, or 1-10 on inactive objects",
     "red": ">2% missing, more than 10 on inactive objects, or any filled position without a job profile"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(d) (accuracy); common Workday data quality practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Counts per missing attribute and per inactive object type, worker, position and organization IDs (restricted). No names, bank, tax or pay values.",
@@ -2780,6 +3333,17 @@
     "amber": "10-50 or any > 30 days",
     "red": "> 50 or any Termination > 10 days"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common Workday implementation practice (inbox ageing and escalation); SOX 404 (timely processing)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Event IDs, BP type, step, age bucket. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2830,6 +3394,17 @@
     "green": "0",
     "amber": "1-5 passed by < 14 days",
     "red": "> 5 or any > 30 days"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Directive 1999/70/EC (fixed-term work); local employment law",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Worker IDs, date type, days overdue bucket. No names, bank, tax or pay values.",
@@ -2885,6 +3460,17 @@
     "amber": "< 2% and < 30 days lapsed",
     "red": ">= 2% or any > 30 days"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "Sector and health and safety regulations (for example OSHA in the US); SOC 2 CC1.4",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Depends on the local law that applies",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Worker IDs, certification ID, days lapsed bucket. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -2938,6 +3524,17 @@
     "green": "< 2%",
     "amber": "2-5%",
     "red": "> 5% or any below minimum wage"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Pay Transparency Directive (EU) 2023/970; equal pay legislation",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Position IDs, grade ID, range penetration bucket; no pay amounts. No names, bank, tax or pay values.",
@@ -2993,6 +3590,17 @@
     "amber": "1-3 and in progress",
     "red": "> 3 or any older than 2 business days"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "Local wage payment laws; SOX 404 (payroll processing controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Depends on the local law that applies",
+     "year": null
+    }
+   },
    "severity": 5,
    "evidence": "Payroll payment IDs, settlement run IDs, status, pay date. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3046,6 +3654,17 @@
     "amber": "0 but < 3% headroom for > 1% of workers",
     "red": "any"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US Fair Labor Standards Act; UK National Minimum Wage Act 1998",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US and UK",
+     "year": null
+    }
+   },
    "severity": 5,
    "evidence": "Worker IDs, location ID, rate-to-minimum ratio only. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3097,6 +3716,17 @@
     "green": "0 by others or without an event; self-service changes verified",
     "amber": "self-service changes near pay date not yet verified",
     "red": "any change by another user without a ticket, any self-approved compensation change, or more than 1% of payees changed"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "FBI IC3 advisories on payroll diversion (business email compromise); SOX 404 (payroll controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
    },
    "severity": 5,
    "evidence": "Payment election and event IDs, changed-by account ID, change timestamp, pay date, hash of the before/after value pair. Never account numbers or amounts. No names, bank, tax or pay values.",
@@ -3160,6 +3790,17 @@
     "amber": "1-5 and each explained",
     "red": "> 5 or any unexplained"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common payroll control practice (pre-payment review); local wage payment laws",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Pay result IDs, pay group ID, period ID, sign of net pay only. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3215,6 +3856,17 @@
     "amber": "1-5 low value",
     "red": "> 5 or any above the materiality limit"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (payroll authorisation controls); COSO Internal Control Framework, control activities",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Input IDs, entered and approved account IDs, BP definition ID, amount band only. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3266,6 +3918,17 @@
     "amber": "1-5 new hires inside the current period",
     "red": "more than 5, or any hired before the last pay date"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common Workday payroll implementation practice; local wage payment laws",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Worker IDs, hire date, pay group ID, counts. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3316,6 +3979,17 @@
     "green": "0",
     "amber": "1-5 missing inside the first pay period, or mismatches up to 1% of paid workers",
     "red": "any missing after the first pay date, more than 5 missing, or mismatches above 1%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "IRS Form W-4 and Publication 15 (employer withholding); HMRC PAYE Real Time Information rules",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US and UK",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Worker IDs, country, missing election type, expected and actual jurisdiction codes. No names, bank, tax or pay values.",
@@ -3373,6 +4047,17 @@
     "amber": "1-2 documented (e.g. spouses)",
     "red": "> 2 or any undocumented"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "ACFE guidance on ghost employee schemes; SOX 404 (payroll controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Salted hash of the account key, payee IDs, count. Never the account number. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3424,6 +4109,17 @@
     "green": "0",
     "amber": "1 in the current open period",
     "red": "any in a closed ledger period"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (payroll-to-ledger reconciliation); accrual accounting under IFRS and US GAAP",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Pay period IDs, journal IDs, match flag of totals (hash of both totals, not amounts). No names, bank, tax or pay values.",
@@ -3477,6 +4173,17 @@
     "amber": "3-10%",
     "red": "> 10% or headcount paid differs by > 2% without hires/terms"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common payroll control practice (period-over-period variance review); SOX 404 (payroll controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Pay group IDs, period IDs, variance % and paid headcount per pay group; no per-person amounts. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3529,6 +4236,17 @@
     "green": "<5 off-cycle per 1,000, retro <2% and no older than 1 period",
     "amber": "5-15 per 1,000, or retro 2-5% or 2-3 periods old",
     "red": ">15 per 1,000, retro >5% or older than 3 periods, or any manual payment initiated and approved by the same user"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Common payroll control practice; SOX 404 (payroll controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Off-cycle IDs, type, initiator ID, payment date, retro line count, period IDs. No names, bank, tax or pay values.",
@@ -3585,6 +4303,17 @@
     "amber": "1-3 under 2 periods",
     "red": "> 3 or any over 2 periods"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US Consumer Credit Protection Act, Title III (wage garnishment); state and local garnishment law",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Order IDs, period IDs, arrears flag and age bucket. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3639,6 +4368,17 @@
     "amber": "0 Critical and more than 10 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered payroll audit reports; SOX 404 (payroll controls)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Report name, pay run group and period IDs, row counts by severity, pay result IDs, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3687,6 +4427,17 @@
     "green": "no system above 2% and no consecutive failures",
     "amber": "any system 2-5%, or 1 system with 2 consecutive failures",
     "red": "any system above 5%, 3 or more consecutive failures, or any payroll or bank interface with a failure unresolved for 2 business days"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (computer operations); SOC 2 CC7.2",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Integration system and event Workday IDs of failures, status counts per system, streak length, last successful event ID, query window, run timestamp. No names, bank, tax or pay values.",
@@ -3743,6 +4494,17 @@
     "amber": "< 5% and re-run green",
     "red": "> 5% or no successful run before cut-off"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (interface completeness controls); SOC 1 reporting for outsourced payroll",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Integration event IDs, system IDs, status, timestamps. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3793,6 +4555,17 @@
     "green": "0 stale, <2% unreconciled",
     "amber": "1 account stale or 2-5% unreconciled",
     "red": ">1 stale or >5% unreconciled"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (bank reconciliation key control); COSO Internal Control Framework, control activities",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Bank account Workday IDs (not numbers), latest statement date, integration event IDs and status, % lines unreconciled. No names, bank, tax or pay values.",
@@ -3847,6 +4620,17 @@
     "green": "0",
     "amber": "1-5 payments pending with a ticket",
     "red": ">5 pending or any rejected payment not reissued"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (payment processing controls); bank file security good practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "Settlement run IDs, payment IDs, acknowledgement status, integration event IDs. No names, bank, tax or pay values.",
@@ -3903,6 +4687,17 @@
     "amber": "0 hires, 1-2 failed runs",
     "red": "any hire without check"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC1.4 (personnel screening); ISO 27001 A.6.1 Screening; US Fair Credit Reporting Act where applicable",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Hire event IDs, application IDs, integration event IDs, timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -3955,6 +4750,17 @@
     "green": "0",
     "amber": "1-2 non-sensitive ISUs with UI allowed and no UI sign-on",
     "red": "any ISU with a UI sign-on, sensitive Put without an IP limit, initiating payment BPs with no human approval, or 3 or more flagged"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday documentation on integration system users; SOC 2 CC6.1 and CC6.6",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 4,
    "evidence": "ISU account IDs, rule hits, security group IDs, sign-on IDs where present, timestamp. No names, bank, tax or pay values.",
@@ -4014,6 +4820,17 @@
     "amber": "any within 30-60 days",
     "red": "any within 30 days or expired and still referenced"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 availability criteria (A1); ISO 27001 A.8.24 Use of cryptography (key management)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 4,
    "evidence": "Certificate and credential IDs, valid-to date, referencing integration system IDs. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4060,6 +4877,17 @@
     "green": "0",
     "amber": "1-3 unused, or documented exemptions not rotated in 12 months",
     "red": "4 or more unused, any unused ISU with Put on financial or payroll domains, or any undocumented exemption"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC6.2; ISO 27001 A.5.18 Access rights; SOX 404 IT general controls (logical access)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "ISU account IDs, last sign-on timestamp, linked integration system IDs, days since password change, exemption flag, register version ID. No names, bank, tax or pay values.",
@@ -4116,6 +4944,17 @@
     "amber": "ISSGs over 25 domains with Get only, or 1 shared ISU",
     "red": "any ISSG with Put on bank/payroll/security domains it does not need, or 2+ shared ISUs"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC6.3 (least privilege); ISO 27001 A.8.2 Privileged access rights",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Integration security group IDs, domain names and Get/Put flags, ISU IDs, report name and run timestamp. No names, bank, tax or pay values.",
    "frequency": "quarterly",
@@ -4169,6 +5008,17 @@
     "amber": "1-2 unused clients, tokens expiring",
     "red": "any client with non-expiring refresh tokens and all-scope, or 3+ flagged"
    },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "OAuth 2.0 Security Best Current Practice (IETF RFC 9700); SOC 2 CC6.1",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "API client IDs (never secrets), flags, scope count, last-use date. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -4218,6 +5068,17 @@
     "amber": "5-15% of runs, or any failed rows on non-financial files",
     "red": "over 15% of runs, or any failed rows on payroll, pension or bank files"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (interface completeness); SOC 1 control objectives for completeness",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Event IDs, message severity counts, records processed and failed counts per system. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4264,6 +5125,17 @@
     "green": "0",
     "amber": "1-2 non-critical systems",
     "red": "any payroll, bank, benefits or GL interface stale, or 3+ systems stale"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (job scheduling and monitoring); SOC 2 CC7.1",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Integration system IDs, last event ID and date, inferred cadence in days. No names, bank, tax or pay values.",
@@ -4313,6 +5185,17 @@
     "green": "0 unresolved, integration journals routed to review",
     "amber": "1-2 with fewer than 10 error rows, reprocessed",
     "red": "3 or more, any error on payroll, bank, supplier or journal loads, or integration journals that skip review"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (data loads and interfaces); SOC 1 control objectives for completeness and accuracy",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Import process IDs, target web service name, error row counts, reload ID if any, integration security group IDs. No names, bank, tax or pay values.",
@@ -4369,6 +5252,17 @@
     "amber": "1 feed stale < 3 days",
     "red": "any failure unresolved > 3 days or feed stale > 7 days"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Carrier contract and plan terms; ACA and HIPAA obligations for US health plans",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Integration event IDs, system IDs, status, last success timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4417,6 +5311,17 @@
     "green": "0",
     "amber": "1-5 explained by timing",
     "red": "> 5 or any unacknowledged batch older than one period"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (interface reconciliation controls); SOC 1 reporting for outsourced payroll",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
    },
    "severity": 3,
    "evidence": "Payee IDs, batch IDs, mismatch type. No names, bank, tax or pay values.",
@@ -4467,6 +5372,17 @@
     "amber": "1-10 with no recent postings",
     "red": "any unmapped value used in the last period, or postings landing in suspense"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (accuracy of financial reporting); common Workday financials implementation practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Mapping IDs, hashed source values, target worktag IDs, source system IDs. No names, bank, tax or pay values.",
    "frequency": "monthly",
@@ -4515,6 +5431,17 @@
     "green": "0 ownerless, 0 drifting",
     "amber": "1-10% ownerless or 1-5 non-critical drifting",
     "red": "over 10% ownerless, any payroll or bank interface ownerless or on an unsupported version, or 6 or more drifting"
+   },
+   "threshold_basis": {
+    "type": "framework",
+    "citation": "SOC 2 CC1.3 (assigned responsibility); ITIL service ownership practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
    },
    "severity": 2,
    "evidence": "Integration system IDs, owner account IDs and status code, template IDs, version strings, last deploy dates. No names, bank, tax or pay values.",
@@ -4567,6 +5494,17 @@
     "amber": "1-3 ad hoc runs by a worker account with a ticket",
     "red": "any scheduled run owned by an implementer account, or more than 3 unexplained runs"
    },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (computer operations); common Workday integration practice",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; used elsewhere as good practice",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Integration event IDs, launching account IDs and account type flag (ISU, implementer, worker), counts per system. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4617,6 +5555,17 @@
     "amber": "0 Critical and more than 5 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered report: Integration Exception Audit",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 3,
    "evidence": "Report name, integration system IDs, row counts by severity, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4665,6 +5614,17 @@
     "amber": "0 Critical and more than 3 Warning rows",
     "red": "1 or more Critical rows"
    },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Workday delivered exception audits for scheduled processes; SOX 404 IT general controls (job scheduling)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
    "severity": 2,
    "evidence": "Report names, scheduled process IDs, owner account IDs and status flag, row counts by severity, run timestamp. No names, bank, tax or pay values.",
    "frequency": "per extract",
@@ -4699,5 +5659,6 @@
    "id": "CIO-HC-19",
    "reason": "Release feature adoption is a roadmap metric, not tenant health; covered by check_catalogue PLT-04 and the release diff in ASM-012. Deprecated-field use stays as HC-C (CIO-HC-15)."
   }
- ]
+ ],
+ "retired": []
 }
