@@ -1,0 +1,233 @@
+"""Render the usage model as one self-contained page on the shared design system (design/dist/design.css inlined).
+
+Insight first: proposals with found / why / todo and a value range, then the module heat map, base vs automatic vs
+agent work, and API volume with the yearly forecast. Tenant pages are private (SEC-003); the synthetic one is a sample.
+"""
+from __future__ import annotations
+
+import html
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CSS = (ROOT / "design/dist/design.css").read_text()
+UI_JS = (ROOT / "design/dist/ui.js").read_text()
+e = html.escape
+STATE = {"in_use": ("good", "In use"), "falling": ("warning", "Falling"), "idle": ("serious", "On, no activity"),
+         "no_processes": ("neutral", "On, nothing to count"), "off": ("neutral", "Switched off")}
+BASIS = {"computed": "Computed from the capture", "contract": "From the order form", "third_party": "Third-party figure, check the order form",
+         "heuristic": "Assumption, replace with the customer's own", "not_priced": "Not priced"}
+
+EXTRA_CSS = """
+.use-heat{border-collapse:separate;border-spacing:2px;font-size:var(--fs-xs);min-width:100%}
+.use-heat th{font-weight:var(--fw-medium);color:var(--ink-2);text-align:left;white-space:nowrap;padding:.15rem .4rem}
+.use-heat thead th{writing-mode:vertical-rl;transform:rotate(180deg);height:3.2rem;padding:.2rem 0;text-align:left;font-family:var(--font-mono)}
+.use-heat td{width:1.6rem;min-width:1.6rem;height:1.4rem;border-radius:3px;text-align:center;font-family:var(--font-mono);color:transparent}
+.use-heat td:hover,.use-heat td:focus{color:var(--ink);outline:2px solid var(--focus)}
+.use-heat td.q0{background:var(--surface-sunken)}
+.use-heat td.q1{background:var(--seq-1)}.use-heat td.q2{background:var(--seq-2)}.use-heat td.q3{background:var(--seq-3)}
+.use-heat td.q4{background:var(--seq-5)}.use-heat td.q5{background:var(--seq-7)}
+.use-heat td.q4:hover,.use-heat td.q5:hover{color:var(--ink-on-fill)}
+.use-heat td.off{background:repeating-linear-gradient(45deg,var(--surface-sunken),var(--surface-sunken) 3px,var(--surface) 3px,var(--surface) 6px)}
+.use-heat .use-tot{color:var(--ink);text-align:right;width:auto;padding:0 .4rem;font-variant-numeric:tabular-nums}
+.use-heat tr[hidden]{display:none}
+.use-key{display:flex;gap:.35rem;align-items:center;font-size:var(--fs-xs);color:var(--ink-2);flex-wrap:wrap;margin:.5rem 0}
+.use-key i{display:inline-block;width:1rem;height:.8rem;border-radius:2px}
+.use-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.use-chip{font:inherit;font-size:var(--fs-sm);padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);cursor:pointer}
+.use-chip[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+.use-val{font-size:var(--fs-sm);color:var(--ink-2);margin-top:.35rem}
+.use-svg{width:100%;height:auto;max-height:260px;display:block}
+.use-svg text{fill:var(--ink-2);font-size:11px;font-family:var(--font-sans)}
+.use-small{font-size:var(--fs-sm);color:var(--ink-2)}
+"""
+
+HEAT_JS = """
+(function(){
+  const rows = document.querySelectorAll('#use-heat tbody tr'), on = new Set(['in_use','falling','idle','no_processes','off']);
+  document.querySelectorAll('[data-state-chip]').forEach(b => b.addEventListener('click', () => {
+    const s = b.dataset.stateChip; on.has(s) ? on.delete(s) : on.add(s); b.setAttribute('aria-pressed', on.has(s));
+    rows.forEach(r => r.hidden = !on.has(r.dataset.state));
+  }));
+})();
+"""
+
+
+def badge(status: str, label: str) -> str:
+    return f'<span class="ds-badge ds-badge--{e(status)}">{e(label)}</span>'
+
+
+def stat(label: str, value, note: str = "") -> str:
+    return (f'<div class="ds-stat"><span class="ds-stat__label">{e(label)}</span><span class="ds-stat__value">{e(str(value))}</span>'
+            + (f'<span class="ds-stat__note">{e(note)}</span>' if note else "") + "</div>")
+
+
+def fmt(n) -> str:
+    n = float(n or 0)
+    for div, suf in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
+        if abs(n) >= div:
+            return f"{n / div:.1f}{suf}".replace(".0", "")
+    return f"{n:,.0f}"
+
+
+def value_line(v: dict | None) -> str:
+    if not v:
+        return ""
+    basis = BASIS.get(v.get("basis"), v.get("basis", ""))
+    if "low" in v:
+        rng = f"{fmt(v['low'])}" + (f" to {fmt(v['high'])}" if v["high"] != v["low"] else "")
+        inc = "counts in the total" if v.get("in_total") else "left out of the total"
+        return f'<p class="use-val"><b>Value:</b> {e(rng)} {e(v.get("unit", ""))}. {e(basis)}; {inc}. <span class="ds-meta">{e(v.get("formula", ""))}</span></p>'
+    return f'<p class="use-val"><b>Value:</b> {e(basis)}. {e(v.get("reason", ""))}</p>'
+
+
+def insight(p: dict) -> str:
+    for k in ("found", "why", "todo"):
+        if not p.get(k):
+            raise ValueError(f"proposal {p.get('id')}: '{k}' is required (design rule: insight first)")
+    return (f'<article class="ds-insight ds-insight--{e(p["status"])}"><div class="ds-insight__head">{badge(p["status"], p["status"].title())}'
+            f'<span class="ds-insight__id">{e(p["id"])}</span><h3 class="ds-insight__title">{e(p["title"])}</h3></div><div class="ds-insight__body">'
+            f'<div class="ds-insight__part ds-insight__part--found"><span class="ds-insight__label">What we found</span><p>{e(p["found"])}</p></div>'
+            f'<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>{e(p["why"])}</p></div>'
+            f'<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">What to do</span><p>{e(p["todo"])}</p></div>'
+            f'</div>{value_line(p.get("value"))}<p class="ds-meta">Evidence: {e(p.get("evidence", ""))}</p></article>')
+
+
+def q(v: int) -> str:
+    return "q0" if v <= 0 else "q1" if v < 10 else "q2" if v < 50 else "q3" if v < 200 else "q4" if v < 1000 else "q5"
+
+
+def heat_table(hm: dict) -> str:
+    months = hm["months"]
+    head = "".join(f'<th scope="col">{e(m)}</th>' for m in months)
+    body = []
+    for a in hm["areas"]:
+        st, label = STATE[a["state"]]
+        cells = "".join(f'<td class="{"off" if a["enabled"] is False else q(v)}" tabindex="0" title="{e(a["area"])} {m}: {v}">{v if v else ""}</td>'
+                        for m, v in zip(months, a["series"]))
+        tip = e(a["description"][:200] + (" Top processes: " + ", ".join(a["top_types"]) if a["top_types"] else ""))
+        body.append(f'<tr data-state="{a["state"]}"><th scope="row" title="{tip}">{e(a["area"])}</th><td class="use-tot">{badge(st, label)}</td>'
+                    f'{cells}<td class="use-tot">{a["events_12m"]:,}</td></tr>')
+    return (f'<div class="ds-table-wrap"><table class="use-heat" id="use-heat"><caption class="ds-sr">Business process events per functional area per month</caption>'
+            f'<thead><tr><th scope="col">Functional area</th><th scope="col">State</th>{head}<th scope="col">Last 12 months</th></tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>')
+
+
+def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180) -> str:
+    n = len(months)
+    w = 960
+    step = (w - 10) / max(n, 1)
+    top = max((sum(s[2][i] for s in series) for i in range(n)), default=0) or 1
+    bars, labels = [], []
+    for i, m in enumerate(months):
+        y = height - 20
+        for name, var, vals in series:
+            h = vals[i] / top * (height - 30)
+            if h > 0:
+                bars.append(f'<rect x="{5 + i * step:.1f}" y="{y - h:.1f}" width="{step * 0.72:.1f}" height="{h:.1f}" fill="var({var})"><title>{e(m)} {e(name)}: {vals[i]:,}</title></rect>')
+            y -= h
+        if i % 3 == 0:
+            labels.append(f'<text x="{5 + i * step:.1f}" y="{height - 4}">{e(m)}</text>')
+    return f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="Events per month by who started them">{"".join(bars)}{"".join(labels)}</svg>'
+
+
+def forecast_chart(hist: dict, fc: dict, label: str, height: int = 200) -> str:
+    hm = sorted(hist)[-24:]
+    pts = [(m, hist[m]) for m in hm] + list(zip(fc["months"], fc["point"]))
+    n = len(pts)
+    if not n:
+        return '<p class="ds-empty">No history.</p>'
+    top = max([v for _, v in pts] + fc["high"] + [1])
+    w = 960
+    X = lambda i: 40 + i * (w - 60) / max(n - 1, 1)
+    Y = lambda v: height - 22 - v / top * (height - 34)
+    h0 = len(hm)
+    band = " ".join(f"{X(h0 + i):.1f},{Y(v):.1f}" for i, v in enumerate(fc["high"])) + " " + " ".join(
+        f"{X(h0 + i):.1f},{Y(v):.1f}" for i, v in reversed(list(enumerate(fc["low"]))))
+    hist_line = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, (_, v) in enumerate(pts[:h0]))
+    fc_line = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, (_, v) in enumerate(pts) if i >= h0 - 1)
+    labels = "".join(f'<text x="{X(i) - 14:.1f}" y="{height - 6}">{e(m)}</text>' for i, (m, _) in enumerate(pts) if i % 4 == 0)
+    return (f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="{e(label)}: history and forecast with 80% range">'
+            f'<polygon points="{band}" fill="var(--accent-soft)"/><polyline points="{hist_line}" fill="none" stroke="var(--series-1)" stroke-width="2"/>'
+            f'<polyline points="{fc_line}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="5 3"/>'
+            f'<text x="30" y="12">{e(fmt(top))}</text>{labels}</svg>')
+
+
+def table(cols, rws, caption) -> str:
+    head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
+    body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
+    return f'<div class="ds-table-wrap"><table class="ds-table"><caption class="ds-sr">{e(caption)}</caption><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def render(m: dict) -> str:
+    hm, ai, api = m["heat_map"], m["ai"], m["api"]
+    s = hm["summary"]
+    on = sum(1 for a in hm["areas"] if a["enabled"])
+    pf, cf, ent = api["proxy_forecast"], api.get("calls_forecast"), api.get("entitlement")
+    banner = ("Synthetic sample data: every name and number here is made up." if m.get("synthetic")
+              else "PRIVATE: tenant data. Do not publish or commit this page (SEC-003).")
+    chips = "".join(f'<button type="button" class="use-chip" aria-pressed="true" data-state-chip="{k}">{e(v[1])} ({s.get(k, 0)})</button>' for k, v in STATE.items())
+    share = ai["share_12m"]
+    ai_cols = stacked_columns(ai["months"], [("Started by people", "--series-1", ai["series"]["person"]),
+                                             ("Started automatically", "--series-3", ai["series"]["automatic"]),
+                                             ("Started by an agent", "--series-2", ai["series"]["agent"])])
+    agents_rows = [{"a": e(a["agent"] or ""), "by": e(a["built_by"]), "st": badge({"active": "good", "registered": "warning"}.get(a["status"], "neutral"), a["status"].title()),
+                    "sk": a["skills"]} for a in ai["agents"]]
+    int_rows = [{"n": e(i["name"]), "r": f"{i['runs']:,}", "er": f"{i['error_share']:.0%}",
+                 "last": f"{sum(v for k, v in i['monthly'].items() if k in set(hm['months'][-12:])):,}"} for i in api["integrations"][:25]]
+    so_rows = [{"a": e(x["account"]), "t": f"{x['total']:,}", "m": e(", ".join(f"{k}: {v}" for k, v in list(x["monthly"].items())[-6:]))} for x in api["api_signons"][:15]]
+    auth = api["authoritative"]
+    if cf:
+        calls_html = (f'<p><b>Forecast API calls, next 12 months: {fmt(cf["total"])}</b> (80% range {fmt(cf["total_low"])} to {fmt(cf["total_high"])}, '
+                      f'{e(cf["confidence"])} confidence). Basis: {e(cf["basis"])}' + (f', {cf["calls_per_proxy_unit"]} calls per {e(api["proxy_label"])} unit over {len(cf["calibration_months"])} shared months' if cf.get("calls_per_proxy_unit") else "") + ".</p>")
+    else:
+        calls_html = ("<p><b>API calls are not forecast yet:</b> Workday's API Activity Report (the number Workday meters, from July 2026) has no rows in this capture. "
+                      "With one month of it, the forecast below is converted to calls (calls per integration run in the shared months); with 12 months, it is forecast directly.</p>")
+    ent_html = (f'<p class="use-small">Yearly allowance for {api["headcount"]:,} employees: about {fmt(ent["calls"])} calls. {e(ent["note"])} Source: {e(ent["source"])}.</p>' if ent else
+                '<p class="use-small">Allowance not shown: headcount unknown (pass --headcount).</p>')
+    seas = pf.get("seasonal") or {}
+    peak = sorted(seas.items(), key=lambda kv: -kv[1])[:3] if seas else []
+    feats = hm["features"]
+    feat_list = "".join(f"<li><b>{e(a)}</b>: {e(', '.join(n[:60] for n in v[:12]))}{'...' if len(v) > 12 else ''}</li>" for a, v in list(feats["areas"].items())[:40])
+    roll = m["rollup"]
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module usage and API forecast</title><style>{CSS}{EXTRA_CSS}</style></head>
+<body class="ds"><main class="ds-page">
+<section class="ds-hero"><p class="ds-eyebrow">Module usage</p><h1 class="ds-title">What the customer has, what they use, and what their APIs will cost</h1>
+<p class="ds-lede">Functional areas switched on against business process activity per month, work done by people, automation and agents, and integration and API volume with a 12-month forecast. Captured {e(str(m.get('captured_at') or ''))}.</p>
+<div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div></section>
+<section class="ds-section" aria-labelledby="h-top"><div class="ds-section__head"><h2 id="h-top">What we found</h2></div>
+<div class="ds-grid ds-grid--stats">{stat('Functional areas switched on', on, f"of {len(hm['areas'])}; {s.get('in_use', 0)} in use, {s.get('idle', 0)} with no activity")}
+{stat('Work started by people', f"{share['person']:.0%}", f"automatic {share['automatic']:.0%}, agents {share['agent']:.0%}, last 12 months")}
+{stat('Integrations that ran', len(api['integrations']), 'in the capture window')}
+{stat('Integration runs next 12 months', fmt(pf['total']), f"80% range {fmt(pf['total_low'])} to {fmt(pf['total_high'])}, {pf['confidence']} confidence")}</div>
+<p class="use-small">Value roll-up (order-form prices only): {fmt(roll['in_total'][0])} to {fmt(roll['in_total'][1])} a year. Shown but left out: {fmt(roll['left_out'][0])} to {fmt(roll['left_out'][1])} of time value based on assumptions. {e(roll['note'])}</p>
+<div class="ds-stack">{''.join(insight(p) for p in m['proposals']) or '<p class="ds-empty">No proposals from this capture.</p>'}</div></section>
+<section class="ds-section" aria-labelledby="h-heat"><div class="ds-section__head"><h2 id="h-heat">1. Module heat map</h2>
+<p>Each row is a Workday functional area; each cell counts business process events started that month for the process types in that area (a type in two areas counts in both). Hatched rows are switched off. Hover or focus a cell for the number.</p></div>
+<div class="use-chips" role="group" aria-label="Filter by state">{chips}</div>
+<div class="use-key" aria-hidden="true">Events: <i class="q0" style="background:var(--surface-sunken)"></i>0 <i style="background:var(--seq-1)"></i>1-9 <i style="background:var(--seq-2)"></i>10-49 <i style="background:var(--seq-3)"></i>50-199 <i style="background:var(--seq-5)"></i>200-999 <i style="background:var(--seq-7)"></i>1,000+</div>
+{heat_table(hm)}
+<details><summary>Features Workday itself measures ({feats['defined']} Workday Usage Metrics{', values present' if feats['has_values'] else ', no values in this capture'})</summary>
+<p class="use-small">Workday's own adoption flags ("Uses ...") per area. Their monthly values come from the Workday Usage Metrics source, which Workday fills in production tenants.</p><ul>{feat_list}</ul></details></section>
+<section class="ds-section" aria-labelledby="h-ai"><div class="ds-section__head"><h2 id="h-ai">2. Base use and AI use</h2>
+<p>Business process events per month (integrations left out) by who started them: a person, Workday automatically, or an agent (initiatingAgent). Agent sessions come from Agent Sessions by Day.</p></div>
+{ai_cols}
+<div class="use-key" aria-hidden="true"><i style="background:var(--series-1)"></i>People <i style="background:var(--series-3)"></i>Automatic <i style="background:var(--series-2)"></i>Agent</div>
+<p class="use-small">Agent sessions in the capture: {sum(ai['agent_sessions']):,}. AI switches: {e(', '.join(f"{x['name']} {'on' if x['on'] else 'off'}" for x in ai['switches']) or 'not captured')}. AI-related adoption items: {sum(1 for x in ai['adoption'] if x['ai'])} of {len(ai['adoption'])}.</p>
+{table([('a', 'Agent', False), ('by', 'Built by', False), ('st', 'Status', False), ('sk', 'Skills', True)], agents_rows, 'Workday agents')}</section>
+<section class="ds-section" aria-labelledby="h-api"><div class="ds-section__head"><h2 id="h-api">3. Integrations and API calls</h2>
+<p>Workday meters API requests per billing ID (the API Activity Report). Until that report has months in it, volume is tracked from integration runs and API sign-ons, which drive most calls.</p></div>
+{calls_html}
+<div class="ds-chart"><div class="ds-chart__head"><h3 class="ds-chart__title">{e(api['proxy_label'].capitalize())}: last 24 months and next 12</h3>
+<p class="ds-chart__sub">Solid: history. Dashed: forecast. Shaded: 80% range. Total next 12 months {fmt(pf['total'])} ({fmt(pf['total_low'])} to {fmt(pf['total_high'])}). Busiest months: {e(', '.join(f"{k} x{v:.2f}" for k, v in peak)) or 'no seasonal pattern'}.</p></div>
+{forecast_chart(api['long_integration_monthly'] if api['proxy_label'].startswith('integration process') else api['integration_monthly'], pf, api['proxy_label'])}</div>
+<p class="use-small">Method: {e(pf['method'])}. {pf['history_months']} months of history, trend {pf.get('trend_per_year', 0):+.0%} a year. {e(' '.join(pf['notes']))}</p>
+{ent_html}
+<p class="use-small">API Activity Report months in this capture: {len(auth)}{(' (' + ', '.join(f'{k}: {fmt(v)}' for k, v in auth.items()) + ')') if auth else ''}.</p>
+<h3>Integrations by runs</h3>
+{table([('n', 'Integration system', False), ('r', 'Runs', True), ('last', 'Runs, last 12 months', True), ('er', 'Error share', True)], int_rows, 'Integrations')}
+<h3>API sign-ons by account</h3><p class="use-small">OAuth 2.0 sign-ons and Web Services sign-ons: API clients and integration system users. Workday keeps sign-on history for a limited window, so the daily snapshot keeps it.</p>
+{table([('a', 'Account', False), ('t', 'Sign-ons', True), ('m', 'Last months', False)], so_rows, 'API sign-ons')}</section>
+<footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
+</main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
