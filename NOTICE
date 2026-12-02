@@ -15,6 +15,8 @@ security/rights/register.csv:
   engine/knowledge/wsdl/ and the field lists in api_fields/);
 - reads of a Workday demo tenant: kb/samples/, health/packs/ ids observed in the tenant, and the request and run
   records in capture/requests/, migrate/requests/ and tenantbuild/requests/.
+- our own files that record facts taken from those sources (the F-WORKDAY-DERIVED row, such as kb/library/ and
+  kb/reports/), until the legal review confirms they are facts in our own words.
 Those parts remain under Workday's own terms. Workday is a trademark of Workday, Inc.
 
 Not cleared for commercial use: until a named person with legal authority records a sign-off in

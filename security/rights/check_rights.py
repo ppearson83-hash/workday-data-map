@@ -278,7 +278,10 @@ def _published_text(root, p):
     if f.suffix == '.gz':
         return gzip.decompress(f.read_bytes()).decode('utf-8', errors='ignore')
     if f.suffix == '.parquet':
-        import duckdb   # _parquet_cells has already reported a missing duckdb
+        try:
+            import duckdb
+        except ImportError:
+            return ''   # kb_sources has already reported the missing duckdb
         return ' '.join(c[0] for c in duckdb.sql(f"describe select * from read_parquet('{f}')").fetchall())
     if f.suffix in ('.json', '.csv', '.txt'):
         return f.read_text(encoding='utf-8', errors='ignore')
