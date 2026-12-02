@@ -14,5 +14,25 @@
         "error": "mandatory field is blank"
       }
     ]
-  }
+  },
+  "decisions": [
+    {
+      "decision": "DEC-001",
+      "field": "Gender",
+      "handling": "exception",
+      "people_affected": 1
+    },
+    {
+      "decision": "DEC-002",
+      "field": "AssessmentCode",
+      "handling": "unknown",
+      "people_affected": 1
+    },
+    {
+      "decision": "DEC-003",
+      "field": "EventCode",
+      "handling": "default",
+      "people_affected": 0
+    }
+  ]
 }
