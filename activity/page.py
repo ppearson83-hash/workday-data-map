@@ -130,7 +130,7 @@ def render(m: dict) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent and activity audit</title><style>{CSS}{EXTRA_CSS}</style></head>
 <body class="ds"><main class="ds-page">
-<section class="ds-hero"><p class="ds-eyebrow">Agents and activity</p><h1 class="ds-title">Who and what is acting in Workday</h1>
+<section class="ds-hero"><p class="ds-eyebrow">Check · Agents and activity</p><h1 class="ds-title">Who and what is acting in Workday</h1>
 <p class="ds-lede">Workday's own agents the customer switched on, the API clients that act as named people (delegated agents), and a timeline for any one person. Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div></section>
 <section class="ds-section" aria-labelledby="h-top"><div class="ds-section__head"><h2 id="h-top">What we found</h2></div>
