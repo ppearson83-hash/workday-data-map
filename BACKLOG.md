@@ -1353,7 +1353,7 @@ Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: MAP-010. 
 
 ### SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green
 
-P1 · value 4 · effort S · safeguard · status picked
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** MAP-001 made the pipeline the single path from source files to the public data and the MCP bundle, but the workflow only tests: actions are referenced by tag, requirements.lock has no hashes, no path needs a code-owner review, and nothing in the repo makes the Vercel deploy wait for a green build, so a red build can still ship.
 

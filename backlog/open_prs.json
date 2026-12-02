@@ -52,5 +52,11 @@
   "title": "Golden-question eval set for the map, run in CI (AI-003)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
+ },
+ {
+  "number": 41,
+  "title": "CI gates the public site: pinned actions, hashed installs, deploy only when all checks pass (SEC-018)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
  }
 ]

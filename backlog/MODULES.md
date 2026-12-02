@@ -10,7 +10,7 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green | P1 | picked | yes |
+| 1 | SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green | P1 | in_progress | yes |
 | 2 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | proposed | yes |
 | 3 | AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks | P1 | proposed | yes |
 | 4 | FIN-025 Write down the events that end free hosting, each with the paid plan it forces | P1 | proposed | yes |
