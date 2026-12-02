@@ -218,3 +218,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## GitHub Actions minutes ran out (2026-12-02)
+
+- A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
+- When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
