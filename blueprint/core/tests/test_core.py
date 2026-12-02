@@ -57,7 +57,10 @@ def schema_dump(db):
 
 def test_migrations_apply_once_and_rerun_is_a_no_op(db):
     files = sorted(f for f in os.listdir(os.path.join(CORE, 'migrations')) if f.endswith('.sql'))
-    assert f'core migrations: {len(files)} applied' in db.migrate_out
+    # Under blueprint/core/upgrade_check.sh the released core is applied first, so only the new files apply here.
+    base = os.environ.get('CORE_UPGRADE_FROM')
+    already = len([f for f in os.listdir(os.path.join(base, 'migrations')) if f.endswith('.sql')]) if base else 0
+    assert f'core migrations: {len(files) - already} applied' in db.migrate_out
     before = schema_dump(db)
     second = run(os.path.join(CORE, 'migrate.sh'), '-d', db.name).stdout
     assert f'core migrations: 0 applied, {len(files)} in total' in second

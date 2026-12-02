@@ -37,7 +37,7 @@ export async function run(command, args, env = process.env) {
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write });
     case 'sync': return sync(c, loadConfig(), { apply: write });
-    case 'open-items': return openItems(c, loadConfig(), { apply: write });
+    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });

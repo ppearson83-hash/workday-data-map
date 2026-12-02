@@ -10,7 +10,7 @@ import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
 import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
-import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES } from './stage.js';
+import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES, stageOpenItems, readOpenItems, OPEN_ITEM_TABLES } from './stage.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -118,6 +118,19 @@ export function journalsThroughStaging(lines, { period, chart, currency, yearSta
   const back = readJournals(run.tables);
   const total = ls => ls.reduce((t, l) => t + Math.abs(Math.round(Number(l.amount ?? (Number(l.debit) - Number(l.credit))) * 100)), 0);
   if (back.length !== staged.tables.journal_line.length || total(back) !== total(staged.tables.journal_line)) throw Object.assign(new Error('staged ledger lines read back do not match the lines staged'), { code: 'staging_readback_mismatch' });
+  return { lines: back, info: { ...info, run_id: run.run_id, contract_version: 1, tables: run.manifest } };
+}
+
+// Open invoices of one kind through the blueprint's document table. Returns the lines read back from the run.
+export function openItemsThroughStaging(kind, lines, { currency, control, runId, build } = {}) {
+  const staged = stageOpenItems(kind, lines, { currency });
+  const info = { stage_rejects: staged.rejects, cannot_map: staged.cannot_map };
+  if (Object.keys(staged.rejects).length || !staged.tables.document.length) return { lines: [], info: { ...info, run_id: runId, contract_version: 1, tables: {} } };
+  const run = buildRun(staged, { runId, source: `workday:open_items.${kind.id}`, tables: OPEN_ITEM_TABLES, schemas: 'core finance', build });
+  const back = readOpenItems(run.tables, kind, control);
+  // Document by document: the same number, party, date and cents must come back, nothing more and nothing less.
+  const sig = ls => ls.map(l => JSON.stringify([String(l.documentNumber), String(l.accountNumber), String(l.postingDate).slice(0, 10), l.amountCents])).sort().join('\n');
+  if (back.length !== lines.length || sig(back) !== sig(lines)) throw Object.assign(new Error('staged open items read back do not match the items staged'), { code: 'staging_readback_mismatch' });
   return { lines: back, info: { ...info, run_id: run.run_id, contract_version: 1, tables: run.manifest } };
 }
 

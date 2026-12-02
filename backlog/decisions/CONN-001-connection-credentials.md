@@ -1,0 +1,27 @@
+# CONN-001: stored tenant connection credentials
+
+**Decided on 2026-12-02 under Phill's standing approval, reviewed by the Security thread**, following Phill's request for a tenant picker with an Authorise button
+and direct login. The Security thread reviewed it on PR #227. This record squares the stored credentials with SEC-001
+(agent identity) and SEC-020 (tenant pull gate).
+
+## Decision
+
+`/connections` stores three kinds of credential. Each kind has one owner and one permitted use.
+
+| Kind (method) | Whose identity it is | Owner of record | May be used for | Never used for |
+|---|---|---|---|---|
+| Authorise (`oauth_code`) | The person who signed in at Workday | That person | Interactive use only, by that person, through this site while they use it (CONN-003: the live MCP and Tenant health signing in through this connection's API client) | Any job, schedule or broker token. It is never a source of tokens for unattended work. |
+| API Client for Integrations + refresh token (`refresh_token`) | The API client's integration identity | Named on the connection (`owner_of_record`), with its grant (`grant`), both required | Unattended jobs under CONN-002, only through the main-only `tenant-write` stage 2 jobs (SEC-032/034) | Acting as any person |
+| Integration System User (`isu_password`) | The ISU, a service account | Named on the connection (`owner_of_record`), with the ISU's security group or domains (`grant`), both required | Unattended SOAP and report reads and writes under CONN-002, through the same main-only jobs | Interactive sign-in for a person |
+
+- **SEC-001.** Agents act as the signed-in person. An Authorise token is that person's, so it stays interactive. Unattended work runs as a named service account with a narrow grant and an accountable owner. This is SEC-001's open point 2, and the ISU and Integrations client kinds satisfy it. The owner of record and the grant are shown on the page, and every change to them is kept in the connection's history.
+- **SEC-020.** A pull still meets every gate precondition. CONN-004 hands the gate a short-lived access token minted for that run, via `WDPULL_ACCESS_TOKEN`. That keeps the gate's "no standing credential in the run" rule, because the standing credential stays sealed on the Worker. The gate still checks the pinned tenant, the granted domains against the plan, and the issued notice. Only `refresh_token` or `isu_password` connections can feed it.
+- **CONN-002 (broker).** It issues tokens only for `refresh_token` and `isu_password` connections. It serves only GitHub OIDC callers from this repository, on `main`, in environment `tenant-write`. It must refuse an `oauth_code` connection by design, and a test must hold it to that. It is agreed with the Security thread before it is built.
+- **Writes.** A connection never switches writes on. Write paths keep their own lists and guards (`WRITE_TENANTS`, SEC-002, SEC-024, SEC-034).
+- **Keys.** Credentials are sealed under `CONNECTIONS_SEALING_KEY`, a secret of their own with a key id and an `_OLD` slot for rotation (connections/README.md). Rotating the live MCP's `LIVE_SEALING_KEY` does not touch them.
+- **Owners.** Everyone on `CONNECTIONS_OWNERS` shares one registry and can change any connection. History records who did what.
+
+## Reverse
+
+Delete the connection rows, or remove `TENANT_CONNECTIONS`, `CONNECTIONS_SEALING_KEY` or the Access variables. The
+page then fails closed with a 503, and nothing else reads the registry until CONN-002, -003 and -004 land.
