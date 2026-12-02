@@ -31,9 +31,21 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / 'assessment' / 'snapshots'), str(ROOT / 'opmodel')]
-import store as storemod  # noqa: E402  (private-store guard shared with the assessment snapshots)
-from build import norm  # noqa: E402
+import importlib.util  # noqa: E402
+
+
+def _load(name, path):
+    # Loaded by path under a unique name: other folders have their own build.py and store.py on sys.path in a full
+    # pytest run, so a plain `import build` can pick up the wrong one.
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+storemod = _load('opmodel_store_guard', ROOT / 'assessment' / 'snapshots' / 'store.py')  # private-store guard
+opbuild = _load('opmodel_build', ROOT / 'opmodel' / 'build.py')
+norm = opbuild.norm
 
 ROLE = {  # Workday step type -> the role the routed group plays in the process
     'initiation': 'initiates', 'approval': 'approves', 'approval chain': 'approves', 'consolidated approval': 'approves',
@@ -62,7 +74,8 @@ def labels(v):
 def process_name(row):
     """'Supplier Invoice Event (Default Definition)' and 'Hire (Simplified for Data Entry)' -> the process type."""
     d = label(row.get('businessProcessDefinition')) or label(row.get('businessProcessName'))
-    return re.sub(r'\s*\((?:default definition|simplified[^)]*|[^)]*definition[^)]*)\)\s*$', '', d, flags=re.I).strip()
+    # The definition's note can sit before a ' for <organization>' suffix as well as at the end.
+    return re.sub(r'\s*\((?:default definition|simplified[^)]*|[^)]*definition[^)]*)\)', '', d, flags=re.I).strip()
 
 
 def read_rows(paths):
@@ -82,7 +95,8 @@ def read_rows(paths):
 
 
 def key(name):
-    n = re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()
+    n = re.sub(r'\s*\([^()]*\)', '', name)  # map names carry notes such as '(Benefit Event)' or '(DO NOT USE)'
+    n = re.sub(r'[^a-z0-9]+', ' ', n.lower()).strip()
     return re.sub(r'\s+(event|business process)$', '', n)
 
 
@@ -132,9 +146,9 @@ def build(rows, model, teams_cfg, aliases):
                 cmp = {}
                 for role in ('initiates', 'approves'):
                     d, t = doc[b['bp_id']][role], set(routed[p][role]) - {'initiator'}
-                    if not raw_groups[p][role]:
-                        # No step of this role carried a routed group (self-service starts usually don't), so the
-                        # tenant neither confirms nor contradicts the documented teams.
+                    if not t:
+                        # No step of this role carried a group that names a team (self-service starts usually carry
+                        # none, or only the relational Initiator), so the tenant neither confirms nor contradicts.
                         if d:
                             cmp[role] = {'not_recorded': sorted(d)}
                         continue
@@ -212,10 +226,7 @@ def report(o, model):
 
 def model_links():
     """The documented model with its links, rebuilt from the map (operating_model.json keeps only aggregates)."""
-    sys.path.insert(0, str(ROOT / 'opmodel'))
-    import build as b
-    m = b.build(with_links=True)
-    return m
+    return opbuild.build(with_links=True)
 
 
 def main(argv):
