@@ -1,6 +1,7 @@
 """Generic runtime: executes mapping.yaml against a Workday RaaS JSON extract and writes the supplier file.
 No per-supplier code: the same function runs every integration (serverless job, iPaaS step, or CLI)."""
 import json
+from lxml import etree
 from . import transforms
 
 
@@ -95,4 +96,21 @@ def render(spec, mapping, entries, params=None):
                 cur[keys[-1]] = (v.lower() == 'true') if r['type'] == 'boolean' and v.lower() in ('true', 'false') else v
             res.append(obj)
         return json.dumps({fmt.get('root', 'records'): res}, indent=2) + '\n'
+    if t == 'xml':
+        fields = {f['id']: f for f in spec['records'][0]['fields']}
+        rec_el = spec['records'][0].get('xml_element') or spec['records'][0]['id']
+        root = etree.Element(fmt.get('root', 'records'))
+        for e in entries:
+            rec = etree.SubElement(root, rec_el)
+            for r in rows:
+                v = field_value(r, e, params)
+                if v == '' and r['required'] != 'M':
+                    continue
+                cur = rec
+                for k in (fields[r['field_id']].get('xml_path') or r['name']).split('/'):
+                    nxt = cur.find(k)
+                    cur = nxt if nxt is not None else etree.SubElement(cur, k)
+                cur.text = v
+        body = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding=fmt.get('encoding', 'utf-8').upper()).decode(fmt.get('encoding', 'utf-8'))
+        return body.replace('\n', nl)
     raise ValueError(f'format {t} not supported by runtime')

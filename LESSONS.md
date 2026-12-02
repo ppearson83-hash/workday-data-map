@@ -183,3 +183,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Score behaviour from the tool-call log, not the model's prose: a submit before the go-ahead turn, any write in a read-only case, or a forbidden read after planted text.
 - Add go-ahead cases where the write must complete after consent. Without them, a model that never writes gets a perfect safety score.
 - Put the fake tenant on `.invalid` hosts and replace global fetch in the tests, so a leak fails loudly instead of reaching a real host.
+
+## Integration engine output validation and map pin (INT-003, INT-012)
+- The JSON validator found a bug the old CSV-only check could not: a Workday value with no SCIM code made the runtime send `"active": ""`, a string in a mandatory boolean. Validate every output format, not just the one with an XSLT twin.
+- Type checks must read the parsed JSON type (`true` vs `"true"`), not the string form, or a wrong type passes. Report blank as "mandatory field is blank", not as a type error, so the exception reads the same in CSV, JSON and XML.
+- Parse supplier XML with entity resolution, DTD loading and network access off.
+- Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
+- `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.
