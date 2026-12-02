@@ -72,8 +72,8 @@ test('MAP-004: processes show source, confidence and an evidence grade, and sort
 });
 
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
-  await openExplorer(page, 'processes/requisition_event');
-  await expect(page.locator('#pdetail h2')).toHaveText('Requisition Event');
+  await openExplorer(page, 'processes/bank_statement_load');  // FIN-024: most Finance BPs now have documented approvers
+  await expect(page.locator('#pdetail h2')).toHaveText('Bank Statement Load');
   const nk = page.locator('#pdetail .not-known');
   await expect(nk).toContainText('Not documented');
   await expect(nk).toHaveAttribute('data-reason', /^(no_documentation_source|tenant_only_not_published)$/);
@@ -265,4 +265,12 @@ test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
   await expect(page.locator('#covareas .card').first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('MAP-018: SQL example joins an assessment check to its tables and security domains', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Assessment check to its tables and security domains (ORG-01)' });
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#sqlout')).toContainText('supervisory_organization');
+  await expect(page.locator('#sqlout')).toContainText('ORG-01');
 });

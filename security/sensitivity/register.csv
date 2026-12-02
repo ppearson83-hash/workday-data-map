@@ -986,3 +986,11 @@ core,leave_idempotency,key,employment,Replay record of a leave action by a perso
 core,leave_idempotency,params,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_idempotency,result,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_idempotency,created_at,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,bp_task,on_behalf_of_person_id,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,bp_task,normal_assignee_person_id,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,bp_task,fallback_reason,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,approval_setting,key,internal,"Approval routing setting, no personal data beyond a work id.",blueprint/core/migrations/0011_manager_resolution.sql
+core,approval_setting,value,internal,"Approval routing setting, no personal data beyond a work id.",blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,employment_id,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,reason,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,recorded_at,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql

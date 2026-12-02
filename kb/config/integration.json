@@ -1,0 +1,22 @@
+{
+ "kb": {
+  "id": "integration",
+  "name": "Integration concept library",
+  "scope": "integration",
+  "owner_thread": "Validate integration engine output",
+  "location": "kb/library/integration/"
+ },
+ "exclude": [],
+ "files": {
+  "README.md": {
+   "description": "What the concept library is and how this keyed copy is made from engine/knowledge/concepts.yaml."
+  },
+  "concepts.csv": {
+   "description": "One row per concept and Workday source (best first), keyed to catalog table, column and API operation; rank 0 means the concept has no Workday source in the core catalog.",
+   "primary_key": ["concept_id", "rank"]
+  },
+  "source.json": {
+   "description": "sha256 of engine/knowledge/concepts.yaml at the time concepts.csv was generated."
+  }
+ }
+}

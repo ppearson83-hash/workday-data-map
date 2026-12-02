@@ -51,7 +51,7 @@ jobs:
         # A catalog refresh (data/ or mcp/data/) that changes what an example produces must be committed with it.
         run: |
           if ! git diff --quiet -- engine/examples; then
-            echo "::error::Rebuilt engine/examples/*/out differs from what is committed (map version or catalog changed). Run 'cd engine && python -m ie build examples/papdis examples/scim' with engine/requirements.lock and commit the results."
+            echo "::error::Rebuilt engine/examples/*/out differs from what is committed (map version or catalog changed). Run 'cd engine && python -m ie build examples/*/' with engine/requirements.lock and commit the results."
             git diff --stat -- engine/examples
             exit 1
           fi
