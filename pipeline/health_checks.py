@@ -9,13 +9,23 @@ Publishes the check definitions only, never anything read from a tenant (SEC-003
 - REWRITES replaces security group names that also appear in the demo tenant capture with generic wording.
 - scrub() then checks every published string against BANNED and the build fails on any hit, so a new
   check that mentions the capture or one of its group names cannot reach the public site unnoticed.
+- WHY_COLUMNS (why a check matters, in plain English for an HR/Finance/IT leader) are required: the build fails when
+  one is empty, when impact_area is not in IMPACT_AREAS, or when the source citation says "tenant".
 The output is a pure function of checks.json, so rebuilds are byte-identical with the pinned packages.
 """
 import json, re, sys
 import pandas as pd
 
 COLUMNS = ['id', 'title', 'pillar', 'domain', 'severity', 'risk', 'metric', 'threshold_green', 'threshold_amber',
-           'threshold_red', 'query_type', 'query_source', 'frameworks', 'tables', 'existing_ref', 'fix_hint', 'personas']
+           'threshold_red', 'query_type', 'query_source', 'frameworks', 'tables', 'existing_ref', 'fix_hint', 'personas',
+           'why_it_matters', 'business_risk', 'affected', 'next_step', 'source', 'impact_area']
+# The "why" of a check: required, non-empty, written without anything read from a tenant.
+WHY_COLUMNS = ('why_it_matters', 'business_risk', 'affected', 'next_step', 'source', 'impact_area')
+IMPACT_AREAS = ('Compliance', 'Financial accuracy', 'Payroll accuracy', 'Security', 'Data quality',
+                'Operational resilience', 'Employee experience')
+# What health/catalogue.json (bundled into the private /health function) keeps of each row.
+# frameworks feeds the per-framework table of the score (health/score.mjs).
+CATALOGUE_KEYS = ('id', 'title', 'pillar', 'domain', 'severity', 'frameworks', 'fix_hint') + WHY_COLUMNS
 LIST_COLUMNS = ('frameworks', 'tables', 'personas')
 
 # Text that must never be published: demo tenant provenance and group names from its capture.
@@ -97,16 +107,26 @@ def derive(catalogue):
             threshold_green=txt(t.get('green')), threshold_amber=txt(t.get('amber')), threshold_red=txt(t.get('red')),
             query_type=txt(q.get('type')), query_source=rewrite(clean_source(q.get('source'))),
             frameworks=dedup(c.get('frameworks')), tables=dedup(c.get('tables')),
-            existing_ref=txt(c.get('existing_ref')), fix_hint=txt(c.get('fix_hint')), personas=dedup(c.get('personas'))))
+            existing_ref=txt(c.get('existing_ref')), fix_hint=txt(c.get('fix_hint')), personas=dedup(c.get('personas')),
+            **{k: txt(c.get(k)) for k in WHY_COLUMNS}))
     return sorted(rows, key=lambda r: r['id'])
 
 
 def scrub(rows):
-    """(id, column, rule, text) for every published string that matches BANNED; empty means clean."""
+    """(id, column, rule, text) for every published string that matches BANNED, and for every missing or invalid
+    WHY_COLUMNS value; empty means clean."""
     hits = []
     for r in rows:
         if set(r) != set(COLUMNS):
             hits.append((r.get('id'), ','.join(sorted(set(r) ^ set(COLUMNS))), 'columns', 'unexpected or missing columns'))
+        for k in WHY_COLUMNS:
+            v = r.get(k)
+            if not isinstance(v, str) or not v.strip():
+                hits.append((r.get('id'), k, 'why_missing', repr(v)))
+            elif k == 'impact_area' and v not in IMPACT_AREAS:
+                hits.append((r.get('id'), k, 'impact_area', v))
+            elif k == 'source' and re.search(r'(?i)\btenant', v):  # a citation never names a tenant (scan_public tenant_provenance)
+                hits.append((r.get('id'), k, 'source_tenant', v))
         for k, v in r.items():
             for s in (v if isinstance(v, list) else [v]):
                 if not isinstance(s, str):
@@ -130,12 +150,13 @@ def main(argv):
     if hits:
         for h in hits:
             print(f'health_checks scrub: {h[0]} [{h[1]}] {h[2]}: {h[3][:160]!r}', file=sys.stderr)
-        sys.exit(f'health_checks: {len(hits)} published values mention the demo tenant capture; fix REWRITES or the catalogue')
+        sys.exit(f'health_checks: {len(hits)} published values mention the demo tenant capture or lack a valid "why" field; '
+                 'fix REWRITES or the catalogue')
     frame(rows).to_parquet(f'{out}/health_checks.parquet', index=False, compression='zstd')
     if len(argv) > 3:  # trimmed, scrubbed catalogue bundled into the private /health function (never the raw checks.json)
         cat = json.load(open(src, encoding='utf-8'))
         trimmed = {'catalogue_version': cat['catalogue_version'], 'source': 'derived by pipeline/health_checks.py',
-                   'checks': [{k: r[k] for k in ('id', 'title', 'pillar', 'domain', 'severity', 'fix_hint')} for r in rows]}
+                   'checks': [{k: r[k] for k in CATALOGUE_KEYS} for r in rows]}
         with open(argv[3], 'w', encoding='utf-8') as f:
             json.dump(trimmed, f, indent=1, ensure_ascii=False); f.write('\n')
     print('health_checks:', len(rows), 'checks')

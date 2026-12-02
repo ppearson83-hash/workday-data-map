@@ -96,8 +96,7 @@
    ],
    "depends_on": [
     "FIN-002",
-    "MAP-017",
-    "MAP-015"
+    "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
    "status": "proposed"
@@ -138,7 +137,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-005",
@@ -210,9 +209,7 @@
     "FIN-008",
     "FIN-018",
     "FIN-019",
-    "AI-002",
-    "SEC-006",
-    "SEC-007"
+    "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
    "status": "proposed"
@@ -275,7 +272,6 @@
    "depends_on": [
     "FIN-005",
     "FIN-018",
-    "SEC-007",
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
@@ -377,7 +373,6 @@
     "FIN-007",
     "FIN-021",
     "PSA-006",
-    "PSA-012",
     "SEC-009",
     "SEC-012",
     "HR-003"
@@ -458,9 +453,7 @@
     "Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only."
    ],
    "depends_on": [
-    "FIN-007",
     "FIN-019",
-    "HR-010",
     "HR-001",
     "PSA-004",
     "SEC-004",
@@ -566,8 +559,6 @@
     "FIN-006",
     "FIN-008",
     "FIN-017",
-    "SEC-007",
-    "MAP-016",
     "HR-008",
     "FIN-023"
    ],
@@ -633,14 +624,14 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/finance/schema.sql: journal has no balance constraint; 'create rule journal_line_no_update ... do instead nothing' and no rule on journal; journal.posted_by_type default 'human'; reconciliation_match.matched_by_type default 'agent' with nullable confirmed_by; fiscal_period.status has a check but no trigger references it; payment.state and document.state are free text. The file is identical to finance-kb/data_model/postgres_schema.sql, and pipeline/blueprint.py only renders it, nothing executes it.",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-019",
    "title": "Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package",
    "type": "research",
    "problem": "Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.",
-   "outcome": "A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design.",
+   "outcome": "A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design. Decided 2026-12-02 (INT-022, backlog/decisions/INT-022-business-central-route.md): Business Central is the first named external ledger, and the Workday to Business Central route sits on this rung of the adoption ladder as a supported route, not a product on its own.",
    "personas": [
     "ceo",
     "cfo",
@@ -688,7 +679,6 @@
    ],
    "depends_on": [
     "FIN-005",
-    "FIN-007",
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
@@ -822,7 +812,7 @@
     "SEC-003"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-025",
@@ -851,7 +841,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions",
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }

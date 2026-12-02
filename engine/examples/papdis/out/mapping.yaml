@@ -1,5 +1,5 @@
 map:
-  map_version: map-4483e601a0
+  map_version: map-bc10dff76a
   built_at: '2026-12-01'
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
@@ -337,11 +337,7 @@ fields:
   alias: gender
   review: []
   concept: person.gender
-  note: 'Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday''s Reporting Gender exists for binary-only
-    statutory reporting, so use it, falling back to Gender. Any other value is sent blank and listed as an exception for HR to set Reporting Gender;
-    the provider rejects that row until fixed.
-
-    '
+  note: Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome).
   match: decision
   source:
     kind: workday
@@ -363,6 +359,7 @@ fields:
       M: M
       F: F
     else: ''
+  decision: DEC-001
 - record: detail
   field_id: national_insurance_number
   name: NationalInsuranceNumber
@@ -676,8 +673,7 @@ fields:
       ? ''
       : ''
     else: ''
-  - op: truncate
-    len: 1
+  decision: DEC-002
 - record: detail
   field_id: event_code
   name: EventCode
@@ -699,6 +695,7 @@ fields:
   - op: trim
   - op: default
     value: '0'
+  decision: DEC-003
 - record: detail
   field_id: event_date
   name: EventDate

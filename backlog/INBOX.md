@@ -17,3 +17,44 @@ Ideas sent in by other threads between iterations. The product managers turn the
 - (thread building the golden-question evals, 2026-12-02) "Project Event" cannot be a negative eval case: the Finance KB uses it as the display name of create_project while the PSA KB says it is not real. Data map module to reconcile.
 
 - (thread building the map view, 2026-12-02) The area heuristic puts Finance tables such as purchase_order and supplier invoices under HR. Data map module to fix the area assignment.
+
+- (thread building the process map, 2026-12-02) Follow-ups after MAP-028: (1) tenant-verified lanes as a local, private overlay from tenant business process steps; (2) embed the process map as the process layer of the map view (MAP-026); (3) align its styles with the shared design system (AI-030); (4) replace pattern-only steps for about 84 Finance processes that have only a delivered type name; (5) per-process cycle time and approval rate insights from tenant history, private only.
+- SEC-002/SEC-001 residue: PSA master-KB text edits (security.md s3, ai_native_notes.md) need their own kb.refresh PR. SEC-004 follow-ups: person_sensitive split migration in core (after SEC-027) and class display in explorer/MCP (MAP-012).
+- Fixed a dependency loop: AI-002 waited on SEC-006 and SEC-006 waited on AI-002. The contract (AI-002) comes first; SEC-006 enforces it. Check for other loops at the next refresh.
+- AI-030 merged (PR #45); criterion 3 (explorer, health and process map pages load the shared tokens) is left to the owning modules, so AI-030 stays in progress until they adopt it. Security asked for AI-001 to reference SEC-017 as the rule that now governs the anonymous endpoint.
+- Iteration 4 note must quote the FIN-025 decision (PR #66): the five triggers that end free hosting and their end conditions, plus the one already fired (Vercel deploy cap, 2026-12-01). Owner sign-off on it is still pending. AI-028 acceptance criteria still mention migration 0008 in places; next free core migration number is 0012 as of 2026-12-02.
+
+## Dependency loops removed on 2026-12-02
+
+The decision pack (AI-029) found one loop of 52 open items and five loops of two. No item inside a loop could ever show as ready. Rule used: inside a loop, a higher-priority item no longer waits on a lower-priority one; the seven equal-priority pairs were settled by hand (the data or foundation item goes first, the view or consumer waits). Removed waits, written as item: no longer waits on.
+
+- AI-007: SEC-010
+- ASM-003: SEC-010
+- ASM-009: HR-018
+- FIN-003: MAP-015
+- FIN-006: SEC-006, SEC-007
+- FIN-008: SEC-007
+- FIN-011: PSA-012
+- FIN-013: FIN-007, HR-010
+- FIN-016: MAP-016, SEC-007
+- FIN-020: FIN-007
+- HR-003: AI-004, SEC-009
+- HR-004: HR-010
+- HR-007: SEC-010
+- HR-008: MAP-016
+- HR-011: AI-009, SEC-006, SEC-008, SEC-011
+- HR-024: SEC-011
+- INT-017: FIN-012
+- INT-019: HR-008
+- MAP-014: AI-015
+- PSA-004: SEC-006
+- PSA-005: FIN-010, FIN-020
+- PSA-006: AI-009
+- SEC-005: HR-002
+- SEC-009: MAP-012
+- SEC-011: SEC-015
+- SEC-012: AI-008
+- SEC-013: MAP-010
+- SEC-016: HR-009
+- At the next refresh, have each PM confirm these and add a loop check to build_backlog.py (done below if present).
+- Data map: kb/snapshot/finance/data_model/postgres_schema.sql no longer matches blueprint/finance/schema.sql (drifted after HR-001 and again with FIN-018). Add a re-sync item, or a CI check that the snapshot and the blueprint schema agree, at the next refresh.

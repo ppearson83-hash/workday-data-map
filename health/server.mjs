@@ -7,10 +7,12 @@
 //                         {run, checks: [ids]} -> runs those checks in order through the four read tools only, within
 //                                                BATCH.calls Workday calls, and returns {as_of, results, remaining, ...};
 //                                                the browser sends `remaining` next.
-//   POST /health/score    {run, results: {id: {status}}, history} -> {meta, score, moved, checks}: scores the statuses
-//                         with score.mjs against the trimmed catalogue, no Workday call. The browser builds the snapshot
-//                         from meta plus the results it collected. History comes from the browser (statuses only) and
-//                         is never stored here: the private store is TH-011.
+//   POST /health/score    {run, results: {id: {status}}, history, parameters?} -> {meta, score, moved, trend, checks}: scores the
+//                         statuses with score.mjs against the trimmed catalogue, no Workday call. The browser builds the
+//                         snapshot from meta plus the results it collected. History comes from the browser (statuses and
+//                         each run's parameter set only) and is never stored here: the private store is TH-011.
+//                         `parameters` is the run's parameter set (materiality, currency, who set it and when); it comes
+//                         back as meta.parameter_set, and `moved` is refused when the previous run used another one.
 //   POST /health/signout  clears the session cookie
 // No file system and no environment reads here or in what this imports from health/: packs and catalogue are generated ES modules
 // (pipeline/health_modules.py) and configuration comes in as handleHealth's `env` argument.
@@ -18,7 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { config, seal, unseal, healthReadTool, HEALTH_READ_TOOLS, isToolError, isTenantError } from '../mcp/live.js';
 import { rateLimited } from '../mcp/server.js';
 import { runCheck, MAX_ROWS } from './runner.mjs';
-import { score, explain, VALID_STATUS, SCORING_VERSION } from './score.mjs';
+import { score, explain, checkParameterSet, sameParameterSet, VALID_STATUS, SCORING_VERSION, DEFAULT_CONFIG } from './score.mjs';
 import { pyErr } from './pycompat.mjs';
 import { startSignIn, readSession, messagePage, SECURITY_HEADERS, CLEAR_SESSION, readCookie, SESSION_COOKIE } from './auth.mjs';
 import { pageHtml } from './page.mjs';
@@ -37,6 +39,9 @@ export const BATCH = { calls: 45, maxChecks: 15, softMs: 20_000, deadlineMs: 30_
 export const RUN_LIMIT = { runs: 4, requests: 40, windowMs: 10 * 60_000 };
 export const RUN_TTL_S = 600;
 const HISTORY_MAX = 12, BODY_MAX = 200_000, PAGE = 200;
+/** Optional catalogue fields passed through to the page with each check (the insight text: why a check matters, who it hits, what to do). */
+const CHECK_TEXT = ['domain', 'why_it_matters', 'business_risk', 'affected', 'next_step', 'source', 'impact_area'];
+const VERSION_RE = /^[\w.-]{1,20}$/;
 
 export const loadPacks = () => PACKS;
 export const loadCatalogue = () => CATALOGUE;
@@ -117,12 +122,24 @@ export function parseHistory(h) {
     const results = parseStatuses(s.results);
     if (!results) return null;
     const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
-    out.push({ run_id: str(s.run_id, 64), extracted_at: str(s.extracted_at, 40), results });
+    const parameter_set = parseParameters(s.parameter_set);
+    if (parameter_set === undefined) return null;
+    const snap = { run_id: str(s.run_id, 64), extracted_at: str(s.extracted_at, 40), parameter_set, results };
+    // versions the snapshot was taken under (optional): only used to mark restated points on the trend
+    for (const k of ['catalogue_version', 'scoring_version']) if (typeof s[k] === 'string' && VERSION_RE.test(s[k])) snap[k] = s[k];
+    out.push(snap);
   }
   return out;
 }
-/** {check id: {status}} with known statuses only (other fields are dropped); null when malformed. */
-export function parseStatuses(r, allowed = null) {
+/** A run's parameter set, cleaned by score.mjs: null when none was given, undefined when malformed. */
+export function parseParameters(p) {
+  if (p === undefined || p === null) return null;
+  try { return checkParameterSet(p); } catch { return undefined; }
+}
+const DETAIL_RE = /^[A-Za-z][A-Za-z0-9]{0,39}$/; // a runner error class name (the reason a check was not tested), nothing else
+/** {check id: {status}} with known statuses only (other fields are dropped, but a result's error class name is kept
+ *  as `detail` when keepDetail is set); null when malformed. */
+export function parseStatuses(r, allowed = null, keepDetail = false) {
   if (!isObj(r)) return null;
   const e = Object.entries(r);
   if (e.length > 500) return null;
@@ -130,6 +147,7 @@ export function parseStatuses(r, allowed = null) {
   for (const [id, x] of e) {
     if (!ID_RE.test(id) || (allowed && !allowed.has(id)) || !isObj(x) || !VALID_STATUS.has(x.status)) return null;
     out[id] = { status: x.status };
+    if (keepDetail && typeof x.detail === 'string' && DETAIL_RE.test(x.detail)) out[id].detail = x.detail;
   }
   return out;
 }
@@ -163,19 +181,43 @@ export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogu
 }
 
 /** Score the statuses of a finished run. Same scoring as one-request runs: against the checks a pack can run. */
-export function scoreRun(run, results, history, { packs = PACKS, catalogue = CATALOGUE } = {}) {
+export function scoreRun(run, results, history, { packs = PACKS, catalogue = CATALOGUE, parameters = null } = {}) {
   const meta = { run_id: run.run_id, extracted_at: run.at, as_of: run.as_of, scoring_version: SCORING_VERSION, catalogue_version: catalogue.catalogue_version,
-    packs: packs.map((p) => ({ pack: p.pack, title: p.title || p.pack, checks: p.checks.length })) };
+    parameter_set: parameters, packs: packs.map((p) => ({ pack: p.pack, title: p.title || p.pack, checks: p.checks.length })) };
   const snapshot = { ...meta, results };
   // Coverage measures how much of what we can run actually ran; how much of the full catalogue is runnable is
   // reported separately (catalogue_reach).
   const runnable = planOf(packs).byId;
   const scoredChecks = catalogue.checks.filter((c) => runnable.has(c.id));
-  const scored = score(scoredChecks, snapshot, history);
-  scored.catalogue_reach = { runnable: scoredChecks.length, total: catalogue.checks.length };
-  const moved = history.length ? explain(scoredChecks, history[history.length - 1], snapshot, history.slice(0, -1)) : null;
-  const checks = Object.fromEntries(catalogue.checks.map((c) => [c.id, { title: c.title, pillar: c.pillar, severity: c.severity, fix_hint: c.fix_hint || null }]));
-  return { meta, score: scored, moved, checks };
+  const scoredCatalogue = { catalogue_version: catalogue.catalogue_version, checks: scoredChecks };
+  const scored = score(scoredCatalogue, snapshot, history);
+  // Top-severity checks no pack can run yet are outside the score and its 'not tested' cap: name them so nobody
+  // reads the score as covering them.
+  scored.catalogue_reach = { runnable: scoredChecks.length, total: catalogue.checks.length,
+    top_severity_not_runnable: catalogue.checks.filter((c) => c.severity === DEFAULT_CONFIG.caps.severity && !runnable.has(c.id)).map((c) => c.id) };
+  const prev = history[history.length - 1];
+  // History is re-scored here under today's catalogue and scoring version, so only the parameter set can differ.
+  const refused = "The previous run used a different parameter set (materiality or currency). Restate it under this run's parameter set to compare.";
+  const moved = !history.length ? null
+    : !sameParameterSet(prev.parameter_set, parameters) ? { refused: 'parameter_set', from: null, to: scored.score, delta: null, uncapped_delta: null, moves: [], notes: [refused] }
+    : explain(scoredCatalogue, prev, snapshot, history.slice(0, -1));
+  // Trend for the chart: every snapshot the browser kept, scored under today's catalogue and scoring version, so a
+  // changed catalogue never shows up as a fall in health (SCORE.md). A point whose own versions differ is `restated`.
+  const point = (snap, sc) => ({ run_id: snap.run_id ?? null, extracted_at: snap.extracted_at ?? null, score: sc.score, uncapped: sc.uncapped, cap: sc.cap, coverage: sc.coverage, band: sc.band,
+    pillars: Object.fromEntries(Object.entries(sc.pillars).map(([k, v]) => [k, v.score])),
+    restated: (!!snap.catalogue_version && snap.catalogue_version !== meta.catalogue_version) || (!!snap.scoring_version && snap.scoring_version !== SCORING_VERSION) || !sameParameterSet(snap.parameter_set, parameters) });
+  const trend = [...history.map((h, i) => point(h, score(scoredCatalogue, h, history.slice(0, i)))), point(snapshot, scored)];
+  // What the page shows next to a result: catalogue text (definitions, never tenant data) and, for runnable checks,
+  // the threshold rule of the pack. Queries stay on the server.
+  const checks = Object.fromEntries(catalogue.checks.map((c) => {
+    const o = { title: c.title, pillar: c.pillar, severity: c.severity, fix_hint: c.fix_hint || null };
+    const r = runnable.get(c.id)?.chk;
+    if (!r) return [c.id, o]; // not runnable: never shown with a result, so its text stays out of the answer
+    for (const k of CHECK_TEXT) if (c[k] !== undefined && c[k] !== null && c[k] !== '') o[k] = c[k];
+    o.rule = { metric: r.metric ?? null, green_max: r.green_max ?? null, amber_max: r.amber_max ?? null };
+    return [c.id, o];
+  }));
+  return { meta, score: scored, moved, trend, checks };
 }
 
 function readBody(req) {
@@ -230,11 +272,13 @@ export async function handleHealth(req, env, opts = {}) {
     }
 
     if (route === 'score') {
-      const results = parseStatuses(body.results, plan.byId);
+      const results = parseStatuses(body.results, plan.byId, true);
       if (!results) return json(400, { error: 'bad_results', error_description: 'results must be {runnable check id: {status}}.' });
       const history = parseHistory(body.history);
       if (!history) return json(400, { error: 'bad_history', error_description: `history must be up to ${HISTORY_MAX} snapshots of {results: {check id: {status}}}.` });
-      return json(200, scoreRun(run, results, history, { packs, catalogue }));
+      const parameters = parseParameters(body.parameters);
+      if (parameters === undefined) return json(400, { error: 'bad_parameters', error_description: 'parameters must be {materiality: {overall, per_company}, currency, set_by, set_at}.' });
+      return json(200, scoreRun(run, results, history, { packs, catalogue, parameters }));
     }
 
     if (isPlan) {

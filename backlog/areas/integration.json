@@ -87,7 +87,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-004",
@@ -114,7 +114,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-005",
@@ -348,7 +348,7 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-013",
@@ -379,7 +379,7 @@
     "INT-001"
    ],
    "evidence": "ENGINE_README.md worked examples (1 open decision: Gender); PAPDIS_FDD.md EventCode default(value=0); decisions.yaml",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-014",
@@ -506,7 +506,6 @@
     "INT-004",
     "INT-010",
     "INT-015",
-    "FIN-012",
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
@@ -541,7 +540,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-019",
@@ -572,8 +571,7 @@
    "depends_on": [
     "INT-001",
     "INT-012",
-    "MAP-009",
-    "HR-008"
+    "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
    "status": "proposed"
@@ -643,14 +641,14 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); backlog/ITERATION_3.md; backlog/waiting.json (demo tenant expires 8 December 2026)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-022",
    "title": "Decide what the Business Central route is for and place it on the adoption ladder, or take it off",
    "type": "research",
    "problem": "Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.",
-   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.",
+   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result. Decided 2026-12-02: proof of the extractor plus a keep-your-ledger rung, not sold on its own. See backlog/decisions/INT-022-business-central-route.md.",
    "personas": [
     "ceo",
     "cfo",
@@ -670,7 +668,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-023",
@@ -800,6 +798,56 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-027",
+   "title": "Make the engine's number transform give the same result in the runtime and the XSLT",
+   "type": "build",
+   "problem": "Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.",
+   "outcome": "One documented rounding rule used by both targets, and a leading plus sign either normalised or rejected the same way in both, so the runtime file and the XSLT file stay byte-identical.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test runs half-way values (0.005, 0.015, 0.025, negative cases) at 0, 2 and 3 decimals through both targets and the outputs are identical",
+    "A leading plus sign gives the same result in both targets, either the normalised number or the same named error",
+    "The rounding rule is stated in the engine docs",
+    "The papdis and scim examples are rebuilt and the two targets are byte-identical"
+   ],
+   "depends_on": [
+    "INT-004"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "INT-028",
+   "title": "Run the personal-data gate on every sample file before any model call, and export the engine's fictional names",
+   "type": "build",
+   "problem": "SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.",
+   "outcome": "The engine's ingest step calls gate() before any model call and stops on a finding, and engine/ie/testdata.py exports FICTIONAL_NAMES with its safe ranges stated in the docstring, as listed in security/pii/README.md.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A sample file with a planted national insurance number, bank account or real-looking name with a date of birth stops the ingest step before any model call, shown by a test",
+    "The engine examples pass the gate unchanged",
+    "engine/ie/testdata.py exports FICTIONAL_NAMES and its docstring states the safe ranges the gate relies on",
+    "The gate is called in one place that every ingest path goes through"
+   ],
+   "depends_on": [
+    "SEC-022"
+   ],
    "status": "proposed"
   }
  ]

@@ -73,7 +73,7 @@ Decided by the owner on 2026-12-01: delivery is split into modules so about eigh
 - One build thread per module at a time. A thread edits only its module's folders. A change in another module's folder goes in its own pull request that the owning module's thread reviews.
 - The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
 - `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
-- When a module's item merges, the backlog thread sends the coordinator that module's next ready item.
+- Keep every module's queue moving (owner, 2026-12-02: "keep pushing everything through", up to about eight build threads). When a module's item merges, its thread takes the next row in `backlog/MODULES.md` that is proposed and ready, starts it, and tells the backlog thread, which marks it. It does not wait to be sent a pick.
 
 ## Definition of done for every module
 
@@ -81,10 +81,12 @@ Set by the owner on 2026-12-01: "really nice visuals on everything" and "insight
 
 - **Insight, not raw data.** Every finding, check, score, chart and report line says what was found, why it matters (the risk or cost in plain words) and what to do next. A check with no "why it matters" and no "what to do" is not done.
 - **Good visuals.** Anything a person looks at uses the shared design system: one palette, one type scale, one chart style, light and dark. No unstyled tables or default chart colours in a finished item.
-- **One design system, owned by Platform and shared core.** It lives in `design/` (tokens, components, chart style) once item AI-030 lands; until then, reuse the tokens in `backlog/status/index.html`. Other modules consume it and propose changes through pull requests.
+- **One design system, owned by Platform and shared core.** It lives in `design/` (tokens, components, chart style); start at `design/README.md`. Each module moves its own pages onto the shared tokens. Other modules consume it and propose changes through pull requests.
 - A reviewer checks both points before a merge, alongside tests.
 
 ## Rules that came from build threads
 
 - A pull request that changes the Parquet files the integration engine reads (columns, tables, apis) or the map version must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
+- Any new column in `blueprint/core/migrations` or `blueprint/{hr,finance,psa}/schema.sql` needs a row in `security/sensitivity/register.csv`, or CI fails naming the column. Run `python security/sensitivity/check_register.py` before pushing.
+- Any new anonymous tool on `/mcp` must pass `anonToolViolations()` in `mcp/server.js` once SEC-017 merges: read-only, string inputs of at most 100 characters, no objects or files.
 - When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.

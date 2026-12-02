@@ -11,6 +11,15 @@
       "*.arrow",
       "blueprint.json",
       "manifest.json"
+    ],
+    "design/dist": [
+      "design.css",
+      "tokens.css",
+      "tokens.json",
+      "charts.mjs",
+      "design.mjs",
+      "ui.js",
+      "example.html"
     ]
   },
   "functions": {
@@ -24,7 +33,7 @@
     },
     "api/health.js": {
       "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs}"
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs}"
     }
   },
   "worker": {
@@ -37,6 +46,9 @@
     },
     "/data/*.arrow": {
       "Content-Type": "application/vnd.apache.arrow.stream"
+    },
+    "/design/dist/*": {
+      "Cache-Control": "public, max-age=3600"
     }
   }
 }

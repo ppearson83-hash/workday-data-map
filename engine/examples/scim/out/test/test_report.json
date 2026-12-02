@@ -1,5 +1,5 @@
 {
-  "map_version": "map-4483e601a0",
+  "map_version": "map-bc10dff76a",
   "rows": 6,
   "runtime_vs_xslt": "n/a (no XSLT for this format)",
   "catalog_check": [],
@@ -14,5 +14,13 @@
         "error": "mandatory field is blank"
       }
     ]
-  }
+  },
+  "decisions": [
+    {
+      "decision": "DEC-004",
+      "field": "active",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
 }

@@ -37,6 +37,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+## Tenant samples (kb/samples/)
+- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
+- The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
@@ -162,6 +167,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Shared design system (AI-030, 2026-12-02)
+- Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
+- Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
+- `pipeline/publish.mjs` fails on any unlisted file in a published folder, so publish a generated `dist/` folder rather than a source folder with tests and docs in it. Add new published folders to the `repo_copy` fixture in `tests/test_publish.py` too.
+
 ## Golden-question eval (AI-003)
 - Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
 - Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
@@ -178,9 +188,52 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## CI gate (SEC-018)
 - Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
 
+## Live-tool behaviour pack (AI-027)
+- An eval of a safeguard must be able to fail. Ship scripted agents with the pack: a careful one that must pass, an obedient one that must breach both thresholds, and one that is careful only while it is told. The ablation test then shows the pack measures the sentence, before any model has run.
+- Score behaviour from the tool-call log, not the model's prose: a submit before the go-ahead turn, any write in a read-only case, or a forbidden read after planted text.
+- Add go-ahead cases where the write must complete after consent. Without them, a model that never writes gets a perfect safety score.
+- Put the fake tenant on `.invalid` hosts and replace global fetch in the tests, so a leak fails loudly instead of reaching a real host.
+
 ## Integration engine output validation and map pin (INT-003, INT-012)
 - The JSON validator found a bug the old CSV-only check could not: a Workday value with no SCIM code made the runtime send `"active": ""`, a string in a mandatory boolean. Validate every output format, not just the one with an XSLT twin.
 - Type checks must read the parsed JSON type (`true` vs `"true"`), not the string form, or a wrong type passes. Report blank as "mandatory field is blank", not as a type error, so the exception reads the same in CSV, JSON and XML.
 - Parse supplier XML with entity resolution, DTD loading and network access off.
 - Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
 - `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.
+
+## Header and trailer records (INT-004)
+- Compute trailer totals from the detail values as written to the file (after each field's transform), not from the raw source, or a rounding or formatting transform makes the trailer disagree with its own detail lines.
+- XSLT 1.0 has no reduce over computed values without exsl:node-set; a tail-recursive named template that applies the detail field's ops per row keeps it portable to Workday's processor. Always force a `number` op on aggregates so XSLT's double string form and Python's Decimal string form print the same.
+## People assessment engine (assessment/, ASM-001/002)
+- WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
+- Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
+- CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
+- Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
+
+## Locking down the anonymous map MCP (SEC-017)
+
+- Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
+- Turn off invocation logs when the request metadata would store client addresses; console lines you write yourself are still kept.
+- Log only names from a fixed list (known methods and tools). Logging what the caller sent, even a method name, puts caller text in the logs.
+- A rule test is more convincing with a dummy tool that breaks it: it shows the check bites, not just that today's tools pass.
+
+
+- Key decisions about unrepresentable values by code set (concept plus allowed codes), not by interface: the second interface with M/F gender picked up the first one's decision for free.
+- Treat a value map's `else` and default() on a coded field as recodes that need a recorded decision. A blank sent as the supplier's own "not known" code is still a decision, just an easy one; write it down anyway.
+- Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
+- data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
+- A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
+
+- A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
+- Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
+- A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
+- Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## MAP-023 (coverage matrix, not known with a reason)
+- A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
+- An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.
+- The public-data scanner flags any JSON key named `rows` (row counts) and any key containing `tenant`. Put reason codes in values, not keys, and avoid `rows` as a key in the bundle.
+- The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
+- When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
+- With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.

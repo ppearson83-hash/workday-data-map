@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|
 {% for r in mapping.fields %}
 {% set f = fields[(r.record, r.field_id)] %}
-| {{ r.seq }} | {{ r.name }} | {{ r.required }} | {{ (f.description or '')[:110] | replace('|','/') | replace('\n',' ') }} | {% if r.source.kind == 'workday' %}{{ r.source.raas_field }}{% elif r.source.kind == 'parameter' %}Run parameter *{{ r.source.name }}*{% elif r.source.kind == 'constant' %}Constant "{{ r.source.value }}"{% elif r.source.kind == 'blank' %}Always blank{% else %}⚠ **not mapped**{% endif %} | {{ r.transform | ops }}{% if r.review %} ⚠{% endif %} |
+| {{ r.seq }} | {{ r.name }} | {{ r.required }} | {{ (f.description or '')[:110] | replace('|','/') | replace('\n',' ') }} | {% if r.source.kind == 'workday' %}{{ r.source.raas_field }}{% elif r.source.kind == 'parameter' %}Run parameter *{{ r.source.name }}*{% elif r.source.kind == 'constant' %}Constant "{{ r.source.value }}"{% elif r.source.kind == 'blank' %}Always blank{% elif r.source.kind == 'aggregate' %}{% if r.source.fn == 'count' %}Count of detail records{% else %}Sum of {{ r.source.of }} over detail records{% endif %}{% else %}⚠ **not mapped**{% endif %} | {{ r.transform | ops }}{% if r.review %} ⚠{% endif %} |
 {% endfor %}
 
 ## 5. Value mappings
@@ -48,6 +48,19 @@
 {% else %}
 No coded values.
 {% endfor %}
+
+### Values the supplier cannot carry (decision register)
+{% if register %}
+Shared across every interface with the same code set (`knowledge/decision_register.yaml`). The build stops if any of these loses its owner or outcome.
+
+| Decision | Fields | Handling | Owner | Reason | Outcome | Date |
+|---|---|---|---|---|---|---|
+{% for d in register %}
+| {{ d.id }} {{ d.title }} | {{ register_fields[d.id] | join(', ') }} | {{ d.handling }}{% if d.send != '' %} (send "{{ d.send }}"){% endif %} | {{ d.owner }} | {{ d.reason | replace('|','/') | replace('\n',' ') }} | {{ d.outcome | replace('|','/') | replace('\n',' ') }} | {{ d.date }} |
+{% endfor %}
+{% else %}
+No coded field needs one.
+{% endif %}
 
 ## 6. Decisions and open questions
 {% for r in mapping.fields if r.review %}

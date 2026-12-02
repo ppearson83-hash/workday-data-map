@@ -53,6 +53,9 @@ async function init() {
     }
   }
   window.HAS_API = true;
+  // Demo-tenant example rows live in kb/samples/ (private repo only). The public site never serves kb/,
+  // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
+  try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
   await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint()]);
@@ -137,6 +140,7 @@ async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
   if (!m) { $('#tdetail').innerHTML = `<p>Unknown table ${esc(t)}</p>`; return; }
+  if (tabState === 'sample' && !window.SAMPLES?.tables?.[t]) tabState = 'columns';
   const procCount = (await q(`select count(distinct bp_id)::int n from proc_tbl where table_name = ?`, [t]))[0].n;
   const apiCount = window.HAS_API ? (await q(`select count(*) n from api where list_contains(tables, ?)`, [t]))[0].n : 0;
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
@@ -146,6 +150,7 @@ async function openTable(t) {
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
       <button data-k="out">Points to</button><button data-k="in">Referenced by</button>
       <button data-k="proc">Processes (${procCount})</button>
+      ${window.SAMPLES?.tables?.[t] ? `<button data-k="sample">Examples (${window.SAMPLES.tables[t].rows})</button>` : ''}
       ${window.HAS_API ? `<button data-k="api">APIs (${apiCount})</button>` : ''}
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
@@ -166,6 +171,12 @@ async function renderTab(t) {
       ? await q(`select to_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(to_area) area from rel where from_table = ? group by 1 order by 1`, [t])
       : await q(`select from_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(from_area) area from rel where to_table = ? group by 1 order by 1`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {table_name: tableLink})}</div>`;
+  } else if (tabState === 'sample') {
+    const meta = window.SAMPLES?.tables?.[t];
+    let d = null; try { d = await (await fetch(`kb/samples/${encodeURIComponent(t)}.json`)).json(); } catch {}
+    if (!d || !d.rows?.length) { el.innerHTML = '<p class="desc">No example rows.</p>'; return; }
+    const rows = d.rows.map(r => Object.fromEntries((d.fields || Object.keys(r)).map(f => [f, typeof r[f] === 'object' && r[f] !== null ? JSON.stringify(r[f]) : r[f]])));
+    el.innerHTML = `<p class="desc">${rows.length} example rows (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
   } else if (tabState === 'proc') {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
@@ -249,45 +260,95 @@ async function openProcess(bp) {
   const steps = await q(`select step_name, step_type, "group" from proc_step where bp_id = ? order by step_order`, [bp]);
   const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by all order by max(t.inbound) desc nulls last`, [bp]);
   const apis = await q(`select op_id from proc_api where bp_id = ? order by op_id`, [bp]);
-  const groups = s => (s || '').split(';').map(x => x.trim()).filter(Boolean).map(g => `<span class="pill">${esc(g)}</span>`).join('') || '<span class="desc">Not mapped</span>';
+  // MAP-023: no group published -> say why (same reasons as the map MCP's not_known rows), never a blank cell.
+  const WHY = { no_documentation_source: 'no Workday documentation source names one', tenant_only_not_published: 'only a tenant\'s own configuration has one, and that is not published' };
+  const notDoc = reason => reason ? `<span class="desc not-known" data-reason="${esc(reason)}">Not documented: ${esc(WHY[reason] || reason)} <span class="mono">(${esc(reason)})</span></span>` : '<span class="desc">Not mapped</span>';
+  const groups = (s, reason) => (s || '').split(';').map(x => x.trim()).filter(Boolean).map(g => `<span class="pill">${esc(g)}</span>`).join('') || notDoc(reason);
   const stepHtml = steps.length
     ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
     : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
   $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
     <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)}</div>
     <p>${esc(p.purpose)}</p>
-    <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators)}</div><div>Approved by</div><div>${groups(p.approvers)}</div></div>
+    <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink})}</div>
     <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
 }
 
 /* ---------- health checks ---------- */
+// The public catalogue of check definitions (data/health_checks.parquet). Definitions only: no tenant result is ever
+// loaded or shown here (SEC-003). The "why" columns (why_it_matters, business_risk, affected, next_step, source,
+// impact_area) are used when the published file has them; without them the view falls back to risk and fix_hint.
 const PILLAR_LABEL = {config:'Configuration', data:'Data', integration:'Integration'};
-const sevPill = n => `<span class="sev s${n}" title="Severity ${n} of 5">${n}</span>`;
+const PILLAR_BLURB = {config:'Who can do what: security, approvals, set-up', data:'The records: workers, pay, ledgers, suppliers', integration:'Feeds in and out of Workday'};
+const SEV_LABEL = {5:'Critical', 4:'High', 3:'Medium', 2:'Low', 1:'Minor'};
+const sevPill = n => `<span class="sev s${n}" title="Severity ${n} of 5: ${SEV_LABEL[n] || ''}">${n}</span>`;
+const human = s => String(s ?? '').replace(/_/g, ' ');
+let HC_COLS = new Set();
+const hcHas = c => HC_COLS.has(c);
+
 async function initHealth() {
+  HC_COLS = new Set((await q(`describe hc`)).map(r => r.column_name));
   const opts = async col => (await q(`select ${col} v, count(*)::int n from hc group by 1 order by 1`))
-    .map(r => `<option value="${esc(r.v)}">${esc(PILLAR_LABEL[r.v] || String(r.v).replace(/_/g, ' '))} (${r.n})</option>`).join('');
+    .map(r => `<option value="${esc(r.v)}">${esc(PILLAR_LABEL[r.v] || human(r.v))} (${r.n})</option>`).join('');
   $('#hpillar').innerHTML += await opts('pillar');
   $('#hdomain').innerHTML += await opts('domain');
   $('#hsev').innerHTML += (await q(`select severity v, count(*)::int n from hc group by 1 order by 1 desc`))
-    .map(r => `<option value="${r.v}">Severity ${r.v} (${r.n})</option>`).join('');
+    .map(r => `<option value="${r.v}">Severity ${r.v} · ${SEV_LABEL[r.v] || ''} (${r.n})</option>`).join('');
+  if (hcHas('impact_area')) { $('#himpact').innerHTML += await opts('impact_area'); $('#himpact').hidden = false; }
   let tm; $('#hq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadChecks, 150); });
-  for (const s of ['#hpillar', '#hdomain', '#hsev']) $(s).addEventListener('change', loadChecks);
+  for (const s of ['#hpillar', '#hdomain', '#hsev', '#himpact']) $(s).addEventListener('change', loadChecks);
   $('#hctable').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) location.hash = 'health/' + encodeURIComponent(r.dataset.id); });
+  // a tile row filters the list: click again to clear
+  $('#hctiles').addEventListener('click', e => {
+    const b = e.target.closest('button[data-f]'); if (!b) return;
+    const sel = $('#' + b.dataset.f); sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
+    loadChecks();
+  });
+  $('#hclear').addEventListener('click', () => { $('#hq').value = ''; for (const s of ['#hpillar', '#hdomain', '#hsev', '#himpact']) $(s).value = ''; loadChecks(); });
+  await renderHealthTiles();
   await loadChecks();
 }
+
+// Summary tiles: how the catalogue splits by pillar, severity and impact area (or domain when impact_area is not published).
+async function renderHealthTiles() {
+  const [{n: total, s5, n_tables: tables}] = await q(`select count(*)::int n, count(*) filter (where severity = 5)::int s5, (select count(distinct t)::int from (select unnest(tables) t from hc)) n_tables from hc`);
+  const group = col => q(`select ${col}::varchar v, count(*)::int n, count(*) filter (where severity >= 4)::int hi from hc group by 1`);
+  const bars = (rows, f, label, sub) => {
+    const max = Math.max(...rows.map(r => r.n), 1);
+    return rows.map(r => `<button type="button" class="hbar" data-f="${f}" data-v="${esc(r.v)}" aria-pressed="false" title="Show these ${r.n} checks">
+      <span class="hbar-l">${label(r)}${sub ? `<small>${esc(sub(r))}</small>` : ''}</span>
+      <span class="hbar-t"><i style="width:${(r.n / max * 100).toFixed(1)}%"></i></span><span class="hbar-n">${r.n}</span></button>`).join('');
+  };
+  const pillars = (await group('pillar')).sort((a, b) => Object.keys(PILLAR_LABEL).indexOf(a.v) - Object.keys(PILLAR_LABEL).indexOf(b.v));
+  const sevs = (await group('severity')).sort((a, b) => b.v - a.v);
+  const thirdCol = hcHas('impact_area') ? 'impact_area' : 'domain';
+  const third = (await group(thirdCol)).sort((a, b) => b.n - a.n || (a.v < b.v ? -1 : 1));
+  $('#hctiles').innerHTML = `
+    <div class="card tile"><div class="eyebrow">Catalogue</div><div class="big">${total}</div><div class="desc">checks, each with a threshold for green, amber and red</div>
+      <ul class="tile-facts"><li><b>${s5}</b> severity 5: any one red caps the score</li><li><b>${tables}</b> tables read</li><li><b>${third.length}</b> ${thirdCol === 'impact_area' ? 'impact areas' : 'domains'}</li></ul></div>
+    <div class="card tile"><div class="eyebrow">By pillar</div>${bars(pillars, 'hpillar', r => esc(PILLAR_LABEL[r.v] || r.v), r => PILLAR_BLURB[r.v] || '')}</div>
+    <div class="card tile"><div class="eyebrow">By severity</div>${bars(sevs, 'hsev', r => `${sevPill(Number(r.v))} ${esc(SEV_LABEL[r.v] || '')}`)}</div>
+    <div class="card tile"><div class="eyebrow">${thirdCol === 'impact_area' ? 'By impact area' : 'By domain'}</div>${bars(third, thirdCol === 'impact_area' ? 'himpact' : 'hdomain', r => esc(human(r.v)), r => r.hi ? `${r.hi} high or critical` : '')}</div>`;
+}
+
 async function loadChecks() {
-  const t = `%${$('#hq').value.trim().toLowerCase()}%`, p = $('#hpillar').value, d = $('#hdomain').value, s = $('#hsev').value;
-  const rows = await q(`select id, title, pillar, domain, severity from hc
-     where (lower(id) like ? or lower(title) like ? or lower(risk) like ? or lower(metric) like ? or lower(array_to_string(tables, ' ')) like ?)
-       and (? = '' or pillar = ?) and (? = '' or domain = ?) and (? = '' or severity::varchar = ?)
-     order by severity desc, id`, [t, t, t, t, t, p, p, d, d, s, s]);
+  const t = `%${$('#hq').value.trim().toLowerCase()}%`, p = $('#hpillar').value, d = $('#hdomain').value, s = $('#hsev').value, ia = hcHas('impact_area') ? $('#himpact').value : '';
+  const textCols = ['id', 'title', 'risk', 'metric', 'why_it_matters', 'business_risk', 'affected', 'next_step', 'impact_area'].filter(hcHas);
+  const rows = await q(`select id, title, pillar, domain, severity${hcHas('impact_area') ? ', impact_area' : ''} from hc
+     where (${textCols.map(c => `lower(${c}) like ?`).join(' or ')} or lower(array_to_string(tables, ' ')) like ?)
+       and (? = '' or pillar = ?) and (? = '' or domain = ?) and (? = '' or severity::varchar = ?)${hcHas('impact_area') ? ` and (? = '' or impact_area = ?)` : ''}
+     order by severity desc, id`, [...textCols.map(() => t), t, p, p, d, d, s, s, ...(hcHas('impact_area') ? [ia, ia] : [])]);
   $('#hcount').textContent = `${rows.length} checks`;
+  const active = !!(p || d || s || ia || $('#hq').value.trim());
+  $('#hclear').hidden = !active;
+  document.querySelectorAll('#hctiles button[data-f]').forEach(b => { const on = $('#' + b.dataset.f).value === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const sel = decodeURIComponent(location.hash).split('/')[1];
   $('#hctable').innerHTML = rows.length ? `<table class="data"><thead><tr><th>Check</th><th>Pillar</th><th>Sev</th></tr></thead><tbody>${rows.map(r =>
-    `<tr data-id="${esc(r.id)}" class="${r.id === sel ? 'sel' : ''}"><td>${esc(r.title)}<br><small class="mono desc">${esc(r.id)} · ${esc(r.domain.replace(/_/g, ' '))}</small></td><td>${esc(PILLAR_LABEL[r.pillar] || r.pillar)}</td><td>${sevPill(r.severity)}</td></tr>`).join('')}</tbody></table>`
+    `<tr data-id="${esc(r.id)}" class="${r.id === sel ? 'sel' : ''}"><td>${esc(r.title)}<br><small class="mono desc">${esc(r.id)} · ${esc(human(r.impact_area || r.domain))}</small></td><td>${esc(PILLAR_LABEL[r.pillar] || r.pillar)}</td><td>${sevPill(r.severity)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="desc" style="padding:10px">No checks match.</p>';
 }
+
 async function openCheck(id) {
   document.querySelectorAll('#hctable tr[data-id]').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
   const [c] = await q(`select * from hc where id = ?`, [id]);
@@ -295,19 +356,32 @@ async function openCheck(id) {
   const known = new Set((await q(`select t as table_name from (select unnest(tables) t from hc where id = ?) where t in (select table_name from tbl)`, [id])).map(r => r.table_name));
   const tables = c.tables.map(t => known.has(t) ? `<a class="pill" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>` : `<span class="pill k mono" title="Not in the catalog export">${esc(t)}</span>`).join('') || '<span class="desc">None listed</span>';
   const pills = (xs, k = '') => xs.map(x => `<span class="pill ${k}">${esc(x)}</span>`).join('') || '<span class="desc">None listed</span>';
+  const why = c.why_it_matters || c.risk;
+  const block = (label, text, cls = '') => text ? `<div class="hblock ${cls}"><div class="eyebrow">${label}</div><p>${esc(text)}</p></div>` : '';
+  const who = c.affected ? esc(c.affected) : '';
   $('#hdetail').innerHTML = `<h2>${esc(c.title)}</h2>
-    <div class="meta"><span class="mono">${esc(c.id)}</span> · ${esc(PILLAR_LABEL[c.pillar] || c.pillar)} · ${esc(c.domain.replace(/_/g, ' '))} · severity ${sevPill(c.severity)}</div>
-    <p>${esc(c.risk)}</p>
+    <div class="meta"><span class="mono">${esc(c.id)}</span> · ${esc(PILLAR_LABEL[c.pillar] || c.pillar)} · ${esc(human(c.domain))} · severity ${sevPill(c.severity)} ${esc(SEV_LABEL[c.severity] || '')}${c.impact_area ? ` · <span class="pill">${esc(c.impact_area)}</span>` : ''}</div>
+    ${why ? `<div class="hwhy"><div class="eyebrow">Why it matters</div><p>${esc(why)}</p></div>` : ''}
+    <div class="hblocks">
+      ${block('Business risk', c.business_risk || (c.why_it_matters ? c.risk : ''))}
+      ${who ? `<div class="hblock"><div class="eyebrow">Who is affected</div><p>${who}</p></div>` : ''}
+      ${block('Next step', c.next_step || c.fix_hint, 'next')}
+      ${c.next_step ? block('How to fix', c.fix_hint) : ''}
+      ${block('Source', c.source, 'wide')}
+    </div>
+    <h3 class="hsub">What the check measures</h3>
+    <p>${esc(c.metric)}</p>
+    <div class="hthr">
+      <div class="g"><span class="band g">Green</span><span>${esc(c.threshold_green)}</span></div>
+      <div class="a"><span class="band a">Amber</span><span>${esc(c.threshold_amber)}</span></div>
+      <div class="r"><span class="band r">Red</span><span>${esc(c.threshold_red)}</span></div>
+    </div>
     <div class="kv">
-      <div>Metric</div><div>${esc(c.metric)}</div>
-      <div class="band g">Green</div><div>${esc(c.threshold_green)}</div>
-      <div class="band a">Amber</div><div>${esc(c.threshold_amber)}</div>
-      <div class="band r">Red</div><div>${esc(c.threshold_red)}</div>
+      ${c.why_it_matters && c.business_risk && c.risk ? `<div>Risk, in audit terms</div><div>${esc(c.risk)}</div>` : ''}
       <div>Query</div><div><span class="pill k">${esc(c.query_type)}</span> <span class="mono">${esc(c.query_source)}</span></div>
       <div>Tables</div><div>${tables}</div>
       <div>Frameworks</div><div>${pills(c.frameworks)}</div>
       <div>Who asks</div><div>${pills(c.personas, 'k')}</div>
-      <div>Fix</div><div>${esc(c.fix_hint)}</div>
       ${c.existing_ref ? `<div>Related</div><div class="desc">${esc(c.existing_ref)}</div>` : ''}
     </div>`;
 }

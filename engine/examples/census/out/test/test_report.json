@@ -1,0 +1,26 @@
+{
+  "map_version": "map-bc10dff76a",
+  "rows": 6,
+  "runtime_vs_xslt": "identical",
+  "catalog_check": [],
+  "validation": {
+    "format": "csv",
+    "status": "fail",
+    "records": 6,
+    "issues": [
+      {
+        "row": 5,
+        "field": "Gender",
+        "error": "mandatory field is blank"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "decision": "DEC-001",
+      "field": "Gender",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
+}

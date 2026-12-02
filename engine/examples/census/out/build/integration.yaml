@@ -1,0 +1,33 @@
+integration: INT_SALARY_CENSUS_HDT_Outbound
+spec: salary-census-hdt
+pattern: eib_outbound
+add_ons:
+- document_transformation
+source:
+  raas_report: INT_SALARY_CENSUS_HDT_Outbound
+  format: json
+launch_parameters:
+- census_date
+- policy_number
+output:
+  format:
+    type: csv
+    delimiter: ','
+    quote: '"'
+    header_row: false
+    encoding: utf-8
+    line_ending: crlf
+  file_name_pattern: CENSUS_{employer_id}_{file_date}.csv
+transport:
+  method: sftp
+  frequency: annual, on the policy renewal date
+  file_name_pattern: CENSUS_{employer_id}_{file_date}.csv
+security:
+  issg: ISSG_INT_SALARY_CENSUS_HDT_Outbound
+  domains:
+  - 'Person Data: Date of Birth'
+  - 'Person Data: Gender'
+  - Public Reporting Items
+  - 'Worker Data: All Positions'
+  - 'Worker Data: Current Staffing Information'
+runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)

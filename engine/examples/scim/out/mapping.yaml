@@ -1,5 +1,5 @@
 map:
-  map_version: map-4483e601a0
+  map_version: map-bc10dff76a
   built_at: '2026-12-01'
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
@@ -209,6 +209,7 @@ fields:
       '1': 'true'
       '0': 'false'
     else: ''
+  decision: DEC-004
 - record: user
   field_id: employee_number
   name: enterprise:employeeNumber

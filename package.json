@@ -6,9 +6,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test mcp/test/server.test.js mcp/test/live.test.js mcp/test/health.test.js",
+    "test": "node --test mcp/test/server.test.js mcp/test/live.test.js mcp/test/health.test.js mcp/test/score.test.js design/test/design.test.mjs",
     "e2e": "playwright test",
-    "local": "node local/serve.mjs"
+    "local": "node local/serve.mjs",
+    "design": "node design/build.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"

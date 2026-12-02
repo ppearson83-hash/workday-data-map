@@ -1,0 +1,266 @@
+{
+ "pack": "controls",
+ "title": "Finance security and control checks over a read-only tenant capture",
+ "version": "0.1",
+ "notes": "Thresholds and process lists are config: edit params, green_max and amber_max, not the SQL. coverage.level is full, partial or not_answerable; partial checks never report green. shared_params are available to every check.",
+ "checks": [
+  {
+   "id": "CTL-SEC-01",
+   "catalogue_ref": "SEC-01",
+   "title": "Groups that can both record and pay the same money",
+   "question": "Can one security group, a person's role or an integration, enter a supplier invoice or ad hoc payment and also run the settlement that pays it?",
+   "params": {
+    "record": [
+     "^Process: Supplier Invoice - Core$",
+     "^Process: Ad Hoc Payment - Core$"
+    ],
+    "pay": [
+     "^Process: Settlement$",
+     "^Process: Supplier Invoice Payment/Settlement$",
+     "^Process: Schedule Settlement Run$",
+     "^Process: Ad Hoc Payment Settlement$"
+    ]
+   },
+   "metric_sql": "SELECT COUNT(DISTINCT r.group_name) AS metric, (SELECT COUNT(DISTINCT group_name) FROM domain_permissions WHERE modify='Y' OR put='Y') AS population FROM domain_permissions r JOIN domain_permissions p ON p.group_name = r.group_name WHERE (r.modify='Y' OR r.put='Y') AND (p.modify='Y' OR p.put='Y') AND r.domain_id REGEXP {record} AND p.domain_id REGEXP {pay} AND r.group_name NOT REGEXP 'more groups not shown'",
+   "evidence_sql": "SELECT r.group_name AS group_name, CASE WHEN r.put='Y' OR p.put='Y' THEN 'integration (Put)' ELSE 'task (Modify)' END AS access, r.domain_id AS records_in, r._file || ':' || r._line AS record_row, p.domain_id AS pays_in, p._file || ':' || p._line AS pay_row FROM domain_permissions r JOIN domain_permissions p ON p.group_name = r.group_name WHERE (r.modify='Y' OR r.put='Y') AND (p.modify='Y' OR p.put='Y') AND r.domain_id REGEXP {record} AND p.domain_id REGEXP {pay} AND r.group_name NOT REGEXP 'more groups not shown' ORDER BY r.group_name, r.domain_id, p.domain_id",
+   "green_max": 0,
+   "amber_max": 0,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Groups, not people: member counts and user assignments were not captured, so a person in two separate groups is not seen.",
+     "Domain cells showing 'More (n)' were not expanded, so some groups on these domains are missing.",
+     "Delegations and the Suppliers functional area (create or change a supplier and its bank account) were not captured."
+    ]
+   },
+   "basis": {
+    "type": "regulation",
+    "source": "SOX segregation of duties; three lines of defence. Practice: record and pay must sit with different people."
+   },
+   "why_it_matters": "If the same group can enter an invoice and release the payment, one person can pay a supplier, or themselves, without anyone else seeing it. This is the classic fraud path auditors test first.",
+   "fix_hint": "Split recording and settlement into separate groups, or add a settlement approval by a group that cannot record. Then check user assignments so no person holds both.",
+   "unit": [
+    "group can record and pay",
+    "groups can record and pay"
+   ],
+   "population_unit": "groups with change rights",
+   "example": "{group_name} can record in {records_in} and pay in {pays_in}"
+  },
+  {
+   "id": "CTL-SEC-03",
+   "catalogue_ref": "SEC-03",
+   "title": "Business processes that too many groups can start",
+   "question": "Which finance events can be started by more groups than the threshold (params.max_initiators)?",
+   "params": {
+    "max_initiators": 10
+   },
+   "metric_sql": "SELECT SUM(n > {max_initiators}) AS metric, COUNT(*) AS population FROM (SELECT bp_id, COUNT(DISTINCT group_name) AS n FROM bp_group WHERE role='initiate' GROUP BY bp_id)",
+   "evidence_sql": "SELECT bp_name, COUNT(DISTINCT group_name) AS initiating_groups, GROUP_CONCAT(DISTINCT group_name) AS groups, MIN(_file || ':' || _line) AS source_row FROM bp_group WHERE role='initiate' GROUP BY bp_id ORDER BY initiating_groups DESC LIMIT 10",
+   "green_max": 0,
+   "amber_max": 2,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Only the policies in the capture are assessed; functional areas that were not queried are missing (see the capture's README).",
+     "Policies with no initiating groups in the capture (listed under Context) may not have loaded and are not assessed."
+    ]
+   },
+   "basis": {
+    "type": "heuristic",
+    "source": "Security review practice (PwC): more than 10 initiating groups on one process is over-broad"
+   },
+   "why_it_matters": "Every group that can start a process is a door into it. The more doors, the harder it is to say who can create a transaction and the more access reviews cost.",
+   "fix_hint": "Collapse initiators to the role that owns the transaction plus one integration group; move the rest to view.",
+   "unit": [
+    "process is over the threshold",
+    "processes are over the threshold"
+   ],
+   "population_unit": "processes with initiating groups",
+   "example": "{bp_name} has {initiating_groups} initiating groups",
+   "detail_sql": "SELECT bp_name, 'no initiating groups in the capture' AS note, _file || ':' || _line AS policy_row FROM bp_policies WHERE COALESCE(initiating_groups, '') = '' ORDER BY bp_name"
+  },
+  {
+   "id": "CTL-SEC-05",
+   "catalogue_ref": "SEC-05",
+   "title": "Admin groups that can also transact",
+   "question": "Do administrator or implementer groups hold rights to change or start money transactions?",
+   "params": {
+    "admin": [
+     "Administrator",
+     "Implementers"
+    ],
+    "money": [
+     "^Process: (Supplier Invoice|Ad Hoc Payment|Settlement|Journals|Expense Report|Customer Payment|Customer Refund|Bank Account Transfer)"
+    ]
+   },
+   "metric_sql": "SELECT COUNT(DISTINCT group_name) AS metric, (SELECT COUNT(*) FROM (SELECT group_name FROM domain_permissions WHERE group_name REGEXP {admin} UNION SELECT group_name FROM bp_group WHERE group_name REGEXP {admin})) AS population FROM domain_permissions WHERE group_name REGEXP {admin} AND (modify='Y' OR put='Y') AND domain_id REGEXP {money}",
+   "evidence_sql": "SELECT group_name, COUNT(*) AS money_domains_with_change_rights, GROUP_CONCAT(domain_id, '; ') AS domains, MIN(_file || ':' || _line) AS first_row FROM domain_permissions WHERE group_name REGEXP {admin} AND (modify='Y' OR put='Y') AND domain_id REGEXP {money} GROUP BY group_name ORDER BY 2 DESC",
+   "detail_sql": "SELECT group_name, (SELECT COUNT(*) FROM domain_permissions d WHERE d.group_name = g.group_name) AS domain_rows, (SELECT COUNT(*) FROM bp_group b WHERE b.group_name = g.group_name) AS bp_policy_mentions, (SELECT COUNT(DISTINCT bp_id) FROM bp_group b WHERE b.group_name = g.group_name AND role='initiate') AS can_start_bps FROM (SELECT DISTINCT group_name FROM domain_permissions WHERE group_name REGEXP {admin} UNION SELECT DISTINCT group_name FROM bp_group WHERE group_name REGEXP {admin}) g ORDER BY domain_rows DESC",
+   "green_max": 0,
+   "amber_max": 1,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Member counts were not captured, so the key-person half of this check (admin groups with fewer than 2 members) cannot be answered.",
+     "Admin groups are found by name only."
+    ]
+   },
+   "basis": {
+    "type": "heuristic",
+    "source": "Security review practice (PwC): admin groups need 2+ members and no transactional rights"
+   },
+   "why_it_matters": "An administrator who can also post or pay can change the rules and then use them, and the audit trail shows nothing unusual. In a live tenant, implementer access left in place after go-live is a standing audit finding.",
+   "fix_hint": "Remove change rights on money domains from admin and implementer groups, keep view only, and grant time-boxed access through a break-glass process when needed.",
+   "unit": [
+    "admin group can change money domains",
+    "admin groups can change money domains"
+   ],
+   "population_unit": "admin groups seen (by name)",
+   "example": "{group_name} can change {money_domains_with_change_rights} money domains"
+  },
+  {
+   "id": "CTL-BP-04a",
+   "catalogue_ref": "BP-04",
+   "title": "Money events with no approval step",
+   "question": "Which money-moving processes have a definition with no approval step at all?",
+   "params": {},
+   "metric_sql": "SELECT SUM(approvals = 0) AS metric, COUNT(*) AS population FROM (SELECT definition_name, SUM(step_type = 'approval') AS approvals FROM bp_definition_steps WHERE bp_id REGEXP '^(' || {money_processes} || ')$' GROUP BY definition_name)",
+   "evidence_sql": "SELECT definition_name, COUNT(*) AS steps, GROUP_CONCAT(step_type, ', ') AS step_types, MIN(_file || ':' || _line) AS first_row FROM bp_definition_steps WHERE bp_id REGEXP '^(' || {money_processes} || ')$' GROUP BY definition_name HAVING SUM(step_type = 'approval') = 0 ORDER BY definition_name",
+   "detail_sql": "SELECT p.bp_name, 'policy captured, no definition captured' AS note, p._file || ':' || p._line AS policy_row FROM bp_policies p WHERE p.bp_id REGEXP '^(' || {money_processes} || ')$' AND p.bp_id NOT IN (SELECT bp_id FROM bp_definition_steps)",
+   "green_max": 0,
+   "amber_max": 0,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Step-level groups and the optional flag are not exposed by WQL for unconditional steps.",
+     "Processes in the list with no captured definition are shown separately and are not assessed."
+    ]
+   },
+   "basis": {
+    "type": "regulation",
+    "source": "SOX: money events need an independent approval or a documented compensating control"
+   },
+   "why_it_matters": "A money event with no approval step moves cash or changes the ledger on one person's say-so. Unless a later review catches it, errors and fraud reach the books unseen.",
+   "fix_hint": "Add an approval step routed by worktag (cost center manager) or amount (finance executive), or document the compensating review control and who runs it.",
+   "unit": [
+    "money process has no approval step",
+    "money processes have no approval step"
+   ],
+   "population_unit": "money process definitions captured",
+   "example": "{definition_name} has steps: {step_types}"
+  },
+  {
+   "id": "CTL-BP-04b",
+   "catalogue_ref": "BP-04",
+   "title": "Groups that can start and approve the same money event",
+   "question": "Where can a group that starts a money event also approve it?",
+   "params": {},
+   "metric_sql": "SELECT COUNT(DISTINCT i.bp_id) AS metric, (SELECT COUNT(DISTINCT bp_id) FROM bp_group WHERE bp_id REGEXP '^(' || {money_processes} || ')$') AS population FROM bp_group i JOIN bp_group a ON a.bp_id = i.bp_id AND a.group_name = i.group_name AND a.role = 'approve' WHERE i.role = 'initiate' AND i.bp_id REGEXP '^(' || {money_processes} || ')$'",
+   "evidence_sql": "SELECT DISTINCT i.bp_name, i.group_name, i._file || ':' || i._line AS policy_row FROM bp_group i JOIN bp_group a ON a.bp_id = i.bp_id AND a.group_name = i.group_name AND a.role = 'approve' WHERE i.role = 'initiate' AND i.bp_id REGEXP '^(' || {money_processes} || ')$' ORDER BY i.bp_name, i.group_name",
+   "green_max": 0,
+   "amber_max": 0,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Policy level only: an approval step may carry the restriction 'No Current Assignee was Initiator or Prior Approver', which WQL does not expose per step. Each case needs that restriction confirmed in the definition."
+    ]
+   },
+   "basis": {
+    "type": "regulation",
+    "source": "SOX: initiator and approver must be different people"
+   },
+   "why_it_matters": "If the group that raises a journal or refund can also approve it, the approval only protects the business if the step stops a person approving their own work. Without that restriction, one person can post and approve.",
+   "fix_hint": "Confirm each approval step carries 'No Current Assignee was Initiator or Prior Approver'; where it does not, add it or remove the group from approve.",
+   "unit": [
+    "money process lets a group start and approve",
+    "money processes let a group start and approve"
+   ],
+   "population_unit": "money processes with a captured policy",
+   "example": "{group_name} can start and approve {bp_name}"
+  },
+  {
+   "id": "CTL-BP-04c",
+   "catalogue_ref": "BP-04",
+   "title": "Approval steps skipped by a condition (autonomy limits)",
+   "question": "Which approval steps in finance processes only run when a condition is met (an amount, an account type, a missing document), so items that do not meet it go through without that approval?",
+   "finding": false,
+   "params": {},
+   "metric_sql": "SELECT COUNT(*) AS metric, (SELECT COUNT(*) FROM bp_definition_steps WHERE step_type='approval') AS population FROM bp_definition_steps WHERE step_type = 'approval' AND has_entry_condition = 'Y'",
+   "evidence_sql": "SELECT definition_name, step_order, group_name, condition_text, _file || ':' || _line AS row FROM bp_definition_steps WHERE step_type = 'approval' AND has_entry_condition = 'Y' ORDER BY definition_name, step_order",
+   "green_max": 0,
+   "amber_max": 0,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Listed as 'needs autonomy policy', not as findings: whether each limit is acceptable depends on the agreed autonomy policy (backlog SEC-002).",
+     "A blank condition in the capture means unknown, not unconditional."
+    ]
+   },
+   "basis": {
+    "type": "heuristic",
+    "source": "Delegation of authority practice; limits must match the approved delegation matrix"
+   },
+   "why_it_matters": "These rules decide how much money can move with fewer approvals. They are only safe if they match the company's signed delegation of authority, and they drift as amounts and currencies change.",
+   "fix_hint": "Compare each threshold to the delegation of authority matrix and record the decision once SEC-002 sets the autonomy policy.",
+   "unit": [
+    "approval step runs only on a condition",
+    "approval steps run only on a condition"
+   ],
+   "population_unit": "approval steps captured",
+   "example": "{definition_name} step {step_order} ({group_name}) only when: {condition_text}",
+   "detail_sql": "SELECT definition_name, SUM(step_type='approval') AS approval_steps, SUM(step_type='approval' AND has_entry_condition='Y') AS conditional, CASE WHEN SUM(step_type='approval') = SUM(step_type='approval' AND has_entry_condition='Y') THEN 'every approval step has a condition, so items that meet none skip approval' ELSE 'has an approval step with no captured condition' END AS effect, MIN(_file || ':' || _line) AS first_row FROM bp_definition_steps GROUP BY definition_name HAVING conditional > 0 ORDER BY (approval_steps = conditional) DESC, definition_name"
+  },
+  {
+   "id": "CTL-PLT-06",
+   "catalogue_ref": "PLT-06",
+   "title": "Change control on configuration",
+   "question": "Is production configuration changed outside a controlled release, or by implementer accounts?",
+   "params": {},
+   "coverage": {
+    "level": "not_answerable",
+    "limits": [
+     "The capture holds no configuration audit trail and no user assignments, so who changed what and when cannot be seen.",
+     "Indirect signal only: see CTL-SEC-05 for how far the Implementers group reaches."
+    ]
+   },
+   "basis": {
+    "type": "regulation",
+    "source": "SOX IT general controls: change management"
+   },
+   "why_it_matters": "Auditors test that configuration changes are approved and moved through a controlled path. Without evidence, every control above can be changed silently.",
+   "fix_hint": "Capture the configuration audit trail (for example the 'Business Process Configuration Audit' report) and the Implementers group membership, then rerun.",
+   "green_max": 0,
+   "amber_max": 0,
+   "unit": [
+    "",
+    ""
+   ],
+   "population_unit": ""
+  }
+ ],
+ "shared_params": {
+  "money_processes": [
+   "accounting_journal_event",
+   "accounting_journal_unpost_reverse_event",
+   "ad_hoc_bank_transaction_event",
+   "ad_hoc_payment_event",
+   "bank_account_transfer_event",
+   "bank_account_transfer_for_settlement_event",
+   "settlement_run_event",
+   "express_settlement_run_event",
+   "payment_release_event",
+   "miscellaneous_payment_request_event",
+   "supplier_invoice_event",
+   "supplier_refund_event",
+   "customer_refund_event",
+   "expense_report_event",
+   "bad_debt_writeoff_event",
+   "procurement_card_transaction_verification_event",
+   "purchase_order_event",
+   "requisition_event",
+   "spend_authorization_event",
+   "recurring_journal_template_event",
+   "transaction_match_write_off_event"
+  ]
+ }
+}
