@@ -88,7 +88,7 @@
     {
       "id": "engine", "layer": "products", "name": "Integration engine", "backlog": "integration",
       "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
-      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs"],
+      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Migration extractor: a blueprint table in, a Workday report and a staging run out, byte-identical to the staging writer"],
       "paths": ["engine"],
       "workflows": ["engine"],
       "ai": ["engine-pdf-skill"],
@@ -233,6 +233,7 @@
     { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
     { "from": "migrate", "to": "staging", "label": "writes and reads a staging run" },
+    { "from": "engine", "to": "staging", "label": "writes a staging run from a Workday extract" },
     { "from": "fabric", "to": "staging", "label": "reads a staging run" },
     { "from": "fabric", "to": "msfabric", "label": "fabric-cicd deploy" },
     { "from": "staging", "to": "blueprints", "label": "core schema shape" },
