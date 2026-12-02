@@ -1027,7 +1027,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -2001,7 +2001,7 @@
    ],
    "depends_on": [],
    "evidence": "Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/",
-   "status": "in_progress",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -3845,7 +3845,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -3871,7 +3871,7 @@
     "ACT-001"
    ],
    "evidence": "Daily ledger thread 'Track tenant changes over time'",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -5957,7 +5957,7 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -6376,7 +6376,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -6848,7 +6848,7 @@
     "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7640,7 +7640,7 @@
     "SEC-002"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -7846,7 +7846,7 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },

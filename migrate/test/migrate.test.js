@@ -270,3 +270,53 @@ test('masters: blank grouped rows are skipped and counted, half-filled rows are 
   assert.equal(ok.status, 'ok');
   assert.equal(ok.steps[0].applied.create, 1);
 });
+
+test('open items: sides, credit notes and rejects, with no values in the reject report', async () => {
+  const { planOpenItems } = await import('../src/openitems.js');
+  const kind = { account_type: 'Vendor', sign: -1, fields: { party: 'supplier.id', document: 'invoiceNumber', date: 'invoiceDate', amount: 'openAmount', signed_amount: 'invoiceAmountWithSign' } };
+  const row = (n, wid, open, signed, date = '2026-03-31') => ({ invoiceNumber: n, supplier: { id: wid, descriptor: 'Secret Name' }, invoiceDate: date, openAmount: { value: open }, invoiceAmountWithSign: { value: signed } });
+  const { lines, rejects } = planOpenItems(kind, [row('SINV-1', 'w1', '100.10', '500'), row('SADJ-2', 'w1', '40', '-40'), row('SINV-3', 'nobody', '5', '5'), row('SINV-1', 'w1', '1', '1'), row('SINV-4', 'w1', '0', '9'), row('SINV-5', 'w1', '9', '9', 'soon')], new Map([['w1', 'S-1']]), '2000');
+  assert.deepEqual(lines.map(l => [l.accountNumber, l.documentNumber, l.amountCents, l.control]), [['S-1', 'SINV-1', -10010, '2000'], ['S-1', 'SADJ-2', 4000, '2000']]);
+  assert.deepEqual(rejects, { unknown_party: 1, duplicate_document: 1, zero_open_amount: 1, bad_date: 1 });
+  assert.ok(!JSON.stringify(rejects).includes('Secret'));
+  const named = planOpenItems({ ...kind, fields: { ...kind.fields, party_name: 'supplier.descriptor' } }, [row('SINV-3', 'nobody', '5', '5')], new Map(), '2000');
+  assert.equal(named.lines.length, 1);
+  assert.deepEqual([...named.newParties], [[named.lines[0].accountNumber, 'Secret Name']]);
+  assert.match(named.lines[0].accountNumber, /^W-NOBODY$/);
+});
+
+test('open items: dry run writes nothing, apply posts once, a rerun posts nothing, a clashing document stops', async () => {
+  const { openItems } = await import('../src/openitems.js');
+  const inv = (n, wid, open) => ({ n, p: { id: wid, descriptor: 'A Payee' }, d: '2026-03-31', open: { value: open } });
+  const kind = (id, type, sign, resource, account, rows) => ({ id, account_type: type, sign, bc_resource: resource, control_account_name: account,
+    group_table: { id: 93, name: 'Vendor Posting Group', account_field: 'Payables Account' }, party_table: { id: 23, name: 'Vendor', group_field: 'Vendor Posting Group' },
+    parties: { source: { kind: 'inline', rows: [{ wid: 'w1', no: 'P-1' }] }, id: 'wid', number: 'no' }, source: { kind: 'inline', rows },
+    fields: { party: 'p.id', party_name: 'p.descriptor', document: 'n', date: 'd', amount: 'open' } });
+  const cfg = { setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '2000', accountName: 'Accounts Payable' }, { identifier: '1200', accountName: 'Receivable' }] } } },
+    open_items: { package_code: 'WDOPEN', posting_group: 'WD', journal_code: 'WDOPEN', kinds: [
+      kind('payables', 'Vendor', -1, 'vendors', 'Accounts Payable', [inv('SINV-1', 'w1', '100'), inv('SINV-2', 'w9', '50.5')]),
+      kind('receivables', 'Customer', 1, 'customers', 'Receivable', [inv('CINV-1', 'w1', '70')])] } };
+  const db = { vendors: [{ number: 'P-1' }], customers: [{ number: 'P-1' }], gl: [], lines: [], writes: 0, posts: 0 };
+  const bc = { sleep: async () => {}, useCompany: async () => {}, co: () => 'x', request: async () => { db.writes++; return {}; }, remove: async () => { db.writes++; },
+    list: async (r, o = {}) => r === 'vendors' ? db.vendors : r === 'customers' ? db.customers : r === 'generalLedgerEntries' ? db.gl.filter(e => o.filter.includes(`'${e.documentNumber}'`))
+      : r === 'configurationPackages' ? [{ importStatus: 'Completed', applyStatus: 'Completed', numberOfErrors: 0, numberOfTables: 4 }] : db.lines,
+    findByKey: async () => ({ id: 'j1' }), create: async (r, body) => { db.writes++; if (db[r]) db[r].push(body); return { id: 'p1', ...body }; },
+    batch: async ops => { for (const op of ops) { db.writes++; if (op.method === 'POST') db.lines.push(op.body); } return ops.map(() => ({})); },
+    action: async (_r, _id, name) => { db.writes++; if (name !== 'post') return; db.posts++;
+      for (const l of db.lines) for (const amt of [l.amount, -l.amount]) db.gl.push({ documentNumber: l.documentNumber, accountNumber: l.balancingAccountNumber, debitAmount: amt > 0 ? amt : 0, creditAmount: amt < 0 ? -amt : 0 });
+      db.lines = []; } };
+  const dry = await openItems({ bc, wd: {} }, cfg, {});
+  assert.equal(dry.status, 'would_post'); assert.equal(db.writes, 0); assert.equal(dry.kinds[0].parties_to_create, 1);
+  assert.ok(!JSON.stringify(dry).includes('A Payee'));
+  const done = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(done.status, 'posted'); assert.equal(done.posted, 3); assert.equal(db.vendors.length, 2);
+  const again = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(again.status, 'already_posted'); assert.equal(db.posts, 1);
+  db.gl.find(e => e.documentNumber === 'CINV-1').accountNumber = '9999';
+  const clash = await openItems({ bc, wd: {} }, cfg, { apply: true });
+  assert.equal(clash.status, 'stopped'); assert.equal(clash.document_number_in_use, 1); assert.equal(db.posts, 1);
+  cfg.open_items.kinds[1].source.rows = [inv('SINV-1', 'w1', '70')];
+  assert.equal((await openItems({ bc, wd: {} }, cfg, {})).duplicate_documents_across_kinds, 1);
+  cfg.open_items.kinds[0].control_account_name = 'Nope';
+  assert.equal((await openItems({ bc, wd: {} }, cfg, {})).kinds[0].status, 'no_single_control_account');
+});

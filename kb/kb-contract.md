@@ -182,6 +182,7 @@ Neither column may be null or empty. A KB's free-text source becomes one value b
 | `process_apis` | business process to operation | HR `bp_op_links.csv`: `workday_docs` (process file) or `public_api_directory` (operation catalogue); Finance and PSA `operations.csv`: `public_api_directory`; chain rows: `workday_docs` when `op_confidence = high`, else `inferred` | KB's |
 | `processes` | the process itself | KB's source (Finance BP types known only from the tenant: `tenant`, `high`); the text as written is in `source_note` | KB's, or the default |
 | `process_steps`, `security_groups` | step, group to typical domains | KB's source | KB's, or the default |
+| `chain` | table to process to operation to domains (MAP-007) | per hop (`src_*` columns, below); `source` is the weakest hop | the process-to-operation link's |
 
 The process datasets, steps and groups also carry `kb` (`hr`, `psa`, `finance`). When two KB rows give the same link, the published row is the strongest: documented before inferred, then higher confidence.
 

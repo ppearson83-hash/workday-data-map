@@ -74,3 +74,15 @@ document number.
 Business Central has no home for positions, compensation, benefits, payroll, talent, Workday security
 groups or business processes. Chart of accounts, dimensions and accounting periods are
 read-only in API v2.0 and go in by configuration package (`setup`); posting groups are not loaded yet.
+
+## Open invoices
+
+`node migrate/cli.mjs open-items [--apply]` loads the invoices Workday still expects to settle (`open_items` in
+`config/pipeline.json`). The ledger history already carries their value on the payables and receivables control
+accounts, so each open item is posted against its supplier or customer with that same control account as the
+balancing account: the general ledger nets to zero and stays equal to Workday, and the sub-ledgers gain the open
+items. A payee the supplier sources do not list (for example a contingent worker paid as a supplier) is created
+with a number made from its Workday id. A rerun skips documents that are already posted.
+
+Known limits: the journal API has no document type or due date, so items post as plain open entries dated on the
+invoice date; only customers and suppliers with ledger activity or open invoices are loaded.

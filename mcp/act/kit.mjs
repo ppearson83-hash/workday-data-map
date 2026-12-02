@@ -83,7 +83,7 @@ async function dryAndSubmit(f, input, extra = {}) {
 // ---------- the checks ----------
 const CHECKS = [
   ['K01', 'Tier comes from the SEC-002 policy file', async (command, opts, k) => {
-    const pol = loadPolicy().lookup(command.id);
+    const pol = loadPolicy().lookup(command.policy_id ?? command.id);
     if (!k.expect(pol, `${command.id} is not in security/autonomy/commands.csv`)) return {};
     k.expect(!('tier' in command) || command.tier === pol.tier, `the command declares tier '${command.tier}' but the policy says '${pol.tier}'`);
     const f = await fixture(command, opts);
@@ -202,7 +202,7 @@ const CHECKS = [
   ['K07', 'Submit response states approval, actor and who completed the step', async (command, opts, k) => {
     const f = await fixture(command, opts);
     try {
-      const pol = loadPolicy().lookup(command.id);
+      const pol = loadPolicy().lookup(command.policy_id ?? command.id);
       const { s } = await dryAndSubmit(f, f.c.valid, { command: command.id });
       if (!k.expect(s && !s.error, `submit failed: ${JSON.stringify(s?.error)}`)) return {};
       k.expect(typeof s.requires_approval === 'boolean', 'requires_approval must be true or false');
@@ -275,7 +275,7 @@ const CHECKS = [
   }],
 
   ['K09', 'No rule completes an outcome against the person; agents never decide', async (command, opts, k) => {
-    const pol = loadPolicy().lookup(command.id);
+    const pol = loadPolicy().lookup(command.policy_id ?? command.id);
     const out = {};
     const scan = (before, after, label) => {
       for (const t of changedTables(before, after)) for (const row of addedRows(before, after, t)) {
@@ -338,7 +338,7 @@ const CHECKS = [
 ];
 
 export async function runConformance(command, opts = {}) {
-  const pol = loadPolicy().lookup(command.id);
+  const pol = loadPolicy().lookup(command.policy_id ?? command.id);
   const checks = [];
   for (const [id, name, fn] of CHECKS) {
     if (opts.only && !opts.only.includes(id)) continue;
