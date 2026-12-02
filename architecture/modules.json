@@ -177,6 +177,14 @@
       "docs": "blueprint/README.md"
     },
     {
+      "id": "opmodel", "layer": "products", "section": "build", "open": [{"label": "Open the operating model", "href": "#opmodel"}], "name": "Operating model",
+      "summary": "A layer on top of the process map: the delivered security groups grouped into the teams that run each process, the service tiers they sit in, where they overlap, RACI per process area, segregation of duties between teams and where agents fit.",
+      "does": ["24 teams in six service tiers, from self service to systems and security", "Team by process area grid, and the team pairs that share the most processes", "RACI per process area, derived from who starts, approves, reviews and is notified", "The blueprint's toxic pairs mapped to teams, and the processes one group can both start and approve", "Agent slots per team from the autonomy policy; every link marked documented or inferred, none yet checked against a tenant"],
+      "paths": ["opmodel", "opmodel/build.py", "opmodel/teams.json", "explorer/view-opmodel.js"],
+      "ai": [],
+      "docs": "opmodel/README.md"
+    },
+    {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
       "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
@@ -269,7 +277,10 @@
     { "from": "fabric", "to": "msfabric", "label": "fabric-cicd deploy" },
     { "from": "staging", "to": "blueprints", "label": "core schema shape" },
     { "from": "blueprints", "to": "datamap", "label": "designed from the KBs" },
-    { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" }
+    { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" },
+    { "from": "datamap", "to": "opmodel", "label": "process to security group links, SoD matrix" },
+    { "from": "security", "to": "opmodel", "label": "autonomy tiers and toxic pairs" },
+    { "from": "opmodel", "to": "explorer", "label": "Operating model page" }
   ],
   "ai": [
     {
