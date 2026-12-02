@@ -84,11 +84,10 @@
    "depends_on": [
     "SEC-002",
     "SEC-001",
-    "SEC-006",
     "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-003",
@@ -220,7 +219,6 @@
     "AI-017",
     "AI-019",
     "SEC-004",
-    "SEC-010",
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
@@ -604,7 +602,7 @@
     "SEC-017"
    ],
    "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-020",
@@ -834,11 +832,11 @@
    ],
    "depends_on": [],
    "evidence": "mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-028",
-   "title": "Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase",
+   "title": "Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase",
    "type": "build",
    "problem": "The shared core on main (migrations 0001 to 0007) has via_agent and rationale on event_log but no idempotency key (AI-002's kit requires 'the same key twice creates one event'), no rule id (SEC-002 requires each rule completion 'logged with the rule id'), and no model or version. bp_task.ai_recommendation is one free-text column with no link to what the agent read and no record of whether the human followed it. event_log is append-only for every role, so a column added later is null for all earlier history and those events are lost to cost reporting (AI-011) and to the eval set. Nothing writes application events yet, so the columns have to land before the first one does. Separately, CI only migrates an empty Postgres twice and then seeds: there is no test that a migration keeps existing rows valid, and no run on Supabase, where the application connects through Supabase's own roles and not core_app. AI-002, HR-003, PSA-001 and FIN-005 are about to request core changes from four directions. Migration 0008 is the first upgrade, so it is the one to prove the upgrade path on.",
    "outcome": "Migration 0008 adds a unique idempotency key and a rule id and version to event_log, an agent_run table (model, prompt and tool-schema version, tokens, cost) that events and tasks point to, and on bp_task a structured recommendation plus whether the human accepted, edited or rejected it. CI applies new migrations on top of the previous released core with seed data and re-runs the tests, and runs the same migrations and tests on a Supabase stack.",
@@ -892,7 +890,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-030",
