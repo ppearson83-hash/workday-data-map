@@ -10,12 +10,11 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | in_progress | yes |
-| 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 4 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
-| 5 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
-| 6 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-007, SEC-011 |
+| 1 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
+| 2 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
+| 3 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
+| 4 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
+| 5 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-007, SEC-011 |
 
 ## Security and trust
 
@@ -54,15 +53,15 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 2 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | in_progress | yes |
 | 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 4 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | proposed | yes |
-| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 6 | MAP-007 Publish one chain dataset: table to business process to operation to security domain | P1 | proposed | waits on MAP-004 |
-| 7 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
-| 8 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on MAP-004, FIN-002 |
-| 9 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | waits on MAP-004 |
-| 10 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-007, MAP-013 |
-| 11 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-007, MAP-004, MAP-013 |
-| 12 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 13 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | waits on AI-030 |
+| 5 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | yes |
+| 6 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 7 | MAP-007 Publish one chain dataset: table to business process to operation to security domain | P1 | proposed | waits on MAP-004 |
+| 8 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019, FIN-005 |
+| 9 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on MAP-004, FIN-002 |
+| 10 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | waits on MAP-004 |
+| 11 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-007, MAP-013 |
+| 12 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-007, MAP-004, MAP-013 |
+| 13 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 | 14 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
 | 15 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
 | 16 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on MAP-004, SEC-004 |
