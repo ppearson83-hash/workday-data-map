@@ -34,9 +34,10 @@ applied 0005_project_span
 applied 0006_timesheet_prefill
 applied 0007_customer_party
 applied 0008_customer_account
-psa migrations: 8 applied, 8 in total
+applied 0009_time_approval
+psa migrations: 9 applied, 9 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 8 in total
+psa migrations: 0 applied, 9 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -57,7 +58,7 @@ resource_assignment 79
 timesheet 432
 time_entry 2160
 approved_hours 14175
-open_timesheet_approvals 54
+open_time_approvals 20
 skill 12
 worker_skill 180
 project_skill 40
@@ -69,6 +70,10 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
+time_rule 6
+time_period 0
+time_approval_policy 1
+time_approval 270
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -90,7 +95,7 @@ resource_assignment 79
 timesheet 432
 time_entry 2160
 approved_hours 14175
-open_timesheet_approvals 54
+open_time_approvals 20
 skill 12
 worker_skill 180
 project_skill 40
@@ -102,19 +107,23 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
+time_rule 6
+time_period 0
+time_approval_policy 1
+time_approval 270
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-18 passed
+29 passed
 ```
 
 ```
-psa schema: 43 tables, 5 views; PSA tables outside psa: 0
-foreign keys on psa tables: 100 (36 to the shared core)
-columns with a sensitivity class: 480 of 480
+psa schema: 47 tables, 6 views; PSA tables outside psa: 0
+foreign keys on psa tables: 108 (42 to the shared core)
+columns with a sensitivity class: 530 of 530
 definitions of shared names (table count): company 1, event_log 1, org_unit 1
 result: pass
 ```

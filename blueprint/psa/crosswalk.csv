@@ -96,6 +96,10 @@ time_entry,time_profile,merged,
 timesheet,,gap,GAP - no time sheet object in catalog (implied by Enter Time BP).
 timesheet_submission,,gap,GAP - the Enter Time business process event; no catalog table.
 time_draft_removal,,gap,GAP - removing pre-filled draft time; no catalog table.
+time_rule,,gap,GAP - deterministic time rules as rows; Workday time entry validations are configuration with no catalog table.
+time_period,,gap,GAP - time periods open or closed; Workday period schedules have no catalog table here.
+time_approval_policy,,gap,GAP - the SEC-002 autonomy tier for approving time; no catalog table.
+time_approval,,gap,GAP - how each time entry was approved (rule or person); Workday keeps this in business process history.
 worker_profile,worker,primary,
 worker_profile,job_profile,merged,
 worker_skill,,gap,not in catalog (gap); inferred_ai rows come from CVs/timesheet text.

@@ -198,25 +198,6 @@ cross join lateral (select 1 + (c.n - 1) % 20 as k, case when w <= 4 then 1 else
 where c.n <= 54
 on conflict do nothing;
 
--- Timesheet approval as a core process: one definition, and for each week-8 timesheet an instance with an open
--- approval task for the project manager role (the core inbox), so PSA approvals are bp_task rows.
-insert into bp_definition (bp_type, version, active, input_schema, steps)
-values ('psa_timesheet_approval', 1, true,
-        '{"type":"object","required":["timesheet_id"],"properties":{"timesheet_id":{"type":"string","format":"uuid"}}}',
-        '[{"key":"approve","type":"approval","role":"project_manager"}]')
-on conflict do nothing;
-insert into bp_instance (id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, input, status, effective_date, created_at)
-select pg_temp.uid('bp_instance', c.n), 'psa_timesheet_approval', 1, 'timesheet', pg_temp.uid('timesheet', (c.n - 1) * 8 + 8),
-       pg_temp.uid('person', c.n), jsonb_build_object('timesheet_id', pg_temp.uid('timesheet', (c.n - 1) * 8 + 8)),
-       'in_progress', date '2026-10-30', timestamptz '2026-10-30 17:00+00'
-from consultant c where c.n <= 54
-on conflict do nothing;
-insert into bp_task (id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, due_at, created_at)
-select pg_temp.uid('bp_task', c.n), pg_temp.uid('bp_instance', c.n), 'approve', 'approval', 'project_manager',
-       pg_temp.uid('person', 55 + (c.n - 1) % 20 % 6), 'open', timestamptz '2026-11-03 17:00+00', timestamptz '2026-10-30 17:00+00'
-from consultant c where c.n <= 54
-on conflict do nothing;
-
 -- PSA-010 skills profile. 12 skills; every consultant holds 3 of them (level by grade); each project uses 2.
 insert into skill (id, name, category)
 select pg_temp.uid('skill', v.k), v.name, v.category
@@ -301,5 +282,10 @@ from consultant c
 join event_log e on e.subject_id = pg_temp.uid('employment', c.n) and e.event_type = 'worker.hired'
 where c.n in (1, 21, 22, 23, 24)
   and not exists (select 1 from assignment a where a.employment_id = pg_temp.uid('employment', c.n));
+
+-- Timesheet approval (PSA-004): the week-8 submitted time is routed by the weekly run, one approval task per project
+-- and approver in the core inbox (not one per timesheet). Rerunnable: routed entries are not routed again.
+-- Runs last, after the bookings and their planned hours.
+do $$ begin perform psa.time_route(date '2026-10-26'); end $$;
 
 commit;

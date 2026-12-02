@@ -1191,3 +1191,53 @@ core,employment_status,termination_date,employment,"Employment status and dates 
 core,employment_status,valid_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,recorded_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,event_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+psa,time_rule,rule_key,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,version,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,name,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,reason_template,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,advice_template,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,params,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,active,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,created_at,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_rule,updated_at,internal,"Time rule definitions (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,time_period,id,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,period_start,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,period_end,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,status,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,closed_at,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,created_at,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_period,updated_at,internal,"Time period calendar, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,command_id,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,tier,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,rule_id,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,rule_version,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,threshold,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,amount_limit,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,accountable_role,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,exception_route,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,review_sample_rate,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,switched_off,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,created_at,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval_policy,updated_at,internal,"Autonomy policy for approving time, no personal data.",blueprint/psa/schema.sql
+psa,time_approval,time_entry_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,bp_instance_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,bp_task_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,outcome,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,checks,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,corrected,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,advice,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,billable_value,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,rule_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,rule_version,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,rule_reason,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,amount_limit,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,exception_person_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,decided_by,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,on_behalf_of_person_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,decided_at,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,reject_reason,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,sampled,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,sample_task_id,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,created_at,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_approval,updated_at,employment,"How one worker's time entry was approved or returned (hours, rules, approver).",blueprint/psa/schema.sql
+psa,time_entry,resubmits_time_entry_id,employment,Time.,blueprint/psa/schema.sql
