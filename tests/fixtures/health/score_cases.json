@@ -1,0 +1,4221 @@
+{
+ "_comment": "Shared scoring cases for backlog/health/score.py (tests/test_health_score.py) and health/score.mjs (mcp/test/score.test.js). Both resolve the args the same way and must give `expect` exactly. In args: \"@name\" is an entry of `refs` (\"@real\" is the 87-check catalogue: backlog/health/checks.json in Python, the trimmed health/catalogue.json in JS); {\"$all\": status, \"$of\": catalogue, \"$set\": {id: status | result | null}} is a snapshot giving every check of that catalogue the status, then the overrides (null removes the result); {\"$call\": {fn, args}} is the result of that call; {\"$config\": patch} is health/scoring.json with the patch merged in. `only` limits the comparison to those keys. An expected {\"error\": name} means the call must raise. Synthetic data only. Regenerate `expect` with UPDATE_HEALTH_FIXTURES=1 python -m pytest tests/test_health_score.py and review the diff.",
+ "refs": {
+  "small": {
+   "catalogue_version": "t1",
+   "checks": [
+    {
+     "id": "C1",
+     "pillar": "config",
+     "severity": 5,
+     "domain": "sox_controls",
+     "frameworks": [
+      "SOX 404 ITGC",
+      "SOC 1"
+     ]
+    },
+    {
+     "id": "C2",
+     "pillar": "config",
+     "severity": 2,
+     "domain": "security",
+     "frameworks": [
+      "SOC 2 CC6.1"
+     ]
+    },
+    {
+     "id": "D1",
+     "pillar": "data",
+     "severity": 4,
+     "domain": "payroll",
+     "frameworks": [
+      "SOX 404",
+      "GDPR Art 30"
+     ]
+    },
+    {
+     "id": "D2",
+     "pillar": "data",
+     "severity": 1,
+     "domain": "hr_compliance",
+     "frameworks": [
+      "Workday DQ taxonomy"
+     ]
+    },
+    {
+     "id": "I1",
+     "pillar": "integration",
+     "severity": 3,
+     "domain": "integration",
+     "frameworks": []
+    }
+   ]
+  },
+  "small_v2": {
+   "catalogue_version": "t2",
+   "checks": [
+    {
+     "id": "C1",
+     "pillar": "config",
+     "severity": 5,
+     "domain": "sox_controls",
+     "frameworks": [
+      "SOX 404 ITGC",
+      "SOC 1"
+     ]
+    },
+    {
+     "id": "C2",
+     "pillar": "config",
+     "severity": 4,
+     "domain": "security",
+     "frameworks": [
+      "SOC 2 CC6.1"
+     ]
+    },
+    {
+     "id": "D1",
+     "pillar": "data",
+     "severity": 4,
+     "domain": "payroll",
+     "frameworks": [
+      "SOX 404",
+      "GDPR Art 30"
+     ]
+    },
+    {
+     "id": "D2",
+     "pillar": "data",
+     "severity": 1,
+     "domain": "hr_compliance",
+     "frameworks": [
+      "Workday DQ taxonomy"
+     ]
+    },
+    {
+     "id": "I1",
+     "pillar": "integration",
+     "severity": 3,
+     "domain": "integration",
+     "frameworks": []
+    },
+    {
+     "id": "D3",
+     "pillar": "data",
+     "severity": 3,
+     "domain": "payroll",
+     "frameworks": [
+      "UK GDPR"
+     ]
+    }
+   ]
+  },
+  "p1": {
+   "materiality": {
+    "overall": 50000,
+    "per_company": {
+     "UK01": 10000,
+     "DE01": 7500.5
+    }
+   },
+   "currency": "GBP",
+   "set_by": "finance.controller",
+   "set_at": "2026-11-30T09:00:00Z"
+  },
+  "p1b": {
+   "materiality": {
+    "overall": 50000,
+    "per_company": {
+     "UK01": 10000,
+     "DE01": 7500.5
+    }
+   },
+   "currency": "GBP",
+   "set_by": "someone.else",
+   "set_at": "2026-12-02"
+  },
+  "p2": {
+   "materiality": {
+    "overall": 25000,
+    "per_company": {
+     "UK01": 10000,
+     "DE01": 7500.5
+    }
+   },
+   "currency": "GBP",
+   "set_by": "cfo",
+   "set_at": "2026-12-01"
+  }
+ },
+ "cases": [
+  {
+   "name": "real: all 87 green is 850 Exceptional at coverage 1.0",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {},
+     "run_id": "g"
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 850,
+    "uncapped": 850,
+    "band": "Exceptional",
+    "coverage": 1.0,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 64,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 28,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 41,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 6,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 25,
+      "passed": 25,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [],
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 37,
+      "scored": 37,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: one open severity-5 red caps at 669",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-C-001": "red"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 669,
+    "uncapped": 837,
+    "band": "Fair",
+    "coverage": 1.0,
+    "cap": 669,
+    "capped_by": [
+     "HC-C-001"
+    ],
+    "not_tested_cap_by": [],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 63,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 27,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 40,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 5,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 25,
+      "passed": 25,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [
+     "HC-C-001"
+    ],
+    "pillars": {
+     "config": {
+      "health": 0.9386503067484663,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 816
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 37,
+      "scored": 37,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: three open severity-5 reds cap at 579",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-C-001": "red",
+      "HC-D-001": "red",
+      "HC-D-027": "red"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 579,
+    "uncapped": 818,
+    "band": "Poor",
+    "coverage": 1.0,
+    "cap": 579,
+    "capped_by": [
+     "HC-C-001",
+     "HC-D-001",
+     "HC-D-027"
+    ],
+    "not_tested_cap_by": [],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 61,
+      "amber": 0,
+      "failed": 3,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 25,
+      "amber": 0,
+      "failed": 3,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 39,
+      "amber": 0,
+      "failed": 2,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 1,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 5,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 25,
+      "passed": 25,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [
+     "HC-C-001",
+     "HC-D-001",
+     "HC-D-027"
+    ],
+    "pillars": {
+     "config": {
+      "health": 0.9386503067484663,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 816
+     },
+     "data": {
+      "health": 0.9038461538461539,
+      "coverage": 1.0,
+      "checks": 37,
+      "scored": 37,
+      "score": 797
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: under 60% weighted coverage is Not scored, with its coverage and no number",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "skipped",
+     "$of": "@real",
+     "$set": {
+      "HC-C-001": "green",
+      "HC-C-002": "green",
+      "HC-C-003": "green",
+      "HC-C-004": "green",
+      "HC-D-001": "green",
+      "HC-D-002": "green",
+      "HC-D-003": "green",
+      "HC-I-001": "green",
+      "HC-I-002": "green"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "pillars",
+    "not_run"
+   ],
+   "expect": {
+    "score": null,
+    "uncapped": null,
+    "band": "Not scored",
+    "coverage": 0.185,
+    "cap": 669,
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 0.24539877300613497,
+      "checks": 30,
+      "scored": 4,
+      "score": null
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.14423076923076922,
+      "checks": 37,
+      "scored": 3,
+      "score": null
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 0.14736842105263157,
+      "checks": 20,
+      "scored": 2,
+      "score": null
+     }
+    },
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": [
+        "HC-C-020",
+        "HC-D-014",
+        "HC-D-015",
+        "HC-D-016",
+        "HC-D-017",
+        "HC-D-018",
+        "HC-D-021",
+        "HC-D-022",
+        "HC-D-023",
+        "HC-I-005"
+       ]
+      },
+      {
+       "label": "Payroll",
+       "checks": [
+        "HC-C-021",
+        "HC-C-022",
+        "HC-D-024",
+        "HC-D-025",
+        "HC-D-026",
+        "HC-D-027",
+        "HC-D-028",
+        "HC-D-029",
+        "HC-D-030",
+        "HC-D-031",
+        "HC-D-032",
+        "HC-D-033",
+        "HC-D-034",
+        "HC-D-035",
+        "HC-D-036",
+        "HC-D-037",
+        "HC-I-015"
+       ]
+      }
+     ],
+     "line": "People and payroll checks not run: People: HC-C-020, HC-D-014, HC-D-015, HC-D-016, HC-D-017, HC-D-018, HC-D-021, HC-D-022, HC-D-023, HC-I-005; Payroll: HC-C-021, HC-C-022, HC-D-024, HC-D-025, HC-D-026, HC-D-027, HC-D-028, HC-D-029, HC-D-030, HC-D-031, HC-D-032, HC-D-033, HC-D-034, HC-D-035, HC-D-036, HC-D-037, HC-I-015."
+    }
+   }
+  },
+  {
+   "name": "real: all that ran is green but one severity-5 check is skipped: capped at 669 and listed as not tested",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-D-014": "skipped"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 669,
+    "uncapped": 850,
+    "band": "Fair",
+    "coverage": 0.983,
+    "cap": 669,
+    "capped_by": [],
+    "not_tested_cap_by": [
+     "HC-D-014"
+    ],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [
+     {
+      "check": "HC-D-014",
+      "pillar": "data",
+      "severity": 5,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": true
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 64,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 28,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 41,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 6,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 24,
+      "passed": 24,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": [
+        "HC-D-014"
+       ]
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: People: HC-D-014."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [],
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.9519230769230769,
+      "checks": 37,
+      "scored": 36,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: the same with the severity-5 check errored, reason carries the detail",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-D-014": {
+       "status": "error",
+       "detail": "ToolError"
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 669,
+    "uncapped": 850,
+    "band": "Fair",
+    "coverage": 0.983,
+    "cap": 669,
+    "capped_by": [],
+    "not_tested_cap_by": [
+     "HC-D-014"
+    ],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [
+     {
+      "check": "HC-D-014",
+      "pillar": "data",
+      "severity": 5,
+      "status": "error",
+      "reason": "error: the query failed (ToolError)",
+      "caps": true
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 64,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 28,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 41,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 6,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 24,
+      "passed": 24,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": [
+        "HC-D-014"
+       ]
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: People: HC-D-014."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [],
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.9519230769230769,
+      "checks": 37,
+      "scored": 36,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: the same with no result at all for the severity-5 check",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-D-014": null
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 669,
+    "uncapped": 850,
+    "band": "Fair",
+    "coverage": 0.983,
+    "cap": 669,
+    "capped_by": [],
+    "not_tested_cap_by": [
+     "HC-D-014"
+    ],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [
+     {
+      "check": "HC-D-014",
+      "pillar": "data",
+      "severity": 5,
+      "status": "skipped",
+      "reason": "no result in this run",
+      "caps": true
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 64,
+      "passed": 64,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 28,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 41,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 9,
+      "passed": 9,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 6,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 24,
+      "passed": 24,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": [
+        "HC-D-014"
+       ]
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: People: HC-D-014."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [],
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.9519230769230769,
+      "checks": 37,
+      "scored": 36,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 850
+     }
+    }
+   }
+  },
+  {
+   "name": "real: a skipped severity-4 check lowers coverage but does not cap",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-C-005": "skipped"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "band",
+    "coverage",
+    "cap",
+    "not_tested",
+    "not_tested_cap_by"
+   ],
+   "expect": {
+    "score": 850,
+    "band": "Exceptional",
+    "coverage": 0.983,
+    "cap": null,
+    "not_tested": [
+     {
+      "check": "HC-C-005",
+      "pillar": "config",
+      "severity": 4,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": false
+     }
+    ],
+    "not_tested_cap_by": []
+   }
+  },
+  {
+   "name": "real: mixed run, framework table and people/payroll line",
+   "fn": "score",
+   "args": [
+    "@real",
+    {
+     "$all": "green",
+     "$of": "@real",
+     "$set": {
+      "HC-D-004": "red",
+      "HC-D-005": "amber",
+      "HC-D-006": "skipped",
+      "HC-D-010": "error",
+      "HC-C-010": "red",
+      "HC-I-003": "amber",
+      "HC-D-030": "skipped",
+      "HC-D-031": "skipped"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "coverage",
+    "cap",
+    "capped_by",
+    "not_tested_cap_by",
+    "catalogue_version",
+    "scoring_version",
+    "not_tested",
+    "frameworks",
+    "not_run",
+    "disclaimer",
+    "reason_codes",
+    "pillars"
+   ],
+   "expect": {
+    "score": 825,
+    "uncapped": 825,
+    "band": "Exceptional",
+    "coverage": 0.966,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "catalogue_version": "0.1",
+    "scoring_version": "2.0",
+    "not_tested": [
+     {
+      "check": "HC-D-030",
+      "pillar": "data",
+      "severity": 4,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": false
+     },
+     {
+      "check": "HC-D-031",
+      "pillar": "data",
+      "severity": 4,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": false
+     },
+     {
+      "check": "HC-D-006",
+      "pillar": "data",
+      "severity": 3,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": false
+     },
+     {
+      "check": "HC-D-010",
+      "pillar": "data",
+      "severity": 2,
+      "status": "error",
+      "reason": "error: the query failed",
+      "caps": false
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 64,
+      "tested": 62,
+      "passed": 58,
+      "amber": 2,
+      "failed": 2,
+      "not_tested": 2
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 28,
+      "tested": 28,
+      "passed": 24,
+      "amber": 2,
+      "failed": 2,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 41,
+      "tested": 41,
+      "passed": 40,
+      "amber": 1,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "PCAOB",
+      "checks": 2,
+      "tested": 2,
+      "passed": 1,
+      "amber": 1,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "COSO",
+      "checks": 9,
+      "tested": 7,
+      "passed": 6,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 2
+     },
+     {
+      "framework": "ISO 27001",
+      "checks": 6,
+      "tested": 6,
+      "passed": 6,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 7,
+      "tested": 7,
+      "passed": 7,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 25,
+      "tested": 23,
+      "passed": 23,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 2
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": [
+        "HC-D-030",
+        "HC-D-031"
+       ]
+      }
+     ],
+     "line": "People and payroll checks not run: Payroll: HC-D-030, HC-D-031."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion.",
+    "reason_codes": [
+     "HC-C-010",
+     "HC-D-004",
+     "HC-I-003",
+     "HC-D-005"
+    ],
+    "pillars": {
+     "config": {
+      "health": 0.9570552147239264,
+      "coverage": 1.0,
+      "checks": 30,
+      "scored": 30,
+      "score": 826
+     },
+     "data": {
+      "health": 0.9441489361702128,
+      "coverage": 0.9038461538461539,
+      "checks": 37,
+      "scored": 33,
+      "score": 819
+     },
+     "integration": {
+      "health": 0.9631578947368421,
+      "coverage": 1.0,
+      "checks": 20,
+      "scored": 20,
+      "score": 830
+     }
+    }
+   }
+  },
+  {
+   "name": "small: all green",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {},
+     "run_id": "r0",
+     "extracted_at": "2026-11-01"
+    }
+   ],
+   "expect": {
+    "run_id": "r0",
+    "extracted_at": "2026-11-01",
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 850,
+    "uncapped": 850,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "band": "Exceptional",
+    "coverage": 1.0,
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 850
+     }
+    },
+    "reason_codes": [],
+    "contributions": {
+     "C1": -0.0,
+     "C2": -0.0,
+     "D1": -0.0,
+     "D2": -0.0,
+     "I1": -0.0
+    },
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: all red is the floor, capped",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "red",
+     "$of": "@small",
+     "$set": {}
+    }
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 300,
+    "uncapped": 300,
+    "cap": 669,
+    "capped_by": [
+     "C1"
+    ],
+    "not_tested_cap_by": [],
+    "band": "Poor",
+    "coverage": 1.0,
+    "pillars": {
+     "config": {
+      "health": 0.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 300
+     },
+     "data": {
+      "health": 0.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 300
+     },
+     "integration": {
+      "health": 0.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 300
+     }
+    },
+    "reason_codes": [
+     "C1",
+     "D1",
+     "I1",
+     "C2"
+    ],
+    "contributions": {
+     "C1": -183.33,
+     "C2": -36.67,
+     "D1": -168.44,
+     "D2": -24.06,
+     "I1": -137.5
+    },
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 0,
+      "amber": 0,
+      "failed": 2,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: severity-5 red caps",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    }
+   ],
+   "expect": {
+    "run_id": "r1",
+    "extracted_at": "2026-11-08",
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 667,
+    "uncapped": 667,
+    "cap": 669,
+    "capped_by": [
+     "C1"
+    ],
+    "not_tested_cap_by": [],
+    "band": "Fair",
+    "coverage": 1.0,
+    "pillars": {
+     "config": {
+      "health": 0.16666666666666666,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 392
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 850
+     }
+    },
+    "reason_codes": [
+     "C1"
+    ],
+    "contributions": {
+     "C1": -183.33,
+     "C2": -0.0,
+     "D1": -0.0,
+     "D2": -0.0,
+     "I1": -0.0
+    },
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 1,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: thin file",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "run_id": "t",
+     "results": {
+      "D2": {
+       "status": "green"
+      }
+     }
+    }
+   ],
+   "expect": {
+    "run_id": "t",
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": null,
+    "uncapped": null,
+    "cap": 669,
+    "capped_by": [],
+    "not_tested_cap_by": [
+     "C1"
+    ],
+    "band": "Not scored",
+    "coverage": 0.044,
+    "pillars": {
+     "config": {
+      "health": null,
+      "coverage": 0.0,
+      "checks": 2,
+      "scored": 0,
+      "score": null
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.125,
+      "checks": 2,
+      "scored": 1,
+      "score": null
+     },
+     "integration": {
+      "health": null,
+      "coverage": 0.0,
+      "checks": 1,
+      "scored": 0,
+      "score": null
+     }
+    },
+    "reason_codes": [],
+    "contributions": {
+     "D2": -0.0
+    },
+    "not_tested": [
+     {
+      "check": "C1",
+      "pillar": "config",
+      "severity": 5,
+      "status": "skipped",
+      "reason": "no result in this run",
+      "caps": true
+     },
+     {
+      "check": "D1",
+      "pillar": "data",
+      "severity": 4,
+      "status": "skipped",
+      "reason": "no result in this run",
+      "caps": false
+     },
+     {
+      "check": "I1",
+      "pillar": "integration",
+      "severity": 3,
+      "status": "skipped",
+      "reason": "no result in this run",
+      "caps": false
+     },
+     {
+      "check": "C2",
+      "pillar": "config",
+      "severity": 2,
+      "status": "skipped",
+      "reason": "no result in this run",
+      "caps": false
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 2
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": [
+        "D1"
+       ]
+      }
+     ],
+     "line": "People and payroll checks not run: Payroll: D1."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: low-severity error lowers coverage only",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D2": "error"
+     }
+    }
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 850,
+    "uncapped": 850,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "band": "Exceptional",
+    "coverage": 0.956,
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 0.875,
+      "checks": 2,
+      "scored": 1,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 850
+     }
+    },
+    "reason_codes": [],
+    "contributions": {
+     "C1": -0.0,
+     "C2": -0.0,
+     "D1": -0.0,
+     "I1": -0.0
+    },
+    "not_tested": [
+     {
+      "check": "D2",
+      "pillar": "data",
+      "severity": 1,
+      "status": "error",
+      "reason": "error: the query failed",
+      "caps": false
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 2,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": [
+        "D2"
+       ]
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: People: D2."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: severity-5 skipped caps although everything that ran is green",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "skipped"
+     }
+    }
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 669,
+    "uncapped": 850,
+    "cap": 669,
+    "capped_by": [],
+    "not_tested_cap_by": [
+     "C1"
+    ],
+    "band": "Fair",
+    "coverage": 0.667,
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 0.16666666666666666,
+      "checks": 2,
+      "scored": 1,
+      "score": 850
+     },
+     "data": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 850
+     }
+    },
+    "reason_codes": [],
+    "contributions": {
+     "C2": -0.0,
+     "D1": -0.0,
+     "D2": -0.0,
+     "I1": -0.0
+    },
+    "not_tested": [
+     {
+      "check": "C1",
+      "pillar": "config",
+      "severity": 5,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": true
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 0,
+      "passed": 0,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 1
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: red and not tested mixed, pillar drops out",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C2": "red",
+      "D1": "amber",
+      "I1": {
+       "status": "error",
+       "detail": "DeadlineExceeded"
+      }
+     }
+    }
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 689,
+    "uncapped": 689,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "band": "Good",
+    "coverage": 0.75,
+    "pillars": {
+     "config": {
+      "health": 0.8333333333333334,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 758
+     },
+     "data": {
+      "health": 0.5625,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 609
+     },
+     "integration": {
+      "health": null,
+      "coverage": 0.0,
+      "checks": 1,
+      "scored": 0,
+      "score": null
+     }
+    },
+    "reason_codes": [
+     "D1",
+     "C2"
+    ],
+    "contributions": {
+     "C1": -0.0,
+     "C2": -48.89,
+     "D1": -112.29,
+     "D2": -0.0
+    },
+    "not_tested": [
+     {
+      "check": "I1",
+      "pillar": "integration",
+      "severity": 3,
+      "status": "error",
+      "reason": "error: the query failed (DeadlineExceeded)",
+      "caps": false
+     }
+    ],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 1,
+      "amber": 1,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 1,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: repeat finding weighs more on the third red",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D1": "red"
+     }
+    },
+    [
+     {
+      "$all": "green",
+      "$of": "@small",
+      "$set": {
+       "D1": "red"
+      }
+     },
+     {
+      "$all": "green",
+      "$of": "@small",
+      "$set": {
+       "D1": "red"
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "score": 674,
+    "uncapped": 674,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "band": "Good",
+    "coverage": 1.0,
+    "pillars": {
+     "config": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 850
+     },
+     "data": {
+      "health": 0.08695652173913043,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 348
+     },
+     "integration": {
+      "health": 1.0,
+      "coverage": 1.0,
+      "checks": 1,
+      "scored": 1,
+      "score": 850
+     }
+    },
+    "reason_codes": [
+     "D1"
+    ],
+    "contributions": {
+     "C1": -0.0,
+     "C2": -0.0,
+     "D1": -175.76,
+     "D2": -0.0,
+     "I1": -0.0
+    },
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 2,
+      "tested": 2,
+      "passed": 1,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "GDPR",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 0,
+      "failed": 1,
+      "not_tested": 0
+     },
+     {
+      "framework": "Other",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "small: bare list of checks has no catalogue_version",
+   "fn": "score",
+   "args": [
+    [
+     {
+      "id": "C1",
+      "pillar": "config",
+      "severity": 5,
+      "domain": "sox_controls",
+      "frameworks": [
+       "SOX 404 ITGC",
+       "SOC 1"
+      ]
+     },
+     {
+      "id": "C2",
+      "pillar": "config",
+      "severity": 2,
+      "domain": "security",
+      "frameworks": [
+       "SOC 2 CC6.1"
+      ]
+     }
+    ],
+    {
+     "results": {
+      "C1": {
+       "status": "green"
+      },
+      "C2": {
+       "status": "amber"
+      }
+     }
+    }
+   ],
+   "expect": {
+    "run_id": null,
+    "extracted_at": null,
+    "catalogue_version": null,
+    "scoring_version": "2.0",
+    "score": 804,
+    "uncapped": 804,
+    "cap": null,
+    "capped_by": [],
+    "not_tested_cap_by": [],
+    "band": "Exceptional",
+    "coverage": 1.0,
+    "pillars": {
+     "config": {
+      "health": 0.9166666666666666,
+      "coverage": 1.0,
+      "checks": 2,
+      "scored": 2,
+      "score": 804
+     },
+     "data": {
+      "health": null,
+      "coverage": 0.0,
+      "checks": 0,
+      "scored": 0,
+      "score": null
+     },
+     "integration": {
+      "health": null,
+      "coverage": 0.0,
+      "checks": 0,
+      "scored": 0,
+      "score": null
+     }
+    },
+    "reason_codes": [
+     "C2"
+    ],
+    "contributions": {
+     "C1": -0.0,
+     "C2": -45.83
+    },
+    "not_tested": [],
+    "frameworks": [
+     {
+      "framework": "SOX 404",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 1",
+      "checks": 1,
+      "tested": 1,
+      "passed": 1,
+      "amber": 0,
+      "failed": 0,
+      "not_tested": 0
+     },
+     {
+      "framework": "SOC 2",
+      "checks": 1,
+      "tested": 1,
+      "passed": 0,
+      "amber": 1,
+      "failed": 0,
+      "not_tested": 0
+     }
+    ],
+    "not_run": {
+     "groups": [
+      {
+       "label": "People",
+       "checks": []
+      },
+      {
+       "label": "Payroll",
+       "checks": []
+      }
+     ],
+     "line": "People and payroll checks not run: none."
+    },
+    "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+   }
+  },
+  {
+   "name": "config: default amber credit",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D1": "amber",
+      "C2": "amber"
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "scoring_version"
+   ],
+   "expect": {
+    "score": 747,
+    "uncapped": 747,
+    "band": "Very good",
+    "scoring_version": "2.0"
+   }
+  },
+  {
+   "name": "config: amber credit 0.25 lowers the same snapshot",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D1": "amber",
+      "C2": "amber"
+     }
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "2.0-amber25",
+      "status_credit": {
+       "amber": 0.25
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "scoring_version"
+   ],
+   "expect": {
+    "score": 696,
+    "uncapped": 696,
+    "band": "Good",
+    "scoring_version": "2.0-amber25"
+   }
+  },
+  {
+   "name": "config: pillar weights changed",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D1": "amber",
+      "C2": "amber"
+     }
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "x",
+      "pillar_weights": {
+       "config": 0.2,
+       "data": 0.6,
+       "integration": 0.2
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band",
+    "scoring_version"
+   ],
+   "expect": {
+    "score": 696,
+    "uncapped": 696,
+    "band": "Good",
+    "scoring_version": "x"
+   }
+  },
+  {
+   "name": "config: severity weights changed",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "D1": "amber",
+      "C2": "amber"
+     }
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "x",
+      "severity_weights": {
+       "2": 20
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "band"
+   ],
+   "expect": {
+    "score": 692,
+    "uncapped": 692,
+    "band": "Good"
+   }
+  },
+  {
+   "name": "config: caps changed",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "x",
+      "caps": {
+       "red": [
+        {
+         "at_least": 1,
+         "cap": 500
+        }
+       ],
+       "not_tested": []
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "uncapped",
+    "cap",
+    "capped_by",
+    "band"
+   ],
+   "expect": {
+    "score": 500,
+    "uncapped": 667,
+    "cap": 500,
+    "capped_by": [
+     "C1"
+    ],
+    "band": "Poor"
+   }
+  },
+  {
+   "name": "config: no not-tested cap configured",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "skipped"
+     }
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "x",
+      "caps": {
+       "not_tested": []
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "cap",
+    "not_tested_cap_by",
+    "not_tested",
+    "band"
+   ],
+   "expect": {
+    "score": 850,
+    "cap": null,
+    "not_tested_cap_by": [],
+    "not_tested": [
+     {
+      "check": "C1",
+      "pillar": "config",
+      "severity": 5,
+      "status": "skipped",
+      "reason": "skipped: no consent or no data source",
+      "caps": false
+     }
+    ],
+    "band": "Exceptional"
+   }
+  },
+  {
+   "name": "config: minimum coverage changed",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "results": {
+      "D2": {
+       "status": "green"
+      }
+     }
+    },
+    [],
+    {
+     "$config": {
+      "scoring_version": "x",
+      "min_coverage": 0.01,
+      "caps": {
+       "not_tested": []
+      }
+     }
+    }
+   ],
+   "only": [
+    "score",
+    "band",
+    "coverage"
+   ],
+   "expect": {
+    "score": 850,
+    "band": "Exceptional",
+    "coverage": 0.044
+   }
+  },
+  {
+   "name": "config: malformed config is refused",
+   "fn": "score",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {},
+     "run_id": "r0",
+     "extracted_at": "2026-11-01"
+    },
+    [],
+    {
+     "$config": {
+      "status_credit": {
+       "amber": 2
+      }
+     }
+    }
+   ],
+   "expect": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "name": "explain: fixes named, points add up",
+   "fn": "explain",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C2": "red",
+      "D1": "amber",
+      "I1": "red"
+     },
+     "run_id": "r1"
+    },
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C2": "red"
+     },
+     "run_id": "r2"
+    }
+   ],
+   "expect": {
+    "from": 592,
+    "to": 813,
+    "delta": 221,
+    "uncapped_delta": 221,
+    "moves": [
+     {
+      "check": "I1",
+      "from": "red",
+      "to": "green",
+      "points": 137.5
+     },
+     {
+      "check": "D1",
+      "from": "amber",
+      "to": "green",
+      "points": 84.2
+     }
+    ],
+    "notes": []
+   }
+  },
+  {
+   "name": "explain: cap lifted when the red clears",
+   "fn": "explain",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {},
+     "run_id": "r0",
+     "extracted_at": "2026-11-01"
+    }
+   ],
+   "expect": {
+    "from": 667,
+    "to": 850,
+    "delta": 183,
+    "uncapped_delta": 183,
+    "moves": [
+     {
+      "check": "C1",
+      "from": "red",
+      "to": "green",
+      "points": 183.3
+     }
+    ],
+    "notes": [
+     "cap changed from 669 to none; lifted because C1 no longer red"
+    ]
+   }
+  },
+  {
+   "name": "explain: cap set because a severity-5 check was not tested",
+   "fn": "explain",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {},
+     "run_id": "r0",
+     "extracted_at": "2026-11-01"
+    },
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "skipped"
+     }
+    }
+   ],
+   "expect": {
+    "from": 850,
+    "to": 669,
+    "delta": -181,
+    "uncapped_delta": 0,
+    "moves": [
+     {
+      "check": "C1",
+      "from": "green",
+      "to": "skipped",
+      "points": 0.0
+     }
+    ],
+    "notes": [
+     "cap changed from none to 669; set because C1 not tested",
+     "coverage moved from 100% to 67%, which changes how much the remaining checks weigh"
+    ]
+   }
+  },
+  {
+   "name": "explain: one side not scored",
+   "fn": "explain",
+   "args": [
+    "@small",
+    {
+     "results": {
+      "C1": {
+       "status": "error"
+      }
+     }
+    },
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {},
+     "run_id": "r0",
+     "extracted_at": "2026-11-01"
+    }
+   ],
+   "expect": {
+    "from": null,
+    "to": 850,
+    "delta": null,
+    "uncapped_delta": null,
+    "moves": [
+     {
+      "check": "C1",
+      "from": "error",
+      "to": "green",
+      "points": 0.0
+     },
+     {
+      "check": "C2",
+      "from": "skipped",
+      "to": "green",
+      "points": 0.0
+     },
+     {
+      "check": "D1",
+      "from": "skipped",
+      "to": "green",
+      "points": 0.0
+     },
+     {
+      "check": "D2",
+      "from": "skipped",
+      "to": "green",
+      "points": 0.0
+     },
+     {
+      "check": "I1",
+      "from": "skipped",
+      "to": "green",
+      "points": 0.0
+     }
+    ],
+    "notes": [
+     "cap changed from 669 to none; lifted because C1 now tested",
+     "coverage moved from 0% to 100%, which changes how much the remaining checks weigh"
+    ]
+   }
+  },
+  {
+   "name": "record: carries versions, parameter set and results",
+   "fn": "run_record",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    "@p1"
+   ],
+   "expect": {
+    "run_id": "r1",
+    "extracted_at": "2026-11-08",
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "parameter_set": {
+     "materiality": {
+      "overall": 50000,
+      "per_company": {
+       "DE01": 7500.5,
+       "UK01": 10000
+      }
+     },
+     "currency": "GBP",
+     "set_by": "finance.controller",
+     "set_at": "2026-11-30T09:00:00Z"
+    },
+    "restated": false,
+    "restates": null,
+    "restated_at": null,
+    "results": {
+     "C1": {
+      "status": "red"
+     },
+     "C2": {
+      "status": "green"
+     },
+     "D1": {
+      "status": "green"
+     },
+     "D2": {
+      "status": "green"
+     },
+     "I1": {
+      "status": "green"
+     }
+    },
+    "score": {
+     "run_id": "r1",
+     "extracted_at": "2026-11-08",
+     "catalogue_version": "t1",
+     "scoring_version": "2.0",
+     "score": 667,
+     "uncapped": 667,
+     "cap": 669,
+     "capped_by": [
+      "C1"
+     ],
+     "not_tested_cap_by": [],
+     "band": "Fair",
+     "coverage": 1.0,
+     "pillars": {
+      "config": {
+       "health": 0.16666666666666666,
+       "coverage": 1.0,
+       "checks": 2,
+       "scored": 2,
+       "score": 392
+      },
+      "data": {
+       "health": 1.0,
+       "coverage": 1.0,
+       "checks": 2,
+       "scored": 2,
+       "score": 850
+      },
+      "integration": {
+       "health": 1.0,
+       "coverage": 1.0,
+       "checks": 1,
+       "scored": 1,
+       "score": 850
+      }
+     },
+     "reason_codes": [
+      "C1"
+     ],
+     "contributions": {
+      "C1": -183.33,
+      "C2": -0.0,
+      "D1": -0.0,
+      "D2": -0.0,
+      "I1": -0.0
+     },
+     "not_tested": [],
+     "frameworks": [
+      {
+       "framework": "SOX 404",
+       "checks": 2,
+       "tested": 2,
+       "passed": 1,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 1",
+       "checks": 1,
+       "tested": 1,
+       "passed": 0,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 2",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      },
+      {
+       "framework": "GDPR",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      },
+      {
+       "framework": "Other",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      }
+     ],
+     "not_run": {
+      "groups": [
+       {
+        "label": "People",
+        "checks": []
+       },
+       {
+        "label": "Payroll",
+        "checks": []
+       }
+      ],
+      "line": "People and payroll checks not run: none."
+     },
+     "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+    }
+   }
+  },
+  {
+   "name": "record: restated under a changed catalogue",
+   "fn": "restate",
+   "args": [
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    "@small_v2",
+    null,
+    [],
+    null,
+    "2026-12-02T10:00:00Z"
+   ],
+   "expect": {
+    "run_id": "r1",
+    "extracted_at": "2026-11-08",
+    "catalogue_version": "t2",
+    "scoring_version": "2.0",
+    "parameter_set": {
+     "materiality": {
+      "overall": 50000,
+      "per_company": {
+       "DE01": 7500.5,
+       "UK01": 10000
+      }
+     },
+     "currency": "GBP",
+     "set_by": "finance.controller",
+     "set_at": "2026-11-30T09:00:00Z"
+    },
+    "restated": true,
+    "restates": {
+     "catalogue_version": "t1",
+     "scoring_version": "2.0",
+     "parameter_set": {
+      "materiality": {
+       "overall": 50000,
+       "per_company": {
+        "DE01": 7500.5,
+        "UK01": 10000
+       }
+      },
+      "currency": "GBP",
+      "set_by": "finance.controller",
+      "set_at": "2026-11-30T09:00:00Z"
+     }
+    },
+    "restated_at": "2026-12-02T10:00:00Z",
+    "results": {
+     "C1": {
+      "status": "red"
+     },
+     "C2": {
+      "status": "green"
+     },
+     "D1": {
+      "status": "green"
+     },
+     "D2": {
+      "status": "green"
+     },
+     "I1": {
+      "status": "green"
+     }
+    },
+    "score": {
+     "run_id": "r1",
+     "extracted_at": "2026-11-08",
+     "catalogue_version": "t2",
+     "scoring_version": "2.0",
+     "score": 669,
+     "uncapped": 721,
+     "cap": 669,
+     "capped_by": [
+      "C1"
+     ],
+     "not_tested_cap_by": [],
+     "band": "Fair",
+     "coverage": 0.883,
+     "pillars": {
+      "config": {
+       "health": 0.4117647058823529,
+       "coverage": 1.0,
+       "checks": 2,
+       "scored": 2,
+       "score": 526
+      },
+      "data": {
+       "health": 1.0,
+       "coverage": 0.6666666666666666,
+       "checks": 3,
+       "scored": 2,
+       "score": 850
+      },
+      "integration": {
+       "health": 1.0,
+       "coverage": 1.0,
+       "checks": 1,
+       "scored": 1,
+       "score": 850
+      }
+     },
+     "reason_codes": [
+      "C1"
+     ],
+     "contributions": {
+      "C1": -129.41,
+      "C2": -0.0,
+      "D1": -0.0,
+      "D2": -0.0,
+      "I1": -0.0
+     },
+     "not_tested": [
+      {
+       "check": "D3",
+       "pillar": "data",
+       "severity": 3,
+       "status": "skipped",
+       "reason": "no result in this run",
+       "caps": false
+      }
+     ],
+     "frameworks": [
+      {
+       "framework": "SOX 404",
+       "checks": 2,
+       "tested": 2,
+       "passed": 1,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 1",
+       "checks": 1,
+       "tested": 1,
+       "passed": 0,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 2",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      },
+      {
+       "framework": "GDPR",
+       "checks": 2,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 1
+      },
+      {
+       "framework": "Other",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      }
+     ],
+     "not_run": {
+      "groups": [
+       {
+        "label": "People",
+        "checks": []
+       },
+       {
+        "label": "Payroll",
+        "checks": [
+         "D3"
+        ]
+       }
+      ],
+      "line": "People and payroll checks not run: Payroll: D3."
+     },
+     "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+    }
+   }
+  },
+  {
+   "name": "record: restated under a changed parameter set",
+   "fn": "restate",
+   "args": [
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    "@small",
+    "@p2",
+    [],
+    null,
+    "2026-12-02T10:00:00Z"
+   ],
+   "expect": {
+    "run_id": "r1",
+    "extracted_at": "2026-11-08",
+    "catalogue_version": "t1",
+    "scoring_version": "2.0",
+    "parameter_set": {
+     "materiality": {
+      "overall": 25000,
+      "per_company": {
+       "DE01": 7500.5,
+       "UK01": 10000
+      }
+     },
+     "currency": "GBP",
+     "set_by": "cfo",
+     "set_at": "2026-12-01"
+    },
+    "restated": true,
+    "restates": {
+     "catalogue_version": "t1",
+     "scoring_version": "2.0",
+     "parameter_set": {
+      "materiality": {
+       "overall": 50000,
+       "per_company": {
+        "DE01": 7500.5,
+        "UK01": 10000
+       }
+      },
+      "currency": "GBP",
+      "set_by": "finance.controller",
+      "set_at": "2026-11-30T09:00:00Z"
+     }
+    },
+    "restated_at": "2026-12-02T10:00:00Z",
+    "results": {
+     "C1": {
+      "status": "red"
+     },
+     "C2": {
+      "status": "green"
+     },
+     "D1": {
+      "status": "green"
+     },
+     "D2": {
+      "status": "green"
+     },
+     "I1": {
+      "status": "green"
+     }
+    },
+    "score": {
+     "run_id": "r1",
+     "extracted_at": "2026-11-08",
+     "catalogue_version": "t1",
+     "scoring_version": "2.0",
+     "score": 667,
+     "uncapped": 667,
+     "cap": 669,
+     "capped_by": [
+      "C1"
+     ],
+     "not_tested_cap_by": [],
+     "band": "Fair",
+     "coverage": 1.0,
+     "pillars": {
+      "config": {
+       "health": 0.16666666666666666,
+       "coverage": 1.0,
+       "checks": 2,
+       "scored": 2,
+       "score": 392
+      },
+      "data": {
+       "health": 1.0,
+       "coverage": 1.0,
+       "checks": 2,
+       "scored": 2,
+       "score": 850
+      },
+      "integration": {
+       "health": 1.0,
+       "coverage": 1.0,
+       "checks": 1,
+       "scored": 1,
+       "score": 850
+      }
+     },
+     "reason_codes": [
+      "C1"
+     ],
+     "contributions": {
+      "C1": -183.33,
+      "C2": -0.0,
+      "D1": -0.0,
+      "D2": -0.0,
+      "I1": -0.0
+     },
+     "not_tested": [],
+     "frameworks": [
+      {
+       "framework": "SOX 404",
+       "checks": 2,
+       "tested": 2,
+       "passed": 1,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 1",
+       "checks": 1,
+       "tested": 1,
+       "passed": 0,
+       "amber": 0,
+       "failed": 1,
+       "not_tested": 0
+      },
+      {
+       "framework": "SOC 2",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      },
+      {
+       "framework": "GDPR",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      },
+      {
+       "framework": "Other",
+       "checks": 1,
+       "tested": 1,
+       "passed": 1,
+       "amber": 0,
+       "failed": 0,
+       "not_tested": 0
+      }
+     ],
+     "not_run": {
+      "groups": [
+       {
+        "label": "People",
+        "checks": []
+       },
+       {
+        "label": "Payroll",
+        "checks": []
+       }
+      ],
+      "line": "People and payroll checks not run: none."
+     },
+     "disclaimer": "This score is a diagnostic of the checks that ran. It is not an audit opinion."
+    }
+   }
+  },
+  {
+   "name": "record: restated under a changed scoring config",
+   "fn": "restate",
+   "args": [
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    "@small",
+    null,
+    [],
+    {
+     "$config": {
+      "scoring_version": "2.1",
+      "caps": {
+       "red": [
+        {
+         "at_least": 1,
+         "cap": 600
+        }
+       ]
+      }
+     }
+    },
+    "2026-12-02"
+   ],
+   "only": [
+    "restated",
+    "restates",
+    "restated_at",
+    "scoring_version",
+    "catalogue_version"
+   ],
+   "expect": {
+    "restated": true,
+    "restates": {
+     "catalogue_version": "t1",
+     "scoring_version": "2.0",
+     "parameter_set": {
+      "materiality": {
+       "overall": 50000,
+       "per_company": {
+        "DE01": 7500.5,
+        "UK01": 10000
+       }
+      },
+      "currency": "GBP",
+      "set_by": "finance.controller",
+      "set_at": "2026-11-30T09:00:00Z"
+     }
+    },
+    "restated_at": "2026-12-02",
+    "scoring_version": "2.1",
+    "catalogue_version": "t1"
+   }
+  },
+  {
+   "name": "record: a catalogue without a version cannot make a record",
+   "fn": "run_record",
+   "args": [
+    [
+     {
+      "id": "C1",
+      "pillar": "config",
+      "severity": 5,
+      "domain": "sox_controls",
+      "frameworks": [
+       "SOX 404 ITGC",
+       "SOC 1"
+      ]
+     },
+     {
+      "id": "C2",
+      "pillar": "config",
+      "severity": 2,
+      "domain": "security",
+      "frameworks": [
+       "SOC 2 CC6.1"
+      ]
+     },
+     {
+      "id": "D1",
+      "pillar": "data",
+      "severity": 4,
+      "domain": "payroll",
+      "frameworks": [
+       "SOX 404",
+       "GDPR Art 30"
+      ]
+     },
+     {
+      "id": "D2",
+      "pillar": "data",
+      "severity": 1,
+      "domain": "hr_compliance",
+      "frameworks": [
+       "Workday DQ taxonomy"
+      ]
+     },
+     {
+      "id": "I1",
+      "pillar": "integration",
+      "severity": 3,
+      "domain": "integration",
+      "frameworks": []
+     }
+    ],
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    "@p1"
+   ],
+   "expect": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "name": "record: a malformed parameter set is refused",
+   "fn": "run_record",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    {
+     "materiality": {
+      "overall": -1
+     },
+     "currency": "GBP",
+     "set_by": "x",
+     "set_at": "2026-12-01"
+    }
+   ],
+   "expect": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "name": "record: currency must be a three-letter code",
+   "fn": "run_record",
+   "args": [
+    "@small",
+    {
+     "$all": "green",
+     "$of": "@small",
+     "$set": {
+      "C1": "red"
+     },
+     "run_id": "r1",
+     "extracted_at": "2026-11-08"
+    },
+    {
+     "materiality": {
+      "overall": 50000,
+      "per_company": {
+       "UK01": 10000,
+       "DE01": 7500.5
+      }
+     },
+     "currency": "pounds",
+     "set_by": "finance.controller",
+     "set_at": "2026-11-30T09:00:00Z"
+    }
+   ],
+   "expect": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "name": "explain_runs: same parameter set compares",
+   "fn": "explain_runs",
+   "args": [
+    "@small",
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p1"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "from": 667,
+    "to": 850,
+    "delta": 183,
+    "uncapped_delta": 183,
+    "moves": [
+     {
+      "check": "C1",
+      "from": "red",
+      "to": "green",
+      "points": 183.3
+     }
+    ],
+    "notes": [
+     "cap changed from 669 to none; lifted because C1 no longer red"
+    ]
+   }
+  },
+  {
+   "name": "explain_runs: who set it and when do not matter",
+   "fn": "explain_runs",
+   "args": [
+    "@small",
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p1b"
+      ]
+     }
+    }
+   ],
+   "only": [
+    "from",
+    "to",
+    "delta"
+   ],
+   "expect": {
+    "from": 667,
+    "to": 850,
+    "delta": 183
+   }
+  },
+  {
+   "name": "explain_runs: different parameter sets are refused",
+   "fn": "explain_runs",
+   "args": [
+    "@small",
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p2"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "error": "NotComparable"
+   }
+  },
+  {
+   "name": "explain_runs: compares once the earlier run is restated under the new parameter set",
+   "fn": "explain_runs",
+   "args": [
+    "@small",
+    {
+     "$call": {
+      "fn": "restate",
+      "args": [
+       {
+        "$call": {
+         "fn": "run_record",
+         "args": [
+          "@small",
+          {
+           "$all": "green",
+           "$of": "@small",
+           "$set": {
+            "C1": "red"
+           },
+           "run_id": "r1",
+           "extracted_at": "2026-11-08"
+          },
+          "@p1"
+         ]
+        }
+       },
+       "@small",
+       "@p2"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p2"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "from": 667,
+    "to": 850,
+    "delta": 183,
+    "uncapped_delta": 183,
+    "moves": [
+     {
+      "check": "C1",
+      "from": "red",
+      "to": "green",
+      "points": 183.3
+     }
+    ],
+    "notes": [
+     "cap changed from 669 to none; lifted because C1 no longer red"
+    ]
+   }
+  },
+  {
+   "name": "explain_runs: different catalogue versions are refused",
+   "fn": "explain_runs",
+   "args": [
+    "@small_v2",
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {
+         "C1": "red"
+        },
+        "run_id": "r1",
+        "extracted_at": "2026-11-08"
+       },
+       "@p1"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small_v2",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p1"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "error": "NotComparable"
+   }
+  },
+  {
+   "name": "explain_runs: compares once the earlier run is restated under the new catalogue",
+   "fn": "explain_runs",
+   "args": [
+    "@small_v2",
+    {
+     "$call": {
+      "fn": "restate",
+      "args": [
+       {
+        "$call": {
+         "fn": "run_record",
+         "args": [
+          "@small",
+          {
+           "$all": "green",
+           "$of": "@small",
+           "$set": {
+            "C1": "red"
+           },
+           "run_id": "r1",
+           "extracted_at": "2026-11-08"
+          },
+          "@p1"
+         ]
+        }
+       },
+       "@small_v2"
+      ]
+     }
+    },
+    {
+     "$call": {
+      "fn": "run_record",
+      "args": [
+       "@small_v2",
+       {
+        "$all": "green",
+        "$of": "@small",
+        "$set": {},
+        "run_id": "r0",
+        "extracted_at": "2026-11-01"
+       },
+       "@p1"
+      ]
+     }
+    }
+   ],
+   "only": [
+    "from",
+    "to",
+    "delta",
+    "notes"
+   ],
+   "expect": {
+    "from": 669,
+    "to": 850,
+    "delta": 181,
+    "notes": [
+     "cap changed from 669 to none; lifted because C1 no longer red"
+    ]
+   }
+  }
+ ]
+}

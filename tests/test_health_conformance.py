@@ -193,6 +193,28 @@ def _score_cases():
     for k in range(1, 4):
         cases.append(("score", [real, real_snaps[k], real_snaps[:k]]))
         cases.append(("explain", [real, real_snaps[k - 1], real_snaps[k], real_snaps[:k - 1]]))
+    # TH-001: versioned catalogue, a config other than health/scoring.json, run records and restatement
+    full = json.load(open(os.path.join(ROOT, "backlog", "health", "checks.json")))
+    cfg = json.loads(json.dumps(hs.load_config()))
+    cfg.update(scoring_version="9.9", min_coverage=0.3, pillar_weights={"integration": 0.5, "data": 0.3, "config": 0.2})
+    cfg["status_credit"]["amber"] = 0.3
+    cfg["caps"] = {"severity": 4, "red": [{"at_least": 2, "cap": 610.5}], "not_tested": [{"at_least": 5, "cap": 700}]}
+    params = {"materiality": {"overall": 1e6, "per_company": {"B": 2, "A": 1.5}}, "currency": "USD", "set_by": "cfo", "set_at": "2026-12-01"}
+    other = dict(params, materiality={"overall": 5})
+    for k in range(4):
+        cases.append(("score", [full, real_snaps[k], real_snaps[:k], cfg]))
+        cases.append(("run_record", [full, real_snaps[k], params, real_snaps[:k]]))
+    cases.append(("explain", [full, real_snaps[0], real_snaps[1], [], cfg]))
+    rec0, rec1 = hs.run_record(full, real_snaps[0], params), hs.run_record(full, real_snaps[1], other)
+    cases += [
+        ("restate", [rec0, dict(full, catalogue_version="next", checks=full["checks"][5:]), other, [], cfg, "2026-12-02T00:00:00Z"]),
+        ("explain_runs", [full, rec0, rec1]),
+        ("explain_runs", [full, hs.restate(rec0, full, other), rec1]),
+        ("run_record", [real, real_snaps[0], params]),
+        ("run_record", [full, real_snaps[0], dict(params, currency="usd")]),
+        ("score", [CAT, G, [], dict(cfg, bands=[])]),
+        ("score", [CAT, G, [], dict(cfg, repeat={"after": 0, "multiplier": 1})]),
+    ]
     return cases
 
 
