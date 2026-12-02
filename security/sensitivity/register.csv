@@ -1205,3 +1205,4 @@ core,person_relationship_history,valid_during,contact,Every version of person_re
 core,person_relationship_history,recorded_during,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
 core,core_detail_restore_marker,xact,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
 core,core_detail_restore_marker,target_event_id,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,core_detail_writing,xact,internal,Internal marker for the HR-024 detail-event triggers.,blueprint/core/migrations/0022_person_detail_events.sql

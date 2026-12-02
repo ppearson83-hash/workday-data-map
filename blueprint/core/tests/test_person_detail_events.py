@@ -105,7 +105,7 @@ def test_restore_is_a_new_event_and_nothing_is_removed(w):
     assert len(w.history(43, 43, 'person_identity')) == 3
     assert w.history(43, 44, 'person_identity') == []
     r = w.as_(44, f"select person_detail_restore({wrong});")
-    assert r.returncode and 'no write access' in r.stderr
+    assert r.returncode and 'no change' in r.stderr
 
 
 def test_an_employee_cannot_change_their_own_identity_or_someone_elses_contact(w):
@@ -183,10 +183,11 @@ def test_restoring_a_first_version_is_refused_and_removes_nothing(w):
     assert r.returncode and 'nothing earlier' in r.stderr
     assert w.val(f"select personal_email from person_contact where person_id = '{pid(44)}'") == 'first@example.test'
     # An event the triggers did not make cannot be restored.
-    forged = w.ok(44, f"""select core_append_event('person.detail.changed', 'person', '{pid(44)}', current_date,
-                          '{{"table": "person_contact", "key": {{}}}}');""")
+    forged = w.val(f"""insert into event_log (event_type, subject_type, subject_id, payload, actor_service)
+      values ('person.detail.changed', 'person_detail', '{pid(44)}', '{{"table": "person_contact", "key": {{}}}}', 'load')
+      returning id""")
     r = w.as_(44, f"select person_detail_restore({forged});")
-    assert r.returncode and 'made no recorded version' in r.stderr
+    assert r.returncode and 'no change' in r.stderr
 
 
 def test_statutory_restore_and_a_repeat_keeps_who_declared_it(w):
@@ -214,3 +215,19 @@ def test_detail_events_and_former_names_are_not_directory_data(w):
     # A name not passed is kept.
     w.ok(6, f"select person_set_names('{pid(48)}', null, null, 'Newer');")
     assert w.val(f"select preferred_name || '|' || preferred_given_name from person where id = '{pid(48)}'") == 'New Name|Newer'
+
+
+def test_nobody_writes_or_rescinds_detail_events_by_hand(w):
+    ev = int(w.ok(42, f"select person_set_contact('{pid(42)}', null, 'hand@example.test', null);"))
+    for q in (f"""select core_append_event('person.detail.changed', 'person_detail', '{pid(7)}', current_date, '{{}}');""",
+              f"""select core_append_event('note', 'person', '{pid(42)}', current_date, '{{}}', null, null, null, null, null,
+                  null, {ev});"""):
+        r = w.as_(42, q)
+        assert r.returncode and 'person_set_* commands' in r.stderr, (q, r.stderr)
+
+
+def test_restore_errors_say_nothing_about_whose_details(w):
+    ev = int(w.ok(6, f"select person_set_identity('{pid(49)}', 'passport', 'P1');"))
+    msgs = {w.as_(42, f"select person_detail_restore({x});").stderr.split('ERROR:')[1].split('\n')[0].replace(str(x), 'N')
+            for x in (ev, 1, 999999)}
+    assert len(msgs) == 1 and pid(49) not in next(iter(msgs))

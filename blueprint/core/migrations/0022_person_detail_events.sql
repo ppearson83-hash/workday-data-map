@@ -137,6 +137,28 @@ create function core_detail_restoring() returns bigint language sql stable secur
   select target_event_id from core_detail_restore_marker where xact = txid_current()
 $$;
 
+-- Detail events are written only by the triggers below. While one writes, it marks its transaction here (never
+-- granted), and a guard on event_log refuses, in a signed-in session, any other event about personal details and
+-- any rescind or correction of one (core_append_event would otherwise accept them).
+create unlogged table core_detail_writing (
+  xact bigint primary key);
+comment on table core_detail_writing is 'Internal to the HR-024 triggers: set while a person.detail event is being written. Never granted.';
+revoke all on core_detail_writing from public;
+alter table core_detail_writing enable row level security;
+create function core_detail_event_guard() returns trigger language plpgsql security definer as $$
+begin
+  if core_in_session()
+     and (new.subject_type = 'person_detail' or new.event_type like 'person.detail.%'
+          or exists (select 1 from event_log e where e.id in (new.corrects_event_id, new.rescinds_event_id)
+                     and e.subject_type = 'person_detail'))
+     and not exists (select 1 from core_detail_writing where xact = txid_current()) then
+    raise exception 'event_log: changes to personal details are recorded by the person_set_* commands and person_detail_restore only'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger event_log_detail_guard before insert on event_log for each row execute function core_detail_event_guard();
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Which history table and key a live row belongs to.
 create function core_detail_history_table(p_table text) returns text language sql immutable as $$
@@ -180,8 +202,10 @@ begin
                                 'change', case tg_op when 'INSERT' then 'insert' when 'UPDATE' then 'update' else 'remove' end,
                                 'fields', to_jsonb(coalesce(fields, '{}')));
   if core_person_id() is not null then
+    insert into core_detail_writing (xact) values (txid_current()) on conflict do nothing;
     ev := core_insert_event('person.detail.changed', 'person_detail', pid, current_date, payload, null, null, null, null,
                             null, null, restores);
+    delete from core_detail_writing where xact = txid_current();
   elsif core_auth_uid() is not null then
     raise exception '%: the signed-in token names no person', tg_table_name using errcode = 'insufficient_privilege';
   else
@@ -205,6 +229,7 @@ declare
   pid uuid := r ->> case tg_table_name when 'person' then 'id' else 'person_id' end;
   k jsonb := core_detail_key(tg_table_name, r);
   ev bigint;
+  n int;
 begin
   if tg_op = 'UPDATE' and new.event_id is not distinct from old.event_id then
     return null;
@@ -218,6 +243,12 @@ begin
     order by e.id desc limit 1;
   else
     ev := new.event_id;
+  end if;
+  -- A version opened by a transaction that committed after this one began: retry rather than close it before it opened.
+  execute format('select 1 from %I where person_id = $1 and row_key = $2 and upper_inf(recorded_during)
+                   and lower(recorded_during) > now()', h) into n using pid, k;
+  if n is not null then
+    raise exception '%: changed by another transaction meanwhile; retry', tg_table_name using errcode = 'serialization_failure';
   end if;
   execute format('update %I set recorded_during = tstzrange(lower(recorded_during), now())
                    where person_id = $1 and row_key = $2 and upper_inf(recorded_during)', h) using pid, k;
@@ -462,13 +493,16 @@ declare
   e event_log; t text; k jsonb; pid uuid; h text; cls text; prev jsonb; prev_change text; mine bigint;
   cols text; keycols text; n int; before_max bigint; ev bigint;
 begin
-  select * into e from event_log where id = p_event and event_type = 'person.detail.changed';
-  if not found then
-    raise exception 'person_detail_restore: % is not a change to personal details', p_event using errcode = 'invalid_parameter_value';
+  if core_person_id() is null then
+    raise exception 'person_detail_restore: no signed-in person' using errcode = 'insufficient_privilege';
   end if;
+  select * into e from event_log where id = p_event and event_type = 'person.detail.changed';
   t := e.payload ->> 'table'; k := e.payload -> 'key'; pid := e.subject_id;
   select class into cls from sensitivity_register where table_name = t;
-  perform core_detail_writer(pid, cls, 'person_detail_restore');
+  -- One answer for unknown, forged and not-permitted events, so trying ids reveals nothing about anyone.
+  if e.id is null or cls is null or not core_can(pid, cls, true) then
+    raise exception 'person_detail_restore: no change % that you may restore', p_event using errcode = 'insufficient_privilege';
+  end if;
   -- The version that event made, and the one before it. An event with no version (not made by these triggers) is
   -- refused.
   if t = 'person_statutory' then
@@ -489,7 +523,7 @@ begin
       into prev, prev_change using pid, k, mine;
   end if;
   if mine is null then
-    raise exception 'person_detail_restore: event % made no recorded version', p_event using errcode = 'invalid_parameter_value';
+    raise exception 'person_detail_restore: no change % that you may restore', p_event using errcode = 'insufficient_privilege';
   end if;
   if prev is null or prev_change = 'remove' then
     raise exception 'person_detail_restore: nothing earlier to put back for event %; set a new value instead', p_event
@@ -505,6 +539,9 @@ begin
     and a.attname <> all (string_to_array(replace(keycols, ' ', ''), ',') || array['event_id', 'declared_by',
                           'declared_via_agent', 'declared_at', 'created_at'])
     and (t <> 'person' or a.attname in ('preferred_name', 'legal_name', 'preferred_given_name', 'preferred_family_name'));
+  if t = 'person_statutory' and prev ->> 'source' = 'load' then
+    prev := prev || jsonb_build_object('source', 'hr');   -- a session cannot claim a load; HR is putting it back
+  end if;
   delete from core_detail_restore_marker where xact = txid_current();
   insert into core_detail_restore_marker (xact, target_event_id) values (txid_current(), p_event);
   select max(id) into before_max from event_log;
@@ -551,7 +588,7 @@ $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['core_detail_restoring()', 'core_detail_history_table(text)', 'core_detail_key(text, jsonb)', 'core_detail_event()',
+  foreach f in array array['core_detail_restoring()', 'core_detail_event_guard()', 'core_detail_history_table(text)', 'core_detail_key(text, jsonb)', 'core_detail_event()',
                            'core_detail_keep()', 'core_person_statutory_keep()', 'core_person_special_category_keep()',
                            'core_detail_history_guard()', 'core_detail_writer(uuid, text, text)',
                            'person_set_contact(uuid, jsonb, text, text)', 'person_set_identity(uuid, text, text, char)',
