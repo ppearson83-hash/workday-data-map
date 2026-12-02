@@ -627,3 +627,17 @@ def test_explain_access_refuses_backdated_dates_like_the_insert(db):
     q(role(131, 'security_admin'))
     r = session(131, f"select explain_access({uid('position', 138)}, 'manager', {_d(-10)})")
     assert r.returncode == 0 and '"starts before today"' in r.stdout, r.stderr or r.stdout
+
+
+@db_test
+def test_a_person_with_an_older_conflict_can_still_lose_an_unrelated_role(db):
+    # Review round 4 (L9): a removal is refused only for the conflict days it adds.
+    q(role(131, 'security_admin'))
+    q(role(145, 'billing_admin'))
+    q("alter table role_assignment disable trigger role_assignment_sod")
+    q(role(145, 'invoice_approver'))  # an older conflict, as when a pair is added after the roles were given
+    rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+            f"({uid('position', 145)}, 'manager', 'all', {_d(5)}) returning id").split('\n')[0]
+    q("alter table role_assignment enable trigger role_assignment_sod")
+    r = session(131, f"delete from role_assignment where id = '{rid}'")
+    assert r.returncode == 0, r.stderr

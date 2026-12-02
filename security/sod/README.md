@@ -54,7 +54,8 @@ their own event. It shows where that rule is the only control.
   duties are held sets that day aside, so a one-day override at the start of a long role waives the window around
   that day only; the rest of the long role still counts. Agent grants get the same window, counted the same way.
   Deleting a role row or moving its dates away is checked too, because it can leave the other duty inside the window
-  of days an override no longer pairs with. Raising a window from the app is allowed; lowering it is a reviewed
+  of days an override no longer pairs with; a removal is refused only for the conflict days it adds, so a person with an older
+  conflict can still lose a role. Raising a window from the app is allowed; lowering it is a reviewed
   migration. Conflicts already in the data before 0029 surface on the person's next role change, not in
   `v_sod_conflict` (which shows today).
 - **Your own position (SEC-038)**: nobody signed in changes the role assignments (insert, update or delete) of a

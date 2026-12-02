@@ -285,13 +285,29 @@ end $$;
 -- Removing a role row or moving its dates away can leave the other duty inside the window of the days an
 -- override no longer pairs with; check the old dates too, and on delete (SEC-038 review round 3).
 create or replace function sod_check_role_assignment() returns trigger language plpgsql security definer as $$
-declare holder uuid; r record;
+declare holder uuid; r record; v record;
 begin
+  -- Both positions' locks first, in a fixed order, so two opposite moves cannot deadlock.
+  for r in select distinct pos from (select new.position_id as pos where tg_op <> 'DELETE'
+                                     union all select old.position_id where tg_op <> 'INSERT') s order by 1 loop
+    perform pg_advisory_xact_lock(hashtext('sod:position:' || r.pos));
+  end loop;
   for r in select new.position_id as pos, new.valid_during as during, new.role_code as code where tg_op <> 'DELETE'
            union all select old.position_id, old.valid_during, old.role_code where tg_op <> 'INSERT' loop
-    perform pg_advisory_xact_lock(hashtext('sod:position:' || r.pos));
     for holder in select sod_position_holders(r.pos, r.during) order by 1 loop
-      perform sod_assert_person(holder, r.during, 'role ' || r.code);
+      if tg_op = 'DELETE' then
+        -- A removal is refused only for conflict days it adds, so a person with an older conflict can still lose a role.
+        perform pg_advisory_xact_lock(hashtext('sod:person:' || holder));
+        for v in select * from sod_person_violations_with(holder, r.during, null, null, null) loop
+          if not exists (select 1 from sod_person_violations_with(holder, r.during, old.position_id, old.role_code, old.valid_during) b
+                          where b.rule_code = v.rule_code and b.overlap @> v.overlap) then
+            raise exception 'segregation of duties: removing role % would leave person % with % and % from % (rule %, held within % days of each other counts as both); it needs a logged override that covers those dates',
+              r.code, holder, v.duty_a, v.duty_b, v.overlap, v.rule_code, v.cooling_off_days using errcode = 'check_violation';
+          end if;
+        end loop;
+      else
+        perform sod_assert_person(holder, r.during, 'role ' || r.code);
+      end if;
     end loop;
   end loop;
   return null;
