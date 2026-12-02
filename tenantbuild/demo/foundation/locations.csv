@@ -1,0 +1,4 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+TB_LON,TB Demo London,Business site,Local office,Standard_Hours_40,Europe/London,en_GB,GBP,1 Example Street,,London,,EC1A 1AA,GB,no
+TB_AUS,TB Demo Austin,Business site,Local office,Standard_Hours_40,US/Central,en_US,USD,100 Sample Avenue,Suite 200,Austin,TX,78701,US,no
+TB_SYD,TB Demo Sydney,Business site,Local office,Standard_Hours_40,Australia/Sydney,en_AU,AUD,5 Placeholder Road,,Sydney,NSW,2000,AU,no

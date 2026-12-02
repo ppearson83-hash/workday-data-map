@@ -223,3 +223,21 @@ def test_partial_and_missing_per_account_sources_are_flagged(tmp_path):
     assert by["user_activity"]["accounts_truncated"] == 3
     assert by["audit_trail"]["status"] == "error" and "not expanded" in by["audit_trail"]["error"]
     tl.verify(tmp_path / "snap")
+
+
+def test_monthly_sources_run_only_on_their_days():
+    early = tl.prepare(DAILY, dt.datetime(2026, 12, 2, 5, 17, tzinfo=dt.timezone.utc))
+    mid = tl.prepare(DAILY, dt.datetime(2026, 12, 15, 5, 17, tzinfo=dt.timezone.utc))
+    um = [i for i in early["items"] if i["name"] == "usage_metrics"]
+    assert um and um[0]["filter"] == 'metricDate = "2026-11-30"'
+    assert not any(i["name"] == "usage_metrics" for i in mid["items"])
+    raas = next(i for i in mid["items"] if i["name"] == "wql_raas_usage")
+    assert raas["filter"] == 'startDate = "2026-12-14", endDate = "2026-12-15"'
+
+
+def test_hash_fields_ignore_date_relative_fields():
+    item = {"mode": "hashed", "hash_fields": ["(?i)^(location|jobProfile)$"]}
+    a = tl.minimise({"workdayID": "w", "location": "A", "jobProfile": "P", "age": 40, "daysSinceHire": 100}, item)
+    b = tl.minimise({"workdayID": "w", "location": "A", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
+    c = tl.minimise({"workdayID": "w", "location": "B", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
+    assert a["_row"] == b["_row"] != c["_row"]
