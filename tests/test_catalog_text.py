@@ -19,15 +19,24 @@ def test_no_published_file_carries_catalog_text():
     assert not hits, f"Workday catalog text in published files: {hits[:5]}"
 
 
-def test_detector_catches_a_catalog_sentence():
-    # Any hash in the list must be found when its sentence is published; prove the hashing path end to end.
-    hashes = {summaries.digest(summaries.normalise("This sentence stands in for one from the catalog."))}
-    probe = ROOT / "data" / "_probe_map032.json"
-    probe.write_text('{"d": "Something else. This sentence stands in for one from the catalog!"}')
-    try:
-        assert catalog_text.scan([probe], hashes)
-    finally:
-        probe.unlink()
+@pytest.mark.parametrize("published", [
+    '{"d": "This sentence stands in for one from the catalog."}',
+    '{"d": "Hire Date: This sentence stands in for one from the catalog. More text follows"}',
+    'export const S = {"about": "This sentence stands in for one from the catalog"};',
+    '<span class="desc">Workday: This sentence stands in for one from the catalog.</span>',
+])
+def test_detector_catches_a_catalog_sentence(tmp_path, published):
+    hashes = {summaries.digest(s) for s in summaries.sentences("This sentence stands in for one from the catalog.")}
+    probe = tmp_path / ("probe.mjs" if published.startswith("export") else "probe.json")
+    probe.write_text(published)
+    assert catalog_text.scan([probe], hashes)
+
+
+def test_published_list_follows_publish_json():
+    paths = {str(p.relative_to(ROOT)) for p in catalog_text.published_paths()}
+    for f in ("index.html", "app.js", "explorer/view-tables.js", "data/columns.parquet", "mcp/data/map.json.gz",
+              "nl2sql/schema.mjs", "health/catalogue.mjs"):
+        assert f in paths
 
 
 def test_hash_list_is_digests_only():
@@ -72,5 +81,4 @@ def test_against_the_private_export():
     want = {summaries.digest(s) for d in summaries.read_originals(PRIVATE).values()
             for s in summaries.sentences(d) if s not in names}
     assert want == summaries.load_hashes(), "rerun: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx"
-    paths = [ROOT / "data/columns.parquet", ROOT / "mcp/data/map.json.gz"]
-    assert not catalog_text.scan(paths, set(), summaries.read_originals(PRIVATE), names)
+    assert not catalog_text.scan(catalog_text.published_paths(), set(), summaries.read_originals(PRIVATE), names)

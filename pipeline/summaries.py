@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HASHES = ROOT / "pipeline" / "catalog_text_hashes.txt"
 GENERIC_DOMAINS = {"Public Reporting Items", "Audits: Workday Support", "Internal Requests (public)"}
+FRAGMENT_BREAKS = r"[.!?](?=\s|$|[\"'`])|[:;\"`|<>{}\[\]\n\t]"
 MIN_WORDS = 5   # shorter catalog phrases ("The name.") are not distinctive enough to count as copied text
 
 
@@ -123,7 +124,9 @@ def normalise(text: str) -> str:
 def sentences(text: str):
     """The whole text plus each sentence, normalised, keeping only those of MIN_WORDS words or more."""
     raw = str(text)
-    parts = [raw] + re.split(r"(?<=[.!?])\s+|\n+", raw)
+    # Fragments end at sentence marks, labels, quotes and separators, so a sentence is found whether it is a whole
+    # value, follows "Label: ", sits inside a JSON or JS string literal, or runs straight into the next sentence.
+    parts = [raw] + re.split(FRAGMENT_BREAKS, raw)
     seen = set()
     for p in parts:
         n = normalise(p)
@@ -168,13 +171,15 @@ def catalog_names(xlsx: Path) -> set:
     # Our summaries open with "<field> on the <object>", which a few catalog sentences happen to equal.
     for f, b in zip(df["Field for Column"].astype(str), df["Business Object for Table"].astype(str)):
         out.add(normalise(f"{f} on the {b}"))
+    for t, c in zip(df["Table"].astype(str), df["Column"].astype(str)):   # ids such as "table.column->other"
+        out.add(normalise(f"{t} {c}"))
     return out
 
 
 def hashes(xlsx: Path, out: Path = HASHES) -> int:
     names = catalog_names(xlsx)
     hs = sorted({digest(s) for d in read_originals(xlsx).values() for s in sentences(d) if s not in names})
-    out.write_text("# MAP-032: SHA-256 of each normalised catalog description and sentence (>= %d words).\n"
+    out.write_text("# MAP-032: SHA-256 of each normalised catalog description and fragment (>= %d words; summaries.sentences).\n"
                    "# Regenerate: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx\n" % MIN_WORDS
                    + "\n".join(hs) + "\n")
     print(f"{out}: {len(hs)} hashes")

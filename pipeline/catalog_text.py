@@ -5,7 +5,7 @@
 Without --source it compares every string (and every sentence in it) against pipeline/catalog_text_hashes.txt,
 which holds SHA-256 digests only, so CI can run it with no Workday text in the repository. With the private
 export it also looks for each description as a plain substring. Exit 1 on any hit.
-Default paths: the public data files (pipeline/publish.json), the MCP bundle the Worker serves, the nl2sql schema.
+Default paths: everything pipeline/publish.json publishes plus the files the Worker and functions bundle (BUNDLED).
 """
 import gzip
 import json
@@ -21,11 +21,23 @@ IDENT = re.compile(r"^[\w./@:-]+$")
 SUBSTRING_WORDS = 7   # substring mode: only distinctive prose; shorter phrases are mostly names joined up
 
 
+# Served by the Worker or the Vercel functions without being listed under publish.json's files and dirs.
+BUNDLED = ["mcp/server.js", "mcp/live.js", "mcp/data/map.json.gz", "health/*.mjs", "health/packs/*.mjs",
+           "connections/*.mjs", "nl2sql/*.mjs", "worker/*.js", "api/*.js"]
+
+
 def published_paths():
-    out = sorted((ROOT / "data").glob("*.parquet")) + sorted((ROOT / "data").glob("*.arrow"))
-    out += [ROOT / "data" / n for n in ("blueprint.json", "manifest.json", "process_model.json")]
-    out += [ROOT / "mcp/data/map.json.gz", ROOT / "nl2sql/schema.mjs", ROOT / "architecture/modules.json"]
-    return [p for p in out if p.exists()]
+    """Everything pipeline/publish.json sends to the public site, plus what the Worker and functions bundle."""
+    cfg = json.loads((ROOT / "pipeline/publish.json").read_text())
+    out = set()
+    for f in cfg.get("files", []):
+        out.add(ROOT / f)
+    for d, pats in cfg.get("dirs", {}).items():
+        for pat in pats:
+            out.update((ROOT / d).glob(pat))
+    for pat in BUNDLED:
+        out.update(ROOT.glob(pat))
+    return sorted(p for p in out if p.is_file())
 
 
 def _walk(v):
