@@ -69,7 +69,7 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
         raw = [b for b in r.get("raw", []) if b in bulk and bulk[b]["status"] == "ok"]
         if raw:
             row["raw_sources"] = [{"name": b, "run": bulk[b]["run"], "captured_at": bulk[b]["captured_at"],
-                                   "rows": sum(x["row_count"] for x in bulk[b]["parts"])} for b in raw]
+                                   "rows": max([x["row_count"] for x in bulk[b]["parts"]], default=0)} for b in raw]
         assert row["status"] in STATUSES, row
         checks.append(row)
     consumers = []
@@ -78,13 +78,13 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
             b = bulk.get(need["bulk"]) if "bulk" in need else None
             consumers.append({"consumer": name, "need": need["what"], "source": need.get("bulk") or need.get("file"),
                               "exists": bool(b and b["status"] == "ok") or bool(need.get("file") and os.path.exists(os.path.join(store, "..", "..", need["file"]))),
-                              "rows": sum(x["row_count"] for x in b["parts"]) if b and b["status"] == "ok" else None,
+                              "rows": max([x["row_count"] for x in b["parts"]], default=0) if b and b["status"] == "ok" else None,
                               "captured_at": b["captured_at"] if b and b["status"] == "ok" else None,
                               "error": b.get("error") if b and b["status"] != "ok" else None})
     return {"as_of": as_of, "store": "private project files: tenant-captures/2026-12-01 (never the repo or the public site)",
             "checks": checks, "consumers": consumers,
             "bulk": {k: {"status": v["status"], "run": v["run"], "error": v.get("error"),
-                         "rows": sum(x["row_count"] for x in v.get("parts", []))} for k, v in sorted(bulk.items())},
+                         "rows": max([x["row_count"] for x in v.get("parts", [])], default=0)} for k, v in sorted(bulk.items())},
             "live_calls": len(calls)}
 
 
