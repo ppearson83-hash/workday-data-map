@@ -949,3 +949,40 @@ core,role_assignment,scope,internal,"Access configuration (roles, grants, class 
 core,role_assignment,org_unit_id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,segment,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,valid_during,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,leave_plan,code,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,name,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,unit,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,opening_balance,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_plan,active,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,plan_code,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,employment_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,requester_person_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,approver_person_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,start_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,end_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,days,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,reason,special_category,Free-text leave reason can reveal health or other special-category data.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,status,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,bp_instance_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,bp_task_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,submit_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,decision_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_request,created_at,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,employment_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,plan_code,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,entry_type,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,days,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,effective_date,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,leave_request_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,bp_task_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,submit_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,decision_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_ledger,created_at,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,person_id,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,action,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,key,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,params,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,result,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
+core,leave_idempotency,created_at,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql

@@ -1,0 +1,48 @@
+# The User resource of a SaaS app's SCIM 2.0 /Users endpoint, as such apps publish it in OpenAPI 3: RFC 7643
+# section 4.1 (User) and 4.3 (Enterprise User extension), limited to the attributes the app accepts.
+openapi: 3.0.3
+info: {title: Example SCIM 2.0 Users API, version: "2.0"}
+paths:
+  /Users:
+    post:
+      requestBody:
+        content:
+          application/scim+json:
+            schema: {$ref: '#/components/schemas/User'}
+      responses: {'201': {description: Created}}
+components:
+  schemas:
+    User:
+      type: object
+      required: [externalId, userName, active]
+      properties:
+        externalId: {type: string, description: Identifier from the provisioning client (Workday employee ID)}
+        userName: {type: string, description: Unique sign-in identifier}
+        name: {$ref: '#/components/schemas/Name'}
+        displayName: {type: string, description: Name suitable for display}
+        title: {type: string, description: Job title}
+        emails:
+          type: array
+          items: {$ref: '#/components/schemas/Email'}
+        active: {type: boolean, description: Administrative status}
+        'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User': {$ref: '#/components/schemas/EnterpriseUser'}
+    Name:
+      type: object
+      properties:
+        givenName: {type: string, description: Given name}
+        familyName: {type: string, description: Family name}
+    Email:
+      type: object
+      properties:
+        value: {type: string, description: Work email address}
+        type: {type: string, enum: [work, home, other]}
+    EnterpriseUser:
+      type: object
+      properties:
+        employeeNumber: {type: string, description: Employee number}
+        costCenter: {type: string, description: Cost center}
+        department: {type: string, description: Department (supervisory organization)}
+        manager:
+          type: object
+          properties:
+            value: {type: string, description: Manager's id}

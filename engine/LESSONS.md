@@ -18,3 +18,13 @@
 - A customer's own configuration is tenant data even when it holds no people (Security, SEC-003/SEC-022): the
   repo lists only delivered defaults; values read from a tenant go to the private capture folder, and customer
   differences go in that integration's decisions.yaml.
+
+## INT-002 ingest adapters
+- A field list or schema should hold no people, so the gate runs in strict mode there: anything found means the
+  wrong file was sent, and scrubbing it would hide that.
+- Make guesses visible and blocking: adapters mark `unsure`, and the build refuses until a person clears them.
+  A silent best guess in a spec turns into a wrong file at the supplier.
+- Code lists in field tables use ';' both between codes and inside meanings; split on ';' only when a `code=`
+  follows.
+- The runtime writes XML elements only, so XSD attributes are reported in source_notes rather than emitted as
+  fields the build would fail on.
