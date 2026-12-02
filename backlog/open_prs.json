@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/192"
  },
  {
-  "number": 194,
-  "title": "SEC-033: gated pull plan from tenant health packs",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/194"
- },
- {
   "number": 196,
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
