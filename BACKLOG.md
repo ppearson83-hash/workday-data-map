@@ -5018,7 +5018,7 @@ Personas: chro, cio. From wishes: . Depends on: INT-029, SEC-004. Evidence:
 
 ### INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.
 
