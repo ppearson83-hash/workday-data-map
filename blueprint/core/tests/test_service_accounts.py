@@ -149,7 +149,7 @@ def test_a_login_registered_for_no_account_sees_nothing(w, job):
 
 
 def test_a_job_event_names_its_account_and_owner(w, job):
-    ev = out(w.as_job(f"select core_service_append_event('person_contact.refreshed', 'person', '{w.other}', null, '{{}}');"))
+    ev = out(w.as_job(f"select core_service_append_event('svc.contact-refresh.contacts_refreshed', 'person', '{w.other}', null, '{{}}');"))
     # Writing event_log directly is not in any grant.
     r = w.as_job("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'seed');")
     assert r.returncode and 'permission denied' in r.stderr
@@ -222,20 +222,35 @@ def test_a_job_cannot_write_a_sign_in_id_or_tables_the_app_changes_through_comma
         seed_ev = w.val("select min(id) from event_log where actor_service = 'seed'")
         r = w.as_job(f"insert into outbox (event_id, topic, payload) values ({seed_ev}, 'x', '{{}}');", login=login)
         assert r.returncode and 'was not written by' in r.stderr
-        ev = out(w.as_job("select core_service_append_event('job.ran', 'person', null, null, '{}');", login=login))
-        oid = out(w.as_job(f"insert into outbox (event_id, topic, payload, created_at, processed_at) "
-                           f"values ({ev}, 'x', '{{}}', now() - interval '9 days', now()) returning id;", login=login))
+        ev = out(w.as_job("select core_service_append_event('svc.person-job.ran', 'person', null, null, '{}');", login=login))
+        r = w.as_job(f"insert into outbox (event_id, topic, payload, created_at, processed_at) "
+                     f"values ({ev}, 'x', '{{}}', now() - interval '9 days', now());", login=login)
+        assert r.returncode and 'permission denied' in r.stderr
+        oid = out(w.as_job(f"insert into outbox (event_id, topic, payload) values ({ev}, 'x', '{{}}') returning id;", login=login))
         assert w.val(f"select (created_at > now() - interval '1 hour') || '|' || (processed_at is null) from outbox where id = {oid}") == 'true|true'
+        # It marks messages processed but never rewrites one, its own or another's.
+        out(w.as_job(f"update outbox set processed_at = now(), attempts = 1 where id = {oid};", login=login))
+        r = w.as_job(f"update outbox set payload = '{{\"who\": \"x\"}}' where id = {oid};", login=login)
+        assert r.returncode and 'permission denied' in r.stderr
+        # It reads people but never writes who holds a position or who approves (a job's policy spans every row).
+        out(register(w, 'person-job', login, tables="array['person', 'employment', 'position', 'org_unit', 'outbox']"))
+        for q in (f"update employment set person_id = '{w.owner}' where person_id = '{w.admin}';",
+                  "update org_unit set manager_position_id = null;", "update position set supervisory_org_id = null;"):
+            r = w.as_job(q, login=login)
+            assert r.returncode and 'permission denied' in r.stderr, q
+        r = w.as_job("select auth_user_id from person limit 1;", login=login)
+        assert r.returncode and 'permission denied' in r.stderr
     finally:
         w.sql(f"drop owned by {login}; drop role {login};", check=False)
 
 
 def test_a_job_writes_only_its_own_kind_of_event(w, job):
     for etype, subject in (('bp_task.decided', 'bp_task'), ('person.detail.changed', 'person_detail'),
-                           ('employment.terminated', 'employment'), ('service_account.registered', 'service_account')):
+                           ('employment.terminated', 'employment'), ('job.changed', 'employment'),
+                           ('person_contact.refreshed', 'person'), ('svc.other-job.ran', 'person'), ('svc.contact-refresh.', 'person')):
         r = w.as_job(f"select core_service_append_event('{etype}', '{subject}', null, null, '{{}}');")
         assert r.returncode and "not a job's event" in r.stderr, etype
-    out(w.as_job("select core_service_append_event('job.finished', 'person', null, null, '{}');"))
+    out(w.as_job("select core_service_append_event('svc.contact-refresh.finished', 'person', null, null, '{}');"))
 
 
 def test_an_owner_or_app_login_is_never_a_job_login(w):

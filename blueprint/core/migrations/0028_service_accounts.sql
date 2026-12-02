@@ -161,7 +161,11 @@ comment on function core_service_forbidden_table(text) is 'SEC-029: special cate
 -- Every run first revokes what it granted before, so a table that becomes read-only or forbidden loses the grant.
 -- Rerun after a migration adds tables; it is idempotent.
 create function core_service_sync() returns int language plpgsql security definer as $$
-declare t record; n int := 0; cols text; ins text; upd text;
+declare t record; n int := 0; cols text; sel text; ins text; upd text;
+  -- Who a person is, what they hold and who approves for them: a job reads these and never writes them, because a
+  -- job's policy covers every row of a listed table (core_app's own writes are fenced row by row).
+  structural constant text[] := array['person', 'employment', 'position', 'org_unit', 'org_closure', 'party',
+                                      'job_profile', 'manager_source_exception', 'approval_setting'];
 begin
   for t in select c.oid, c.relname, c.relkind, core_service_forbidden_table(c.relname) as forbidden,
                   c.relkind in ('r', 'p') and c.relrowsecurity as secured
@@ -179,9 +183,20 @@ begin
     continue when t.forbidden or not t.secured or not has_table_privilege('core_app', t.oid, 'select');
     select string_agg(quote_ident(attname), ', ' order by attnum) filter (where has_column_privilege('core_app', t.oid, attnum, 'insert')),
            string_agg(quote_ident(attname), ', ' order by attnum) filter (where has_column_privilege('core_app', t.oid, attnum, 'update'))
-      into ins, upd
+           , string_agg(quote_ident(attname), ', ' order by attnum) filter (where has_column_privilege('core_app', t.oid, attnum, 'select'))
+      into ins, upd, sel
       from pg_attribute where attrelid = t.oid and attnum > 0 and not attisdropped and attname <> 'auth_user_id';
-    execute format('grant select on %I to core_service', t.relname);
+    if t.relname = any (structural) or t.relname like 'role%' then
+      ins := null; upd := null;
+    elsif t.relname = 'outbox' then
+      -- A job queues messages (stamped by the outbox trigger) and marks them processed; it never rewrites one.
+      ins := (select string_agg(c, ', ') from unnest(string_to_array(replace(ins, ' ', ''), ',')) c
+              where c in ('topic', 'event_id', 'subject_id', 'payload'));
+      upd := (select string_agg(c, ', ') from unnest(string_to_array(replace(upd, ' ', ''), ',')) c
+              where c in ('processed_at', 'attempts', 'last_error'));
+    end if;
+    continue when sel is null;
+    execute format('grant select (%s) on %I to core_service', sel, t.relname);
     if ins is not null then
       execute format('grant insert (%s) on %I to core_service', ins, t.relname);
     end if;
@@ -199,7 +214,7 @@ begin
   end loop;
   return n;
 end $$;
-comment on function core_service_sync() is 'SEC-029: (re)grants core_service on every row-secured table a service account may be given, mirroring core_app column by column (never auth_user_id), each behind a policy that checks the account''s tables list. Revokes first, so a narrowed or forbidden table loses the grant. Owner only; migrate.sh runs it after each migration run.';
+comment on function core_service_sync() is 'SEC-029: (re)grants core_service on every row-secured table a service account may be given, mirroring core_app column by column (never auth_user_id; read-only on person, employment, position, org units, party and role tables; outbox only queued and marked processed), each behind a policy that checks the account''s tables list. Revokes first, so a narrowed or forbidden table loses the grant. Owner only; migrate.sh runs it after each migration run.';
 select core_service_sync();
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -305,16 +320,12 @@ begin
   if not core_service_live(me) then
     raise exception 'core_service_append_event: % has expired or has no owner', me using errcode = 'insufficient_privilege';
   end if;
-  -- A job records its own work: the event type is 'job.<anything>' or starts with a table in its list. It never writes
-  -- process, decision, personal-detail or security events, which the core's own commands record.
-  if p_event_type is null or p_subject_type is null
-     or not (p_event_type like 'job.%'
-             or exists (select 1 from service_account a where a.name = me and split_part(p_event_type, '.', 1) = any (a.tables)))
-     or p_event_type ~ '^(bp_|person\.detail|hr_event|service_account|role_|sod_|autonomy|agent_run|security)'
-     or p_subject_type in ('person_detail', 'bp_task', 'bp_instance', 'service_account', 'role_assignment',
-                           'autonomy_switch', 'agent_run', 'sod_rule') then
-    raise exception 'core_service_append_event: % about % is not a job''s event (use job.* or a table in the account''s list)',
-      p_event_type, p_subject_type using errcode = 'insufficient_privilege';
+  -- A job records its own work under its own prefix, 'svc.<account>.<what>', so a job's event is never read as a
+  -- business event (hire, job change, decision, personal detail) that the core's own commands record.
+  if p_event_type is null or p_subject_type is null or left(p_event_type, length('svc.' || me || '.')) <> 'svc.' || me || '.'
+     or length(p_event_type) <= length('svc.' || me || '.') then
+    raise exception 'core_service_append_event: % is not a job''s event (name it svc.%.<what>)', p_event_type, me
+      using errcode = 'insufficient_privilege';
   end if;
   insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
   values (p_event_type, p_subject_type, p_subject_id, coalesce(p_effective_date, current_date), coalesce(p_payload, '{}'::jsonb), me)
