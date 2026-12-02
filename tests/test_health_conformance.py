@@ -54,12 +54,15 @@ def test_runner_mjs_matches_runner_py_on_fixtures(fx_path):
 ROWS = [{"id": f"r{i}", "v": v} for i, v in enumerate([
     None, "", [], {}, 0, 1, 1.5, True, False, "1", " 2.5 ", "1_000", "1e3", "inf", "nan", "abc", "x1",
     [1, 2], {"a": 1}, "2026-11-30", "20261101", "2026-W40-3", "2026W401", "2026-W40", "2026-11-30T10:00:00Z",
-    "2026-13-01", "2026-02-29", "2024-02-29", "2026-11", "0000-01-01", 20261101, "２０２６-11-30", -3, 1e20, 0.1 + 0.2])]
+    "2026-13-01", "2026-02-29", "2024-02-29", "2026-11", "0000-01-01", 20261101, "２０２６-11-30", -3, 1e20, 0.1 + 0.2,
+    [{"id": "g1", "descriptor": "G"}, {"id": "g2"}], {"id": "g1"}, [{"id": "r3"}, "r3", 3], [{"descriptor": "no id"}]])]
 VALUES = {
     "eq": [None, 1, 1.0, True, "1", [1, 2], {"a": 1}, ""],
     "in": [[1, "1", None], "abc1", {"1": 0}, None, 5, [[1, 2]]],
     "gt": [0, "0.5", True, None, "x", "1_0"],
     "older_than_days": [0, 30, "30", 7.9, -60, None, "x"],
+    "has_id": ["g1", ["g2", "zz"], {"id": "g1"}, 1, 1.0, True, None, [], "r3"],
+    "shares_id_with": ["v", "id", "nope", None],
 }
 
 
@@ -68,7 +71,8 @@ def _rule_cases():
     for op in ["empty", "not_empty"]:
         out.append({"field": "v", "op": op})
     for op, vals in [("eq", VALUES["eq"]), ("ne", VALUES["eq"]), ("in", VALUES["in"]), ("not_in", VALUES["in"]),
-                     ("gt", VALUES["gt"]), ("lt", VALUES["gt"]), ("older_than_days", VALUES["older_than_days"])]:
+                     ("gt", VALUES["gt"]), ("lt", VALUES["gt"]), ("older_than_days", VALUES["older_than_days"]),
+                     ("has_id", VALUES["has_id"]), ("shares_id_with", VALUES["shares_id_with"])]:
         out += [{"field": "v", "op": op, "value": v} for v in vals]
     out += [{"field": "v", "op": "bogus"}, {"op": "eq"}, {"field": "v"}, {"all": []}, {"any": []},
             {"any": [{"field": "v", "op": "empty"}, {"field": "v", "op": "gt", "value": 1}]}]

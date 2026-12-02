@@ -1,0 +1,561 @@
+{
+ "area": "absence_time",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like: every employee has a work schedule and holiday calendar and is eligible for the leave plans the law and policy give them; leaves of absence have a return date that is acted on; balances stay within plan limits and are never negative without permission. Staff who must record hours are set up for time tracking, and their time is submitted, approved and free of critical exceptions before each payroll cut-off. The catalogue has no check in this area today. The capture store has no time off, balance or time block read, but the worker bulk reads carry leave status, leave dates, time tracking set-up and calendars, so eight of the twelve proposals run as two counts; the other four name the exact WQL source that would have to be read.",
+ "proposals": [
+  {
+   "id": "P-ABS-01",
+   "title": "Employees still on leave after their estimated return date",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "A leave of absence has an expected last day. If it has passed and the worker is still on leave in Workday, either they are back and nobody recorded it, or the leave was extended without approval.",
+   "business_risk": "Wrong pay and benefits (people at work but unpaid, or absent but paid), wrong leave entitlement counts and wrong headcount.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "onLeave",
+     "estimatedLastDayOfLeave"
+    ],
+    "logic": "Active employees on leave whose estimatedLastDayOfLeave is more than 14 days before the run date, over employees on leave. Live alternative: WQL leaveOfAbsenceByEstimatedLastDayOfLeave."
+   },
+   "metric": "count of employees on leave more than 14 days past the estimated last day of leave",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for 14 days and the bands (same shape as HC-D-022). Legal hook: US FMLA, 29 CFR 825.200 (12 workweeks) and 825.214 (reinstatement); statutory maternity and sick leave limits elsewhere.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: FMLA (29 CFR Part 825)"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap. It would be the first absence check that runs.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-D-038"
+  },
+  {
+   "id": "P-ABS-02",
+   "title": "Employees on leave for more than 12 months",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Very long leaves need a decision: return, extend with approval or end employment. They also keep accruing benefits and sit in headcount.",
+   "business_risk": "Benefits and leave accrual cost for people who will not return, and legal exposure if a long-term absentee is handled inconsistently.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "onLeave",
+     "firstDayOfLeave"
+    ],
+    "logic": "Active employees on leave whose firstDayOfLeave is more than 365 days before the run date. Live alternative: WQL leaveOfAbsenceOutstandingByDateRange."
+   },
+   "metric": "count of employees on leave for more than 365 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (no statutory number that fits all countries). Context: FMLA 12 workweeks (29 CFR 825.200); EU Directive 2019/1158 Art. 5 (parental leave); long-term sickness rules by country.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: leave law"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-039"
+  },
+  {
+   "id": "P-ABS-03",
+   "title": "US non-exempt employees not set up for time tracking",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Hourly, overtime-eligible staff must have their hours recorded. If they are not set up to enter time in Workday, hours and overtime are either not recorded or kept somewhere Workday cannot see.",
+   "business_risk": "Unpaid overtime and no defence in a wage-and-hour claim because the employer has no time records.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "exempt",
+     "workerUsesTimeTracking"
+    ],
+    "logic": "US payroll employees who are not exempt and where workerUsesTimeTracking is false, over US payroll non-exempt employees."
+   },
+   "metric": "% of US non-exempt employees not using time tracking",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US FLSA 29 U.S.C. 211(c) and 29 CFR 516.2(a)(7) (records of hours worked each workday and workweek for non-exempt employees). The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: FLSA recordkeeping (29 CFR Part 516)",
+    "SOX 404"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the config pillar (40% of the score). A red costs 7 weight points of config-pillar credit (the heaviest pillar); no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-C-031"
+  },
+  {
+   "id": "P-ABS-04",
+   "title": "Time-tracking employees with no time block at all",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Someone set up to record time who has never recorded any is either not being paid for hours worked, is paid from estimates, or should not be on time tracking.",
+   "business_risk": "Hours paid without a record, or missed pay, and time set-up that drifts away from reality.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workerUsesTimeTracking",
+     "timeBlocksForWorker",
+     "hireDate"
+    ],
+    "logic": "Employees using time tracking, hired more than 30 days ago, where timeBlocksForWorker is empty. Live alternative for one period: WQL workersWithNoTimeBlocks (prompts for dates)."
+   },
+   "metric": "% of time-tracking employees with no time block",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 10%",
+    "red": "more than 10%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for the bands. Workday delivers the same test per period as the data source 'Workers with no Time Blocks'. Legal hook: FLSA 29 CFR 516.2; CJEU C-55/18 (CCOO v Deutsche Bank, 2019) on recording daily working time.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: FLSA recordkeeping (29 CFR Part 516)",
+    "Other: EU Directive 2003/88/EC"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-040"
+  },
+  {
+   "id": "P-ABS-05",
+   "title": "Active employees with no work schedule calendar or holiday calendar",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Workday needs to know each person's working days and public holidays to count days of leave, apply holiday pay and calculate time.",
+   "business_risk": "Leave deducted on non-working days or holidays, wrong holiday pay, and time calculations that default silently.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workScheduleCalendars",
+     "holidayCalendars"
+    ],
+    "logic": "Active employees where workScheduleCalendars or holidayCalendars is empty."
+   },
+   "metric": "% of active employees with no work schedule calendar or no holiday calendar",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 2%",
+    "red": "more than 2%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (Workday absence and time tracking set-up practice). HC-C-022 states the same rule per location for holiday calendars.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: local working time and holiday law"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red costs 4 weight points of config-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-C-022",
+   "priority": 2,
+   "catalogue_id": "HC-C-032"
+  },
+  {
+   "id": "P-ABS-06",
+   "title": "Active employees eligible for no time off plan",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Almost every employee is entitled to paid leave by law or policy. Someone eligible for no time off plan cannot request leave in Workday and builds no balance.",
+   "business_risk": "Statutory annual leave not granted or tracked, leave taken off-system, and an understated leave liability.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "allEligibleTimeOffPlansForWorker",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where allEligibleTimeOffPlansForWorker is empty."
+   },
+   "metric": "% of active employees (hired over 30 days ago) eligible for no time off plan",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Directive 2003/88/EC Art. 7 (at least 4 weeks paid annual leave); UK Working Time Regulations 1998 regs 13 and 13A (5.6 weeks). No federal entitlement in the US, where the basis is company policy and state or city sick leave laws. The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU, UK and other countries with statutory annual leave; policy-based in the US",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: EU Directive 2003/88/EC",
+    "Other: UK Working Time Regulations 1998"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red costs 4 weight points of config-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-C-033"
+  },
+  {
+   "id": "P-ABS-07",
+   "title": "Time-tracking employees with unsubmitted hours",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Hours entered but not submitted are not approved and not paid. A pile of them before payroll means late or short pay.",
+   "business_risk": "Underpayment of hours worked, retro pay in the next period and pressure to approve time without review.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "workerUsesTimeTracking",
+     "unsubmittedHours"
+    ],
+    "logic": "Employees using time tracking where unsubmittedHours is greater than 0."
+   },
+   "metric": "% of time-tracking employees with unsubmitted hours",
+   "threshold": {
+    "green": "up to 2%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (payroll cut-off practice; no published number). Legal hook: FLSA 29 CFR 778.106 (overtime due on the regular pay day).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: FLSA"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-041"
+  },
+  {
+   "id": "P-ABS-08",
+   "title": "Employees terminated while on leave",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "Ending someone's employment during protected leave is legal only in narrow cases. Each one should have been reviewed by HR or legal.",
+   "business_risk": "Retaliation and unfair dismissal claims.",
+   "query": {
+    "type": "WQL",
+    "source": "allTerminatedEmployees",
+    "fields": [
+     "workdayID",
+     "terminatedWhileOnLeave"
+    ],
+    "logic": "Terminated employees where Workday's delivered flag terminatedWhileOnLeave is true."
+   },
+   "metric": "count of employees terminated while on leave (all history in the source)",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 3 (confirm each was reviewed)",
+    "red": "more than 3"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US FMLA 29 U.S.C. 2615 (interference and retaliation) and 29 CFR 825.216; EU Directive 92/85/EEC Art. 10 (no dismissal during maternity leave). The count bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: FMLA",
+    "Other: EU Directive 92/85/EEC"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_terminated_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-D-042"
+  },
+  {
+   "id": "P-ABS-09",
+   "title": "Negative or over-limit time off balances",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "A negative leave balance is leave taken but not earned, which the company has to recover. A balance above the plan's cap means the limit is not being applied.",
+   "business_risk": "Unrecoverable leave overpayments at termination, an overstated or understated leave liability in the accounts, and payout of balances the policy never intended.",
+   "query": {
+    "type": "WQL",
+    "source": "allAbsenceBalances",
+    "fields": [
+     "workdayID",
+     "worker",
+     "absencePlan",
+     "balance (quantity)",
+     "upperLimit"
+    ],
+    "logic": "Balances below zero on plans that do not allow a negative balance, and balances above the plan's upper or carryover limit, as of the run date. Alternatives: WQL timeOffPlanCalculatedAndOverrideBalancesForWorker; REST absenceManagement /balances; overrides from WQL accrualAndTimeOffAdjustmentsOverrides."
+   },
+   "metric": "% of worker plan balances that are negative without permission or above the plan limit",
+   "threshold": {
+    "green": "0 negative; up to 1% over limit",
+    "amber": "up to 1% negative or up to 5% over limit",
+    "red": "more than 1% negative or more than 5% over limit"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "IAS 19 paras 13 to 18 and US GAAP ASC 710-10-25-1 (accrue a liability for accumulating paid absences); California Labor Code s.227.3 (earned vacation is paid out at termination). The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: IAS 19",
+    "Other: ASC 710-10"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). Cannot run from the capture, so adding it lowers data-pillar coverage by 4 weight points until balances are read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-ABS-10",
+   "title": "Unapproved or incomplete time and open time exceptions at payroll cut-off",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Time that is not approved, clock-ins with no clock-out and critical time exceptions do not flow to payroll. They must be cleared before each pay run.",
+   "business_risk": "Hourly staff underpaid or paid late, retro corrections every period and wage-and-hour penalties.",
+   "query": {
+    "type": "WQL",
+    "source": "timeExceptionsForAPeriod",
+    "fields": [
+     "workdayID",
+     "worker",
+     "severity",
+     "period"
+    ],
+    "logic": "For the pay period that closes next: count Critical time exceptions (WQL timeExceptionsForAPeriod, prompts for a period), incomplete time blocks (WQL incompleteTimeBlocks) and time blocks not approved (WQL allTimeBlocks filtered on status), over workers who use time tracking."
+   },
+   "metric": "% of time-tracking workers with a critical exception, an incomplete block or unapproved time at cut-off",
+   "threshold": {
+    "green": "0 critical; up to 1% unapproved",
+    "amber": "up to 2% with any of the three",
+    "red": "more than 2%, or any critical exception left when pay calculation starts"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for the bands (payroll cut-off practice). Legal hook: FLSA 29 CFR 778.106 and 29 CFR 516.2; state pay timing laws such as California Labor Code s.204.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "Other: FLSA"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the data pillar (35% of the score). Cannot run from the capture, so adding it lowers data-pillar coverage by 7 weight points until a period-prompted read is recorded.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-ABS-11",
+   "title": "Workers with multiple time period schedules or work schedule calendars (delivered audits)",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Workday ships two audits that list workers assigned to more than one time period schedule or work schedule calendar at once, which makes time and absence calculations unpredictable.",
+   "business_risk": "Time calculated against the wrong period or schedule, and leave days counted wrongly.",
+   "query": {
+    "type": "WQL",
+    "source": "audit_WorkersWithMultipleTimePeriodSchedules",
+    "fields": [
+     "workdayID"
+    ],
+    "logic": "Every row of audit_WorkersWithMultipleTimePeriodSchedules and of audit_WorkersWithMultipleWorkScheduleCalendars is a finding; population is workers using time tracking."
+   },
+   "metric": "count of workers returned by either audit",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday delivered audit data sources 'Audit - Workers with Multiple Time Period Schedules' and 'Audit - Workers with Multiple Work Schedule Calendars'; the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the config pillar (40% of the score). Not in the capture yet, so adding it lowers config-pillar coverage by 2 weight points until the two sources are read; both are audit sources of the same kind as the one already captured for P-HRD-10, so a prompt-free bulk read is likely to work.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-ABS-12",
+   "title": "Average working week above 48 hours",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "In the EU and UK the average working week may not exceed 48 hours (unless the worker has opted out, in the UK). Time records should show nobody is over.",
+   "business_risk": "Working time law breaches, fines and health and safety exposure.",
+   "query": {
+    "type": "WQL",
+    "source": "calculatedTimeBlocksApprovedBetweenADateRange",
+    "fields": [
+     "workdayID",
+     "worker",
+     "calculatedQuantity (hours)",
+     "reportedDate"
+    ],
+    "logic": "Sum approved hours per worker over the last 17 weeks and flag an average above 48 a week. A coarse worker-level stand-in exists: allActiveEmployees.actualHoursWorkedAllPeriodsAllPCsLast12Months > 2496 (48 x 52)."
+   },
+   "metric": "% of time-tracking workers in the EU and UK averaging more than 48 hours a week over 17 weeks",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%, all with a signed opt-out where the law allows one",
+    "red": "more than 1%, or any without an opt-out"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "EU Directive 2003/88/EC Art. 6(b) and Art. 16(b) (48-hour average over a reference period of up to 4 months); UK Working Time Regulations 1998 reg. 4. The percentage bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU and UK",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: EU Directive 2003/88/EC",
+    "Other: UK Working Time Regulations 1998"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). Not offered as runnable (see verified), so adding it lowers data-pillar coverage by 4 weight points until time blocks are read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

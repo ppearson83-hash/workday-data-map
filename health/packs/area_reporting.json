@@ -1,0 +1,122 @@
+{
+ "pack": "area_reporting",
+ "title": "Reporting and analytics (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-024",
+   "title": "Disabled or expired accounts that still own custom reports",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty AND accountDisabledOrExpired = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Ownerless half only, counted as owner accounts (a disabled account with 1 report and one with 200 both count 1); the runner cannot count the reports inside the list. Bands follow that unit: 0 green, 1-2 amber, 3 or more red (practitioner judgement; the catalogue's bands are per report). The 'not run in 12 months' half and the delivered exception audit are not included. Nothing of the account is selected."
+  },
+  {
+   "id": "HC-I-030",
+   "title": "Integration systems fed by a custom report whose owner account is disabled or expired",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, customReports FROM allIntegrationSystemsAudited WHERE customReports is not empty"
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, customReports FROM allWorkdayAccounts WHERE customReports is not empty AND accountDisabledOrExpired = true"
+     }
+    },
+    "on": "customReports",
+    "how": "inner",
+    "prefix": "own_"
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "Join on the report instance ids in both customReports lists (any shared id matches). Assumes allWorkdayAccounts.customReports is the list of reports the account owns. A system with several reports fails once."
+  },
+  {
+   "id": "HC-C-046",
+   "title": "Implementer accounts that own custom reports",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE customReports is not empty AND isImplementer = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Counts owner accounts, not reports. Expected to be red on a demo or freshly implemented tenant. Nothing of the account is selected."
+  },
+  {
+   "id": "HC-C-047",
+   "title": "Broad or self-service security groups that can create or administer custom reports",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, type FROM allSecurityGroups"
+    }
+   },
+   "join": {
+    "query": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, modifySecurityGroups FROM domainSecurityPolicies WHERE domainName = \"Custom Report Creation\" OR domainName = \"Custom Report Administration\" OR domainName = \"Manage: All Custom Reports\""
+     }
+    },
+    "on": [
+     "workdayID",
+     "modifySecurityGroups"
+    ],
+    "how": "inner",
+    "prefix": "dom_"
+   },
+   "fail_when": {
+    "field": "type",
+    "op": "in",
+    "value": [
+     "All Users Group",
+     "All Employees Group",
+     "All Contingent Workers Group",
+     "Self Employee Group",
+     "Self Contingent Worker Group",
+     "All Pre-Employees Group",
+     "All Pre-Contingent Workers Group",
+     "All Terminees Group",
+     "All Retirees Group",
+     "Any Organization Role Group",
+     "All System Accounts Group"
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "The broad list is delivered Workday group types (all users, all employees, all contingent workers, self-service and similar). It does not judge how many named groups hold the right, nor intersection or aggregation groups that include a broad group."
+  }
+ ]
+}

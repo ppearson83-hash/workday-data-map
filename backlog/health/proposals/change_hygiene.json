@@ -1,0 +1,483 @@
+{
+ "area": "change_hygiene",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like this: every change to security policy, business process definitions and tenant setup in production has a ticket, was made by a named internal administrator rather than a consultant account, and was activated by someone other than its author. Pending changes are activated or discarded within days, failed activations are cleared, and the audit trail and user activity log are switched on, kept and exported. Workday's own validations (Tenant Analyzer, implementation tasks with data errors) come back clean. Neither skipped existing check (HC-C-017, HC-C-030) can run from the capture store: the user activity log was refused over REST and the delivered audits are not web-service reports. Three new checks run today. Three more have their data in the store but are blocked by one replay rule: a WHERE may order dates only when the value is a plain date, and every change stamp in these sources is a date-time (see P-CHG-04).",
+ "proposals": [
+  {
+   "id": "P-CHG-01",
+   "title": "Domain security policies whose activation failed",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A failed activation means the security policy people think is live is not the one in force. Somebody changed access, pressed activate, and it did not take.",
+   "business_risk": "Access that differs from what was approved, in either direction, with no error anyone is watching.",
+   "query": {
+    "type": "WQL",
+    "source": "allDomainSecurityPolicies",
+    "fields": [
+     "domainActivationFailed"
+    ],
+    "logic": "Failing: domainActivationFailed = true. Population: all domain security policies."
+   },
+   "metric": "count of domain security policies flagged as failed activation",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 on domains of functional areas not in use",
+    "red": "3 or more, or any on an active policy"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Workday field Domain Activation Failed on the domain security policy (also surfaced by the delivered Security Exception Audit, HC-C-025); SOC 2 CC8.1 change management; ISO 27001:2022 A.8.9 Configuration management. Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.9"
+   ],
+   "score_impact": "Severity 3 (weight 4). Runs from saved data, so it adds 4 to config coverage (43% today); a red costs 4 weight points and does not cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_domain_security_policies",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-C-039"
+  },
+  {
+   "id": "P-CHG-02",
+   "title": "Implementer accounts created in the last 30 days",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A new implementer account in production is a door opened for a consultant. Each one should match a current project and a ticket.",
+   "business_risk": "Partner access to production opened outside change control; the changes that follow are made under accounts the customer does not manage.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isImplementer",
+     "accountDisabledOrExpired",
+     "createdOn"
+    ],
+    "logic": "Failing: enabled implementer accounts with createdOn in the 30 days before the run date. Population: enabled implementer accounts."
+   },
+   "metric": "count of enabled implementer accounts created in the last 30 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2, each with a ticket and an expiry date",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (privileged access provisioning and change management); SOC 2 CC6.2 and CC8.1; ISO 27001:2022 A.8.2. Bands follow HC-C-002 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.2"
+   ],
+   "score_impact": "Severity 3 (weight 4). Runs from saved data (adds 4 to config coverage); a red costs 4 weight points. It is a movement signal next to HC-C-002's standing count, so the two do not count the same thing twice.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": "HC-C-002",
+   "priority": 1,
+   "catalogue_id": "HC-C-040"
+  },
+  {
+   "id": "P-CHG-03",
+   "title": "Domain security policies created but suspended because no permissions were granted",
+   "pillar": "config",
+   "severity": 1,
+   "why_it_matters": "A policy that was created and then left with no permissions is unfinished security work: someone started to open a domain and stopped.",
+   "business_risk": "Half-done configuration that hides which domains are really in use, and tasks that fail for users with an unhelpful error.",
+   "query": {
+    "type": "WQL",
+    "source": "domainSecurityPolicies",
+    "fields": [
+     "policyCreated",
+     "policyStatusMessage"
+    ],
+    "logic": "Failing: policyStatusMessage = \"Suspended - No permissions granted\". Population: domains with policyCreated = true."
+   },
+   "metric": "count of domain policies suspended for having no permissions",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5",
+    "red": "more than 5"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (no published number); Workday policy status 'Suspended - No permissions granted'; ISO 27001:2022 A.8.9 Configuration management",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.8.9",
+    "SOC 2 CC8.1"
+   ],
+   "score_impact": "Severity 1 (weight 1 of the config pillar). Hygiene; runs from saved data and a red costs 1 weight point.",
+   "runnable_from_capture": true,
+   "capture_source": "domain_security_policies",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "dropped",
+   "drop_reason": "Not a meaningful health check: a domain policy with no permissions grants no access and is the normal state for functional areas that are not in use.",
+   "duplicate_of_check": null
+  },
+  {
+   "id": "P-CHG-04",
+   "title": "Business process security policies changed or pending in the window",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "HC-C-007 watches domain security policies only. Business process security policies decide who may initiate, approve, rescind and correct each process, and a change there is just as sensitive.",
+   "business_risk": "Approval and correction rights widened with no ticket and no independent activation.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes (lastChanged, lastChangedByUser); live alternatives businessProcessSecurityPoliciesChangedWithinMomentRange and businessProcessSecurityPoliciesWithPendingChanges (both in the tenant's data source catalogue)",
+    "fields": [
+     "lastChanged",
+     "lastChangedByUser"
+    ],
+    "logic": "Failing: SELECT workdayID FROM allBusinessProcessTypes WHERE lastChanged >= \"{{as_of-30d}}\", plus every row of businessProcessSecurityPoliciesWithPendingChanges. Population: all business process types."
+   },
+   "metric": "count of business process security policies changed in 30 days or pending",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 with a ticket attached within 5 days",
+    "red": "any change without a ticket, or any pending change older than 7 days"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (change management); SOC 2 CC8.1; ISO 27001:2022 A.8.32 Change management (same basis and bands as HC-C-007)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.32"
+   ],
+   "score_impact": "Completes HC-C-007 (severity 4), whose pack notes say business process policies are not covered. Add as a second query of HC-C-007 rather than a new check, so coverage does not fall while it cannot replay.",
+   "runnable_from_capture": false,
+   "capture_source": "all_business_process_types",
+   "duplicate_of": null,
+   "extends": "HC-C-007",
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-05",
+   "title": "Security policy and business process changes made by implementer accounts",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Production configuration should be changed by the customer's own administrators through change control. A change stamped with a consultant account went around that.",
+   "business_risk": "Unreviewed partner changes to access and approvals in production; an auditor reads each one as a change-management exception.",
+   "query": {
+    "type": "WQL",
+    "source": "allDomainSecurityPolicies (lastChanged, lastChangedByUser), allBusinessProcessTypes (lastChanged, lastChangedByUser) and businessProcessDefinitions (lastUpdatedDateTime, lastUpdatedBy), each joined to allWorkdayAccounts WHERE isImplementer = true",
+    "fields": [
+     "lastChanged",
+     "lastChangedByUser",
+     "lastUpdatedDateTime",
+     "lastUpdatedBy",
+     "isImplementer"
+    ],
+    "logic": "Population: rows changed in the 30 days before the run date. Inner join the changing user to the implementer accounts on workdayID; every matched row fails."
+   },
+   "metric": "share of in-window security and business process changes last made by an implementer account",
+   "threshold": {
+    "green": "0%",
+    "amber": "> 0% and <= 10%, each with a ticket",
+    "red": "> 10%, or any on a financial, payroll or security policy"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (change management and privileged access); SOC 2 CC8.1; ISO 27001:2022 A.8.32. The 10% band is practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.32",
+    "ISO 27001 A.8.2"
+   ],
+   "score_impact": "Severity 4 (weight 7). Not runnable until the date-time rule of P-CHG-04 is lifted, so adding it now lowers config coverage by 7; after the fix it runs from the store with the runner's existing inner join (as HC-I-018 does).",
+   "runnable_from_capture": false,
+   "capture_source": "all_domain_security_policies",
+   "duplicate_of": null,
+   "extends": "HC-C-008",
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-06",
+   "title": "Custom security groups created or changed in the window",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "New groups and edited group definitions change who can do what without touching a policy, so they slip past a review that only watches policies.",
+   "business_risk": "Access widened through a group's membership rule or a new group added to existing policies.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups",
+    "fields": [
+     "workday_Owned",
+     "createdMoment",
+     "lastUpdatedMoment",
+     "lastUpdatedByUserOrOMS"
+    ],
+    "logic": "Failing: custom groups with createdMoment or lastUpdatedMoment in the 30 days before the run date. Population: custom groups."
+   },
+   "metric": "count of custom security groups created or changed in 30 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 with tickets",
+    "red": "more than 5, or any without a ticket"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (change management of access); SOC 2 CC8.1 and CC6.3. Bands follow HC-C-008 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "SOC 2 CC6.3"
+   ],
+   "score_impact": "Severity 3 (weight 4). Not runnable until the date-time rule of P-CHG-04 is lifted (lowers config coverage by 4 meanwhile).",
+   "runnable_from_capture": false,
+   "capture_source": "all_security_groups",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-07",
+   "title": "Role assignments changed outside an approved event",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Role assignments decide who approves what for each organisation. They should change through the Assign Roles process with an approval, not by direct edits.",
+   "business_risk": "Approval routing redirected to the wrong person with no record of who agreed.",
+   "query": {
+    "type": "WQL",
+    "source": "roleBasedSecurityAuditLogLite (needs a date-range prompt; the bulk read got no rows because every field needed a prompt)",
+    "fields": [
+     "role",
+     "assignee",
+     "organization",
+     "changed by",
+     "changed on",
+     "business process event"
+    ],
+    "logic": "Run for the last 30 days. Flag changes with no business process event, changes made by an implementer account, and changes where the person changing is the new assignee."
+   },
+   "metric": "count of role assignment changes with no approved event, or self-assigned",
+   "threshold": {
+    "green": "0",
+    "amber": "> 0 and <= 2%, each ticketed afterwards",
+    "red": "> 2%, or any self-assignment to a finance or HR approval role"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (access provisioning); SOC 2 CC6.2 and CC6.3 (same basis as HC-C-006)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3"
+   ],
+   "score_impact": "Would give HC-C-006 (severity 4, skipped) a source inside Workday. Add as HC-C-006's query once the prompts are known; as a new check it lowers config coverage by 4.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-006",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-08",
+   "title": "Implementation tasks with data errors (WQL route for HC-C-030)",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Workday keeps a list of setup tasks whose data it considers broken. Reading it by WQL would score half of HC-C-030 without anyone exporting a delivered audit.",
+   "business_risk": "Setup defects that surface later as failed payroll, absence or financial processes.",
+   "query": {
+    "type": "WQL",
+    "source": "implementationTasksWithDataErrors (in the tenant's data source catalogue; not captured)",
+    "fields": [
+     "implementation task",
+     "functional area",
+     "error count"
+    ],
+    "logic": "Count tasks returned; group by functional area. Tenant Analyzer Validations still needs the delivered report."
+   },
+   "metric": "count of implementation tasks with data errors",
+   "threshold": {
+    "green": "0-10",
+    "amber": "more than 10",
+    "red": "any in payroll, absence or financials flagged critical"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Workday delivered data source Implementation Tasks with Data Errors; Workday delivery assurance practice (same basis as HC-C-030). Bands are HC-C-030's Warning bands",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.9"
+   ],
+   "score_impact": "HC-C-030 is severity 3 and cannot be captured today. If this source reads without prompts, HC-C-030 becomes partly runnable (adds 4 to config coverage). Add as HC-C-030's query, not a new check.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-030",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-09",
+   "title": "User activity logging setting read from Tenant Setup (WQL route for HC-C-017)",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "HC-C-017 asks whether user activity logging is on. The REST log was refused, but the setting itself lives in tenant setup and may be readable by WQL.",
+   "business_risk": "With logging off there is no record of who viewed or changed what, and no other change check can be trusted.",
+   "query": {
+    "type": "WQL",
+    "source": "tenantSetup (in the tenant's data source catalogue, described as 'Data source for Tenant Setup data'; not captured)",
+    "fields": [
+     "user activity logging enabled",
+     "audit retention settings"
+    ],
+    "logic": "Read the tenant setup row; fail when user activity logging is disabled. Log export to a SIEM still needs evidence from the customer."
+   },
+   "metric": "user activity logging enabled (yes/no)",
+   "threshold": {
+    "green": "enabled and exported",
+    "amber": "enabled, not exported",
+    "red": "disabled"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO 27001:2022 A.8.15 Logging; SOC 2 CC7.2; Workday documentation on user activity logging (same basis as HC-C-017)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.8.15",
+    "SOC 2 CC7.2",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "HC-C-017 is severity 4 and skipped (REST 403). If this works it adds 7 to config coverage. Add as HC-C-017's query, not a new check.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-017",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-CHG-10",
+   "title": "Mass operations run without a recorded review",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Mass Operation Management lets an administrator cancel, rescind, advance or reassign many transactions in one go. Each run should have a reviewer and a reason.",
+   "business_risk": "Hundreds of approvals or transactions changed in one action, outside the normal approval chain, with little trace in day-to-day reports.",
+   "query": {
+    "type": "WQL",
+    "source": "massOperationManagementRuns and massOperationReviews (both in the tenant's data source catalogue; not captured)",
+    "fields": [
+     "mass operation",
+     "operation type",
+     "requested by",
+     "reviewed by",
+     "run date",
+     "transaction count"
+    ],
+    "logic": "Runs in the last 90 days with no matching review row, or where requester and reviewer are the same account, or run by an implementer account."
+   },
+   "metric": "count of mass operation runs in 90 days with no independent review",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 with a ticket",
+    "red": "3 or more, or any on payroll, payment or journal transactions"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (no published number); SOX 404 IT general controls (program changes and data changes outside normal processing); SOC 2 CC8.1; ISO 27001:2022 A.8.32",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.32"
+   ],
+   "score_impact": "Severity 3 (weight 4) in the data pillar. Not runnable from the store, so it lowers data coverage by 4 until captured; lowest priority here. Close to HC-D-012 (rescinded and corrected volume) but about the bulk tool, not the totals.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}
