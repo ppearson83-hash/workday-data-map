@@ -284,7 +284,6 @@ finance,dimension_value,code,internal,Business data with no personal detail beyo
 finance,dimension_value,name,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,dimension_value,manager_party_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -292,17 +291,6 @@ finance,dimension_rule,applies_to,internal,Business data with no personal detail
 finance,dimension_rule,applies_to_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,dimension_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,requirement,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,name,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,tax_id,gov_id,Government or tax identifier.,blueprint/finance/schema.sql
-finance,party,country,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,roles,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,external_ids,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,party_bank_account,id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,party_id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,iban,bank,Bank account detail.,blueprint/finance/schema.sql
@@ -1033,3 +1021,38 @@ core,load_batch,rows_written,internal,Load audit: who ran a migration load and f
 core,event_log,load_batch_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
 core,assignment,load_batch_id,employment,Job assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
 core,org_assignment,load_batch_id,employment,Organisation assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,party,id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,party_number,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,name,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,roles,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,status,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,country,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,default_currency,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,payment_terms_days,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,person_id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,company_id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,valid_during,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,created_at,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,tax_id,gov_id,Government or tax identifier; a sole trader's is personal.,blueprint/core/migrations/0016_party.sql
+finance,ledger_target_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,effective_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,changed_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,changed_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,starts_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,ends_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period,fiscal_year_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_account,is_posting,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_account,external_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_type,source,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_type,external_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,org_unit_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
