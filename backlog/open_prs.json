@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
  },
  {
-  "number": 300,
-  "title": "NAV-001: find any page: section menus, Find a page, All pages, phone Menu",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/300"
- },
- {
   "number": 301,
   "title": "Request workflows: start stage 1 by hand when a push starts no run (SEC-032/034)",
   "state": "Draft",
@@ -82,5 +76,17 @@
   "title": "MAP-031: HR migration coverage column by column",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
+ },
+ {
+  "number": 306,
+  "title": "IND-001/002: industry FDM models page and tenant FDM scorer",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/306"
+ },
+ {
+  "number": 307,
+  "title": "AI-004: single command registry generates MCP tools, validators and docs",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/307"
  }
 ]
