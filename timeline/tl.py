@@ -73,8 +73,9 @@ def minimise(row: dict, item: dict) -> dict:
             out[f] = h(v)
         else:
             out[f] = v
-    if mode == "hashed":
-        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS})
+    if mode == "hashed":  # volatile fields stay out of the hash, or every sign-in would read as a change
+        vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
+        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS and not any(p.search(f) for p in vol)})
     return out
 
 
@@ -96,6 +97,8 @@ def reduce(template: dict, bulk: Path, snap: Path) -> dict:
         entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
                  "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
                  "volatile": item.get("volatile", [])}
+        if rec.get("field_errors"):  # fields this run could not read: never compared, or every row looks changed
+            entry["partial_fields"] = sorted(rec["field_errors"])
         if rec.get("status") == "ok":
             fn = f"{rec['name']}.jsonl.gz"
             with open(snap / fn, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as g:
@@ -156,21 +159,42 @@ def ingest(store: Path, key: Path, repo: str, keep: bool) -> list[str]:
     snaps.mkdir(parents=True, exist_ok=True)
     have = {p.name.split("_run")[-1] for p in snaps.iterdir() if "_run" in p.name}
     got = []
-    arts = gh(f"repos/{repo}/actions/artifacts?per_page=100&name=tenant-snapshot")["artifacts"]
+    arts, page = [], 1
+    while True:  # the API's name filter is exact, and each artifact carries its run id, so list and match the prefix
+        batch = gh(f"repos/{repo}/actions/artifacts?per_page=100&page={page}")["artifacts"]
+        arts += [a for a in batch if a["name"].startswith("tenant-snapshot-")]
+        if len(batch) < 100:
+            break
+        page += 1
     for a in sorted(arts, key=lambda a: a["created_at"]):
         run = str(a["workflow_run"]["id"])
         if a["expired"] or run in have:
             continue
-        with tempfile.TemporaryDirectory() as tmp:
-            z = Path(tmp) / "a.zip"
-            z.write_bytes(gh(f"repos/{repo}/actions/artifacts/{a['id']}/zip", binary=True))
-            zipfile.ZipFile(z).extract("snapshot.cms", tmp)
-            stamp = a["created_at"].replace("-", "").replace(":", "")[:13]  # 20261202T0517
-            m = unseal(Path(tmp) / "snapshot.cms", key, snaps / f"{stamp}_run{run}")
+        if not trusted_run(gh(f"repos/{repo}/actions/runs/{run}"), repo):
+            # the certificate is public, so anyone's workflow (a fork's pull request too) could upload a sealed file
+            got.append(f"run {run}: skipped, not a tenant-daily run on main of {repo}")
+            continue
+        stamp = a["created_at"].replace("-", "").replace(":", "")[:13]  # 20261202T0517
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                z = Path(tmp) / "a.zip"
+                z.write_bytes(gh(f"repos/{repo}/actions/artifacts/{a['id']}/zip", binary=True))
+                zipfile.ZipFile(z).extract("snapshot.cms", tmp)
+                m = unseal(Path(tmp) / "snapshot.cms", key, snaps / f"{stamp}_run{run}")
+        except (Exception, SystemExit) as e:  # one bad artifact must not hold back the newer ones
+            shutil.rmtree(snaps / f"{stamp}_run{run}.part", ignore_errors=True)
+            got.append(f"{stamp}_run{run}: not ingested ({type(e).__name__}); artifact kept")
+            continue
         got.append(f"{stamp}_run{run}: {sum(i['status'] == 'ok' for i in m['items'])}/{len(m['items'])} sources")
         if not keep:
             gh("-X", "DELETE", f"repos/{repo}/actions/artifacts/{a['id']}")
     return got
+
+
+def trusted_run(r: dict, repo: str) -> bool:
+    return (r.get("path") == ".github/workflows/tenant-daily.yml" and r.get("head_branch") == "main"
+            and r.get("event") in ("schedule", "workflow_dispatch")
+            and (r.get("head_repository") or {}).get("full_name") == repo and (r.get("repository") or {}).get("full_name") == repo)
 
 
 # ---------------------------------------------------------------- diff
@@ -190,7 +214,7 @@ def label(row: dict, item: dict | None = None) -> str:
     return _key(row)
 
 
-def diff_items(old: dict, new: dict, item: dict) -> list[dict]:
+def diff_items(old: dict, new: dict, item: dict, skip: set = frozenset()) -> list[dict]:
     vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
     out = []
     if item.get("mode") == "events":
@@ -201,7 +225,7 @@ def diff_items(old: dict, new: dict, item: dict) -> list[dict]:
         out.append({"op": "removed", "key": k, "label": label(old[k], item)})
     for k in sorted(old.keys() & new.keys()):
         a, b = old[k], new[k]
-        fields = [f for f in sorted(a.keys() | b.keys()) if a.get(f) != b.get(f) and not any(p.search(f) for p in vol)]
+        fields = [f for f in sorted(a.keys() | b.keys()) if f not in skip and a.get(f) != b.get(f) and not any(p.search(f) for p in vol)]
         if fields:
             out.append({"op": "changed", "key": k, "label": label(b, item),
                         "fields": [{"field": f, "old": a.get(f), "new": b.get(f)} for f in fields]})
@@ -219,25 +243,32 @@ def diff_store(store: Path) -> dict:
     ledger.mkdir(parents=True, exist_ok=True)
     timeline = {"schema": SCHEMA, "built_at": iso(now_utc()), "snapshots": [], "pairs": []}
     prev_m = None
+    last_ok: dict = {}  # source -> (snapshot, manifest item) of its newest successful capture so far
     for i, s in enumerate(snaps):
         m = json.loads((s / "manifest.json").read_text())
         timeline["snapshots"].append({"id": s.name, "captured_at": m["captured_at"], "window": m.get("window"),
                                       "sources": {it["name"]: {"status": it["status"], "rows": it.get("rows"),
                                                                "domain": it["domain"]} for it in m["items"]}})
         if i == 0:
-            prev_m = m; continue
+            prev_m = m
+            last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] == "ok"})
+            continue
         prev = snaps[i - 1]
         lf = ledger / f"{s.name}.jsonl"
         if not lf.exists():
             pm = {it["name"]: it for it in prev_m["items"]}
             lines = []
             for it in m["items"]:
-                p = pm.get(it["name"])
-                base = {"from": prev.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
+                p, base_snap = pm.get(it["name"]), prev
+                if it.get("mode") == "events" and it["name"] in last_ok:
+                    # events are append-only: compare with the last good capture, so a failed day loses nothing
+                    base_snap, p = last_ok[it["name"]]
+                base = {"from": base_snap.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
                 if not p or p["status"] != "ok" or it["status"] != "ok":  # no comparison: say so, never guess
                     lines.append({**base, "op": "not_compared", "why": "source missing or failed in one of the two snapshots"})
                     continue
-                for c in diff_items(load(prev, p), load(s, it), it):
+                skip = set(p.get("partial_fields", [])) | set(it.get("partial_fields", []))
+                for c in diff_items(load(base_snap, p), load(s, it), it, skip):
                     lines.append({**base, **c})
                 if p.get("fields") and it.get("fields") and p["fields"] != it["fields"]:
                     lines.append({**base, "op": "schema", "added_fields": sorted(set(it["fields"]) - set(p["fields"])),
@@ -255,6 +286,7 @@ def diff_store(store: Path) -> dict:
                            | ({"fields": [f["field"] for f in x["fields"]]} if x.get("fields") else {}))
         timeline["pairs"].append({"from": prev.name, "to": s.name, "at": m["captured_at"], "counts": counts, "changes": top})
         prev_m = m
+        last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] == "ok"})
     (store / "daily" / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))
     return timeline
 

@@ -118,3 +118,67 @@ def test_workflows_never_upload_plain_tenant_data():
         uploads = re.findall(r"upload-artifact@[0-9a-f]{40}.*?\n(?:.*\n)*?\s+path: (\S+)", wf)
         assert uploads and all(p.endswith(".cms") for p in uploads), uploads
     assert "> /dev/null" in WF  # bulk.py output stays out of the public log
+
+
+def test_hashed_rows_ignore_volatile_fields():
+    item = {"mode": "hashed", "volatile": ["(?i)lastsignon"]}
+    a = tl.minimise({"workdayID": "u1", "user": "x", "lastSignOn": "2026-12-01"}, item)
+    b = tl.minimise({"workdayID": "u1", "user": "x", "lastSignOn": "2026-12-02"}, item)
+    assert a["_row"] == b["_row"]
+
+
+def test_partial_fields_are_not_compared(tmp_path):
+    synthetic.build(tmp_path, days=2)
+    last = tl.snapshots(tmp_path)[-1]
+    m = json.loads((last / "manifest.json").read_text())
+    it = next(i for i in m["items"] if i["name"] == "all_security_groups")
+    it["partial_fields"] = ["members"]
+    (last / "manifest.json").write_text(json.dumps(m))
+    for f in (tmp_path / "daily/ledger").iterdir():
+        f.unlink()
+    t = tl.diff_store(tmp_path)
+    assert "all_security_groups" not in t["pairs"][0]["counts"].get("security", {})
+
+
+def test_events_after_a_failed_day_are_kept(tmp_path):
+    synthetic.build(tmp_path, days=3)
+    mid = tl.snapshots(tmp_path)[1]
+    m = json.loads((mid / "manifest.json").read_text())
+    it = next(i for i in m["items"] if i["name"] == "sign_ons")
+    it.update(status="error"); it.pop("file")
+    (mid / "manifest.json").write_text(json.dumps(m))
+    for f in (tmp_path / "daily/ledger").iterdir():
+        f.unlink()
+    tl.diff_store(tmp_path)
+    last = tl.snapshots(tmp_path)[-1]
+    rows = [json.loads(l) for l in (tmp_path / f"daily/ledger/{last.name}.jsonl").read_text().splitlines()]
+    ev = [r for r in rows if r["source"] == "sign_ons"]
+    assert ev and all(r["op"] == "event" and r["from"] == tl.snapshots(tmp_path)[0].name for r in ev)
+
+
+def test_ingest_takes_only_main_tenant_daily_runs(tmp_path, monkeypatch):
+    repo = "o/r"
+    arts = [{"id": 1, "name": "tenant-snapshot-11", "expired": False, "created_at": "2026-12-02T05:20:00Z", "workflow_run": {"id": 11}},
+            {"id": 2, "name": "tenant-snapshot-22", "expired": False, "created_at": "2026-12-02T06:00:00Z", "workflow_run": {"id": 22}},
+            {"id": 3, "name": "other", "expired": False, "created_at": "2026-12-02T06:00:00Z", "workflow_run": {"id": 33}}]
+    good = {"path": ".github/workflows/tenant-daily.yml", "head_branch": "main", "event": "schedule",
+            "head_repository": {"full_name": repo}, "repository": {"full_name": repo}}
+    runs = {"11": good, "22": {**good, "event": "pull_request", "head_repository": {"full_name": "fork/r"}}}
+    calls = []
+
+    def fake_gh(*args, binary=False):
+        calls.append(args)
+        path = args[-1]
+        if "artifacts?" in path:
+            return {"artifacts": arts}
+        if "/runs/" in path:
+            return runs[path.rsplit("/", 1)[1]]
+        if path.endswith("/zip"):
+            raise RuntimeError("download")  # stop before unsealing; the point is which runs get this far
+        return None
+    monkeypatch.setattr(tl, "gh", fake_gh)
+    out = tl.ingest(tmp_path, tmp_path / "k.pem", repo, keep=False)
+    assert any("_run11: not ingested" in o for o in out)
+    assert any("run 22: skipped" in o for o in out)
+    assert not any("33" in str(c) for c in calls)
+    assert not any(c[:2] == ("-X", "DELETE") for c in calls)  # nothing is deleted unless it was ingested

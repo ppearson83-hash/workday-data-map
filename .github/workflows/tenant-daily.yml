@@ -37,7 +37,7 @@ jobs:
         if: always()
         run: |
           rm -rf raw
-          mkdir -p sealed && test -d snap && timeline/seal.sh snap sealed/snapshot.cms
+          mkdir -p sealed && test -f snap/manifest.json && timeline/seal.sh snap sealed/snapshot.cms
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

@@ -3363,6 +3363,8 @@ P1 · value 5 · effort S · build · status in_progress
 - [ ] capture.yml and tenant-daily.yml upload only .cms files (tests/test_timeline.py)
 - [ ] migrate.yml is checked the same way or shown to upload nothing from the tenant
 - [ ] The private key lives only in the private store, with a recorded rotation step
+- [ ] The Workday secrets move to a GitHub Environment limited to main, and capture.yml runs only there, so a push to another branch cannot read them (the owner pastes the secrets; Claude never sees them)
+- [ ] timeline ingest accepts only artifacts from tenant-daily runs on main of this repository (the certificate is public, so anyone can seal a file)
 
 Personas: cio, security_admin. From wishes: . Depends on: nothing. Evidence: timeline/README.md
 
