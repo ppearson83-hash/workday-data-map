@@ -364,4 +364,6 @@ test('ledger map: one shape shared with the Finance export, applied to accounts 
   assert.equal(mapAccount(undefined, '2000'), '2000');
   assert.match(validateLedgerMap({ account_map: { 1: '100', 2: '100' }, dimension_map: { a: 'bad code!' } }).join('|'), /both map to 100.*not a Business Central code/);
   assert.throws(() => loadLedgerMap(new URL('../config/pipeline.json', import.meta.url)), /not valid/);
+  assert.equal(mapAccount({ account_map: { 2000: '2100' }, dimension_map: {} }, 2000), '2100');
+  assert.match(validateLedgerMap({ account_map: { _x: '100', abc: '200' }, dimension_map: {} }).join('|'), /underscore.*not an account code the pipeline produces/);
 });
