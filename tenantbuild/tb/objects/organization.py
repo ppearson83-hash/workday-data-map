@@ -13,7 +13,8 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 from .common import VERSION, W, ref, rid, text, total_pages
 
-OWNED = ["name", "type", "subtype", "superior", "code", "location"]
+OWNED = ["name", "type", "subtype", "superior", "code", "location", "staffing_model"]
+STAFFING = {"Job Management": "Job_Management", "Position Management": "Position_Management"}
 READBACK_ONLY = ("manager_less",)
 
 
@@ -24,7 +25,12 @@ def _name(wd_id):
 def desired(v):
     return {"name": v.get("name") or "", "type": v.get("type") or "", "subtype": v.get("subtype") or "",
             "superior": v.get("superior") or "", "code": v.get("code") or "", "location": v.get("location") or "",
-            "manager_less": True}
+            "staffing_model": _staffing(v), "manager_less": True}
+
+
+def _staffing(v):
+    """A supervisory organisation's staffing model (Job_Management unless the row says otherwise); "" for other types."""
+    return (v.get("staffing_model") or "Job_Management") if v.get("type") == "Supervisory" else ""
 
 
 def build(v, add_only):
@@ -32,10 +38,15 @@ def build(v, add_only):
     code = f'<wd:Organization_Code>{escape(v["code"])}</wd:Organization_Code>' if v.get("code") else ""
     site = ref("Primary_Business_Site_Reference", "Location_ID", v["location"]) if v.get("location") else ""
     date = escape(v.get("availability_date") or "2000-01-01")
+    # Workday needs a staffing model to create a supervisory organisation and never lets it change, so it is sent only
+    # on a create, only for a supervisory organisation, and only as one of the two fixed elements (security review #292).
+    model = _staffing(v) if add_only else ""
+    staffing = {"Job_Management": "<wd:Job_Management_Enabled>true</wd:Job_Management_Enabled>",
+                "Position_Management": "<wd:Position_Management_Enabled>true</wd:Position_Management_Enabled>"}.get(model, "")
     return (f'<wd:Organization_Add_Update wd:version="{VERSION}"><wd:Organization_Data wd:Effective_Date="{date}">'
             f'<wd:Organization_Reference_ID>{escape(v["org_id"])}</wd:Organization_Reference_ID>'
             f'<wd:Organization_Name>{escape(v["name"])}</wd:Organization_Name>'
-            f'<wd:Availability_Date>{date}</wd:Availability_Date>{code}{sup}'
+            f'<wd:Availability_Date>{date}</wd:Availability_Date>{code}{staffing}{sup}'
             f'<wd:Organization_Type_Reference><wd:Organization_Type_Name>{escape(_name(v["type"]))}</wd:Organization_Type_Name></wd:Organization_Type_Reference>'
             f'<wd:Organization_Subtype_Reference><wd:Organization_Subtype_Name>{escape(_name(v["subtype"]))}</wd:Organization_Subtype_Name></wd:Organization_Subtype_Reference>'
             '<wd:Organization_Visibility_Reference><wd:Organization_Visibility_Name>Everyone</wd:Organization_Visibility_Name></wd:Organization_Visibility_Reference>'
@@ -68,6 +79,7 @@ def parse(xml_bytes):
                     "superior": rid(h, W("Superior_Organization_Reference"), "Organization_Reference_ID"),
                     "code": text(d, W("Organization_Code")),
                     "location": rid(sup, W("Location_Reference"), "Location_ID") if sup is not None else "",
+                    "staffing_model": STAFFING.get(text(sup, W("Staffing_Model")), text(sup, W("Staffing_Model"))) if sup is not None else "",
                     "manager_less": d.find(W("Manager_Reference")) is None,
                     "inactive": text(d, W("Inactive")) in ("1", "true")}
     return out, total_pages(root), {"Organization_Reference_ID": set(out)}
@@ -80,6 +92,8 @@ def refuse_update(key, have, want, opts):
     if have.get("manager_less") is False:
         return ("this organisation has a manager, so a change to it is a reorganisation that people make in Workday; "
                 "Tenant Build does not send it")
+    if have.get("staffing_model", "") != want.get("staffing_model", ""):
+        return "Workday never lets an organisation's staffing model change"
     if have.get("superior", "") != want.get("superior", ""):
         return (f"moving an existing organisation from superior {have.get('superior') or '(none)'} to "
                 f"{want.get('superior') or '(none)'} is a reorganisation that people make in Workday")

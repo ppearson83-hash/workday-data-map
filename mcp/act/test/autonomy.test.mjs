@@ -151,8 +151,12 @@ test('a write over its declared row or amount ceiling is refused before anything
     many.lines[99] = { ...v.lines[1], debit: undefined, credit: 2 };
     const before = await snapshot(db);
     const d = await s.dryRun(me, { command: journal.id, input: many });
-    assert.equal(d.error?.code, 'CEILING_EXCEEDED', JSON.stringify(d).slice(0, 400));
-    assert.match(d.error.message, /ceiling is 101/);
+    // Since AI-004 the command's own input schema stops more than 100 lines first; the database gate is the backstop
+    // for any caller that skips it.
+    assert.equal(d.error?.code, 'INPUT_INVALID', JSON.stringify(d).slice(0, 400));
+    const g = (await db.query(`select core_autonomy_gate('finance/accounting_journal_event', 102, 0) as g`)).rows[0].g;
+    assert.equal(g.code, 'CEILING_EXCEEDED', JSON.stringify(g));
+    assert.match(g.reason, /ceiling is 101/);
     assert.deepEqual(changedTables(before, await snapshot(db)), []);
   } finally { await db.close(); }
 });

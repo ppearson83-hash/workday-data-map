@@ -1,0 +1,69 @@
+{
+  "map_version": "map-5158ae5021",
+  "rows": 6,
+  "runtime_vs_xslt": "identical",
+  "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 2,
+    "gap": 0,
+    "unbound": 6,
+    "workday_sourced_fields": 8
+  },
+  "validation": {
+    "format": "csv",
+    "status": "fail",
+    "records": 6,
+    "issues": [
+      {
+        "row": 4,
+        "field": "status",
+        "error": "mandatory field is blank"
+      }
+    ]
+  },
+  "staging": {
+    "manifest": "staging/manifest.json",
+    "file": "staging/core/employment.parquet",
+    "rows": 5,
+    "sha256": "52706f9856d5b104045e41c2f003cc73eb15117ee3fa5afaa3eb0b722ca6ecfb",
+    "rows_left_out": [
+      {
+        "line": 4,
+        "blank_not_null": [
+          "status"
+        ]
+      }
+    ],
+    "columns": {
+      "sourced": 6,
+      "derived": 2,
+      "constant": 1,
+      "no_workday_source": 0
+    }
+  },
+  "signoff": {
+    "status": "unsigned",
+    "mapping_sha256": "7620c902419bafcee351681aab729b352cc5705b9615c6dc2dc8f9c89ca64d34",
+    "required_roles": [
+      "hr_owner"
+    ],
+    "signed": [],
+    "problems": [
+      "no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it"
+    ],
+    "test_run": "synthetic data: exempt from sign-off"
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [],
+    "sent_without_reason": []
+  },
+  "decisions": [
+    {
+      "decision": "DEC-005",
+      "field": "status",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
+}

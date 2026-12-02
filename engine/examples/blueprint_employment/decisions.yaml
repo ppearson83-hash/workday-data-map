@@ -1,0 +1,38 @@
+# INT-019: Workday into the blueprint table core.employment, for a customer leaving Workday. spec.yaml is generated
+# from the table (python3 -m ie target core employment); these are the analyst's choices for each column.
+# First slice: one person and one employment per Workday worker record, both keyed by the worker's WID.
+fields:
+  id:
+    source: {kind: workday, table: worker, column: workday_id}
+    target_class: derived
+    note: "Derived key: the worker's WID (32 hex digits) written as a uuid, so a rerun gives the same id. The hand-kept mapping also keeps the WID in core.external_ref. A worker with several employments needs the position WID instead (not in this slice)."
+  person_id:
+    source: {kind: workday, table: worker, column: workday_id}
+    target_class: derived
+    note: "Derived key: the same WID, so it equals core.person.id written by the person extract from the same worker record."
+  worker_type:
+    source: {kind: workday, table: position, column: employee_type}
+    transform: [{op: trim}, {op: map, values: {"": contingent}, else: employee}]
+    note: "Employee Type is blank for contingent workers (concept worker.worker_type). Every other value (Regular, Fixed Term, Temporary...) is an employee."
+  status:
+    source: {kind: workday, table: worker, column: currently_active}
+    transform: [{op: lower}, {op: map, values: {"true": active, "1": active, "false": terminated, "0": terminated}, else: ""}]
+    note: "Currently Active gives active or terminated only. pre_hire and on_leave need Leave Status and the hire event, so a worker on leave loads as active; listed as a difference."
+  original_hire_date:
+    send_reason: "Service-based entitlements in the new system (leave accrual, long service) start from it"
+    transform: [{op: date, to: YYYY-MM-DD}]
+  termination_date:
+    send_reason: "A leaver must load as terminated with the date their employment ended"
+    transform: [{op: date, to: YYYY-MM-DD}]
+  hire_date:
+    send_reason: "The employment's start date; the new system dates the employment record from it"
+    transform: [{op: date, to: YYYY-MM-DD}]
+  is_primary: {source: {kind: constant, value: "true"}, note: "One employment per worker in this slice, so it is the primary one"}
+security:
+  group: {type: unconstrained, reason: "The whole company leaves Workday, so every worker record is in the migration scope"}
+  transport: {credential_owner: "Migration lead (holds the run's Workday API client)", key_owner: "Migration lead"}
+  owners: {integration_owner: "Migration lead", data_owner: "HR data owner (client)"}
+  exceptions: []
+  no_exceptions_reason: "Runs once per migration, started by a person through OAuth; no stored ISU password to exempt"
+test_parameters:
+  as_of: "2026-12-01"

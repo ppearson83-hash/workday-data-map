@@ -273,7 +273,7 @@ The test file shows the kit failing a server that writes a refusal, a response w
 ## 8. What the reference implementation does not do yet
 
 - It runs as the database owner with no token, so the SEC-028 stamps (section 1) do not apply to it and it writes `event_log` and `bp_task` directly. In production, the server's writes go through `core_app`, `core_append_event` and `core_decide_task` (SEC-028). Moving the reference engine onto those functions is a follow-up for this module.
-- Approving a step and applying its planned rows belong to the inbox (HR-003). Command registration and the MCP tool shape (`act_*` tools generated from the commands) belong to AI-004.
+- Approving a step and applying its planned rows belong to the inbox (HR-003). Command registration and the MCP tool shape belong to AI-004: see [registry/README.md](registry/README.md). Hire, enter time and the journal draft take their input schema, validator and conformance examples from the registry.
 - `act_dry_run_token` and `act_idempotency` live in [schema.sql](schema.sql). They move into a core migration with AI-004.
 - PSA has no time period table yet, so R-TIME-001's "open period" is checked as a past or current date inside the project's dates.
 - PGlite has no pgvector build, so the reference database loads the HR schema's one embedding column as `real[]`.

@@ -3,7 +3,8 @@ name: act-contract
 # enter_time, a journal draft and rule-completed time off) against the PGlite reference database built from the
 # shared core, the HR, PSA and Finance schemas and the SEC-002 autonomy policy, and the tests that show the kit
 # fails broken commands. Any change to those inputs reruns it, so a schema or policy change that breaks a command
-# fails here.
+# fails here. The command registry (AI-004) must lint clean and its generated tools, validators and docs must match
+# a fresh build.
 on:
   push:
     branches: [main]
@@ -28,11 +29,16 @@ jobs:
           node-version: '22'
       - name: Install PGlite from the lock file
         run: npm ci --prefix mcp/act
+      - name: Command registry lint and generated files up to date (AI-004)
+        run: node mcp/act/registry/build.mjs --check
       - name: Conformance kit on the reference commands (report in the job summary)
         run: node mcp/act/kit.mjs --out mcp/act/out
       - name: The kit fails broken commands and servers; engine details
         if: always()
         run: node --test mcp/act/test/act.test.mjs mcp/act/test/autonomy.test.mjs
+      - name: Registry generator, lint and registry commands through the kit (AI-004)
+        if: always()
+        run: node --test mcp/act/registry/test/registry.test.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
