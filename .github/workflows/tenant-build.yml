@@ -21,6 +21,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+      - name: Mask tenant settings
+        id: mask
+        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
+        # It runs right after checkout and even when an earlier step failed, so no later step sees unmasked settings.
+        if: ${{ !cancelled() }}
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}
+        run: python3 .github/scripts/mask_settings.py
       # The newest request file added anywhere in this push (not only its last commit). Its name must match the pattern,
       # so a crafted file name can never reach a shell command.
       - id: req
@@ -40,11 +48,6 @@ jobs:
       - name: Offline tests
         if: steps.req.outputs.file != ''
         run: pip install -q --require-hashes -r requirements.lock && python3 -m pytest -q tenantbuild/tests -p no:cacheprovider
-      - name: Mask tenant settings
-        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
-        env:
-          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}
-        run: python3 .github/scripts/mask_settings.py
       - name: Run
         if: steps.req.outputs.file != ''
         working-directory: tenantbuild

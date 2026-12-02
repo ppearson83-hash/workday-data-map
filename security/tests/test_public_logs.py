@@ -15,27 +15,43 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WF = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
 SAFE = '${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}'
-TENANTISH = re.compile(r'vars\.([A-Z0-9_]*(TENANT|WORKDAY|BC_|COMPANY|HOST|CLIENT)[A-Z0-9_]*)')
+TENANTISH = re.compile(r'vars\.([A-Z0-9_]*(TENANT|WORKDAY|WD_|BC_|COMPANY|HOST|CLIENT|URL|ENDPOINT|DYNAMICS)[A-Z0-9_]*)')
 
 
 def jobs(text):
-    """{job name: [step texts]} from a workflow, by indentation (no YAML library in the pinned packages)."""
-    out, job, step = {}, None, None
-    in_jobs = False
+    """{job name: (job header text, [step texts])} from a workflow, by indentation (no YAML library in the pinned
+    packages). Steps are the list items under a job's steps: key, at whatever indent they are written."""
+    out, job, step_indent, in_jobs = {}, None, None, False
     for line in text.split('\n'):
         if re.match(r'^jobs:\s*$', line):
             in_jobs = True
             continue
+        if re.match(r'^\S', line):
+            in_jobs, job = False, None
+            continue
         if in_jobs and re.match(r'^  ([A-Za-z0-9_-]+):\s*$', line):
-            job = line.strip()[:-1]
-            out[job] = []
+            job, step_indent = line.strip()[:-1], None
+            out[job] = ['', []]
             continue
-        if job and re.match(r'^      - ', line):
-            out[job].append(line + '\n')
+        if not job:
             continue
-        if job and out[job] and (line.startswith('        ') or not line.strip()):
-            out[job][-1] += line + '\n'
+        if re.match(r'^    steps:\s*$', line):
+            step_indent = 0
+            continue
+        m = re.match(r'^(\s*)- ', line)
+        if step_indent is not None and m and (step_indent == 0 or len(m.group(1)) == step_indent):
+            step_indent = len(m.group(1))
+            out[job][1].append(line + '\n')
+        elif step_indent and out[job][1] and (not line.strip() or len(line) - len(line.lstrip()) > step_indent):
+            out[job][1][-1] += line + '\n'
+        else:
+            out[job][0] += line + '\n'
     return out
+
+
+def condition(step):
+    m = re.search(r'^\s*if:\s*(.*)$', step.split('run:')[0], re.M)
+    return m.group(1) if m else ''
 
 
 def test_settings_come_from_the_secret_first():
@@ -45,15 +61,33 @@ def test_settings_come_from_the_secret_first():
                 assert SAFE in line, f'{f.name}:{i}: read MIGRATE_SETTINGS as {SAFE}'
 
 
+def test_settings_are_given_to_steps_only():
+    """A workflow- or job-level env would reach steps that run before the mask step."""
+    for f in WF:
+        text = f.read_text()
+        before_jobs = text.split('\njobs:', 1)[0]
+        assert 'MIGRATE_SETTINGS' not in before_jobs, f'{f.name}: MIGRATE_SETTINGS at workflow level'
+        for job, (header, _) in jobs(text).items():
+            assert 'MIGRATE_SETTINGS' not in header, f'{f.name} job {job}: MIGRATE_SETTINGS outside a step'
+
+
 def test_every_job_using_the_settings_masks_them_first():
     for f in WF:
-        for job, steps in jobs(f.read_text()).items():
+        for job, (_, steps) in jobs(f.read_text()).items():
             uses = [i for i, s in enumerate(steps) if 'MIGRATE_SETTINGS' in s]
             if not uses:
                 continue
-            first = uses[0]
-            assert 'mask_settings.py' in steps[first], f'{f.name} job {job}: the first step with MIGRATE_SETTINGS must be the mask step'
-            assert 'if:' not in steps[first].split('run:')[0], f'{f.name} job {job}: the mask step must always run'
+            mask = steps[uses[0]]
+            assert 'mask_settings.py' in mask, f'{f.name} job {job}: the first step with MIGRATE_SETTINGS must be the mask step'
+            assert re.search(r'^\s*id:\s*mask\s*$', mask, re.M), f'{f.name} job {job}: give the mask step id: mask'
+            assert condition(mask) == '${{ !cancelled() }}', f'{f.name} job {job}: the mask step must run with if: ${{{{ !cancelled() }}}}'
+            assert all('checkout@' in s or 'uses:' in s.split('\n')[0] and 'run:' not in s for s in steps[:uses[0]]), \
+                f'{f.name} job {job}: only actions (checkout) may run before the mask step'
+            for s in steps[uses[0] + 1:]:
+                c = condition(s)
+                if 'MIGRATE_SETTINGS' in s and re.search(r'always\(\)|cancelled\(\)|failure\(\)', c):
+                    assert "steps.mask.outcome == 'success'" in c, \
+                        f'{f.name} job {job}: a step that runs after a failure must also need steps.mask.outcome == \'success\''
 
 
 def test_no_step_prints_the_settings_and_no_other_variable_holds_tenant_details():
@@ -61,6 +95,7 @@ def test_no_step_prints_the_settings_and_no_other_variable_holds_tenant_details(
         text = f.read_text()
         assert not re.search(r'(echo|printf|cat)\b[^\n]*\$\{?MIGRATE_SETTINGS', text), f.name
         assert not re.search(r'^\s*set -x', text, re.M), f'{f.name}: set -x prints every command with its values'
+        assert not re.search(r'toJSON\(\s*(vars|secrets|env)\s*\)', text), f'{f.name}: toJSON of vars, secrets or env prints them'
         hits = [m.group(1) for m in TENANTISH.finditer(text) if m.group(1) != 'MIGRATE_SETTINGS']
         assert not hits, f'{f.name}: tenant details in repository variables {hits}: use a secret'
 
@@ -78,6 +113,13 @@ def test_the_mask_script_masks_every_part():
               '0f3c9a2e-1111-2222-3333-444455556666', 'NzQ5ZDEyAbCd']:
         assert v in got, v
     assert not {'true', '3', 'com'} & got
+    more = set(m.masks('{"a": "https://Impl.WD99.Example-Workday.com/ccx/acme_dev7?tenant=acme_q1#f", '
+                       '"b": "host9.example.com/ccx/tenant_x", "c": "first line\\nsecond-line", "d": "acme%25x"}'))
+    for v in ['Impl.WD99.Example-Workday.com', 'impl.wd99.example-workday.com', 'acme_q1', 'tenant_x', 'host9',
+              'second-line', 'first line', 'acme%25x']:
+        assert v in more, v
+    assert 'tenant' not in more
+    assert m.escape('acme%25x\nz') == 'acme%2525x%0Az'
     out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
                          env={'MIGRATE_SETTINGS': raw, 'PATH': '/usr/bin:/bin'}, capture_output=True, text=True).stdout
     assert all(line.startswith('::add-mask::') for line in out.splitlines()[:-1]) and out.splitlines()[-1] == 'settings masked'

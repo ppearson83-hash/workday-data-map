@@ -16,25 +16,50 @@ from urllib.parse import urlsplit
 MIN = 4  # shorter strings ("true", "v1") would mask ordinary words all over the log
 
 
+SKIP = {'com', 'net', 'org', 'www', 'http', 'https'}
+
+
+def parts(s):
+    """The string, each line of it, and for anything shaped like a URL or host: the host as written and lower-cased,
+    its labels, its path segments, and its query and fragment values."""
+    for line in s.replace('\r', '\n').split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+        yield line
+        url = line if '://' in line else ('//' + line if re.match(r'^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::\d+)?(?:[/?#]|$)', line) else None)
+        if url is None:
+            continue
+        u = urlsplit(url)
+        host = u.netloc.rsplit('@', 1)[-1].split(':')[0]
+        if host:
+            yield host
+            yield host.lower()
+            for label in host.split('.'):
+                if label.lower() not in SKIP:
+                    yield label
+        yield from (seg for seg in u.path.split('/') if seg)
+        for q in (u.query, u.fragment):
+            for pair in re.split(r'[&;]', q):
+                value = pair.split('=', 1)[-1]  # the value only: a key like 'tenant' is an ordinary word
+                if value:
+                    yield value
+
+
 def values(v):
     if isinstance(v, dict):
-        for k, x in v.items():
+        for x in v.values():
             yield from values(x)
     elif isinstance(v, list):
         for x in v:
             yield from values(x)
     elif isinstance(v, (str, int, float)) and not isinstance(v, bool):
-        s = str(v).strip()
-        if s:
-            yield s
-            if '://' in s:
-                u = urlsplit(s)
-                if u.hostname:
-                    yield u.hostname
-                    yield from (p for p in u.hostname.split('.') if p not in ('com', 'net', 'www'))
-                yield from (p for p in u.path.split('/') if p)
-            elif re.fullmatch(r'[A-Za-z0-9.-]+\.[A-Za-z]{2,}', s):
-                yield from (p for p in s.split('.') if p not in ('com', 'net', 'www'))
+        yield from parts(str(v))
+
+
+def escape(v):
+    """The runner decodes %25, %0D and %0A in command data, so encode them to mask the literal string."""
+    return v.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
 
 
 def masks(raw):
@@ -42,7 +67,7 @@ def masks(raw):
         data = json.loads(raw)
     except ValueError:
         data = raw
-    return sorted({v for v in values(data) if len(v) >= MIN and '\n' not in v}, key=len, reverse=True)
+    return sorted({v for v in values(data) if len(v) >= MIN}, key=len, reverse=True)
 
 
 def main():
@@ -51,7 +76,7 @@ def main():
         print('no settings to mask')
         return 0
     for v in masks(raw):
-        print(f'::add-mask::{v}')
+        print(f'::add-mask::{escape(v)}')
     print('settings masked')
     return 0
 
