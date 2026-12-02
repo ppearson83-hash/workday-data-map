@@ -116,7 +116,8 @@ export function journalsThroughStaging(lines, { period, chart, currency, yearSta
   if (Object.keys(staged.rejects).length || !staged.tables.journal_line.length) return { lines: [], info: { ...info, run_id: runId, contract_version: 1, tables: {} } };
   const run = buildRun(staged, { runId, source: 'workday:journal_lines', tables: JOURNAL_TABLES, schemas: 'core finance', build });
   const back = readJournals(run.tables);
-  if (back.length !== staged.tables.journal_line.length) throw Object.assign(new Error('staged ledger lines read back do not match the lines staged'), { code: 'staging_readback_mismatch' });
+  const total = ls => ls.reduce((t, l) => t + Math.abs(Math.round(Number(l.amount ?? (Number(l.debit) - Number(l.credit))) * 100)), 0);
+  if (back.length !== staged.tables.journal_line.length || total(back) !== total(staged.tables.journal_line)) throw Object.assign(new Error('staged ledger lines read back do not match the lines staged'), { code: 'staging_readback_mismatch' });
   return { lines: back, info: { ...info, run_id: run.run_id, contract_version: 1, tables: run.manifest } };
 }
 
@@ -195,8 +196,10 @@ export async function periodLines(wd, cfg, period, extra = {}, staging = null) {
   // Sources with no usable journal number: number the period's journals 1..n in (date, source key) order.
   // The same extract always gives the same numbers, and the source key is kept as the external document number.
   if (h.doc_sequence) {
+    // Numbered from the source journals, before staging: a journal the staged route leaves out (every line zero)
+    // still takes its number, so both routes give every journal the same document number.
     const first = new Map();
-    for (const l of lines) if (!first.has(l.externalDocumentNumber) || l.postingDate < first.get(l.externalDocumentNumber)) first.set(l.externalDocumentNumber, l.postingDate);
+    for (const r of records) { const k = r.payload.journalKey, d = r.payload.postingDate; if (!first.has(k) || d < first.get(k)) first.set(k, d); }
     const order = [...first].sort((a, b) => (a[1] + a[0] < b[1] + b[0] ? -1 : 1)).map(([k]) => k);
     const seq = new Map(order.map((k, i) => [k, `${h.doc_prefix || 'WD'}-${period.replace('-', '')}-${String(i + 1).padStart(5, '0')}`]));
     for (const l of lines) l.documentNumber = seq.get(l.externalDocumentNumber);

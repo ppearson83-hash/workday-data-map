@@ -572,3 +572,43 @@ test('staging path: a period of journals goes through the blueprint ledger and c
   assert.deepEqual([stopped.lines.length, stopped.rejects.map(r => r.code)], [0, ['staging_journal_not_balanced']]);
   await assert.rejects(history({ bc: { useCompany: async () => {} }, wd }, cfg, { via: 'stagin' }), e => e.code === 'unknown_route');
 });
+
+test('staging path: history numbers documents as the direct route does and never posts a period with a refused journal', async () => {
+  const { periodLines, history, loadConfig } = await import('../src/run.js');
+  const { stageJournals, readJournals } = await import('../src/stage.js');
+  const cfg = loadConfig(); cfg.params = { company: 'c1', posted_status: 's1' }; cfg.history.control = undefined;
+  const row = (id, j, date, acct, dr, cr) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct,
+    ledgerBudgetDebitAmount: String(dr), ledgerBudgetCreditAmount: String(cr), cf_RPTLRVJournalLineCostCenterRefID: acct === '6000' ? 'a\tb' : undefined });
+  const longKey = 'journal-key-that-is-longer-than-twenty-characters';
+  // The first journal has only zero lines: it is left out of staging but still takes the first document number.
+  const good = [row('z1', 'j0', '2021-10-01', '6000', 0, 0), row('z2', 'j0', '2021-10-01', '2000', 0, 0), row('l1', longKey, '2021-10-05', '6000', 10.1, 0), row('l2', longKey, '2021-10-05', '2000', 0, 10.1), row('l3', 'jc', '2021-10-09', '6000', 5, 0), row('l4', 'jc', '2021-10-09', '2000', 0, 5)];
+  const chartRows = [{ identifier: '6000', accountName: 'Salaries', ledgerAccountType: { descriptor: 'Expense' } }, { identifier: '2000', accountName: 'Payables', ledgerAccountType: { descriptor: 'Liability' } }];
+  let rows = good, built = 0;
+  const wd = { wql: async q => (/FROM ledgerAccounts/.test(q) ? chartRows : rows) };
+  const stage = (payloads, opt) => { built++; const s = stageJournals(payloads, opt); return { lines: Object.keys(s.rejects).length ? [] : readJournals({ 'finance.journal': s.tables.journal, 'finance.journal_line': s.tables.journal_line, 'finance.ledger_account': s.tables.ledger_account, 'core.external_ref': s.tables.external_ref }), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, left_out: s.left_out, tables: {} } }; };
+  const chart = chartRows.map(a => ({ number: a.identifier, displayName: a.accountName, type: a.ledgerAccountType.descriptor }));
+  const shape = ls => shapeLines(ls, { grain: 'journal', period: '2021-10' }).map(l => [l.documentNumber, l.externalDocumentNumber, l.postingDate, l.account, l.amountCents, l.dimensions]);
+  const direct = await periodLines(wd, cfg, '2021-10');
+  const staged = await periodLines(wd, cfg, '2021-10', {}, { stage, chart, currency: 'USD', runId: 't' });
+  assert.deepEqual(shape(staged.lines), shape(direct.lines));
+  assert.deepEqual([...new Set(staged.lines.map(l => l.documentNumber))], ['WD-202110-00002', 'WD-202110-00003']);
+  // Without per-period numbering the staged document number is still the direct route's code for the key.
+  const plain = { ...cfg, history: { ...cfg.history, doc_sequence: false } };
+  assert.deepEqual(shape((await periodLines(wd, plain, '2021-10', {}, { stage, chart, currency: 'USD', runId: 't' })).lines), shape((await periodLines(wd, plain, '2021-10')).lines));
+  // The whole command: a dry run plans the period, a real run posts it once, both through the stage step.
+  const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
+  fake.db.accounts = [{ number: '6000' }, { number: '2000' }]; fake.db.dimensions = [{ id: 'dim-1', code: 'COSTCENTER' }];
+  built = 0;
+  const dry = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage });
+  assert.deepEqual([dry.via, dry.status, dry.periods[0].status, dry.periods[0].staging.left_out.zero_amount_lines, built, fake.writes().length], ['staging', 'ok', 'would_post', 2, 1, 0]);
+  const done = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([done.status, done.periods[0].status, fake.db.generalLedgerEntries.length], ['ok', 'posted', 4]);
+  // A journal the ledger would refuse stops the period: nothing more is written.
+  const other = fakeBc(); const bc2 = client(other); bc2.useCompany = async () => {}; other.db.accounts = fake.db.accounts; other.db.dimensions = fake.db.dimensions;
+  rows = [...good, row('x1', 'jx', '2021-10-20', '6000', 3, 0), row('x2', 'jx', '2021-10-20', '2000', 0, 2)];
+  const stopped = await history({ bc: bc2, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([stopped.status, stopped.stopped_at, stopped.periods[0].rejects, other.writes().length], ['stopped', '2021-10', { staging_journal_not_balanced: 1 }, 0]);
+  // A chart row that cannot be read stops before any period.
+  const noChart = await history({ bc: bc2, wd: { wql: async q => (/FROM ledgerAccounts/.test(q) ? [{ accountName: 'No id' }] : rows) } }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([noChart.status, noChart.stopped_at, other.writes().length], ['stopped', 'chart_of_accounts', 0]);
+});

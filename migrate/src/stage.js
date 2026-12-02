@@ -2,7 +2,7 @@
 // throwaway Postgres that staging/writer.py then writes out as a staging run. Targets read that run only.
 // Every id is derived from the source key, so the same extract always gives the same staging run.
 import { createHash } from 'node:crypto';
-import { getPath, cents } from './transforms.js';
+import { getPath, cents, code } from './transforms.js';
 
 // A stable uuid (version 5 layout) from a namespace-like label and a source key.
 export function stableId(kind, key) {
@@ -166,7 +166,8 @@ export function stageJournals(lines, { chart, period, currency, yearStartMonth =
   // Group the lines by source journal; a line with no amount is not a ledger line.
   const journals = new Map(); let zero = 0, memos = 0;
   for (const l of lines) {
-    const key = text(l.journalKey), c = cents(l.amount);
+    // The source key and dimension values are kept exactly as extracted: the target's own mapping cleans them, as on the direct route.
+    const key = String(l.journalKey ?? ''), c = cents(l.amount);
     if (text(l.description)) memos++;
     if (c === 0) { zero++; continue; }
     if (!journals.has(key)) journals.set(key, []);
@@ -189,7 +190,7 @@ export function stageJournals(lines, { chart, period, currency, yearStartMonth =
     tables.external_ref.push({ system: 'workday', object: 'journal', external_id: key, internal_id: jid });
     for (const l of ls) {
       seenLines.add(text(l._line));
-      const dims = Object.fromEntries(Object.entries(l).filter(([k, v]) => k.startsWith('dim:') && text(v)).map(([k, v]) => [k.slice(4), text(v)]).sort(([a], [b]) => (a < b ? -1 : 1)));
+      const dims = Object.fromEntries(Object.entries(l).filter(([k, v]) => k.startsWith('dim:') && v).map(([k, v]) => [k.slice(4), String(v)]).sort(([a], [b]) => (a < b ? -1 : 1)));
       tables.journal_line.push({ id: stableId('journal_line', text(l._line)), journal_id: jid, ledger_account_id: accounts.get(text(l.account)).id,
         debit: fixed2(l.c > 0 ? l.c : 0), credit: fixed2(l.c < 0 ? -l.c : 0), currency: ccy, base_amount: fixed2(l.c), dimensions: JSON.stringify(dims) });
     }
@@ -208,7 +209,7 @@ export function readJournals(run) {
   return (run['finance.journal_line'] || []).map(l => {
     const j = journal.get(l.journal_id) || {}, k = key.get(l.journal_id);
     if (!k || !account.has(l.ledger_account_id) || !j.accounting_date) throw Object.assign(new Error('a staged ledger line does not join to its journal, account or source key'), { code: 'staging_readback_mismatch' });
-    const out = { account: account.get(l.ledger_account_id), postingDate: String(j.accounting_date).slice(0, 10), journalKey: k, documentNumber: k, description: '', amount: (cents(l.debit) - cents(l.credit)) / 100 };
+    const out = { account: account.get(l.ledger_account_id), postingDate: String(j.accounting_date).slice(0, 10), journalKey: k, documentNumber: code(k, 20), description: '', amount: (cents(l.debit) - cents(l.credit)) / 100 };
     for (const [t, v] of Object.entries(obj(l.dimensions))) out[`dim:${t}`] = v;
     return out;
   }).sort((a, b) => (a.postingDate + a.journalKey < b.postingDate + b.journalKey ? -1 : a.postingDate + a.journalKey > b.postingDate + b.journalKey ? 1 : 0));

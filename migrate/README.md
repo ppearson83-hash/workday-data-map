@@ -175,4 +175,4 @@ on one journal each refuse that journal, and a refused journal stops the period.
 run are then mapped (account map, dimension map, document numbering) exactly as on the direct route, so both
 routes give Business Central the same accounts, dates, documents, dimensions and amounts. Line memos have no
 blueprint column: they are counted in `cannot_map` and not sent. Lines with no amount are counted in
-`left_out`. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
