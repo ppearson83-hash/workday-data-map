@@ -1241,6 +1241,30 @@
     "SEC-020"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "SEC-038",
+   "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+   "type": "safeguard",
+   "problem": "The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.",
+   "outcome": "The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.",
+   "personas": [
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.",
+    "A person cannot change role assignments on a position they hold.",
+    "explain_access() gives the reason for the refusal."
+   ],
+   "depends_on": [
+    "SEC-009"
+   ],
+   "status": "proposed"
   }
  ]
 }
