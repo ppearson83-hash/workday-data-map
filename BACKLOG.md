@@ -30,7 +30,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
-| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | in_progress |
+| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | done |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
@@ -1723,7 +1723,7 @@ Personas: caio, ceo, chro, cio, cfo. From wishes: CAIO-12, CEO-14, CHRO-02, CIO-
 
 ### HR-003 Build the unified approvals inbox with dated delegation
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Approvals sit in separate HR and project screens and stall when the approver is away; six personas asked for one place to decide. Every process in HR, PSA and Finance needs somewhere to send a task. Builds on the HR-021 first slice (one approval page for leave) and the HR-026 routing rule. Decide stays human-only under the SEC-002 autonomy policy, which SEC-006 enforces. Consumers that post into the inbox, not prerequisites: PSA-004 (time and expense tasks), FIN-011 and FIN-006 (invoice and journal approvals), FIN-022 and FIN-014 (budget context panel, MGR-21) and ASM-011 (reads waiting-party data for cycle time, MGR-19).
 
