@@ -2419,7 +2419,7 @@ P0 · value 4 · effort S · research · status proposed
 
 **Problem.** Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.
 
-**Outcome.** A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design.
+**Outcome.** A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design. Decided 2026-12-02 (INT-022, backlog/decisions/INT-022-business-central-route.md): Business Central is the first named external ledger, and the Workday to Business Central route sits on this rung of the adoption ladder as a supported route, not a product on its own.
 
 **Acceptance criteria**
 
@@ -3844,7 +3844,7 @@ P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.
 
-**Outcome.** One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.
+**Outcome.** One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result. Decided 2026-12-02: proof of the extractor plus a keep-your-ledger rung, not sold on its own. See backlog/decisions/INT-022-business-central-route.md.
 
 **Acceptance criteria**
 

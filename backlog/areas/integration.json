@@ -650,7 +650,7 @@
    "title": "Decide what the Business Central route is for and place it on the adoption ladder, or take it off",
    "type": "research",
    "problem": "Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.",
-   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.",
+   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result. Decided 2026-12-02: proof of the extractor plus a keep-your-ledger rung, not sold on its own. See backlog/decisions/INT-022-business-central-route.md.",
    "personas": [
     "ceo",
     "cfo",
