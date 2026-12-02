@@ -56,6 +56,17 @@ jobs:
       - name: Reduce
         if: always()
         run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap --more raw2 --expanded request2.json
+      - name: Tenant Atlas history
+        # AI-040: counts per source (rows, fields, API calls; no record, no value) go to the Tenant Atlas history store,
+        # signed with ATLAS_INGEST_KEY. Skipped until that secret is set; prints only how many points were stored.
+        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' }}
+        continue-on-error: true
+        env:
+          ATLAS_INGEST_KEY: ${{ secrets.ATLAS_INGEST_KEY }}
+        run: |
+          python3 timeline/tl.py atlas-points snap timeline/requests/daily.json atlas_points.json --run "run${{ github.run_id }}"
+          python3 timeline/tl.py atlas-push atlas_points.json --url https://workday-data-map.wdmap.workers.dev/atlas/ingest
+          rm -f atlas_points.json
       - name: Seal
         if: always()
         run: |

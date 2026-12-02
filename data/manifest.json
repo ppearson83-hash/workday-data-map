@@ -28,9 +28,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
+      "sha256": "3409a1ad16bab22cd3ec495676b937cbb383bafd701ce9164f918fd91526a613",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
+      "manifest_sha256": "497bf9d688fc6c894af58a229106e457f44f3d88d5a02c3f4859d5a0bb06824d",
       "files": 30,
       "contract_version": "1.0"
     },
@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "d4e063cabec664e4c297b6eab985e75dd95a723aefd8da5e89aeef58d8bc7135",
+      "sha256": "c3eeabedf78ac75cf11eb92de4efcd3836f0bad0b7f637d535b7ff4344b6dba6",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "ecfdede927f17eb8987e13a3e994d6387b038be11b2cc78834fa0b9708c61b31",
+    "code_sha256": "91960a75453ae369457906d76c5a1eabc77a791822eeb38b77ded08aed67720c",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -74,6 +74,7 @@
       "pipeline/op_table_map.py",
       "pipeline/processes.py",
       "pipeline/process_model.py",
+      "pipeline/targets.py",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -265,11 +266,19 @@
       "rows": 1250,
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
+    "target_map.parquet": {
+      "rows": 195,
+      "sha256": "fe45f323e5e18e91e545ac98fe0987a559cc21bf544cd3c6721481b4a695a0d7"
+    },
+    "target_map.arrow": {
+      "rows": 195,
+      "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
+    },
     "blueprint.json": {
-      "sha256": "6169d93ed79115c2f66cb015c4cb986f09e4ad550fef3cd84e5dc9c69ae1aaa0"
+      "sha256": "ff8be1b382437057562502241c8bfde50e889317fd80e5184deac51d6eb01625"
     },
     "process_model.json": {
-      "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"
+      "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"
     }
   }
 }

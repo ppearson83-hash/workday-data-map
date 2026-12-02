@@ -30,7 +30,7 @@
     {
       "id": "explorer", "layer": "surfaces", "section": "platform", "open": [{"label": "See the architecture", "href": "#arch"}, {"label": "Design system", "href": "/design/dist/example.html"}], "name": "Explorer site", "backlog": "data-map",
       "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
-      "does": ["Five sections named for the job people come to do: Map, Check, Build, Move and Platform (docs/BRAND.md)", "Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
+      "does": ["Five sections named for the job people come to do: Map, Check, Build, Move and Platform (docs/BRAND.md)", "Finding things: section drop-downs, Find a page (/ or Ctrl+K, the Menu on phones) and All pages, all from one page list (explorer/nav.js)", "Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
       "paths": ["index.html", "app.js", "explorer", "docs/EXPLORER.md", "docs/BRAND.md", "map.js", "procmap.js", "design", "architecture", "local"],
       "workflows": ["e2e"],
       "docs": "README.md"
@@ -46,20 +46,20 @@
     {
       "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
-      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
+      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
-      "ai": ["evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
       "docs": "mcp/README.md"
     },
     {
-      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
-      "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
-      "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
-      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
-      "workflows": ["act", "evals"],
-      "ai": ["evals-claude", "mcp-clients"],
-      "docs": "mcp/LIVE.md"
+      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Tenant Atlas connector (/atlas/mcp)", "backlog": "ai-platform",
+      "summary": "One Claude connector over the map, stored tenant history and the live Workday tenant. It answers from the map first, from history for trends, and calls Workday only when live data is needed, always as the signed-in person.",
+      "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
+      "paths": ["mcp/live.js", "mcp/atlas.js", "mcp/atlas_sources.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/ATLAS.md", "mcp/LIVE.md"],
+      "workflows": ["act", "evals", "tenant-daily"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
+      "docs": "mcp/ATLAS.md"
     },
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
@@ -105,10 +105,10 @@
       "docs": "assessment/README.md"
     },
     {
-      "id": "engine", "layer": "products", "section": "build", "name": "Integration engine", "backlog": "integration",
+      "id": "engine", "layer": "products", "section": "build", "open": [{"label": "See integration types", "href": "#integrations"}], "name": "Integration engine", "backlog": "integration",
       "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
-      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs"],
-      "paths": ["engine"],
+      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Integration types page: what each kind of integration (EIB, Core Connector, Cloud Connect, Studio) maps to; a tenant's own integrations are inventoried privately"],
+      "paths": ["engine", "integrations"],
       "workflows": ["engine"],
       "ai": ["engine-pdf-skill"],
       "docs": "engine/README.md"
@@ -116,7 +116,7 @@
     {
       "id": "tenantbuild", "layer": "products", "section": "build", "name": "Tenant Build", "backlog": "tenant-build",
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
-      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked first against Workday's own schema, fetched at run time from Workday's public API directory (no copy in the repo)", "Live today: foundation (locations) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "Steps a person must do (SEC-002 human_only) come out as an EIB file (hires) or a guided checklist (security groups, domain policies), then are read back", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked first against Workday's own schema, fetched at run time from Workday's public API directory (no copy in the repo)", "Live today: foundation (locations, location hierarchy, cost centres, supervisory organisations loaded parent first) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "Steps a person must do (SEC-002 human_only) come out as an EIB file (hires) or a guided checklist (security groups, domain policies), then are read back", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
       "paths": ["tenantbuild"],
       "workflows": ["tenant-build-request", "tenant-build"],
       "ai": [],
@@ -159,10 +159,10 @@
       "docs": "fabric"
     },
     {
-      "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
+      "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Go underground", "href": "#map/underground"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
-      "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)", "The map's underground: every way data gets in and out of the tables, in five levels by how open the access is (public REST, public SOAP, reports and delivered connectors, custom builds, implementer-only services), each route linked up to the tables it reaches. Public file holds types, operations and catalogue counts only; the implementer-only component list stays private (underground/build.py, underground/routes.json)"],
+      "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py", "underground"],
       "workflows": ["pipeline"],
       "ai": [],
       "docs": "kb/kb-contract.md"
@@ -170,7 +170,7 @@
     {
       "id": "blueprints", "layer": "foundation", "section": "build", "open": [{"label": "Open the blueprint", "href": "#blueprint"}], "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)", "Time off on a ledger: balance as dated lines, plan rules projected to any date, team overlap for the approver, cancel by reversing line (HR-005)"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)", "Finance cash position per bank account from statement lines, and default approvers where Workday documents none", "Unattended jobs run as registered service accounts: one owner, listed tables and commands, ceilings and an expiry, never a decision (SEC-029)", "Time off on a ledger: balance as dated lines, plan rules projected to any date, team overlap for the approver, cancel by reversing line (HR-005)"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
@@ -179,7 +179,7 @@
     {
       "id": "opmodel", "layer": "products", "section": "build", "open": [{"label": "Open the operating model", "href": "#opmodel"}], "name": "Operating model",
       "summary": "A layer on top of the process map: the delivered security groups grouped into the teams that run each process, the service tiers they sit in, where they overlap, RACI per process area, segregation of duties between teams and where agents fit.",
-      "does": ["24 teams in six service tiers, from self service to systems and security", "Team by process area grid, and the team pairs that share the most processes", "RACI per process area, derived from who starts, approves, reviews and is notified", "The blueprint's toxic pairs mapped to teams, and the processes one group can both start and approve", "Agent slots per team from the autonomy policy; every link marked documented or inferred", "A private tenant overlay from business process step history: which documented teams the tenant really routes to, kept in the private store"],
+      "does": ["24 teams in six service tiers, from self service to systems and security", "Team by process area grid, and the team pairs that share the most processes", "RACI per process area, derived from who starts, approves, reviews and is notified", "The blueprint's toxic pairs mapped to teams, and the processes one group can both start and approve", "Agent slots per team from the autonomy policy; every link marked documented or inferred", "A private tenant overlay from business process step history: which documented teams the tenant really routes to, kept in the private store", "Teams from a customer pull: awaiting roles become team ids by group name, alias or role word, with no role name written (OPM-004)"],
       "paths": ["opmodel", "opmodel/build.py", "opmodel/teams.json", "opmodel/overlay.py", "explorer/view-opmodel.js"],
       "ai": [],
       "docs": "opmodel/README.md"
@@ -265,6 +265,7 @@
     { "from": "nl2sql", "to": "ai_providers", "label": "schema and question only" },
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
+    { "from": "capture", "to": "live_mcp", "label": "daily counts for history (signed)" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
     { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
@@ -321,6 +322,16 @@
       "phase": "CI, optional",
       "evidence": [
         { "file": ".github/workflows/evals.yml", "match": "node evals/live/run.mjs --quiet --model claude-opus-5-5" }
+      ]
+    },
+    {
+      "id": "evals-workers-ai", "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "provider": "Cloudflare Workers AI",
+      "where": "Evals: golden map questions, the live-tool behaviour pack and plain-English SQL (AI-039)", "when": "Daily on a dated sample sized for the free allowance, on main pushes that change the live tools while no ANTHROPIC_API_KEY exists, and on a manual run with --model workers-ai; scores reported, not gating",
+      "config": "No secret: /api/eval-model accepts only the evals workflow on main by its GitHub OIDC token; EVAL_MODELS lists the allowed models",
+      "phase": "CI",
+      "evidence": [
+        { "file": "evals/proxy/eval_model.mjs", "match": "export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'" },
+        { "file": ".github/workflows/evals.yml", "match": "node evals/run.mjs --quiet --model workers-ai" }
       ]
     },
     {

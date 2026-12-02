@@ -95,11 +95,18 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
         if have is None:
             item["action"] = "create"
         else:
-            d = diff(want, {k: have.get(k) for k in want})
+            ro = getattr(adapter, "READBACK_ONLY", ())   # checked on read-back, never a reason to write (TB-007)
+            d = diff({k: x for k, x in want.items() if k not in ro}, {k: have.get(k) for k in want if k not in ro})
+            for k in ro:
+                if k in have and have[k] != want[k]:
+                    item["warnings"].append(f"in the tenant {k} is {have[k]}, not {want[k]}; Tenant Build does not change it")
             item["action"] = "update" if d else "same"
             if d:
                 item["changes"] = d
-            if d and have.get("_unowned") and not opts.get("allow_unowned_replace"):
+            why = d and getattr(adapter, "refuse_update", None) and adapter.refuse_update(key, have, want, opts)
+            if why:   # an update the adapter never sends (TB-007: a reorganisation stays with people)
+                item["action"], item["reason"] = "blocked", why
+            if item["action"] == "update" and have.get("_unowned") and not opts.get("allow_unowned_replace"):
                 item["action"] = "blocked"
                 item["reason"] = (f"An update sends the whole record, and this {tmpl['object']} also holds {sorted(have['_unowned'])} "
                                   "that the template does not carry, so they would be cleared. Rerun with allow_unowned_replace "
@@ -226,8 +233,17 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             tmpl = T.load(step["template"])
             adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
             rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+            for col, val in (step.get("fixed") or {}).items():   # e.g. one organisation type per step
+                bad = [r for r in rows if r["values"].get(col) != val]
+                rows = [r for r in rows if r not in bad]
+                rejects = sorted(rejects + [{"line": r["line"], "key": T.row_key(tmpl, r["values"]),
+                                             "errors": [f"{col}: this step loads only {val}, not {r['values'].get(col)}"]} for r in bad],
+                                 key=lambda x: x.get("line", 0))
             svc = step["operation"].split(".")[0]
             existing, seen = read_all(client, svc, adapter)
+            if hasattr(adapter, "arrange"):   # parent first; a row whose parent can't exist is rejected with the reason
+                rows, more = adapter.arrange(rows, existing, {r.get("key") for r in rejects})
+                rejects = sorted(rejects + more, key=lambda x: x.get("line", 0))
             auto = auto_complete_allowed(step["operation"], req.get("tenant"))
             draft = ops[step["operation"]].get("tier") == "draft_only" and not auto
             items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto, "_draft": draft})
