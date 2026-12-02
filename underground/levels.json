@@ -1,0 +1,45 @@
+{
+  "_comment": "The map's underground (MAP-040): how data gets into and out of each table, in levels by how open the access is. Level 1 sits just below the street and anyone with an API client can use it; the last level only Workday's own implementation tooling can use. Our own words. underground/build.py turns this, the published map data and the engine's integration patterns into underground/routes.json. Public file: types and operations only, never tenant names or records.",
+  "levels": [
+    {
+      "id": "rest", "name": "Public REST APIs",
+      "who": "Anyone with an API client registered in the tenant and an OAuth scope for the functional area.",
+      "how": "Documented JSON endpoints under /ccx/api, one resource per path. The newest and most open way in."
+    },
+    {
+      "id": "soap", "name": "Public SOAP web services",
+      "who": "An integration system user whose security group has Get or Put access to the operation's domains.",
+      "how": "Versioned, published web services (Get, Put, Submit, Import). Workday's own implementation tooling loads many components through these too."
+    },
+    {
+      "id": "connectors", "name": "Reports and delivered connectors",
+      "who": "Someone with integration or report admin rights builds a report or integration system in the tenant. It runs as an integration system user.",
+      "how": "Reports as a web service (RaaS), EIBs, Core Connectors, payroll interfaces and Cloud Connect. Each one rides on the levels above."
+    },
+    {
+      "id": "custom", "name": "Custom builds",
+      "who": "A developer with the extra tooling or licence: Workday Studio, Orchestrate or Extend.",
+      "how": "Code or low-code flows that call the levels above from inside Workday's integration cloud."
+    },
+    {
+      "id": "implementer", "name": "Implementer-only services",
+      "who": "Only Workday's own implementation tooling: implementation suites and tenant-to-tenant loads.",
+      "how": "Versioned but not public implementation services. Nobody else can call them, so for a migration they are manual tasks in the user interface unless a public operation covers the same object."
+    }
+  ],
+  "_connectors_comment": "One station per integration pattern in engine/knowledge/patterns.yaml (the pattern id must exist there). reach says which tables it can touch: ops (apis.parquet names), segments (web service names), subareas, writes (every public SOAP operation that changes data) or areas (any table in the area, drawn to the district rather than each building).",
+  "connectors": [
+    { "pattern": "raas_external_pull", "level": "connectors", "name": "Report as a service (RaaS)", "does": "A custom report, enabled as a web service, read over REST or SOAP by an outside job. Reaches any business object a report data source covers.", "reach": { "areas": ["HR", "Finance", "PSA", "Platform", "Shared"] } },
+    { "pattern": "eib_outbound", "level": "connectors", "name": "EIB outbound", "does": "Runs a custom report and delivers the file. Reaches whatever the report reads.", "reach": { "areas": ["HR", "Finance", "PSA", "Platform", "Shared"] } },
+    { "pattern": "eib_inbound", "level": "connectors", "name": "EIB inbound", "does": "Loads a spreadsheet through one public Put, Submit or Import operation per tab, so it reaches every table those operations write.", "reach": { "writes": true } },
+    { "pattern": "core_connector_worker", "level": "connectors", "name": "Core Connector: Worker", "does": "Delivered worker extract with change detection, built on Get Workers.", "reach": { "ops": ["human_resources_get_workers", "staffing_get_workers"] } },
+    { "pattern": "core_connector_other", "level": "connectors", "name": "Other Core Connectors", "does": "Delivered extracts for positions, job postings and organisations.", "reach": { "ops": ["staffing_get_positions", "recruiting_get_positions", "recruiting_get_job_postings", "human_resources_get_organizations", "staffing_get_organizations", "recruiting_get_organizations", "financial_management_get_organizations"] } },
+    { "pattern": "peci_payroll", "level": "connectors", "name": "Payroll effective change (PECI)", "does": "Delivered change file for a third-party payroll, with every effective-dated change.", "reach": { "subareas": ["Payroll"], "segments": ["Payroll Interface"] } },
+    { "pattern": "picof_payroll", "level": "connectors", "name": "Payroll interface (PICOF)", "does": "The older delivered payroll file, top of stack changes only.", "reach": { "subareas": ["Payroll"], "segments": ["Payroll Interface"] } },
+    { "pattern": "cloud_connect_benefits", "level": "connectors", "name": "Cloud Connect for Benefits", "does": "Packaged carrier feeds (834-style) with benefits change detection.", "reach": { "subareas": ["Compensation & Benefits"], "segments": ["Benefits Administration"] } },
+    { "pattern": "document_transformation", "level": "connectors", "name": "Document Transformation", "does": "Reshapes another integration's file (XSLT or XTT). It touches no tables of its own.", "reach": {} },
+    { "pattern": "workday_studio", "level": "custom", "name": "Workday Studio", "does": "Custom code integrations that can call any public operation and report.", "reach": { "areas": ["HR", "Finance", "PSA", "Platform", "Shared"] } },
+    { "pattern": "workday_orchestrate", "level": "custom", "name": "Workday Orchestrate", "does": "Low-code orchestrations over the public APIs and reports.", "reach": { "areas": ["HR", "Finance", "PSA", "Platform", "Shared"] } },
+    { "pattern": "workday_extend_app", "level": "custom", "name": "Workday Extend app", "does": "Custom apps with their own business objects, reading and writing Workday through the public APIs.", "reach": { "areas": ["HR", "Finance", "PSA", "Platform", "Shared"] } }
+  ]
+}
