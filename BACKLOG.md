@@ -1718,7 +1718,7 @@ Personas: chro, cfo, ceo. From wishes: CHRO-23. Depends on: HR-001. Evidence: bl
 
 ### HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** bp_task has assignee_role and assignee_person_id with no rule tying one to the other and no on-behalf-of column for the delegation HR-003 promises. assignment.manager_employment_id and org_unit.manager_position_id give two different answers to 'who is the manager', and design.md says nothing about vacancy, escalation or delegation. HR-003, PSA-004 and AI-002 are about to build on bp_task, so tasks routed to role 'manager' can land on nobody or on the person asking.
 
