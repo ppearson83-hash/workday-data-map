@@ -209,6 +209,31 @@ def credits_section(c: dict) -> str:
             + f'<p class="use-small">Rate card: <a href="{e(rc["source"])}">{e(rc["source"])}</a>. Rates for skills Workday marks as not generally available may change.</p></section>')
 
 
+def worth_section(w: dict) -> str:
+    if not w["rows"] and not w["skipped"]:
+        return ""
+    cur = e(w["currency"])
+    vb = {"worth it": "good", "not worth it": "serious", "depends": "warning", "needs price": "neutral"}
+    rows = [{"a": f'{e(r["agent"])} <span class="use-small">({e(r["status"])})</span>',
+             "p": e(", ".join(f'{x["process"]} ({x["people_started"]:,})' for x in r["processes"])),
+             "m": e(r["meter_label"]), "c": f'{r["credits"]["low"]:,} to {r["credits"]["high"]:,}',
+             "h": f'{r["hours"]["low"]:,} to {r["hours"]["high"]:,}',
+             "v": f'{cur} {fmt(r["time_value"]["low"])} to {fmt(r["time_value"]["high"])}',
+             "k": (f'{cur} {fmt(r["credit_cost"]["low"])} to {fmt(r["credit_cost"]["high"])}' if r.get("credit_cost")
+                   else f'{r["credits_per_hour_saved"]["best"]} to {r["credits_per_hour_saved"]["worst"]} credits per hour saved'),
+             "d": badge(vb.get(r["verdict"], "neutral"), r["verdict"].capitalize())} for r in w["rows"]]
+    skipped = "; ".join(f'{x["agent"]}: {x["reason"]}' for x in w["skipped"])
+    return (f'<section class="ds-section" aria-labelledby="h-worth"><div class="ds-section__head"><h2 id="h-worth">5. Is this agent worth it</h2>'
+            f'<p>For each agent, the credits it would use on the people-started work it could take, against the time that work costs now. '
+            f'{e(w["assumptions"])} Every figure here is an assumption to test with a pilot.</p></div>'
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if w["illustrative"] else "")
+            + table([("a", "Agent", False), ("p", "Processes (people-started, 12 months)", False), ("m", "Meter", False),
+                     ("c", "Credits a year", True), ("h", "Hours saved", True), ("v", "Time value", True),
+                     ("k", "Credit cost" if w["price_per_credit"] else "Cost", True), ("d", "Verdict", False)], rows, "Agents: credits against time saved")
+            + (f'<p class="use-small">Not assessed: {e(skipped)}.</p>' if skipped else "")
+            + '<p class="use-small">Time freed is capacity, not a cash saving, unless the customer banks it. A verdict needs a price per credit from the order form.</p></section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -286,5 +311,6 @@ def render(m: dict) -> str:
 <h3>API sign-ons by account</h3><p class="use-small">OAuth 2.0 sign-ons and Web Services sign-ons: API clients and integration system users. Workday keeps sign-on history for a limited window, so the daily snapshot keeps it.</p>
 {table([('a', 'Account', False), ('t', 'Sign-ons', True), ('m', 'Last months', False)], so_rows, 'API sign-ons')}</section>
 {credits_section(m['credits']) if m.get('credits') else ''}
+{worth_section(m['agent_worth']) if m.get('agent_worth') else ''}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""

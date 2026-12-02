@@ -282,3 +282,39 @@ def test_card_without_api_meter_or_hints(tmp_path, cap):
         page.render(model.build_model(cap))
     finally:
         credits.load_card()
+
+
+# ---- Is this agent worth it (USE-010) ----
+from usage import worth
+
+
+def test_agent_worth_rows_and_verdicts(cap):
+    w = model.build_model(cap, contract={"price_per_credit": 1, "agent_meters": {"Sample Expense Agent": "selfservice_action"}})["agent_worth"]
+    rec = next(r for r in w["rows"] if r["agent"] == "Sample Recruiting Agent")
+    assert rec["processes"][0]["process"] == "Job Application"
+    pv = rec["people_started"]
+    assert rec["units"] == {"low": round(pv * 0.2), "high": round(pv * 0.6)}
+    assert rec["credits"]["high"] == round(credits.credits_for("recruiting_grade", pv * 0.6))
+    assert rec["verdict"] in ("worth it", "not worth it", "depends")
+    assert w["illustrative"]
+    cheap = model.build_model(cap, contract={"price_per_credit": 0.0001})["agent_worth"]
+    assert next(r for r in cheap["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"] == "worth it"
+    dear = model.build_model(cap, contract={"price_per_credit": 1000})["agent_worth"]
+    assert next(r for r in dear["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"] == "not worth it"
+
+
+def test_agent_worth_without_price_or_meter(cap):
+    w = model.build_model(cap)["agent_worth"]
+    assert all(r["verdict"] == "needs price" for r in w["rows"])
+    assert {"agent": "Sample Expense Agent", "status": "active", "reason": "no meter on the rate card"} in w["skipped"]
+    html = page.render(model.build_model(cap))
+    assert "5. Is this agent worth it" in html and "credits per hour saved" in html
+
+
+def test_agent_worth_escapes_names(cap):
+    c = copy.deepcopy(cap)
+    for r in c["allAgentDefinitions"]["rows"]:
+        if "Recruiting" in r["agent"]["descriptor"]:
+            r["agent"]["descriptor"] += " <b>x</b>"
+    html = page.render(model.build_model(c))
+    assert "<b>x</b>" not in html and "&lt;b&gt;x" in html
