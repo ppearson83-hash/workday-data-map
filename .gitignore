@@ -15,3 +15,7 @@ snapshots/
 !/assessment/snapshots/
 native_audit_salt
 capture/out/
+# SEC-035: raw Workday exports are private (/mnt/project-files/pipeline-source/); only SOURCES.json is tracked
+/pipeline/source/*
+!/pipeline/source/SOURCES.json
+*.xlsx

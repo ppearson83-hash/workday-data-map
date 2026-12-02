@@ -6,7 +6,7 @@ they state facts about Workday's product, they do so in our own words.
 
 That licence does not cover material copied or derived from Workday material, as listed in
 security/rights/register.csv:
-- the Core Workday Catalog export and the Workday MCP tool catalogue (pipeline/source/);
+- the Core Workday Catalog export and the Workday MCP tool catalogue (not in this repository: kept in a private store, SEC-035; pipeline/source/SOURCES.json records them);
 - data built from them and from the knowledge bases (data/ and mcp/data/), including catalog column descriptions
   copied verbatim;
 - the knowledge base snapshots (kb/snapshot/) where they restate Workday's public web service schemas, documentation
