@@ -188,9 +188,12 @@ class Session:
         if dec_text:
             with open(os.path.join(folder, 'decisions.yaml'), 'w', encoding='utf-8') as f:
                 f.write(dec_text)
-        if signoff_text:
+        signoff_doc = _yaml(signoff_text, 'signoff', required=False)
+        if signoff_doc.get('sensitive_optional'):
+            # Only the INT-016 agreement is taken from the caller. Signatures and the mapping hash never are, so a
+            # compile run can never produce a folder the runtime treats as signed off (INT-015).
             with open(os.path.join(folder, 'signoff.yaml'), 'w', encoding='utf-8') as f:
-                f.write(signoff_text)
+                f.write(yaml.safe_dump({'sensitive_optional': signoff_doc['sensitive_optional']}))
         try:
             r = build.run(folder)
         except BaseException:
@@ -216,7 +219,7 @@ class Session:
 
 _SPEC = {'type': 'string', 'description': 'The Interface Spec Model spec, as YAML text (engine/schemas).'}
 _DEC = {'type': 'string', 'description': 'Optional decisions.yaml text: transform maps, defaults, send reasons, test parameters.'}
-_SIGNOFF = {'type': 'string', 'description': 'Optional signoff.yaml text: sensitive_optional lists special-category, bank or government id fields the integration sign-off agreed to send (INT-015, INT-016).'}
+_SIGNOFF = {'type': 'string', 'description': 'Optional signoff.yaml text. Only sensitive_optional is used: the special-category, bank or government id fields the integration sign-off agreed to send (INT-016). Signatures are never taken from a tool call.'}
 TOOLS = {
     'check_spec': {'run': Session.check_spec, 'desc': 'Check a supplier spec against the Interface Spec Model and list fields marked unsure. Same as `python -m ie check-spec`.',
                    'schema': {'spec': _SPEC}, 'required': ['spec']},
