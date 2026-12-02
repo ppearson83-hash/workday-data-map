@@ -59,7 +59,8 @@
   "name": "MCP and AI platform",
   "owns": [
    "mcp/",
-   "api/"
+   "api/",
+   "evals/"
   ],
   "areas": [
    "ai-platform"

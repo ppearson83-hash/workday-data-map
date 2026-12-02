@@ -53,7 +53,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | # | Field | Source | Ops | Match | Confidence |
 |---|---|---|---|---|---|
 {% for r in mapping.fields %}
-| {{ r.seq }} | {{ r.name }} | {% if r.source.kind == 'workday' %}`wd:{{ r.alias }}`{% elif r.source.kind == 'parameter' %}`$p_{{ r.source.name }}`{% elif r.source.kind == 'constant' %}`'{{ r.source.value }}'`{% else %}*{{ r.source.kind }}*{% endif %} | {{ r.transform | ops }} | {{ r.match }} | {{ r.source.confidence }} |
+| {{ r.seq }} | {{ r.name }} | {% if r.source.kind == 'workday' %}`wd:{{ r.alias }}`{% elif r.source.kind == 'parameter' %}`$p_{{ r.source.name }}`{% elif r.source.kind == 'constant' %}`'{{ r.source.value }}'`{% elif r.source.kind == 'aggregate' %}`{{ 'count(Report_Entry)' if r.source.fn == 'count' else 'sum_' ~ r.source.of ~ '(Report_Entry)' }}`{% else %}*{{ r.source.kind }}*{% endif %} | {{ r.transform | ops }} | {{ r.match }} | {{ r.source.confidence }} |
 {% endfor %}
 
 ## 5. Output

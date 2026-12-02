@@ -3,6 +3,7 @@ Input: the custom report's RaaS XML (wd:Report_Data/wd:Report_Entry). Output: th
 XSLT 1.0 on purpose: libxslt can test it here, and Workday's Saxon runs 1.0 stylesheets unchanged."""
 from html import escape
 from .transforms import date_parts, UP, LO
+from .runtime import layout, record_rows
 
 
 def lit(s):
@@ -25,6 +26,11 @@ def ops_xml(row, ind):
         out.append(f'<xsl:variable name="v0" select="{a(f"string(({al}/@wd:Descriptor | {al}[not(@wd:Descriptor)])[1])")}"/>')
     elif s['kind'] == 'parameter':
         out.append(f'<xsl:variable name="v0" select="string($p_{s["name"]})"/>')
+    elif s['kind'] == 'aggregate' and s['fn'] == 'count':
+        out.append('<xsl:variable name="v0" select="string(count(/wd:Report_Data/wd:Report_Entry))"/>')
+    elif s['kind'] == 'aggregate' and s['fn'] == 'sum':
+        out.append(f'<xsl:variable name="v0"><xsl:call-template name="sum_{s["of"]}">'
+                   f'<xsl:with-param name="nodes" select="/wd:Report_Data/wd:Report_Entry"/></xsl:call-template></xsl:variable>')
     elif s['kind'] == 'constant':
         out.append(f'<xsl:variable name="v0" select="{a(lit(s.get("value", "")))}"/>')
     else:
@@ -64,16 +70,61 @@ def ops_xml(row, ind):
     return ind + f'\n{ind}'.join(out), last
 
 
+def record_xml(rec, rows, fields, t, d, ind):
+    """One output line for one record (header, detail or trailer): every field, then the line ending."""
+    L = []
+    for i, r in enumerate(rows):
+        body, last = ops_xml(r, ind + '    ')
+        L.append(f'{ind}<!-- {r["seq"]} {r["name"]} <- {r["source"].get("raas_field") or r["source"]["kind"]} -->')
+        if t == 'csv':
+            L.append(f'{ind}<xsl:call-template name="cell"><xsl:with-param name="v">\n{body}\n{ind}    <xsl:value-of select="{last}"/>\n{ind}  </xsl:with-param></xsl:call-template>')
+            if i < len(rows) - 1:
+                L.append(f'{ind}<xsl:value-of select="{a(lit(d))}"/>')
+        else:
+            f = fields[(rec['id'], r['field_id'])]
+            n = f['position']['length']
+            tpl = 'padzero' if f.get('pad') == 'zero' else 'padright'
+            L.append(f'{ind}<xsl:call-template name="{tpl}"><xsl:with-param name="n" select="{n}"/><xsl:with-param name="v">\n{body}\n{ind}    <xsl:value-of select="{last}"/>\n{ind}  </xsl:with-param></xsl:call-template>')
+    L.append(f'{ind}<xsl:value-of select="$NL"/>')
+    return L
+
+
+def sum_template(row):
+    """Control total over the detail rows (INT-004): each row's value is computed with the detail field's own
+    transform, as written to the file; blanks and non-numbers are skipped, exactly like runtime.aggregates.
+    Divide and conquer, so recursion depth is log2(rows) and large files stay far below libxslt's depth limit."""
+    name, (body, last) = f"sum_{row['field_id']}", ops_xml(row, '          ')
+    return [f'  <xsl:template name="{name}"><xsl:param name="nodes"/>',
+            '    <xsl:variable name="n" select="count($nodes)"/>',
+            '    <xsl:choose>',
+            '      <xsl:when test="$n = 0">0</xsl:when>',
+            '      <xsl:when test="$n = 1">',
+            '        <xsl:variable name="one"><xsl:for-each select="$nodes">', body,
+            f'          <xsl:value-of select="{last}"/>', '        </xsl:for-each></xsl:variable>',
+            "        <xsl:choose><xsl:when test=\"string(number($one)) = 'NaN'\">0</xsl:when>"
+            '<xsl:otherwise><xsl:value-of select="number($one)"/></xsl:otherwise></xsl:choose>',
+            '      </xsl:when>',
+            '      <xsl:otherwise>',
+            '        <xsl:variable name="h" select="floor($n div 2)"/>',
+            f'        <xsl:variable name="a"><xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &lt;= $h]"/></xsl:call-template></xsl:variable>',
+            f'        <xsl:variable name="b"><xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &gt; $h]"/></xsl:call-template></xsl:variable>',
+            '        <xsl:value-of select="number($a) + number($b)"/>',
+            '      </xsl:otherwise>',
+            '    </xsl:choose>',
+            '  </xsl:template>']
+
+
 def compile_xslt(spec, mapping, report_name):
     fmt = spec['format']
     t = fmt['type']
-    if t not in ('csv', 'fixed') or len(spec['records']) != 1:
-        return None  # json / multi-record specs run on the generic runtime instead
-    rows = sorted([r for r in mapping['fields'] if r['record'] == spec['records'][0]['id']], key=lambda r: r['seq'] or 0)
-    fields = {f['id']: f for f in spec['records'][0]['fields']}
+    if t not in ('csv', 'fixed'):
+        return None  # json / xml specs run on the generic runtime instead
+    heads, det, tails = layout(spec)
+    rows = record_rows(mapping, det['id'])
+    fields = {(rec['id'], f['id']): f for rec in spec['records'] for f in rec['fields']}
     nl = '&#13;&#10;' if fmt.get('line_ending', 'crlf') == 'crlf' else '&#10;'
     d, q = fmt.get('delimiter', ','), fmt.get('quote', '"')
-    params = sorted({r['source']['name'] for r in rows if r['source']['kind'] == 'parameter'})
+    params = sorted({r['source']['name'] for r in mapping['fields'] if r['source']['kind'] == 'parameter'})
     L = ['<?xml version="1.0" encoding="UTF-8"?>',
          f'<!-- Generated by the spec-to-integration engine from {spec["spec_id"]}. Do not hand-edit: change mapping/decisions and regenerate. -->',
          f'<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:wd="urn:com.workday.report/{report_name}">',
@@ -83,20 +134,17 @@ def compile_xslt(spec, mapping, report_name):
     if t == 'csv' and fmt.get('header_row'):
         hdr = d.join(r['name'] for r in rows)
         L.append(f'    <xsl:value-of select="{a(lit(hdr))}"/><xsl:value-of select="$NL"/>')
+    for h in heads:
+        L += [f'    <!-- header record {h["id"]} -->'] + record_xml(h, record_rows(mapping, h['id']), fields, t, d, '    ')
     L.append('    <xsl:for-each select="wd:Report_Data/wd:Report_Entry">')
-    for i, r in enumerate(rows):
-        body, last = ops_xml(r, '          ')
-        L.append(f'      <!-- {r["seq"]} {r["name"]} <- {r["source"].get("raas_field") or r["source"]["kind"]} -->')
-        if t == 'csv':
-            L.append(f'      <xsl:call-template name="cell"><xsl:with-param name="v">\n{body}\n          <xsl:value-of select="{last}"/>\n        </xsl:with-param></xsl:call-template>')
-            if i < len(rows) - 1:
-                L.append(f'      <xsl:value-of select="{a(lit(d))}"/>')
-        else:
-            f = fields[r['field_id']]
-            n = f['position']['length']
-            tpl = 'padzero' if f.get('pad') == 'zero' else 'padright'
-            L.append(f'      <xsl:call-template name="{tpl}"><xsl:with-param name="n" select="{n}"/><xsl:with-param name="v">\n{body}\n          <xsl:value-of select="{last}"/>\n        </xsl:with-param></xsl:call-template>')
-    L += ['      <xsl:value-of select="$NL"/>', '    </xsl:for-each>', '  </xsl:template>']
+    L += record_xml(det, rows, fields, t, d, '      ')
+    L.append('    </xsl:for-each>')
+    for tr in tails:
+        L += [f'    <!-- trailer record {tr["id"]} -->'] + record_xml(tr, record_rows(mapping, tr['id']), fields, t, d, '    ')
+    L.append('  </xsl:template>')
+    drows = {r['field_id']: r for r in rows}
+    for of in sorted({r['source']['of'] for r in mapping['fields'] if r['source']['kind'] == 'aggregate' and r['source']['fn'] == 'sum'}):
+        L += sum_template(drows[of])
     # csv quoting identical to runtime.csv_cell: quote when the value holds delimiter, quote, CR or LF; double inner quotes
     L += [f'''  <xsl:template name="cell"><xsl:param name="v"/>
     <xsl:choose>
