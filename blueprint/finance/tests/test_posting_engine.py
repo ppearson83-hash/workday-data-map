@@ -258,7 +258,7 @@ def test_the_outbox_record_is_rebuilt_not_copied(db):
     bad_source = journal()
     bad_source['header']['journal_source'] = 'x' * 50
     r = db.post(bad_source, check=False)
-    assert r.returncode != 0 and 'is not a known source' in r.stderr
+    assert r.returncode != 0 and 'cannot post xxxx' in r.stderr          # refused before the plan's allow-list
 
 
 def copy_with_version(doc, n):
@@ -318,3 +318,10 @@ def test_review_two_lows(db):
     sub['header']['journal_source'] = 'supplier_invoice'
     r = db.post(sub, check=False)
     assert r.returncode != 0 and 'cannot post supplier_invoice journals' in r.stderr
+
+
+def test_the_plan_refuses_unknown_sources(db):
+    doc = journal()
+    doc['header']['journal_source'] = 'x' * 50
+    plan = json.loads(db.val(f"select fin_post_plan($j${json.dumps(doc)}$j$::jsonb, '[]', '{{\"period\": \"2026-12\", \"gl\": \"open\"}}')"))
+    assert any('is not a known source' in e for e in plan['errors'])
