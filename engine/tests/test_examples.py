@@ -95,6 +95,14 @@ def test_changing_a_detail_row_changes_the_trailer_in_both_targets():
     assert added[1] == '7' and Decimal(added[2]) - Decimal(after[2]) == Decimal('50000.00')
 
 
+def test_large_file_totals_in_both_targets():
+    # the XSLT sum must not recurse once per row: libxslt stops at depth 3000
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 5000, spec=spec)
+    t = trailer(both(entries))
+    assert t[1] == '5000' and t[2] == f"{sum(Decimal(e['annual_salary']) for e in entries):.2f}"
+
+
 def test_blank_and_unformatted_detail_amounts_total_the_same_in_both_targets():
     spec, mapping, both = census()
     entries, _ = testdata.generate(mapping, 4, spec=spec)

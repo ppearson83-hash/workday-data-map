@@ -95,24 +95,24 @@
       </xsl:with-param></xsl:call-template>
     <xsl:value-of select="$NL"/>
   </xsl:template>
-  <xsl:template name="sum_annual_salary"><xsl:param name="nodes"/><xsl:param name="acc" select="0"/>
+  <xsl:template name="sum_annual_salary"><xsl:param name="nodes"/>
+    <xsl:variable name="n" select="count($nodes)"/>
     <xsl:choose>
-      <xsl:when test="$nodes">
-        <xsl:variable name="one"><xsl:for-each select="$nodes[1]">
+      <xsl:when test="$n = 0">0</xsl:when>
+      <xsl:when test="$n = 1">
+        <xsl:variable name="one"><xsl:for-each select="$nodes">
           <xsl:variable name="v0" select="string((wd:annual_salary/@wd:Descriptor | wd:annual_salary[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:for-each></xsl:variable>
-        <xsl:choose>
-          <xsl:when test="string(number($one)) = 'NaN'">
-            <xsl:call-template name="sum_annual_salary"><xsl:with-param name="nodes" select="$nodes[position() &gt; 1]"/><xsl:with-param name="acc" select="$acc"/></xsl:call-template>
-          </xsl:when>
-          <xsl:otherwise>
-            <xsl:call-template name="sum_annual_salary"><xsl:with-param name="nodes" select="$nodes[position() &gt; 1]"/><xsl:with-param name="acc" select="$acc + number($one)"/></xsl:call-template>
-          </xsl:otherwise>
-        </xsl:choose>
+        <xsl:choose><xsl:when test="string(number($one)) = 'NaN'">0</xsl:when><xsl:otherwise><xsl:value-of select="number($one)"/></xsl:otherwise></xsl:choose>
       </xsl:when>
-      <xsl:otherwise><xsl:value-of select="$acc"/></xsl:otherwise>
+      <xsl:otherwise>
+        <xsl:variable name="h" select="floor($n div 2)"/>
+        <xsl:variable name="a"><xsl:call-template name="sum_annual_salary"><xsl:with-param name="nodes" select="$nodes[position() &lt;= $h]"/></xsl:call-template></xsl:variable>
+        <xsl:variable name="b"><xsl:call-template name="sum_annual_salary"><xsl:with-param name="nodes" select="$nodes[position() &gt; $h]"/></xsl:call-template></xsl:variable>
+        <xsl:value-of select="number($a) + number($b)"/>
+      </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
   <xsl:template name="cell"><xsl:param name="v"/>

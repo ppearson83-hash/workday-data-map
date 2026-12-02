@@ -92,23 +92,24 @@ def record_xml(rec, rows, fields, t, d, ind):
 def sum_template(row):
     """Control total over the detail rows (INT-004): each row's value is computed with the detail field's own
     transform, as written to the file; blanks and non-numbers are skipped, exactly like runtime.aggregates.
-    Tail-recursive, one call per detail row."""
+    Divide and conquer, so recursion depth is log2(rows) and large files stay far below libxslt's depth limit."""
     name, (body, last) = f"sum_{row['field_id']}", ops_xml(row, '          ')
-    return [f'  <xsl:template name="{name}"><xsl:param name="nodes"/><xsl:param name="acc" select="0"/>',
+    return [f'  <xsl:template name="{name}"><xsl:param name="nodes"/>',
+            '    <xsl:variable name="n" select="count($nodes)"/>',
             '    <xsl:choose>',
-            '      <xsl:when test="$nodes">',
-            '        <xsl:variable name="one"><xsl:for-each select="$nodes[1]">', body,
+            '      <xsl:when test="$n = 0">0</xsl:when>',
+            '      <xsl:when test="$n = 1">',
+            '        <xsl:variable name="one"><xsl:for-each select="$nodes">', body,
             f'          <xsl:value-of select="{last}"/>', '        </xsl:for-each></xsl:variable>',
-            '        <xsl:choose>',
-            "          <xsl:when test=\"string(number($one)) = 'NaN'\">",
-            f'            <xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &gt; 1]"/><xsl:with-param name="acc" select="$acc"/></xsl:call-template>',
-            '          </xsl:when>',
-            '          <xsl:otherwise>',
-            f'            <xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &gt; 1]"/><xsl:with-param name="acc" select="$acc + number($one)"/></xsl:call-template>',
-            '          </xsl:otherwise>',
-            '        </xsl:choose>',
+            "        <xsl:choose><xsl:when test=\"string(number($one)) = 'NaN'\">0</xsl:when>"
+            '<xsl:otherwise><xsl:value-of select="number($one)"/></xsl:otherwise></xsl:choose>',
             '      </xsl:when>',
-            '      <xsl:otherwise><xsl:value-of select="$acc"/></xsl:otherwise>',
+            '      <xsl:otherwise>',
+            '        <xsl:variable name="h" select="floor($n div 2)"/>',
+            f'        <xsl:variable name="a"><xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &lt;= $h]"/></xsl:call-template></xsl:variable>',
+            f'        <xsl:variable name="b"><xsl:call-template name="{name}"><xsl:with-param name="nodes" select="$nodes[position() &gt; $h]"/></xsl:call-template></xsl:variable>',
+            '        <xsl:value-of select="number($a) + number($b)"/>',
+            '      </xsl:otherwise>',
             '    </xsl:choose>',
             '  </xsl:template>']
 
