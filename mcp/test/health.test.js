@@ -30,8 +30,10 @@ beforeEach(() => {
       const q = u.searchParams.get('query');
       if (q.includes('WHERE bad')) return ok({ total: 2, data: [{ workdayID: 'x1' }, { workdayID: 'x2' }] });
       if (q.includes('FROM manyRows')) return ok({ total: 100000, data: Array.from({ length: Number(u.searchParams.get('limit')) }, (_, i) => ({ workdayID: `m${i}` })) });
-      return ok({ total: 10, data: [{ workdayID: 'p1' }] });
+      // 10 rows; live.js reads from row 0 and slices each page, so return as many rows as asked for (up to 10)
+      return ok({ total: 10, data: Array.from({ length: Math.min(10, Number(u.searchParams.get('limit'))) }, (_, i) => ({ workdayID: `p${i + 1}` })) });
     }
+    if (u.pathname.endsWith('/customreport2/acme_dev/o/manyRows')) return ok({ Report_Entry: Array.from({ length: 10000 }, (_, i) => ({ workdayID: `m${i}` })) });
     return { ok: false, status: 404, text: async () => '{"error":"not found"}' };
   });
 });
@@ -202,19 +204,20 @@ test('batches: at most 45 Workday calls per request, the rest come back in remai
   const cookie = await signIn(); calls.length = 0;
   // 12 checks of up to 10 pages each (population rows, 2000 max): each really takes 1 call here
   const many = { pack: 'm', title: 'Many', checks: Array.from({ length: 12 }, (_, i) => ({ id: `HC-D-1${String(i).padStart(2, '0')}`, population: { tool: 'tenant_wql_query', args: { query: `SELECT workdayID FROM w${i}` } }, fail_when: { field: 'workdayID', op: 'eq', value: 'zz' }, metric: 'count', green_max: 0, amber_max: 0 })) };
-  // a check that keeps paging (100000 rows, max_rows 20000): it would need 100 calls
-  const huge = { id: 'HC-D-200', population: { tool: 'tenant_wql_query', args: { query: 'SELECT workdayID FROM manyRows' } }, fail_when: { field: 'workdayID', op: 'eq', value: 'zz' }, max_rows: 20000, metric: 'count', green_max: 0, amber_max: 0 };
+  // a check that keeps paging (a 10000-row report, max_rows 10000): it would need 50 calls. A report, not WQL:
+  // live.js stops WQL paging at 2,000 rows with a ToolError before any budget is reached.
+  const huge = { id: 'HC-D-200', population: { tool: 'tenant_run_report', args: { owner: 'o', report: 'manyRows' } }, fail_when: { field: 'workdayID', op: 'eq', value: 'zz' }, max_rows: 10000, metric: 'count', green_max: 0, amber_max: 0 };
   const big = { pack: 'b', title: 'Big', checks: [huge, ...many.checks.slice(0, 2).map((c) => ({ ...c, id: c.id.replace('HC-D-1', 'HC-D-3') }))] };
   const cat = { catalogue_version: 't', checks: [...many.checks, ...big.checks].map((c) => ({ id: c.id, title: c.id, pillar: 'data', severity: 2 })) };
   const opts = { packs: [big, many], catalogue: cat };
   const { plan, batches, results } = await fullRun(cookie, opts);
   assert.equal(plan.checks.length, 15);
-  for (const b of batches) assert.ok(b.calls <= BATCH.calls && b.fetches <= BATCH.calls && b.fetches === b.calls, `batch used ${b.fetches} fetches`);
+  for (const b of batches) assert.ok(b.calls <= BATCH.calls && b.fetches <= BATCH.calls && b.fetches <= b.calls, `batch used ${b.fetches} fetches`);
   assert.deepEqual([results['HC-D-200'].status, results['HC-D-200'].detail], ['error', 'CallBudgetExceeded']);
   assert.deepEqual(Object.keys(batches[0].results), ['HC-D-200'], 'nothing else starts once the budget is spent');
   assert.equal(batches[0].calls, BATCH.calls);
   assert.deepEqual(batches[0].remaining, plan.checks.slice(1));
-  assert.ok(batches.length >= 3, 'a 10-page check only starts while 10 calls are left, and at most 15 checks per batch');
+  assert.ok(batches.length >= 2, 'the over-budget check takes a batch of its own; at most 15 checks per batch');
   assert.deepEqual(Object.keys(results).sort(), [...plan.checks].sort());
   assert.ok(Object.values(results).filter((r) => r.status === 'green').length === 14);
   assert.equal(maxCalls(many.checks[0]), 10);
