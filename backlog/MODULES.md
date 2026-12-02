@@ -244,22 +244,21 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | in_progress | yes |
-| 2 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | proposed | yes |
-| 3 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | yes |
-| 4 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
-| 5 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
-| 6 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
-| 7 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on SEC-004 |
-| 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
-| 9 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
-| 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
-| 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, AI-012 |
-| 12 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | yes |
-| 13 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
-| 14 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 15 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 16 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 1 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | in_progress | yes |
+| 2 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | yes |
+| 3 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
+| 4 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
+| 5 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
+| 6 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on SEC-004 |
+| 7 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
+| 8 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 9 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
+| 10 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, AI-012 |
+| 11 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | yes |
+| 12 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
+| 13 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 14 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 15 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

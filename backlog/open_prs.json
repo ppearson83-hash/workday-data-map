@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
  },
  {
-  "number": 64,
-  "title": "Engine: one number rounding rule in the runtime and the XSLT (INT-027)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/64"
- },
- {
   "number": 65,
   "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
   "state": "Draft",
@@ -62,7 +56,31 @@
  {
   "number": 68,
   "title": "TH-001: production health score engine (versions, restatement, not-tested caps, parameter sets)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/68"
+ },
+ {
+  "number": 69,
+  "title": "FIN-024: Finance approving and viewing groups from Workday docs",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
+ },
+ {
+  "number": 70,
+  "title": "Private snapshot store off the public site (ASM-005)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/70"
+ },
+ {
+  "number": 71,
+  "title": "AI-029: owner decision pack, ranked by what each decision blocks",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/71"
+ },
+ {
+  "number": 72,
+  "title": "Keep real people out of sample files before a model reads them (SEC-022)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/72"
  }
 ]

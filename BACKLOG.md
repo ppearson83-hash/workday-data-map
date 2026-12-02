@@ -3823,7 +3823,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-26. Depends on: INT-021, FIN-019, FIN-
 
 ### INT-018 Build a second target from the same spec: source fields from the blueprint schema
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Every integration built today resolves only to Workday columns, so each one is more sunk cost tying the customer to Workday.
 
@@ -3960,7 +3960,7 @@ Personas: cio, chro, employee. From wishes: CHRO-20, EMP-18. Depends on: INT-001
 
 ### INT-027 Make the engine's number transform give the same result in the runtime and the XSLT
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.
 
