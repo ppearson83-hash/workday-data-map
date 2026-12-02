@@ -145,8 +145,15 @@
    "INT-023",
    "INT-024",
    "INT-025",
-   "INT-026"
-  ]
+   "INT-026",
+   "INT-029",
+   "INT-030",
+   "INT-031",
+   "INT-032",
+   "INT-033"
+  ],
+  "link": "https://claude.ai/artifact/NE5xzbgrK93V1vikgVxEZw",
+  "link_label": "Design"
  },
  {
   "key": "fabric",

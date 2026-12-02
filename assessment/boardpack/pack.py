@@ -30,10 +30,12 @@ sys.path[:0] = [str(ASM), str(ASM / "pricing"), str(ASM / "teamsheets")]
 import engine  # noqa: E402
 import price  # noqa: E402
 import report  # noqa: E402
+import interview  # noqa: E402
 import sheets  # noqa: E402
 
 PACKS = {"org_design": "Org design", "job_architecture": "Job architecture", "reward": "Reward",
          "pay_equity": "Pay equity", "data_quality": "Data quality"}
+CHECK_PACK = {c["id"]: c["pack"] for c in json.loads((ASM / "packs" / "people.json").read_text(encoding="utf-8"))["checks"]}
 LEVELS = {0: "Absent", 1: "Ad hoc", 2: "Defined", 3: "Managed", 4: "Optimised"}
 POINTS = {"green": 2, "amber": 1, "red": 0}
 SCORE_RULE = ("Each assessable check scores 2 when green, 1 when amber and 0 when red. The pack's score is "
@@ -123,13 +125,26 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
     for key, label in PACKS.items():
         rs = [r for r in people if r["pack"] == key]
         s, used = score(rs)
-        packs.append({"pack": key, "label": label, "score": s, "level": LEVELS.get(s) if s is not None else "Not scored",
+        skipped = [c for c, pk in CHECK_PACK.items() if pk == key and c in ((results.get("interview") or {}).get("skipped") or {})]
+        if skipped:
+            s = None
+        packs.append({"pack": key, "label": label, "score": s,
+                      # a pack with skipped checks is not scored: scoring the checks that ran would change its maturity
+                      # because of an answer, and answers only reorder findings
+                      "level": ("Skipped by the interview" if skipped and not rs else
+                                f"Not scored: {len(skipped)} check(s) skipped by the interview" if skipped else
+                                LEVELS.get(s) if s is not None else "Not scored"),
+                      "skipped": skipped,
                       "findings": [{"id": r["id"], "status": r["status"], "support_mark": support_mark(r, support)} for r in rs],
                       "counts": {k: sum(r["status"] == k for r in rs) for k in ("red", "amber", "green", "not_assessable")},
                       "assessed": len(used), "checks": len(rs)})
     shown = []
+    iv = results.get("interview")
+    order = {r["id"]: i for i, r in enumerate(interview.rank(results))}   # ASM-014: answers reorder, never restatus
     for r in sorted((r for r in people if r["status"] in ("red", "amber")),
-                    key=lambda r: (r["status"] != "red", list(PACKS).index(r["pack"]), r["id"])):
+                    key=lambda r: (order[r["id"]], r["status"] != "red", list(PACKS).index(r["pack"]), r["id"])) if iv else \
+            sorted((r for r in people if r["status"] in ("red", "amber")),
+                   key=lambda r: (r["status"] != "red", list(PACKS).index(r["pack"]), r["id"])):
         p = prices.get(r["id"], {})
         shown.append({"id": r["id"], "title": r["title"], "pack": PACKS[r["pack"]], "status": r["status"],
                       "metric": fmt_metric(r), "why": r.get("why_it_matters"), "todo": r.get("fix_hint"),
@@ -166,6 +181,9 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
                           **{k: f[k] for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")}} for f in excl],
             "excluded_money": {k: sum(f[k] for f in excl) for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")},
             "pay_definition": pricing["pay_definition"],
+            "interview": None if not iv else {"version": iv["version"], "answered": len(iv["answers"]),
+                                              "why": [w for w in iv["why"] if not w["why"].startswith("No change")],
+                                              "skipped": iv["skipped"], "digest": iv["digest"]},
             "annotations": {"teams": small(len(anns)), "by_kind": {k: small(v) for k, v in sorted(kinds.items())},
                             "findings": sorted({f for a in anns for f in a["findings"]}),
                             "unmatched": small(sum(not a["findings"] for a in anns))}}
@@ -195,7 +213,9 @@ def lines(doc):
     priced_in = [f["id"] for f in doc["findings"] if f["price"] and f["price"]["in_total"]]
     scored = [p for p in doc["packs"] if p["score"] is not None]
     lowest = [p for p in scored if p["score"] == min(q["score"] for q in scored)] if scored else []
-    out = [(f"{len(red)} red and {len(amb)} amber findings across {sum(p['checks'] for p in doc['packs'])} people checks.",
+    nskip = sum(len(p["skipped"]) for p in doc["packs"])
+    out = [(f"{len(red)} red and {len(amb)} amber findings across {sum(p['checks'] for p in doc['packs'])} people checks"
+            + (f" ({nskip} more skipped by the interview, listed below)." if nskip else "."),
             [f["id"] for f in red + amb])]
     if lowest:
         names = ", ".join(p["label"] for p in lowest)
@@ -214,6 +234,9 @@ def lines(doc):
         out.append(((f"{len(leave)} finding(s) cannot be fixed without leaving Workday." if leave else
                      "Every finding can be fixed in Workday; none needs you to leave it."),
                     leave or [f["id"] for f in doc["findings"]]))
+    if doc["interview"] and doc["findings"]:
+        out.append((f"Findings are ranked by severity and {doc['interview']['answered']} interview answers; "
+                    f"{doc['findings'][0]['id']} ranks first.", [f["id"] for f in doc["findings"]]))
     an = doc["annotations"]
     if an["findings"]:
         kinds = ", ".join(f"{v} {report.KINDS.get(k, k)}" for k, v in an["by_kind"].items())
@@ -258,6 +281,10 @@ def markdown(doc):
         if f["support_mark"]:
             o.append(f"- **Partly supported:** {f['support_mark']}.")
         o.append("")
+    if doc["interview"]:
+        o += ["## Interview", "", f"Questions {doc['interview']['version']}; the answers reorder findings and never change a status.", ""]
+        o += [f"- {w['question']} {w['answer']}: {w['why']}" for w in doc["interview"]["why"]]
+        o += [f"- Skipped {c}: {why}" for c, why in doc["interview"]["skipped"].items()] + [""]
     o += ["## Pay", "", doc["pay_definition"], "", "This pack names no person and carries no detail rows. "
           "Each manager has their own team sheet with the numbers for their organisation.", ""]
     return "\n".join(o)
@@ -325,7 +352,12 @@ def html_page(doc):
                  + (f'<p class="ids">{f["annotated"]} of the teams behind this finding carry an annotation; they are still counted.</p>'
                     if f["annotated"] else "")
                  + (f'<p class="flag">Partly supported: {e(f["support_mark"])}.</p>' if f["support_mark"] else "") + '</article>')
-    o.append(f'</div><p class="muted">{e(doc["pay_definition"])} This pack names no person and carries no detail rows.</p>'
+    o.append('</div>')   # end of the findings cards
+    if doc["interview"]:
+        o.append('<h2>Interview</h2><div class="panel"><p class="basis">The answers reorder findings and never change a status.</p><ul>'
+                 + "".join(f'<li>{e(w["question"])} {e(w["answer"])}: {e(w["why"])}</li>' for w in doc["interview"]["why"])
+                 + "".join(f'<li>Skipped {e(c)}: {e(why)}</li>' for c, why in doc["interview"]["skipped"].items()) + '</ul></div>')
+    o.append(f'<p class="muted">{e(doc["pay_definition"])} This pack names no person and carries no detail rows.</p>'
              f'</main><div id="tip"></div><script>{JS}</script></body></html>')
     return "".join(o)
 
