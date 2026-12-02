@@ -22,8 +22,9 @@ def pack_calls(store, as_of):
     for pk in capture.packs():
         for chk in pk["checks"]:
             used, missing = [], {}
-            capture.runner.run_check(chk, capture.store_call(store, missing, used), as_of)
-            out[chk["id"]] = {"pack": pk["pack"], "used": used, "missing": sorted(missing)}
+            res = capture.runner.run_check(chk, capture.store_call(store, missing, used), as_of)
+            # a replay that errored (a bulk part that cannot be trusted, a truncated read) did not capture the check
+            out[chk["id"]] = {"pack": pk["pack"], "used": used, "missing": sorted(missing), "ran": res["status"] in ("green", "amber", "red")}
     return out
 
 
@@ -48,7 +49,7 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
         row = {"id": c["id"], "title": c["title"], "pillar": c["pillar"], "severity": c["severity"], "query_type": c["query"]["type"]}
         p = packs.get(c["id"])
         r = reasons["checks"].get(c["id"], {})
-        if p and not p["missing"] and p["used"]:
+        if p and p["ran"] and not p["missing"] and p["used"]:
             row.update(status="captured", pack=p["pack"], files=[u["file"] for u in p["used"]],
                        captured_at=max(u["captured_at"] for u in p["used"]), rows=sum(u["rows"] for u in p["used"]))
         elif any(b in bulk and bulk[b]["status"] == "ok" for b in r.get("raw", [])):

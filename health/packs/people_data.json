@@ -2,41 +2,28 @@
  "pack": "people_data",
  "title": "People data and compliance",
  "catalogue_version": "0.2",
- "source_note": "Every check reads allActiveEmployees with a plain column list and no WHERE, and filters with fail_when. That costs more rows than a WHERE would, but the same query can then be answered offline from a bulk read of the source (health/capture.py bulk_call). No check reads a pay amount, a name, a date of birth or an identifier.",
+ "source_note": "Every check is two counts on allActiveEmployees: the failing rows by a WHERE, and the population. Only workdayID is selected, so no value of a worker (gender, pay position, pay group, country) leaves Workday; the WHERE names the fields. The WHEREs use only `is empty`, `=`, `<`, `>` joined by AND or by OR, which the offline replay can evaluate on a bulk read of the source (health/capture.py parse_where). Not yet run on a live tenant: record the calls with `capture.py plan` before trusting them there.",
  "checks": [
   {
    "id": "HC-D-014",
-   "title": "Active US employees with no Form I-9 on file",
+   "title": "Active US employees with no Form I-9 on file after the statutory window",
    "population": {
     "tool": "tenant_wql_query",
     "args": {
-     "query": "SELECT workdayID, workAddress_Country, hasFormI_9, hireDate FROM allActiveEmployees"
+     "query": "SELECT workdayID FROM allActiveEmployees"
     }
    },
-   "fail_when": {
-    "all": [
-     {
-      "field": "workAddress_Country",
-      "op": "eq",
-      "value": "United States of America"
-     },
-     {
-      "field": "hasFormI_9",
-      "op": "ne",
-      "value": true
-     },
-     {
-      "field": "hireDate",
-      "op": "older_than_days",
-      "value": 3
-     }
-    ]
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\" AND hasFormI_9 = false AND hireDate < \"{{as_of-3d}}\""
+    }
    },
    "metric": "count",
    "green_max": 0,
-   "amber_max": 3,
+   "amber_max": 0,
    "evidence_field": "workdayID",
-   "notes": "allActiveEmployees: workAddress_Country (text, Workday's delivered country name), hasFormI_9 (boolean), hireDate. US only: right-to-work documents of other countries are not checked. 3 calendar days stand in for the catalogue's 3 business days. A tenant that does not record Form I-9 in Workday at all fails for every US employee, which is what the check asks."
+   "notes": "allActiveEmployees: workAddress_Country (text, Workday's delivered country name), hasFormI_9 (boolean), hireDate. Every row counted was hired more than 3 days before the run date, so it is beyond the statutory window and the catalogue makes any such row red: amber_max is 0. The catalogue's amber (1 to 3 hires still inside their window) is not shown; such hires are simply not counted. US only: right-to-work documents of other countries are not checked. 3 calendar days stand in for 3 business days. A tenant that does not record Form I-9 in Workday at all fails for every US employee, which is what the check asks."
   },
   {
    "id": "HC-D-018",
@@ -44,26 +31,20 @@
    "population": {
     "tool": "tenant_wql_query",
     "args": {
-     "query": "SELECT workdayID, gender, compensationGrade FROM allActiveEmployees"
+     "query": "SELECT workdayID FROM allActiveEmployees"
     }
    },
-   "fail_when": {
-    "any": [
-     {
-      "field": "gender",
-      "op": "empty"
-     },
-     {
-      "field": "compensationGrade",
-      "op": "empty"
-     }
-    ]
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE gender is empty OR compensationGrade is empty"
+    }
    },
    "metric": "rate",
    "green_max": 0.01,
    "amber_max": 0.03,
    "evidence_field": "workdayID",
-   "notes": "Two of the catalogue's three attributes. Annualised base pay is left out on purpose so the check never reads a pay amount; add it as a WHERE ... is empty count when that matters more than the offline replay. Population is every active employee, not only UK and EU entities in scope of pay transparency reporting, and whether categories of equal value can be formed is not tested."
+   "notes": "Two of the catalogue's three attributes, tested for emptiness only: no gender value is read. Annualised base pay is left out so the check never touches a pay amount, even in a WHERE. Population is every active employee, not only UK and EU entities in scope of pay transparency reporting, and whether categories of equal value can be formed is not tested."
   },
   {
    "id": "HC-D-020",
@@ -71,38 +52,20 @@
    "population": {
     "tool": "tenant_wql_query",
     "args": {
-     "query": "SELECT workdayID, gender, costCenter, location, jobProfile, supervisoryOrganization FROM allActiveEmployees"
+     "query": "SELECT workdayID FROM allActiveEmployees"
     }
    },
-   "fail_when": {
-    "any": [
-     {
-      "field": "gender",
-      "op": "empty"
-     },
-     {
-      "field": "costCenter",
-      "op": "empty"
-     },
-     {
-      "field": "location",
-      "op": "empty"
-     },
-     {
-      "field": "jobProfile",
-      "op": "empty"
-     },
-     {
-      "field": "supervisoryOrganization",
-      "op": "empty"
-     }
-    ]
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE gender is empty OR costCenter is empty OR location is empty OR jobProfile is empty OR supervisoryOrganization is empty"
+    }
    },
    "metric": "rate",
    "green_max": 0.005,
    "amber_max": 0.02,
    "evidence_field": "workdayID",
-   "notes": "Five of the catalogue's six attributes: the manager is left out because the top of the organisation has none. One rate for any missing attribute, not one per attribute. The second half of the catalogue metric (workers or positions on inactive organisations or without a valid job profile) is not included."
+   "notes": "Five of the catalogue's six attributes, tested for emptiness only: the manager is left out because the top of the organisation has none. One rate for any missing attribute, not one per attribute. The second half of the catalogue metric (workers or positions on inactive organisations or without a valid job profile) is not included."
   },
   {
    "id": "HC-D-024",
@@ -110,28 +73,20 @@
    "population": {
     "tool": "tenant_wql_query",
     "args": {
-     "query": "SELECT workdayID, payRangePenetration FROM allActiveEmployees"
+     "query": "SELECT workdayID FROM allActiveEmployees"
     }
    },
-   "fail_when": {
-    "any": [
-     {
-      "field": "payRangePenetration",
-      "op": "lt",
-      "value": 0
-     },
-     {
-      "field": "payRangePenetration",
-      "op": "gt",
-      "value": 1
-     }
-    ]
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE payRangePenetration < 0 OR payRangePenetration > 1"
+    }
    },
    "metric": "rate",
    "green_max": 0.02,
    "amber_max": 0.05,
    "evidence_field": "workdayID",
-   "notes": "payRangePenetration is a ratio (0 = range minimum, 1 = range maximum), not an amount. Read per active employee instead of per filled position. An employee with no range has no value and never fails but stays in the denominator. Approved red-circle reasons and the minimum-wage red rule are not applied."
+   "notes": "payRangePenetration is a ratio (0 = range minimum, 1 = range maximum); it is tested in the WHERE and never selected. Counted per active employee instead of per filled position. An employee with no range has no value and never fails but stays in the denominator. Approved red-circle reasons and the minimum-wage red rule are not applied."
   },
   {
    "id": "HC-D-030",
@@ -139,18 +94,20 @@
    "population": {
     "tool": "tenant_wql_query",
     "args": {
-     "query": "SELECT workdayID, payGroup FROM allActiveEmployees"
+     "query": "SELECT workdayID FROM allActiveEmployees"
     }
    },
-   "fail_when": {
-    "field": "payGroup",
-    "op": "empty"
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE payGroup is empty"
+    }
    },
    "metric": "count",
    "green_max": 0,
-   "amber_max": 5,
+   "amber_max": 0,
    "evidence_field": "workdayID",
-   "notes": "Pay group only. Payment elections, external pay groups (PECI) and the 'hired before the last pay date' red rule are not included, and unpaid employees are not excluded."
+   "notes": "Pay group only. The catalogue's amber is 1 to 5 new hires inside the current pay period and its red is any worker hired before the last pay date; the pay calendar is not read, so the two cannot be told apart and any employee without a pay group is red. Payment elections and external pay groups (PECI) are not included, and unpaid employees are not excluded."
   }
  ]
 }

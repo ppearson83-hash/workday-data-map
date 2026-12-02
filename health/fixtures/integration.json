@@ -145,21 +145,19 @@
   },
   {
    "tool": "tenant_wql_query",
-   "match": "isImplementer",
-   "total": 3,
+   "match": "isIntegrationUser = true",
+   "total": 1,
    "rows": [
-    {"workdayID": "acc-isu", "isImplementer": false, "isIntegrationUser": true},
-    {"workdayID": "acc-impl", "isImplementer": true, "isIntegrationUser": false},
-    {"workdayID": "acc-worker", "isImplementer": false, "isIntegrationUser": false}
+    {"workdayID": "acc-isu"}
    ]
   }
  ],
  "expected": {
   "HC-I-018": {
-   "status": "amber",
-   "failing": 2,
+   "status": "red",
+   "failing": 3,
    "population": 5,
-   "metric": 2
+   "metric": 3
   },
   "HC-I-001": {
    "status": "green",

@@ -6,7 +6,7 @@ score runs from that copy alone.
 
 | Piece | What it does |
 |---|---|
-| `health/capture.py` | Record/replay store for live MCP calls: `put`, `plan` (calls still missing), `replay --no-network`, `score` (the scored snapshot, TH-003), `verify` (read-only proof), `index`. A plain `SELECT fields FROM source` pack query with no recorded call is answered from a bulk read of the same source. |
+| `health/capture.py` | Record/replay store for live MCP calls: `put`, `plan` (calls still missing), `replay --no-network`, `score` (the scored snapshot, TH-003), `verify` (read-only proof), `index`. A plain `SELECT fields FROM source [WHERE]` pack query with no recorded call is answered from a bulk read of the same source. |
 | `health/snapshot.py` | What `score` runs: packs from calls and bulk reads, delivered audits from `native_audits/` through the TH-002 importer, a reason for every check that did not run, then the SCORE.md score over all 87 checks. |
 | `capture/bulk.py` + `.github/workflows/capture.yml` | Bulk WQL and RaaS reads in GitHub Actions (token + GET only). Push a new `capture/requests/NNNN-*.json` to run it; output is a 7-day private artifact. |
 | `capture/fetch_artifact.sh <run_id> <store>` | Downloads the artifact into `<store>/bulk/<run_id>/`, checks every part against the manifest, then deletes the artifact. |
@@ -21,5 +21,5 @@ Store layout: `calls/<key>.json` (one live MCP call each), `bulk/<run>/` (Action
 Replay: `python3 health/capture.py replay <store> --as-of 2026-12-01 --no-network --out replay.json`.
 
 Scored snapshot: `python3 health/capture.py score <store> --as-of 2026-12-01 --no-network --run-id 0001`. It writes
-only under `<store>/snapshots` (or `--out-dir`, which may not be inside this repository) and prints the two file
+only under `<store>/snapshots` (or `--out-dir`, which may not be inside this or any other repository) and prints the two file
 names, not the numbers. Same store, same files.

@@ -307,6 +307,7 @@ const SCRIPT = String.raw`
     ToolError: 'Workday refused or failed the read (often a missing scope or permission)',
     UnknownTotal: 'Workday did not say how many rows there are',
     JoinTruncated: 'the joined data was too large to match in full',
+    PopulationTruncated: 'there were more rows than the check reads, so it could not be tested in full',
     ValueError: 'the check definition is not valid',
     Exception: 'an unexpected error'
   };

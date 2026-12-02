@@ -44,11 +44,11 @@
   {"id": "HC-C-010", "status": "needs consent", "reason": "needs a custom report created in the tenant"}
  ],
  "expected": {
-  "HC-D-014": "amber",
+  "HC-D-014": "red",
   "HC-D-018": "green",
   "HC-D-020": "green",
   "HC-D-024": "red",
   "HC-D-030": "green",
-  "HC-I-018": "amber"
+  "HC-I-018": "red"
  }
 }

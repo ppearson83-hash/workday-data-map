@@ -40,12 +40,16 @@ The fixture `health/fixtures/integration.json` is synthetic.
   (green), integrations with no owner contact 24/24 (red), scheduled future EIB exceptions 0 (green).
 
 ## HC-I-018 (launched by implementer or personal accounts), added by TH-003
-- The event's `ranAsSystemUser` is joined to `allWorkdayAccounts.workdayID` with the runner's join step, and an event
-  fails when that account is not an integration system user (`isIntegrationUser`).
-- The window is 90 days and the query has no other WHERE, so it is the same text as the TH-018 bulk read of
-  `allIntegrationEvents` and can be replayed offline from it (`health/capture.py` `bulk_call`).
-- Not separated: implementer against worker accounts, and scheduled against ad hoc runs. An event whose launching
-  account is not in `allWorkdayAccounts` is not counted (inner join).
+- Anti join: the event's `ranAsSystemUser` against `SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true`.
+  An event fails when its launching account is not an integration system user. That includes an account the list
+  does not hold and an event with no launching account, so an unknown account is never read as fine.
+- Any failing event is red (`amber_max` 0). The catalogue's amber needs a ticket and the run type (ad hoc or
+  scheduled), which no read gives. Implementer and worker accounts are not told apart.
+- The window is 90 days with no other WHERE on the events, the same text as the TH-018 bulk read of
+  `allIntegrationEvents`, so the check replays offline. The account query is answered offline either from a bulk
+  item with exactly that query, or by evaluating `isIntegrationUser = true` on the all-fields read of
+  `allWorkdayAccounts`. With neither in the store the check is skipped, not guessed.
+- More than `max_rows` (2000) events in the window is an `error` (`PopulationTruncated`), not a partial count.
 
 ## Catalogue checks not built, and why
 - **HC-I-010 (API clients):** there is no WQL data source for API clients (searched "client" and "API"), no read

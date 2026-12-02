@@ -30,6 +30,8 @@ RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence"
                "rule_type", "threshold", "counts", "reports", "findings", "reason", "alternate"}
 NATIVE_PACK = os.path.join(ROOT, "assessment", "controls", "native_audits.json")
 NO_QUERY = "no runnable pack query"
+NOT_IN_STORE = "not in the store: no recorded call and no bulk read answers this check's query"
+SALT_ENV = "NATIVE_AUDIT_SALT"
 
 
 def _native():
@@ -45,7 +47,10 @@ def catalogue_doc():
 
 def _salt(store):
     """The store's own key for the audit findings' hashes: the same store gives the same snapshot, and the hashes
-    mean nothing outside it. Made on first use and kept in the private store."""
+    mean nothing outside it. Made on first use and kept in the private store. A caller that must not write to the
+    store (a test, a read-only mount) passes `salt` to build() or sets NATIVE_AUDIT_SALT."""
+    if os.environ.get(SALT_ENV):
+        return os.environ[SALT_ENV]
     path = os.path.join(store, "native_audit_salt")
     try:
         with open(path) as f:
@@ -67,12 +72,19 @@ def run_packs(store, as_of):
                 continue
             used = []
             r = capture.runner.run_check(chk, capture.store_call(store, used=used), as_of)
+            if r["status"] == "error" and r.get("detail") == "NotRecorded":
+                # nothing in the store answers the query: not tested for want of a source, never an invented result
+                r = dict(r, status="skipped", detail=NOT_IN_STORE)
+            files = {}
+            for u in used:  # one line per store file, however many pages or queries read it
+                f = files.setdefault(u["file"], {"file": u["file"], "captured_at": u["captured_at"], "rows": 0})
+                f["rows"] += u["rows"]
             results[chk["id"]] = dict({k: v for k, v in r.items() if k != "id"}, pack=pk["pack"],
-                                      title=chk.get("title") or chk["id"], sources=used)
+                                      title=chk.get("title") or chk["id"], sources=list(files.values()))
     return results, meta
 
 
-def run_native(store):
+def run_native(store, salt=None):
     """{check id: stored NativeAudit record + pack, sources} for the checks with at least one exported report."""
     d = os.path.join(store, "native_audits")
     if not os.path.isdir(d):
@@ -87,7 +99,7 @@ def run_native(store):
             files.setdefault(stem[len("tenant_"):] if stem.startswith("tenant_") else stem, os.path.basename(p))
     out = {}
     entries = {e["id"]: e for e in pack["checks"]}
-    for r in na.run_pack(pack, export_dir=d, salt=_salt(store))["results"]:
+    for r in na.run_pack(pack, export_dir=d, salt=salt or _salt(store))["results"]:
         if not any(rep["source"] for rep in r["reports"]):
             continue  # none of its reports is in the store: not run, the capture list says why
         rec = na.stored(r)  # allow-listed keys and value shapes only: no report text
@@ -123,12 +135,13 @@ def _point(snap, sc):
             "pillars": {k: v["score"] for k, v in sc["pillars"].items()}, "restated": False}
 
 
-def build(store, as_of=capture.DEFAULT_AS_OF, run_id=None):
-    """The snapshot document. Deterministic for a given store: no clock reads."""
+def build(store, as_of=capture.DEFAULT_AS_OF, run_id=None, salt=None):
+    """The snapshot document. Deterministic for a given store: no clock reads. `salt` keys the audit findings'
+    hashes; without it the store's own key is used (and made on first use)."""
     import score as scoring
     cat = catalogue_doc()
     packed, packs = run_packs(store, as_of)
-    native, native_meta = run_native(store)
+    native, native_meta = run_native(store, salt)
     why = reasons(store)
     results = {}
     for c in cat["checks"]:
@@ -215,11 +228,24 @@ def markdown(doc):
     return "\n".join(out) + "\n"
 
 
+def in_a_repository(path):
+    """True when the folder, or any folder above it, holds a `.git` (a checkout, a worktree or a submodule)."""
+    d = os.path.realpath(path)
+    while True:
+        if os.path.lexists(os.path.join(d, ".git")):
+            return True
+        up = os.path.dirname(d)
+        if up == d:
+            return False
+        d = up
+
+
 def write(doc, out_dir):
-    """Write <run id>.json and <run id>.md. Refuses a folder inside this repository: a snapshot is tenant data."""
+    """Write <run id>.json and <run id>.md. Refuses a folder inside this or any other repository: a snapshot is
+    tenant data and must not be one `git add` away from a commit."""
     out = os.path.abspath(out_dir)
-    if os.path.commonpath([os.path.realpath(out), os.path.realpath(ROOT)]) == os.path.realpath(ROOT):
-        raise ValueError("a snapshot is tenant data: write it to the private store, not into the repository")
+    if os.path.commonpath([os.path.realpath(out), os.path.realpath(ROOT)]) == os.path.realpath(ROOT) or in_a_repository(out):
+        raise ValueError("a snapshot is tenant data: write it to the private store, not into a repository")
     run_id = doc["snapshot"]["run_id"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", run_id):
         raise ValueError("run id must be letters, digits, dot, dash or underscore")
