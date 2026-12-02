@@ -1315,7 +1315,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Eviden
 
 ### AI-041 Signed-in pages stop claiming they never show tenant data
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.
 
