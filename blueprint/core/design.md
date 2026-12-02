@@ -13,6 +13,7 @@ The owner area decides changes to a table. Any area may read it and add rows thr
 | `ref_code` | table | core | all | Hundreds of lookup tables with an id and a name |
 | `currency` | table | Finance | all | Currency; Finance's own `currency` table |
 | `company` | table | Finance | all | Company; Finance's and PSA's `company` tables (merged) |
+| `party` | table | Finance | Finance, PSA | Supplier, customer and payee; Finance's `party` (moved by FIN-005, migration 0016); PSA `customer` points here next |
 | `external_ref` | table | core | all | Workday WIDs and reference ids; `external_ids` jsonb columns |
 | `person` | table | HR | all | Worker, pre-hire, candidate and contact as separate objects; HR `person` |
 | `person_contact` | table | HR | HR | Home address, personal email, phone (sensitivity class contact) |
@@ -81,7 +82,8 @@ Every task routed to role `manager` gets its named assignee from `resolve_approv
 | Item | Change |
 |---|---|
 | PSA-001 | Point `worker` at `person` and `employment`; write PSA events and approvals to `event_log` and `bp_task`; use `org_type` values team, practice and business_unit |
-| FIN-005 | Map cost center `dimension_value` rows to `org_unit`; write `approval_policy` as `bp_definition`; decide whether worker payees use HR `person_bank_account` or `party_bank_account` |
+| FIN-005 | Done: cost center `dimension_value` rows point at `org_unit`; `party` is in the core; worker payees are parties with the worker role and a `person_id`, paid to HR `person_bank_account` (`party_bank_account` holds counterparty accounts only). Writing `approval_policy` as `bp_definition` moved to FIN-021 |
+| PSA (next) | Point PSA `customer` at the core `party` (roles include customer), then drop the transitional table |
 | AI-002 | Build the write contract on `core_append_event`, `core_decide_task` and `bp_instance`, with the agent named in the token claim `via_agent` and `rationale` from the tool layer (SEC-028) |
 | HR-003 | Build the inbox on `bp_task` |
 | SEC-004 | Extend `sensitivity_register` to column level for the area tables (compensation and bank live in HR-002 tables) |
