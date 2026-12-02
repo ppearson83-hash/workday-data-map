@@ -771,9 +771,7 @@
     "HR-001",
     "HR-021",
     "HR-026",
-    "SEC-009",
-    "SEC-002",
-    "AI-004"
+    "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
    "status": "proposed",
@@ -1243,7 +1241,6 @@
     "SEC-001",
     "SEC-004",
     "HR-001",
-    "HR-002",
     "PSA-001",
     "SEC-027"
    ],
@@ -1470,7 +1467,6 @@
    ],
    "depends_on": [
     "ASM-002",
-    "SEC-010",
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
@@ -1537,7 +1533,6 @@
    "depends_on": [
     "FIN-005",
     "FIN-018",
-    "SEC-007",
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
@@ -2031,8 +2026,7 @@
     "ASM-002",
     "ASM-003",
     "ASM-007",
-    "ASM-018",
-    "HR-018"
+    "ASM-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
    "status": "proposed",
@@ -2193,8 +2187,6 @@
     "FIN-006",
     "FIN-008",
     "FIN-017",
-    "SEC-007",
-    "MAP-016",
     "HR-008",
     "FIN-023"
    ],
@@ -2227,7 +2219,6 @@
    ],
    "depends_on": [
     "FIN-005",
-    "FIN-007",
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
@@ -2347,8 +2338,7 @@
     "HR-002",
     "HR-022",
     "HR-023",
-    "SEC-005",
-    "SEC-010"
+    "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
    "status": "proposed",
@@ -2383,8 +2373,7 @@
    "depends_on": [
     "HR-001",
     "AI-002",
-    "SEC-004",
-    "SEC-011"
+    "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
    "status": "proposed",
@@ -2487,7 +2476,6 @@
     "INT-004",
     "INT-010",
     "INT-015",
-    "FIN-012",
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
@@ -2524,8 +2512,7 @@
    "depends_on": [
     "INT-001",
     "INT-012",
-    "MAP-009",
-    "HR-008"
+    "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
    "status": "proposed",
@@ -2820,7 +2807,6 @@
    "depends_on": [
     "PSA-002",
     "SEC-002",
-    "SEC-006",
     "SEC-009",
     "HR-003",
     "ASM-016"
@@ -2860,11 +2846,9 @@
    "depends_on": [
     "PSA-003",
     "PSA-007",
-    "FIN-010",
     "SEC-002",
     "HR-003",
-    "FIN-019",
-    "FIN-020"
+    "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
    "status": "proposed",
@@ -2938,8 +2922,7 @@
    "depends_on": [
     "SEC-001",
     "SEC-005",
-    "AI-003",
-    "AI-008"
+    "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
    "status": "proposed",
@@ -3425,9 +3408,7 @@
     "FIN-008",
     "FIN-018",
     "FIN-019",
-    "AI-002",
-    "SEC-006",
-    "SEC-007"
+    "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
    "status": "proposed",
@@ -3467,7 +3448,6 @@
     "HR-002",
     "HR-007",
     "INT-019",
-    "MAP-016",
     "MAP-009",
     "MAP-017",
     "SEC-003"
@@ -3543,8 +3523,7 @@
     "PSA-003",
     "PSA-001",
     "SEC-005",
-    "SEC-004",
-    "AI-009"
+    "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
    "status": "proposed",
@@ -3653,7 +3632,6 @@
    "depends_on": [
     "SEC-002",
     "SEC-005",
-    "MAP-012",
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
@@ -4091,9 +4069,7 @@
     "A secret scan of the repo and its history reports no keys, and the scan runs on every push",
     "Changing one byte of a vendored or pinned script makes the page refuse to load it (demonstrated)"
    ],
-   "depends_on": [
-    "MAP-010"
-   ],
+   "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
    "status": "proposed",
    "area": "security",
@@ -4309,7 +4285,6 @@
     "AI-017",
     "AI-019",
     "SEC-004",
-    "SEC-010",
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
@@ -4619,9 +4594,7 @@
     "Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only."
    ],
    "depends_on": [
-    "FIN-007",
     "FIN-019",
-    "HR-010",
     "HR-001",
     "PSA-004",
     "SEC-004",
@@ -4734,7 +4707,6 @@
     "HR-001",
     "HR-002",
     "HR-022",
-    "HR-010",
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
@@ -4773,11 +4745,7 @@
     "HR-001",
     "HR-003",
     "HR-005",
-    "HR-024",
-    "SEC-011",
-    "SEC-008",
-    "SEC-006",
-    "AI-009"
+    "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
    "status": "proposed",
@@ -6020,8 +5988,7 @@
    "depends_on": [
     "SEC-004",
     "SEC-007",
-    "SEC-008",
-    "SEC-015"
+    "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
    "status": "proposed",
@@ -6333,8 +6300,7 @@
    ],
    "depends_on": [
     "FIN-002",
-    "MAP-017",
-    "MAP-015"
+    "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
    "status": "proposed",
@@ -6667,8 +6633,7 @@
     "MAP-001",
     "MAP-002",
     "MAP-011",
-    "AI-003",
-    "AI-015"
+    "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
    "status": "proposed",
@@ -7116,7 +7081,6 @@
     "FIN-007",
     "FIN-021",
     "PSA-006",
-    "PSA-012",
     "SEC-009",
     "SEC-012",
     "HR-003"
@@ -7456,8 +7420,7 @@
     "SEC-005",
     "SEC-009",
     "HR-002",
-    "HR-006",
-    "HR-009"
+    "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed",

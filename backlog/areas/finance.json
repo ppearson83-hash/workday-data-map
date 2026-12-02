@@ -96,8 +96,7 @@
    ],
    "depends_on": [
     "FIN-002",
-    "MAP-017",
-    "MAP-015"
+    "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
    "status": "proposed"
@@ -210,9 +209,7 @@
     "FIN-008",
     "FIN-018",
     "FIN-019",
-    "AI-002",
-    "SEC-006",
-    "SEC-007"
+    "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
    "status": "proposed"
@@ -275,7 +272,6 @@
    "depends_on": [
     "FIN-005",
     "FIN-018",
-    "SEC-007",
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
@@ -377,7 +373,6 @@
     "FIN-007",
     "FIN-021",
     "PSA-006",
-    "PSA-012",
     "SEC-009",
     "SEC-012",
     "HR-003"
@@ -458,9 +453,7 @@
     "Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only."
    ],
    "depends_on": [
-    "FIN-007",
     "FIN-019",
-    "HR-010",
     "HR-001",
     "PSA-004",
     "SEC-004",
@@ -566,8 +559,6 @@
     "FIN-006",
     "FIN-008",
     "FIN-017",
-    "SEC-007",
-    "MAP-016",
     "HR-008",
     "FIN-023"
    ],
@@ -688,7 +679,6 @@
    ],
    "depends_on": [
     "FIN-005",
-    "FIN-007",
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",

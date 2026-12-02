@@ -76,5 +76,11 @@
   "title": "FIN-025: write down the events that end free hosting",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/66"
+ },
+ {
+  "number": 67,
+  "title": "Pay transparency readiness check for 2026 (ASM-018)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/67"
  }
 ]

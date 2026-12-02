@@ -506,7 +506,6 @@
     "INT-004",
     "INT-010",
     "INT-015",
-    "FIN-012",
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
@@ -572,8 +571,7 @@
    "depends_on": [
     "INT-001",
     "INT-012",
-    "MAP-009",
-    "HR-008"
+    "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
    "status": "proposed"

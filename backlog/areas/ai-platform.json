@@ -219,7 +219,6 @@
     "AI-017",
     "AI-019",
     "SEC-004",
-    "SEC-010",
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",

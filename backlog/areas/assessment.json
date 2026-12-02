@@ -111,7 +111,6 @@
    ],
    "depends_on": [
     "ASM-002",
-    "SEC-010",
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
@@ -328,8 +327,7 @@
     "ASM-002",
     "ASM-003",
     "ASM-007",
-    "ASM-018",
-    "HR-018"
+    "ASM-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
    "status": "proposed"
