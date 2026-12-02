@@ -4811,7 +4811,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-019. Evidence:
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 
-P1 · value 4 · effort L · build · status in_progress
+P1 · value 4 · effort L · build · status done
 
 **Problem.** Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.
 
