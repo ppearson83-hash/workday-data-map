@@ -9,7 +9,7 @@
 -- party for one process.
 --
 -- Delegation: A delegates to B for a date range (optionally only some process types). Inside the range B sees and
--- can decide A's tasks, and the decision records B as decided_by and A as decided_for_person_id. Outside it B sees
+-- can decide A's tasks, and the decision records B as decided_by and A as on_behalf_of_person_id. Outside it B sees
 -- none. Nobody decides a task of a process they started or are the subject of, directly or by delegation; a
 -- delegation that would let that happen is refused, and a task posted to such a person goes to the HR-026 fallback.
 --
@@ -30,14 +30,14 @@ alter table bp_task
                                    and jsonb_typeof(context -> 'result') = 'string', false)),
   add column waiting_on text check (waiting_on in ('approver','hr_partner','finance_partner','employee','system')),
   add column owning_role text,
-  add column decided_for_person_id uuid references person,
-  add column delegation_id bigint;
+  add column delegation_id bigint,
+  add column requester_written boolean not null default false;
 comment on column bp_task.summary is 'One line for the inbox list, written by the posting area. HR-003.';
 comment on column bp_task.diff is 'What the decision changes: [{field, before, after}], written by the posting area. HR-003.';
 comment on column bp_task.context is 'Optional panel from the posting area ({label, figures: [{label, value}], result}); the inbox shows it unchanged and computes none of it. HR-003.';
 comment on column bp_task.waiting_on is 'Who the process waits on while this step is open: approver, hr_partner, finance_partner, employee or system. HR-003.';
 comment on column bp_task.owning_role is 'The role that owns the step (manager, hr_partner, finance_partner, ...). HR-003.';
-comment on column bp_task.decided_for_person_id is 'Set when the step was decided under a delegation: the person it was assigned to. decided_by is the delegate. HR-003.';
+comment on column bp_task.requester_written is 'True when the requester (not the area''s server code) wrote the summary, diff and context; the inbox says so and shows the process input beside them. HR-003.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Delegation.
@@ -122,6 +122,9 @@ begin
   allowed := delegation_id is not null;
 end $$;
 
+-- core_app starts processes only through inbox_start (and the areas' own functions), so its checks cannot be skipped.
+drop policy bp_instance_start on bp_instance;
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Start a process as the signed-in person (the latest active version of its definition). core_app cannot insert and
 -- read back a bp_instance in one statement under row-level security, so areas start processes through this.
@@ -146,7 +149,7 @@ begin
   end if;
   if p_subject_id is not null and (
        (p_subject_type = 'employment' and not core_can_employment(p_subject_id, 'employment'))
-       or (p_subject_type = 'person' and not core_can(p_subject_id, 'internal'))) then
+       or (p_subject_type = 'person' and not core_can(p_subject_id, 'employment'))) then
     raise exception 'inbox_start: no access to % %', p_subject_type, p_subject_id using errcode = 'insufficient_privilege';
   end if;
   insert into bp_instance (bp_type, bp_version, subject_type, subject_id, input, effective_date, status)
@@ -204,11 +207,14 @@ begin
       a_role := null;
       o_role := 'manager';
       waits := 'approver';
-    else
+    elsif p_step_type = 'todo' and coalesce(st ->> 'role', 'initiator') = 'initiator' then
       assignee := i.initiator_person_id;
       a_role := null;
-      o_role := coalesce(st ->> 'role', 'initiator');
+      o_role := 'initiator';
       waits := 'employee';
+    else
+      raise exception 'inbox_post_task: the % step (% for %) is posted by the area, not by the requester',
+        p_step_key, p_step_type, coalesce(st ->> 'role', 'the system') using errcode = 'insufficient_privilege';
     end if;
   end if;
   if i.status not in ('draft', 'in_progress') then
@@ -241,9 +247,10 @@ begin
     end if;
   end if;
   insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary, diff,
-                       context, waiting_on, owning_role, due_at, normal_assignee_person_id, fallback_reason)
+                       context, waiting_on, owning_role, due_at, normal_assignee_person_id, fallback_reason,
+                       requester_written)
   values (p_instance, p_step_key, p_step_type, case when assignee is null then a_role end, assignee, 'open', p_summary,
-          p_diff, p_context, waits, coalesce(o_role, a_role), p_due_at, normal, reason)
+          p_diff, p_context, waits, coalesce(o_role, a_role), p_due_at, normal, reason, not owner)
   returning id into new_id;
   return new_id;
 end $$;
@@ -256,7 +263,7 @@ create function inbox_my_tasks()
 returns table (task_id uuid, bp_instance_id uuid, bp_type text, step_key text, step_type text, summary text,
                diff jsonb, context jsonb, waiting_on text, owning_role text, assignee_person_id uuid,
                on_behalf_of uuid, delegation_id bigint, initiator_person_id uuid, created_at timestamptz,
-               due_at timestamptz, decided_so_far jsonb)
+               due_at timestamptz, decided_so_far jsonb, requester_written boolean, input jsonb)
 language plpgsql stable security definer as $$
 declare me uuid := core_person_id();
 begin
@@ -279,9 +286,10 @@ begin
          t.assignee_person_id, a.on_behalf_of, a.delegation_id, i.initiator_person_id, t.created_at, t.due_at,
          (select coalesce(jsonb_agg(jsonb_build_object('step_key', d.step_key, 'decision', d.status,
                                                         'decided_by', d.decided_by,
-                                                        'decided_for', d.decided_for_person_id,
+                                                        'decided_for', d.on_behalf_of_person_id,
                                                         'decided_at', d.decided_at) order by d.decided_at), '[]')
-          from bp_task d where d.bp_instance_id = t.bp_instance_id and d.decided_at is not null)
+          from bp_task d where d.bp_instance_id = t.bp_instance_id and d.decided_at is not null),
+         t.requester_written, case when t.requester_written then i.input end
   from bp_task t
   join bp_instance i on i.id = t.bp_instance_id
   cross join lateral inbox_access(t.id, me) a
@@ -316,7 +324,7 @@ begin
   if t.status <> 'open' or i.status not in ('draft', 'in_progress') then
     raise exception 'inbox_decide: task % is already decided', p_task using errcode = 'invalid_parameter_value';
   end if;
-  if (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
+  if p_decision is null or (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
      or (t.step_type not in ('approval', 'review') and p_decision <> 'done') then
     raise exception 'inbox_decide: % is not a decision for a % step', p_decision, t.step_type
       using errcode = 'invalid_parameter_value';
@@ -329,7 +337,7 @@ begin
   end if;
 
   update bp_task set status = p_decision, decision = p_decision, comment = coalesce(p_comment, comment),
-                     decided_for_person_id = a.on_behalf_of, delegation_id = a.delegation_id,
+                     on_behalf_of_person_id = a.on_behalf_of, delegation_id = a.delegation_id,
                      decided_by = me, decided_at = now()
   where id = t.id;
   ev := core_insert_event('bp_task.decided', 'bp_task', t.id, current_date,
@@ -404,7 +412,7 @@ begin
           'leave_request', r.id, current_date,
           jsonb_build_object('decided_by', p_decider, 'decision', p_decision, 'days', r.days, 'start_date', r.start_date,
                              'end_date', r.end_date, 'bp_task_id', p_task,
-                             'on_behalf_of', t.decided_for_person_id, 'delegation_id', t.delegation_id),
+                             'on_behalf_of', t.on_behalf_of_person_id, 'delegation_id', t.delegation_id),
           null, null, null, r.bp_instance_id, p_event, null, null);
   update leave_request set status = p_decision, decision_event_id = ev where id = r.id;
   if p_decision = 'approved' then
@@ -431,7 +439,7 @@ begin
   if p_from is null or p_to is null or p_to < p_from then
     raise exception 'inbox_delegate: give a start and an end date, end on or after start' using errcode = 'invalid_parameter_value';
   end if;
-  if p_to - p_from > 365 or p_to > current_date + 730 then
+  if p_to - p_from > 365 or p_from > current_date + 365 then
     raise exception 'inbox_delegate: a delegation lasts at most a year and starts within the next year'
       using errcode = 'invalid_parameter_value';
   end if;
@@ -500,6 +508,7 @@ begin
     raise exception 'core_decide_task: an agent session cannot decide a step; the person decides it themselves'
       using errcode = 'insufficient_privilege';
   end if;
+  perform 1 from bp_instance where id = (select bp_task.bp_instance_id from bp_task where bp_task.id = p_task) for update;
   select * into t from bp_task where id = p_task for update;
   select * into i from bp_instance where id = t.bp_instance_id;
   subj := inbox_subject_person(i.id);
@@ -512,7 +521,7 @@ begin
   if t.status <> 'open' then
     raise exception 'core_decide_task: step % is already %', p_task, t.status;
   end if;
-  if (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
+  if p_decision is null or (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
      or (t.step_type not in ('approval', 'review') and p_decision <> 'done') then
     raise exception 'core_decide_task: % is not a decision for a % step', p_decision, t.step_type;
   end if;

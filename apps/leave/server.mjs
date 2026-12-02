@@ -128,14 +128,17 @@ function approvalsPage(me, rows, flash) {
 // HR-003: the one inbox (inbox_my_tasks / inbox_decide, migration 0020). One tap on a decision button decides; the
 // optional comment field is above the buttons, so a decision takes one or two taps from the list.
 function inboxPage(me, rows, delegations, flash) {
-  const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.filter(Boolean).map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${esc(x.before)} &rarr; `}<strong>${esc(x.after)}</strong></li>`).join('')}</ul>` : '');
+  const val = (v) => esc(v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
+  const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.filter(Boolean).map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${val(x.before)} &rarr; `}<strong>${val(x.after)}</strong></li>`).join('')}</ul>` : '');
+  // A task the requester wrote: say so, and show what the process will actually act on.
+  const own = (r) => (r.requester_written ? `<div class="mut" data-testid="requester-written">Written by the requester. The request itself: <code>${esc(JSON.stringify(r.input || {}))}</code></div>` : '');
   const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).filter(Boolean).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${esc(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
   const so = (r) => (r.decided_so_far && r.decided_so_far.length ? `<div class="mut">Already: ${r.decided_so_far.map((d) => `${esc(d.step_key)} ${esc(d.decision)}`).join(', ')}</div>` : '');
   const buttons = (r) => (['approval', 'review'].includes(r.step_type)
     ? `<button name="decision" value="approved" type="submit">Approve</button><button class="deny" name="decision" value="denied" type="submit">Deny</button>${r.bp_type === 'leave_request' ? '' : '<button class="ghost" name="decision" value="sent_back" type="submit">Send back</button>'}`
     : '<button name="decision" value="done" type="submit">Done</button>');
   const item = (r) => `<li data-task="${esc(r.task_id)}"><span class="badge open">${esc(r.waiting_on)}</span> <strong>${esc(r.summary)}</strong>
-    ${r.on_behalf_of ? `<div class="mut">For ${esc(r.on_behalf_name || 'a colleague')}, delegated to you</div>` : ''}${diff(r.diff)}${panel(r.context)}${so(r)}
+    ${r.on_behalf_of ? `<div class="mut">For ${esc(r.on_behalf_name || 'a colleague')}, delegated to you</div>` : ''}${own(r)}${diff(r.diff)}${panel(r.context)}${so(r)}
     <form method="post" action="/inbox/${esc(r.task_id)}"><input aria-label="Comment (optional)" name="comment" maxlength="200" placeholder="Comment (optional)">
     <div class="actions">${buttons(r)}</div></form></li>`;
   const dl = delegations.map((d) => `<li>${esc(d.direction)} ${esc(d.other_name)}: ${esc(d.from_date)} to ${esc(d.to_date)}${d.mine ? ` <form class="inline" method="post" action="/delegate/${esc(d.id)}/revoke"><button class="ghost" type="submit">Stop</button></form>` : ''}</li>`).join('');

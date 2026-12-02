@@ -1098,7 +1098,7 @@ core,bp_task,diff,employment,"What an approval changes, shown in the inbox; can 
 core,bp_task,context,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
 core,bp_task,waiting_on,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 core,bp_task,owning_role,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
-core,bp_task,decided_for_person_id,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,requester_written,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 core,bp_task,delegation_id,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 core,task_delegation,id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 core,task_delegation,delegator_person_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql

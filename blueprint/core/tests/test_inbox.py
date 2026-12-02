@@ -116,7 +116,7 @@ def test_delegation_only_inside_its_dates_and_recorded_on_behalf(w):
     assert task in seen and seen[task]['on_behalf_of'] == pid(18)
     out = json.loads(w.ok(19, f"select inbox_decide('{task}', 'approved');"))
     assert (out['decided_by'], out['on_behalf_of']) == (pid(19), pid(18))
-    assert w.val(f"select decided_by || '|' || decided_for_person_id || '|' || delegation_id from bp_task where id = '{task}'") \
+    assert w.val(f"select decided_by || '|' || on_behalf_of_person_id || '|' || delegation_id from bp_task where id = '{task}'") \
         == f'{pid(19)}|{pid(18)}|{d}'
     # Revoked: gone again.
     task2 = w.test_process(47, emp(47), pid(18))
@@ -249,3 +249,31 @@ def test_delegation_is_to_a_current_employee_for_at_most_a_year(w):
                  f"'{pid(19)}', current_date + 800, current_date + 801"]:
         r = w.as_(18, f"select inbox_delegate({args});")
         assert r.returncode and 'inbox_delegate' in r.stderr
+
+
+def test_requesters_post_only_manager_approvals_and_their_own_todos(w):
+    w.sql("""insert into bp_definition (bp_type, version, active, input_schema, steps) values ('sys_step', 1, true, '{}',
+      '[{"key": "commit", "type": "system"}, {"key": "hr_fix", "type": "todo", "role": "hr_partner"}]')""")
+    inst = w.ok(42, f"select inbox_start('sys_step', 'employment', '{emp(42)}');")
+    for key, typ in [('commit', 'system'), ('hr_fix', 'todo')]:
+        r = w.as_(42, f"select inbox_post_task('{inst}', '{key}', '{typ}', 'x', '{pid(42)}');")
+        assert r.returncode and 'posted by the area' in r.stderr, r.stderr
+
+
+def test_processes_start_only_through_inbox_start(w):
+    r = w.as_(42, f"""insert into bp_instance (bp_type, bp_version, subject_type, subject_id, input)
+      values ('two_step', 1, 'banana', '{emp(100)}', '{{}}');""")
+    assert r.returncode and 'row-level security' in r.stderr
+    # A person subject needs the same access as their employment.
+    r = w.as_(42, f"select inbox_start('two_step', 'person', '{pid(100)}');")
+    assert r.returncode and 'no access' in r.stderr
+
+
+def test_the_approver_sees_that_the_requester_wrote_it_and_the_real_input(w):
+    inst = w.ok(42, f"""select inbox_start('two_step', 'employment', '{emp(42)}', '{{"salary": 999999}}');""")
+    t = w.ok(42, f"select inbox_post_task('{inst}', 'manager', 'approval', 'Update desk number', null);")
+    seen = {x['task_id']: x for x in w.tasks(18)}[t]
+    assert seen['requester_written'] is True and seen['input'] == {'salary': 999999}
+    area = w.test_process(43, emp(43), pid(18))
+    seen = {x['task_id']: x for x in w.tasks(18)}[area]
+    assert seen['requester_written'] is False and seen['input'] is None
