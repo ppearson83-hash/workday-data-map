@@ -23,7 +23,7 @@ def scan(*args):
 @pytest.fixture
 def repo_copy(tmp_path):
     """The files the publish step reads, copied so tests can plant strays without touching the repo."""
-    for rel in ('index.html', 'app.js', 'procmap.js', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
+    for rel in ('index.html', 'app.js', 'map.js', 'procmap.js', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
         os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), tmp_path / rel)
     for d in ('data', 'api', 'design/dist', 'vendor/duckdb'):
@@ -39,7 +39,7 @@ def test_publish_serves_only_the_allow_list(repo_copy):
     r = publish(str(repo_copy))
     assert r.returncode == 0, r.stderr
     files = served(r.stdout)
-    assert 'index.html' in files and 'app.js' in files and 'data/tables.parquet' in files
+    assert 'index.html' in files and 'app.js' in files and 'map.js' in files and 'data/tables.parquet' in files
     on_disk = sorted(os.path.relpath(os.path.join(d, f), repo_copy / 'public')
                      for d, _, fs in os.walk(repo_copy / 'public') for f in fs)
     assert on_disk == files
