@@ -23,11 +23,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/blob/main/security/rights/README.md"
  },
  {
-  "title": "Confirm the decision to store service-account credentials for tenant connections",
-  "note": "The Connections page (CONN-001, PR #227) stores service-account credentials (an integration system user and the Integrations client) encrypted on the Worker, each with a named owner of record and a grant. That amends two of your own security decisions (SEC-001, agents act as the signed-in person, and SEC-020). It was taken under your standing approval, but Security asks you to confirm it yourself. It does not block the page; it must be confirmed before the token broker (CONN-002) is built. The record is backlog/decisions/CONN-001-connection-credentials.md in that pull request.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227/files"
- },
- {
   "title": "Lock the fabric, cloudflare and tenant-write environments to main, with a required reviewer",
   "note": "The repository is public and main is not protected, so a main-only condition written in a workflow file can be edited on a branch. The environment rule is the real control. In GitHub, Settings, Environments, open each of fabric, cloudflare and tenant-write and set Deployment branches to main only, and add yourself as required reviewer.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
