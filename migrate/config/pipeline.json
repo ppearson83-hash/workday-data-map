@@ -51,10 +51,11 @@
         "currency"
       ],
       "source": {
-        "kind": "wql",
-        "query": "SELECT customerID, customerName FROM customers",
+        "kind": "rest",
+        "service": "customerAccounts/v1",
+        "resource": "customers",
         "verified": false,
-        "note": "no plain customers WQL source; customerInvoices needs a data source filter (customerInvoicesForOrganizationFilter with organization, or openCustomerInvoicesForSettlementFilterTG with companyForCustomerRefund) and the prompt syntax is not proven yet"
+        "note": "no plain customers WQL source in the tenant; REST with the pipeline's Customer Accounts scope. Field names to confirm from a dry run."
       },
       "target": {
         "resource": "customers",
@@ -64,7 +65,7 @@
       "fields": [
         {
           "dst": "number",
-          "src": "customerID",
+          "src": "id",
           "ops": [
             [
               "code",
@@ -72,13 +73,13 @@
             ],
             [
               "required",
-              "customerID"
+              "customer id"
             ]
           ]
         },
         {
           "dst": "displayName",
-          "src": "customerName",
+          "src": "descriptor",
           "ops": [
             "trim",
             [

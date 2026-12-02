@@ -81,6 +81,8 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     const rows = await extract(wd, e.source, params(cfg, extra));
     const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
+    // Field names of the source rows (never values), so a new source can be mapped without printing records.
+    if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
     if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
