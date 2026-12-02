@@ -77,7 +77,20 @@ test('sections: each opens its overview, lists its modules and hides other secti
   await page.locator('#sections button[data-s="map"]').click();
   await expect(page).toHaveURL(/#overview$/);
   await expect(page.locator('#nav button[data-v="tables"]')).toBeVisible();
-  await expect(page.locator('.ds-footer')).toContainText('not affiliated');
+  await expect(page.locator('.ds-site-footer')).toContainText('not affiliated');
+  // tabs that procmap.js and arch.js add themselves sit in their own sections
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeHidden();
+});
+
+test('section overviews render without waiting for the data', async ({ page }) => {
+  await page.route('**/data/*.arrow', r => r.abort());
+  await page.route('**/data/*.parquet', r => r.abort());
+  await page.goto('/#platform');
+  await expect(page.locator('#v-platform')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#v-platform .ds-module[data-id="map_mcp"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeHidden();
 });
 
 test('a selected table, process, domain and check survive a reload', async ({ page }) => {

@@ -46,4 +46,10 @@ async function render(id) {
   el.dataset.done = '1';
 }
 
-for (const id of ['check', 'build', 'move', 'platform']) registerView({ id, route: () => render(id) });
+const HUBS = ['check', 'build', 'move', 'platform'];
+for (const id of HUBS) registerView({ id, route: () => render(id) });
+// These pages need only modules.json, not DuckDB, so they render as soon as they are opened (like arch.js),
+// without waiting for the data to load, and still work if it fails.
+const now = () => { const v = location.hash.slice(1).split('/')[0]; if (HUBS.includes(v)) render(v); };
+window.addEventListener('hashchange', now);
+now();

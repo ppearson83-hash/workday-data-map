@@ -168,7 +168,8 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 @media (max-width:700px){
   .site-top,.site-sub{padding-left:16px;padding-right:16px;gap:8px}
   .site-top{flex-wrap:wrap}
-  .site-top .ds-nav--sections{order:3;width:100%;margin-left:0}
+  .site-top .ds-nav--sections{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
+  .site-top .ds-nav--sections button{flex:0 0 auto}
   .site-top .ds-theme-toggle{margin-left:auto}
   .site-sub{flex-direction:column;align-items:stretch;gap:2px}
   .sub{margin-left:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}

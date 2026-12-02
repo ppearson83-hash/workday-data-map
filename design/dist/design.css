@@ -340,9 +340,9 @@
 .ds-crumb { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 .ds-crumb a { color: var(--ink-2); text-decoration: none; }
 .ds-crumb a:hover { color: var(--accent-ink); text-decoration: underline; }
-.ds-footer { max-width: var(--page-max); margin: var(--space-12) auto 0; padding: var(--space-6) var(--page-gutter) var(--space-8); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-xs); line-height: var(--lh-body); }
-.ds-footer p { margin: 0 0 var(--space-2); }
-.ds-footer b { color: var(--ink-2); }
+.ds-site-footer { max-width: var(--page-max); margin: var(--space-12) auto 0; padding: var(--space-6) var(--page-gutter) var(--space-8); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-xs); line-height: var(--lh-body); }
+.ds-site-footer p { margin: 0 0 var(--space-2); }
+.ds-site-footer b { color: var(--ink-2); }
 /* Section landing cards (the explorer's Check, Build, Move and Platform overviews) */
 .ds-module { display: flex; flex-direction: column; gap: var(--space-2); background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--sec, var(--accent)); border-radius: var(--radius-lg); padding: var(--space-4); min-width: 0; }
 .ds-module h3 { margin: 0; font-size: var(--fs-lg); }
@@ -582,12 +582,13 @@
 }
 @media print {
   .ds { background: #fff; }
-  .ds-topbar, .ds-theme-toggle, .ds-segmented, .ds-footer { display: none; }
+  .ds-topbar, .ds-theme-toggle, .ds-segmented { display: none; }
   .ds-card, .ds-stat, .ds-insight { box-shadow: none; break-inside: avoid; }
 }
 /* Phones: the five sections stay on one row that scrolls sideways inside itself */
 @media (max-width: 700px) {
-  .ds-nav--sections { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ds-nav--sections { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); padding-right: 28px; }
+  .ds-nav--sections::-webkit-scrollbar { display: none; }
   .ds-nav--sections a { flex: none; }
   .ds-crumb { display: none; }
 }

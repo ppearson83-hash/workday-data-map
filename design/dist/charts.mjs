@@ -459,6 +459,6 @@ export function siteHeader({ section = '', page = '', base = '', toggle = true }
 
 /** The footer every page ends with: what this is, and that it is independent of Workday. */
 export function siteFooter() {
-  return `<footer class="ds-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)}</p>`
+  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)}</p>`
     + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
 }

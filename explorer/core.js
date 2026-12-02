@@ -134,6 +134,9 @@ export function startRouting() {
   window.addEventListener('hashchange', route);
   const mark = document.querySelector('#brand .ds-brand__mark');
   if (mark) mark.outerHTML = brandMark();
-  if (!document.querySelector('.ds-footer')) document.querySelector('main')?.insertAdjacentHTML('afterend', siteFooter());
-  syncSections(decodeURIComponent(location.hash.slice(1)).split('/')[0] || 'overview');
+  if (!document.querySelector('.ds-site-footer')) document.querySelector('main')?.insertAdjacentHTML('afterend', siteFooter());
+  // procmap.js and arch.js add their own tab buttons later; place each new button in its section as it arrives
+  new MutationObserver(() => syncSections(currentView())).observe($('#nav'), { childList: true });
+  route(); // show the linked view and section now; its data fills in once loaded
 }
+const currentView = () => decodeURIComponent(location.hash.slice(1)).split('/')[0] || 'overview';
