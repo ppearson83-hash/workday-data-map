@@ -303,9 +303,13 @@ def test_person_tables_force_row_level_security(db):
       where relname in ('person', 'person_contact', 'person_identity', 'person_statutory', 'person_special_category', 'person_relationship',
                         'employment', 'assignment') and relkind = 'r' and relforcerowsecurity""")
     assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
-    # Every policy is for core_app only (SEC-005 added the rest); reference tables stay select-only.
+    # Every policy is for core_app (SEC-005 added the rest), except FIN-023's loader policies, which sit only on the
+    # tables a load writes. Reference tables stay select-only.
     assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ') from pg_policies where schemaname = current_schema()") \
-        == 'core_app'
+        == 'core_app core_loader'
+    assert db.val("""select string_agg(distinct tablename, ',' order by tablename) from pg_policies
+      where schemaname = current_schema() and 'core_loader' = any(roles)""") \
+        == 'assignment,event_log,load_batch,org_assignment'
     assert db.val("""select string_agg(distinct cmd, ',') from pg_policies
       where schemaname = current_schema() and tablename in ('ref_code', 'currency', 'company')""") == 'SELECT'
 

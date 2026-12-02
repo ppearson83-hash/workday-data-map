@@ -27,4 +27,5 @@ resource_request,3
 staffing_ranking,30
 skill_suggestion,0
 timesheet_submission,0
+time_draft_removal,0
 line_reports,5

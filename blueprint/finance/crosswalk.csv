@@ -1,0 +1,79 @@
+table,column,workday_kb_table,workday_kb_column,note
+ledger_target_setting,*,,,"new, no Workday source (FIN-019 keep-your-ledger switch)"
+ledger_target_setting,company_id,company,id,shared core company
+ledger_target_setting,target,,,"new, no Workday source"
+ledger_target_setting,effective_from,,,"new, no Workday source"
+ledger_target_setting,changed_by,,,"new, no Workday source"
+ledger_target_setting,changed_at,,,"new, no Workday source"
+fiscal_year,*,fiscal_year,,stub in the KB (only id/display_id/workday_id); fiscal_schedule is also a stub
+fiscal_year,id,fiscal_year,id,
+fiscal_year,company_id,company,id,shared core company; Workday attaches a fiscal schedule to the company
+fiscal_year,code,fiscal_year,display_id,stub in the KB (only id/display_id/workday_id)
+fiscal_year,starts_on,,,not in the KB (stub); derived from the first period
+fiscal_year,ends_on,,,not in the KB (stub); derived from the last period
+fiscal_year,status,,,"new, no Workday source; year-end close status"
+fiscal_period,*,fiscal_period,,
+fiscal_period,id,fiscal_period,id,
+fiscal_period,company_id,company,id,shared core company
+fiscal_period,fiscal_year_id,fiscal_year,id,stub in the KB (only id/display_id/workday_id)
+fiscal_period,year,fiscal_period,monetary_year,
+fiscal_period,period,fiscal_period,fiscal_posting_interval,
+fiscal_period,starts_on,fiscal_period,fiscal_period_start_date,
+fiscal_period,ends_on,fiscal_period,fiscal_period_end_date,
+fiscal_period,status,ledger_period_status,,stub in the KB (only id/display_id/workday_id); status values are API-only
+currency_rate,*,currency_rate_type,,stub in the KB (only id/display_id/workday_id); the rates themselves are API-only in the KB
+currency_rate,from_ccy,currency,currency_id,shared core currency
+currency_rate,to_ccy,currency,currency_id,shared core currency
+currency_rate,rate_type,currency_rate_type,display_id,stub in the KB (only id/display_id/workday_id)
+currency_rate,effective_on,,,API-only in the KB
+currency_rate,rate,,,API-only in the KB
+ledger_account,*,ledger_account,,also ledger_account_summary (summaries are rows with is_posting false) and account_set (stub in the KB (only id/display_id/workday_id))
+ledger_account,id,ledger_account,id,
+ledger_account,code,ledger_account,identifier,
+ledger_account,name,ledger_account,account_name,
+ledger_account,account_type,ledger_account,ledger_account_type,ledger_account_type is stub in the KB (only id/display_id/workday_id)
+ledger_account,parent_id,ledger_account,included_by_ledger_account_summary,
+ledger_account,is_posting,ledger_account_summary,,new flag; Workday keeps summaries in a separate table
+ledger_account,is_retained_earnings,ledger_account,target_for_year_end_closing_rule,
+ledger_account,external_code,,,"new, no Workday source (FIN-019 account map)"
+ledger_account,valid_from,,,"new, no Workday source"
+ledger_account,valid_to,ledger_account,retired,"Workday has a retired flag, not a date"
+dimension_type,*,custom_worktag_01,,the worktag types; custom_worktag_01..15 are stub in the KB (only id/display_id/workday_id)
+dimension_type,code,,,"new, no Workday source (worktag type is implicit in the table name)"
+dimension_type,name,custom_worktag_01,display_id,stub in the KB (only id/display_id/workday_id)
+dimension_type,is_hierarchical,,,"new, no Workday source"
+dimension_type,source,,,"new, no Workday source"
+dimension_type,external_code,,,"new, no Workday source (FIN-019 dimension map)"
+dimension_value,*,cost_center,,"also region, fund, project (stub in the KB (only id/display_id/workday_id)), customer and custom_worktag_01..15"
+dimension_value,id,cost_center,id,
+dimension_value,dimension_type,,,"new, no Workday source"
+dimension_value,code,cost_center,code,
+dimension_value,name,cost_center,display_id,
+dimension_value,parent_id,,,Workday hierarchies are separate objects; not in the foundation slice
+dimension_value,company_id,company,id,shared core company
+dimension_value,org_unit_id,cost_center,id,shared core org_unit (org_type cost_center or region)
+dimension_value,employment_id,,,shared core employment; Workday worker worktag
+dimension_value,party_id,customer,id,shared core party; Workday customer and supplier worktags
+dimension_value,project_id,project,id,stub in the KB (only id/display_id/workday_id); PSA owns project
+dimension_value,valid_from,,,"new, no Workday source"
+dimension_value,valid_to,,,"new, no Workday source"
+dimension_rule,*,,,no table in the KB: Workday keeps worktag requirements in account posting rule conditions (API-only)
+dimension_rule,id,,,"new, no Workday source"
+dimension_rule,applies_to,,,"new, no Workday source"
+dimension_rule,applies_to_id,,,"new, no Workday source"
+dimension_rule,dimension_type,,,"new, no Workday source"
+dimension_rule,requirement,,,"new, no Workday source"
+party,*,customer,,"shared core (0016_party.sql), owner Finance; also supplier and ad_hoc_payee (not in the Finance KB tables)"
+party,id,customer,id,
+party,party_number,customer,customer_id,
+party,name,customer,display_id,
+party,roles,,,"new, no Workday source (one row instead of separate customer and supplier objects)"
+party,status,customer,customer_status,values differ: prospect/active/inactive/blocked
+party,tax_id,customer,masked_tax_id,the KB publishes only the masked value
+party,country,,,not among the published customer columns in the KB
+party,default_currency,currency,currency_id,shared core currency
+party,payment_terms_days,customer,default_payment_terms,Workday points at a payment_terms row; here a number of days
+party,person_id,,,shared core person
+party,company_id,company,id,intercompany counterparty
+party,valid_during,,,"new, no Workday source"
+party,created_at,,,"new, no Workday source"

@@ -102,8 +102,13 @@ def test_fails_on_a_missing_default_date_or_cost(monkeypatch, tmp_path, field):
 
 
 def test_fails_when_a_question_has_no_entry(monkeypatch, tmp_path):
-    # Drop an entry whose question is still in an area file. Taken questions leave the area files, so pick an open one.
-    _with_register(monkeypatch, tmp_path, lambda d: d.pop(next(k for k, v in d.items() if v["status"] == "owner")))
+    # Drop an entry whose question is still in an area file (taken questions leave the area files).
+    reg = json.loads(dp.REGISTER.read_text())["decisions"]
+    asked = [(f.stem, q) for f in dp.AREAS.glob("*.json") for q in json.loads(f.read_text()).get("open_questions_for_owner", [])]
+    key = next((k for k, e in reg.items() for area, q in asked if k.startswith(area + "#") and q.startswith(e["starts"])), None)
+    if key is None:
+        pytest.skip("no owner questions left in the area files")
+    _with_register(monkeypatch, tmp_path, lambda d: d.pop(key))
     with pytest.raises(dp.PackError, match="0 register entries match"):
         dp.build()
 
