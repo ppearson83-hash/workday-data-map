@@ -356,6 +356,19 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Many WQL fields need parameters ("Parms are required"), and some sources need them for every field. Record field errors and pass them as `skip_fields` on the next run instead of paying one call per field again.
 - The repo is public, so Actions artifacts are downloadable by any GitHub user while they exist: fetch each capture artifact straight away (fetch_artifact.sh deletes it), and log only names and counts. The artifact blob host (productionresultssa31.blob.core.windows.net) had to be allowed in the cloud environment.
 
+## First scored snapshot from the capture store (TH-003)
+- A bulk item can say `status: ok` and hold no part: when every field of a source needs a prompt or a data source filter, each field errors and nothing is read. Count parts, not the status, before calling a source captured, or "0 rows" reads as "no exceptions".
+- To replay a check from bulk data without writing a WQL engine, keep the pack's WHERE inside a subset small enough to evaluate with certainty on the bulk rows (`is empty`, `=`, ordered tests on numbers and ISO dates; AND only or OR only) and refuse everything else. Selecting the fields and filtering with `fail_when` also replays, but it sends every worker's values to the page on each live run; a failing count and a population count send none.
+- When the evaluator is not sure how WQL reads a value (text equality on an instance, ordering text), raise, so the check is an error. A wrong match would be a silent wrong status.
+- A rule that reads only part of its population (max_rows, a page that stopped early) gives a lower bound that looks like a result. Both runners now refuse it (`PopulationTruncated`), as joins already did.
+- When the catalogue's amber needs something no read gives (a ticket, the pay calendar), do not keep an amber band for it: set `amber_max` to 0 and say so in the notes. A lenient amber hides the catalogue's red.
+- "Not inside this repository" is not enough for a guard on tenant output: any folder under a `.git` (another checkout, a worktree) is one `git add` from a commit. Walk the ancestors. A bare `snapshots/` ignore rule also hides new source files in assessment/snapshots unless that folder is re-included.
+- All-field bulk reads split the columns over many parts. Put them together by workdayID only when the id is unique and the id sets are equal in every part, and check each part against its manifest hash first.
+- A test helper that answers every call with one row and `total: 3` passes for counts and breaks the first join check (JoinTruncated). Give row reads an honest total.
+- A stand-in query and the delivered audit it stands in for can disagree. Score the audit when its export is in the store and keep the other result next to it, so the difference is seen, not averaged away.
+- Score the whole catalogue for the record and the runnable checks for the page, and say which is which: the first is "Not scored" long before the second is.
+- The NativeAudit hashes are keyed per run by default. A stored snapshot needs the same key every time (kept in the private store), or two runs over the same store differ.
+
 ## Tenant timeline (TH-024, 2026-12-02)
 
 - A public repository makes Actions artifacts and run logs readable by any signed-in GitHub user. Anything from the tenant is sealed (timeline/seal.sh, CMS to a committed certificate) before upload, and logs carry source names and status only.

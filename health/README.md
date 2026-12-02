@@ -15,6 +15,37 @@ exported delivered audits with the NativeAudit rule (`assessment/controls/native
 Nothing in this folder is published as a static file: only the private `/health` function bundles the code, the
 generated modules below and nothing else (`pipeline/publish.json`). Fixtures are synthetic, never tenant data.
 
+## Offline: the scored snapshot of a capture store (`capture.py score`, `snapshot.py`)
+
+`python3 health/capture.py score <store> [--as-of D] [--no-network] [--run-id R]` scores a private capture store
+(`capture/README.md`) with no tenant connection and writes `<store>/snapshots/<run id>.json` and `.md`.
+
+- **Pack checks** run from the store. A recorded call answers first. A query that is a plain
+  `SELECT fields FROM source [WHERE ...]` and has no recording is answered from a bulk read of the same source and
+  data source filter whose parts hold every field selected or tested; parts are put together by `workdayID`. The
+  text after FROM must be the bulk read's own (white space outside quotes aside), or the bulk read had no WHERE and
+  the query's WHERE is small enough to evaluate on its rows: tests joined by AND only or by OR only, each
+  `field is empty`, `field is not empty` or `field = != < <= > >= literal` (true, false, a number, a quoted string;
+  ordering only for numbers and ISO dates; text equality only on text values, never on an instance). `limit` and
+  `cursor` page the answer as the live tool does. Of several bulk reads that fit, the newest `captured_at` answers.
+- A bulk part that differs from its manifest hash, is incomplete or does not line up, and a WHERE test whose reading
+  is not certain on the values, make the check an `error` (`BulkUnusable`). A query nothing in the store answers
+  makes the check `skipped` with the reason "not in the store" (`capture.py replay` keeps it an `error`,
+  `NotRecorded`). Write a new pack check as a failing count and a population count with a small WHERE when it
+  should replay from bulk data (`packs/people_data.md`).
+- **Delivered audits** exported to `<store>/native_audits` run through the NativeAudit importer. When a check has
+  both, the audit wins over the pack's stand-in query and the other result is kept as `alternate`.
+- **Everything else** is `skipped` with the reason from the store's `capture_list.json`.
+- **Score**: `score` is SCORE.md over all 87 checks (not run lowers coverage, an untested severity-5 check caps,
+  under 60% coverage is "Not scored"). `score_runnable` is the `/health` page's scope: the checks a pack or an
+  exported audit could run, with `catalogue_reach`.
+- **Format**: `snapshot` has the page's snapshot keys (`run_id, extracted_at, as_of, scoring_version,
+  catalogue_version, parameter_set, packs, results`) plus `mode: "offline"`, so it is a valid history entry, and the
+  file has the keys of the page's "Download snapshot JSON" (`snapshot, score, moved, trend`). Each result adds
+  `sources` (store file names). Results hold statuses, counts, rates, hashed ids and file names, never a row.
+- A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
+  above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
+
 ## Chunked runs (`/health/run`, `/health/score`)
 
 The page has to work on a free Cloudflare Worker (at most 50 outbound fetches and about 10 ms CPU per request, no
@@ -215,6 +246,9 @@ Rules:
 - `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
+- A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than
+  the rows fetched (`max_rows`, or a page that stopped early) the check is an `error` (`PopulationTruncated`),
+  because a count over part of the rows is only a lower bound. Raise `max_rows`, or use a `failing` count query.
 - Dates in query args: write `{{as_of}}` or `{{as_of-30d}}`; the runner fills in ISO dates relative to the run date.
 - Field names are what the live tool returns inside `untrusted_record`.
 
