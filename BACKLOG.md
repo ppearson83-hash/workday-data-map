@@ -5091,7 +5091,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.m
 
 ### USE-010 Is this agent worth it: credits against time saved per agent
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.
 
@@ -5105,7 +5105,7 @@ Personas: caio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.
 
 ### USE-011 API diet: credits each integration fix would save
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** The biggest API users and failing reruns are invisible as credit cost.
 
