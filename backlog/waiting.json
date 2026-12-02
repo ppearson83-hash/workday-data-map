@@ -1,7 +1,7 @@
 [
  {
-  "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
-  "note": "The live tenant connection, the health checks and the migration all stop when it expires."
+  "title": "Request the free demo tenant extension before 8 December 2026",
+  "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
   "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",

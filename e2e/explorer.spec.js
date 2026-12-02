@@ -8,6 +8,10 @@ test('overview shows area cards and the most connected tables', async ({ page })
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
   await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
+  // shared design system: insights with why and what to do, and charts with a takeaway
+  await expect(page.locator('#ovinsights .ds-insight')).toHaveCount(2);
+  await expect(page.locator('#ovinsights .ds-insight').first()).toContainText('Why it matters');
+  await expect(page.locator('body')).toHaveClass(/\bds\b/);
 });
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {
@@ -52,6 +56,19 @@ test('processes tab lists HR, Finance and PSA processes and opens one', async ({
   await expect(page).toHaveURL(/#processes\//);
   await expect(page.locator('#pdetail h2')).toHaveText(name);
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
+});
+
+test('MAP-004: processes show source, confidence and an evidence grade, and sort by grade', async ({ page }) => {
+  await openExplorer(page, 'processes/create_project');
+  await expect(page.locator('#pdetail h2')).toBeVisible();
+  await expect(page.locator('#pdetail .meta .grade')).toHaveText(/^[A-D]$/);
+  await expect(page.locator('#pdetail .meta .prov')).toHaveAttribute('data-source', /^(catalog|workday_docs|public_api_directory|tenant|inferred)$/);
+  await expect(page.locator('#pdetail .pill.k .prov').first()).toBeVisible();   // each API operation carries a badge
+  await page.locator('#psort').selectOption('grade');
+  const grades = await page.locator('#plist .row').evaluateAll(rows => rows.map(r => r.dataset.grade));
+  expect(grades.length).toBeGreaterThan(100);
+  expect(grades).toEqual([...grades].sort());
+  expect(new Set(grades).size).toBeGreaterThanOrEqual(3);
 });
 
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
