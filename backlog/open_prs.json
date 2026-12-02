@@ -79,7 +79,7 @@
  },
  {
   "number": 75,
-  "title": "Engine: blueprint schema as a second build target (INT-018)",
+  "title": "Engine: blueprint as a second build target (INT-018) and tenant-checked value maps (INT-006)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/75"
  }

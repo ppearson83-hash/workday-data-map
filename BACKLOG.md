@@ -3979,7 +3979,7 @@ Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005
 
 ### INT-006 Confirm value maps against tenant reference values
 
-P1 · value 3 · effort S · explore · status proposed
+P1 · value 3 · effort S · explore · status in_progress
 
 **Problem.** Value maps for gender, pay frequency and similar are assumed from documentation.
 

@@ -243,7 +243,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | in_progress | yes |
-| 2 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | yes |
+| 2 | INT-006 Confirm value maps against tenant reference values | P1 | in_progress | yes |
 | 3 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
 | 4 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
 | 5 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
