@@ -187,7 +187,15 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     back, _ = read_all(client, svc, adapter, ids=[it["key"]])   # read back every write
                 except Exception as e:
                     back = {}; it["readback_error"] = f"{type(e).__name__}: {e}"[:300]
-                got = back.get(it["key"]) or {}
+                got = back.get(it["key"])
+                absent = "not a valid ID value" in it.get("readback_error", "") or "readback_error" not in it
+                if got is None and absent and ops[step["operation"]].get("tier") == "draft_only" and it["action"] == "create":
+                    # a draft_only create opens a business process (Auto_Complete false): the record appears only once
+                    # people finish its steps, so "not there yet" is the expected answer, not a failed write
+                    it["awaiting_process"], it["workday_event"] = True, wid
+                    ledger.add(event="awaiting_process", operation=step["operation"], key=it["key"], workday_ref=wid)
+                    continue
+                got = got or {}
                 mism = diff(it["want"], {k: got.get(k) for k in it["want"]})
                 it["verified"] = not mism
                 if mism:
@@ -198,6 +206,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
         srep["counts"] = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked", "not_sent")}
         if apply:
             srep["counts"]["verified"] = sum(1 for i in items if i.get("verified"))
+            srep["counts"]["awaiting_process"] = sum(1 for i in items if i.get("awaiting_process"))
         # requests go next to the plan so a person can read exactly what would be (or was) sent
         with open(os.path.join(out, f"{step['id']}.requests.xml"), "w") as fh:
             fh.write("\n".join(i["request"] for i in items if "request" in i))

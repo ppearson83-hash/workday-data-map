@@ -342,3 +342,17 @@ def test_ops_tiers_match_the_autonomy_list():
     tiers = {r["operation"]: r["tier"] for r in cp.read_csv(cp.AUT / "workday_write_ops.csv")}
     for op, e in C.write_ops().items():
         assert e["tier"] == tiers[op], op
+
+
+def test_a_draft_only_create_that_is_not_readable_yet_is_awaiting_not_failed(tmp_path):
+    class Pending(JobsFake):
+        def soap(self, svc, body):
+            if "Get_Job_Profiles_Request" in body and "Request_References" in body:
+                self.calls["read"] += 1
+                return 500, b'<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><env:Fault><faultstring>Validation error occurred. Invalid ID value.  is not a valid ID value for type = Job_Profile_ID</faultstring></env:Fault></env:Body></env:Envelope>'
+            return super().soap(svc, body)
+    out = str(tmp_path / "o")
+    rc = runner.run(Pending(apply=True), {"package": "jobs", "steps": ["job_profiles"], "apply": True,
+                                          "data": {"job_profiles": "tests/fixtures/job_profiles_new.csv"}}, out, apply=True)
+    s = json.load(open(os.path.join(out, "report.json")))["steps"][0]
+    assert s["counts"]["awaiting_process"] == 2 and s["counts"]["not_sent"] == 0 and rc == 0
