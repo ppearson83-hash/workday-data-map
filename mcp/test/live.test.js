@@ -562,7 +562,14 @@ test('ledger: refused writes are recorded without a Workday call; failed sends r
   assert.equal(sent().length, 0);
   const [ref] = ledgerRecs();
   assert.equal(ref.event_type, 'tenant_write.refused'); assert.match(ref.outcome, /^refused: mode "submit" needs the confirm_token/);
-  assert.equal(ref.idempotency_key, 'led-0002'); assert.deepEqual(ref.subject_refs, []); assert.match(ref.request_sha256, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(ref.idempotency_key, 'led-0002'); assert.deepEqual(ref.subject_refs, []); assert.match(ref.request_sha256, /^[0-9a-f]{64}$/);
+  // caller text that failed the checks never reaches the store
+  const raw = await call(tk, 'tenant_rest_write', { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/Jane Doe 123-45-6789?token=abc', body: {}, idempotency_key: 'Jane Doe!' });
+  assert.equal(raw.isError, true);
+  const rr = ledgerRecs().at(-1);
+  assert.equal(rr.event_type, 'tenant_write.refused'); assert.equal(rr.operation, null); assert.equal(rr.idempotency_key, null);
+  assert.ok(!JSON.stringify(rr).includes('Jane') && !JSON.stringify(rr).includes('123-45') && !JSON.stringify(rr).includes('token=abc'));
+  assert.equal(sent().length, 0);
   const bad = { ...TIME_OFF, request_xml: TIME_OFF.request_xml.replace('<wd:Date>', '<wd:Comment>REJECT_ME</wd:Comment><wd:Date>') };
   const pv = env(await call(tk, 'tenant_soap_call', bad));
   assert.equal(pv.confirm_token, null, 'validation failed in preview');

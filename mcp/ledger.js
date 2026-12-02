@@ -2,8 +2,10 @@
 //
 // The store is a Cloudflare Durable Object with its own SQLite database (worker/index.js, binding WRITE_LEDGER).
 // The Worker reaches it only through append() and find(): there is no method that changes or deletes a record, and
-// the table's triggers refuse UPDATE and DELETE as well. Every record carries the hash of the one before it, so a
-// record removed or changed out of band (by someone with the Cloudflare account) breaks the chain that verify() checks.
+// the table's triggers refuse UPDATE and DELETE as well. Every record carries the hash of the one before it, so a record
+// changed or removed in the middle breaks the chain that verify() checks. The chain is not keyed and not anchored
+// outside the store: someone with the Cloudflare account who drops the triggers could cut the latest records or
+// rewrite every later hash. Exporting the latest hash elsewhere (follow-up) closes that.
 //
 // What a record holds (field names follow the core event_log, blueprint/core/migrations/0005):
 //   recorded_at, event_type (tenant_write.previewed | .refused | .sending | .sent | .failed), actor_person_id (a stable
