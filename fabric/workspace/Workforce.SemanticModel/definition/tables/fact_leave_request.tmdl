@@ -1,0 +1,93 @@
+/// fact_leave_request (gold). 0 rows in the run this was built from.
+table fact_leave_request
+	lineageTag: f7751685-ed32-5d98-aa71-be514d66fd07
+
+	measure 'Leave days' = SUM ( fact_leave_request[leave_days] )
+		formatString: 0.0
+		lineageTag: df8f05c7-6a98-5078-8258-0c851282a191
+
+	measure 'Leave days approved' = CALCULATE ( SUM ( fact_leave_request[leave_days] ), fact_leave_request[leave_status] = "approved" )
+		formatString: 0.0
+		lineageTag: f030a783-10bc-5184-a5fc-dd4477216192
+
+	/// Leave request key. Class: employment. Source: core.leave_request.id.
+	column leave_request_id
+		dataType: string
+		isHidden
+		lineageTag: 45c1d931-7344-5f8e-a7ae-4c910d5125ef
+		summarizeBy: none
+		sourceColumn: leave_request_id
+
+		annotation SensitivityClass = employment
+
+	/// Employment. Class: employment. Source: core.leave_request.employment_id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 38a23884-3b4c-56f8-b39c-797abca6129e
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Leave plan. Class: employment. Source: core.leave_request.plan_code.
+	column plan_code
+		dataType: string
+		lineageTag: fe270057-0d4b-5e44-a0ca-e2c74ab11222
+		summarizeBy: none
+		sourceColumn: plan_code
+
+		annotation SensitivityClass = employment
+
+	/// First day of leave. Class: employment. Source: core.leave_request.start_date.
+	column start_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 734620d4-c641-5ef0-9c7b-db2fa975aea8
+		summarizeBy: none
+		sourceColumn: start_date
+
+		annotation SensitivityClass = employment
+
+	/// Last day of leave. Class: employment. Source: core.leave_request.end_date.
+	column end_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: bba1f9ab-5710-5187-9c84-0d8644037606
+		summarizeBy: none
+		sourceColumn: end_date
+
+		annotation SensitivityClass = employment
+
+	/// Working days requested. Class: employment. Source: core.leave_request.days.
+	column leave_days
+		dataType: decimal
+		lineageTag: e136c579-ef67-5dbc-ad9f-036a9d161fa0
+		summarizeBy: none
+		sourceColumn: leave_days
+
+		annotation SensitivityClass = employment
+
+	/// submitted / approved / denied. Class: employment. Source: core.leave_request.status.
+	column leave_status
+		dataType: string
+		lineageTag: 2d0d5636-43ef-589f-bccf-29b9ec9fa885
+		summarizeBy: none
+		sourceColumn: leave_status
+
+		annotation SensitivityClass = employment
+
+	/// Reason given (special category: may reveal health). Class: special_category. Source: core.leave_request.reason.
+	column leave_reason
+		dataType: string
+		lineageTag: 3f1363ba-b6b2-57b1-9c23-5b6f31e5f272
+		summarizeBy: none
+		sourceColumn: leave_reason
+
+		annotation SensitivityClass = special_category
+
+	partition fact_leave_request = entity
+		mode: directLake
+		source
+			entityName: fact_leave_request
+			expressionSource: 'DirectLake - WorkdayLakehouse'

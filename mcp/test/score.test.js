@@ -59,7 +59,7 @@ for (const c of DOC.cases) {
 test('scoring config: the embedded module is health/scoring.json, and the catalogue carries the same version', () => {
   assert.deepEqual(DEFAULT_CONFIG, read('health/scoring.json'));
   assert.equal(SCORING_VERSION, read('backlog/health/checks.json').scoring_version);
-  assert.equal(CATALOGUE.checks.length, 87);
+  assert.equal(CATALOGUE.checks.length, 140);
   assert.ok(CATALOGUE.checks.every((c) => Array.isArray(c.frameworks) && typeof c.domain === 'string'));
 });
 
@@ -108,7 +108,7 @@ test('acceptance: records carry versions and the parameter set; restating writes
   assert.equal(Object.hasOwn(checkParameterSet({ ...REFS.p1, materiality: { overall: 1, per_company: JSON.parse('{"__proto__": 5}') } }).materiality.per_company, '__proto__'), true);
 });
 
-test('scoring stays cheap: the 87-check catalogue with 12 runs of history scores in well under 10 ms', () => {
+test('scoring stays cheap: the full catalogue with 12 runs of history scores in well under 10 ms', () => {
   const snap = resolve({ $all: 'red', $of: '@real' });
   const history = Array(12).fill(snap);
   score(CATALOGUE, snap, history); // warm up

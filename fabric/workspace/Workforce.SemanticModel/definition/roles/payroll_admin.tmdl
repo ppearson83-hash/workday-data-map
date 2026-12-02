@@ -1,0 +1,27 @@
+/// Payroll: employment, government ids, pay and bank. Classes it can see: bank, compensation, employment, gov_id, public, statutory. Generated from the core access model.
+role payroll_admin
+	modelPermission: read
+
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "payroll_admin" )
+		columnPermission person_public_id = none
+		columnPermission preferred_name = none
+		columnPermission work_email = none
+
+	tablePermission fact_leave_request
+		columnPermission leave_reason = none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = bank,compensation,employment,gov_id,public,statutory

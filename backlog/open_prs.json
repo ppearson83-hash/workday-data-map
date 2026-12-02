@@ -20,14 +20,8 @@
  {
   "number": 156,
   "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
- },
- {
-  "number": 159,
-  "title": "migrate: data dictionary, and no tenant settings or records in public job logs",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
  },
  {
   "number": 161,
@@ -42,15 +36,27 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/169"
  },
  {
-  "number": 171,
-  "title": "Tenant Build: jobs package (job families, groups, profiles) (TB-006)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/171"
- },
- {
   "number": 173,
   "title": "INT-015: no live run without a named owner sign-off on the current mapping",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
+ },
+ {
+  "number": 174,
+  "title": "ASM-004: read-only tenant connector through the pull gate",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/174"
+ },
+ {
+  "number": 175,
+  "title": "Architecture tab: diagram of every module and the AI models in use",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/175"
+ },
+ {
+  "number": 176,
+  "title": "Read MIGRATE_SETTINGS from the repository secret in capture and tenant workflows",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/176"
  }
 ]

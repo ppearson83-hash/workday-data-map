@@ -1,0 +1,434 @@
+{
+ "area": "psa",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like this: every billable project hangs off a signed customer contract line with a rate sheet, a billing schedule and a revenue recognition schedule, so approved time and expenses turn into invoices and revenue without manual steps. Time is entered and approved inside the period, billable transactions do not age unbilled, and write-offs and adjustments are approved by someone other than the project manager. Projects are closed when they end, so nothing more can be charged to them. The capture store has no project, time or billing rows, so only the approval set-up of the project-to-cash processes can be scored today; the other proposals name the exact WQL source to read.",
+ "proposals": [
+  {
+   "id": "P-PSA-01",
+   "title": "Project, time, billing and revenue process types whose security policy has no approver group",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Time, contracts, billing schedules and revenue schedules decide what is invoiced and what is booked as revenue. If the process type has no approver group, nothing a user submits is reviewed.",
+   "business_risk": "Unreviewed time, rates, billing or revenue schedules flow straight into invoices and the ledger.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes",
+    "fields": [
+     "workdayID",
+     "referenceID1",
+     "approvable",
+     "initiatedBy",
+     "approvableBy"
+    ],
+    "logic": "18 project-to-cash types by reference id; failing = approvable, has initiating groups, no approver group."
+   },
+   "metric": "count of in-scope project-to-cash types with no approver group",
+   "threshold": {
+    "green": "0",
+    "amber": "1, not a billing or revenue type, with a documented compensating review",
+    "red": "2 or more, or any billing, invoice or revenue type"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 and COSO 2013 Principle 10 (authorisation of revenue transactions); ASC 606 / IFRS 15 for why contract and schedule changes need review. Cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services and project-based businesses",
+     "region": "Companies in scope of US SOX reporting; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "ASC 606"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the config pillar). It is the only PSA check the capture can answer.",
+   "runnable_from_capture": true,
+   "capture_source": "all_business_process_types",
+   "duplicate_of": null,
+   "extends": "HC-C-004",
+   "priority": 1,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-C-004: it is the same test (in-scope process types with no approver group) on a different list of types. Add the 18 project-to-cash types to the HC-C-004 scope instead of running a second check.",
+   "duplicate_of_check": "HC-C-004"
+  },
+  {
+   "id": "P-PSA-02",
+   "title": "Project time not submitted or not approved after the period ends",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Time that is not entered and approved cannot be billed or costed. Late time is the largest single source of revenue leakage in a services business.",
+   "business_risk": "Unbilled work, late invoices, and revenue and cost in the wrong period.",
+   "query": {
+    "type": "WQL",
+    "source": "projectTimesheetLinesForWorkersWithinDateRange (or allTimeBlocks for Time Tracking tenants)",
+    "fields": [
+     "workdayID",
+     "status",
+     "date",
+     "project",
+     "billable"
+    ],
+    "logic": "Project time lines dated in the last closed period whose status is not Approved at the run date, over all lines of the period; plus workersWithNoTimeBlocks for expected timesheets never started. Prompts: date range (and workers or organisation)."
+   },
+   "metric": "share of project time lines for the last closed period not approved; count of expected timesheets missing",
+   "threshold": {
+    "green": "2% or less not approved 5 business days after period end",
+    "amber": "over 2% up to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "benchmark",
+    "citation": "SPI Research, 2025 Professional Services Maturity Benchmark (as summarised by Deltek, '5 KPIs from the SPI Professional Services Maturity Benchmark Report': average billable utilisation 66.4%, revenue leakage about 4.5% with top performers under 3%, project overrun target under 10%). The 2% / 5% bands are practitioner judgement set against that leakage figure",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": 2025
+    }
+   },
+   "frameworks": [
+    "SOX 404 revenue cycle",
+    "ASC 606"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the data pillar). Not runnable from the capture; lowers data coverage by 7 weight points until project time is read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-03",
+   "title": "Approved billable transactions not invoiced after 30 days",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Approved billable time and expenses should reach an invoice in the next billing cycle. Ones that sit are cash not asked for, and the older they get the harder they are to bill.",
+   "business_risk": "Revenue leakage, higher days sales outstanding and write-offs.",
+   "query": {
+    "type": "WQL",
+    "source": "billableProjectTransactions",
+    "fields": [
+     "workdayID",
+     "billingStatus",
+     "transactionDate",
+     "project",
+     "onHold"
+    ],
+    "logic": "Billable transactions with a status of ready to bill or on hold, dated more than 30 days before the run date, over all open billable transactions. Field names to be confirmed on the source."
+   },
+   "metric": "share of open billable transactions older than 30 days; count on hold over 60 days",
+   "threshold": {
+    "green": "5% or less older than 30 days, none on hold over 60",
+    "amber": "over 5% up to 15%",
+    "red": "over 15%, or any over 90 days"
+   },
+   "threshold_basis": {
+    "type": "benchmark",
+    "citation": "SPI Research, 2025 Professional Services Maturity Benchmark (as summarised by Deltek, '5 KPIs from the SPI Professional Services Maturity Benchmark Report': average billable utilisation 66.4%, revenue leakage about 4.5% with top performers under 3%, project overrun target under 10%). The 30-day window and bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": 2025
+    }
+   },
+   "frameworks": [
+    "SOX 404 revenue cycle",
+    "ASC 606"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the data pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-04",
+   "title": "Billing installments past their date and not invoiced",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Fixed-fee and milestone contracts bill from installments. An installment past its date with no invoice is a missed bill nobody is chasing.",
+   "business_risk": "Late cash and customer disputes over catch-up invoices.",
+   "query": {
+    "type": "WQL",
+    "source": "billingInstallments",
+    "fields": [
+     "workdayID",
+     "installmentDate",
+     "installmentStatus",
+     "billingSchedule"
+    ],
+    "logic": "Installments dated before the run date that are not invoiced, cancelled or on hold with a reason, over installments due in the last 12 months. Field names to be confirmed on the source."
+   },
+   "metric": "count and share of due billing installments not invoiced",
+   "threshold": {
+    "green": "0 older than 5 business days",
+    "amber": "up to 2% of due installments",
+    "red": "over 2%, or any older than 30 days"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 revenue cycle"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-05",
+   "title": "Revenue recognition installments due and not recognised, and contract lines with no schedule",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Revenue is booked from recognition installments. Past-due installments and contract lines with no schedule mean revenue is late or missing for the period.",
+   "business_risk": "Misstated revenue and deferred revenue; a finding in the revenue cycle audit.",
+   "query": {
+    "type": "WQL",
+    "source": "revenueRecognitionInstallments, customerContractLines",
+    "fields": [
+     "workdayID",
+     "installmentDate",
+     "installmentStatus",
+     "revenueRecognitionSchedule",
+     "lineStatus"
+    ],
+    "logic": "Recognition installments dated on or before the last period end that are not recognised; active customer contract lines with no revenue recognition schedule. Field names to be confirmed on the sources."
+   },
+   "metric": "count of recognition installments past period end not recognised; count of active contract lines with no schedule",
+   "threshold": {
+    "green": "0 of each at close",
+    "amber": "items below materiality with a documented reason",
+    "red": "any above materiality, or any active line with no schedule"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ASC 606-10-25-23 to 25-30 and IFRS 15 paragraphs 31 to 38 (recognise revenue as or when obligations are satisfied); SOX 404. Materiality is the run's parameter",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ASC 606",
+    "IFRS 15",
+    "SOX 404 revenue cycle"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the data pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-06",
+   "title": "Projects past their end date still open for time and expenses",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "An ended project that is still active keeps accepting time, expenses and supplier invoices. Charges land on finished work, are not billable and distort margin.",
+   "business_risk": "Costs charged to closed work, unbillable time and wrong project margins.",
+   "query": {
+    "type": "WQL",
+    "source": "projects",
+    "fields": [
+     "workdayID",
+     "endDate",
+     "projectStatus",
+     "inactive"
+    ],
+    "logic": "SELECT workdayID FROM projects WHERE inactive = false AND endDate < \"{{as_of-30d}}\"; population WHERE inactive = false. Field names to be confirmed on the source."
+   },
+   "metric": "share of active projects more than 30 days past their end date",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable from the capture; the query is the small AND form the offline replay answers once projects is bulk-read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-07",
+   "title": "Billable projects with no contract line or no billing rate",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A billable project needs a customer contract line and a rate (contract rate sheet or worker billing rate). Without them time is costed but priced at nothing or not billable at all.",
+   "business_risk": "Work delivered and never invoiced, found only when the customer is not billed.",
+   "query": {
+    "type": "WQL",
+    "source": "projects, contractRatesForBillableProject",
+    "fields": [
+     "workdayID",
+     "billable",
+     "customerContractLines",
+     "contractRateSheet"
+    ],
+    "logic": "Active billable projects with no customer contract line, or whose contract line has no rate sheet. Field names to be confirmed on the sources."
+   },
+   "metric": "count of active billable projects with no contract line or rate",
+   "threshold": {
+    "green": "0",
+    "amber": "projects created in the last 14 days",
+    "red": "any older project, or any with approved time"
+   },
+   "threshold_basis": {
+    "type": "benchmark",
+    "citation": "SPI Research, 2025 Professional Services Maturity Benchmark (as summarised by Deltek, '5 KPIs from the SPI Professional Services Maturity Benchmark Report': average billable utilisation 66.4%, revenue leakage about 4.5% with top performers under 3%, project overrun target under 10%). Cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": 2025
+    }
+   },
+   "frameworks": [
+    "SOX 404 revenue cycle"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Not runnable from the capture.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-08",
+   "title": "Time charged by workers who are not on the project's resource plan",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "The resource plan is the approval of who may work on a project and at what role and rate. Time from people outside it is unplanned cost at an unplanned rate.",
+   "business_risk": "Budget overruns and billing at the wrong rate.",
+   "query": {
+    "type": "WQL",
+    "source": "projectTimesheetLinesForWorkersWithinDateRange, resourcePlanDetails",
+    "fields": [
+     "workdayID",
+     "worker",
+     "project",
+     "startDate",
+     "endDate"
+    ],
+    "logic": "Time lines in the period anti-joined to resource plan details on project and worker (the runner's join, how: anti, matches one key, so this needs a combined key or a RaaS report)."
+   },
+   "metric": "share of project time lines from workers not on the resource plan",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the data pillar). Not runnable from the capture, and the two-key join is beyond the runner today.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PSA-09",
+   "title": "Projects over budget with no approved budget change",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Cost over the approved project budget with no amendment is the early sign of an overrun that will be written off or disputed.",
+   "business_risk": "Margin erosion and write-offs at project end.",
+   "query": {
+    "type": "WQL",
+    "source": "projectBudgetCalculationDetails, projectTransactionSummary",
+    "fields": [
+     "workdayID",
+     "project",
+     "budgetVersion",
+     "period"
+    ],
+    "logic": "Active projects whose actual cost to date exceeds the approved budget by more than 10% with no Budget Amendment in progress. Amounts are compared in Workday (calculated field or report), never selected."
+   },
+   "metric": "share of active budgeted projects more than 10% over budget",
+   "threshold": {
+    "green": "5% or less of projects",
+    "amber": "over 5% up to 15%",
+    "red": "over 15%"
+   },
+   "threshold_basis": {
+    "type": "benchmark",
+    "citation": "SPI Research, 2025 Professional Services Maturity Benchmark (as summarised by Deltek, '5 KPIs from the SPI Professional Services Maturity Benchmark Report': average billable utilisation 66.4%, revenue leakage about 4.5% with top performers under 3%, project overrun target under 10%). The share-of-projects bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "professional services",
+     "region": "global",
+     "year": 2025
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable from the capture; needs amounts compared inside Workday.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

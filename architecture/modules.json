@@ -1,0 +1,306 @@
+{
+  "_comment": "Architecture tab (arch.js) source. Every path, workflow and AI evidence line here is checked against the repo by tests/test_architecture.py, so the page cannot drift from the code silently. Public file (SEC-003): roles and module names only, never tenant hosts, ids, names or records.",
+  "title": "How the solution fits together",
+  "lede": "One map of Workday's data, business processes, APIs and security, and the modules built on it: tools that read a Workday system, blueprints for a free-to-run replacement, and migration paths out. Click any box to see what it does, where its code lives and which AI model, if any, it uses.",
+  "repo": "https://github.com/ppearson83-hash/workday-data-map",
+  "layers": [
+    { "id": "people", "name": "Who uses it", "about": "People in a browser, and AI agents that connect over MCP." },
+    { "id": "surfaces", "name": "Ways in", "about": "The public site, its plain-English SQL box, and the two MCP servers." },
+    { "id": "products", "name": "Modules", "about": "Tools that read a Workday system, report on it, change it or move off it." },
+    { "id": "foundation", "name": "Shared foundation", "about": "The map and knowledge bases, the core schema with the HR, Finance and PSA blueprints, and the staging contract." },
+    { "id": "external", "name": "Systems outside the repo", "about": "Where data comes from and where it goes." }
+  ],
+  "crosscutting": [
+    { "id": "security", "name": "Security controls", "about": "Applies to every layer." },
+    { "id": "platform", "name": "Hosting and CI", "about": "Builds, checks and serves every layer." }
+  ],
+  "modules": [
+    {
+      "id": "users", "layer": "people", "name": "People", "kind": "actor",
+      "summary": "Consultants, owners and anyone curious, using the public site in a browser.",
+      "does": ["Browse the map, processes, security and coverage", "Ask questions in SQL or plain English", "Sign in with their own Workday account for the private health page"]
+    },
+    {
+      "id": "agents", "layer": "people", "name": "AI agents", "kind": "actor",
+      "summary": "Any MCP client, for example Claude on claude.ai or Claude Code, using the map and live tools.",
+      "does": ["Call the six read-only map tools with no sign-in", "Act as the signed-in person on a Workday system through the live tools"],
+      "ai": ["mcp-clients"]
+    },
+    {
+      "id": "explorer", "layer": "surfaces", "name": "Explorer site", "backlog": "data-map",
+      "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
+      "does": ["Every page uses the shared design system (tokens, charts, insights)"],
+      "paths": ["index.html", "app.js", "map.js", "procmap.js", "design", "architecture"],
+      "workflows": ["e2e"],
+      "docs": "README.md"
+    },
+    {
+      "id": "nl2sql", "layer": "surfaces", "name": "Plain-English SQL", "backlog": "ai-platform", "item": "AI-032",
+      "summary": "The SQL tab's \"Ask in plain English\" box. A model writes one read-only query from the question and the list of views; the browser checks it again and runs it locally.",
+      "does": ["Only the schema and the question go to the model, never data rows", "Rate limited per address and overall", "Scored by a live eval of example questions"],
+      "paths": ["nl2sql", "evals/nl2sql"],
+      "ai": ["nl2sql-workers-ai", "nl2sql-claude"],
+      "docs": "nl2sql/server.mjs"
+    },
+    {
+      "id": "map_mcp", "layer": "surfaces", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
+      "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
+      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
+      "paths": ["mcp/server.js", "mcp/data", "evals"],
+      "workflows": ["evals"],
+      "ai": ["evals-claude", "mcp-clients"],
+      "docs": "mcp/README.md"
+    },
+    {
+      "id": "live_mcp", "layer": "surfaces", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
+      "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
+      "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
+      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act"],
+      "workflows": ["act", "evals"],
+      "ai": ["evals-claude", "mcp-clients"],
+      "docs": "mcp/LIVE.md"
+    },
+    {
+      "id": "health", "layer": "products", "name": "Tenant health", "backlog": "tenant-health",
+      "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store"],
+      "paths": ["health", "backlog/health"],
+      "ai": [],
+      "docs": "health/README.md"
+    },
+    {
+      "id": "capture", "layer": "products", "name": "Capture, snapshots and change ledger", "backlog": "tenant-health",
+      "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
+      "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
+      "paths": ["capture", "timeline"],
+      "workflows": ["capture", "tenant-daily"],
+      "ai": [],
+      "docs": "timeline/README.md"
+    },
+    {
+      "id": "assessment", "layer": "products", "name": "People assessment", "backlog": "assessment",
+      "summary": "A consultant in a box: checks, controls and a guided interview that turn a system's data into findings, fix plans and a board pack.",
+      "does": ["Deterministic checks and scoring", "Reports stay private; only the check library is public (SQL table chk)"],
+      "paths": ["assessment"],
+      "ai": [],
+      "docs": "assessment/README.md"
+    },
+    {
+      "id": "engine", "layer": "products", "name": "Integration engine", "backlog": "integration",
+      "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
+      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs"],
+      "paths": ["engine"],
+      "workflows": ["engine"],
+      "ai": ["engine-pdf-skill"],
+      "docs": "engine/README.md"
+    },
+    {
+      "id": "tenantbuild", "layer": "products", "name": "Tenant Build", "backlog": "tenant-build",
+      "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Runs from request files in Actions, never on main"],
+      "paths": ["tenantbuild"],
+      "workflows": ["tenant-build"],
+      "ai": [],
+      "docs": "tenantbuild/README.md"
+    },
+    {
+      "id": "usage", "layer": "products", "name": "Module usage and API forecast", "backlog": "usage",
+      "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, and next year's API calls.",
+      "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance"],
+      "paths": ["usage"],
+      "ai": [],
+      "docs": "usage/README.md"
+    },
+    {
+      "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
+      "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
+      "does": ["All sources are WQL data sources", "Observes Workday's agents; runs no model itself"],
+      "paths": ["activity"],
+      "ai": ["workday-agents"],
+      "docs": "activity/README.md"
+    },
+    {
+      "id": "migrate", "layer": "products", "name": "Business Central migration", "backlog": "integration",
+      "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. It moves onto the shared staging contract when that lands.",
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Reports carry counts and statuses only"],
+      "paths": ["migrate"],
+      "workflows": ["migrate", "migrate-sync"],
+      "ai": [],
+      "docs": "migrate/README.md"
+    },
+    {
+      "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map", "status": "in_review", "pr": 151,
+      "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
+      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main"],
+      "paths": ["fabric"],
+      "ai": [],
+      "docs": "fabric"
+    },
+    {
+      "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
+      "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine"],
+      "paths": ["pipeline", "data", "kb"],
+      "workflows": ["pipeline"],
+      "ai": [],
+      "docs": "kb/kb-contract.md"
+    },
+    {
+      "id": "blueprints", "layer": "foundation", "name": "HR, Finance and PSA blueprints", "backlog": "hr",
+      "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
+      "does": ["Core migrations, seed data and an access leak suite", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
+      "paths": ["blueprint", "apps"],
+      "workflows": ["blueprint-schemas", "leave", "psa-act"],
+      "ai": [],
+      "docs": "blueprint/README.md"
+    },
+    {
+      "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration", "status": "in_review", "pr": 151,
+      "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
+      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets"],
+      "paths": ["staging"],
+      "ai": [],
+      "docs": "staging"
+    },
+    {
+      "id": "wd_public", "layer": "external", "name": "Workday catalogue and docs", "kind": "external",
+      "summary": "Public metadata: the Core Workday Catalog, the public API directory and Workday documentation. The map is built from these."
+    },
+    {
+      "id": "wd_system", "layer": "external", "name": "A Workday system", "kind": "external",
+      "summary": "A customer's or a test Workday system, reached only through its APIs (WQL, REST, SOAP, custom reports) as a signed-in person or a scoped API client."
+    },
+    {
+      "id": "private_store", "layer": "external", "name": "Private store", "kind": "external",
+      "summary": "The owner's private folder for captures, snapshots, timelines and assessment reports. Nothing in it is published."
+    },
+    {
+      "id": "bc", "layer": "external", "name": "Business Central", "kind": "external",
+      "summary": "Dynamics 365 Business Central, the first migration target, loaded through its API and RapidStart packages."
+    },
+    {
+      "id": "msfabric", "layer": "external", "name": "Microsoft Fabric", "kind": "external",
+      "summary": "The analytics target workspace, deployed with fabric-cicd."
+    },
+    {
+      "id": "ai_providers", "layer": "external", "name": "AI model providers", "kind": "external",
+      "summary": "Cloudflare Workers AI (free daily allowance) and the Anthropic API for Claude. Only the plain-English SQL box and optional eval runs call them.",
+      "ai": ["nl2sql-workers-ai", "nl2sql-claude", "evals-claude"]
+    },
+    {
+      "id": "security", "layer": "crosscutting", "name": "Security controls", "backlog": "security",
+      "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP"],
+      "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py"],
+      "ai": [],
+      "docs": "security/README.md"
+    },
+    {
+      "id": "platform", "layer": "crosscutting", "name": "Hosting and CI", "backlog": "ai-platform",
+      "summary": "One Cloudflare Worker on the free plan serves the static site, /mcp, /live/mcp and /health. GitHub Actions runs every check and deploys from main only when all of them pass.",
+      "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget"],
+      "paths": ["worker/index.js", "wrangler.jsonc", "pipeline/publish.mjs", ".github/workflows", "docs/HOSTING.md"],
+      "workflows": ["deploy-cloudflare", "pipeline", "backlog-light", "actions-usage"],
+      "ai": ["build-agents"],
+      "docs": "docs/HOSTING.md"
+    }
+  ],
+  "edges": [
+    { "from": "users", "to": "explorer", "label": "browse, SQL" },
+    { "from": "users", "to": "health", "label": "private /health page, own Workday sign-in" },
+    { "from": "agents", "to": "map_mcp", "label": "MCP tools, no sign-in" },
+    { "from": "agents", "to": "live_mcp", "label": "MCP tools as the signed-in person" },
+    { "from": "explorer", "to": "nl2sql", "label": "question" },
+    { "from": "explorer", "to": "datamap", "label": "Parquet and Arrow in DuckDB" },
+    { "from": "nl2sql", "to": "ai_providers", "label": "schema and question only" },
+    { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
+    { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
+    { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
+    { "from": "health", "to": "wd_system", "label": "read-only checks" },
+    { "from": "capture", "to": "wd_system", "label": "GET-only reads" },
+    { "from": "capture", "to": "private_store", "label": "sealed snapshots" },
+    { "from": "capture", "to": "health", "label": "offline scoring" },
+    { "from": "assessment", "to": "datamap", "label": "check library" },
+    { "from": "assessment", "to": "private_store", "label": "private reports" },
+    { "from": "engine", "to": "datamap", "label": "map and KBs" },
+    { "from": "tenantbuild", "to": "wd_system", "label": "SOAP, preview then apply" },
+    { "from": "usage", "to": "wd_system", "label": "WQL" },
+    { "from": "activity", "to": "wd_system", "label": "WQL" },
+    { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
+    { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
+    { "from": "fabric", "to": "staging", "label": "reads a staging run" },
+    { "from": "fabric", "to": "msfabric", "label": "fabric-cicd deploy" },
+    { "from": "staging", "to": "blueprints", "label": "core schema shape" },
+    { "from": "blueprints", "to": "datamap", "label": "designed from the KBs" },
+    { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" }
+  ],
+  "ai": [
+    {
+      "id": "nl2sql-workers-ai", "model": "@cf/qwen/qwen2.5-coder-32b-instruct", "provider": "Cloudflare Workers AI",
+      "where": "Plain-English SQL box (/api/nl2sql)", "when": "Default at run time, while no Anthropic key is set on the Worker",
+      "config": "Worker AI binding in wrangler.jsonc; NL2SQL_MODEL overrides the model",
+      "phase": "run time",
+      "evidence": [
+        { "file": "nl2sql/server.mjs", "match": "WORKERS_AI_MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct'" },
+        { "file": "wrangler.jsonc", "match": "\"ai\": { \"binding\": \"AI\" }" }
+      ]
+    },
+    {
+      "id": "nl2sql-claude", "model": "claude-opus-5-5", "provider": "Anthropic (Claude)",
+      "where": "Plain-English SQL box (/api/nl2sql)", "when": "Used instead of Workers AI once an ANTHROPIC_API_KEY Worker secret is set",
+      "config": "ANTHROPIC_API_KEY Worker secret; NL2SQL_CLAUDE_MODEL overrides; NL2SQL_PROVIDER forces a provider or turns it off",
+      "phase": "run time, optional",
+      "evidence": [
+        { "file": "nl2sql/server.mjs", "match": "CLAUDE_MODEL = 'claude-opus-5-5'" },
+        { "file": "nl2sql/server.mjs", "match": "if (env?.ANTHROPIC_API_KEY) return 'claude';" }
+      ]
+    },
+    {
+      "id": "evals-claude", "model": "claude-opus-5-5", "provider": "Anthropic (Claude)",
+      "where": "Evals: the live-tool behaviour pack, and the golden map questions on a manual run", "when": "Automatically on pull requests that change the live tools, if an ANTHROPIC_API_KEY repository secret exists (otherwise scripted agents run with no model); or on a manual run with whatever model id is typed in",
+      "config": "ANTHROPIC_API_KEY repository secret; --model picks the model",
+      "phase": "CI, optional",
+      "evidence": [
+        { "file": ".github/workflows/evals.yml", "match": "node evals/live/run.mjs --quiet --model claude-opus-5-5" }
+      ]
+    },
+    {
+      "id": "engine-pdf-skill", "model": "Any model the person running it picks", "provider": "Not wired into code",
+      "where": "Integration engine: draft an interface spec from a supplier PDF", "when": "By hand, after the PDF text passes the real-people check; a person reviews the draft",
+      "config": "A prompt in engine/skills; no API call in the engine",
+      "phase": "by hand",
+      "evidence": [
+        { "file": "engine/skills/pdf-spec-ingest.md", "match": "a model drafts and a person checks" }
+      ]
+    },
+    {
+      "id": "mcp-clients", "model": "Whatever model the client runs, for example Claude", "provider": "The MCP client",
+      "where": "Map MCP and Live MCP", "when": "Whenever an agent calls the tools; the servers themselves run no model",
+      "config": "Add the /mcp or /live/mcp URL as a connector",
+      "phase": "run time, client side",
+      "evidence": [
+        { "file": "mcp/README.md", "match": "so agents can query the map with six intent tools instead of raw SQL" }
+      ]
+    },
+    {
+      "id": "build-agents", "model": "Claude in Claude Code (Claude Opus 5.5 and earlier Claude models), with Claude Fable 5.2 for the hardest build and research work", "provider": "Anthropic (Claude)",
+      "where": "Building this repo: parallel project threads write the code, research the knowledge bases and review pull requests", "when": "Build time only. Nothing in the product depends on it",
+      "config": "Each commit an agent writes carries a Co-Authored-By trailer naming the model",
+      "phase": "build time",
+      "evidence": [
+        { "git_trailer": "Co-Authored-By: Claude Fable 5.2" },
+        { "git_trailer": "Co-Authored-By: Claude Opus 5.5" }
+      ]
+    },
+    {
+      "id": "workday-agents", "model": "Workday's own delivered agents", "provider": "Workday",
+      "where": "Agents and activity module", "when": "Observed and reported on, never run by this project",
+      "config": "Read through WQL data sources",
+      "phase": "observed",
+      "evidence": [
+        { "file": "activity/README.md", "match": "Which Workday agents do they use?" }
+      ]
+    }
+  ],
+  "no_ai_note": "Every other module is deterministic code with no model call at run time. The test for this page fails if one of them starts calling a model without saying so here."
+}
