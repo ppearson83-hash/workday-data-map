@@ -83,15 +83,23 @@ from (values (1, 'Analyst', 95, 32), (2, 'Consultant', 130, 45), (3, 'Senior con
 on conflict do nothing;
 
 -- Customers are core parties with the customer role (PSA-021); their PSA account facts are in customer_account.
+-- A database seeded before PSA-021 already holds these customers as parties with random ids (PSA-020 created them),
+-- so pg_temp.customer(n) is the existing customer party of that name, else the hashed id.
+create temp table seed_customer (n int primary key, name text, category text) on commit drop;
+insert into seed_customer values (1, 'Northwind Retail', 'retail'), (2, 'Bluefin Insurance', 'financial_services'),
+  (3, 'Meridian Health Trust', 'public_sector'), (4, 'Atlas Logistics', 'logistics'), (5, 'Kestrel Energy', 'energy'),
+  (6, 'Acme Manufacturing', 'manufacturing');
 insert into party (id, party_number, name, roles, status, default_currency, payment_terms_days)
 select pg_temp.uid('customer', c.n), 'C-P' || lpad(c.n::text, 6, '0'), c.name, array['customer'], 'active', 'GBP', 30
-from (values (1, 'Northwind Retail'), (2, 'Bluefin Insurance'), (3, 'Meridian Health Trust'), (4, 'Atlas Logistics'),
-             (5, 'Kestrel Energy'), (6, 'Acme Manufacturing')) c(n, name)
+from seed_customer c
+where not exists (select 1 from party p where p.name = c.name and 'customer' = any(p.roles))
 on conflict do nothing;
+create or replace function pg_temp.customer(n int) returns uuid language sql stable
+  as $$ select coalesce((select p.id from party p join seed_customer c on c.name = p.name and c.n = $1
+                         where 'customer' = any(p.roles) order by p.party_number limit 1), pg_temp.uid('customer', $1)) $$;
 insert into customer_account (party_id, category, billing_email)
-select pg_temp.uid('customer', c.n), c.category, 'accounts' || c.n || '@customer.invalid'
-from (values (1, 'retail'), (2, 'financial_services'), (3, 'public_sector'), (4, 'logistics'), (5, 'energy'),
-             (6, 'manufacturing')) c(n, category)
+select pg_temp.customer(c.n), c.category, 'accounts' || c.n || '@customer.invalid'
+from seed_customer c
 on conflict do nothing;
 
 insert into service_item (id, name, line_type, unit, unit_price, revenue_category)
@@ -111,7 +119,7 @@ on conflict do nothing;
 insert into customer_contract (id, contract_number, name, company_id, customer_id, status, currency, effective_date,
                                end_date, signed_date, payment_terms_days, salesperson_person_id)
 select pg_temp.uid('contract', n), 'CC-' || lpad(n::text, 4, '0'), 'Framework agreement ' || n, pg_temp.uid('company', 1),
-       pg_temp.uid('customer', n), 'approved', 'GBP', date '2026-07-01', date '2027-06-30', date '2026-06-20', 30,
+       pg_temp.customer(n), 'approved', 'GBP', date '2026-07-01', date '2027-06-30', date '2026-06-20', 30,
        pg_temp.uid('person', 54 + n)
 from generate_series(1, 5) n
 on conflict do nothing;
@@ -121,7 +129,7 @@ insert into project (id, code, name, company_id, customer_id, contract_id, manag
                      billing_type, currency, start_date, end_date, budget_hours, health)
 select pg_temp.uid('project', k), 'PRJ-' || lpad(k::text, 3, '0'),
        (array['Discovery', 'Implementation', 'Data migration', 'Optimisation'])[1 + (k - 1) % 4] || ' for customer ' || (1 + (k - 1) / 4),
-       pg_temp.uid('company', 1), pg_temp.uid('customer', 1 + (k - 1) / 4), pg_temp.uid('contract', 1 + (k - 1) / 4),
+       pg_temp.uid('company', 1), pg_temp.customer(1 + (k - 1) / 4), pg_temp.uid('contract', 1 + (k - 1) / 4),
        pg_temp.uid('person', 55 + (k - 1) % 6), pg_temp.uid('team', 1 + (k - 1) % 3), 'active', 'time_and_materials', 'GBP',
        date '2026-09-07', date '2026-12-18', 3 * 37.5 * 15, (array['green', 'green', 'amber', 'green', 'red'])[1 + (k - 1) % 5]
 from generate_series(1, 20) k
@@ -260,7 +268,7 @@ end $$;
 -- Acme Manufacturing (customer 6) is seeded with the other customers above.
 insert into project (id, code, name, company_id, customer_id, manager_person_id, org_unit_id, status, billing_type, currency,
                      start_date, end_date, budget_hours)
-values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.uid('customer', 6),
+values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.customer(6),
         pg_temp.uid('person', 56), pg_temp.uid('team', 1), 'active', 'time_and_materials', 'GBP', date '2026-11-02', date '2026-12-18', 150),
        (pg_temp.uid('project', 22), 'INT-001', 'Internal time', pg_temp.uid('company', 1), null,
         pg_temp.uid('person', 55), pg_temp.uid('practice', 1), 'active', 'non_billable', 'GBP', date '2026-01-01', date '2027-12-31', null)

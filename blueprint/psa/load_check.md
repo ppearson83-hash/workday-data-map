@@ -69,7 +69,6 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
-customer_parties 6
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -103,14 +102,13 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
-customer_parties 6
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-17 passed
+18 passed
 ```
 
 ```

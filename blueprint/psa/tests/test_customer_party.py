@@ -104,6 +104,11 @@ def test_migration_0008_carries_a_database_seeded_before_it_with_no_orphans():
         # A contract billed to another customer and an opportunity, so every re-pointed key holds a value.
         q("update customer_contract set bill_to_customer_id = (select id from customer where name = 'Kestrel Energy') "
           "where contract_number = (select min(contract_number) from customer_contract)")
+        # A note and an embedding on a customer name it by (entity_type, entity_id).
+        q("insert into note (entity_type, entity_id, body) select 'customer', id, 'Prefers fixed-fee' from customer where name = 'Atlas Logistics'")
+        q("insert into ai_embedding (entity_type, entity_id, field, chunk_no, model, content, embedding) "
+          "select 'customer', id, 'notes', 0, 'test', 'Prefers fixed-fee', '{0.1}' from customer where name = 'Atlas Logistics'")
+        atlas = q("select party_id from customer where name = 'Atlas Logistics'")
         before = q("select c.party_id || ' ' || c.category || ' ' || c.billing_email from customer c order by 1")
         projects = q("select p.code || ' ' || c.party_id from project p join customer c on c.id = p.customer_id order by 1")
         billed = q("select x.contract_number || ' ' || c.party_id from customer_contract x join customer c on c.id = x.bill_to_customer_id")
@@ -116,6 +121,12 @@ def test_migration_0008_carries_a_database_seeded_before_it_with_no_orphans():
         assert {t: q(f"select count(*) from {t}") for t in n} == n
         for t, c in KEYS:
             assert q(f"select count(*) from {t} x where x.{c} is not null and not exists (select 1 from party p where p.id = x.{c})") == '0'
+        assert q("select string_agg(entity_id::text, ' ') from (select entity_id from note where entity_type = 'customer' "
+                 "union all select entity_id from ai_embedding where entity_type = 'customer') x") == f'{atlas} {atlas}'
+        # The current seed reruns on the upgraded database and adds no customers.
+        out = sh('bash', os.path.join(PSA, 'seed.sh'), '-d', db).stdout
+        assert 'customer 6\n' in out and 'customer_account 6\n' in out, out
+        assert q("select count(*) from party where 'customer' = any(roles)") == '6'
     finally:
         subprocess.run(['dropdb', '--if-exists', db], capture_output=True)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -126,3 +137,11 @@ def test_customer_accounts_are_deny_by_default_like_party(q):
     assert q("select relrowsecurity and relforcerowsecurity from pg_class where oid = 'psa.customer_account'::regclass") == 't'
     assert q("set role core_app; select count(*) from psa.customer_account") == '0'
     assert q("set role core_app; select count(*) from psa.v_customer") == '0'
+
+
+def test_a_customer_stays_listed_when_finance_takes_the_role_off(q):
+    q("update party set roles = '{supplier}' where name = 'Kestrel Energy'")
+    try:
+        assert q("select has_customer_role::text || ' ' || category from v_customer where name = 'Kestrel Energy'") == 'false energy'
+    finally:
+        q("update party set roles = '{customer}' where name = 'Kestrel Energy'")

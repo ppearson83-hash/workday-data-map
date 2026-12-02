@@ -1371,6 +1371,10 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Notes and embeddings name their record by (entity_type, entity_id); a customer's now name its party.
+UPDATE note n SET entity_id = c.party_id FROM customer c WHERE n.entity_type = 'customer' AND n.entity_id = c.id;
+UPDATE ai_embedding e SET entity_id = c.party_id FROM customer c WHERE e.entity_type = 'customer' AND e.entity_id = c.id;
+
 DROP VIEW v_customer_party;
 DROP TRIGGER trg_customer_party ON customer;
 DROP FUNCTION apply_customer_party();
@@ -1378,11 +1382,13 @@ DROP FUNCTION customer_party_write(text, customer, text[]);
 DROP TABLE customer;
 DROP SEQUENCE customer_party_number_seq;
 
--- Each customer: the party with the customer role and its PSA account facts.
+-- Each customer: a party with the customer role or a PSA account, and its PSA account facts. A party Finance later
+-- takes the customer role off stays listed while PSA holds an account for it (has_customer_role shows the change).
 CREATE VIEW v_customer WITH (security_invoker = true) AS
   SELECT p.id, p.party_number, p.name, p.status, p.tax_id, p.default_currency, p.payment_terms_days,
+         'customer' = ANY (p.roles) AS has_customer_role,
          a.category, a.billing_email, a.billing_address, a.notes, coalesce(a.attributes, '{}') AS attributes
   FROM party p LEFT JOIN customer_account a ON a.party_id = p.id
-  WHERE 'customer' = ANY (p.roles);
-COMMENT ON VIEW v_customer IS 'PSA-021: customers are core parties with the customer role, with their PSA account facts (customer_account).';
+  WHERE 'customer' = ANY (p.roles) OR a.party_id IS NOT NULL;
+COMMENT ON VIEW v_customer IS 'PSA-021: customers are core parties with the customer role or a PSA account (customer_account), with their PSA account facts.';
 GRANT SELECT ON v_customer TO core_app;
