@@ -41,5 +41,16 @@ fi
 if grep -nE '(^|[^a-z])npm (i|install)( |$)|npx --yes' .github/workflows/*.y*ml; then
   echo "::error::a workflow installs npm packages outside package-lock.json (use npm ci)"; bad=1
 fi
+# SEC-013: self-hosted front-end files must match the hashes recorded when they were built (vendor/duckdb-build)
+if [ -f vendor/duckdb/manifest.json ]; then
+  while read -r f h; do
+    got=$(sha256sum "vendor/duckdb/$f" | cut -d' ' -f1)
+    [ "$got" = "$h" ] || { echo "::error file=vendor/duckdb/$f::sha256 $got does not match vendor/duckdb/manifest.json ($h); rebuild with vendor/duckdb-build"; bad=1; }
+  done < <(python3 -c 'import json; [print(k, v) for k, v in json.load(open("vendor/duckdb/manifest.json"))["files"].items()]')
+fi
+# no page may load a script from another origin
+if grep -nE '<script[^>]+src="https?://' index.html; then echo "::error file=index.html::external script tag (self-host it, SEC-013)"; bad=1; fi
+if grep -nE "^import .* from 'https?://" app.js; then echo "::error file=app.js::module imported from another origin (self-host it, SEC-013)"; bad=1; fi
+
 [ "$bad" = 0 ] && echo "supply chain check: all actions pinned by SHA, lock files hashed, installs hash-checked"
 exit "$bad"

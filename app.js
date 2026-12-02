@@ -1,4 +1,6 @@
-import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
+// SEC-013: DuckDB-WASM's module and worker are self-hosted (vendor/duckdb, built by vendor/duckdb-build). The .wasm is too
+// big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
+import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
 
 const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 const AREA_BLURB = {
@@ -31,26 +33,24 @@ async function q(sql, params) {
 
 async function init() {
   const t0 = performance.now();
-  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'}));
-  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), new Worker(workerUrl));
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  URL.revokeObjectURL(workerUrl);
+  const man = await (await fetch('vendor/duckdb/manifest.json')).json();
+  const wasm = await (await fetch(man.wasm.url)).arrayBuffer();
+  const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', wasm))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (got !== man.wasm.sha256) throw new Error(`DuckDB wasm failed its integrity check (sha256 ${got}, expected ${man.wasm.sha256})`);
+  const wasmUrl = URL.createObjectURL(new Blob([wasm], {type: 'application/wasm'}));
+  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING),
+                                    new Worker(new URL('vendor/duckdb/duckdb-browser-eh.worker.js', location.href)));
+  await db.instantiate(wasmUrl);
+  URL.revokeObjectURL(wasmUrl);
   conn = await db.connect();
   const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks'};
-  let mode = 'Parquet';
-  try {
-    for (const f of Object.values(files)) await db.registerFileURL(`${f}.parquet`, new URL(`data/${f}.parquet`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
-    for (const [t, f] of Object.entries(files)) await conn.query(`create table ${t} as select * from read_parquet('${f}.parquet')`);
-  } catch (e) {
-    // Parquet support is a DuckDB extension fetched from extensions.duckdb.org; if that host is blocked, fall back to Arrow IPC.
-    console.warn('Parquet load failed, using Arrow fallback:', e.message);
-    mode = 'Arrow';
-    for (const t of Object.keys(files)) await conn.query(`drop table if exists ${t}`).catch(() => {});
-    for (const [t, f] of Object.entries(files)) {
-      const buf = new Uint8Array(await (await fetch(`data/${f}.arrow`)).arrayBuffer());
-      await conn.insertArrowFromIPCStream(buf, {name: t});
-    }
+  // SEC-013: load Arrow IPC, which DuckDB reads natively. Parquet needs an extension downloaded at run time from
+  // extensions.duckdb.org, which the Content-Security-Policy no longer allows.
+  const mode = 'Arrow';
+  await conn.query(`set autoinstall_known_extensions = false`).catch(() => {});
+  for (const [t, f] of Object.entries(files)) {
+    const buf = new Uint8Array(await (await fetch(`data/${f}.arrow`)).arrayBuffer());
+    await conn.insertArrowFromIPCStream(buf, {name: t});
   }
   window.HAS_API = true;
   const [{n}] = await q(`select count(*) n from col`);
@@ -181,7 +181,7 @@ async function egoGraph(t) {
   const inn = await q(`select r.from_table n, any_value(r.from_area) a, max(coalesce(tb.inbound,0)) w from rel r left join tbl tb on tb.table_name=r.from_table where r.to_table=? and r.from_table<>? group by 1 order by w desc limit 24`, [t,t]);
   const [me] = await q(`select area from tbl where table_name=?`, [t]);
   const W = 900, rowH = 22, H = Math.max(160, Math.max(out.length, inn.length) * rowH + 40), cx = W/2, cy = H/2;
-  const node = (x, y, n, a, anchor) => `<g style="cursor:pointer" onclick="location.hash='tables/${encodeURIComponent(n)}'"><circle cx="${x}" cy="${y}" r="5" fill="${AREA_COLOR[a]||'var(--muted)'}"/><text x="${x + (anchor==='end'?-9:9)}" y="${y+4}" text-anchor="${anchor}">${esc(n)}</text></g>`;
+  const node = (x, y, n, a, anchor) => `<a href="#tables/${encodeURIComponent(n)}"><g style="cursor:pointer"><circle cx="${x}" cy="${y}" r="5" fill="${AREA_COLOR[a]||'var(--muted)'}"/><text x="${x + (anchor==='end'?-9:9)}" y="${y+4}" text-anchor="${anchor}">${esc(n)}</text></g></a>`;
   const col = (arr, x, anchor) => arr.map((r,i) => { const y = 20 + (i + 0.5) * ((H-40)/arr.length); return `<path d="M${x},${y} C${(x+cx)/2},${y} ${(x+cx)/2},${cy} ${cx},${cy}" stroke="var(--line)" fill="none"/>` + node(x, y, r.n, r.a, anchor); }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Relationship map for ${esc(t)}">${col(inn, 230, 'end')}${col(out, W-230, 'start')}
     <circle cx="${cx}" cy="${cy}" r="9" fill="${AREA_COLOR[me?.area]||'var(--accent)'}"/><text x="${cx}" y="${cy-14}" text-anchor="middle" style="font-weight:700">${esc(t)}</text></svg>`;
