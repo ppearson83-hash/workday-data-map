@@ -1,8 +1,8 @@
 """FIN-021: finance approvals go to the dated holders of roles on the lines' dimension values.
 
 Holders are shared-core role assignments (scope 'segment') on positions; people sit in positions through assignments.
-Tasks are posted to the HR-003 inbox and decided with inbox_decide as the signed-in person (core_app with token claims).
-Needs PGHOST like the other Finance tests.
+Tasks are posted to the HR-003 inbox and decided as the signed-in person (core_app with token claims). Routing uses
+the holders on the day of submission. Needs PGHOST like the other Finance tests.
 """
 import json
 import os
@@ -16,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 FIN = ROOT / 'blueprint' / 'finance'
 CO = '5eed0000-0000-4000-8000-000000000001'
-NAMES = ('sub', 'm100', 'm100b', 'm200', 'mp1', 'mp2', 'ctrl')
+NAMES = ('sub', 'm100', 'm100b', 'm200', 'm200b', 'mp1', 'mp2', 'ctrl', 'sec', 'claimant')
 PEOPLE = {n: (str(uuid.uuid4()), str(uuid.uuid4())) for n in NAMES}   # person id, auth user id
 
 
@@ -24,15 +24,16 @@ class DB:
     def __init__(self, name):
         self.name = name
 
-    def run(self, q):
+    def run(self, q, check=True):
         r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', self.name, '-c', q],
                            capture_output=True, text=True)
-        assert r.returncode == 0, r.stderr
-        return r.stdout.strip()
+        assert r.returncode == 0 or not check, r.stderr
+        return r.stdout.strip() if check else r
 
     def as_person(self, who, q, agent=None, check=True):
         claims = {'sub': PEOPLE[who][1], **({'via_agent': agent} if agent else {})}
-        script = f"begin; set local role core_app; set local request.jwt.claims = '{json.dumps(claims)}'; {q}; commit;"
+        script = (f"begin; set local statement_timeout = '20s'; set local role core_app; "
+                  f"set local request.jwt.claims = '{json.dumps(claims)}'; {q}; commit;")
         r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', self.name, '-c', script],
                            capture_output=True, text=True)
         assert r.returncode == 0 or not check, r.stderr
@@ -42,8 +43,11 @@ class DB:
         r = self.as_person(who, f"select fin_submit_for_approval('{doc}')", check=check)
         return json.loads(r.stdout.strip()) if r.returncode == 0 else r
 
-    def decide(self, who, task, decision='approved'):
-        return self.as_person(who, f"select fin_decide('{task}', '{decision}')")
+    def decide(self, who, task, decision='approved', check=True, agent=None):
+        return self.as_person(who, f"select fin_decide('{task}', '{decision}')", check=check, agent=agent)
+
+    def state(self, doc):
+        return self.run(f"select state from document where id = '{doc}'")
 
 
 def pid(name):
@@ -52,6 +56,18 @@ def pid(name):
 
 def value(code):
     return f"(select id from dimension_value where code = '{code}')"
+
+
+def holds(name, role, code, during="daterange('2020-01-01', null)"):
+    return (f"insert into role_assignment (position_id, role_code, scope, segment, valid_during) values "
+            f"('{pid(name)}', '{role}', 'segment', jsonb_build_object('dimension_value_id', {value(code)}), {during});")
+
+
+def cost_center(code, company=CO, parent=None):
+    org = str(uuid.uuid4())
+    return (f"insert into org_unit (id, org_type, code, name, company_id) values ('{org}', 'cost_center', '{code}', '{code}', '{company}');"
+            f"insert into dimension_value (dimension_type, code, name, org_unit_id, company_id, parent_id, valid_from) values "
+            f"('cost_center', '{code}', '{code}', '{org}', '{company}', {value(parent) if parent else 'null'}, '2020-01-01');")
 
 
 @pytest.fixture(scope='module')
@@ -83,28 +99,24 @@ def db():
           insert into dimension_value (dimension_type, code, name, project_id, valid_from) values
             ('project', 'P1', 'Project one', gen_random_uuid(), '2020-01-01'),
             ('project', 'P2', 'Project two', gen_random_uuid(), '2020-01-01');
-          insert into role_assignment (position_id, role_code, scope, segment, valid_during) values
-            ('{pid('m100')}', 'cost_center_manager', 'segment', jsonb_build_object('dimension_value_id', {value('CC100')}),
-             daterange('2020-01-01', '2026-12-15')),
-            ('{pid('m100b')}', 'cost_center_manager', 'segment', jsonb_build_object('dimension_value_id', {value('CC100')}),
-             daterange('2026-12-15', null)),
-            ('{pid('m200')}', 'cost_center_manager', 'segment', jsonb_build_object('dimension_value_id', {value('CC200')}),
-             daterange('2020-01-01', null)),
-            ('{pid('mp1')}', 'project_manager', 'segment', jsonb_build_object('dimension_value_id', {value('P1')}),
-             daterange('2020-01-01', null)),
-            ('{pid('mp2')}', 'project_manager', 'segment', jsonb_build_object('dimension_value_id', {value('P2')}),
-             daterange('2020-01-01', null));""")
+          insert into party (id, party_number, name, roles, person_id)
+            values ('{pid('claimant')}', 'W-CLAIM', 'Claimant', '{{worker}}', '{pid('claimant')}');
+          {holds('m100', 'cost_center_manager', 'CC100', "daterange('2020-01-01', current_date - 10)")}
+          {holds('m100b', 'cost_center_manager', 'CC100', "daterange(current_date - 10, null)")}
+          {holds('m200', 'cost_center_manager', 'CC200')}
+          {holds('mp1', 'project_manager', 'P1')}
+          {holds('mp2', 'project_manager', 'P2')}""")
         yield d
     finally:
         subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)'])
 
 
-def invoice(db, day, lines, company=CO):
+def document(db, lines, company=CO, day='current_date', doc_type='supplier_invoice', created_by=None, party=None):
     """lines: [(amount, [(dimension_type, value_code, share), ...]), ...] -> document id"""
     doc = str(uuid.uuid4())
-    sql = [f"""insert into document (id, doc_type, company_id, number, doc_date, currency, total, created_by_type)
-               values ('{doc}', 'supplier_invoice', '{company}', 'INV-{doc[:6]}', '{day}', 'USD', {sum(a for a, _ in lines)},
-                       'human');"""]
+    sql = [f"""insert into document (id, doc_type, company_id, number, doc_date, currency, total, created_by, created_by_type, party_id)
+               values ('{doc}', '{doc_type}', '{company}', 'D-{doc[:6]}', {day}, 'USD', {sum(a for a, _ in lines)},
+                       {f"'{created_by}'" if created_by else 'null'}, 'human', {f"'{party}'" if party else 'null'});"""]
     for n, (amount, dims) in enumerate(lines, 1):
         line = str(uuid.uuid4())
         sql.append(f"insert into document_line (id, document_id, line_no, amount) values ('{line}', '{doc}', {n}, {amount});")
@@ -117,45 +129,51 @@ def tasks(db, doc):
     rows = db.run(f"""select coalesce(json_agg(json_build_object('id', t.id, 'who', t.assignee_person_id, 'diff', t.diff,
                                                                'status', t.status, 'decided_by', t.decided_by,
                                                                'reason', t.fallback_reason) order by t.created_at), '[]')
-                      from bp_task t join bp_instance i on i.id = t.bp_instance_id
-                     where i.bp_type = 'fin_document_approval' and i.input ->> 'document_id' = '{doc}'""")
+                      from bp_task t join fin_document_approval b on b.bp_instance_id = t.bp_instance_id
+                     where b.document_id = '{doc}' and t.step_type = 'approval'""")
     return {next(n for n in NAMES if pid(n) == t['who']): t for t in json.loads(rows)}
 
 
+def approve_all(db, doc):
+    for who, task in tasks(db, doc).items():
+        db.decide(who, task['id'])
+
+
+# ---- acceptance criteria -------------------------------------------------------------------------------------------
+
 def test_the_holder_is_the_one_on_the_date_asked_about(db):
-    holder = lambda day: db.run(f"select fin_dimension_role_holder('cost_center_manager', {value('CC100')}, '{day}')")
-    assert holder('2026-12-10') == pid('m100')
-    assert holder('2026-12-20') == pid('m100b')
-    assert holder('2019-06-01') == ''
+    holder = lambda day: db.run(f"select fin_dimension_role_holder('cost_center_manager', {value('CC100')}, {day})")
+    assert holder("'2021-01-01'") == pid('m100')
+    assert holder('current_date') == pid('m100b')
+    assert holder("'2019-06-01'") == ''
 
 
 def test_each_approver_is_asked_only_about_their_own_lines(db):
-    doc = invoice(db, '2026-12-10', [(1000, [('cost_center', 'CC100', 1)]),
-                                     (500, [('cost_center', 'CC200', 1), ('project', 'P1', 0.6), ('project', 'P2', 0.4)])])
+    doc = document(db, [(1000, [('cost_center', 'CC100', 1)]),
+                        (500, [('cost_center', 'CC200', 1), ('project', 'P1', 0.6), ('project', 'P2', 0.4)])])
     out = db.submit('sub', doc)
     assert len(out['tasks']) == 4 and out['fallbacks'] == []
     t = tasks(db, doc)
-    assert set(t) == {'m100', 'm200', 'mp1', 'mp2'}
-    assert [x['field'] for x in t['m100']['diff']] == ['line 1']
+    assert set(t) == {'m100b', 'm200', 'mp1', 'mp2'}
+    assert [x['field'] for x in t['m100b']['diff']] == ['line 1']
     assert [x['field'] for x in t['m200']['diff']] == ['line 2']
     assert t['mp1']['diff'][0]['after'] == 'project P1, 60.00% = 300.0000'
     assert t['mp2']['diff'][0]['after'] == 'project P2, 40.00% = 200.0000'
     mine = db.as_person('mp1', "select json_agg(diff) from inbox_my_tasks()").stdout.strip()
     assert 'line 2' in mine and 'line 1' not in mine
-    for who, task in t.items():
-        db.decide(who, task['id'])
-    assert db.run(f"select state from document where id = '{doc}'") == 'approved'
+    approve_all(db, doc)
+    assert db.state(doc) == 'approved'
     assert db.run(f"select string_agg(action, ',' order by id) from workflow_event where document_id = '{doc}'") == 'submit,approve'
 
 
 def test_a_vacant_value_is_reported_and_goes_to_the_stated_fallback(db):
-    vacancies = db.as_person('sub', "select json_agg(v) from fin_approval_vacancies('2026-12-10') v").stdout.strip()
+    vacancies = db.as_person('sub', "select json_agg(v) from fin_approval_vacancies() v").stdout.strip()
     cc300 = [v for v in json.loads(vacancies) if v['value_code'] == 'CC300']
     assert cc300 == [{'dimension_type': 'cost_center', 'value_code': 'CC300', 'value_name': 'Consulting',
-                      'role_code': 'cost_center_manager', 'company_code': 'DEMO-US', 'fallback_person_id': pid('ctrl'),
-                      'fallback_reason': 'company finance_controller'}]
+                      'role_code': 'cost_center_manager', 'company_code': 'DEMO-US', 'holder_state': 'vacant',
+                      'fallback_person_id': pid('ctrl'), 'fallback_reason': 'company finance_controller'}]
     assert 'CC100' not in vacancies
-    doc = invoice(db, '2026-12-10', [(70, [('cost_center', 'CC300', 1)])])
+    doc = document(db, [(70, [('cost_center', 'CC300', 1)])])
     out = db.submit('sub', doc)
     t = tasks(db, doc)
     assert set(t) == {'ctrl'} and t['ctrl']['reason'] == 'vacant'
@@ -167,48 +185,190 @@ def test_a_vacant_value_is_reported_and_goes_to_the_stated_fallback(db):
 def test_with_no_holder_and_no_fallback_the_submission_is_refused(db):
     other = str(uuid.uuid4())
     db.run(f"""insert into company (id, code, name, base_currency) values ('{other}', 'DEMO-X', 'Demo X', 'USD');
-               insert into org_unit (id, org_type, code, name, company_id) values ('{other}', 'cost_center', 'CC900', 'Nobody', '{other}');
-               insert into dimension_value (dimension_type, code, name, org_unit_id, company_id, valid_from)
-                 values ('cost_center', 'CC900', 'Nobody', '{other}', '{other}', '2020-01-01');
-               update role_assignment set valid_during = daterange('2020-01-01', '2026-12-01')
+               {cost_center('CC900', other)}
+               update role_assignment set valid_during = daterange('2020-01-01', current_date - 1)
                 where position_id = '{pid('ctrl')}' and role_code = 'finance_controller';""")
     try:
-        doc = invoice(db, '2026-12-10', [(5, [('cost_center', 'CC900', 1)])], company=other)
+        doc = document(db, [(5, [('cost_center', 'CC900', 1)])], company=other)
         r = db.submit('sub', doc, check=False)
-        assert r.returncode != 0 and 'no approver for cost_center CC900' in r.stderr
-        assert db.run(f"select state from document where id = '{doc}'") == 'draft'
+        assert r.returncode != 0 and 'no approver for cost_center CC900 (vacant)' in r.stderr
+        assert db.state(doc) == 'draft'
     finally:
         db.run(f"""update role_assignment set valid_during = daterange('2020-01-01', null)
                     where position_id = '{pid('ctrl')}' and role_code = 'finance_controller'""")
 
 
 def test_a_new_holder_gets_the_next_approval_and_old_decisions_keep_their_approver(db):
-    before = invoice(db, '2026-12-10', [(10, [('cost_center', 'CC100', 1)])])
+    before = document(db, [(10, [('cost_center', 'CC200', 1)])])
     db.submit('sub', before)
-    t = tasks(db, before)
-    db.decide('m100', t['m100']['id'])
-    after = invoice(db, '2026-12-20', [(20, [('cost_center', 'CC100', 1)])])
+    db.decide('m200', tasks(db, before)['m200']['id'])
+    db.run(f"""update role_assignment set valid_during = daterange('2020-01-01', current_date)
+                where position_id = '{pid('m200')}' and role_code = 'cost_center_manager';
+               {holds('m200b', 'cost_center_manager', 'CC200', 'daterange(current_date, null)')}""")
+    after = document(db, [(20, [('cost_center', 'CC200', 1)])])
     db.submit('sub', after)
-    assert set(tasks(db, after)) == {'m100b'}
-    assert tasks(db, before)['m100']['decided_by'] == pid('m100')
-
-
-def test_the_submitter_never_approves_their_own_lines_and_agents_cannot_submit(db):
-    doc = invoice(db, '2026-12-10', [(30, [('cost_center', 'CC200', 1)])])
-    r = db.as_person('sub', f"select fin_submit_for_approval('{doc}')", agent='ap-assistant', check=False)
-    assert r.returncode != 0 and 'a person submits it' in r.stderr
-    r = db.submit('m200', doc, check=False)          # m200 holds CC200 but has no finance role
-    assert r.returncode != 0 and 'you need finance_accountant' in r.stderr
-    db.run(f"insert into role_assignment (position_id, role_code, scope) values ('{pid('m200')}', 'finance_accountant', 'all')")
-    out = db.submit('m200', doc)
-    assert [x['approver_person_id'] for x in out['tasks']] == [pid('ctrl')]
-    assert out['fallbacks'][0]['reason'] == 'holder_is_submitter:company finance_controller'
+    assert set(tasks(db, after)) == {'m200b'}
+    assert tasks(db, before)['m200']['decided_by'] == pid('m200')
 
 
 def test_roles_come_from_the_shared_core_role_assignment_only():
     schema = (FIN / 'schema.sql').read_text()
     assert 'manager_party_id' not in schema
-    tables = re.findall(r'create table (\w+) \((.*?)\);\n', schema, re.S)
-    for name, body in tables:
+    for name, body in re.findall(r'create table (\w+) \((.*?)\);\n', schema, re.S):
         assert not re.search(r'\b(role_code|holder|approver)\w*\s+(uuid|text)', body) or name == 'fin_approval_route', name
     assert "ra.scope = 'segment'" in schema and 'from role_assignment ra' in schema
+
+
+# ---- who may approve -----------------------------------------------------------------------------------------------
+
+def test_the_submitter_never_approves_their_own_lines_and_agents_cannot_submit(db):
+    doc = document(db, [(30, [('cost_center', 'CC100', 1)])])
+    r = db.as_person('sub', f"select fin_submit_for_approval('{doc}')", agent='ap-assistant', check=False)
+    assert r.returncode != 0 and 'a person submits it' in r.stderr
+    r = db.submit('m100b', doc, check=False)          # holds CC100 but has no finance role
+    assert r.returncode != 0 and 'you need finance_accountant' in r.stderr
+    db.run(f"insert into role_assignment (position_id, role_code, scope) values ('{pid('m100b')}', 'finance_accountant', 'all')")
+    try:
+        out = db.submit('m100b', doc)
+        assert [x['approver_person_id'] for x in out['tasks']] == [pid('ctrl')]
+        assert out['fallbacks'][0]['reason'] == 'holder_excluded:company finance_controller'
+    finally:
+        db.run(f"delete from role_assignment where position_id = '{pid('m100b')}' and role_code = 'finance_accountant'")
+
+
+@pytest.mark.parametrize('doc_type', ['supplier_invoice', 'expense_report', 'requisition', 'purchase_order'])
+def test_the_person_a_document_is_for_never_approves_it(db, doc_type):
+    created = document(db, [(40, [('cost_center', 'CC100', 1)])], doc_type=doc_type, created_by=pid('m100b'))
+    db.submit('sub', created)
+    t = tasks(db, created)
+    assert set(t) == {'ctrl'} and t['ctrl']['reason'] == 'manager_is_initiator'
+    if doc_type == 'expense_report':
+        db.run(f"{holds('claimant', 'cost_center_manager', 'CC300')}")
+        try:
+            claim3 = document(db, [(42, [('cost_center', 'CC300', 1)])], doc_type=doc_type, party=pid('claimant'))
+            db.submit('sub', claim3)
+            assert set(tasks(db, claim3)) == {'ctrl'}
+            # The claimant is the process's subject: even as ctrl's delegate they cannot decide it.
+            db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
+                                  values ('task.delegated', 'person', '{pid('ctrl')}', 'fin_test') returning id)
+                       insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
+                       select '{pid('ctrl')}', '{pid('claimant')}', daterange(current_date, current_date + 5), id from e""")
+            r = db.decide('claimant', tasks(db, claim3)['ctrl']['id'], check=False)
+            assert r.returncode != 0 and 'no open task' in r.stderr
+        finally:
+            db.run(f"delete from task_delegation where delegate_person_id = '{pid('claimant')}'")
+
+
+def test_back_dating_the_document_does_not_pick_a_former_holder(db):
+    doc = document(db, [(50, [('cost_center', 'CC100', 1)])], day="'2021-01-01'")
+    db.submit('sub', doc)
+    assert set(tasks(db, doc)) == {'m100b'}
+    detail = json.loads(db.run(f"select detail from workflow_event where document_id = '{doc}' and action = 'submit'"))
+    assert detail['doc_date'] == '2021-01-01' and detail['routed_on'] == db.run('select current_date')
+
+
+def test_a_security_admin_cannot_make_themselves_an_approver(db):
+    db.run(f"insert into role_assignment (position_id, role_code, scope) values ('{pid('sec')}', 'security_admin', 'all')")
+    r = db.run(holds('sec', 'cost_center_manager', 'CC300'), check=False)
+    assert r.returncode != 0 and 'segregation of duties' in r.stderr
+
+
+def test_values_from_another_company_never_route_across(db):
+    other = str(uuid.uuid4())
+    db.run(f"""insert into company (id, code, name, base_currency) values ('{other}', 'DEMO-Y', 'Demo Y', 'USD');
+               {cost_center('CCB-ONLY', other)} {cost_center('CCB-PARENT', other)}
+               {cost_center('CCA-CHILD', CO, 'CCB-PARENT')}
+               {holds('mp1', 'cost_center_manager', 'CCB-ONLY')} {holds('mp2', 'cost_center_manager', 'CCB-PARENT')}""")
+    r = db.run(f"""insert into document (id, doc_type, company_id, doc_date, currency, total, created_by_type)
+                   values ('{other}', 'supplier_invoice', '{CO}', current_date, 'USD', 46, 'human');
+                   insert into document_line (id, document_id, line_no, amount) values ('{other}', '{other}', 1, 46);
+                   insert into line_dimension values ('{other}', 'cost_center', {value('CCB-ONLY')}, 1);""", check=False)
+    assert r.returncode != 0 and 'belongs to another company' in r.stderr
+    doc = document(db, [(47, [('cost_center', 'CCA-CHILD', 1)])])
+    db.submit('sub', doc)
+    t = tasks(db, doc)
+    assert set(t) == {'ctrl'}          # the parent's holder in DEMO-Y is not asked
+    vacancies = json.loads(db.as_person('sub', "select json_agg(v) from fin_approval_vacancies() v").stdout.strip())
+    child = next(v for v in vacancies if v['value_code'] == 'CCA-CHILD')
+    assert child['fallback_person_id'] == pid('ctrl')
+
+
+def test_a_parent_loop_is_an_error_not_a_hang(db):
+    db.run(f"""{cost_center('LOOP1')} {cost_center('LOOP2', CO, 'LOOP1')}
+               update dimension_value set parent_id = {value('LOOP2')} where code = 'LOOP1';""")
+    doc = document(db, [(5, [('cost_center', 'LOOP1', 1)])])
+    r = db.submit('sub', doc, check=False)
+    assert r.returncode != 0 and 'parent chain that loops' in r.stderr
+    db.run("update dimension_value set parent_id = null where code = 'LOOP1'")
+
+
+def test_two_holders_are_refused_and_an_inactive_holder_is_vacant(db):
+    db.run(f"{cost_center('CC-TWO')} {holds('mp1', 'cost_center_manager', 'CC-TWO')} {holds('mp2', 'cost_center_manager', 'CC-TWO')}")
+    r = db.submit('sub', document(db, [(6, [('cost_center', 'CC-TWO', 1)])]), check=False)
+    assert r.returncode != 0 and 'cost_center CC-TWO (ambiguous)' in r.stderr
+    db.run(f"{cost_center('CC-GONE')} {holds('m100', 'cost_center_manager', 'CC-GONE')}")
+    db.run(f"update employment set status = 'terminated' where id = '{pid('m100')}'")
+    try:
+        doc = document(db, [(7, [('cost_center', 'CC-GONE', 1)])])
+        out = db.submit('sub', doc)
+        assert out['fallbacks'][0]['reason'] == 'holder_inactive:company finance_controller'
+        assert tasks(db, doc)['ctrl']['reason'] == 'manager_terminated'
+    finally:
+        db.run(f"update employment set status = 'active' where id = '{pid('m100')}'")
+
+
+# ---- the document follows its own approval -------------------------------------------------------------------------
+
+def test_a_decoy_process_cannot_hold_up_the_document(db):
+    doc = document(db, [(8, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    db.as_person('m100', f"""select inbox_start('fin_document_approval', null, null, '{{"document_id": "{doc}"}}')""")
+    approve_all(db, doc)
+    assert db.state(doc) == 'approved'
+
+
+def test_a_decision_in_the_plain_inbox_still_moves_the_document(db):
+    doc = document(db, [(9, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    who, task = next(iter(tasks(db, doc).items()))
+    db.as_person(who, f"select inbox_decide('{task['id']}', 'approved')")
+    assert db.state(doc) == 'submitted'
+    assert db.as_person(who, f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'approved'
+    r = db.as_person('mp1', f"select fin_sync_document_approval('{doc}')", check=False)
+    assert r.returncode != 0 and 'no submitted document' in r.stderr
+
+
+def test_a_send_back_returns_the_document_to_draft_for_a_fresh_routing(db):
+    doc = document(db, [(11, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    first = tasks(db, doc)
+    db.decide(next(iter(first)), next(iter(first.values()))['id'], 'sent_back')
+    assert db.state(doc) == 'draft'
+    db.run(f"update document_line set amount = 12 where document_id = '{doc}'")     # a draft may change
+    db.run(f"update document set total = 12 where id = '{doc}'")
+    db.submit('sub', doc)
+    again = tasks(db, doc)
+    assert all(t['status'] == 'open' for t in again.values()) and again != first
+
+
+def test_a_submitted_document_is_frozen(db):
+    doc = document(db, [(45, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    for q in (f"update document_line set amount = 45000 where document_id = '{doc}'",
+              f"insert into document_line (document_id, line_no, amount) values ('{doc}', 2, 99999)",
+              f"update document set doc_date = '2021-01-01' where id = '{doc}'",
+              f"delete from line_dimension where line_id in (select id from document_line where document_id = '{doc}')"):
+        r = db.run(q, check=False)
+        assert r.returncode != 0 and ('only as a draft' in r.stderr or 'only while it is a draft' in r.stderr), q
+    approve_all(db, doc)
+    assert db.state(doc) == 'approved'
+
+
+def test_an_agent_learns_nothing_from_fin_decide(db):
+    doc = document(db, [(13, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    real = next(iter(tasks(db, doc).values()))['id']
+    a = db.decide('m200b', real, agent='helper', check=False)
+    b = db.decide('m200b', str(uuid.uuid4()), agent='helper', check=False)
+    assert a.returncode != 0 and b.returncode != 0
+    assert a.stderr.splitlines()[0] == b.stderr.splitlines()[0]

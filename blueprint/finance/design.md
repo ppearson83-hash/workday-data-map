@@ -103,12 +103,27 @@ The design is in `multi_company.md`: one company per journal, intercompany as li
 
 ## Approvals routed to dated role holders (FIN-021)
 
-- Role holders are shared-core role assignments: `role_assignment` with `scope = 'segment'` and `segment = {"dimension_value_id": ...}` on a position, dated by `valid_during`. The person is whoever sits in the position on the date (`approver_holder`). Finance adds role names (`cost_center_manager`, `fund_manager`, `region_costing_manager`, `budget_owner`) and reuses `project_manager`. It has no holder table of its own. A segment assignment grants no data access.
-- `fin_approval_route (doc_type, dimension_type, role_code)` says which role approves which dimension. The seed routes cost centers and projects for requisitions, purchase orders, supplier invoices and expense reports.
-- `fin_resolve_approvers(document, on_date)` returns, for every line and every routed value on it (including split shares), the approver as of the document date.
-- The stated fallback applies when a value has no holder, or its holder is the submitter. It goes first to the holder of the same role on the nearest parent value, then to the holder of `finance_controller` for the document's company. It never goes to an administrator: with neither, `fin_submit_for_approval` refuses.
-- `fin_submit_for_approval(document)` posts one HR-003 inbox task per approver, whose diff lists only that approver's lines and shares. It writes a `workflow_event` whose `detail` lists the tasks and every fallback used. The task's `fallback_reason` takes the shared HR-026 code (`vacant` or `manager_is_initiator`), and its summary gives the route.
-- Approvers decide through `fin_decide(task, decision)`, which calls `inbox_decide` (delegation and segregation of duties apply) and then moves the document. When every task is approved the document becomes `approved`, and a denial sends it back to `draft`. Both write a `workflow_event`. A task decided through `inbox_decide` alone moves the document on the next `fin_decide` or `fin_sync_document_approval` call, because Finance adds no trigger to core tables.
-- `fin_approval_vacancies(on_date)` lists dimension values with a routed role and no holder, with where their approvals go instead.
-- A role change is a new dated `role_assignment`. The next submission goes to the new holder, and decided tasks keep `decided_by` as the person who held the role then.
-- Agents cannot submit (SEC-002). Submitting needs `finance_accountant` or `finance_controller` for the document's company.
+- **Holders** are shared-core role assignments: `role_assignment` with `scope = 'segment'` and `segment = {"dimension_value_id": ...}` on a position, dated by `valid_during`. The person is whoever sits in the position on the date (`approver_holder`) and is an active employee.
+  - Finance adds the role names `cost_center_manager`, `fund_manager`, `region_costing_manager` and `budget_owner`, and reuses `project_manager`.
+  - Finance has no holder table of its own, and a segment assignment grants no data access.
+  - These roles carry the SEC-009 duty `approve_finance_document`. The toxic pair `roles_and_finance_approval` stops a security_admin from making themselves an approver.
+- **Routes**: `fin_approval_route (doc_type, dimension_type, role_code)` says which role approves which dimension. The seed routes cost centers and projects for requisitions, purchase orders, supplier invoices and expense reports.
+- **Resolver**: `fin_resolve_approvers(document, on_date)` returns, for every line and every routed value on it (including split shares), the approver on the routing date.
+  - Submission routes by the holders **today**, not on `doc_date`, so back-dating a document cannot pick a former holder. Both dates are recorded on the workflow event.
+  - Asking about another date (`fin_document_approvers(document, date)`, `fin_dimension_role_holder`) answers for that date.
+- **Who never approves**: the submitter, the document's creator and the worker on a worker party. The process records that person as its subject, so the inbox and SEC-009 refuse them even as a delegate.
+- **Fallback** (stated) applies when a value has no active holder, or its holder may not approve:
+  1. The holder of the same role on the nearest parent value **in the same company**.
+  2. The holder of `finance_controller` for the document's company.
+  3. Otherwise the submission is refused. It never goes to an administrator.
+  - The submission is also refused when two people hold one role on one value, or a value belongs to another company. A line dimension from another company is refused when it is written, and a parent chain that loops is an error.
+- **Submit**: `fin_submit_for_approval(document)` posts one HR-003 inbox task per approver, whose diff lists only that approver's lines and shares.
+  - It binds the process to the document in `fin_document_approval`, with a hash of what was routed, so a process anyone else starts cannot stand in for it.
+  - It writes a `workflow_event` whose `detail` lists the tasks and every fallback used. The task's `fallback_reason` takes the shared HR-026 code (`vacant`, `manager_terminated` or `manager_is_initiator`), and its summary gives the route.
+- **Frozen**: a submitted document is frozen. Its header, lines and dimensions change only as a draft. Approval also checks the hash.
+- **Decide**:
+  - Approvers decide with `fin_decide(task, decision)`, which calls `inbox_decide` (delegation and segregation of duties apply) and then moves the document. When every task is approved the document becomes `approved`. A denial or a send-back returns it to `draft`, and a send-back cancels the process so a resubmission is routed afresh. All of these write a `workflow_event`.
+  - A decision made in the plain inbox (`inbox_decide`) is picked up by `fin_sync_document_approval(document)`, which the inbox or anyone on the process can call. Finance adds no trigger to core tables.
+- **Vacancy report**: `fin_approval_vacancies(on_date)` lists dimension values with a routed role and no active holder (vacant, inactive or ambiguous), with where their approvals go instead. Each company's values show only to people with a finance role in that company.
+- **Agents** cannot submit or decide (SEC-002). Submitting needs `finance_accountant` or `finance_controller` for the document's company.
+- **Expense reports**: R-EXP-001 (rule-completed expense reports) has no path here yet. Expense reports are approved by people like the other types.

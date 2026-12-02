@@ -1195,3 +1195,7 @@ finance,fin_approval_route,doc_type,internal,Business data with no personal deta
 finance,fin_approval_route,dimension_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,fin_approval_route,role_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,workflow_event,detail,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,document_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,bp_instance_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,routed_hash,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,submitted_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
