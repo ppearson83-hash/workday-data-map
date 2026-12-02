@@ -1217,7 +1217,7 @@ Personas: ciso, chro, employee, caio. From wishes: CISO-01, CISO-14, EMP-15, CAI
 
 ### SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Time-entry notes, receipts, contracts, CVs, KB rows and comments all reach models. One planted sentence must not be able to change a bank account, approve time or pull a pay list.
 
@@ -1253,7 +1253,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1451,7 +1451,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC
 
 ### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
 
@@ -3177,7 +3177,7 @@ Personas: cio, chro, cfo, ciso. From wishes: CFO-19. Depends on: MAP-003, MAP-00
 
 ### ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.
 
@@ -3194,7 +3194,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The assessment report is the consultancy's deliverable.
 

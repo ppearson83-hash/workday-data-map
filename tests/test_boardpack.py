@@ -115,9 +115,9 @@ def test_sheets_from_another_extract_are_refused(setup, tmp_path):
     results, rows, out = setup
     other = [dict(r) for r in rows]
     boss = next(r for r in other if r["manager"])
-    new = dict(boss, id="NEWMGR", is_manager=1)
+    new = dict(boss, id="NEWMGR", is_manager=1, combined_span=None)
     other.append(new)
-    other.append(dict(boss, id="NEWREP", manager="NEWMGR"))
+    other.append(dict(boss, id="NEWREP", manager="NEWMGR", combined_span=None))
     other = [r for r in other if r["id"] not in (other[0]["id"], other[1]["id"])]
     with pytest.raises(pack.BoardPackBlocked, match="different extract"):
         pack.build(results, other, out, today="2026-12-03")
@@ -147,3 +147,11 @@ def test_every_line_has_findings_even_when_nothing_is_red(setup):
 def test_cli_refuses_a_future_today(setup, tmp_path):
     with pytest.raises(SystemExit, match="after the real date"):
         pack.main(["r.json", "x.tsv", str(tmp_path), "--today", "2999-01-01"])
+
+
+def test_project_span_and_attribution_in_the_pack(doc):
+    by = {f["id"]: f for f in doc["findings"]}
+    side = " ".join(by["ASM-ORG-02"]["fair"])
+    assert "project" in side and not re.search(r": [1-4](\D|$)", side)     # counts under 5 are hidden here too
+    dq = " ".join(by["ASM-DQ-01"]["fair"])
+    assert "Employee As Self" in dq and "inferred" in dq
