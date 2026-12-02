@@ -64,5 +64,11 @@
   "title": "Coverage tab: module-level scorecard, tables on drill-down",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
+ },
+ {
+  "number": 259,
+  "title": "ASM-025: event extract step for the events pack",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/259"
  }
 ]
