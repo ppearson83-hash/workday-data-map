@@ -31,13 +31,6 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 61 unfinished items, 3 directly: AI-004, AI-005, HR-002.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#1</span>
-<h3 class="ds-insight__title">Finance v1: one entity or many</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction&#x27;s tax (for example UK VAT) the first customer needs.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 60 unfinished items, 4 directly: FIN-005, FIN-006, FIN-015, FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#1</span>
 <h3 class="ds-insight__title">Revenue recognition in the first PSA release</h3></div>
 <div class="ds-insight__body">
@@ -45,6 +38,13 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 54 unfinished items, 4 directly: FIN-006, PSA-005, PSA-007, PSA-008.</p><p>Cost to reverse: Low. It only orders the work; nothing is posted until PSA-008 is built.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#1</span>
+<h3 class="ds-insight__title">Finance v1: one entity or many</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction&#x27;s tax (for example UK VAT) the first customer needs.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 45 unfinished items, 3 directly: FIN-006, FIN-015, FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#2</span>
 <h3 class="ds-insight__title">Ledger of record or beside an existing one</h3></div>
 <div class="ds-insight__body">

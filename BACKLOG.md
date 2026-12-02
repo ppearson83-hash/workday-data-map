@@ -2504,7 +2504,7 @@ Personas: cfo, ceo, cio. From wishes: CFO-01, CEO-08, CIO-03, CIO-20. Depends on
 
 ### FIN-008 Build fiscal period status and hard period locks
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it. A period lock compares the recorded time of a posting with the time the period closed, so it relies on FIN-023: without it an insert can claim to have happened before the lock.
 
@@ -2539,7 +2539,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-24. Depends on: HR-001. Evidence: blu
 
 ### FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** There is now a published Finance schema (blueprint/finance/schema.sql, about 30 tables) but it is a research draft: it redefines company, bank_account and outbox that HR and PSA also define, has no tax structure, holds one undated manager per dimension value, and has known control holes. The foundation tables need to be settled against the shared core before any posting code is written. The shared core (HR-001) is now on main and its design note lists what Finance does next: map cost center dimension values to org_unit, write approval_policy as bp_definition rows, and decide whether worker payees use the HR bank account table or party_bank_account. The three blueprint schemas are loaded into one Postgres in CI by HR-020, which reports every collision (CIO-17).
 

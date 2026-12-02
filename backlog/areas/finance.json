@@ -174,7 +174,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-006",
@@ -273,7 +273,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-009",
