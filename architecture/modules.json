@@ -73,7 +73,7 @@
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
       "paths": ["capture", "timeline"],
-      "workflows": ["capture", "tenant-daily"],
+      "workflows": ["capture-request", "capture", "tenant-daily"],
       "ai": [],
       "docs": "timeline/README.md"
     },
@@ -97,7 +97,7 @@
     {
       "id": "tenantbuild", "layer": "products", "name": "Tenant Build", "backlog": "tenant-build",
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
-      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Runs from request files in Actions, never on main"],
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Runs from request files in Actions, never on main; the step holding Workday credentials runs from main code in a protected environment"],
       "paths": ["tenantbuild"],
       "workflows": ["tenant-build"],
       "ai": [],
@@ -124,7 +124,7 @@
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. It moves onto the shared staging contract when that lands.",
       "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
-      "workflows": ["migrate", "migrate-sync"],
+      "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
       "docs": "migrate/README.md"
     },
@@ -190,8 +190,8 @@
     {
       "id": "security", "layer": "crosscutting", "name": "Security controls", "backlog": "security",
       "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
-      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP"],
-      "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py"],
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0"],
+      "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py", ".github/scripts/handoff.py", "LICENSE", "NOTICE"],
       "ai": [],
       "docs": "security/README.md"
     },
