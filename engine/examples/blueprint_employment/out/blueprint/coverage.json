@@ -1,0 +1,98 @@
+{
+  "summary": {
+    "bound": 2,
+    "gap": 0,
+    "unbound": 6,
+    "workday_sourced_fields": 8
+  },
+  "fields": [
+    {
+      "record": "detail",
+      "field": "id",
+      "alias": "id",
+      "concept": "worker.workday_id",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "person_id",
+      "alias": "person_id",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "worker_number",
+      "alias": "worker_number",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "worker_type",
+      "alias": "worker_type",
+      "concept": "worker.worker_type",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "status",
+      "alias": "status",
+      "concept": "worker.status",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "hire_date",
+      "alias": "hire_date",
+      "concept": "worker.hire_date",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "to_char(e.hire_date, 'YYYY-MM-DD')",
+      "columns": [
+        "employment.hire_date"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "original_hire_date",
+      "alias": "original_hire_date",
+      "concept": "worker.original_hire_date",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "termination_date",
+      "alias": "termination_date",
+      "concept": "worker.termination_date",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "is_primary",
+      "alias": "is_primary",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

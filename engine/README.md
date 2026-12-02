@@ -77,6 +77,19 @@ fields (preferred given and family name, which the blueprint holds only as one d
 SCIM 10 of 12 fields, PAPDIS 9 of 28 (address keys, pension and payroll results are not in the blueprint yet),
 census 5 of 6. The database test needs Postgres (`PGHOST=... python -m pytest engine/tests`); CI runs one.
 
+**Migration extractor (INT-019).** For a customer leaving Workday the target is a blueprint table, not a supplier
+file. `python3 -m ie target core employment` reads the table from the SQL files (CREATE TABLE plus later ALTER TABLE)
+and prints a spec: one field per staging-contract column, required from NOT NULL, codes from `CHECK ... IN`, concept
+hints from `concepts_blueprint.yaml`. The build then makes the Workday report definition as usual and, because the
+spec has `context.staging`, writes the extract as a staging run (`out/staging/manifest.json` plus
+`<schema>/<table>.parquet`, contract version 1) with `staging/writer.py`'s own functions, so it feeds the same route
+as the Business Central and Fabric targets. `out/blueprint/target_columns.json` marks every column sourced, derived,
+constant or no Workday source (`target_class:` in decisions.yaml marks a derived key) and lists the differences from
+the hand-kept `kb/snapshot/hr/data/target_schema_mapping.csv`. A Postgres test loads the same rows into the real
+schema and checks `staging/writer.py` writes byte-identical parquet and the same manifest entry. The example's staging run
+is gitignored (it holds person_id columns and row counts); `out/test/test_report.json` records its sha256, so CI
+still catches a change in the bytes.
+
 **PII gate at ingest (INT-028, SEC-022).** Supplier samples, spec extracts and attachments reach a model only
 through `ie.ingest.prepare(text, name)` (or `python3 -m ie ingest SAMPLE`). It runs `gate()` from
 `security/pii/detect.py`, hands on only the scrubbed text and a report that names rules and places, never values,
@@ -112,6 +125,7 @@ anywhere not listed in `ingest/differences.yaml`.
 | `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; Gender taken from Reporting Gender (PAPDIS accepts only M/F); anything else is reported as an exception |
 | `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; JSON validated against the spec; the synthetic unknown-status row is sent with `active` blank and reported as an exception |
 | `examples/census` | Salary census with header, detail and trailer records (illustrative, INT-004) | CSV to SFTP, annual | EIB outbound + Document Transformation | Header and trailer from the spec (`value:` record types, `aggregate:` count and control total); trailer count and total computed from the detail lines by both targets, identical byte for byte, and checked again by the validator |
+| `examples/blueprint_employment` | Blueprint table `core.employment` (INT-019, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 9 columns: 6 sourced, 2 derived keys from the worker WID, 1 constant; status from Currently Active, with anything else sent blank under DEC-005; three differences from the hand-kept mapping listed (pre-hires, contracts, position) |
 
 The PAPDIS run found three real problems on synthetic data before anyone looked at a tenant: NINOs with spaces
 were cut to 9 characters (fixed once in the concept library, so every future spec gets it), PAPDIS makes `Address2`

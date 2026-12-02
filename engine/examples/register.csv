@@ -1,4 +1,12 @@
 integration,recipient,what_it_is,supplier_field,class,special_category
+blueprint_employment,Free-to-run blueprint schema,Workday internal ID (WID),id,public,no
+blueprint_employment,Free-to-run blueprint schema,Person id,person_id,public,no
+blueprint_employment,Free-to-run blueprint schema,Employee ID or payroll number,worker_number,employment,no
+blueprint_employment,Free-to-run blueprint schema,Worker type (employee or contingent),worker_type,employment,no
+blueprint_employment,Free-to-run blueprint schema,Employment status (active or terminated),status,public,no
+blueprint_employment,Free-to-run blueprint schema,Hire date (most recent),hire_date,employment,no
+blueprint_employment,Free-to-run blueprint schema,Original hire date,original_hire_date,employment,no
+blueprint_employment,Free-to-run blueprint schema,Termination or leaving date,termination_date,employment,no
 census,Group risk insurer salary census (illustrative),Employee ID or payroll number,EmployeeId,employment,no
 census,Group risk insurer salary census (illustrative),Legal last name (surname),Surname,public,no
 census,Group risk insurer salary census (illustrative),Legal first name,Forename,public,no
