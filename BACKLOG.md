@@ -1935,7 +1935,7 @@ Personas: chro, employee, manager, cio. From wishes: CHRO-05, EMP-08, MGR-03, MG
 
 ### HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.
 
@@ -3947,7 +3947,7 @@ Personas: employee, chro, ciso, ceo. From wishes: EMP-16, CHRO-21. Depends on: I
 
 ### INT-016 Fail the build when a mapping sends more than the supplier requires
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The test stage checks mandatory fields, lengths, codes and formats but not minimisation: PAPDIS sends optional National Insurance number, extra address lines, country and email because the format has a column for them.
 
