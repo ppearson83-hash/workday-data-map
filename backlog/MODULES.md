@@ -149,7 +149,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-018 Publish the project-side reporting line: who approves time and staffing for whom | P1 | in_progress | yes |
+| 1 | PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted | P2 | in_progress | yes |
 | 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
 | 3 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
 | 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003 |
@@ -158,12 +158,11 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 7 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
 | 8 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
 | 9 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
-| 10 | PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted | P2 | proposed | yes |
-| 11 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-006, FIN-007, FIN-008 |
-| 12 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
-| 13 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011, SEC-012 |
-| 14 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007, SEC-012 |
-| 15 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
+| 10 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-006, FIN-007, FIN-008 |
+| 11 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
+| 12 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011, SEC-012 |
+| 13 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007, SEC-012 |
+| 14 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
 
 ## Tenant health
 
@@ -171,28 +170,29 @@ Owns: `health/`, `backlog/health/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | in_progress | yes |
-| 2 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
-| 3 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
-| 4 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004 |
-| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
-| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
-| 7 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
-| 8 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
-| 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
-| 10 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | waits on ASM-004, SEC-020 |
-| 11 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
-| 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-004, ASM-003, TH-019, TH-021 |
-| 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-004, SEC-010, ASM-003, TH-021 |
-| 14 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
-| 15 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on ASM-012, TH-004, TH-011 |
-| 16 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-004, TH-017, TH-021 |
-| 17 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
-| 18 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 19 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 20 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | waits on TH-004, ASM-006 |
-| 21 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | waits on TH-004, ASM-011 |
-| 22 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
+| 1 | TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | P0 | in_progress | yes |
+| 2 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | in_progress | yes |
+| 3 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
+| 4 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
+| 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004 |
+| 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
+| 7 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
+| 8 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
+| 9 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
+| 10 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
+| 11 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | waits on ASM-004, SEC-020 |
+| 12 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
+| 13 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-004, ASM-003, TH-019, TH-021 |
+| 14 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-004, SEC-010, ASM-003, TH-021 |
+| 15 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
+| 16 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on ASM-012, TH-004, TH-011 |
+| 17 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-004, TH-017, TH-021 |
+| 18 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
+| 19 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
+| 20 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
+| 21 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | waits on TH-004 |
+| 22 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | waits on TH-004, ASM-011 |
+| 23 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
 
@@ -200,18 +200,17 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | in_progress | yes |
+| 1 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | in_progress | yes |
 | 2 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
-| 3 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | yes |
-| 4 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
-| 5 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 6 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 7 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
-| 8 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-022 |
-| 9 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
-| 10 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
-| 11 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
-| 12 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
+| 3 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
+| 4 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 5 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
+| 6 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
+| 7 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-022 |
+| 8 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
+| 9 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
+| 10 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
+| 11 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
 
 ## Integration engine
 
@@ -226,8 +225,8 @@ Owns: `engine/`.
 | 5 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
 | 6 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 7 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 8 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 9 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 8 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | yes |
+| 9 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
 | 10 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration

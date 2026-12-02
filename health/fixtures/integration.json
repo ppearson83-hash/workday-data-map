@@ -130,9 +130,35 @@
    "match": "scheduledFutureEIBsWithExceptions",
    "total": 0,
    "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "ranAsSystemUser",
+   "total": 5,
+   "rows": [
+    {"workdayID": "ev-r1", "ranAsSystemUser": {"descriptor": "Synthetic ISU", "id": "acc-isu"}},
+    {"workdayID": "ev-r2", "ranAsSystemUser": {"descriptor": "Synthetic implementer", "id": "acc-impl"}},
+    {"workdayID": "ev-r3", "ranAsSystemUser": {"descriptor": "Synthetic worker", "id": "acc-worker"}},
+    {"workdayID": "ev-r4", "ranAsSystemUser": {"descriptor": "Synthetic system user", "id": "acc-not-listed"}},
+    {"workdayID": "ev-r5", "ranAsSystemUser": {"descriptor": "Synthetic ISU", "id": "acc-isu"}}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "isIntegrationUser = true",
+   "total": 1,
+   "rows": [
+    {"workdayID": "acc-isu"}
+   ]
   }
  ],
  "expected": {
+  "HC-I-018": {
+   "status": "red",
+   "failing": 3,
+   "population": 5,
+   "metric": 3
+  },
   "HC-I-001": {
    "status": "green",
    "failing": 0,

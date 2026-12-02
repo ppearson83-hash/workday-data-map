@@ -763,46 +763,6 @@
       "blocks_count": 28
     },
     {
-      "key": "data-map#1",
-      "area": "data-map",
-      "short": "Capture HR and PSA setup before the tenant expires",
-      "question": "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-      "default": "Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "ASM-006"
-      ],
-      "blocks": [
-        "ASM-006",
-        "FIN-009",
-        "FIN-010",
-        "FIN-012",
-        "FIN-013",
-        "FIN-014",
-        "FIN-022",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "INT-010",
-        "INT-011",
-        "INT-017",
-        "SEC-016",
-        "TH-010"
-      ],
-      "blocks_count": 20
-    },
-    {
       "key": "hr#3",
       "area": "hr",
       "short": "Pay transparency: country and what 'pay' means",
@@ -1095,6 +1055,23 @@
         "TH-003"
       ],
       "blocks_count": 1
+    },
+    {
+      "key": "data-map#1",
+      "area": "data-map",
+      "short": "Capture HR and PSA setup before the tenant expires",
+      "question": "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
+      "default": "Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
     },
     {
       "key": "data-map#2",
