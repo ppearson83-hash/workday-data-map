@@ -40,7 +40,8 @@ def bulk_items(store):
             if it["status"] == "ok" and not it.get("parts"):  # every field failed (needed a prompt or filter): nothing was read
                 it = dict(it, status="no data", error="every field needed a prompt or filter, so no rows were read")
             prev = items.get(it["name"])
-            if prev is None or (it["status"] == "ok" and prev["status"] != "ok") or (it["status"] == prev["status"] and run > prev["run"]):
+            if prev is None or (it["status"] == "ok" and prev["status"] != "ok") or ((it["status"] == "ok") == (prev["status"] == "ok")
+                                                                                        and (len(run), run) > (len(prev["run"]), prev["run"])):
                 items[it["name"]] = dict(it, run=run)
     return items
 
