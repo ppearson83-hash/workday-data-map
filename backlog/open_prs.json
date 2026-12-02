@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
  },
  {
-  "number": 160,
-  "title": "USE: module usage heat map, savings proposals and API call forecast",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
- },
- {
   "number": 161,
   "title": "Keep tenant details out of public Actions logs (secret-first settings, mask step, lint)",
   "state": "Draft",
@@ -50,19 +44,19 @@
  {
   "number": 163,
   "title": "MAP-027: explorer and Project status on the shared design system",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
  },
  {
   "number": 165,
   "title": "INT-014: disclosure record, staff sheet and register from every build",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/165"
  },
  {
-  "number": 167,
-  "title": "Fix main: FIN-026/027 rows in the ledger-target design note",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/167"
+  "number": 169,
+  "title": "FIN-015: multi-company design note; fix FIN-019 table test on main",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/169"
  }
 ]
