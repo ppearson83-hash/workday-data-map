@@ -17,7 +17,7 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 | 5 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
 | 6 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
 | 7 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
-| 8 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012, FIN-004 |
+| 8 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012 |
 | 9 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-005, SEC-007, SEC-011 |
 
 ## Security and trust
@@ -98,7 +98,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 12 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004, PSA-001 |
 | 13 | AI-010 Expose the target system's own catalog as a describe tool | P2 | proposed | waits on AI-004, SEC-004 |
 | 14 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-002, SEC-004, AI-028 |
-| 15 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on FIN-004, AI-011 |
+| 15 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on AI-011 |
 | 16 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
 | 17 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-001, PSA-005 |
 | 18 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
@@ -140,30 +140,29 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder | P0 | in_progress | yes |
+| 1 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | in_progress | yes |
 | 2 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
-| 3 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | proposed | yes |
-| 4 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | proposed | yes |
-| 5 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |
-| 6 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | proposed | yes |
-| 7 | FIN-001 Score the Finance knowledge base against a written question set | P1 | proposed | yes |
-| 8 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | proposed | waits on FIN-018, FIN-019, SEC-004 |
-| 9 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008, FIN-018, FIN-019, AI-002 |
-| 10 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-018, FIN-023 |
-| 11 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
-| 12 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
-| 13 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on FIN-019, PSA-004, SEC-004, INT-009, INT-010 |
-| 14 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
-| 15 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
-| 16 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
-| 17 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
-| 18 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
-| 19 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
-| 20 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
-| 21 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, FIN-018, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
-| 22 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007, SEC-005 |
-| 23 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
-| 24 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
+| 3 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | proposed | yes |
+| 4 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |
+| 5 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | proposed | yes |
+| 6 | FIN-001 Score the Finance knowledge base against a written question set | P1 | proposed | yes |
+| 7 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | proposed | waits on FIN-018, FIN-019, SEC-004 |
+| 8 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008, FIN-018, FIN-019, AI-002 |
+| 9 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-018, FIN-023 |
+| 10 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
+| 11 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
+| 12 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on FIN-019, PSA-004, SEC-004, INT-009, INT-010 |
+| 13 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
+| 14 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
+| 15 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
+| 16 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
+| 17 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
+| 18 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
+| 19 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
+| 20 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, FIN-018, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
+| 21 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007, SEC-005 |
+| 22 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
+| 23 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
 
 ## PSA app
 
@@ -256,7 +255,7 @@ Owns: `engine/`.
 | 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
 | 9 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
 | 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
-| 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
+| 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, AI-012 |
 | 12 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | yes |
 | 13 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
 | 14 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |

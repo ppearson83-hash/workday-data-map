@@ -137,7 +137,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-005",
@@ -624,7 +624,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/finance/schema.sql: journal has no balance constraint; 'create rule journal_line_no_update ... do instead nothing' and no rule on journal; journal.posted_by_type default 'human'; reconciliation_match.matched_by_type default 'agent' with nullable confirmed_by; fiscal_period.status has a check but no trigger references it; payment.state and document.state are free text. The file is identical to finance-kb/data_model/postgres_schema.sql, and pipeline/blueprint.py only renders it, nothing executes it.",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-019",

@@ -64,5 +64,11 @@
   "title": "Pay transparency readiness check for 2026 (ASM-018)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/67"
+ },
+ {
+  "number": 68,
+  "title": "TH-001: production health score engine (versions, restatement, not-tested caps, parameter sets)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/68"
  }
 ]

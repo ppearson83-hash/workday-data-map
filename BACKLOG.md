@@ -12,8 +12,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
-| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | in_progress |
-| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
+| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | done |
+| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | in_progress |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
@@ -2379,7 +2379,7 @@ A small, immutable double-entry ledger that every sub-ledger (PSA billing and re
 
 ### FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder
 
-P0 · value 5 · effort S · research · status in_progress
+P0 · value 5 · effort S · research · status done
 
 **Problem.** The product is called free but nothing says what it costs to run, and since iteration 1 two more things are sold before any replacement (an assessment run, a built integration) that have no unit cost at all. The CEO cannot buy the first rung, and the CIO cannot operate an integration, without a number. 'Hosting stays on the free plan' was also recorded with no end condition, so the model must price the day after free: the monthly cost of the paid plan each FIN-025 trigger forces (CEO-29). Whether real Workday subscription and partner fee figures and the cost of operating staff may be published is the owner's call; until then those lines stay empty.
 
@@ -2397,7 +2397,7 @@ Personas: ceo, cio, cfo, caio, chro. From wishes: CEO-01, CIO-14, CAIO-09, CEO-1
 
 ### FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file
 
-P0 · value 5 · effort S · safeguard · status proposed
+P0 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** blueprint/finance/schema.sql is published as the Finance blueprint and FIN-005 and FIN-006 will copy it, but it allows books that are unbalanced, silently unchanged or attributed to the wrong actor: nothing forces debits to equal credits, immutability is 'do instead nothing' on journal_line only, actor type defaults to 'human' on journals and 'agent' on bank matches, nothing stops posting to a closed period, and payment state is free text.
 
