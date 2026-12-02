@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-282 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+283 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1644,6 +1644,23 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] Delegation of approvals for an absence is time-boxed, recorded on each decision and passes the SoD checks in SEC-009
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC-001, SEC-005, SEC-009, HR-002, HR-006. Evidence: hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)
+
+### SEC-033 Build the gated pull plan from the health packs as well as the assessment checks
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull.
+
+**Outcome.** One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.
+
+**Acceptance criteria**
+
+- [ ] The pull plan includes every field that the health pack queries read, alongside the assessment check fields
+- [ ] The plan still uses the domain set cover and allows Get and View operations only
+- [ ] Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names
+- [ ] A test fails if a health pack adds a field the plan does not cover
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv
 
 
 ## HR system

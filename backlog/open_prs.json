@@ -40,5 +40,11 @@
   "title": "SEC-032: Tenant Build credentials run main's code only",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/186"
+ },
+ {
+  "number": 187,
+  "title": "TH-004: score a connector pull with the health checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/187"
  }
 ]
