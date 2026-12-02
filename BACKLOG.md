@@ -24,7 +24,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
-| ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
+| ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | done |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | in_progress |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
@@ -2831,7 +2831,7 @@ Find the insight or improvement before a consultancy is called: run a catalogue 
 
 ### ASM-001 Build a synthetic test tenant extract seeded with known findings
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The demo tenant is an implementation tenant and tenant consent is unavailable, so no check can be proven on real data.
 
@@ -2939,7 +2939,7 @@ Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, EMP-21, CHRO-16. Depen
 
 ### ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** ASM-003 protects pay equity cohorts only. Reward checks output named individuals by construction, and span, layer and cost-of-management findings can turn into a list of people to remove.
 
@@ -2975,7 +2975,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-17, CEO-21, CEO-16. Depends on: ASM-0
 
 ### ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first)
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** The 62 checks exist only as a catalogue; nothing runs.
 
