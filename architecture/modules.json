@@ -97,9 +97,9 @@
     {
       "id": "tenantbuild", "layer": "products", "name": "Tenant Build", "backlog": "tenant-build",
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
-      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Runs from request files in Actions, never on main; the step holding Workday credentials runs from main code in a protected environment"],
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Live today: foundation (locations) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
       "paths": ["tenantbuild"],
-      "workflows": ["tenant-build"],
+      "workflows": ["tenant-build-request", "tenant-build"],
       "ai": [],
       "docs": "tenantbuild/README.md"
     },
