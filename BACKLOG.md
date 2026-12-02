@@ -5163,7 +5163,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: discovery
 
 ### TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** People cannot be hired into a tenant with no organisations, and Add_Update_Organization and Put_Company_Organization are not loaded yet.
 
@@ -5194,7 +5194,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbui
 
 ### TB-008 Turn human_only steps into EIB files and guided checklists
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Hire, compensation, security groups, business process definitions and Finance postings cannot be written by Tenant Build (SEC-002), so those packages stop.
 
