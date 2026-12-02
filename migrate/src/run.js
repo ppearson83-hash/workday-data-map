@@ -59,9 +59,17 @@ export async function inspect({ bc }, { samples = false } = {}) {
 
 // Metadata only: WQL data source names and field names matching a search term.
 export async function discover({ wd }, { search, fields }) {
-  const ds = await wd.wqlDataSources(search);
-  const out = { search, data_sources: ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) })) };
-  if (fields) out.fields = (await wd.wqlFields(fields)).map(f => ({ alias: f.alias, name: f.descriptor, type: f.type?.descriptor || f.type }));
+  const out = { status: 'ok', searches: {} };
+  for (const term of String(search || '').split(',').map(t => t.trim()).filter(Boolean)) {
+    const ds = await wd.wqlDataSources(term);
+    out.searches[term] = ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) }));
+  }
+  // Field lists and data source filters for named sources (ids from a search), still metadata only.
+  for (const id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
+    out.fields ||= {}; out.filters ||= {};
+    try { out.fields[id] = (await wd.wqlFields(id)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
+    try { out.filters[id] = (await wd.wqlFilters(id)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
+  }
   return out;
 }
 
