@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
  },
  {
-  "number": 260,
-  "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/260"
- },
- {
   "number": 261,
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
@@ -84,15 +78,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/266"
  },
  {
-  "number": 267,
-  "title": "Tenant Build: EIB file for hires and guided security checklist, both read back (TB-008)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/267"
- },
- {
   "number": 268,
   "title": "MAP-006: reconcile the HR, PSA and Finance knowledge bases",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/268"
+ },
+ {
+  "number": 269,
+  "title": "Fabric deploy: redact log tracebacks and uncaught errors",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/269"
  }
 ]
