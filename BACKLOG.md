@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-263 items from 230 persona wishes (8 personas, 11 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+273 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2539,7 +2539,7 @@ Personas: ceo, cfo, cio. From wishes: CEO-19, CEO-09. Depends on: nothing. Evide
 
 ### FIN-002 Derive the Finance coverage and gap inventory from the knowledge base
 
-P1 · value 5 · effort S · explore · status in_progress
+P1 · value 5 · effort S · explore · status done
 
 **Problem.** The Finance KB already lists all 684 tables with column count and a stub flag (515 stubs, 75%) and says journals are API-only, but it gives no verdict per object, no row for objects that exist only in the API (journal, ledger balance, budget header), and no statement of what would close each gap. The CFO still cannot read off which parts of ledger, AP, AR and cash rest on real structure.
 
@@ -2680,6 +2680,22 @@ P1 · value 4 · effort S · safeguard · status done
 
 Personas: ceo, cio, ciso, cfo. From wishes: CEO-29. Depends on: nothing. Evidence: backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions
 
+### FIN-026 Link Finance operations to their business processes in the Finance chain
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** Submit_Accounting_Journal, Import_Bank_Statement and Put_Customer_Payment exist in the Finance knowledge base but carry no related business process, so the chain cannot answer which operation posts a journal or loads a bank statement.
+
+**Outcome.** Each of those operations names its business process in finance_chain.csv, with the source of the link recorded, and the three questions that failed for this reason pass.
+
+**Acceptance criteria**
+
+- [ ] Known gap KG-08 is closed: questions FQ-01, FQ-18 and FQ-24 pass in kb/snapshot/finance/quality.
+- [ ] Every new link records its documented source; none is inferred from a name match alone without saying so.
+- [ ] python3 -m kb.validate exits 0 and the quality outputs are rebuilt and committed.
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-08
+
 ### FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects
 
 P1 · value 4 · effort M · build · status proposed
@@ -2713,6 +2729,7 @@ P1 · value 4 · effort M · explore · status proposed
 - [ ] Each field is labelled as read from a published WSDL or OpenAPI document, from the tenant, or inferred; no field is labelled as read from community.workday.com (the KB records that source as blocked).
 - [ ] A coverage table shows, per target table in the Finance schema (journal, journal_line, asset, budget, tax), how many columns have an API field as source and how many have none.
 - [ ] No tenant data values appear in the file: field names and types only (checked by SEC-003's test).
+- [ ] The captures close known gaps KG-01 (journal and ledger balance), KG-02 (budget header) and KG-04 (tax stubs), so questions FQ-06, FQ-07, FQ-31, FQ-34 and FQ-43 in kb/snapshot/finance/quality/known_gaps.csv pass.
 
 Personas: cio, cfo. From wishes: CIO-20. Depends on: FIN-002, MAP-005, MAP-009, SEC-003. Evidence: finance-kb/README.md key finding 1 and Known gaps (about 31% of operations hit a catalog table); finance-kb/apis/operations.csv (1,395 resolved operations, 184 unresolved); blueprint/finance/apis.md sources table (Resource_Management WSDL v45.2 mirror, REST manifest, community.workday.com blocked)
 
@@ -2736,7 +2753,7 @@ Personas: cfo, manager, ciso. From wishes: CFO-22, CFO-14. Depends on: FIN-005, 
 
 ### FIN-001 Score the Finance knowledge base against a written question set
 
-P1 · value 3 · effort S · research · status in_progress
+P1 · value 3 · effort S · research · status done
 
 **Problem.** The Finance knowledge base now exists and meets the shared contract (kb/validate.py reports 0 errors), but there is still no written list of the questions it must answer, so nobody can say which CFO and CEO questions it answers and which it cannot. The file and join-key part of this item was met by MAP-002 and the KB itself; the question set and the scoring were not.
 
@@ -2912,6 +2929,22 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] The person who created a supplier cannot approve that supplier's first invoice (rule owned by security, tested here).
 
 Personas: cfo, employee. From wishes: CFO-11, EMP-03. Depends on: FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003. Evidence: Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)
+
+### FIN-027 Add the Payroll operations Finance needs to the Finance knowledge base
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** Finance needs payroll balances and payroll accounting options to post payroll to the ledger, but the Finance knowledge base holds neither operation nor a payroll result object.
+
+**Outcome.** Payroll.Get_Payroll_Balances and Get_Payroll_Accounting_Options are in the Finance knowledge base, linked to payroll accounting, with a payroll_result object, and the two questions that failed for this reason pass.
+
+**Acceptance criteria**
+
+- [ ] Known gap KG-03 is closed: questions FQ-36 and FQ-40 pass in kb/snapshot/finance/quality.
+- [ ] The new rows follow the knowledge base contract and python3 -m kb.validate exits 0.
+- [ ] Any new business processes get rows in security/autonomy/commands.csv, and the engine examples are rebuilt.
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-03
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
@@ -3139,7 +3172,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status picked
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 
@@ -4700,4 +4733,129 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] The health score (TH-003 offline scoring) is recorded for the tenant after the package
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/capture.py score; capture/
+
+
+## Module usage and API forecast
+
+Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.
+
+### USE-001 Find and verify Workday's own usage, licensing and API sources
+
+P1 · value 5 · effort S · research · status done
+
+**Problem.** Nobody could say which Workday sources show what a customer has switched on, what they use, or how many API calls they make; doc-inferred answers were often wrong.
+
+**Outcome.** usage/sources.json lists 17 sources with query templates, each run live on the demo tenant (verified, empty in demo, or needs a parameter), including Workday's API Activity Report and Workday Usage Metrics.
+
+**Acceptance criteria**
+
+- [ ] Every source ran live, read only, with its status recorded
+- [ ] Parameterised sources name their required prompts
+
+Personas: cio, cfo, caio. From wishes: . Depends on: nothing. Evidence: capture runs 46854779358, 46858441839, 46860056579; private store /mnt/project-files/tenant-captures/2026-12-02/usage/
+
+### USE-002 Module heat map: what the customer has against what they use
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Customers pay for modules and switch on functional areas they never use, and nobody can see which.
+
+**Outcome.** usage/ builds a private page: every functional area (on or off) against business process events per month for 24 months, with a state (in use, falling, no activity, switched off) and Workday's own feature metrics.
+
+**Acceptance criteria**
+
+- [ ] Each area row is backed by allFunctionalAreas and allBusinessProcessTypes
+- [ ] Real output cannot be written in the repo
+- [ ] Tests run on synthetic data only
+
+Personas: cio, cfo, ceo. From wishes: . Depends on: USE-001. Evidence: usage/README.md
+
+### USE-003 Savings proposals with found, why, todo and an honest value range
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Usage evidence does not by itself tell a customer what to switch on, drop or automate, or what it is worth.
+
+**Outcome.** usage/levers.json rules (idle areas, falling areas, manual high-volume processes, adoption backlog, agents not switched on, API overage, failing integrations) produce proposals; heuristic and third-party values are shown but left out of the total, as in the assessment's cost rules.
+
+**Acceptance criteria**
+
+- [ ] Every proposal has found, why, todo, evidence and a value basis
+- [ ] Only order-form prices count in the total
+
+Personas: cfo, ceo, cio. From wishes: . Depends on: USE-002. Evidence: usage/README.md
+
+### USE-005 API calls per month and a yearly forecast with range and seasonality
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Workday now meters API calls against a yearly allowance, and customers cannot predict their yearly volume.
+
+**Outcome.** Integration runs per integration and month, API sign-ons per account, Workday's API Activity Report when present, and a 12-month forecast (seasonal index, trend, 80% range, confidence) converted to calls with the report's months, compared with the allowance band.
+
+**Acceptance criteria**
+
+- [ ] Forecast states its method, history length and confidence
+- [ ] Without the API Activity Report, calls are not invented
+- [ ] The allowance is marked third-party until checked against the order form
+
+Personas: cfo, cio. From wishes: . Depends on: USE-001. Evidence: usage/README.md
+
+### USE-004 Base use against AI use
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** Customers cannot see how much work people still start by hand against automation and agents.
+
+**Outcome.** Monthly business process events split by person, automatic and agent (initiatingAgent), agent sessions, AI tenant switches and AI adoption items, reusing the agents module's sources.
+
+**Acceptance criteria**
+
+- [ ] Shares add to 100%
+- [ ] Agent-initiated events are counted per agent
+
+Personas: caio, cio. From wishes: . Depends on: USE-002, ACT-001. Evidence: usage/README.md
+
+### USE-006 Read the daily snapshot ledger for usage trends
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.
+
+**Outcome.** usage.collect reads every daily snapshot (the sources added in PR #154) so the forecast and active-user series keep growing past Workday's retention.
+
+**Acceptance criteria**
+
+- [ ] Two overlapping snapshots produce no duplicate events
+
+Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.md
+
+### USE-007 Price idle modules from the order form
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** Idle-area proposals are not priced without the customer's subscription lines.
+
+**Outcome.** A prices file (functional area or SKU to yearly price) maps order-form SKUs to functional areas, so idle and falling areas get a contract-basis value that counts in the total.
+
+**Acceptance criteria**
+
+- [ ] SKU to functional area map is a versioned file
+- [ ] Unmapped SKUs are listed
+
+Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
+
+### USE-008 Active users per area and report runs on the heat map
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Business process events miss areas that are mostly used by reading (reports, dashboards).
+
+**Outcome.** Add monthly active users from sign-ons and report runs (indexedReportRunHistory, 6 months, captured monthly) and Workday Usage Metrics values when the tenant has them, as extra heat map layers.
+
+**Acceptance criteria**
+
+- [ ] Each layer names its source and retention
+
+Personas: cio. From wishes: . Depends on: USE-006. Evidence: usage/README.md
 

@@ -79,11 +79,17 @@
    "name": "Tenant build",
    "vision": "Take an empty Workday tenant to a fully built one from a menu of packages (foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA, integrations), each an ordered set of steps with templated demo data and a report pack, then load customer data through simplified templates and the Workday API with a preview first, a read-back after every write and a ledger of what was sent. Reuse the map for operations and security, the engine for integrations and reports, capture and the health score for before and after, and keep pay, invoice, payment, hire and security writes with people (SEC-002).",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "usage",
+   "name": "Module usage and API forecast",
+   "vision": "Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 263,
+  "items": 273,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1655,7 +1661,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/data_model/tables.csv (684 rows; columns column_count, is_stub, confidence, source; no verdict column; no journal, journal_line or payroll_result row); finance-kb/apis/op_table_map.csv (186 KB tables have at least one operation); finance-kb/README.md key finding 1 and Known gaps (op to table mapping hits a catalog table for about 31% of operations)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2119,6 +2125,31 @@
    "evidence": "timeline/README.md",
    "status": "proposed",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "USE-001",
+   "title": "Find and verify Workday's own usage, licensing and API sources",
+   "type": "research",
+   "problem": "Nobody could say which Workday sources show what a customer has switched on, what they use, or how many API calls they make; doc-inferred answers were often wrong.",
+   "outcome": "usage/sources.json lists 17 sources with query templates, each run live on the demo tenant (verified, empty in demo, or needs a parameter), including Workday's API Activity Report and Workday Usage Metrics.",
+   "personas": [
+    "cio",
+    "cfo",
+    "caio"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every source ran live, read only, with its status recorded",
+    "Parameterised sources name their required prompts"
+   ],
+   "depends_on": [],
+   "status": "done",
+   "evidence": "capture runs 46854779358, 46858441839, 46860056579; private store /mnt/project-files/tenant-captures/2026-12-02/usage/",
+   "source_wishes": [],
+   "area": "usage",
    "recommended": false
   },
   {
@@ -3639,6 +3670,88 @@
    "recommended": false
   },
   {
+   "id": "USE-002",
+   "title": "Module heat map: what the customer has against what they use",
+   "type": "build",
+   "problem": "Customers pay for modules and switch on functional areas they never use, and nobody can see which.",
+   "outcome": "usage/ builds a private page: every functional area (on or off) against business process events per month for 24 months, with a state (in use, falling, no activity, switched off) and Workday's own feature metrics.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ceo"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each area row is backed by allFunctionalAreas and allBusinessProcessTypes",
+    "Real output cannot be written in the repo",
+    "Tests run on synthetic data only"
+   ],
+   "depends_on": [
+    "USE-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-003",
+   "title": "Savings proposals with found, why, todo and an honest value range",
+   "type": "build",
+   "problem": "Usage evidence does not by itself tell a customer what to switch on, drop or automate, or what it is worth.",
+   "outcome": "usage/levers.json rules (idle areas, falling areas, manual high-volume processes, adoption backlog, agents not switched on, API overage, failing integrations) produce proposals; heuristic and third-party values are shown but left out of the total, as in the assessment's cost rules.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "cio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every proposal has found, why, todo, evidence and a value basis",
+    "Only order-form prices count in the total"
+   ],
+   "depends_on": [
+    "USE-002"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-005",
+   "title": "API calls per month and a yearly forecast with range and seasonality",
+   "type": "build",
+   "problem": "Workday now meters API calls against a yearly allowance, and customers cannot predict their yearly volume.",
+   "outcome": "Integration runs per integration and month, API sign-ons per account, Workday's API Activity Report when present, and a 12-month forecast (seasonal index, trend, 80% range, confidence) converted to calls with the report's months, compared with the allowance band.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Forecast states its method, history length and confidence",
+    "Without the API Activity Report, calls are not invented",
+    "The allowance is marked third-party until checked against the order form"
+   ],
+   "depends_on": [
+    "USE-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "AI-004",
    "title": "Stand up the single command registry that generates MCP tools, validators and docs",
    "type": "build",
@@ -4209,7 +4322,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "proposed",
+   "status": "picked",
    "area": "assessment",
    "recommended": false
   },
@@ -4276,6 +4389,33 @@
    "depends_on": [],
    "evidence": "backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions",
    "status": "done",
+   "area": "finance",
+   "recommended": false
+  },
+  {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "id": "FIN-026",
+   "title": "Link Finance operations to their business processes in the Finance chain",
+   "problem": "Submit_Accounting_Journal, Import_Bank_Statement and Put_Customer_Payment exist in the Finance knowledge base but carry no related business process, so the chain cannot answer which operation posts a journal or loads a bank statement.",
+   "outcome": "Each of those operations names its business process in finance_chain.csv, with the source of the link recorded, and the three questions that failed for this reason pass.",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Known gap KG-08 is closed: questions FQ-01, FQ-18 and FQ-24 pass in kb/snapshot/finance/quality.",
+    "Every new link records its documented source; none is inferred from a name match alone without saying so.",
+    "python3 -m kb.validate exits 0 and the quality outputs are rebuilt and committed."
+   ],
+   "depends_on": [
+    "FIN-002"
+   ],
+   "evidence": "kb/snapshot/finance/quality/known_gaps.csv KG-08",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -4770,6 +4910,58 @@
    "recommended": false
   },
   {
+   "id": "USE-004",
+   "title": "Base use against AI use",
+   "type": "build",
+   "problem": "Customers cannot see how much work people still start by hand against automation and agents.",
+   "outcome": "Monthly business process events split by person, automatic and agent (initiatingAgent), agent sessions, AI tenant switches and AI adoption items, reusing the agents module's sources.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Shares add to 100%",
+    "Agent-initiated events are counted per agent"
+   ],
+   "depends_on": [
+    "USE-002",
+    "ACT-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-006",
+   "title": "Read the daily snapshot ledger for usage trends",
+   "type": "build",
+   "problem": "Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.",
+   "outcome": "usage.collect reads every daily snapshot (the sources added in PR #154) so the forecast and active-user series keep growing past Workday's retention.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two overlapping snapshots produce no duplicate events"
+   ],
+   "depends_on": [
+    "USE-005"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "AI-007",
    "title": "Add hybrid semantic search over the map as an MCP search tool",
    "type": "build",
@@ -5171,7 +5363,8 @@
     "Every op_id in the file resolves in finance-kb/apis/operations.csv, and python3 -m kb.validate still exits 0 with the new file listed in kb_manifest.json.",
     "Each field is labelled as read from a published WSDL or OpenAPI document, from the tenant, or inferred; no field is labelled as read from community.workday.com (the KB records that source as blocked).",
     "A coverage table shows, per target table in the Finance schema (journal, journal_line, asset, budget, tax), how many columns have an API field as source and how many have none.",
-    "No tenant data values appear in the file: field names and types only (checked by SEC-003's test)."
+    "No tenant data values appear in the file: field names and types only (checked by SEC-003's test).",
+    "The captures close known gaps KG-01 (journal and ledger balance), KG-02 (budget header) and KG-04 (tax stubs), so questions FQ-06, FQ-07, FQ-31, FQ-34 and FQ-43 in kb/snapshot/finance/quality/known_gaps.csv pass."
    ],
    "depends_on": [
     "FIN-002",
@@ -6200,7 +6393,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/README.md (Finance spine, Key findings, Known gaps); finance-kb/index.json join_keys; kb/reports/finance.md (0 errors); kb/kb-contract.md v1.0. No file in finance-kb/ or the repo contains a question set (searched for 'question' and 'competency').",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6802,6 +6995,31 @@
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "USE-007",
+   "title": "Price idle modules from the order form",
+   "type": "build",
+   "problem": "Idle-area proposals are not priced without the customer's subscription lines.",
+   "outcome": "A prices file (functional area or SKU to yearly price) maps order-form SKUs to functional areas, so idle and falling areas get a contract-basis value that counts in the total.",
+   "personas": [
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "SKU to functional area map is a versioned file",
+    "Unmapped SKUs are listed"
+   ],
+   "depends_on": [
+    "USE-003"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
    "recommended": false
   },
   {
@@ -8329,6 +8547,33 @@
    "recommended": false
   },
   {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "id": "FIN-027",
+   "title": "Add the Payroll operations Finance needs to the Finance knowledge base",
+   "problem": "Finance needs payroll balances and payroll accounting options to post payroll to the ledger, but the Finance knowledge base holds neither operation nor a payroll result object.",
+   "outcome": "Payroll.Get_Payroll_Balances and Get_Payroll_Accounting_Options are in the Finance knowledge base, linked to payroll accounting, with a payroll_result object, and the two questions that failed for this reason pass.",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Known gap KG-03 is closed: questions FQ-36 and FQ-40 pass in kb/snapshot/finance/quality.",
+    "The new rows follow the knowledge base contract and python3 -m kb.validate exits 0.",
+    "Any new business processes get rows in security/autonomy/commands.csv, and the engine examples are rebuilt."
+   ],
+   "depends_on": [
+    "FIN-002"
+   ],
+   "evidence": "kb/snapshot/finance/quality/known_gaps.csv KG-03",
+   "status": "picked",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "INT-008",
    "title": "Export the generated design documents to Claude Docs or Word",
    "type": "build",
@@ -8807,6 +9052,30 @@
    "evidence": "backlog/status/status.json and index.html; SEC-003",
    "status": "done",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "USE-008",
+   "title": "Active users per area and report runs on the heat map",
+   "type": "build",
+   "problem": "Business process events miss areas that are mostly used by reading (reports, dashboards).",
+   "outcome": "Add monthly active users from sign-ons and report runs (indexedReportRunHistory, 6 months, captured monthly) and Workday Usage Metrics values when the tenant has them, as extra heat map layers.",
+   "personas": [
+    "cio"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each layer names its source and retention"
+   ],
+   "depends_on": [
+    "USE-006"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
    "recommended": false
   },
   {

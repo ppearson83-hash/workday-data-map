@@ -254,6 +254,13 @@
    "primary_key": [
     "subdomain"
    ]
+  },
+  "apis/op_bp_links.csv": {
+   "description": "FIN-026: operations linked to the Finance business process whose own document they submit, load or cancel, with the basis for each link.",
+   "primary_key": [
+    "bp_id",
+    "op_id"
+   ]
   }
  }
 }

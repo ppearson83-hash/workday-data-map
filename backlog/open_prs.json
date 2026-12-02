@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 122,
-  "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/122"
- },
- {
   "number": 123,
   "title": "Make employment status and dates answerable as-of (HR-022)",
   "state": "Ready for review",
@@ -62,7 +56,13 @@
  {
   "number": 162,
   "title": "INT-016: send optional supplier fields blank unless a reason is named",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/162"
+ },
+ {
+  "number": 163,
+  "title": "MAP-027: explorer and Project status on the shared design system",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
  }
 ]
