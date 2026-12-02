@@ -90,40 +90,63 @@ secrets, ISU passwords, refresh tokens).
 
 Two locks, both required:
 
-1. **Cloudflare Access** in front of `/connections`. The Worker verifies the `Cf-Access-Jwt-Assertion` header itself
-   (RS256 against the team's keys, the application's AUD tag, issuer, expiry), so a request that skips Access is
-   refused.
-2. The email in that token must be on `CONNECTIONS_OWNERS`. A loose Access policy still does not let anyone else in.
+1. **A verified sign-in.** By default this is **GitHub sign-in**. It is free and needs no payment method. The owner
+   registers a GitHub OAuth App, and the Worker runs the whole round trip itself (connections/github.mjs):
+   - The sign-in asks for no scopes. It uses PKCE, and its state is sealed and bound to the browser by a 10-minute
+     cookie. Each state can be used once.
+   - The Worker uses the GitHub token once, to ask `GET /user` who signed in, and then revokes it at once (a failed
+     revoke is logged). The token is never stored. The state is claimed only after GitHub accepts the code.
+   - The sign-in and callback answer GET only.
+   - The session is a sealed cookie, `__Host-wdmap_csess`. It is HttpOnly, Secure and SameSite=Lax, and it lasts
+     8 hours.
+   - **Sign out** clears it and records its session id in the registry, so a copy of the cookie stops working at
+     once. Rotating `CONNECTIONS_SEALING_KEY` signs everyone out.
+
+   Cloudflare Access still works as an alternative, and the Worker verifies its `Cf-Access-Jwt-Assertion` header
+   itself. Zero Trust asks for a payment method even on its free plan, which is why it is not the default. **If
+   both are set up, both are required** on every request (Access header and GitHub session); GitHub's identity is
+   the one recorded.
+2. **The account must be on the owner list, checked on every request.** For GitHub, that is
+   `CONNECTIONS_GITHUB_OWNERS`. For Access, it is `CONNECTIONS_OWNERS`.
+   - Removing an entry locks that account out at once, even mid-session.
+   - GitHub owners are **numeric account ids only**, which never change. A login name is not accepted, because a
+     login can be renamed and then registered by someone else. An entry that is not a number is ignored, and with
+     no valid id the page answers 503 naming the setting.
+
+The Workday **Authorise** round trip also checks that the same owner is still signed in (and not signed out) when
+Workday sends them back.
 
 Every POST also needs this site's `Origin` and a form token sealed for the same owner (an hour). The page has no
 script. Its CSP allows forms only to itself and to the sign-in hosts of its Authorise connections.
 
-Without any one setting, the page answers 503. It names the missing setting only to a verified owner, when Access
-itself is configured. Everyone else sees a generic page, and the list goes to the log.
+Without a complete lock, the sealing key or the Durable Object, the page answers 503. It names the missing settings
+only to a verified owner. Everyone else sees a generic page, and the list goes to the log.
 
 ## Owner setup (once)
 
-1. **Zero Trust team.** In the Cloudflare dashboard, open Zero Trust and pick a team name (for example `wdmap`) on the
-   Free plan. Cloudflare asks for payment details during onboarding even on the Free plan and does not charge them.
-   docs/HOSTING.md records this exception to "no payment method".
-2. **Access application for the path only.** Go to Zero Trust, Access, Applications, Add an application,
-   Self-hosted. Set the domain to `workday-data-map.wdmap.workers.dev` and the path to `connections`. Add a policy:
-   Allow, Emails, your email. Login method: One-time PIN (email code). Do **not** use the Worker's "Protect this
-   Worker behind Access" switch: that would lock the whole public site. If the dashboard will not take a path on
-   the `workers.dev` hostname, put the Worker on a custom domain in a Cloudflare zone and protect
-   `<domain>/connections` there. Either way the Worker refuses any request without a valid Access token for
-   `ACCESS_AUD`, so a wrong setup leaves the page shut, not open.
-3. **Worker secret** `CONNECTIONS_SEALING_KEY` (type Secret): 32 or more random characters you make
-   (`openssl rand -base64 48`) and paste. It must differ from `LIVE_SEALING_KEY`, `WORKDAY_CLIENT_SECRET` and
-   `AUDIT_PSEUDONYM_KEY`.
-   **Worker variables** (Workers, workday-data-map, Settings, Variables and Secrets, type Text):
-   - `ACCESS_TEAM_DOMAIN` is `<team>.cloudflareaccess.com`, from Zero Trust, Settings.
-   - `ACCESS_AUD` is the application's "Application Audience (AUD) Tag", found on the app's edit page under
-     Additional settings.
-   - `CONNECTIONS_OWNERS` is your email, the same one as the Access policy (a comma list for more than one).
+1. **GitHub OAuth App.** Go to GitHub, Settings, Developer settings, OAuth Apps, New OAuth App:
+   - Application name: `Workday Data Map connections`.
+   - Homepage URL: `https://workday-data-map.wdmap.workers.dev`.
+   - Authorization callback URL: `https://workday-data-map.wdmap.workers.dev/connections/github/callback`.
+   - Leave "Enable Device Flow" off.
+   - Register it, then press **Generate a new client secret**.
+2. **Your GitHub account id.** Open `https://api.github.com/users/<your-login>` and copy the number after `"id":`.
+3. **Worker settings.** Go to Workers, workday-data-map, Settings, Variables and Secrets:
+   - `GITHUB_OAUTH_CLIENT_ID` (Text): the OAuth App's Client ID.
+   - `GITHUB_OAUTH_CLIENT_SECRET` (**Secret**): the client secret you just generated. You paste it; Claude never
+     sees it.
+   - `CONNECTIONS_GITHUB_OWNERS` (Text): your account id from step 2. Use a comma list for more than one owner.
+   - `CONNECTIONS_SEALING_KEY` (**Secret**): 32 or more random characters you make (`openssl rand -base64 48`) and
+     paste. It must differ from `LIVE_SEALING_KEY`, `WORKDAY_CLIENT_SECRET` and `AUDIT_PSEUDONYM_KEY`.
 4. **Deploy.** Merging to main deploys, and the first deploy creates the Durable Object.
-5. Open `https://workday-data-map.wdmap.workers.dev/connections`, sign in with the emailed code, and add the demo
-   tenant. Choose "Authorise" and tick "Use this site's own API client", then press Authorise.
+5. Open `https://workday-data-map.wdmap.workers.dev/connections` and press **Sign in with GitHub**. Then add the
+   demo tenant: choose "Authorise", tick "Use this site's own API client", and press Authorise.
+
+**Cloudflare Access instead (optional).** Set up a Zero Trust team, which asks for a payment method. Add a
+self-hosted Access application for the path `connections` only, with a one-time PIN policy for your email. Then set
+`ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`), `ACCESS_AUD` (the app's AUD tag) and `CONNECTIONS_OWNERS`
+(your email). Do not use the Worker's "Protect this Worker behind Access" switch, because that would lock the whole
+public site. If both locks are set up, both are required.
 
 `LIVE_SEALING_KEY` is not used here.
 
