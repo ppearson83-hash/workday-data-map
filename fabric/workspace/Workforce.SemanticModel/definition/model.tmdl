@@ -17,9 +17,11 @@ ref table dim_date
 ref table sec_scope
 
 ref role all_staff
+ref role billing_admin
 ref role employee_self
 ref role hr_admin
 ref role hr_partner
+ref role invoice_approver
 ref role manager
 ref role payroll_admin
 ref role project_manager

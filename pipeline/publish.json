@@ -28,6 +28,11 @@
       "example.html",
       "example.mjs"
     ],
+    "explorer": [
+      "core.js",
+      "views.js",
+      "view-*.js"
+    ],
     "vendor/duckdb": [
       "duckdb-browser.mjs",
       "duckdb-browser-eh.worker.js",

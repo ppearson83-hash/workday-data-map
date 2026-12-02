@@ -9,10 +9,10 @@
 ## What we send about you
 
 - **Name and basic details:** Title or salutation, Legal first name, Legal last name (surname)
-- **Job and employment details:** Employee ID or payroll number, Hire date (most recent), Exit date, Exit reason code
-- **Contact details:** Home address line 1, Home address line 2, Postcode or ZIP
-- **Pay and pension details:** Auto-enrolment worker assessment category, Event code, Event date, Postponement or deferral date, Opt-out date, Employer contribution amount, Employee contribution amount, Additional voluntary contributions amount, Pensionable earnings or pensionable pay, Total gross qualifying earnings amount
-- **Sensitive personal details (sensitive: handled with extra care):** Date of birth, Gender (legal or sex)
+- **Job and employment details:** Employee ID or payroll number, Hire date (most recent), Pension scheme exit date, Pension scheme exit reason
+- **Contact details:** Home address line 1, Home address line 2, or town when there is no line 2, Postcode or ZIP
+- **Pay and pension details:** Auto-enrolment worker assessment category, Auto-enrolment event code, Auto-enrolment event date, Postponement or deferral date, Opt-out date, Employer contribution amount, Employee contribution amount, Additional voluntary contribution amount, Pensionable earnings or pensionable pay, Gross qualifying earnings
+- **Sensitive personal details (sensitive: handled with extra care):** Date of birth, Reporting gender, or gender when none is recorded
 
 ## What we do not send
 

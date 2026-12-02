@@ -1,0 +1,122 @@
+name: migrate-run
+# SEC-034 stage 2 of 2: run one Workday -> Business Central request. A push that adds migrate/requests/NNNN-*.json on a
+# branch runs migrate.yml, whose request job (no secrets) hands the request file over. This stage is a workflow_run,
+# so GitHub always runs it from main's copy of this file, and it checks out main: the pipeline code, the mappings and
+# every write rule come from main, and only the request JSON comes from the branch, as data. The credentials come
+# from the environment tenant-write, limited to main. Each result is sealed before it reaches the public job log;
+# read it with migrate/tools/fetch_run.sh <this run's id>.
+on:
+  workflow_run:
+    workflows: [migrate]
+    types: [completed]
+permissions:
+  contents: read
+  actions: read      # to download the request handed over by stage 1
+jobs:
+  # Most migrate runs (any push of migrate code) hand nothing over. This job, with no secrets and no environment,
+  # looks for a handover first, so the credential job (and its deployment and queue slot) starts only for a request.
+  find:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/migrate.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.dl.outcome }}
+    steps:
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: migrate-request
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+  run-request:
+    needs: find
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/migrate.yml' &&
+      needs.find.outputs.found == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: tenant-write
+    # One run at a time across all branches (shared with migrate-sync), so two loads can never write the same batch.
+    # GitHub keeps only the newest pending run of a group: push one request, and the next once it has started.
+    concurrency:
+      group: migrate-run
+      cancel-in-progress: false
+    # INT-029: a request with via=staging builds a staging run in this throwaway database (blueprint tables), which
+    # dies with the job.
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main            # never the event's head: the pipeline code is main's
+          persist-credentials: false
+      - name: Mask tenant settings
+        id: mask
+        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
+        # It runs right after checkout and even when an earlier step failed, so no later step sees unmasked settings.
+        if: ${{ !cancelled() }}
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+        run: python3 .github/scripts/mask_settings.py
+      # A push that added no new request hands nothing over: stop quietly.
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: migrate-request
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # The handed-over request is data from a branch: check its name and shape before anything reads it.
+      - id: req
+        if: steps.dl.outcome == 'success'
+        run: python3 .github/scripts/handoff.py migrate handoff >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.req.outputs.file != ''
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: steps.req.outputs.file != ''
+        with:
+          python-version: '3.13'
+      - name: Staging tools
+        if: steps.req.outputs.file != ''
+        run: pip install --require-hashes -r requirements.lock -q
+      - name: Run the request
+        if: steps.req.outputs.file != ''
+        env:
+          REQUEST_FILE: ${{ steps.req.outputs.file }}
+          # One SECRET holding the tenant settings as JSON (tenant ids, hosts, names). It must not be a variable: the
+          # repository is public and a variable is printed in the step header of the job log.
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+          # Results that carry tenant records are written here and sealed, never printed.
+          MIGRATE_SEAL_DIR: ${{ github.workspace }}/out
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
+      - name: Seal
+        if: always() && steps.req.outputs.file != ''
+        run: |
+          test -d out || exit 0
+          mkdir -p sealed && timeline/seal.sh out sealed/result.cms
+          echo "MG-SEALED-BEGIN"; base64 -w 4000 sealed/result.cms; echo "MG-SEALED-END"

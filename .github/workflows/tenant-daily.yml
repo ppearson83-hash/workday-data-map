@@ -19,6 +19,9 @@ jobs:
     if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
+    # SEC-034: the credentials come from this environment, which only main can use (the ref check above is a file a
+    # branch could edit; the environment's branch rule is not).
+    environment: tenant-write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Mask tenant settings

@@ -54,23 +54,23 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `surname` | Legal Name - Last Name | `worker.legal_name_last_name` |  | Public Reporting Items |
 | `employee_id` | Employee ID | `worker.employee_id` |  | Worker Data: Current Staffing Information |
 | `birth_date` | Date of Birth | `worker.date_of_birth` |  | Person Data: Date of Birth |
-| `gender` | Reporting Gender | `worker.reporting_gender` |  | Person Data: Reporting Gender |
+| `gender` | CF_Reporting_Gender_Or_Gender | `worker.reporting_gender` |  | Person Data: Reporting Gender |
 | `address1` | Address Line 1 | `address.address_line_1` |  | Person Data: Home Address |
-| `address2` | Address Line 2 | `address.address_line_2` |  | Person Data: Home Address |
+| `address2` | CF_Address_Line2_Or_Town | `address.address_line_2` |  | Person Data: Home Address |
 | `postcode` | Postal Code | `address.postal_code` |  | Person Data: Home Address |
 | `employment_start_date` | Hire Date | `worker.hire_date` |  | Worker Data: Current Staffing Information |
-| `exit_date` | Termination Date - All | `worker.termination_date` |  | Worker Data: Current Staffing Information |
-| `exit_reason_code` | CF_PAPDIS_Exit_Reason | `(not in core catalog)` |  | None |
-| `assessment_code` | UK Pension Enrolment > Assessment Category (custom object) | `(not in core catalog)` |  | None |
-| `event_code` | UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object) | `(not in core catalog)` |  | None |
-| `event_date` | UK Pension Enrolment > Enrolment Event Date (custom object) | `(not in core catalog)` |  | None |
-| `deferral_date` | UK Pension Enrolment > Postponement End Date (custom object) | `(not in core catalog)` |  | None |
-| `ae_opt_out_date` | UK Pension Enrolment > Opt-out Date (custom object) | `(not in core catalog)` |  | None |
-| `employer_contributions_amount` | Payroll Results (Completed) | `worker.payroll_results_completed` |  | Reports: Pay Calculation Results for Worker (Results) |
-| `employee_contributions_amount` | Payroll Results (Completed) | `worker.payroll_results_completed` |  | Reports: Pay Calculation Results for Worker (Results) |
-| `additional_voluntary_contributions_amount` | Payroll Results (Completed) | `worker.payroll_results_completed` |  | Reports: Pay Calculation Results for Worker (Results) |
-| `pensionable_earnings_amount` | Payroll Results (Completed) | `worker.payroll_results_completed` |  | Reports: Pay Calculation Results for Worker (Results) |
-| `total_gross_qualifying_earnings_amount` | Payroll Results (Completed) | `worker.payroll_results_completed` |  | Reports: Pay Calculation Results for Worker (Results) |
+| `exit_date` | CF_Pension_Exit_Date | `worker.termination_date` |  | Worker Data: Current Staffing Information |
+| `exit_reason_code` | CF_Pension_Exit_Reason | `worker.termination_reason` |  | Worker Data: Active and Terminated Workers |
+| `assessment_code` | CF_Pension_Assessment_Category | `(not in core catalog)` |  | Worker Data: Payroll (Company Specific) - GBR |
+| `event_code` | CF_Pension_Enrolment_Event | `(not in core catalog)` |  | Worker Data: Payroll (Company Specific) - GBR |
+| `event_date` | CF_Pension_Enrolment_Event_Date | `(not in core catalog)` |  | Worker Data: Payroll (Company Specific) - GBR |
+| `deferral_date` | Don't Assess Until | `(not in core catalog)` |  | Worker Data: Payroll (Company Specific) - GBR |
+| `ae_opt_out_date` | CF_Pension_Opt_Out_Date | `(not in core catalog)` |  | Worker Data: Payroll (Company Specific) - GBR |
+| `employer_contributions_amount` | CF_Pension_ER_Amount | `(not in core catalog)` |  | Reports: Pay Calculation Results for Worker (Results) |
+| `employee_contributions_amount` | CF_Pension_EE_Amount | `(not in core catalog)` |  | Reports: Pay Calculation Results for Worker (Results) |
+| `additional_voluntary_contributions_amount` | CF_Pension_AVC_Amount | `(not in core catalog)` |  | Reports: Pay Calculation Results for Worker (Results) |
+| `pensionable_earnings_amount` | CF_Pension_Pensionable_Pay | `(not in core catalog)` |  | Reports: Pay Calculation Results for Worker (Results) |
+| `total_gross_qualifying_earnings_amount` | CF_Pension_Qualifying_Earnings | `(not in core catalog)` |  | Reports: Pay Calculation Results for Worker (Results) |
 
 RaaS endpoint: `https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAPDIS_1_1_Outbound?format=json`. Reference fields are read from `@wd:Descriptor` (XML) or the descriptor string (JSON).
 
@@ -97,34 +97,34 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 14 | Surname | `wd:surname` | trim; truncate(len=35) | hint | high |
 | 15 | EmployeeId | `wd:employee_id` | trim; truncate(len=35) | hint | high |
 | 16 | BirthDate | `wd:birth_date` | date(to=YYYY-MM-DD) | hint | high |
-| 17 | Gender | `wd:gender` | trim; map(4 values) | decision | high |
+| 17 | Gender | `wd:gender` | trim; map(4 values) | hint | high |
 | 18 | NationalInsuranceNumber | *blank* | none | minimised | high |
 | 19 | Address1 | `wd:address1` | trim; truncate(len=35) | hint | high |
-| 20 | Address2 | `wd:address2` | trim; truncate(len=35) | decision | high |
+| 20 | Address2 | `wd:address2` | trim; truncate(len=35) | hint | high |
 | 21 | Address3 | *blank* | none | minimised | high |
 | 22 | Address4 | *blank* | none | minimised | high |
 | 23 | Postcode | `wd:postcode` | trim; truncate(len=10) | hint | high |
 | 24 | Country | *blank* | none | minimised | high |
 | 25 | EmailAddress | *blank* | none | minimised | high |
 | 26 | EmploymentStartDate | `wd:employment_start_date` | date(to=YYYY-MM-DD) | hint | high |
-| 27 | ExitDate | `wd:exit_date` | date(to=YYYY-MM-DD) | decision | high |
-| 28 | ExitReasonCode | `wd:exit_reason_code` | trim | decision | medium |
-| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values) | decision | medium |
-| 30 | EventCode | `wd:event_code` | trim; default(value=0) | decision | medium |
-| 31 | EventDate | `wd:event_date` | date(to=YYYY-MM-DD) | decision | medium |
-| 32 | DeferralDate | `wd:deferral_date` | date(to=YYYY-MM-DD) | decision | medium |
-| 33 | AEOptOutDate | `wd:ae_opt_out_date` | date(to=YYYY-MM-DD) | decision | medium |
+| 27 | ExitDate | `wd:exit_date` | date(to=YYYY-MM-DD) | hint | high |
+| 28 | ExitReasonCode | `wd:exit_reason_code` | trim | hint | medium |
+| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values) | hint | medium |
+| 30 | EventCode | `wd:event_code` | trim; default(value=0) | hint | medium |
+| 31 | EventDate | `wd:event_date` | date(to=YYYY-MM-DD) | hint | medium |
+| 32 | DeferralDate | `wd:deferral_date` | date(to=YYYY-MM-DD) | synonym | medium |
+| 33 | AEOptOutDate | `wd:ae_opt_out_date` | date(to=YYYY-MM-DD) | hint | medium |
 | 34 | AEOptOutReference | *blank* | none | decision | high |
 | 35 | EnrolmentCommunicationsIssuedDate | *blank* | none | decision | high |
-| 36 | EmployerContributionsAmount | `wd:employer_contributions_amount` | number(decimals=2); default(value=0.00) | decision | high |
-| 37 | EmployeeContributionsAmount | `wd:employee_contributions_amount` | number(decimals=2); default(value=0.00) | decision | high |
-| 38 | AdditionalVoluntaryContributionsAmount | `wd:additional_voluntary_contributions_amount` | number(decimals=2) | decision | high |
+| 36 | EmployerContributionsAmount | `wd:employer_contributions_amount` | number(decimals=2); default(value=0.00) | hint | medium |
+| 37 | EmployeeContributionsAmount | `wd:employee_contributions_amount` | number(decimals=2); default(value=0.00) | hint | medium |
+| 38 | AdditionalVoluntaryContributionsAmount | `wd:additional_voluntary_contributions_amount` | number(decimals=2) | hint | medium |
 | 39 | AdditionalVoluntaryContributionsPercent | *blank* | none | decision | high |
-| 40 | PensionableEarningsAmount | `wd:pensionable_earnings_amount` | number(decimals=2) | decision | high |
+| 40 | PensionableEarningsAmount | `wd:pensionable_earnings_amount` | number(decimals=2) | hint | medium |
 | 41 | EmployerContributionsPercent | *blank* | none | decision | high |
 | 42 | EmployeeContributionsPercent | *blank* | none | decision | high |
 | 43 | SalarySacrificeIndicator | *blank* | none | decision | high |
-| 44 | TotalGrossQualifyingEarningsAmount | `wd:total_gross_qualifying_earnings_amount` | number(decimals=2) | decision | high |
+| 44 | TotalGrossQualifyingEarningsAmount | `wd:total_gross_qualifying_earnings_amount` | number(decimals=2) | hint | medium |
 | 45 | WorkerExclusionCode | *blank* | none | decision | high |
 | 46 | StatutoryLetterCode | *blank* | none | decision | high |
 | 47 | IsIndividualAlreadyMemberOfQPS | *blank* | none | decision | high |
@@ -146,18 +146,19 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
 | Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 84 | 16.8 ⚠ |
-| Custom Object: UK Pension Enrolment | compensation (set in decisions) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
+| Worker Data: Payroll (Company Specific) - GBR | compensation (from the concept library) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
+| Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate, ExitReasonCode (its calculated field also reads worker.termination_date) | 86 | 28.7 ⚠ |
+| Person Data: Home Address | contact | Address1, Address2, Postcode, Address2 (its calculated field also reads address.city) | 62 | 20.7 ⚠ |
 | Public Reporting Items | public | Title, Forename1, Surname | 618 | 206.0 ⚠ |
-| Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 86 | 28.7 ⚠ |
-| Person Data: Home Address | contact | Address1, Address2, Postcode | 62 | 20.7 ⚠ |
-| Worker Data: Terminations | employment | ExitReasonCode | 4 | 4.0 |
+| Worker Data: Active and Terminated Workers | employment | ExitReasonCode | 8 | 8.0 |
 | Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
 | Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
+| Person Data: Gender | special_category | Gender (its calculated field also reads worker.gender) | 4 | n/a |
 
 - ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
 Classes sent: **public** (5), **internal** (7), **employment** (4), **contact** (3), **compensation** (10), **special_category** (2). Highest: **special_category**.
 
@@ -188,7 +189,7 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
-0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `539b2fbb46b6`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `5dfd2ec61a8d`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 3. Create the document transformation from `transform.xslt`.

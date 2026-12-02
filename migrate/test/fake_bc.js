@@ -1,7 +1,7 @@
 // In-memory Business Central for tests: enough of API v2.0 to exercise upserts, journals and posting.
 import { randomUUID } from 'node:crypto';
 export function fakeBc({ failPostOnce = false } = {}) {
-  const db = { companies: [{ id: 'co-1', name: 'TEST CO' }], customers: [], vendors: [], journals: [], journalLines: [], dimensionSetLines: [], generalLedgerEntries: [], currencies: [], paymentTerms: [] };
+  const db = { companies: [{ id: 'co-1', name: 'TEST CO' }], customers: [], vendors: [], employees: [], journals: [], journalLines: [], dimensionSetLines: [], generalLedgerEntries: [], currencies: [], paymentTerms: [] };
   const log = [];
   let entryNo = 0, throttle = 0, failPost = failPostOnce, opThrottle = -1, keepGoing = false, dupOnInsert = false;
   const json = (status, body, headers = {}) => ({ ok: status < 400, status, headers: { get: k => headers[k.toLowerCase()] }, text: async () => (body == null ? '' : JSON.stringify(body)), json: async () => body });
