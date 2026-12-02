@@ -11,3 +11,10 @@
   givenName/familyName, so they stay blank and the test proves only those two differ.
 - The blueprint's worker_current view (migration 0006) is the right spine; joining assignment directly needs the
   bitemporal filters repeated everywhere.
+
+## INT-006 value maps
+- Workday's delivered Genders and Frequencies reports (search the name) list reference values without any API
+  access, so a value check needs only a signed-in browser.
+- A customer's own configuration is tenant data even when it holds no people (Security, SEC-003/SEC-022): the
+  repo lists only delivered defaults; values read from a tenant go to the private capture folder, and customer
+  differences go in that integration's decisions.yaml.

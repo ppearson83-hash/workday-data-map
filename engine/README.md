@@ -84,6 +84,11 @@ and raises `SampleRefused` when real-looking people remain, so unsafe text canno
 Then ask the supplier for a synthetic file. `ie.testdata.FICTIONAL_NAMES` and its docstring state the generator's
 safe ranges.
 
+**Value maps checked (INT-006).** `knowledge/value_maps_verified.yaml` lists Workday's delivered reference values
+for each value map, confirmed against a Workday tenant on 2026-12-02, and where each lands; a test fails if a map
+change sends one elsewhere. Genders other than Male and Female follow DEC-001, and Semimonthly has no PAPDIS
+frequency code. A customer's own values go in that integration's `decisions.yaml`, never in the repo.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
