@@ -4923,7 +4923,7 @@
    ],
    "depends_on": [],
    "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
