@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  },
  {
-  "number": 297,
-  "title": "HR-005: time off on a ledger with projection, team overlap and cancel (core 0030)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
- },
- {
   "number": 303,
   "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
