@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
  },
  {
-  "number": 241,
-  "title": "FIN-029..031: close Finance KB gaps (bank balance, consolidation eliminations, default approvers)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
- },
- {
   "number": 261,
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
@@ -60,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  },
  {
-  "number": 296,
-  "title": "Tenant Atlas connector: map first, stored history, provenance (AI-040)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/296"
- },
- {
   "number": 297,
   "title": "HR-005: time off on a ledger with projection, team overlap and cancel (core 0030)",
   "state": "Ready for review",
@@ -76,5 +64,11 @@
   "title": "SEC-029: service accounts for unattended jobs (core 0028)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/298"
+ },
+ {
+  "number": 299,
+  "title": "Map underground: five more connector stations, tenant integrations overlay (local only)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/299"
  }
 ]
