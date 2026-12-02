@@ -82,7 +82,7 @@
    "id": "banking",
    "name": "Bank and payment connectors",
    "group": "Delivered connector",
-   "pattern": null,
+   "pattern": "banking_connector",
    "recognise": {
     "template": "WPN|ISO 20022|BACS|BAI2|Bank Statement|Positive Pay|NACHA"
    },
@@ -94,7 +94,7 @@
    "id": "statutory",
    "name": "Government and statutory connectors",
    "group": "Delivered connector",
-   "pattern": null,
+   "pattern": "statutory_connector",
    "recognise": {
     "template": "HMRC|Real Time Information|Tax Filing|ATO|IRS|Single Touch"
    },
@@ -154,7 +154,7 @@
    "id": "cloud_connect_financials",
    "name": "Cloud Connect for Financials",
    "group": "Cloud Connect",
-   "pattern": null,
+   "pattern": "cloud_connect_financials",
    "recognise": {
     "category": "Cloud Connect for Financials"
    },
@@ -166,7 +166,7 @@
    "id": "cloud_connect_spend",
    "name": "Cloud Connect for Spend Management",
    "group": "Cloud Connect",
-   "pattern": null,
+   "pattern": "cloud_connect_spend",
    "recognise": {
     "category": "Cloud Connect for Spend Management"
    },
@@ -178,7 +178,7 @@
    "id": "other_delivered",
    "name": "Other delivered templates",
    "group": "Delivered connector",
-   "pattern": null,
+   "pattern": "other_delivered",
    "recognise": {
     "template": "."
    },

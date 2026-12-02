@@ -8,6 +8,7 @@ the data map (data/op_table_map.parquet, data/process_apis.parquet) and writes:
 
   <store>/integrations/inventory.json   one row per integration
   <store>/integrations/inventory.html   the same, grouped by type, for a person to read
+  <store>/integrations/overlay.json     the shape the map's underground reads in the local viewer (INTEGRATION_INVENTORY)
 
 With --schemas (Workday's published <Service>.xsd/.wsdl, kept in a private folder, never committed), every web
 service operation an integration calls is also read for its request and response fields, written to
@@ -204,6 +205,19 @@ def custom_reports(store, names):
     return found
 
 
+def overlay_row(r, fam):
+    """One integration in the shape the map's underground reads locally (INTEGRATION_INVENTORY, never served publicly)."""
+    ops = []
+    for o in r['operations']:
+        svc = next((x.split('.')[0] for x in o['services'] if '.' in x), None)
+        ops.append(f"{svc}.{o['operation']}" if svc else o['operation'])
+    f = [o.get('fields') or {} for o in r['operations']]
+    return {'id': re.sub(r'[^a-z0-9]+', '_', (r['name'] or '').lower()).strip('_'), 'name': r['name'], 'family': r['family'],
+            'pattern': fam[r['family']].get('pattern'), 'direction': r['direction'], 'operations': ops, 'tables': r['tables'],
+            'fields': sum((x.get('request') or 0) + (x.get('response') or 0) for x in f),
+            'last_run': (r.get('last_event_status') or '').lower() or None}
+
+
 def build(store, bulk=None, schema_dir=None):
     runs = [bulk] if bulk else sorted(os.listdir(os.path.join(store, 'bulk')))
     run_dir = next(os.path.join(store, 'bulk', r) for r in reversed(runs)
@@ -286,6 +300,7 @@ def build(store, bulk=None, schema_dir=None):
                'with_events': sum(1 for r in out if r['events']),
                'operations_with_fields': len({o['operation'] for r in out for o in r['operations'] if (o.get('fields') or {}).get('source')}),
                'distinct_operations': len({o['operation'] for r in out for o in r['operations']})}
+    json.dump({'integrations': [overlay_row(r, fam) for r in out]}, open(os.path.join(store, 'integrations', 'overlay.json'), 'w'), indent=1)
     json.dump({'summary': summary, 'integrations': out}, open(os.path.join(store, 'integrations', 'inventory.json'), 'w'), indent=1)
     open(os.path.join(store, 'integrations', 'inventory.html'), 'w').write(page(summary, out, fams))
     return summary

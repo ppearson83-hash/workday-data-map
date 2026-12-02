@@ -57,3 +57,9 @@ def test_field_counts_read_the_public_field_list_first(tmp_path):
     assert out['get_payments']['source'] == 'data/api_fields.parquet' and out['get_payments']['response'] > 0
     assert out['not_an_operation']['source'] is None     # no schema folder entry: reported, not guessed
     assert b.op_name('Put W-2/W-2C Printing Election (Web Service)') == 'Put_W-2_W-2C_Printing_Election'
+
+
+def test_every_family_pattern_exists_in_the_engine_patterns():
+    import yaml
+    ids = {p['id'] for p in yaml.safe_load(open(os.path.join(ROOT, 'engine', 'knowledge', 'patterns.yaml')))['patterns']}
+    assert all(f['pattern'] in ids for f in FAMS if f.get('pattern')), [f['pattern'] for f in FAMS if f.get('pattern') not in ids]
