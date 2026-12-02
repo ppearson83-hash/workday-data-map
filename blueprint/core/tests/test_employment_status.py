@@ -405,3 +405,16 @@ def test_random_mixes_of_process_functions_and_plain_writes(db):
     script = open(os.path.join(os.path.dirname(__file__), 'fuzz_employment_status_mixed.sql')).read()
     out = q(db, script).stdout.strip().splitlines()
     assert out[0] == '0', '\n'.join(out)
+
+
+def test_a_withdrawn_pre_hire_keeps_its_start_and_can_be_restored(db):
+    for n, undo in [(9007, "update employment set status = 'pre_hire' where id = '{e}';"),
+                    (9008, "select employment_rescind_termination('{e}', null);")]:
+        q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
+select '{emp(n)}', person_id, 'W0{n}', 'employee', 'pre_hire', current_date + 33, false from employment where id = '{emp(126)}';
+update employment set status = 'terminated' where id = '{emp(n)}';""")
+        assert last(db, f"select (hire_date = current_date + 33)::text from worker_as_of() where employment_id = '{emp(n)}';") == 'true'
+        q(db, undo.format(e=emp(n)))
+        assert worker_current(db, n) == 'pre_hire|-'
+        assert last(db, f"select status || '|' || (hire_date = current_date + 33) from worker_as_of(current_date + 40) "
+                        f"where employment_id = '{emp(n)}';") == 'pre_hire|true'

@@ -1,6 +1,6 @@
 -- HR-022 test helper: random mixes of plain writes and process functions on fresh employments. After every step,
 -- worker_current, worker_as_of and the employment row must agree, and no termination may hide in history when the
--- row has no termination date. Refusals (invalid_parameter_value) are allowed. Prints the failure count, then samples.
+-- row is not terminated and has no termination date. Refusals (invalid_parameter_value) are allowed. Prints the failure count, then samples.
 create temp table ff (msg text);
 do $$
 <<f>>
@@ -34,7 +34,7 @@ begin
         select status, termination_date into e from employment x where x.id = f.id;
         if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date)
            or (wc.status = 'terminated') <> (e.status = 'terminated')
-           or (e.termination_date is null and exists (select 1 from employment_status s where s.employment_id = f.id
+           or (e.termination_date is null and e.status <> 'terminated' and exists (select 1 from employment_status s where s.employment_id = f.id
                 and upper_inf(s.recorded_during) and s.status = 'terminated' and lower(s.valid_during) > current_date)) then
           m := format('%s%s: current %s as_of %s row %s', id, log, wc, wa, e);
         end if;

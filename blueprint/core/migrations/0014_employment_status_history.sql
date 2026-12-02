@@ -163,6 +163,11 @@ select employment_status_seed(e, current_date) from employment e;
 create function employment_status_refresh(p_employment_id uuid) returns void language plpgsql volatile security definer as $$
 declare today employment_status := employment_status_on(p_employment_id, current_date); term date;
 begin
+  if today.id is null then
+    -- Before the employment starts: the status it will start with (pre_hire, or a hire withdrawn ahead of its start).
+    select * into today from employment_status s where s.employment_id = p_employment_id and upper_inf(s.recorded_during)
+      and lower(s.valid_during) > current_date order by lower(s.valid_during) limit 1;
+  end if;
   select s.termination_date into term from employment_status s
   where s.employment_id = p_employment_id and upper_inf(s.recorded_during) and upper_inf(s.valid_during) and s.status = 'terminated';
   update employment e set status = coalesce(today.status, e.status), termination_date = term
@@ -267,7 +272,9 @@ begin
     term.valid_during := daterange(lower(before.valid_during), null);
   end loop;
   if before.id is null then
-    before.status := 'active';                    -- terminated from its first day (a no-show): return to active
+    -- Terminated from its first day (a no-show, or a hire withdrawn before it started): back to waiting for the
+    -- start if that is still ahead, else active from it.
+    before.status := case when lower(term.valid_during) > current_date then 'pre_hire' else 'active' end;
   end if;
 end $$;
 
@@ -391,8 +398,10 @@ begin
   if today.id is not null and new.status <> today.status and new.status is distinct from old.status then
     if new.status = 'terminated' then
       if term.id is null or lower(term.valid_during) > d then
-        -- Terminated now (a withdrawn hire, or ahead of a planned date): from today, keeping the date given.
-        perform employment_status_put(new.id, 'terminated', d, null, null, new.termination_date);
+        -- Terminated now (ahead of a planned date): from today, keeping the date given. A hire withdrawn before its
+        -- start is terminated from the start date, so the hire date stays where it was.
+        perform employment_status_put(new.id, 'terminated', greatest(d, lower(today.valid_during)), null, null,
+                                      new.termination_date);
       end if;
     else
       -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
