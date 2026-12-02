@@ -2539,7 +2539,7 @@ Personas: ceo, cfo, cio. From wishes: CEO-19, CEO-09. Depends on: nothing. Evide
 
 ### FIN-002 Derive the Finance coverage and gap inventory from the knowledge base
 
-P1 · value 5 · effort S · explore · status in_progress
+P1 · value 5 · effort S · explore · status done
 
 **Problem.** The Finance KB already lists all 684 tables with column count and a stub flag (515 stubs, 75%) and says journals are API-only, but it gives no verdict per object, no row for objects that exist only in the API (journal, ledger balance, budget header), and no statement of what would close each gap. The CFO still cannot read off which parts of ledger, AP, AR and cash rest on real structure.
 
@@ -2736,7 +2736,7 @@ Personas: cfo, manager, ciso. From wishes: CFO-22, CFO-14. Depends on: FIN-005, 
 
 ### FIN-001 Score the Finance knowledge base against a written question set
 
-P1 · value 3 · effort S · research · status in_progress
+P1 · value 3 · effort S · research · status done
 
 **Problem.** The Finance knowledge base now exists and meets the shared contract (kb/validate.py reports 0 errors), but there is still no written list of the questions it must answer, so nobody can say which CFO and CEO questions it answers and which it cannot. The file and join-key part of this item was met by MAP-002 and the KB itself; the question set and the scoring were not.
 
@@ -3139,7 +3139,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status picked
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 

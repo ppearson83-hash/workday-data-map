@@ -37,7 +37,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/README.md (Finance spine, Key findings, Known gaps); finance-kb/index.json join_keys; kb/reports/finance.md (0 errors); kb/kb-contract.md v1.0. No file in finance-kb/ or the repo contains a question set (searched for 'question' and 'competency').",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-002",
@@ -68,7 +68,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/data_model/tables.csv (684 rows; columns column_count, is_stub, confidence, source; no verdict column; no journal, journal_line or payroll_result row); finance-kb/apis/op_table_map.csv (186 KB tables have at least one operation); finance-kb/README.md key finding 1 and Known gaps (op to table mapping hits a catalog table for about 31% of operations)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-003",
