@@ -130,8 +130,61 @@ def test_budgets_are_configuration_and_stop_model_calls(w):
 
 
 def test_trace_tables_and_budgets_are_never_given_to_service_accounts(w):
+    w.sql("select core_service_sync();")
     for t in ('agent_run', 'agent_tool_call', 'model_budget'):
         assert w.val(f"select core_service_forbidden_table('{t}')") == 't'
+        for priv in ('select', 'insert', 'update'):
+            assert w.val(f"select has_table_privilege('core_service', '{t}', '{priv}')") == 'f', (t, priv)
+
+
+def test_the_old_recorder_passes_the_budget_and_records_a_closed_run(w):
+    rid = w.last(w.session(w.me, "select core_record_agent_run('m', 'p', 't', 1, 1, 0.001);"))
+    assert w.val(f"select outcome || '|' || (completed_at is not null) from agent_run where id = '{rid}'") == 'answered|true'
+    r = w.session(w.me, f"select core_record_agent_tool_call('{rid}', 'x', 1, 1, true);")
+    assert r.returncode != 0 and 'already closed' in r.stderr
+    w.sql("insert into model_budget (scope, monthly_limit) values ('tenant', 0);")
+    try:
+        r = w.session(w.me, "select core_record_agent_run('m', 'p', 't', 0, 0, 0);")
+        assert r.returncode != 0 and 'MODEL_BUDGET_EXCEEDED' in r.stderr
+    finally:
+        w.sql("delete from model_budget;")
+
+
+def test_a_run_in_another_currency_cannot_escape_the_budget(w):
+    w.sql("insert into model_budget (scope, monthly_limit, currency) values ('tenant', 1000, 'USD');")
+    try:
+        r = w.session(w.me, "select core_begin_agent_run('m', 'v', 'p', 't', 'x', null, 'EUR');")
+        assert r.returncode != 0 and 'budget currency' in r.stderr
+        r = w.session(w.me, "select core_record_agent_run('m', 'p', 't', 0, 0, 1, 'EUR');")
+        assert r.returncode != 0 and 'budget currency' in r.stderr
+    finally:
+        w.sql("delete from model_budget;")
+
+
+def test_nan_or_falling_usage_is_refused(w):
+    rid = begin(w)
+    for q in (f"select core_add_agent_run_usage('{rid}', 1, 1, 'NaN');",
+              f"select core_complete_agent_run('{rid}', 1, 1, 'NaN', 'answered', 1);"):
+        r = w.session(w.me, q)
+        assert r.returncode != 0, q
+    ok(w.session(w.me, f"select core_add_agent_run_usage('{rid}', 100, 10, 0.001);"))
+    r = w.session(w.me, f"select core_complete_agent_run('{rid}', 1, 10, 0.001, 'answered', 1);")
+    assert r.returncode != 0 and 'cannot go below' in r.stderr
+    r = w.session(w.me, f"select core_complete_agent_run('{rid}', null, 10, 0.001, 'answered', 1);")
+    assert r.returncode != 0
+    assert w.val("select count(*) from agent_run where cost = 'NaN'") == '0'
+
+
+def test_recording_usage_says_when_the_budget_is_used_up(w):
+    rid = begin(w)
+    assert w.last(w.session(w.me, f"select core_add_agent_run_usage('{rid}', 10, 10, 0.001);")) == 't'
+    spent = float(w.val("select core_model_spend()"))
+    w.sql(f"insert into model_budget (scope, monthly_limit) values ('tenant', {spent + 0.5});")
+    try:
+        assert w.last(w.session(w.me, f"select core_add_agent_run_usage('{rid}', 20, 20, 1);")) == 'f'
+        assert w.val(f"select cost from agent_run where id = '{rid}'") == '1.000000'
+    finally:
+        w.sql("delete from model_budget;")
 
 
 def test_cost_per_accepted_draft_reads_trace_and_event_log_only(w):
@@ -142,3 +195,8 @@ def test_cost_per_accepted_draft_reads_trace_and_event_log_only(w):
     ok(w.session(w.me, f"select core_complete_agent_run('{unused}', 10, 10, 0.25, 'abandoned', 1);"))
     row = w.val("select runs || '|' || drafts || '|' || accepted || '|' || cost || '|' || coalesce(cost_per_accepted_draft::text, 'none') from core_cost_per_accepted_draft where process = 'demo/draft'")
     assert row == '2|1|0|0.750000|none'
+    done = begin(w, process='demo/draft')
+    ok(w.session(w.me, f"select core_complete_agent_run('{done}', 10, 10, 0.25, 'completed', 1);"))
+    w.last(w.session(w.me, f"select core_append_event('demo.completed', 'person', null, current_date, '{{}}', null, null, null, null, null, null, null, 'ai011-k2', '{done}');"))
+    row = w.val("select runs || '|' || drafts || '|' || accepted || '|' || cost || '|' || cost_per_accepted_draft from core_cost_per_accepted_draft where process = 'demo/draft'")
+    assert row == '3|2|1|1.000000|1.000000'

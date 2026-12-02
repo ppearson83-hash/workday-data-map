@@ -80,6 +80,21 @@ test('a budget below current spend stops the next model call with a named error;
   } finally { await db.close(); }
 });
 
+test('a priced model that reports no usage is not recorded as free, and a budget used up mid-run stops the next call', async () => {
+  const { db, session } = await setup();
+  try {
+    const run = await startRun(db, session, base);
+    const noUsage = { messages: { create: async () => ({ content: [], stop_reason: 'end_turn' }) } };
+    await assert.rejects(run.wrapModel(noUsage).messages.create({}), /no token usage/);
+    const spent = Number((await db.query('select core_model_spend() as s')).rows[0].s);
+    await db.query(`insert into model_budget (scope, monthly_limit) values ('tenant', $1)`, [spent + 0.001]);
+    const model = run.wrapModel(standInModel());
+    await model.messages.create({});                                   // records 0.0081: the budget is now used up
+    await assert.rejects(model.messages.create({}), (e) => e.code === 'MODEL_BUDGET_EXCEEDED');
+    await run.finish('budget_refused');
+  } finally { await db.close(); }
+});
+
 test('a person budget stops that person only', async () => {
   const { db, session } = await setup();
   try {

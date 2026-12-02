@@ -47,7 +47,7 @@ try {
     ? await runModel(client, cases, { model: o.model, effort: o.effort, log, trace: traced?.tracer })
     : await runScripted(client, cases);
 } catch (e) {
-  if (!(e instanceof ModelUnavailable)) throw e;
+  if (!(e instanceof ModelUnavailable) && e?.code !== 'MODEL_BUDGET_EXCEEDED') throw e;
   console.log(`Skipped: ${e.message}`); process.exit(0);
 }
 if (mode === 'scripted') results.forEach(log);

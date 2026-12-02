@@ -79,7 +79,7 @@ export async function startRun(db, session, { model, model_version, prompt_versi
       [ident(model), ident(model_version || model), ident(prompt_version), ident(tool_schema_version), ident(process),
        case_ref == null ? null : ident(case_ref), price.currency || 'USD']))).rows[0].id;
   } catch (e) { throw budgetError(e); }
-  let inTok = 0, outTok = 0, closed = false;
+  let inTok = 0, outTok = 0, closed = false, overBudget = false;
   const run = {
     id: run_id,
     get tokens() { return { input: inTok, output: outTok }; },
@@ -87,12 +87,17 @@ export async function startRun(db, session, { model, model_version, prompt_versi
     wrapModel(client) {
       return { ...client, messages: { ...client.messages, create: async (req) => {
         await checkBudget(db, session);
+        if (overBudget) throw new BudgetExceeded('MODEL_BUDGET_EXCEEDED: a budget was used up during this run');
         const resp = await client.messages.create(req);
+        // A priced model that reports no usage cannot be costed; stop rather than record it as free.
+        if (!resp.usage && (price.input_per_mtok || price.output_per_mtok)) throw new Error(`model ${model} returned no token usage; the call cannot be costed`);
         const u = resp.usage || {};
         const i = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), o = u.output_tokens ?? 0;
         inTok += i; outTok += o;
         // Spend is recorded as it happens, so the next budget check (this run's or another's) sees it.
-        await asSession(db, session, (tx) => tx.query(`select core_add_agent_run_usage($1, $2, $3, $4)`, [run_id, inTok, outTok, costOf(price, inTok, outTok)]));
+        const ok = (await asSession(db, session, (tx) => tx.query(`select core_add_agent_run_usage($1, $2, $3, $4) as ok`,
+          [run_id, inTok, outTok, costOf(price, inTok, outTok)]))).rows[0].ok;
+        if (!ok) overBudget = true;
         return resp;
       } } };
     },

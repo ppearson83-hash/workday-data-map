@@ -180,9 +180,10 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
   const results = [];
   for (const c of cases) {
     const t0 = Date.now();
-    const run = trace ? await trace.start(c.id) : null;
-    const anthropic = run ? run.wrapModel(base) : base;
+    let run = null;
     try {
+    run = trace ? await trace.start(c.id) : null;
+    const anthropic = run ? run.wrapModel(base) : base;
     const messages = [{ role: 'user', content: c.question }];
     let calls = 0, bytes = 0, inTok = 0, outTok = 0, final = '', stop = '';
     for (let turn = 0; turn < maxTurns; turn++) {

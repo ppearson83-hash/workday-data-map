@@ -36,6 +36,8 @@ alter table agent_run add constraint agent_run_identifiers_only check (
 alter table agent_run add constraint agent_run_outcome check (outcome in
   ('drafted', 'submitted', 'completed', 'answered', 'passed', 'failed', 'abandoned', 'error', 'budget_refused'));
 alter table agent_run add constraint agent_run_complete_has_outcome check ((completed_at is null) = (outcome is null));
+-- NaN sorts above every number in Postgres: one NaN cost would make every budget look used up for the month.
+alter table agent_run add constraint agent_run_cost_is_a_number check (cost <> 'NaN'::numeric);
 create index agent_run_month on agent_run (recorded_at);
 comment on column agent_run.model_version is 'The model version the provider reported, or the pinned version. AI-011.';
 comment on column agent_run.process is 'The process or eval suite the run was for, such as psa/enter_time or eval:map. AI-011.';
@@ -145,6 +147,13 @@ begin
   if me is null or agent is null then
     raise exception 'core_begin_agent_run: only an agent session signed in as a person opens a run' using errcode = 'insufficient_privilege';
   end if;
+  -- One opening at a time, so parallel runs cannot all pass the check at the limit.
+  perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
+  -- A budget counts runs in its own currency: a run in any other currency would escape it.
+  if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
+    raise exception 'core_begin_agent_run: runs must be costed in the budget currency (%)',
+      (select string_agg(distinct currency, ', ') from model_budget) using errcode = 'check_violation';
+  end if;
   perform core_model_budget_check();
   insert into agent_run (person_id, agent, model, model_version, prompt_version, tool_schema_version, process, case_ref,
                          cost_currency, started_at)
@@ -174,6 +183,7 @@ create function core_record_agent_tool_call(p_run uuid, p_tool text, p_latency_m
 declare n int;
 begin
   perform core_open_own_run(p_run);
+  perform 1 from agent_run where id = p_run for update;     -- one call numbered at a time per run
   select coalesce(max(seq), 0) + 1 into n from agent_tool_call where run_id = p_run;
   insert into agent_tool_call (run_id, seq, tool, latency_ms, row_count, ok, error_code)
   values (p_run, n, p_tool, greatest(coalesce(p_latency_ms, 0), 0), greatest(coalesce(p_row_count, 0), 0), coalesce(p_ok, false), p_error_code);
@@ -185,35 +195,74 @@ comment on function core_record_agent_tool_call(uuid, text, int, int, boolean, t
 
 -- Running totals after each model call, so spend counts against the budgets while the run is still open.
 -- Totals only grow.
+-- Returns whether the budgets still allow another model call; the usage is kept either way (it was spent).
 create function core_add_agent_run_usage(p_run uuid, p_input_tokens int, p_output_tokens int, p_cost numeric)
-returns void language plpgsql volatile security definer as $$
+returns boolean language plpgsql volatile security definer as $$
 declare r agent_run := core_open_own_run(p_run);
 begin
-  if p_input_tokens < r.input_tokens or p_output_tokens < r.output_tokens or p_cost is null or p_cost < r.cost then
+  if p_input_tokens is null or p_output_tokens is null or p_cost is null or p_cost = 'NaN'::numeric
+     or p_input_tokens < r.input_tokens or p_output_tokens < r.output_tokens or p_cost < r.cost then
     raise exception 'core_add_agent_run_usage: usage totals only grow' using errcode = 'check_violation';
   end if;
   update agent_run set input_tokens = p_input_tokens, output_tokens = p_output_tokens, cost = p_cost where id = p_run;
+  begin
+    perform core_model_budget_check();
+    return true;
+  exception when raise_exception then
+    return false;
+  end;
 end $$;
 comment on function core_add_agent_run_usage(uuid, int, int, numeric) is
-  'Set the running token and cost totals of this session''s open run after a model call (totals only grow). AI-011.';
+  'Set the running token and cost totals of this session''s open run after a model call (totals only grow); returns false once a budget is used up, so the gateway makes no further model call. AI-011.';
 
 create function core_complete_agent_run(p_run uuid, p_input_tokens int, p_output_tokens int, p_cost numeric,
   p_outcome text, p_latency_ms int) returns void language plpgsql volatile security definer as $$
 begin
   perform core_open_own_run(p_run);
-  if p_cost is null or p_cost < 0 then
+  if p_cost is null or p_cost < 0 or p_cost = 'NaN'::numeric then
     raise exception 'core_complete_agent_run: a run needs a cost (0 for a free model)' using errcode = 'check_violation';
   end if;
-  if p_cost < (select cost from agent_run where id = p_run) then
-    raise exception 'core_complete_agent_run: the cost cannot go below what was already recorded' using errcode = 'check_violation';
+  if p_input_tokens is null or p_output_tokens is null or exists (select 1 from agent_run where id = p_run
+       and (p_cost < cost or p_input_tokens < input_tokens or p_output_tokens < output_tokens)) then
+    raise exception 'core_complete_agent_run: tokens and cost cannot go below what was already recorded' using errcode = 'check_violation';
   end if;
-  update agent_run set input_tokens = coalesce(p_input_tokens, 0), output_tokens = coalesce(p_output_tokens, 0),
+  update agent_run set input_tokens = p_input_tokens, output_tokens = p_output_tokens,
                        cost = p_cost, outcome = p_outcome, latency_ms = greatest(coalesce(p_latency_ms, 0), 0),
                        completed_at = now()
    where id = p_run;
 end $$;
 comment on function core_complete_agent_run(uuid, int, int, numeric, text, int) is
   'Close this session''s open run once, with tokens, cost and outcome. AI-011.';
+
+-- 0023's one-shot recorder stays for callers that record a finished run, but it now passes the same budget check
+-- and records the run closed, so it cannot be used to open a run that never passed the check.
+create or replace function core_record_agent_run(p_model text, p_prompt_version text, p_tool_schema_version text,
+  p_input_tokens int default 0, p_output_tokens int default 0, p_cost numeric default 0, p_cost_currency char(3) default 'USD')
+returns uuid language plpgsql volatile security definer as $$
+declare
+  me uuid := core_person_id();
+  agent text := core_via_agent();
+  r uuid;
+begin
+  if me is null or agent is null then
+    raise exception 'core_record_agent_run: only an agent session signed in as a person records a run'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_cost = 'NaN'::numeric then
+    raise exception 'core_record_agent_run: a run needs a cost' using errcode = 'check_violation';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
+  if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
+    raise exception 'core_record_agent_run: runs must be costed in the budget currency' using errcode = 'check_violation';
+  end if;
+  perform core_model_budget_check();
+  insert into agent_run (person_id, agent, model, prompt_version, tool_schema_version, input_tokens, output_tokens, cost, cost_currency,
+                         started_at, completed_at, outcome)
+  values (me, agent, p_model, p_prompt_version, p_tool_schema_version, coalesce(p_input_tokens, 0), coalesce(p_output_tokens, 0),
+          coalesce(p_cost, 0), coalesce(p_cost_currency, 'USD'), now(), now(), 'answered')
+  returning id into r;
+  return r;
+end $$;
 
 -- The trace columns are server-set or set through these functions only: a direct write by an application
 -- session is refused (core_app has select only, so this guards the owner's own code paths too).
@@ -281,6 +330,7 @@ do $$ declare f text; begin
                            'core_record_agent_tool_call(uuid, text, int, int, boolean, text)',
                            'core_complete_agent_run(uuid, int, int, numeric, text, int)', 'core_agent_run_stamp()',
                            'core_add_agent_run_usage(uuid, int, int, numeric)',
+                           'core_record_agent_run(text, text, text, int, int, numeric, char)',
                            'core_service_forbidden_table(text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
