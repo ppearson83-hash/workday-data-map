@@ -1,0 +1,15 @@
+{
+ "note": "TH-018 retry: business_process_transactions timed out in 0003 (chunk 10, 10,000-row pages). Smaller column chunks and 1,000-row pages.",
+ "items": [
+  {
+   "name": "business_process_transactions",
+   "source": "businessProcessTransactions",
+   "fields": "*",
+   "chunk": 5,
+   "page": 1000,
+   "skip_fields": [
+    "cf_CRIDDActionEventEffectiveDateMinus1Day1"
+   ]
+  }
+ ]
+}
