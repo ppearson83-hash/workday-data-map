@@ -151,6 +151,25 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .covgrid .stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line,#e4e4e0);padding:6px 0}
 .covgrid .live{font-size:13px;margin-top:8px}
 @media (max-width:860px){.covgrid{grid-template-columns:minmax(0,1fr)}}
+.covmods{width:100%;border-collapse:collapse;margin:12px 0}
+.covmods th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.covmods td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.covmods tr.mod{cursor:pointer}
+.covmods tr.mod:hover td,.covmods tr.mod:focus-within td{background:var(--panel)}
+.covmods .mname button{border:0;background:none;padding:0;font:600 15px var(--sans);color:var(--accent);cursor:pointer;text-align:left}
+.covmods .mname .desc{display:block;font-size:12px}
+.covmods .score{min-width:140px}
+.covmods .score b{font-size:18px}
+.covmods .pct{font-variant-numeric:tabular-nums;white-space:nowrap}
+.covmods .pct small{display:block;color:var(--muted);font-size:11px}
+.covmods tr.out td{opacity:.75}
+.covdrillhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+.covdrillhead h2{margin:0;font-size:18px}
+.covback{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.covmore{margin-top:16px}
+#covsummary .ds-stat{flex:1 1 160px}
+#covsummary{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+@media (max-width:860px){.covmods .hide-sm{display:none}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
 /* MAP-027: on phones the tabs sit on one row that scrolls sideways inside itself, so the header stays two lines */
@@ -243,16 +262,23 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-coverage">
-    <div class="note" id="covbanner"><strong>What has not been read from a Workday system.</strong> Every table here comes from the Workday catalog. HR and PSA security group mappings and business process step flows are inferred from Workday documentation; nothing in them was read from a live system. Finance holds a separate count of business process rows read from read-only reports in a demo system, shown below and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
-    <div id="covareas" class="covgrid" aria-label="Coverage by area"></div>
-    <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
-    <div id="covmig" aria-label="Migration field coverage"></div>
-    <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
-      <select id="covarea" aria-label="Area"><option value="">All areas</option></select>
-      <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
-      <span class="desc" id="covcount"></span></div>
-    <div id="covsub"></div>
-    <div id="covlist"></div>
+    <div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. Not read from a live Workday system: HR and PSA security group mappings and business process step flows are inferred from Workday documentation; Finance's business process rows read from a demo system are counted separately and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
+    <div id="covsummary" aria-label="Coverage summary"></div>
+    <div id="covmods" aria-label="Coverage by module"></div>
+    <div id="covdrill" hidden>
+      <div class="covdrillhead"><h2 id="covdrilltitle"></h2><button type="button" class="covback" id="covback">Back to all modules</button></div>
+      <div id="covareas" class="covgrid" aria-label="Module detail"></div>
+      <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
+        <select id="covarea" aria-label="Module"><option value="">All modules</option></select>
+        <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
+        <span class="desc" id="covcount"></span></div>
+      <div id="covsub"></div>
+      <div id="covlist"></div>
+    </div>
+    <details class="card covmore" id="covmore"><summary><strong>Assessment checks and migration feeds in detail</strong> <span class="desc">the setup layer, and percent covered per target table</span></summary>
+      <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
+      <div id="covmig" aria-label="Migration field coverage"></div>
+    </details>
     <h3 style="margin-top:24px">API operations with no table link</h3>
     <p class="desc">The worklist from the operation to table map: operations no knowledge base links to a table and whose name names no table, or only weakly. Pick a segment to list them. Every other operation has at least one link in data/op_table_map.parquet, with its source and confidence. <span id="opworkcount"></span></p>
     <div class="tablewrap" id="opwork"></div>

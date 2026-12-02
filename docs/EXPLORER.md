@@ -36,4 +36,5 @@ allow-list (`pipeline/publish.json`) already covers `explorer/view-*.js`.
 
 Every tab is `#<id>`. Detail views add an argument: `#tables/<table>`, `#processes/<bp_id>` (or `#processes/HR`),
 `#security/<domain>`, `#health/<check id>`, `#coverage/<area>:<kind>`, `#map/<table>`. Reloading a URL restores
-the same tab and selection. The Flows (`procmap.js`) and Architecture (`architecture/arch.js`) tabs route themselves.
+the same tab and selection. `#coverage` alone is the module-level scorecard (one row per module with its coverage
+score); `#coverage/<area>` drills down to that module's tables. The Flows (`procmap.js`) and Architecture (`architecture/arch.js`) tabs route themselves.
