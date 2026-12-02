@@ -65,7 +65,7 @@ NAME_NOT = re.compile(r'(?i)(?:_id|_ids|_code|_number|_no|_count|_type|_status|i
 DOB_KEY = re.compile(r'(?i)birth|(?:^|[_.\s@-])dob$|^dob|d\.o\.b')
 SORT_KEY = re.compile(r'(?i)sort[_\s-]?code|^sort$|bank[_\s-]?(?:code|id)$|routing')
 ACCOUNT_KEY = re.compile(r'(?i)acc(?:oun)?t[_\s-]?(?:no|num|number)?$|account|acct|iban')
-NI_KEY = re.compile(r'(?i)national[_\s-]?insurance|\bnino\b|^ni(?:_|$)|ni[_\s-]?(?:no|number)$')
+NI_KEY = re.compile(r'(?i)national[_\s-]?(?:insurance|id(?:entifier)?(?:[_\s-]?(?:no|number))?)$|national[_\s-]?insurance|\bnino\b|^ni(?:_|$)|ni[_\s-]?(?:no|number)$|^nat[_\s-]?id')
 MONTHS = {m: i for i, m in enumerate(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], 1)}
 DATE_PATTERNS = [
     re.compile(r'(?<!\d)(?P<y>(?:19|20)\d{2})[-/.](?P<m>\d{1,2})[-/.](?P<d>\d{1,2})(?!\d)'),
@@ -74,11 +74,16 @@ DATE_PATTERNS = [
     re.compile(r'(?i)\b(?P<mon>[a-z]{3})[a-z]*\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<y>(?:19|20)\d{2})(?!\d)'),
 ]
 COMPACT_DATE = re.compile(r'(?<!\d)(?P<y>(?:19|20)\d{2})(?P<m>\d{2})(?P<d>\d{2})(?!\d)')
+SHORT_YEAR = re.compile(r'(?<!\d)(?<!\d[-/.])(?P<a>\d{1,2})[-/.](?P<b>\d{1,2})[-/.](?P<yy>\d{2})(?![-/.:]?\d)')  # 12/04/71, labelled fields only
 TEXT_DOB = re.compile(r'(?i)\b(?:dob|d\.o\.b\.?|date of birth|birth ?date|born)\b')
 WORD = r"[A-ZÀ-Þ][A-Za-zÀ-ÿ'’-]+"
 TEXT_NAME = re.compile(rf"(?<![\w@])({WORD})\s+(?:({WORD})\s+)?({WORD})(?![\w@])")
-NOT_NAME_WORDS = {'date', 'born', 'birth', 'dob', 'sample', 'record', 'employee', 'worker', 'name', 'ni', 'bank', 'the',
+NOT_NAME_WORDS = {'date', 'of', 'born', 'birth', 'dob', 'sample', 'record', 'employee', 'worker', 'name', 'ni', 'bank', 'the', 'and', 'on', 'is', 'contact', 'nino', 'iban', 'sort', 'code', 'account',
                   'national', 'insurance', 'number', 'email', 'finance', 'payroll', 'manager', 'department', 'team'}
+
+
+COMMON_KEYS = {'title', 'gender', 'email', 'phone', 'address', 'postcode', 'country', 'city', 'department', 'status', 'type',
+               'id', 'code', 'amount', 'currency', 'date', 'salary', 'grade', 'company', 'location', 'notes', 'description'}
 
 
 @dataclass
@@ -97,13 +102,23 @@ def mask(v: str) -> str:
 
 
 def safe_key(k: str) -> str:
-    """A key goes in a report only when it looks like a field name; anything else (a value used as a key) is hidden."""
+    """A key goes in a report only when it looks like a field name; anything else (a value used as a key) is hidden.
+    A dotted path is judged part by part."""
     k = str(k)
+    if '.' in k:
+        return '.'.join(_safe_part(p) for p in k.split('.'))
+    return _safe_part(k)
+
+
+def _safe_part(k: str) -> str:
     if not re.fullmatch(r'[A-Za-z_#@][A-Za-z0-9_.@#:\[\]-]{0,60}', k) or scan_value(k, ''):
         return '<key>'
-    fieldish = (k[0].islower() or k[0] in '_#@' or re.search(r'[\d_.\[]', k) or sum(c.isupper() for c in k) >= 2
-                or any(rx.search(k) for rx in (NAME_KEY, DOB_KEY, NI_KEY, SORT_KEY, ACCOUNT_KEY)))
-    return k if fieldish else '<key>'
+    if k.startswith(('__', '#', '@')) or any(rx.search(k) for rx in (NAME_KEY, DOB_KEY, NI_KEY, SORT_KEY, ACCOUNT_KEY)):
+        return k
+    parts = re.split(r'[._@\[\]]+', k)
+    # a field name: words joined by underscores or in CamelCase, each a dictionary-like word, no dotted person-like key
+    fieldish = ('_' in k or sum(c.isupper() for c in k) >= 2) and '.' not in k and all(len(p) <= 30 for p in parts)
+    return k if fieldish and not re.fullmatch(r'[a-z]\w*_[a-z]+', k) or k.lower() in COMMON_KEYS else '<key>'
 
 
 def ni_real(m: re.Match) -> bool:
@@ -124,10 +139,10 @@ def iban_valid(raw: str) -> bool:
 def dates_in(text: str, compact: bool = False):
     """Every calendar date in the text, in any common format; day-first and month-first both tried."""
     out = []
-    for rx in DATE_PATTERNS + ([COMPACT_DATE] if compact else []):
+    for rx in DATE_PATTERNS + ([COMPACT_DATE, SHORT_YEAR] if compact else []):
         for m in rx.finditer(text or ''):
             g = m.groupdict()
-            y = int(g['y'])
+            y = int(g['y']) if g.get('y') else (1900 + int(g['yy']) if int(g['yy']) > today_year() % 100 else 2000 + int(g['yy']))
             if g.get('mon'):
                 mo = MONTHS.get(g['mon'][:3].lower())
                 cands = [(mo, int(g['d']))] if mo else []
@@ -143,6 +158,10 @@ def dates_in(text: str, compact: bool = False):
                 except ValueError:
                     continue
     return out
+
+
+def today_year() -> int:
+    return dt.date.today().year
 
 
 def adult_dobs(text: str, today: dt.date, compact: bool = False) -> list[str]:
@@ -174,7 +193,7 @@ def looks_like_name(v: str, fictional: set[str]) -> bool:
         return False
     if all(w.strip("'’-") in fictional for w in words):
         return False
-    return all(re.fullmatch(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ.'’-]*", w) for w in words)
+    return all(re.fullmatch(r"[^\W\d_][^\W\d_.'’-]*(?:[.'’-][^\W\d_]*)*\.?", w) for w in words)
 
 
 def scan_record(rec: dict, where: str, fictional: set[str], today: dt.date, strict: bool = True) -> list[Finding]:
@@ -194,9 +213,13 @@ def scan_record(rec: dict, where: str, fictional: set[str], today: dt.date, stri
     for k, v in rec.items():
         if DOB_KEY.search(str(k)):
             dobs += [(k, raw) for raw in adult_dobs(str(v), today, compact=True)]
+    # under a name key, on a supplier sample, any value counts (nicknames, quotes, initials); unlabelled values must
+    # look like a name
     names = [(k, str(v).strip()) for k, v in rec.items()
-             if str(v).strip() and not NAME_NOT.search(str(k)) and (NAME_KEY.search(str(k)) or str(k).startswith('__'))
-             and looks_like_name(str(v), fictional)]
+             if str(v).strip() and not NAME_NOT.search(str(k)) and (
+                 (NAME_KEY.search(str(k)) and (strict and not all(w.strip("'’-") in fictional for w in str(v).split())
+                                              or looks_like_name(str(v), fictional)))
+                 or (str(k).startswith('__') and looks_like_name(str(v), fictional)))]
     if out and names:  # a name in the same record as a real-looking identifier is a person too
         out += [Finding('name_with_id', f'{where} [{safe_key(k)}]', mask(v), v) for k, v in names]
     if not dobs:
@@ -206,16 +229,32 @@ def scan_record(rec: dict, where: str, fictional: set[str], today: dt.date, stri
     return out
 
 
+NAME_RUN = re.compile(r"(?<![\w@.])[^\W\d_]+(?:['’-][^\W\d_]+)*(?:[ \t]+[^\W\d_]+(?:['’-][^\W\d_]+)*){1,3}(?![\w@])")
+
+
+def text_names(line: str, fictional: set[str], any_case: bool) -> list[str]:
+    """Runs of two to four words that could be a name: capitalised (or in capitals), or any case on a line labelled
+    as a date of birth. Stop words (labels such as 'date of birth') are dropped from the ends of a run."""
+    out = []
+    for m in NAME_RUN.finditer(line):
+        words = [w for w in m.group(0).split() if w.lower() not in NOT_NAME_WORDS]
+        if len(words) < 2 and not (words and any_case and len(m.group(0).split()) >= 2):
+            continue
+        if not words or all(w.strip("'’-").title() in fictional or w in fictional for w in words):
+            continue
+        if not any_case and not all(w[0].isupper() for w in words):
+            continue
+        if NI_RE.fullmatch(' '.join(words)):
+            continue
+        out.append(' '.join(words) if ' '.join(words) in line else m.group(0))
+    return out
+
+
 def scan_text_line(line: str, where: str, fictional: set[str], today: dt.date, labelled: bool = False) -> list[Finding]:
     out = scan_value(line, where)
     dobs = adult_dobs(line, today, compact=labelled)
     if dobs and (labelled or TEXT_DOB.search(line) or TEXT_NAME.search(line)):
-        names = [m.group(0) for m in TEXT_NAME.finditer(line)
-                 if not all(w.lower() in NOT_NAME_WORDS for w in m.group(0).split())
-                 and looks_like_name(m.group(0), fictional)]
-        names += [m.group(0) for m in re.finditer(r"(?<![\w@])[A-ZÀ-Þ'’-]{2,}(?:\s+[A-ZÀ-Þ'’-]{2,}){1,3}(?![\w@])", line)
-                  if not all(w.lower() in NOT_NAME_WORDS for w in m.group(0).split())
-                  and not all(w.title() in fictional for w in m.group(0).split()) and not NI_RE.fullmatch(m.group(0))]
+        names = text_names(line, fictional, any_case=bool(TEXT_DOB.search(line)) or labelled)
         if names and (TEXT_DOB.search(line) or labelled or len(names) >= 1):
             out += [Finding('name_with_dob', where, mask(v), v) for v in names + dobs]
     return out
@@ -273,6 +312,8 @@ def _records_xml(root):
             rec[_local(c.tag)] = t or next((v for k, v in c.attrib.items() if _local(k) == 'Descriptor'), '')
             for k, v in c.attrib.items():
                 rec[f'{_local(c.tag)}@{_local(k)}'] = v
+            for g in c:  # one level further down: <Name><First>..</First></Name> becomes Name.First
+                rec[f'{_local(c.tag)}.{_local(g.tag)}'] = (g.text or '').strip()
             if (c.tail or '').strip():
                 rec[f'{_local(c.tag)}#tail'] = c.tail.strip()
         if rec:
@@ -289,8 +330,19 @@ def normalize(text: str) -> str:
         except ValueError:
             pass
     if s.startswith('<'):
-        return html.unescape(text)
+        try:
+            ET.fromstring(s)
+            return text  # well-formed XML stays as it is (the parser decodes entities for the scan; see variants())
+        except ET.ParseError:
+            return html.unescape(text)
     return text
+
+
+def variants(v: str) -> set[str]:
+    """The ways a value can be written in the raw text: as is, XML/HTML-escaped, CSV-quoted."""
+    out = {v, html.escape(v, quote=False), html.escape(v, quote=True), v.replace('"', '""'), json.dumps(v, ensure_ascii=False)[1:-1]}
+    out |= {x.replace('&#x27;', a) for x in list(out) for a in ('&apos;', '&#39;', "'")}
+    return {x for x in out if x}
 
 
 def _table(text: str):
@@ -300,6 +352,12 @@ def _table(text: str):
         if any(lines[i].count(d) and lines[i + 1].count(d) for d in ',;\t|'):
             lines = lines[i:]
             break
+    if len(lines) >= 2 and not any(lines[0].count(d) for d in ',;\t|') and any(
+            rx.search(lines[0].strip()) for rx in (NAME_KEY, DOB_KEY, NI_KEY, SORT_KEY, ACCOUNT_KEY)):
+        return [[ln.strip()] for ln in lines]  # one column under a header we recognise
+    if len(lines) == 1:  # one line of values with no header
+        d = max([',', ';', '\t', '|'], key=lines[0].count)
+        return list(csv.reader(io.StringIO(lines[0]), delimiter=d)) if lines[0].count(d) >= 2 else None
     if len(lines) < 2:
         return None
     first = lines[0]
@@ -381,7 +439,8 @@ def scrub_text(text: str, findings: list[Finding]) -> str:
             new = subs[f.rule].format(n=i, c='ABCD'[i % 4])
         seen[f.value] = new
     for old, new in seen.items():
-        text = text.replace(old, new).replace(old.replace('"', '""'), new)
+        for v in sorted(variants(old), key=len, reverse=True):
+            text = text.replace(v, html.escape(new) if v != old and '&' in v else new)
     return text
 
 
@@ -393,7 +452,7 @@ def gate(text: str, name: str = 'sample', fictional: set[str] | None = None) -> 
     if found:
         safe = scrub_text(safe, found)
     left = scan_text(safe, name, fictional)
-    leftover = [f for f in found if f.value and f.value in safe]
+    leftover = [f for f in found if f.value and any(v in safe for v in variants(f.value))]
     return safe, {'file': name, 'found': [f.public() for f in found], 'scrubbed': bool(found),
                   'ok': not left and not leftover, 'left_after_scrub': [f.public() for f in left + leftover]}
 

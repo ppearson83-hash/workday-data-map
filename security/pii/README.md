@@ -24,7 +24,7 @@ The check leans to flagging. On a supplier sample a date of birth for an adult i
 | `name_with_dob` | a record (CSV row, JSON object, XML element) or line with a date of birth, in any common format, that makes the person 16 to 100; the names in it are flagged too | none. Our own generated files are checked with `--fictional` (the generator's vocabulary); a supplier sample never is |
 | `name_with_id` | a name in the same record as any identifier above | as above |
 
-Formats: CSV (comma, semicolon, tab or pipe; title lines above the header and headerless files too), JSON and JSON Lines (nested objects, lists, arrays of arrays, values used as keys), XML (Workday RaaS descriptors, attributes, loose text), and plain text line by line. A byte-order mark, JSON escapes and XML entities are decoded first, and the decoded text is what the model gets. Every line is also scanned whatever the shape. A PDF has to be turned into text first.
+Formats: CSV (comma, semicolon, tab or pipe; title lines above the header and headerless files too), JSON and JSON Lines (nested objects, lists, arrays of arrays, values used as keys), XML (Workday RaaS descriptors, attributes, loose text), and plain text line by line. A byte-order mark and JSON escapes are decoded first; well-formed XML is kept as it is and scrubbed in its escaped form, so the model still gets valid XML. Two-digit years, nicknames, letters beyond Latin-1 and Workday's `National_ID` are covered. Every line is also scanned whatever the shape. A PDF has to be turned into text first.
 
 ## Generators
 
@@ -32,7 +32,7 @@ Every committed example and test file must come from a seeded generator that use
 
 ## Tests (`security/tests/test_pii_gate.py`, run in CI)
 
-- A planted sample in CSV, JSON, XML and plain text, and 35 other shapes real supplier files come in, is caught and scrubbed. No planted value appears in the scrubbed text or the report, which is everything a model or a log would see.
+- A planted sample in CSV, JSON, XML and plain text, and 46 other shapes real supplier files come in (from two review rounds), is caught and scrubbed. No planted value appears in the scrubbed text or the report, which is everything a model or a log would see.
 - Values in the safe ranges pass.
 - Every text file under `engine/` holds no real-looking people.
 - The generator's NI numbers, e-mails, phones and names come from the safe ranges.
@@ -41,4 +41,4 @@ Every committed example and test file must come from a seeded generator that use
 ## Left for the integration engine module
 
 - Call `gate()` in the ingest step before any model call, and keep only the scrubbed text and the report.
-- Have `engine/ie/testdata.py` export `FICTIONAL_NAMES` and state its safe ranges in its docstring. The test already prefers `FICTIONAL_NAMES` when it exists.
+- Have `engine/ie/testdata.py` export `FICTIONAL_NAMES` (the test now uses every word in the generator and its specs, which is broader than it should be) and state its safe ranges in its docstring. The test already prefers `FICTIONAL_NAMES` when it exists.

@@ -97,10 +97,22 @@ SHAPES = {
     'spaced bank details': 'bank 20 45 77 41236985',
     'account column': 'name,sort_code,acct_no\nX,20-45-77,41236985\n',
     'lowercase IBAN': 'iban gb33bukb20201555555555',
+    # second review
+    'XML with an escaped ampersand': f'<R><E><Dept>R&amp;D</Dept><Legal_First_Name>{M}</Legal_First_Name><Date_of_Birth>1971-04-12</Date_of_Birth></E></R>',
+    'nickname in brackets': f'full_name,birth_date\n{M} (Peggy) {T},1971-04-12\n',
+    'nickname in quotes': f'full_name,birth_date\n"{M} ""Peggy"" {T}",1971-04-12\n',
+    'nickname in JSON': json.dumps([{'full_name': f'{M} "Peggy" {T}', 'ni': NI.replace(' ', '')}]),
+    'letters beyond Latin-1': 'first_name,last_name,birth_date\nŁukasz,Wiśniewski,1971-04-12\n',
+    'XML nested name': f'<R><E><Name><First>{M}</First><Last>{T}</Last></Name><Date_of_Birth>1971-04-12</Date_of_Birth></E></R>',
+    'two-digit year': f'first_name,last_name,birth_date\n{M},{T},12/04/71\n',
+    'one headerless row': f'{M},{T},1971-04-12,Finance',
+    'Workday National_ID': f'Worker,National_ID\n{M} {T},AB123456\n',
+    'one column of NI numbers': 'national_insurance_number\nAB123456\n',
+    'lowercase name in text': f'{M.lower()} {T.lower()}, dob 12/04/1971',
 }
 SECRETS = [M, T, M.upper(), T.upper(), 'Siân', "O'Brien", 'O&apos;Brien', 'ab123456c', 'AB123456', 'AB-12-34-56-C', NI,
            NI.replace(' ', ''), PLANTED['email'], "margaret.o'brien", 'zoë.thornbury', '41236985', '204577', '20-45-77',
-           '20 45 77', 'gb33bukb20201555555555', '1971', 'Ashworth']
+           '20 45 77', 'gb33bukb20201555555555', '1971', 'Ashworth', M.lower(), T.lower(), 'Peggy', 'Łukasz', 'Wiśniewski', '/71']
 
 
 def test_supplier_file_shapes_are_caught_and_scrubbed_with_nothing_left():
@@ -110,6 +122,12 @@ def test_supplier_file_shapes_are_caught_and_scrubbed_with_nothing_left():
         assert report['ok'], (label, report)
         leaked = [v for v in SECRETS if v in safe or v in json.dumps(report)]
         assert not leaked, f'{label}: {len(leaked)} planted values left after scrubbing'
+
+
+def test_values_used_as_keys_never_reach_the_report():
+    for key in ['mthornbury', 'margaret.thornbury', 'Margaret', PLANTED['email'], NI.replace(' ', '')]:
+        found = detect.scan_text(json.dumps({key: {'date_of_birth': '1971-04-12'}}), 'k.json')
+        assert found and all(key not in json.dumps(f.public()) for f in found), key
 
 
 def test_safe_ranges_pass():
