@@ -228,6 +228,13 @@ def test_a_job_cannot_write_a_sign_in_id_or_tables_the_app_changes_through_comma
         assert r.returncode and 'permission denied' in r.stderr
         oid = out(w.as_job(f"insert into outbox (event_id, topic, payload) values ({ev}, 'x', '{{}}') returning id;", login=login))
         assert w.val(f"select (created_at > now() - interval '1 hour') || '|' || (processed_at is null) from outbox where id = {oid}") == 'true|true'
+        # It sees and touches only messages carrying its own events; one with no event is refused.
+        r = w.as_job("insert into outbox (topic, payload) values ('provision.account', '{}');", login=login)
+        assert r.returncode and 'row-level security' in r.stderr
+        w.sql(f"insert into outbox (event_id, topic, payload) values ({seed_ev}, 'provision.account', '{{}}')")
+        assert out(w.as_job("select count(*) from outbox;", login=login)) == '1'
+        out(w.as_job("update outbox set processed_at = now();", login=login))
+        assert w.val(f"select count(*) from outbox where event_id = {seed_ev} and processed_at is not null") == '0'
         # It marks messages processed but never rewrites one, its own or another's.
         out(w.as_job(f"update outbox set processed_at = now(), attempts = 1 where id = {oid};", login=login))
         r = w.as_job(f"update outbox set payload = '{{\"who\": \"x\"}}' where id = {oid};", login=login)

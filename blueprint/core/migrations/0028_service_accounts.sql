@@ -135,6 +135,12 @@ create function core_service_may(p_table text) returns boolean language sql stab
 $$;
 comment on function core_service_may(text) is 'SEC-029: the service session''s account is live and lists this table. Used by the core_service policies.';
 
+-- The event is one this session's job wrote (outbox rows a job may see and touch).
+create function core_service_own_event(p_event bigint) returns boolean language sql stable security definer as $$
+  select p_event is not null and exists (select 1 from event_log e where e.id = p_event and e.actor_service = core_service_account())
+$$;
+comment on function core_service_own_event(bigint) is 'SEC-029: the event was written by this service session''s account.';
+
 -- Tables a service account may never be given.
 create function core_service_forbidden_table(p_table text) returns boolean language sql stable security definer as $$
   select p_table like '%special_category%'
@@ -203,7 +209,10 @@ begin
     if upd is not null then
       execute format('grant update (%s) on %I to core_service', upd, t.relname);
     end if;
-    if ins is not null or upd is not null then
+    if t.relname = 'outbox' then
+      -- Only the job's own messages: each must carry one of its events. Other messages stay unseen and untouched.
+      execute 'create policy core_service_access on outbox to core_service using (core_service_may(''outbox'') and core_service_own_event(event_id)) with check (core_service_may(''outbox'') and core_service_own_event(event_id))';
+    elsif ins is not null or upd is not null then
       execute format('create policy core_service_access on %I to core_service using (core_service_may(%L)) with check (core_service_may(%L))',
                      t.relname, t.relname, t.relname);
     else
@@ -430,7 +439,7 @@ grant select on core_service_account_review to core_app;
 
 do $$ declare f text; begin
   foreach f in array array['core_service_login_unsafe(text)', 'core_writer_kind()', 'core_outbox_stamp()', 'core_service_account()', 'core_service_live(text)', 'core_service_may(text)',
-                           'core_service_forbidden_table(text)', 'core_service_sync()', 'core_event_log_service()',
+                           'core_service_forbidden_table(text)', 'core_service_own_event(bigint)', 'core_service_sync()', 'core_event_log_service()',
                            'core_bp_task_no_service_decision()', 'core_service_gate(text, int, numeric)',
                            'core_service_append_event(text, text, uuid, date, jsonb)', 'core_autonomy_switch_audit()',
                            'core_register_service_account(text, text, uuid, text, text[], text[], int, numeric, date, date)'] loop
@@ -439,5 +448,6 @@ do $$ declare f text; begin
   end loop;
 end $$;
 grant execute on function core_service_account(), core_service_live(text), core_service_may(text) to core_app, core_service;
+grant execute on function core_service_own_event(bigint) to core_service;
 grant execute on function core_service_gate(text, int, numeric), core_service_append_event(text, text, uuid, date, jsonb) to core_service;
 grant execute on function core_register_service_account(text, text, uuid, text, text[], text[], int, numeric, date, date) to core_app;
