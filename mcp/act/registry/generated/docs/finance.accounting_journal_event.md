@@ -21,7 +21,7 @@ Draft a balanced manual journal for an accountant to post. Prepares a journal wi
 | `company_code` | string | yes | ≤ 40 characters | Code of the company, such as DEMO-UK. |
 | `accounting_date` | date | yes |  | The date the journal is accounted on (YYYY-MM-DD); it must fall in a fiscal period. |
 | `memo` | string |  | ≤ 500 characters | What the journal is for. |
-| `lines` | array | yes | ≥ 2 items | The journal lines; debits must equal credits. At most 100 lines: the SEC-006 row ceiling (security/autonomy/ceilings.csv) enforces it. |
+| `lines` | array | yes | ≥ 2 items; ≤ 100 items | The journal lines; debits must equal credits. At most 100 (the SEC-006 row ceiling in security/autonomy/ceilings.csv is the database backstop). |
 | `lines[].account_code` | string | yes | ≤ 40 characters | Ledger account code, such as 6100. |
 | `lines[].debit` | number |  | ≥ 0 | Debit amount in the company currency. |
 | `lines[].credit` | number |  | ≥ 0 | Credit amount in the company currency. |
