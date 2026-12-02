@@ -79,10 +79,10 @@ HR logs reads by humans and agents; Finance logs row changes.
 
 ### Counterparty bank account
 
-HR person_bank_account is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.
+The core person_bank_account (moved from HR by SEC-030) is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.
 
-- core: no table
-- hr `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during
+- core `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during, event_id
+- hr: no table
 - finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at
 - psa: no table
 
