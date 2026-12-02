@@ -921,7 +921,7 @@
     "In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.",
     "data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.",
     "The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.",
-    "Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.",
+    "Deleting one row from the operations export (private store) and rerunning with PIPELINE_SOURCE_DIR makes the tests fail with a message naming the broken count.",
     "A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red."
    ],
    "depends_on": [],
@@ -2533,7 +2533,7 @@
    ],
    "depends_on": [],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "connections",
    "recommended": false
   },
@@ -5815,7 +5815,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "connections",
    "recommended": false
   },
@@ -6782,7 +6782,7 @@
    "acceptance_criteria": [
     "Run against the private prototype integration events capture, the pack reproduces its check_results exactly",
     "ISU, API client and certificate checks store account and client ids only, never secrets or passwords, shown by a test",
-    "Every query in the pack uses an operation marked read-only in pipeline/source/workday_api_operations.csv, checked by a CI test",
+    "Every query in the pack uses an operation marked read-only in the operations export (private store since SEC-035), checked by a CI test",
     "Payroll and bank interfaces are tagged so their failures use the stricter red thresholds in checks.json"
    ],
    "depends_on": [

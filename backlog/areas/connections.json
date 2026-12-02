@@ -26,7 +26,7 @@
    ],
    "depends_on": [],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "CONN-002",
@@ -80,7 +80,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "CONN-004",

@@ -270,7 +270,6 @@ Owns: `connections/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | CONN-001 Tenant connections page: choose a tenant and authorise it | P1 | in_progress | yes |
-| 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | waits on CONN-001 |
-| 3 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | proposed | waits on CONN-001 |
-| 4 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
+| 1 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | in_progress | yes |
+| 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | yes |
+| 3 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
