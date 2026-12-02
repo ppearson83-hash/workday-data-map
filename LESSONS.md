@@ -225,3 +225,6 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A report about personal data should give the rule, the place and the length, never a masked value: even two letters plus the last one narrow a name down.
 - A header line can look like CSV and match a key pattern ("date of birth" in prose). Only treat text as a table when it has at least one data row.
 - Scrubbing replaces values with placeholder names; add the placeholder words to the allow list, or the second scan flags them.
+- Test a personal-data detector on the shapes real files come in, not the shape you wrote it for: one name column, Workday descriptors, US and month-name dates, JSON Lines, a byte-order mark, title lines above a CSV header, values used as JSON keys.
+- Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
+- Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.

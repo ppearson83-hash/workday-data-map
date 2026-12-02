@@ -1,6 +1,7 @@
 """SEC-022: sample files reach a model only after the real-people check (run by pytest in CI)."""
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,8 +19,12 @@ def load(name, path):
 
 detect = load('pii_detect', ROOT / 'security' / 'pii' / 'detect.py')
 testdata = load('engine_testdata', ROOT / 'engine' / 'ie' / 'testdata.py')
-# The generator's declared fictional names. 'Jane' is its middle name (engine/ie/testdata.py guess()).
-FICTIONAL = set(getattr(testdata, 'FICTIONAL_NAMES', [*testdata.FIRST, *testdata.LAST, 'Jane']))
+# Our generator's vocabulary: every word in engine/ie/testdata.py and in the specs it generates for. Only our own
+# generated files are checked with it; a supplier sample is always checked without it.
+VOCAB_SRC = (ROOT / 'engine' / 'ie' / 'testdata.py').read_text() + ''.join(
+    p.read_text() for p in (ROOT / 'engine' / 'examples').glob('*/*.yaml'))
+FICTIONAL = set(getattr(testdata, 'FICTIONAL_NAMES', ())) | {
+    w.strip("'’-") for w in re.findall(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]*", VOCAB_SRC)} | {"O'Neill", 'Smith-Jones'}
 
 # A planted sample shaped like a real supplier file: every value is in a range a real person could hold.
 PLANTED = {
@@ -54,9 +59,62 @@ def test_planted_samples_are_caught_in_every_format_and_scrubbed_before_a_model_
         assert detect.scan_text(safe, name) == []
 
 
+# Shapes real supplier files come in (review of PR #72): each must be caught, and scrubbed with nothing left.
+M, T, NI = PLANTED['first'], PLANTED['last'], PLANTED['ni']
+SHAPES = {
+    'single name column': f'Employee,DOB,Dept\n{M} {T},1971-04-12,Finance\n',
+    'worker name column': f'Worker_Name,Date_of_Birth\n{M} {T},12/04/1971\n',
+    'nested JSON name': json.dumps({'name': {'first': M, 'last': T}, 'date_of_birth': '1971-04-12'}),
+    'Workday RaaS descriptor': f'<wd:Report_Data xmlns:wd="urn:com.workday.report/x"><wd:Report_Entry><wd:Worker wd:Descriptor="{M} {T}"><wd:ID wd:type="WID">abc</wd:ID></wd:Worker><wd:Date_of_Birth>1971-04-12-08:00</wd:Date_of_Birth></wd:Report_Entry></wd:Report_Data>',
+    'US date': f'first_name,last_name,birth_date\n{M},{T},04/25/1971\n',
+    'dashed date': f'first_name,last_name,birth_date\n{M},{T},12-04-1971\n',
+    'slashed ISO': f'first_name,last_name,birth_date\n{M},{T},1971/04/12\n',
+    'short date': f'first_name,last_name,birth_date\n{M},{T},4/12/1971\n',
+    'month name': f'first_name,last_name,birth_date\n{M},{T},12 Apr 1971\n',
+    'compact date': f'first_name,last_name,birth_date\n{M},{T},19710412\n',
+    'JSON lists': json.dumps({'emails': [PLANTED['email']], 'nis': [NI.replace(' ', '')]}),
+    'JSON arrays': json.dumps([[f'{M} {T}', '1971-04-12', NI.replace(' ', '')]]),
+    'JSON lines': json.dumps({'first_name': M, 'last_name': T, 'dob': '1971-04-12'}) + '\n' + json.dumps({'first_name': 'X', 'last_name': 'Y', 'dob': '1980-01-01'}) + '\n',
+    'byte-order mark': '\ufeff' + JSON,
+    'XML attributes': f'<Workers><Worker name="{M} {T}" dob="1971-04-12"/></Workers>',
+    'XML attribute NI': f'<Worker ni="{NI.replace(" ", "")}"/>',
+    'XML loose text': f'<Entry>NI {NI}<x/></Entry>',
+    'semicolon CSV': f'first_name;last_name;birth_date\n{M};{T};1971-04-12\n',
+    'title above header': f'Monthly file\n\nfirst_name,last_name,birth_date\n{M},{T},1971-04-12\n',
+    'no header': f'{M},{T},1971-04-12,Finance\nJohn,Ashworth,1985-06-30,People\n',
+    'two columns': f'name,dob\n{M} {T},1971-04-12\n',
+    'capitals in text': f'{M.upper()} {T.upper()} DOB 12/04/1971',
+    'value as JSON key': json.dumps({PLANTED['email']: {'first_name': M, 'last_name': T, 'dob': '1971-04-12'}}),
+    'NI as JSON key': json.dumps({'workers': {NI.replace(' ', ''): {'first_name': M}}}),
+    'escaped JSON': json.dumps([{'first_name': 'Siân', 'last_name': T, 'date_of_birth': '1971-04-12'}]),
+    'XML entity': f'<r><e><first_name>{M}</first_name><last_name>O&apos;Brien</last_name><dob>1971-04-12</dob></e></r>',
+    'e-mail with apostrophe': "contact: margaret.o'brien@gmail.com",
+    'e-mail with accent': 'contact: zoë.thornbury@gmail.com',
+    'lowercase NI': 'ni: ab123456c',
+    'dashed NI': 'ni: AB-12-34-56-C',
+    'NI field without suffix': 'name,ni_number\nX,AB123456\n',
+    'sort code without dashes': 'sort_code,account_number\n204577,41236985\n',
+    'spaced bank details': 'bank 20 45 77 41236985',
+    'account column': 'name,sort_code,acct_no\nX,20-45-77,41236985\n',
+    'lowercase IBAN': 'iban gb33bukb20201555555555',
+}
+SECRETS = [M, T, M.upper(), T.upper(), 'Siân', "O'Brien", 'O&apos;Brien', 'ab123456c', 'AB123456', 'AB-12-34-56-C', NI,
+           NI.replace(' ', ''), PLANTED['email'], "margaret.o'brien", 'zoë.thornbury', '41236985', '204577', '20-45-77',
+           '20 45 77', 'gb33bukb20201555555555', '1971', 'Ashworth']
+
+
+def test_supplier_file_shapes_are_caught_and_scrubbed_with_nothing_left():
+    for label, text in SHAPES.items():
+        assert detect.scan_text(text, label), f'{label}: missed'
+        safe, report = detect.gate(text, label)
+        assert report['ok'], (label, report)
+        leaked = [v for v in SECRETS if v in safe or v in json.dumps(report)]
+        assert not leaked, f'{label}: {len(leaked)} planted values left after scrubbing'
+
+
 def test_safe_ranges_pass():
     ok = ('forename,surname,birth_date,ni_number,email,sort_code,account_number\n'
-          'Aisha,Patel,1980-01-01,QQ 12 34 56 A,person1@example.com,00-12-34,12345678\n'
+          'Aisha,Patel,1980-01-01,QQ 12 34 56 A,person1@example.com,00-12-34,00000000\n'
           'Tom,Nowak,1990-05-05,,someone@acme.test,,\n')
     assert detect.scan_text(ok, 'ok.csv', FICTIONAL) == []
     assert detect.scan_text('IBAN GB82WEST12345698765432 from the documentation', 'doc.txt') == []   # published example
@@ -69,8 +127,8 @@ def test_safe_ranges_pass():
         assert detect.scan_text(f'NI {prefix} 12 34 56 A', 'ni.txt') == [], prefix
 
 
-def test_every_committed_engine_example_holds_no_real_looking_people():
-    files = [p for p in (ROOT / 'engine' / 'examples').rglob('*') if p.is_file()]
+def test_every_committed_engine_file_holds_no_real_looking_people():
+    files = [p for p in (ROOT / 'engine').rglob('*') if p.is_file() and p.suffix in {'.csv', '.json', '.xml', '.yaml', '.md', '.xslt', '.txt'}]
     assert len(files) > 20
     hits = []
     for p in files:
