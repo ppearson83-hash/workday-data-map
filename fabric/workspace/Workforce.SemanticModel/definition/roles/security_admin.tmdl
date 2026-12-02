@@ -1,0 +1,28 @@
+/// Assigns roles; no HR data. Classes it can see: public. Generated from the core access model.
+role security_admin
+	modelPermission: read
+
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "security_admin" )
+		metadataPermission: none
+
+	tablePermission fact_assignment
+		metadataPermission: none
+
+	tablePermission fact_leave_request
+		metadataPermission: none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = public

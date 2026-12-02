@@ -1,0 +1,9 @@
+/// HR administrator: everything. Classes it can see: bank, compensation, contact, employment, gov_id, internal, public, special_category, statutory. Generated from the core access model.
+role hr_admin
+	modelPermission: read
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_admin" )
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = bank,compensation,contact,employment,gov_id,internal,public,special_category,statutory

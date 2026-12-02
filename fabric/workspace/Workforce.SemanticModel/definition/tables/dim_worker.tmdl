@@ -1,0 +1,227 @@
+/// dim_worker (gold). 209 rows in the run this was built from.
+table dim_worker
+	lineageTag: 13698965-9a77-5691-993a-2d056914fe1c
+
+	measure Hires = CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[hire_date], dim_date[date_key] ) )
+		formatString: 0
+		lineageTag: 7be68a51-8ea7-5e94-ae7a-de609ffe18ea
+
+	measure Leavers = CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[termination_date], dim_date[date_key] ) )
+		formatString: 0
+		lineageTag: 3720849e-426d-5e46-aa2a-45e6a6e965b2
+
+	/// Employment key. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 0b896d71-d506-5660-860d-86841394dc76
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Person key. Class: employment. Source: core.employment.person_id.
+	column person_id
+		dataType: string
+		isHidden
+		lineageTag: ffc58c97-3743-53a2-94c8-6e35f71a1597
+		summarizeBy: none
+		sourceColumn: person_id
+
+		annotation SensitivityClass = employment
+
+	/// Worker number. Class: employment. Source: core.employment.worker_number.
+	column worker_number
+		dataType: string
+		lineageTag: 433b426c-d731-596a-ab8d-220f0afd56be
+		summarizeBy: none
+		sourceColumn: worker_number
+
+		annotation SensitivityClass = employment
+
+	/// Public person id. Class: internal. Source: core.person.public_id.
+	column person_public_id
+		dataType: string
+		lineageTag: 4a0e8795-d0cd-50e4-919b-7474d5c561a5
+		summarizeBy: none
+		sourceColumn: person_public_id
+
+		annotation SensitivityClass = internal
+
+	/// Preferred name. Class: internal. Source: core.person.preferred_name.
+	column preferred_name
+		dataType: string
+		lineageTag: 4cd038dd-9ffc-55b4-91e4-fa5124ac36d4
+		summarizeBy: none
+		sourceColumn: preferred_name
+
+		annotation SensitivityClass = internal
+
+	/// Work email; also the sign-in name that row-level security matches. Class: internal. Source: core.person.work_email.
+	column work_email
+		dataType: string
+		lineageTag: 172bdefc-9c38-5879-9362-2279f72dedef
+		summarizeBy: none
+		sourceColumn: work_email
+
+		annotation SensitivityClass = internal
+
+	/// employee or contingent. Class: employment. Source: core.employment.worker_type.
+	column worker_type
+		dataType: string
+		lineageTag: 0f720f04-ebf3-5540-8f00-842afc5fc2b4
+		summarizeBy: none
+		sourceColumn: worker_type
+
+		annotation SensitivityClass = employment
+
+	/// Employment status. Class: employment. Source: core.employment.status.
+	column employment_status
+		dataType: string
+		lineageTag: e035ee16-3b05-5fd2-b4ac-eddea39f10de
+		summarizeBy: none
+		sourceColumn: employment_status
+
+		annotation SensitivityClass = employment
+
+	/// Hire date. Class: employment. Source: core.employment.hire_date.
+	column hire_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 9dad2d92-1207-59ce-a6f6-eced1184bbc7
+		summarizeBy: none
+		sourceColumn: hire_date
+
+		annotation SensitivityClass = employment
+
+	/// First hire date. Class: employment. Source: core.employment.original_hire_date.
+	column original_hire_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: afe8e53c-ec91-547d-8761-dc8087ac0d0e
+		summarizeBy: none
+		sourceColumn: original_hire_date
+
+		annotation SensitivityClass = employment
+
+	/// Termination date. Class: employment. Source: core.employment.termination_date.
+	column termination_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 7b76bc41-a2d5-599c-b2f5-bfb3a674ee60
+		summarizeBy: none
+		sourceColumn: termination_date
+
+		annotation SensitivityClass = employment
+
+	/// Primary employment of the person. Class: employment. Source: core.employment.is_primary.
+	column is_primary
+		dataType: boolean
+		lineageTag: 958a8ff7-46bc-5651-8a0a-2a41f495549d
+		summarizeBy: none
+		sourceColumn: is_primary
+
+		annotation SensitivityClass = employment
+
+	/// Date of birth (statutory class). Class: statutory. Source: core.person_statutory.date_of_birth.
+	column date_of_birth
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 3db08a2b-06f3-574b-b021-2c32df6de66b
+		summarizeBy: none
+		sourceColumn: date_of_birth
+
+		annotation SensitivityClass = statutory
+
+	/// Legal sex (statutory class). Class: statutory. Source: core.person_statutory.legal_sex.
+	column legal_sex
+		dataType: string
+		lineageTag: 0c0b1307-e808-5096-a37e-9065f3491220
+		summarizeBy: none
+		sourceColumn: legal_sex
+
+		annotation SensitivityClass = statutory
+
+	/// Current job profile. Class: employment. Source: core.assignment.job_profile_id.
+	column job_profile_id
+		dataType: string
+		isHidden
+		lineageTag: bf53fa42-f5b4-5d72-90e6-20bf6765223f
+		summarizeBy: none
+		sourceColumn: job_profile_id
+
+		annotation SensitivityClass = employment
+
+	/// Current supervisory org. Class: employment. Source: core.assignment.supervisory_org_id.
+	column supervisory_org_id
+		dataType: string
+		isHidden
+		lineageTag: ec289d85-d611-506a-8532-c83e22e234cd
+		summarizeBy: none
+		sourceColumn: supervisory_org_id
+
+		annotation SensitivityClass = employment
+
+	/// Current location. Class: employment. Source: core.assignment.location_id.
+	column location_id
+		dataType: string
+		isHidden
+		lineageTag: ba5b0dbf-2b57-55eb-9c1d-1878bfd0d49f
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SensitivityClass = employment
+
+	/// Current line manager's employment. Class: employment. Source: core.assignment.manager_employment_id.
+	column manager_employment_id
+		dataType: string
+		isHidden
+		lineageTag: 0ba3eb3b-d12c-57db-b9a3-0cd318661907
+		summarizeBy: none
+		sourceColumn: manager_employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Full or part time. Class: employment. Source: core.assignment.time_type.
+	column time_type
+		dataType: string
+		lineageTag: 1b993745-4084-5ecf-9f62-acb000879bd3
+		summarizeBy: none
+		sourceColumn: time_type
+
+		annotation SensitivityClass = employment
+
+	/// Current FTE. Class: employment. Source: core.assignment.fte.
+	column fte
+		dataType: decimal
+		lineageTag: 0148ea27-70c8-5c36-8ac3-c5a7c5d0e728
+		summarizeBy: none
+		sourceColumn: fte
+
+		annotation SensitivityClass = employment
+
+	/// Current company (from the company org membership). Class: employment. Source: core.org_unit.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 6f45e159-0fde-5289-bb31-032d4d394af5
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = employment
+
+	/// Current cost center. Class: employment. Source: core.org_assignment.org_unit_id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 4a64f6cb-edd7-5bb1-8bf7-5c09d6cd40b3
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = employment
+
+	partition dim_worker = entity
+		mode: directLake
+		source
+			entityName: dim_worker
+			expressionSource: 'DirectLake - WorkdayLakehouse'

@@ -1,0 +1,89 @@
+name: fabric
+# FAB-001/002 and STG-001: build the synthetic staging run from the core seed, check the shared staging contract,
+# rebuild the Microsoft Fabric items from it and fail if the committed fabric/workspace or fabric/out are stale.
+# Deploy (FAB-002) runs only by hand from main, in the `fabric` environment, so no fork or PR can reach its secrets.
+on:
+  pull_request:
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+  push:
+    branches: [main]
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Publish to the Fabric workspace and load the synthetic run (main only)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('fabric-pr-{0}', github.event.pull_request.number) || format('fabric-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      STAGING_RUN: /tmp/staging/demo-seed
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - run: pip install --require-hashes -r requirements.lock -q
+      - name: Build the synthetic staging run (STG-001)
+        run: |
+          createdb staging_fixture
+          staging/fixture/build.sh "$STAGING_RUN" -d staging_fixture
+      - name: Fabric items are up to date (FAB-001)
+        run: python3 fabric/build.py --staging "$STAGING_RUN" --check
+      - name: Tests
+        run: python3 -m pytest -q -p no:cacheprovider staging/tests fabric/tests
+      - name: Parameter file is valid for fabric-cicd
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fab" && "$RUNNER_TEMP/fab/bin/pip" install -q --require-hashes -r fabric/requirements-deploy.lock
+          "$RUNNER_TEMP/fab/bin/python" -c "from fabric_cicd._parameter._utils import validate_parameter_file as v; import sys; sys.exit(0 if v('fabric/workspace', ['Lakehouse','Notebook','SemanticModel'], 'demo') else 1)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: staging-demo-seed
+          path: /tmp/staging/demo-seed/
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: fabric
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: pip install -q --require-hashes -r fabric/requirements-deploy.lock
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: staging-demo-seed
+          path: staging-run
+      - name: Publish items and load the synthetic run (FAB-002)
+        env:
+          FABRIC_TENANT_ID: ${{ secrets.FABRIC_TENANT_ID }}
+          FABRIC_CLIENT_ID: ${{ secrets.FABRIC_CLIENT_ID }}
+          FABRIC_CLIENT_SECRET: ${{ secrets.FABRIC_CLIENT_SECRET }}
+          FABRIC_WORKSPACE_ID: ${{ vars.FABRIC_WORKSPACE_ID }}
+        run: python3 fabric/deploy.py --staging staging-run
