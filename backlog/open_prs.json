@@ -76,5 +76,17 @@
   "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
+ },
+ {
+  "number": 233,
+  "title": "migrate: open items through the blueprint document table (INT-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/233"
+ },
+ {
+  "number": 234,
+  "title": "Agents and activity in the local viewer (ACT-005)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
  }
 ]
