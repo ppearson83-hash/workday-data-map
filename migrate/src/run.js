@@ -130,6 +130,8 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
       if (rec.status !== 'pass') { report.periods.push(row); report.status = 'stopped'; report.stopped_at = period; return report; }
     }
     report.periods.push(row);
+    // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
+    console.error(`${period} ${r.status} lines=${r.source_lines} debit=${r.debit}`);
     if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
   }
   report.status = 'ok';
