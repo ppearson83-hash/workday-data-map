@@ -1,0 +1,29 @@
+{
+ "pack": "area_release_adoption",
+ "title": "Release and feature adoption (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-045",
+   "title": "X.509 certificates signed with SHA-1",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allCertificates"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allCertificates WHERE usesInvalidSignatureAlgorithmSHA1 = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "allCertificates boolean, tested in the WHERE; nothing of the certificate is selected. Expired SHA-1 certificates count too (the source has no 'in use' flag); read with HC-I-007."
+  }
+ ]
+}
