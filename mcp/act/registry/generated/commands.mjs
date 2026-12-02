@@ -113,6 +113,39 @@ export const REGISTRY = {
     examples: {"valid":{"given_name":"Ada","family_name":"Example","work_email":"ada.example@demo.invalid","job_profile_code":"ENG","supervisory_org_code":"SUP-018","hire_date":"2027-01-04","worker_type":"employee"},"variant":{"given_name":"Ben","family_name":"Example","work_email":"ben.example@demo.invalid","job_profile_code":"CON","supervisory_org_code":"SUP-018","hire_date":"2027-02-01","worker_type":"contingent"}},
     approval: {"tier":"human_only","approver":"The manager most members of the supervisory organisation report to","agent":"An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."},
   },
+  "hr/request_time_off": {
+    input_schema: {"type":"object","required":["plan_code","start_date","end_date"],"properties":{"plan_code":{"type":"string","maxLength":40},"start_date":{"type":"date"},"end_date":{"type":"date"},"employment_id":{"type":"string","maxLength":36},"comment":{"type":"string","maxLength":500}}},
+    validate: (input) => {
+    const e = [];
+    if (!input || typeof input !== 'object' || Array.isArray(input)) { e.push(`input must be an object`); } else {
+      if (input["plan_code"] === undefined || input["plan_code"] === null || input["plan_code"] === '') e.push(`input.plan_code is required`);
+      if (input["start_date"] === undefined || input["start_date"] === null || input["start_date"] === '') e.push(`input.start_date is required`);
+      if (input["end_date"] === undefined || input["end_date"] === null || input["end_date"] === '') e.push(`input.end_date is required`);
+      for (const k of Object.keys(input)) if (!["plan_code","start_date","end_date","employment_id","comment"].includes(k)) e.push(`input.${k} is not a field of this command`);
+      if (input["plan_code"] !== undefined && input["plan_code"] !== null) {
+        if (typeof input["plan_code"] !== 'string') e.push(`input.plan_code must be a string`);
+        else if (input["plan_code"].length > 40) e.push(`input.plan_code must be at most 40 characters`);
+      }
+      if (input["start_date"] !== undefined && input["start_date"] !== null) {
+        if (typeof input["start_date"] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input["start_date"]) || Number.isNaN(Date.parse(input["start_date"])) || new Date(input["start_date"] + 'T00:00:00Z').toISOString().slice(0, 10) !== input["start_date"]) e.push(`input.start_date must be a date (YYYY-MM-DD)`);
+      }
+      if (input["end_date"] !== undefined && input["end_date"] !== null) {
+        if (typeof input["end_date"] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input["end_date"]) || Number.isNaN(Date.parse(input["end_date"])) || new Date(input["end_date"] + 'T00:00:00Z').toISOString().slice(0, 10) !== input["end_date"]) e.push(`input.end_date must be a date (YYYY-MM-DD)`);
+      }
+      if (input["employment_id"] !== undefined && input["employment_id"] !== null) {
+        if (typeof input["employment_id"] !== 'string') e.push(`input.employment_id must be a string`);
+        else if (input["employment_id"].length > 36) e.push(`input.employment_id must be at most 36 characters`);
+      }
+      if (input["comment"] !== undefined && input["comment"] !== null) {
+        if (typeof input["comment"] !== 'string') e.push(`input.comment must be a string`);
+        else if (input["comment"].length > 500) e.push(`input.comment must be at most 500 characters`);
+      }
+    }
+    return e;
+  },
+    examples: {"valid":{"plan_code":"PTO","start_date":"2026-03-02","end_date":"2026-03-04"},"variant":{"plan_code":"PTO","start_date":"2026-05-11","end_date":"2026-05-12"},"out_of_policy":{"plan_code":"PTO","start_date":"2026-04-06","end_date":"2026-04-15"}},
+    approval: {"tier":"rule_completed","rule":"R-TOFF-001","approver":"The worker's manager, for a request the rule does not approve","agent":"An agent may submit after the person says go ahead; the rule or the manager completes it."},
+  },
   "psa/enter_time": {
     input_schema: {"type":"object","required":["project_code","work_date","hours"],"properties":{"project_code":{"type":"string","maxLength":40},"work_date":{"type":"date"},"hours":{"type":"number","minimum":0.25,"maximum":24},"is_billable":{"type":"boolean"},"comment":{"type":"string","maxLength":500}}},
     validate: (input) => {

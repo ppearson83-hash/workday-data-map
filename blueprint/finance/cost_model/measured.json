@@ -1,0 +1,20 @@
+{
+ "meta": {
+  "item": "AI-012",
+  "stand_in": true,
+  "measured_from": "reference runs with a stand-in model (mcp/act/trace_demo.mjs); measures the tracing path, not a real model",
+  "how_to_refresh": "node blueprint/finance/cost_model/measure.mjs, then python3 blueprint/finance/cost_model/build.py"
+ },
+ "processes": {
+  "hr/hire": {
+   "runs": 1,
+   "input_tokens_per_run": 1200,
+   "output_tokens_per_run": 300
+  },
+  "psa/enter_time": {
+   "runs": 3,
+   "input_tokens_per_run": 1200,
+   "output_tokens_per_run": 300
+  }
+ }
+}

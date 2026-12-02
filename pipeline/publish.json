@@ -31,7 +31,8 @@
       "design.mjs",
       "ui.js",
       "example.html",
-      "example.mjs"
+      "example.mjs",
+      "chrome.json"
     ],
     "explorer": [
       "core.js",

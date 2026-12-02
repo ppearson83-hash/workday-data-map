@@ -33,11 +33,7 @@
     "supabase_mau_overage": {"value": 0.00325, "unit": "USD per MAU", "plan": "Supabase Pro", "source": "https://supabase.com/pricing", "read_on": "2026-12-01"},
     "neon_launch_cu_hour": {"value": 0.106, "unit": "USD per CU-hour", "plan": "Neon Launch", "source": "https://neon.com/pricing", "read_on": "2026-12-01"},
     "neon_launch_storage": {"value": 0.35, "unit": "USD per GB-month", "plan": "Neon Launch", "source": "https://neon.com/pricing", "read_on": "2026-12-01"},
-    "github_actions_linux_minute": {"value": 0.006, "unit": "USD per minute, standard Linux 2-core runner, private repository", "plan": "GitHub Actions", "source": "https://docs.github.com/en/billing/concepts/product-billing/github-actions", "read_on": "2026-12-01"},
-    "claude_haiku_5_5": {"value": {"input": 0.10, "cache_write_5m": 0.125, "cache_read": 0.01, "output": 0.50}, "unit": "USD per million tokens, prompts up to 100,000 tokens", "plan": "Claude API, Claude Haiku 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
-    "claude_sonnet_5_5": {"value": {"input": 2.00, "cache_write_5m": 2.50, "cache_read": 0.10, "output": 10.00}, "unit": "USD per million tokens", "plan": "Claude API, Claude Sonnet 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
-    "claude_opus_5_5": {"value": {"input": 4.00, "cache_write_5m": 5.00, "cache_read": 0.20, "output": 20.00}, "unit": "USD per million tokens", "plan": "Claude API, Claude Opus 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
-    "claude_batch_discount": {"value": 0.50, "unit": "share of every token price paid on the Batch API", "plan": "Claude API Batch", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"}
+    "github_actions_linux_minute": {"value": 0.006, "unit": "USD per minute, standard Linux 2-core runner, private repository", "plan": "GitHub Actions", "source": "https://docs.github.com/en/billing/concepts/product-billing/github-actions", "read_on": "2026-12-01"}
   },
   "unsuitable_for_production": {
     "Cloudflare Workers Free": "10 ms CPU and 50 outbound fetches per request (docs/HOSTING.md): a payroll-period file, a posting batch or an integration run cannot finish inside one request.",
@@ -80,20 +76,6 @@
       {"up_to_headcount": 500, "supabase": "micro", "neon_cu": 0.25},
       {"up_to_headcount": 1000, "supabase": "small", "neon_cu": 0.5},
       {"up_to_headcount": 2500, "supabase": "medium", "neon_cu": 1.0}
-    ]
-  },
-  "ai_processes": {
-    "note": "Format AI-012 fills in. Token counts are per call and assumed until AI-011 traces measure them. Set ai_enabled to false for the no-model cost.",
-    "ai_enabled": true,
-    "rows": [
-      {"process": "question_answered", "module": "platform", "per": "employee_month", "instances": 5, "calls_per_instance": 4, "model": "claude_sonnet_5_5", "input": 500, "cache_write": 3000, "cache_read": 6000, "output": 500, "batch": false, "status": "assumed"},
-      {"process": "time_entry", "module": "psa", "per": "employee_month", "instances": 4.33, "calls_per_instance": 1, "model": "claude_haiku_5_5", "input": 2500, "cache_write": 0, "cache_read": 0, "output": 300, "batch": false, "status": "assumed"},
-      {"process": "hire", "module": "hr", "per": "employee_month", "instances": 0.0167, "calls_per_instance": 10, "model": "claude_sonnet_5_5", "input": 8000, "cache_write": 0, "cache_read": 0, "output": 1500, "batch": false, "status": "assumed"},
-      {"process": "expense_report", "module": "finance", "per": "employee_month", "instances": 0.5, "calls_per_instance": 2, "model": "claude_haiku_5_5", "input": 4000, "cache_write": 0, "cache_read": 0, "output": 600, "batch": false, "status": "assumed"},
-      {"process": "supplier_invoice", "module": "finance", "per": "employee_month", "instances": 1.5, "calls_per_instance": 3, "model": "claude_sonnet_5_5", "input": 6000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
-      {"process": "customer_invoice_draft", "module": "finance", "per": "employee_month", "instances": 0.3, "calls_per_instance": 2, "model": "claude_sonnet_5_5", "input": 5000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
-      {"process": "bank_line_matching", "module": "finance", "per": "employee_month", "instances": 0.15, "calls_per_instance": 1, "model": "claude_haiku_5_5", "input": 10000, "cache_write": 0, "cache_read": 0, "output": 2000, "batch": true, "status": "assumed"},
-      {"process": "month_end_close", "module": "finance", "per": "month", "instances": 1, "calls_per_instance": 50, "model": "claude_opus_5_5", "input": 30000, "cache_write": 0, "cache_read": 0, "output": 3000, "batch": false, "status": "assumed"}
     ]
   },
   "rungs": {

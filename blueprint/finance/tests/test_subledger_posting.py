@@ -15,7 +15,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 FIN = ROOT / 'blueprint' / 'finance'
 CO = '5eed0000-0000-4000-8000-000000000001'
-NAMES = ('acct', 'ctrl', 'buyer')
+CO2 = '5eed0000-0000-4000-8000-000000000002'
+NAMES = ('acct', 'ctrl', 'buyer', 'acct_us')
 PEOPLE = {n: (str(uuid.uuid4()), str(uuid.uuid4())) for n in NAMES}
 
 
@@ -71,18 +72,31 @@ def db():
                 select '{p}', '{p}', daterange('2020-01-01', null), id from e;""")
         d.run(f"""insert into role_assignment (position_id, role_code, scope) values
                     ('{pid('acct')}', 'finance_accountant', 'all'), ('{pid('ctrl')}', 'finance_controller', 'all')""")
+        # acct_us holds finance_accountant for DEMO-US only; DEMO-CA is a second company it cannot see.
+        d.run(f"""insert into org_unit (id, org_type, code, name, company_id)
+                      values ('5eed0000-0000-4000-8000-0000000000b1', 'company', 'DEMO-US-ORG', 'Demo US', '{CO}');
+                    insert into role_assignment (position_id, role_code, scope, org_unit_id)
+                      values ('{pid('acct_us')}', 'finance_accountant', 'org', '5eed0000-0000-4000-8000-0000000000b1');
+                    insert into company (id, code, name, base_currency, country)
+                      values ('{CO2}', 'DEMO-CA', 'Demo Canada', 'USD', 'CA');
+                    insert into fiscal_year (id, company_id, code, starts_on, ends_on)
+                      values ('5eed0000-0000-4000-8000-0000000000f2', '{CO2}', 'FY2026', '2026-01-01', '2026-12-31');
+                    insert into fiscal_period (company_id, fiscal_year_id, year, period, starts_on, ends_on, status)
+                      select '{CO2}', '5eed0000-0000-4000-8000-0000000000f2', 2026, m, make_date(2026, m, 1),
+                             (make_date(2026, m, 1) + interval '1 month - 1 day')::date, case when m < 12 then 'closed' else 'open' end
+                        from generate_series(1, 12) m;""")
         yield d
     finally:
         subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)'])
 
 
-def customer_invoice(db, lines=None, number=None):
-    inv = str(uuid.uuid4())
+def customer_invoice(db, lines=None, number=None, company='DEMO-US', day='current_date', inv=None):
+    inv = inv or str(uuid.uuid4())
     lines = lines or [{'amount': 1200, 'category': 'consulting', 'description': 'Implementation',
                        'dimensions': {'project': 'PRJ-001', 'cost_center': 'CC100'}},
                       {'amount': 300.5, 'category': 'consulting', 'description': 'Training',
                        'dimensions': {'project': 'PRJ-001', 'cost_center': 'CC300'}}]
-    return db.run(f"""select fin_stub_psa_invoice_event('{inv}', '{number or 'INV-' + inv[:6]}', 'DEMO-US', current_date,
+    return db.run(f"""select fin_stub_psa_invoice_event('{inv}', '{number or 'INV-' + inv[:6]}', '{company}', {day},
                                                          'C-0042', '{json.dumps(lines)}')""")
 
 
@@ -255,3 +269,98 @@ def test_the_stub_is_only_a_caller_of_the_intake():
     code = '\n'.join(l for l in stub.splitlines() if not l.lstrip().startswith('--')).lower()
     assert 'create table' not in code and 'insert into' not in code and 'fin_accept_subledger_event(' in code
     assert 'psa_invoice_events' not in (FIN / 'schema.sql').read_text()
+
+
+# ---- security review round 1 -----------------------------------------------------------------------------------------
+
+def test_one_bad_event_never_stops_the_run_and_rules_name_only_invoice_events(db):
+    r = db.as_person('ctrl', """select fin_set_posting_rule('{"rule_code": "bad", "event_type": "manual.entry", "basis": "line",
+        "side": "debit", "account_code": "6400"}')""", check=False)
+    assert r.returncode != 0 and 'fin_posting_rule_event_type_check' in r.stderr
+    r = db.run("""select fin_accept_subledger_event('{"specversion": "1.0", "id": "x1", "source": "/x", "type": "manual.entry",
+                  "data": {}}')""", check=False)
+    assert r.returncode != 0 and 'not manual.entry' in r.stderr
+    closed = customer_invoice(db, [{'amount': 3, 'category': 'consulting'}], day="'2026-03-15'")   # March is closed
+    good = customer_invoice(db, [{'amount': 4, 'category': 'consulting'}])
+    out = db.post()
+    assert out['posted'] >= 1 and [e['event_id'] for e in out['exceptions']] == [closed]
+    assert db.run(f"select status from fin_subledger_event where id = '{good}'") == 'posted'
+    assert 'closed' in db.run(f"select status_reason from fin_subledger_event where id = '{closed}'")
+
+
+def test_the_same_document_is_accepted_once_whatever_the_id_or_source(db):
+    inv = str(uuid.uuid4())
+    customer_invoice(db, [{'amount': 8, 'category': 'consulting'}], inv=inv, number='INV-ONCE')
+    other_id = {'specversion': '1.0', 'id': 'another-id', 'source': '/psa/billing-v2', 'type': 'customer_invoice.approved',
+                'data': {'company_code': 'DEMO-US', 'accounting_date': str(db.run('select current_date')), 'currency': 'USD',
+                         'document': {'kind': 'customer_invoice', 'id': inv, 'number': 'INV-ONCE'},
+                         'lines': [{'amount': 8, 'category': 'consulting'}]}}
+    r = db.run(f"select fin_accept_subledger_event('{json.dumps(other_id)}')", check=False)
+    assert r.returncode != 0 and 'already accepted under another event' in r.stderr
+    assert db.run(f"select count(*) from fin_subledger_event where data -> 'document' ->> 'id' = '{inv}'") == '1'
+
+
+def test_reconciliation_follows_the_rule_version_each_event_posted_with(db):
+    db.post()
+    rec = lambda: {r['account_code']: r for r in json.loads(db.as_person(
+        'acct', f"select json_agg(r) from fin_subledger_reconciliation('{CO}') r").stdout.strip())}
+    before = rec()
+    db.as_person('ctrl', """select fin_set_posting_rule('{"rule_code": "ar_control", "account_code": "1100", "reason": "test"}')""")
+    try:
+        after = rec()
+        # Posted invoices stay on 1200, the account their rule version used; only the unposted (closed-period) event
+        # moves to where today's rules would post it.
+        assert after['1200']['ledger_balance'] == before['1200']['ledger_balance'] and after['1200']['unposted_events'] == 0
+        assert float(after['1200']['difference']) == -25          # only the deliberate manual journal
+        assert float(after['1100']['subledger_total']) == 3 and after['1100']['unposted_events'] == 1
+    finally:
+        db.as_person('ctrl', """select fin_set_posting_rule('{"rule_code": "ar_control", "account_code": "1200", "reason": "back"}')""")
+
+
+def test_a_role_scoped_to_one_company_sees_and_posts_only_that_company(db):
+    ev = customer_invoice(db, [{'amount': 6, 'category': 'consulting'}], company='DEMO-CA')
+    assert db.post(who='acct_us')['posted'] == 0
+    assert db.run(f"select status from fin_subledger_event where id = '{ev}'") == 'pending'
+    r = db.as_person('acct_us', f"select * from fin_subledger_reconciliation('{CO2}')", check=False)
+    assert r.returncode != 0 and 'needs a finance role' in r.stderr
+    assert db.as_person('acct_us', "select count(*) from fin_posting_exceptions() where company_code = 'DEMO-CA'").stdout.strip() == '0'
+    assert db.post()['posted'] >= 1
+
+
+def test_the_subledger_path_and_intake_core_are_not_reachable_by_the_app(db):
+    for f in ('fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean)', 'fin_accept_subledger_event_core(jsonb)',
+              'fin_accept_subledger_event(jsonb)', 'fin_emit_document_event(uuid)', 'fin_subledger_plan(fin_subledger_event, jsonb)'):
+        assert db.run(f"select has_function_privilege('core_app', '{f}', 'execute')") == 'f', f
+    callers = db.run("""select string_agg(p.proname, ',' order by p.proname) from pg_proc p
+                         where p.prosrc ~ 'fin_post_journal_core\\([^;]*, *true\\)'""")
+    assert callers == 'fin_post_subledger_events'
+
+
+def test_a_subledger_journal_is_not_reversed_around_its_event(db):
+    j = db.run("select journal_id from fin_subledger_event where status = 'posted' limit 1")
+    r = db.as_person('acct', f"select fin_reverse_journal('{j}', 'try')", check=False)
+    assert r.returncode != 0 and 'sub-ledger corrects it' in r.stderr
+
+
+def test_an_expired_dimension_value_is_refused(db):
+    db.run("""insert into dimension_value (dimension_type, code, name, project_id, valid_from, valid_to)
+              values ('project', 'PRJ-OLD', 'Old project', gen_random_uuid(), '2020-01-01', '2021-01-01')""")
+    r = db.run(f"""select fin_stub_psa_invoice_event('{uuid.uuid4()}', 'OLD', 'DEMO-US', current_date, 'C-0042',
+                   '[{{"amount": 1, "dimensions": {{"project": "PRJ-OLD"}}}}]')""", check=False)
+    assert r.returncode != 0 and 'no project value PRJ-OLD' in r.stderr
+
+
+def test_an_approved_supplier_invoice_becomes_an_event_when_the_poster_runs(db):
+    doc = str(uuid.uuid4())
+    db.run(f"""insert into document (id, doc_type, company_id, party_id, number, doc_date, currency, total, created_by, created_by_type)
+               values ('{doc}', 'supplier_invoice', '{CO}', '5eed0000-0000-4000-8000-0000000000e2', 'SI-AUTO', current_date,
+                       'USD', 12, '{pid('buyer')}', 'human');
+               insert into document_line (id, document_id, line_no, category_id, amount)
+                 values ('{doc}', '{doc}', 1, (select id from category where code = 'software'), 12);
+               insert into line_dimension values ('{doc}', 'cost_center', (select id from dimension_value where code = 'CC300'), 1);""")
+    db.as_person('acct', f"select fin_submit_for_approval('{doc}')")
+    task = db.run(f"""select t.id from bp_task t join fin_document_approval b on b.bp_instance_id = t.bp_instance_id
+                      where b.document_id = '{doc}' and t.status = 'open'""")
+    db.as_person('ctrl', f"select fin_decide('{task}', 'approved')")
+    db.post()
+    assert db.run(f"""select status from fin_subledger_event where data -> 'document' ->> 'id' = '{doc}'""") == 'posted'
