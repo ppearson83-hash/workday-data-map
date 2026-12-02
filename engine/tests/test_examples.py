@@ -2,12 +2,14 @@
 Rebuilds every example and checks: the two build targets agree, the output meets the supplier spec (CSV, JSON or XML,
 one report shape), every catalog column the spec relies on still exists, and every artefact is pinned to the map version."""
 import copy, gzip, json, os, sys
+from decimal import Decimal
 import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from ie import build, catalog, mapver, runtime, validate
+from lxml import etree
+from ie import build, catalog, mapver, runtime, testdata, validate, xslt
 
 EX = os.path.join(os.path.dirname(__file__), '..', 'examples')
-EXAMPLES = ('papdis', 'scim')
+EXAMPLES = ('papdis', 'scim', 'census')
 # Known, documented spec violations per example. Both come from the synthetic 'Not Known Value' row: a Workday value
 # with no supplier code is sent blank and reported as an exception for HR to correct (PAPDIS Gender, SCIM active).
 EXPECTED = {'papdis': {('Gender', 'mandatory field is blank')},
@@ -44,6 +46,109 @@ def test_scim():
     assert r['pattern'] == 'raas_external_pull' and r['summary']['by_kind'] == {'workday': 12}
     # INT-003: the SCIM JSON output is validated against its spec in the test run
     assert t['validation']['format'] == 'json' and t['validation']['records'] == 6
+
+
+def test_census():
+    r, t = check('census')
+    assert r['pattern'] == 'eib_outbound' and t['runtime_vs_xslt'] == 'identical'
+    assert t['validation'] == {'format': 'csv', 'status': 'pass', 'records': 6, 'issues': []}
+    lines = open(os.path.join(r['out'], 'test', 'output_runtime.csv'), newline='').read().split('\r\n')[:-1]
+    assert lines[0].startswith('H,') and lines[-1].startswith('T,') and all(l.startswith('D,') for l in lines[1:-1])
+    details = [l.split(',') for l in lines[1:-1]]
+    _, count, total = lines[-1].split(',')
+    assert int(count) == len(details) == 6
+    assert total == f"{sum(Decimal(d[5]) for d in details):.2f}"
+
+
+# ---------------------------------------------------------------- INT-004: header and trailer records
+def census():
+    folder = os.path.join(EX, 'census')
+    spec = yaml.safe_load(open(os.path.join(folder, 'spec.yaml')))
+    mapping = yaml.safe_load(open(os.path.join(folder, 'out', 'mapping.yaml')))
+    params = yaml.safe_load(open(os.path.join(folder, 'decisions.yaml')))['test_parameters']
+    xsl = etree.XSLT(etree.parse(os.path.join(folder, 'out', 'build', 'transform.xslt')))
+    name = build.report_name(spec)
+
+    def both(entries):
+        rt = runtime.render(spec, mapping, entries, params)
+        refs = {r['alias']: r['source'].get('reference', False) for r in mapping['fields'] if r['source']['kind'] == 'workday'}
+        xo = bytes(xsl(etree.fromstring(testdata.to_xml(entries, refs, name).encode()),
+                       **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})).decode()
+        assert xo == rt, 'runtime and XSLT disagree'
+        return rt
+    return spec, mapping, both
+
+
+def trailer(text):
+    return text.split('\r\n')[-2].split(',')
+
+
+def test_changing_a_detail_row_changes_the_trailer_in_both_targets():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 6, spec=spec)
+    before = trailer(both(entries))
+    entries[2]['annual_salary'] = f"{Decimal(entries[2]['annual_salary']) + Decimal('1000.25'):.2f}"
+    after = trailer(both(entries))
+    assert Decimal(after[2]) - Decimal(before[2]) == Decimal('1000.25') and after[1] == before[1]
+    entries.append(dict(entries[0], employee_id='E99999', annual_salary='50000'))
+    added = trailer(both(entries))
+    assert added[1] == '7' and Decimal(added[2]) - Decimal(after[2]) == Decimal('50000.00')
+
+
+def test_blank_and_unformatted_detail_amounts_total_the_same_in_both_targets():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 4, spec=spec)
+    entries[0]['annual_salary'], entries[1]['annual_salary'] = '', '42000.1'   # blank skipped; 42000.1 written as 42000.10
+    text = both(entries)
+    assert trailer(text)[2] == f"{sum(Decimal(e['annual_salary']) for e in entries[1:]):.2f}"
+    rep = validate.validate(spec, text)
+    assert {(i['field'], i['error']) for i in rep['issues']} == {('AnnualSalary', 'mandatory field is blank')}
+
+
+def test_validator_catches_a_trailer_that_does_not_match_the_details():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 3, spec=spec)
+    lines = both(entries).split('\r\n')
+    t = lines[-2].split(',')
+    lines[-2] = ','.join([t[0], '4', f"{Decimal(t[2]) + 1:.2f}"])
+    got = {(i['field'], i['error'].split(' does not')[0]) for i in validate.validate(spec, '\r\n'.join(lines))['issues']}
+    assert got == {('RecordCount', '4'), ('TotalAnnualSalary', f"{Decimal(t[2]) + 1:.2f}")}
+
+
+def test_fixed_width_header_and_trailer_agree_in_both_targets():
+    spec, mapping, _ = census()
+    spec = copy.deepcopy(spec)
+    spec['format'] = {'type': 'fixed', 'line_ending': 'crlf'}
+    widths = {'record_type': 1, 'policy_number': 12, 'file_date': 8, 'employee_id': 10, 'surname': 20, 'forename': 15,
+              'date_of_birth': 8, 'annual_salary': 12, 'record_count': 8, 'total_salary': 15}
+    for rec in spec['records']:
+        for f in rec['fields']:
+            f['position'] = {'length': widths[f['id']]}
+            if f['id'] in ('annual_salary', 'record_count', 'total_salary'):
+                f['pad'] = 'zero'
+    entries, refs = testdata.generate(mapping, 5, spec=spec)
+    params = yaml.safe_load(open(os.path.join(EX, 'census', 'decisions.yaml')))['test_parameters']
+    rt = runtime.render(spec, mapping, entries, params)
+    name = build.report_name(spec)
+    xsl = etree.XSLT(etree.fromstring(xslt.compile_xslt(spec, mapping, name).encode()))
+    xo = bytes(xsl(etree.fromstring(testdata.to_xml(entries, refs, name).encode()),
+                   **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})).decode()
+    assert xo == rt
+    lines = rt.split('\r\n')[:-1]
+    assert [len(l) for l in lines] == [21] + [66] * 5 + [24]
+    assert lines[-1][1:9] == '00000005'
+    assert Decimal(lines[-1][9:]) == sum(Decimal(l[54:66]) for l in lines[1:-1])
+
+
+def test_spec_needs_one_detail_record():
+    spec, _, _ = census()
+    spec = copy.deepcopy(spec)
+    spec['records'][1]['occurs'] = 'once'
+    try:
+        runtime.layout(spec)
+        raise AssertionError('expected a failure')
+    except ValueError as e:
+        assert 'exactly one repeating' in str(e)
 
 
 # ---------------------------------------------------------------- INT-012: map version pin

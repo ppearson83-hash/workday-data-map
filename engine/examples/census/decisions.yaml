@@ -1,0 +1,7 @@
+# Analyst decisions for the census build: the two header values are per run, not per worker.
+fields:
+  policy_number: {source: {kind: parameter, name: policy_number}, note: "Issued by the insurer; held on the integration as a launch parameter"}
+  file_date:     {source: {kind: parameter, name: census_date}, transform: [{op: date, to: YYYYMMDD}], note: "Prompt on the report (as-of date)"}
+test_parameters:
+  policy_number: "GRP-0042"
+  census_date: "2026-12-01"
