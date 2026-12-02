@@ -34,10 +34,29 @@ def test_each_target_column_exactly_once(con):
     psa = mc.sql_tables(open(mc.PSA_SQL, encoding='utf-8').read(), upper=True)
     assert len(psa) == len(re.findall(r'CREATE TABLE', open(mc.PSA_SQL, encoding='utf-8').read()))
     assert keys(con, 'psa') == {(t, c) for t, cs in psa.items() for c in cs}
-    with open(mc.HR_MAP, newline='', encoding='utf-8') as f:
-        firsts = {re.match(r'[a-z_]+(?:/[a-z_]+)?', r['target_table']).group(0) for r in csv.DictReader(f)}
-    hr = keys(con, 'hr')
-    assert {c for _, c in hr} == {'*'} and firsts <= {t for t, _ in hr}
+    # MAP-031: HR is column by column too, from blueprint/hr/schema.sql and the core tables HR owns
+    hr = mc.hr_tables()
+    assert keys(con, 'hr') == {(t, c) for t, cs in hr.items() for c in cs}
+    assert {'person', 'employment', 'assignment', 'position', 'compensation', 'leave_request'} <= set(hr)
+    assert '*' not in {c for _, c in keys(con, 'hr')}
+
+
+def test_hr_per_table_percentage_and_side_records(con):
+    rows = con.execute("""select target_table, count(*) n, count(*) filter (where feed_type <> 'none') fed from mig
+        where area = 'hr' and not generated group by 1""").fetchall()
+    assert len(rows) >= 20 and all(0 <= fed <= n for _, n, fed in rows)
+    assert any(fed for _, _, fed in rows)
+    # a matched worker field comes from the worker's own sections, never a side record (MAP-031 HR_SIDE)
+    paths = [p for p, in con.execute("select response_field from mig where area = 'hr' and feed_type = 'web_service'").fetchall()]
+    assert paths and not any(re.search(mc.HR_SIDE, p) for p in paths)
+    hire = con.execute("select response_field from mig where area = 'hr' and target_table = 'employment' and target_column = 'hire_date'").fetchone()[0]
+    assert hire.endswith('/Worker_Status_Data/Hire_Date')
+
+
+def test_finance_and_psa_counts_unchanged_by_map031(con):
+    got = dict(con.execute("""select area, count(*) filter (where feed_type <> 'none' and not generated) from mig
+        where area in ('finance', 'psa') group by 1""").fetchall())
+    assert got == {'finance': 78, 'psa': 129}
 
 
 def test_allowed_values(con):

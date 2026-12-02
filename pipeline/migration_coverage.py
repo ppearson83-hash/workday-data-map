@@ -2,9 +2,10 @@
 
     python3 pipeline/migration_coverage.py data
 
-One row per target column of the Finance schema (blueprint/finance/schema.sql) and the PSA schema
-(kb/snapshot/psa/data_model/postgres_schema.sql), and one row per target table named in the HR KB's
-target_schema_mapping.csv (the HR mapping is at table level, so those rows have target_column '*'). Each row says
+One row per target column of the Finance schema (blueprint/finance/schema.sql), the PSA schema
+(kb/snapshot/psa/data_model/postgres_schema.sql) and the HR schema (blueprint/hr/schema.sql plus the shared core tables
+in blueprint/core/migrations whose comment names HR as owner, MAP-031). The HR KB's target_schema_mapping.csv says
+which Workday objects feed each HR target table; each HR column is then matched like a PSA one. Each row says
 what would feed the column in a migration from Workday:
 
   web_service   a response field of an essential Get operation (data/api_fields.parquet, MAP-019)
@@ -99,12 +100,13 @@ class Sources:
                 out.append(o)
         return out
 
-    def match(self, column, wd_tables, wd_column=None):
-        """(feed, op_id, field_path, workday_table, workday_column, basis) for one target column, or None."""
+    def match(self, column, wd_tables, wd_column=None, skip=None):
+        """(feed, op_id, field_path, workday_table, workday_column, basis) for one target column, or None.
+        skip: a regex of response-field paths that describe something other than the record (HR_SIDE)."""
         keys = {norm(column)} | ({norm(wd_column)} if wd_column else set())
         keys.discard('')
         for o in self.ops_for(wd_tables):
-            hits = sorted((len(p), p) for n, p in self.fields[o] if n in keys)
+            hits = sorted((len(p), p) for n, p in self.fields[o] if n in keys and not (skip and re.search(skip, p)))
             if hits:
                 return 'web_service', o, hits[0][1], '', '', 'api_field'
         for t in sorted(wd_tables):
@@ -192,31 +194,71 @@ def psa(src):
     return out
 
 
+HR_SQL = [os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')]
+CORE_SQL = os.path.join(ROOT, 'blueprint', 'core', 'migrations')
+# HR tables the new system fills itself: history projections, audit and search stores, settings and exceptions.
+HR_SYSTEM = {'approval_setting': 'Setting of the new system', 'manager_source_exception': 'Exception list the new system keeps',
+             'field_sensitivity': 'Register of the new system', 'access_log': 'New audit stream',
+             'doc_chunk': 'New: search index of documents'}
+# Get_Workers returns many worker sub-records whose common field names (status, currency, code) describe the
+# sub-record, not the worker: a development item's status is not the employment status. HR matches keep only the
+# record's own sections, and leave out the plan and side records inside them. HR only, so Finance and PSA stay as
+# they were.
+HR_SIDE = (r'/Worker_Data/(?!(?:Worker_ID|User_ID|Employment_Data|Compensation_Data|Personal_Data|Organization_Data)\b)'
+           r'|^/Response_Data/Calculated_Time_Block|Military_Service|Stock_Plan|Commission_Plan|Bonus_Plan|Allowance_Plan|Payroll_Reporting|Related_Person')
+HR_GENERATED = GENERATED | {'event_id', 'recorded_during', 'bp_instance_id', 'bp_task_id', 'source_request_id', 'leave_request_id'}
+
+
+def hr_tables():
+    """{table: [columns]} for HR: blueprint/hr/schema.sql and the shared core tables whose comment names HR as owner,
+    with every ALTER TABLE ... ADD COLUMN applied (security/sensitivity/columns.py reads the DDL)."""
+    sys.path.insert(0, os.path.join(ROOT, 'security', 'sensitivity'))
+    import columns as C
+    core, owners = {}, {}
+    for f in sorted(os.listdir(CORE_SQL)):
+        if f.endswith('.sql'):
+            text = open(os.path.join(CORE_SQL, f), encoding='utf-8').read()
+            C.columns_in(text, core)
+            for m in re.finditer(r"comment on table (\w+) is '[^']*?\(owner: ?(\w+)", text, re.I):
+                owners[m.group(1)] = m.group(2)
+    out = {t: cs for t, cs in core.items() if owners.get(t, '').lower() == 'hr'}
+    hr_only = {}
+    for f in HR_SQL:
+        C.columns_in(open(f, encoding='utf-8').read(), hr_only)
+    assert not set(hr_only) & set(out), 'an HR table is defined both in the core and in blueprint/hr'
+    out.update(hr_only)
+    return out
+
+
 def hr(src):
+    """One row per HR target column. The HR KB maps Workday objects to target tables (target_schema_mapping.csv);
+    each column is matched against the Get operations and catalog columns of those objects, as for PSA."""
     with open(HR_MAP, newline='', encoding='utf-8') as f:
         rows = list(csv.DictReader(f))
-    objs = defaultdict(list)
+    objs = defaultdict(set)
     for r in rows:
         text = r['target_table']
         while re.search(r'\([^()]*\)', text):
             text = re.sub(r'\([^()]*\)', ' ', text)
         for piece in re.split(r'\s*(?:\+| or | / )\s*', text):
-            m = re.match(r'[a-z_]+(?:/[a-z_]+)?', piece.strip())
+            m = re.match(r'[a-z_]+', piece.strip())
             if m:
-                objs[m.group(0)].append(r['workday_table_or_object'])
+                objs[m.group(0)].add(r['workday_table_or_object'])
     out = []
-    for t in sorted(objs):
-        wd = sorted(set(objs[t]))
-        ops = src.ops_for(set(wd))
-        cat = [x for x in wd if x in src.tables]
-        if ops:
-            out.append(row('hr', t, '*', False, ', '.join(wd), 'web_service', ops[0], basis='api_operation',
-                           note=f'Table-level: {len(src.fields[ops[0]])} response fields of {ops[0]}'))
-        elif cat:
-            out.append(row('hr', t, '*', False, ', '.join(wd), 'data_lake', wd_table=cat[0], basis='catalog_table',
-                           note='Table-level: catalog table readable through the Data Lake'))
-        else:
-            out.append(row('hr', t, '*', t == 'event_log', ', '.join(wd), note='Table-level: no essential operation or catalog table'))
+    for t, cs in sorted(hr_tables().items()):
+        system = HR_SYSTEM.get(t) or ('History kept by the new system' if t.endswith('_history') else '')
+        wd = {x for x in objs.get(t, set()) | {t} if x in src.tables}
+        obj = ', '.join(sorted(wd))
+        for c in cs:
+            if system or c in HR_GENERATED:
+                out.append(row('hr', t, c, True, obj, note=system or 'Generated by the new system'))
+                continue
+            m = src.match(c, wd, skip=HR_SIDE) if wd else None
+            if m:
+                feed, op, fp, wt, wc, basis = m
+                out.append(row('hr', t, c, False, obj, feed, op, fp, wt, wc, basis))
+            else:
+                out.append(row('hr', t, c, False, obj))
     return out
 
 

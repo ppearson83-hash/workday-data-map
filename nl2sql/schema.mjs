@@ -1413,7 +1413,7 @@ export default {
   {
    "name": "mig",
    "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none",
-   "rows": 795,
+   "rows": 1051,
    "columns": [
     {
      "name": "area",
@@ -1471,9 +1471,7 @@ export default {
      "type": "VARCHAR",
      "values": [
       "api_field",
-      "api_operation",
       "catalog_column",
-      "catalog_table",
       "documented_gap",
       "none"
      ]
