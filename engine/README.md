@@ -51,6 +51,14 @@ detail lines as written: `{fn: count}` or `{fn: sum, of: <detail field id>}`. Th
 the XSLT twin sums with a tail-recursive template that applies the detail field's own transform, so both targets
 agree byte for byte. The validator recomputes every count and total from the detail lines in the file.
 
+**Decision register (INT-013).** `knowledge/decision_register.yaml` records what happens to a Workday value a
+supplier's code set cannot carry, once per code set (concept plus allowed codes), with an owner role, reason, legal
+basis, the supplier's written answer, outcome and date. A coded field whose transform could recode a value (a value
+map's `else`, or `default()`) only builds when an entry covers it and has an owner and outcome; otherwise the build
+stops naming the field. Every interface with the same code set reuses the entry (the census reuses PAPDIS's gender
+decision DEC-001 with no `decisions.yaml` line). Each run's `test_report.json` lists people affected per decision
+(counts only), and the FDD lists every decision with owner, reason and date.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
@@ -81,6 +89,7 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 | `schemas/interface_spec.md` | Interface Spec Model: the one shape every supplier spec is turned into |
 | `schemas/concepts.md` | Concept library format |
 | `knowledge/concepts.yaml` | 127 reusable business concepts mapped to catalog columns (all verified against the map) |
+| `knowledge/decision_register.yaml`, `ie/decisions.py` | Decision register for values a supplier's code set cannot carry, and the build gate |
 | `knowledge/patterns.yaml` | 13 Workday integration patterns with limits, effort, delta requirements and 12 ordered selection rules |
 | `ie/resolve.py` | Field → concept → Workday source, path from Worker, security domain |
 | `ie/pattern.py` | Executable twin of the selection rules |

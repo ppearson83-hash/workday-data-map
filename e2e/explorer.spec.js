@@ -88,6 +88,23 @@ test('health checks tab filters the catalogue and opens a check with its tables'
     await page.locator(sel).selectOption('');
     await expect(page.locator('#hcount')).toHaveText(`${all} checks`);
   }
+  // summary tiles: catalogue size, then a bar per pillar, severity and impact area; a bar filters the list and clears on a second click
+  await expect(page.locator('#hctiles .tile')).toHaveCount(4);
+  await expect(page.locator('#hctiles .tile').first()).toContainText(String(all));
+  await expect(page.locator('#hctiles button[data-f="hpillar"]')).toHaveCount(3);
+  const bar = page.locator('#hctiles button[data-f="hpillar"][data-v="integration"]');
+  const n = Number(await bar.locator('.hbar-n').textContent());
+  await bar.click();
+  await expect(page.locator('#hcount')).toHaveText(`${n} checks`);
+  await expect(bar).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hpillar')).toHaveValue('integration');
+  await bar.click();
+  await expect(page.locator('#hcount')).toHaveText(`${all} checks`);
+  await page.locator('#hq').fill('zzzz-no-such-check');
+  await expect(page.locator('#hcount')).toHaveText('0 checks');
+  await page.locator('#hclear').click();
+  await expect(page.locator('#hcount')).toHaveText(`${all} checks`);
+  await expect(page.locator('#hclear')).toBeHidden();
   await page.locator('#hdomain').selectOption('sox_controls');
   await expect(page.locator('#hcount')).not.toHaveText(`${all} checks`);
   const first = rows.first();
@@ -97,6 +114,14 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await expect(page.locator('#hdetail .meta')).toContainText(id);
   await expect(page.locator('#hdetail')).toContainText('Red');
   await expect(page.locator('#hdetail')).toContainText('Frameworks');
+  // the detail leads with why the check matters, then what to do: before the thresholds and the query
+  await expect(page.locator('#hdetail .hwhy')).toContainText('Why it matters');
+  expect((await page.locator('#hdetail .hwhy p').innerText()).length).toBeGreaterThan(20);
+  await expect(page.locator('#hdetail .hblock.next')).toContainText('Next step');
+  const order = await page.locator('#hdetail').evaluate(e => [e.querySelector('.hwhy'), e.querySelector('.hblocks'), e.querySelector('.hthr'), e.querySelector('.kv')].map(x => x.getBoundingClientRect().top));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  // definitions only: nothing that looks like a tenant result (SEC-003)
+  await expect(page.locator('#v-health')).not.toContainText(/failing records|evidence ids|points lost/i);
   const link = page.locator('#hdetail a.pill[href^="#tables/"]').first();
   const table = decodeURIComponent((await link.getAttribute('href')).split('/')[1]);
   await link.click();

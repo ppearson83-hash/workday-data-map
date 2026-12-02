@@ -45,7 +45,9 @@ def auto_transform(f, source_kind, ref=False):
         ops.append({'op': 'number', 'decimals': dec})
     elif t == 'integer':
         ops.append({'op': 'number', 'decimals': 0})
-    if f.get('max_length') and t in ('string', 'enum'):
+    # Never truncate a coded field: cutting 'Fluid' to 'F' would recode it silently (INT-013). The allowed codes
+    # already fit; anything else fails the spec check instead.
+    if f.get('max_length') and t in ('string', 'enum') and not f.get('allowed'):
         ops.append({'op': 'truncate', 'len': int(f['max_length'])})
     if f.get('default') not in (None, '') and not f.get('allowed'):
         ops.append({'op': 'default', 'value': str(f['default'])})

@@ -1,0 +1,8 @@
+functional_area,domain_id,group_name,view,modify,get,put,source
+Supplier Accounts,Process: Supplier Invoice - Core,AP Clerk,Y,Y,,,synthetic
+Supplier Accounts,Process: Supplier Invoice - Core,Platform Admins Implementers,Y,Y,,,synthetic
+Banking and Settlement,Process: Settlement,Treasury,Y,Y,,,synthetic
+Banking and Settlement,Process: Settlement,AP Clerk,Y,Y,,,synthetic
+Banking and Settlement,Process: Settlement,[+3 more groups not shown in summary report],,,,,synthetic
+Financial Accounting,Process: Journals - Core,System Administrator,Y,,,Y,synthetic
+Financial Accounting,Process: Journals - View,Auditor,Y,,,,synthetic
