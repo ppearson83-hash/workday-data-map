@@ -20,7 +20,7 @@
  {
   "number": 102,
   "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
  },
  {
@@ -46,5 +46,17 @@
   "title": "PSA-018: project-side reporting line (project span)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/113"
+ },
+ {
+  "number": 114,
+  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
+ },
+ {
+  "number": 115,
+  "title": "SEC-026: live tenant sign-in read-only by default, write as a separate grant, own sealing key, per-session revocation",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115"
  }
 ]
