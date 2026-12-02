@@ -590,7 +590,7 @@
     "TH-001"
    ],
    "evidence": "backlog/health/checks.json notes and dropped list; HEALTH_BRIEF.md grounding rules",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-017",

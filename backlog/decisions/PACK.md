@@ -124,12 +124,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
-### Untested severity 5 checks (tenant-health#3)
-- **Blocks 7** (1 directly: TH-016)
-- **Default**: Cap the score at 669 ('Fair') and say which untested check caused the cap and why it matters, as TH-001 proposed.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The cap rule is versioned (TH-001), so old scores can be restated.
-
 ### What the Business Central route is for (integration#3)
 - **Blocks 4** (4 directly: INT-023, INT-024, INT-025, INT-026)
 - **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
@@ -171,6 +165,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Showing it later is a release.
+
+### Untested severity 5 checks (tenant-health#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Cap the score at 669 ('Fair') and say which untested check caused the cap and why it matters, as TH-001 proposed.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The cap rule is versioned (TH-001), so old scores can be restated.
 
 ## Decisions recorded earlier
 

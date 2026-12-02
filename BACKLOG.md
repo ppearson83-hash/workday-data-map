@@ -3420,7 +3420,7 @@ Personas: ceo, cfo, cio, auditor. From wishes: HC-C-001, HC-D-001. Depends on: T
 
 ### TH-016 Govern the catalogue: versioning, map validation and calibrated severities
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** If checks reference tables or operations that do not exist, or severities drift, the score stops being comparable and trustworthy.
 
