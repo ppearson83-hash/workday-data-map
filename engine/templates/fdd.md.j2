@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|
 {% for r in mapping.fields %}
 {% set f = fields[(r.record, r.field_id)] %}
-| {{ r.seq }} | {{ r.name }} | {{ r.required }} | {{ (f.description or '')[:110] | replace('|','/') | replace('\n',' ') }} | {% if r.source.kind == 'workday' %}{{ r.source.raas_field }}{% elif r.source.kind == 'parameter' %}Run parameter *{{ r.source.name }}*{% elif r.source.kind == 'constant' %}Constant "{{ r.source.value }}"{% elif r.source.kind == 'blank' %}Always blank{% elif r.source.kind == 'aggregate' %}{% if r.source.fn == 'count' %}Count of detail records{% else %}Sum of {{ r.source.of }} over detail records{% endif %}{% else %}⚠ **not mapped**{% endif %} | {{ r.transform | ops }}{% if r.review %} ⚠{% endif %} |
+| {{ r.seq }} | {{ r.name }} | {{ r.required }} | {{ (f.description or '')[:110] | replace('|','/') | replace('\n',' ') }} | {% if r.source.kind == 'workday' %}{{ r.source.raas_field }}{% elif r.source.kind == 'parameter' %}Run parameter *{{ r.source.name }}*{% elif r.source.kind == 'constant' %}Constant "{{ r.source.value }}"{% elif r.source.kind == 'blank' %}{% if r.source.minimised %}Blank: optional, no reason to send (was {{ r.source.was }}){% else %}Always blank{% endif %}{% elif r.source.kind == 'aggregate' %}{% if r.source.fn == 'count' %}Count of detail records{% else %}Sum of {{ r.source.of }} over detail records{% endif %}{% else %}⚠ **not mapped**{% endif %} | {{ r.transform | ops }}{% if r.review %} ⚠{% endif %} |
 {% endfor %}
 
 ## 5. Value mappings
@@ -72,7 +72,9 @@ No coded field needs one.
 
 Decisions already taken (from `decisions.yaml`):
 {% for fid, d in decisions.fields.items() %}
+{% if d.note or d.source %}
 - `{{ fid }}`: {{ d.note or d.source }}
+{% endif %}
 {% endfor %}
 {% endif %}
 
@@ -85,6 +87,17 @@ The file carries personal data to a third party ({{ sec.recipient }}). What it s
 Workday domains that guard them (Get only): {% for d in sec.domains %}{{ d.domain }}{{ ', ' if not loop.last }}{% endfor %}.
 Transport: {{ sec.transport.method }}{% if sec.transport.encryption %} with {{ sec.transport.encryption }} payload encryption (key owner: {{ sec.transport.key_owner }}){% endif %}.
 The machine-readable summary is `out/security/summary.json`.
+
+Only what the supplier requires is sent (INT-016). Optional fields that are sent, and why:
+{% for r in mapping.fields if r.send_reason %}
+- **{{ r.name }}**: {{ r.send_reason }}
+{% else %}
+- None: every optional field is blank.
+{% endfor %}
+{% if mapping.minimised %}
+
+Optional fields left blank because no reason to send them was recorded: {{ mapping.minimised | map(attribute='name') | join(', ') }}. To send one, add a `send_reason` for it in `decisions.yaml`; a special-category, bank or government id field also needs the integration's sign-off.
+{% endif %}
 
 Agree lawful basis, retention and the supplier's data processing terms before go-live.
 

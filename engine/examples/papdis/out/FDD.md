@@ -26,7 +26,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 - Multiple employers in one file only if the recipient accepts it
 
 ## 4. Field mapping
-55 supplier fields. Sources: 18 blank, 2 constant, 7 parameter, 28 workday. **6 need a functional decision or confirmation** (marked ⚠).
+55 supplier fields. Sources: 24 blank, 2 constant, 7 parameter, 22 workday. **6 need a functional decision or confirmation** (marked ⚠).
 
 | # | Supplier field | Req | Meaning | Workday source | Rule |
 |---|---|---|---|---|---|
@@ -42,19 +42,19 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 10 | TaxPeriod | M | Tax period of the contribution deduction. Monthly 01-12; weekly-based 01-56 (never 55). Used to detect duplica | Run parameter *tax_period* | none |
 | 11 | Title | O | Employee's title, used in communications. Free text in the standard; individual recipients may restrict values | Legal Name - Title | trim; truncate(len=35) |
 | 12 | Forename1 | M | Employee's first forename. A-Z, a-z, space, apostrophe, hyphen; first character must be alphabetic. | Legal Name - First Name | trim; truncate(len=35) |
-| 13 | Forename2 | O | Employee's second forename, useful as a secondary identifier. Same character rules as Forename1. | Legal Name - Middle Name | trim; truncate(len=35) |
+| 13 | Forename2 | O | Employee's second forename, useful as a secondary identifier. Same character rules as Forename1. | Blank: optional, no reason to send (was worker.legal_name_middle_name) | none |
 | 14 | Surname | M | Employee's surname. Same character rules as Forename1. | Legal Name - Last Name | trim; truncate(len=35) |
 | 15 | EmployeeId | M | Primary identifier of the employee, unique within the employer's payroll (payroll, HR or RTI number). Must not | Employee ID | trim; truncate(len=35) |
 | 16 | BirthDate | M | Employee's date of birth. Not in the future and not more than 130 years ago. | Date of Birth | date(to=YYYY-MM-DD) |
 | 17 | Gender | M | Employee's current legal gender. | Reporting Gender | trim; map(4 values) |
-| 18 | NationalInsuranceNumber | O | National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporar | Identification Number | remove_chars(chars= ); upper; trim; truncate(len=9) |
+| 18 | NationalInsuranceNumber | O | National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporar | Blank: optional, no reason to send (was national_identifier_interface.identification_number) | none |
 | 19 | Address1 | M | Address line 1. Send the full address every time. | Address Line 1 | trim; truncate(len=35) |
 | 20 | Address2 | M | Address line 2. | Address Line 2 | trim; truncate(len=35) |
-| 21 | Address3 | O | Address line 3. | Address Line 3 | trim; truncate(len=35) |
-| 22 | Address4 | O | Address line 4. | Address Line 4 | trim; truncate(len=35) |
+| 21 | Address3 | O | Address line 3. | Blank: optional, no reason to send (was address.address_line_3) | none |
+| 22 | Address4 | O | Address line 4. | Blank: optional, no reason to send (was address.address_line_4) | none |
 | 23 | Postcode | O | Employee's UK postcode. Must be provided if known, otherwise blank. (Some providers allow 12 characters for no | Postal Code | trim; truncate(len=10) |
-| 24 | Country | O | Country of residence for address purposes. | Country Code | trim; truncate(len=35) |
-| 25 | EmailAddress | O | Primary email address. Pensions BIB recommends the individual's work email address. | Email - Primary Work | trim; truncate(len=75) |
+| 24 | Country | O | Country of residence for address purposes. | Blank: optional, no reason to send (was address.country_code) | none |
+| 25 | EmailAddress | O | Primary email address. Pensions BIB recommends the individual's work email address. | Blank: optional, no reason to send (was worker.email_primary_work) | none |
 | 26 | EmploymentStartDate | M | Date the employee started employment with the employer (original start date, including TUPE/payroll transfers) | Hire Date | date(to=YYYY-MM-DD) |
 | 27 | ExitDate | O | Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than Pay | Termination Date - All | date(to=YYYY-MM-DD) |
 | 28 | ExitReasonCode | C | Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2. | CF_PAPDIS_Exit_Reason | trim ⚠ |
@@ -169,17 +169,27 @@ Decisions already taken (from `decisions.yaml`):
 
 ## 7. Data protection
 The file carries personal data to a third party (PAPDIS (UK workplace pension providers)). What it sends, by sensitivity class (SEC-004):
-- **public**: Forename1, Forename2, MessageFunctionCode, PAPDISVersion, Surname, Title
+- **public**: Forename1, MessageFunctionCode, PAPDISVersion, Surname, Title
 - **internal**: ContributionDeductionDate, EmployerId, FrequencyCode, Group, PayPeriodEndDate, PayPeriodStartDate, TaxPeriod
 - **employment**: EmployeeId, EmploymentStartDate, ExitDate, ExitReasonCode
-- **contact**: Address1, Address2, Address3, Address4, Country, EmailAddress, Postcode
+- **contact**: Address1, Address2, Postcode
 - **compensation**: AEOptOutDate, AdditionalVoluntaryContributionsAmount, AssessmentCode, DeferralDate, EmployeeContributionsAmount, EmployerContributionsAmount, EventCode, EventDate, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount
-- **gov_id**: NationalInsuranceNumber
 - **special_category**: BirthDate, Gender
 
-Workday domains that guard them (Get only): Person Data: Home Address, Reports: Pay Calculation Results for Worker (Results), Custom Object: UK Pension Enrolment, Public Reporting Items, Worker Data: Current Staffing Information, Worker Data: Terminations, Person Data: Work Email, Person Data: Government IDs, Person Data: Reporting Gender, Person Data: Date of Birth.
+Workday domains that guard them (Get only): Reports: Pay Calculation Results for Worker (Results), Custom Object: UK Pension Enrolment, Public Reporting Items, Worker Data: Current Staffing Information, Person Data: Home Address, Worker Data: Terminations, Person Data: Reporting Gender, Person Data: Date of Birth.
 Transport: sftp with pgp payload encryption (key owner: Payroll systems lead (holds the provider's public key; rotates on the provider's notice)).
 The machine-readable summary is `out/security/summary.json`.
+
+Only what the supplier requires is sent (INT-016). Optional fields that are sent, and why:
+- **Title**: Provider letters to members are addressed with the member's title
+- **Postcode**: Statutory member letters go by post; an address without a postcode is not deliverable
+- **ExitDate**: The provider stops contributions and closes the membership on the leaving date
+- **AssessmentCode**: The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code
+- **AdditionalVoluntaryContributionsAmount**: Members who pay AVCs must have them invested; the amount is the only way the provider learns of them
+- **PensionableEarningsAmount**: The provider checks contributions against pensionable pay for the scheme basis
+- **TotalGrossQualifyingEarningsAmount**: Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it
+
+Optional fields left blank because no reason to send them was recorded: Forename2, NationalInsuranceNumber, Address3, Address4, Country, EmailAddress. To send one, add a `send_reason` for it in `decisions.yaml`; a special-category, bank or government id field also needs the integration's sign-off.
 
 Agree lawful basis, retention and the supplier's data processing terms before go-live.
 

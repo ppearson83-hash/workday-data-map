@@ -1,6 +1,6 @@
 # KB conformance report: finance
 
-Contract version 1.0. 21 files, 43 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
+Contract version 1.0. 26 files, 44 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
 
 **0 contract errors, 0 coverage gaps**.
 
@@ -67,6 +67,11 @@ None.
 |  | | | | | `table_domains` | domain_id | 1028 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 1034 | 0 | 0 | 0 |
 | `index.json` | - / - | 74 | ok |  | | | | | | |
+| `quality/finance_coverage.csv` | 726 / 726 | 727 | ok | 0 | `table_id` | table_id | 684 | 0 | 0 | 0 |
+| `quality/finance_coverage_summary.csv` | 16 / 16 | 17 | ok | 0 | | | | | | |
+| `quality/finance_question_scores.csv` | 44 / 44 | 45 | ok | 0 | | | | | | |
+| `quality/finance_questions.csv` | 44 / 44 | 45 | ok | 0 | | | | | | |
+| `quality/known_gaps.csv` | 9 / 9 | 10 | ok | 0 | | | | | | |
 | `security/bp_security.csv` | 268 / 268 | 269 | ok | 0 | `approving_groups` | group_id | 92 | 0 | 0 | 0 |
 |  | | | | | `bp_id` | bp_id | 268 | 0 | 0 | 0 |
 |  | | | | | `bp_policy_domain` | domain_id | 92 | 0 | 71 | 0 |

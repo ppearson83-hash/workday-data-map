@@ -210,6 +210,7 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  send_reason: Provider letters to members are addressed with the member's title
   class: public
   security_domain: Public Reporting Items
 - record: detail
@@ -249,25 +250,14 @@ fields:
   alias: forename2
   review: []
   concept: person.legal_middle_name
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: worker
-    column: legal_name_middle_name
-    raas_field: Legal Name - Middle Name
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Middle_Name
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: Public Reporting Items
+    kind: blank
+    minimised: true
+    was: worker.legal_name_middle_name
     confidence: high
-    path: Worker
-  transform:
-  - op: trim
-  - op: truncate
-    len: 35
-  class: public
-  security_domain: Public Reporting Items
+  transform: []
+  class: null
 - record: detail
   field_id: surname
   name: Surname
@@ -394,28 +384,14 @@ fields:
   alias: national_insurance_number
   review: []
   concept: person.national_insurance_number
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: national_identifier_interface
-    column: identification_number
-    raas_field: Identification Number
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data[ID_Type_Reference/ID[@type='National_ID_Type_Code']='GBR-NI']/ID
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Person Data: Government IDs'
+    kind: blank
+    minimised: true
+    was: national_identifier_interface.identification_number
     confidence: high
-    path: Worker > National Identifiers
-  transform:
-  - op: remove_chars
-    chars: ' '
-  - op: upper
-  - op: trim
-  - op: truncate
-    len: 9
-  class: gov_id
-  security_domain: 'Person Data: Government IDs'
+  transform: []
+  class: null
 - record: detail
   field_id: address1
   name: Address1
@@ -481,25 +457,14 @@ fields:
   alias: address3
   review: []
   concept: address.line3
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: address
-    column: address_line_3
-    raas_field: Address Line 3
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_3']/Address_Line_Data
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Person Data: Home Address'
+    kind: blank
+    minimised: true
+    was: address.address_line_3
     confidence: high
-    path: Worker > Primary Home Address
-  transform:
-  - op: trim
-  - op: truncate
-    len: 35
-  class: contact
-  security_domain: 'Person Data: Home Address'
+  transform: []
+  class: null
 - record: detail
   field_id: address4
   name: Address4
@@ -509,25 +474,14 @@ fields:
   alias: address4
   review: []
   concept: address.line4
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: address
-    column: address_line_4
-    raas_field: Address Line 4
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data[@Type='ADDRESS_LINE_4']/Address_Line_Data
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Person Data: Home Address'
-    confidence: medium
-    path: Worker > Primary Home Address
-  transform:
-  - op: trim
-  - op: truncate
-    len: 35
-  class: contact
-  security_domain: 'Person Data: Home Address'
+    kind: blank
+    minimised: true
+    was: address.address_line_4
+    confidence: high
+  transform: []
+  class: null
 - record: detail
   field_id: postcode
   name: Postcode
@@ -554,6 +508,7 @@ fields:
   - op: trim
   - op: truncate
     len: 10
+  send_reason: Statutory member letters go by post; an address without a postcode is not deliverable
   class: contact
   security_domain: 'Person Data: Home Address'
 - record: detail
@@ -565,25 +520,14 @@ fields:
   alias: country
   review: []
   concept: address.country
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: address
-    column: country_code
-    raas_field: Country Code
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Address_Data/Country_Reference/ID[@type='ISO_3166-1_Alpha-2_Code']
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Person Data: Home Address'
+    kind: blank
+    minimised: true
+    was: address.country_code
     confidence: high
-    path: Worker > Primary Home Address
-  transform:
-  - op: trim
-  - op: truncate
-    len: 35
-  class: contact
-  security_domain: 'Person Data: Home Address'
+  transform: []
+  class: null
 - record: detail
   field_id: email_address
   name: EmailAddress
@@ -593,25 +537,14 @@ fields:
   alias: email_address
   review: []
   concept: contact.email_work
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: worker
-    column: email_primary_work
-    raas_field: Email - Primary Work
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Contact_Data/Email_Address_Data[Usage_Data/Type_Data/Type_Reference/ID[@type='Communication_Usage_Type_ID']='WORK']/Email_Address
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Person Data: Work Email'
+    kind: blank
+    minimised: true
+    was: worker.email_primary_work
     confidence: high
-    path: Worker
-  transform:
-  - op: trim
-  - op: truncate
-    len: 75
-  class: contact
-  security_domain: 'Person Data: Work Email'
+  transform: []
+  class: null
 - record: detail
   field_id: employment_start_date
   name: EmploymentStartDate
@@ -663,6 +596,7 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  send_reason: The provider stops contributions and closes the membership on the leaving date
   class: employment
   security_domain: 'Worker Data: Current Staffing Information'
 - record: detail
@@ -720,6 +654,7 @@ fields:
       ? ''
       : ''
     else: ''
+  send_reason: The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code
   decision: DEC-002
   class: compensation
   security_domain: 'Custom Object: UK Pension Enrolment'
@@ -920,6 +855,7 @@ fields:
   transform:
   - op: number
     decimals: 2
+  send_reason: Members who pay AVCs must have them invested; the amount is the only way the provider learns of them
   class: compensation
   security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
@@ -961,6 +897,7 @@ fields:
   transform:
   - op: number
     decimals: 2
+  send_reason: The provider checks contributions against pensionable pay for the scheme basis
   class: compensation
   security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
@@ -1034,6 +971,7 @@ fields:
   transform:
   - op: number
     decimals: 2
+  send_reason: Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it
   class: compensation
   security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
@@ -1203,3 +1141,28 @@ fields:
     confidence: high
   transform: []
   class: null
+minimised:
+- record: detail
+  field_id: forename2
+  name: Forename2
+  was: worker.legal_name_middle_name
+- record: detail
+  field_id: national_insurance_number
+  name: NationalInsuranceNumber
+  was: national_identifier_interface.identification_number
+- record: detail
+  field_id: address3
+  name: Address3
+  was: address.address_line_3
+- record: detail
+  field_id: address4
+  name: Address4
+  was: address.address_line_4
+- record: detail
+  field_id: country
+  name: Country
+  was: address.country_code
+- record: detail
+  field_id: email_address
+  name: EmailAddress
+  was: worker.email_primary_work

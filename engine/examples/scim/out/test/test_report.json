@@ -4,10 +4,10 @@
   "runtime_vs_xslt": "n/a (no XSLT for this format)",
   "catalog_check": [],
   "blueprint_coverage": {
-    "bound": 12,
+    "bound": 10,
     "gap": 0,
     "unbound": 0,
-    "workday_sourced_fields": 12
+    "workday_sourced_fields": 10
   },
   "validation": {
     "format": "json",
@@ -20,6 +20,24 @@
         "error": "mandatory field is blank"
       }
     ]
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [
+      {
+        "record": "user",
+        "field_id": "employee_number",
+        "name": "enterprise:employeeNumber",
+        "was": "worker.employee_id"
+      },
+      {
+        "record": "user",
+        "field_id": "cost_center",
+        "name": "enterprise:costCenter",
+        "was": "worker.cost_center"
+      }
+    ],
+    "sent_without_reason": []
   },
   "decisions": [
     {

@@ -207,3 +207,27 @@ def test_caller_folders_stay_inside_the_runs_folder_and_never_collide(tmp_path):
 def test_initialize_answers_only_a_supported_protocol(session):
     r = mcp_server.handle(session, {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '1999-01-01'}})
     assert r['result']['protocolVersion'] == mcp_server.PROTOCOL
+
+
+def test_sign_off_reaches_compile_and_resolve_names_what_it_needs(session):
+    """INT-016: a sensitive optional field the caller wants sent needs the sign-off; the tools carry it."""
+    dec = yaml.safe_load(text(EX, 'papdis', 'decisions.yaml'))
+    dec['fields']['national_insurance_number'] = {'send_reason': 'Provider matches members by NI number'}
+    a = {'spec': text(EX, 'papdis', 'spec.yaml'), 'decisions': yaml.safe_dump(dec)}
+    assert any('NationalInsuranceNumber' in g for g in session.call('resolve', a)['signoff_gaps'])
+    with pytest.raises(tools.Refused, match='sign-off'):
+        session.call('compile', a)
+    ok = session.call('compile', {**a, 'signoff': yaml.safe_dump({'sensitive_optional': [{'field': 'national_insurance_number'}]})})
+    assert 'signoff_gaps' not in session.call('resolve', {**a, 'signoff': yaml.safe_dump({'sensitive_optional': ['national_insurance_number']})})
+    assert ok['run_id']
+
+
+def test_validate_output_checks_minimisation_when_given_decisions(session):
+    out = text(EX, 'papdis', 'out', 'test', 'output_runtime.csv')
+    a = {'spec': text(EX, 'papdis', 'spec.yaml'), 'output': out}
+    assert session.call('validate_output', a)['minimisation'].startswith('not checked')
+    assert session.call('validate_output', {**a, 'decisions': text(EX, 'papdis', 'decisions.yaml')})['minimisation']['status'] == 'pass'
+    dec = yaml.safe_load(text(EX, 'papdis', 'decisions.yaml'))
+    del dec['fields']['title']                                   # Title is in the file but now has no reason
+    r = session.call('validate_output', {**a, 'decisions': yaml.safe_dump(dec)})['minimisation']
+    assert r['status'] == 'fail' and {i['field'] for i in r['sent_without_reason']} == {'Title'}

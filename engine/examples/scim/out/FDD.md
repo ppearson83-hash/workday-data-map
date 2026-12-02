@@ -23,7 +23,7 @@ Employees and contingent workers, active or terminated in the last 30 days
 - Workers terminated in the last 30 days (sent with active=false)
 
 ## 4. Field mapping
-12 supplier fields. Sources: 12 workday. **1 need a functional decision or confirmation** (marked ⚠).
+12 supplier fields. Sources: 2 blank, 10 workday. **1 need a functional decision or confirmation** (marked ⚠).
 
 | # | Supplier field | Req | Meaning | Workday source | Rule |
 |---|---|---|---|---|---|
@@ -35,8 +35,8 @@ Employees and contingent workers, active or terminated in the last 30 days
 | 6 | title | O | Job title | Business Title | trim |
 | 7 | emails.work.value | O | Work email address | Email - Primary Work | trim |
 | 8 | active | M | Administrative status | Currently Active | map(6 values) ⚠ |
-| 9 | enterprise:employeeNumber | O | Employee number | Employee ID | trim |
-| 10 | enterprise:costCenter | O | Cost center | Cost Center | trim |
+| 9 | enterprise:employeeNumber | O | Employee number | Blank: optional, no reason to send (was worker.employee_id) | none |
+| 10 | enterprise:costCenter | O | Cost center | Blank: optional, no reason to send (was worker.cost_center) | none |
 | 11 | enterprise:department | O | Department (supervisory organization) | Supervisory Organization | trim |
 | 12 | enterprise:manager.value | O | Manager's id | Manager ID | trim |
 
@@ -62,16 +62,29 @@ Shared across every interface with the same code set (`knowledge/decision_regist
 ## 6. Decisions and open questions
 - **active** (M): value map proposed from supplier meanings; confirm against tenant reference values
 
+Decisions already taken (from `decisions.yaml`):
+
 ## 7. Data protection
 The file carries personal data to a third party (SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)). What it sends, by sensitivity class (SEC-004):
-- **public**: active, displayName, enterprise:costCenter, enterprise:department, name.familyName, name.givenName
+- **public**: active, displayName, enterprise:department, name.familyName, name.givenName
 - **internal**: userName
-- **employment**: enterprise:employeeNumber, enterprise:manager.value, externalId, title
+- **employment**: enterprise:manager.value, externalId, title
 - **contact**: emails.work.value
 
-Workday domains that guard them (Get only): Public Reporting Items, Worker Data: Worker ID, Worker Data: All Positions, Manage: Flex Teams, Person Data: Work Email.
+Workday domains that guard them (Get only): Public Reporting Items, Worker Data: All Positions, Manage: Flex Teams, Worker Data: Worker ID, Person Data: Work Email.
 Transport: https_api.
 The machine-readable summary is `out/security/summary.json`.
+
+Only what the supplier requires is sent (INT-016). Optional fields that are sent, and why:
+- **name.givenName**: Shown on the user's profile and in sharing dialogs in the app
+- **name.familyName**: Shown on the user's profile and in sharing dialogs in the app
+- **displayName**: The name colleagues search for in the app directory
+- **title**: Shown in the app directory so colleagues can tell people with the same name apart
+- **emails.work.value**: The app sends sign-in links and notifications to the work email
+- **enterprise:department**: The app grants group access by department
+- **enterprise:manager.value**: Approvals in the app route to the user's manager
+
+Optional fields left blank because no reason to send them was recorded: enterprise:employeeNumber, enterprise:costCenter. To send one, add a `send_reason` for it in `decisions.yaml`; a special-category, bank or government id field also needs the integration's sign-off.
 
 Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
