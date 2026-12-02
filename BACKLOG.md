@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-284 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+285 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2998,6 +2998,24 @@ P2 · value 3 · effort S · build · status done
 - [ ] Any new business processes get rows in security/autonomy/commands.csv, and the engine examples are rebuilt.
 
 Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-03
+
+### FIN-028 Post intercompany journals and an eliminated consolidation view
+
+P2 · value 3 · effort M · build · status in_progress
+
+**Problem.** The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.
+
+**Outcome.** One balanced intercompany request writes a journal in each company with a shared group id and due-to and due-from lines, and a consolidated balance view sums a parent's companies, translates them into the parent's currency and eliminates matched intercompany lines.
+
+**Acceptance criteria**
+
+- [ ] Posting a 1,000 USD recharge from company A to company B writes two journals with the same group id; each balances in its own company, A has a due-from line and B a due-to line, and each line names the other company
+- [ ] If either company's period is closed, nothing is written for either company (one transaction)
+- [ ] The consolidated balance for the parent of A and B shows 0 on the due-to and due-from accounts and the original expense once, and equals the sum of the two trial balances minus the eliminated lines
+- [ ] With B in EUR and a dated closing rate, the consolidated view translates B's balances at that rate; a missing rate is an error, never a silent 1.0
+- [ ] A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Evidence: blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
