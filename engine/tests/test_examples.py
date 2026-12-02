@@ -169,7 +169,11 @@ NUM_MAPPING = {'fields': [{'record': 'r', 'field_id': f'd{d}', 'name': f'D{d}', 
                           for i, d in enumerate((0, 2, 3), 1)]}
 NUM_VALUES = ['0.005', '0.015', '0.025', '0.0005', '0.0015', '2.5', '0.5', '1.005', '-0.005', '-0.015', '-0.025', '-2.5',
               '-0.5', '-0.004', '-0.0005', '123456.785', '+5', ' +5 ', '+-5', '++5', '5.', '.5', '-.5', '1e3', '1,000',
-              'NaN', 'inf', '', ' ', '-', '+', '0', '-0', '99999999.9995']
+              'NaN', 'inf', '', ' ', '-', '+', '0', '-0', '99999999.9995', '1.235', '1.265', '1.1725', '-1.0695',
+              '792907269023.', '0.285', '999.995', '007.5', '1234567890123.45', '12345678901234', '123456789012345',
+              '1' * 40, '-' + '9' * 40 + '.5', '0.' + '4' * 30 + '5']
+NUM_VALUES += [f"{s}{i}.{f}" for s in ('', '-') for i in (0, 1, 7, 42, 999, 123456789) for f in
+               ('005', '015', '0249', '0251', '9995', '4449', '5', '05', '995', '1725', '0695', '285')]
 
 
 def test_number_rounding_is_identical_in_both_targets():
@@ -182,8 +186,11 @@ def test_number_rounding_is_identical_in_both_targets():
     # RaaS omits empty values, so '' and ' ' arrive as a missing element; both give blank either way
     assert xo == rt, [(v, a, b) for v, a, b in zip(NUM_VALUES, rt.splitlines(), xo.splitlines()) if a != b]
     got = dict(zip(NUM_VALUES, rt.splitlines()))
-    assert got['0.015'] == '0,0.02,0.015' and got['-0.015'] == '0,-0.01,-0.015' and got['-0.005'] == '0,0.00,-0.005'
-    assert got['2.5'].split(',')[0] == '3' and got['-2.5'].split(',')[0] == '-2'     # half up, towards +infinity
+    assert got['0.015'] == '0,0.02,0.015' and got['-0.015'] == '0,-0.02,-0.015' and got['-0.005'] == '0,-0.01,-0.005'
+    assert got['2.5'].split(',')[0] == '3' and got['-2.5'].split(',')[0] == '-3'     # half away from zero
+    assert got['1.235'] == '1,1.24,1.235' and got['1.1725'] == '1,1.17,1.173'      # decimal text, not doubles
+    assert got['-0.004'] == '0,0.00,-0.004'                                        # never a negative zero
+    assert got['12345678901234'] == '12345678901234,,' and got['1' * 40] == ',,'   # over 15 digits: blank
     assert got['+5'] == got[' +5 '] == '5,5.00,5.000'                             # one leading '+' is ignored
     assert got['-0'] == '0,0.00,0.000'                                             # never a negative zero
     for bad in ('+-5', '++5', '1e3', '1,000', 'NaN', 'inf', '-', '+'):

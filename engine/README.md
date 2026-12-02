@@ -59,11 +59,13 @@ stops naming the field. Every interface with the same code set reuses the entry 
 decision DEC-001 with no `decisions.yaml` line). Each run's `test_report.json` lists people affected per decision
 (counts only), and the FDD lists every decision with owner, reason and date.
 
-**Number rounding (INT-027).** The `number` op rounds half up (towards +infinity) on the double value:
-`floor(x * 10^d + 0.5) / 10^d`, so 0.015 gives 0.02 and -0.015 gives -0.01. One leading `+` and surrounding spaces
-are ignored. Anything that is not a plain decimal (`1e3`, `1,000`, `NaN`, `+-5`) gives blank. The runtime
-(`transforms.number`) and the XSLT do the same double arithmetic, so their files are byte-identical; values whose
-decimal text sits exactly on a half (1.005) round by their double value (1.00), in both.
+**Number rounding (INT-027).** The `number` op rounds half away from zero on the decimal text, not on a double:
+the first dropped digit decides, so 0.015 gives 0.02, -0.015 gives -0.02 and 1.235 gives 1.24. One leading `+` and
+surrounding spaces are ignored, and a zero result never carries a minus sign. Anything that is not a plain decimal
+(`1e3`, `1,000`, `NaN`, `+-5`) gives blank, and so does a value with more than 15 digits before the point plus
+decimals, because XSLT's only number type is a double and is exact only up to there. The runtime
+(`transforms.number`) and the XSLT do the same digit arithmetic, so their files are byte-identical; a test runs both
+over a few hundred half-way and edge values.
 
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
