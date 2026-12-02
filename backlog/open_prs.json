@@ -54,18 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
  },
  {
-  "number": 40,
-  "title": "Golden-question eval for the map MCP, run in CI (AI-003)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
- },
- {
-  "number": 41,
-  "title": "Make CI the gate to the public site (SEC-018)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
- },
- {
   "number": 43,
   "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
   "state": "Draft",

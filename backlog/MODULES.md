@@ -38,7 +38,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 7 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | proposed | yes |
 | 8 | SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | P1 | proposed | waits on SEC-001, SEC-004, HR-002, PSA-001, SEC-027 |
 | 9 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | waits on SEC-002, SEC-005, MAP-012, ASM-016 |
-| 10 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | waits on SEC-001, SEC-005, AI-003, AI-008 |
+| 10 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | waits on SEC-001, SEC-005, AI-008 |
 | 11 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | waits on MAP-004 |
 | 12 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-001, ASM-001, SEC-026 |
 | 13 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020, ASM-001, ASM-002, ASM-005 |
@@ -75,7 +75,7 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 14 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on MAP-023, AI-017 |
 | 15 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | waits on AI-030 |
 | 16 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | waits on MAP-004, SEC-004, SEC-005 |
-| 17 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | waits on AI-003, AI-015 |
+| 17 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | waits on AI-015 |
 | 18 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-007, MAP-008, FIN-003 |
 | 19 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | waits on SEC-013 |
 | 20 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | waits on MAP-004, MAP-007, MAP-013, INT-014 |
@@ -84,30 +84,29 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 ## MCP and AI platform
 
-Owns: `mcp/`, `api/`.
+Owns: `mcp/`, `api/`, `evals/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-003 Build the golden-question eval set for the map and run it in CI | P0 | in_progress | waits on AI-017 |
-| 2 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
+| 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
+| 2 | AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records | P1 | in_progress | yes |
 | 3 | AI-002 Define the one write contract and a conformance test kit for every act tool | P0 | proposed | waits on SEC-002, SEC-001, SEC-006 |
-| 4 | AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records | P1 | proposed | yes |
-| 5 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on AI-002, HR-002, PSA-002, FIN-006 |
-| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-003, AI-017, AI-019, SEC-004, SEC-010 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-004, MAP-005 |
-| 8 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | proposed | waits on AI-003, SEC-017 |
-| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017, MAP-018, ASM-007, SEC-017, ASM-002 |
-| 10 | AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read | P1 | proposed | waits on SEC-001, SEC-025 |
-| 11 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022, SEC-018, SEC-026 |
-| 12 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-003, AI-002, AI-014, HR-007, SEC-012 |
-| 13 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-005, SEC-008 |
-| 14 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004, PSA-001 |
-| 15 | AI-010 Expose the target system's own catalog as a describe tool | P2 | proposed | waits on AI-004, SEC-004 |
-| 16 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-002, AI-003, SEC-001, SEC-004, AI-028 |
-| 17 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on FIN-004, AI-011 |
-| 18 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
-| 19 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-001, PSA-005, ASM-001 |
-| 20 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-003, AI-017, MAP-014, SEC-001 |
+| 4 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on AI-002, HR-002, PSA-002, FIN-006 |
+| 5 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-004, SEC-010 |
+| 6 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-004, MAP-005 |
+| 7 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | proposed | waits on SEC-017 |
+| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017, MAP-018, ASM-007, SEC-017, ASM-002 |
+| 9 | AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read | P1 | proposed | waits on SEC-001, SEC-025 |
+| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022, SEC-018, SEC-026 |
+| 11 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-002, AI-014, HR-007, SEC-012 |
+| 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-005, SEC-008 |
+| 13 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004, PSA-001 |
+| 14 | AI-010 Expose the target system's own catalog as a describe tool | P2 | proposed | waits on AI-004, SEC-004 |
+| 15 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-002, SEC-001, SEC-004, AI-028 |
+| 16 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on FIN-004, AI-011 |
+| 17 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
+| 18 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-001, PSA-005, ASM-001 |
+| 19 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014, SEC-001 |
 
 ## HR app
 
