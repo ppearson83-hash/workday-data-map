@@ -21,7 +21,7 @@ import { sealCreds, openCreds, logPseudonym } from './seal.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { HOST, TENANT, CALLBACK_PATH, sameDataCentre, authorizeUrl, tokenCall, pkcePair, probe, WorkdayAuthError } from './workday.mjs';
 import { pageHtml, messagePage, signinPage, MESSAGES } from './page.mjs';
-import { githubConfig, sessionOwner, startSignin, finishSignin, clearSession, clearGhBind, GH_CALLBACK_PATH } from './github.mjs';
+import { githubConfig, sessionOwner, SESSION_TTL, startSignin, finishSignin, clearSession, clearGhBind, GH_CALLBACK_PATH } from './github.mjs';
 
 export const SEALING_KEY_MIN = 32;
 export const STATE_TTL = 600, FORM_TTL = 3600;
@@ -106,22 +106,33 @@ const audit = (cfg, action, id, email, extra = {}) => console.log(JSON.stringify
 const cookieOfSession = (req) => /(?:^|;\s*)__Host-wdmap_csess=/.test(String(req.headers?.cookie || ''));
 const clearBind = (r) => ({ ...r, headers: { ...r.headers, 'Set-Cookie': [CLEAR_BIND] } });
 
-/** The verified owner of a request: {ident, display, ...} or {error}. Access first (when set up), then a GitHub session. */
-export async function identify(cfg, headers = {}) {
-  if (cfg.access?.configured && headers['cf-access-jwt-assertion']) {
-    const a = await verifyAccess(headers, cfg.access);
-    if (!a.error) return { ident: a.email, display: a.email, via: 'access' };
-    if (!cfg.github?.configured) return a;
-  }
+/**
+ * The verified owner of a request: {ident, display, via} or {error}. With one lock set up, that lock decides. With both
+ * set up, BOTH must pass (Access header AND GitHub session, same request); the GitHub identity is the one recorded.
+ * A GitHub session that was signed out (its id recorded in the registry) is refused.
+ */
+export async function identify(cfg, headers = {}, store = cfg.store) {
+  const useAccess = !!cfg.access?.configured, useGithub = !!cfg.github?.configured;
+  let a = null;
+  if (useAccess) { a = await verifyAccess(headers, cfg.access); if (a.error) return a; }
+  if (!useGithub) return { ident: a.email, display: a.email, via: 'access' };
   const g = sessionOwner(cfg, headers);
-  if (g) return { ...g, via: 'github' };
-  if (cfg.access?.configured && !cfg.github?.configured) return verifyAccess(headers, cfg.access);
-  return { error: 'not_signed_in' };
+  if (!g) return { error: 'not_signed_in' };
+  if (store && g.sid && await store.isClaimed('sess:' + g.sid)) return { error: 'signed_out' };
+  return { ...g, via: 'github', ...(a ? { accessEmail: a.email } : {}) };
 }
-/** Is this identity (an email from Access, or github:<id>) still an owner? For a GitHub identity the request must also carry its session. */
-function stillOwner(cfg, ident, headers) {
-  if (String(ident).startsWith('github:')) { const g = sessionOwner(cfg, headers); return !!g && g.ident === ident; }
-  return !!cfg.access?.configured && cfg.access.owners.has(ident);
+/**
+ * Is the person who started an Authorise still an owner when Workday sends them back? A GitHub identity must come
+ * back with its (not signed-out) session. Access does not cover /oauth/workday/callback, so an Access identity is
+ * checked against CONNECTIONS_OWNERS; with both locks set up, the identity is always the GitHub one.
+ */
+async function stillOwner(cfg, ident, headers) {
+  if (String(ident).startsWith('github:')) {
+    if (!cfg.github?.configured) return false;
+    const g = sessionOwner(cfg, headers);
+    return !!g && g.ident === ident && !(g.sid && await cfg.store.isClaimed('sess:' + g.sid));
+  }
+  return !!cfg.access?.configured && !cfg.github?.configured && cfg.access.owners.has(ident);
 }
 
 /** A connection's opened secrets ({} when none or unreadable). A blob still under the old key is re-sealed now. */
@@ -304,7 +315,7 @@ export async function connectionsCallback(req, cfg) {
   if (!st) return clearBind(page(400, 'Sign-in expired', 'This sign-in link expired or was changed. Start again from Connections.'));
   const nonce = (String(req.headers?.cookie || '').split(';').map((p) => p.trim()).find((p) => p.startsWith(BIND_COOKIE + '=')) || '').slice(BIND_COOKIE.length + 1);
   if (!nonce || !eq(s256(nonce), st.b)) return clearBind(page(400, 'Start from this browser', 'This sign-in was not started in this browser. Start again from Connections.'));
-  if (!stillOwner(cfg, st.e, req.headers || {})) { audit(cfg, 'authorise_refused', st.c, null, { reason: 'not_an_owner' }); return clearBind(page(403, 'Not allowed', 'Only the deployment\'s owners can authorise a connection.')); }
+  if (!(await stillOwner(cfg, st.e, req.headers || {}))) { audit(cfg, 'authorise_refused', st.c, null, { reason: 'not_an_owner' }); return clearBind(page(403, 'Not allowed', 'Only the deployment\'s owners can authorise a connection.')); }
   if (!(await cfg.store.claimState(s256(String(q.state)), st.exp))) return clearBind(page(400, 'Sign-in already used', 'This sign-in was already used. Start again from Connections.'));
   if (q.error || !q.code) { audit(cfg, 'authorise_failed', st.c, st.e, { reason: 'workday_error' }); return clearBind(back('authorise_refused', st.c)); }
   const c = await cfg.store.get(st.c);
@@ -355,7 +366,7 @@ export async function handleConnections(req, env) {
   }
   // GitHub sign-in round trip (only when that lock is set up). Rate limited per address before anything else.
   if (cfg.github.configured && (path === '/connections/signin' || path === GH_CALLBACK_PATH)) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return { status: 405, headers: { ...SECURITY_HEADERS, Allow: 'GET' }, body: '' };
+    if (req.method !== 'GET') return { status: 405, headers: { ...SECURITY_HEADERS, Allow: 'GET' }, body: '' };
     if (limited('signin:' + (req.ip || 'unknown'))) return page(429, 'Too many requests', 'Wait a minute and try again.', { 'Retry-After': '60' });
     if (path === '/connections/signin') {
       const s = startSignin(cfg);
@@ -367,13 +378,13 @@ export async function handleConnections(req, env) {
       const p = page(r.status, r.title, r.msg);
       return { ...p, headers: { ...p.headers, 'Set-Cookie': [clearGhBind] } };
     }
-    audit(cfg, 'signed_in', null, r.owner.ident, { via: 'github', match: r.owner.match });
+    audit(cfg, 'signed_in', null, r.owner.ident, { via: 'github' });
     return { status: 303, headers: { ...SECURITY_HEADERS, Location: '/connections?m=signed_in', 'Set-Cookie': [clearGhBind, r.cookie] }, body: '' };
   }
   const who_ = await identify(cfg, req.headers || {});
   if (who_.error) {
     console.log(JSON.stringify({ audit: 'tenant_connection', action: 'refused', reason: who_.error }));
-    if (cfg.github.configured && (req.method === 'GET' || req.method === 'HEAD') && path === '/connections') {
+    if (cfg.github.configured && ['not_signed_in', 'signed_out'].includes(who_.error) && (req.method === 'GET' || req.method === 'HEAD') && path === '/connections') {
       const n = randomBytes(16).toString('base64');
       return html(200, signinPage(n), n, cookieOfSession(req) ? { 'Set-Cookie': [clearSession] } : {});
     }
@@ -390,7 +401,7 @@ export async function handleConnections(req, env) {
     const m = MESSAGES[req.query?.m] ? req.query.m : null;
     const focus = /^c_[a-f0-9]{12}$/.test(String(req.query?.c || '')) ? req.query.c : null;
     const body = pageHtml({ list: list.map((c) => ({ ...c, settings: parseSettings(c) })), history: await store.history(30), nonce, form, email: who_.display, message: m, focus,
-      signout: who_.via === 'github', loginMatchId: who_.via === 'github' && who_.match === 'login' ? who_.githubId : null,
+      signout: who_.via === 'github',
       base: cfg.base, callback: cfg.base + CALLBACK_PATH, rotating: !!cfg.keys.old,
       workerClient: cfg.workerClient ? { ui_host: cfg.workerClient.ui_host, tenant: cfg.workerClient.tenant, services_host: cfg.workerClient.services_host } : null });
     return html(200, body, nonce, {}, list.filter((c) => c.method === 'oauth_code').map((c) => c.ui_host));
@@ -403,7 +414,9 @@ export async function handleConnections(req, env) {
   const tok = unseal(cfg, 'cform', f.form);
   if (!tok || tok.e !== email) return back('form_expired');
   const action = path.slice('/connections/'.length);
-  if (action === 'signout') { audit(cfg, 'signed_out', null, email); return { status: 303, headers: { ...SECURITY_HEADERS, Location: '/connections', 'Set-Cookie': [clearSession] }, body: '' }; }
+  if (action === 'signout') {
+    if (who_.sid) await store.claimState('sess:' + who_.sid, Math.floor(Date.now() / 1000) + SESSION_TTL);
+    audit(cfg, 'signed_out', null, email); return { status: 303, headers: { ...SECURITY_HEADERS, Location: '/connections', 'Set-Cookie': [clearSession] }, body: '' }; }
   if (action === 'save') return save(cfg, store, f, email);
   if (action === 'authorise') return authorise(cfg, store, f, email);
   if (action === 'reseal') { const r = await resealAll(cfg, store, email); return back(r.unreadable ? 'resealed_some_unreadable' : 'resealed'); }

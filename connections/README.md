@@ -94,21 +94,27 @@ Two locks, both required:
    registers a GitHub OAuth App, and the Worker runs the whole round trip itself (connections/github.mjs):
    - The sign-in asks for no scopes. It uses PKCE, and its state is sealed and bound to the browser by a 10-minute
      cookie. Each state can be used once.
-   - The Worker uses the GitHub token once, to ask `GET /user` who signed in, and then revokes it at once. The token
-     is never stored.
+   - The Worker uses the GitHub token once, to ask `GET /user` who signed in, and then revokes it at once (a failed
+     revoke is logged). The token is never stored. The state is claimed only after GitHub accepts the code.
+   - The sign-in and callback answer GET only.
    - The session is a sealed cookie, `__Host-wdmap_csess`. It is HttpOnly, Secure and SameSite=Lax, and it lasts
      8 hours.
-   - **Sign out** clears it. Rotating `CONNECTIONS_SEALING_KEY` signs everyone out.
+   - **Sign out** clears it and records its session id in the registry, so a copy of the cookie stops working at
+     once. Rotating `CONNECTIONS_SEALING_KEY` signs everyone out.
 
    Cloudflare Access still works as an alternative, and the Worker verifies its `Cf-Access-Jwt-Assertion` header
-   itself. Zero Trust asks for a payment method even on its free plan, which is why it is not the default.
+   itself. Zero Trust asks for a payment method even on its free plan, which is why it is not the default. **If
+   both are set up, both are required** on every request (Access header and GitHub session); GitHub's identity is
+   the one recorded.
 2. **The account must be on the owner list, checked on every request.** For GitHub, that is
    `CONNECTIONS_GITHUB_OWNERS`. For Access, it is `CONNECTIONS_OWNERS`.
    - Removing an entry locks that account out at once, even mid-session.
-   - Enter GitHub owners by their numeric account id, which never changes. A login name also matches, but logins can
-     be renamed and later taken by someone else, so the page shows a warning with the id to use instead.
+   - GitHub owners are **numeric account ids only**, which never change. A login name is not accepted, because a
+     login can be renamed and then registered by someone else. An entry that is not a number is ignored, and with
+     no valid id the page answers 503 naming the setting.
 
-The Workday **Authorise** round trip also checks that the same owner is still signed in when Workday sends them back.
+The Workday **Authorise** round trip also checks that the same owner is still signed in (and not signed out) when
+Workday sends them back.
 
 Every POST also needs this site's `Origin` and a form token sealed for the same owner (an hour). The page has no
 script. Its CSP allows forms only to itself and to the sign-in hosts of its Authorise connections.

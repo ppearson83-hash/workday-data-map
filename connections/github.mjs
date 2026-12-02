@@ -10,8 +10,9 @@
 // The session is a cookie sealed under the connections key (type 'csess', 8 hours, __Host- prefixed, HttpOnly, Secure,
 // SameSite=Lax). Every request re-checks that the GitHub account is still on CONNECTIONS_GITHUB_OWNERS, so removing an
 // entry locks that account out at once. Rotating CONNECTIONS_SEALING_KEY signs everyone out.
-// Owners are matched by GitHub's numeric account id (permanent). A login name also matches, but a login can be renamed
-// and later taken by someone else, so the page asks the owner to switch the entry to the id it shows.
+// Owners are matched ONLY by GitHub's numeric account id, which never changes. A login name is not accepted (a login can
+// be renamed and then registered by someone else): such an entry is ignored and named as a configuration problem.
+// Sign out records the session id as used in the registry, so a signed-out cookie stops working at once.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { seal, unseal } from '../mcp/live.js';
 
@@ -32,29 +33,24 @@ const s256 = (v) => createHash('sha256').update(v).digest('base64url');
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 export const cookieOf = (headers, name) => (String(headers?.cookie || '').split(';').map((p) => p.trim()).find((p) => p.startsWith(name + '=')) || '').slice(name.length + 1);
 
-/** CONNECTIONS_GITHUB_OWNERS: comma list of numeric GitHub account ids (preferred) or login names. */
+/** CONNECTIONS_GITHUB_OWNERS: comma list of numeric GitHub account ids. Anything else is ignored and reported. */
 export function githubConfig(env = {}) {
-  const ids = new Set(), logins = new Set();
+  const ids = new Set(); let ignored = 0;
   for (const raw of String(env.CONNECTIONS_GITHUB_OWNERS || '').split(',')) {
-    const x = raw.trim().toLowerCase();
-    if (/^[1-9][0-9]{0,15}$/.test(x)) ids.add(x); else if (LOGIN.test(x)) logins.add(x);
+    const x = raw.trim();
+    if (/^[1-9][0-9]{0,15}$/.test(x)) ids.add(x); else if (x) ignored++;
   }
   const clientId = String(env.GITHUB_OAUTH_CLIENT_ID || '').trim();
   const clientSecret = String(env.GITHUB_OAUTH_CLIENT_SECRET || '');
   const problems = [];
   if (!GH_CLIENT_ID.test(clientId)) problems.push('GITHUB_OAUTH_CLIENT_ID');
   if (clientSecret.length < 20) problems.push('GITHUB_OAUTH_CLIENT_SECRET');
-  if (!ids.size && !logins.size) problems.push('CONNECTIONS_GITHUB_OWNERS');
-  return { configured: problems.length === 0, problems, clientId, clientSecret, ids, logins };
+  if (!ids.size) problems.push(ignored ? 'CONNECTIONS_GITHUB_OWNERS (numeric GitHub account ids only)' : 'CONNECTIONS_GITHUB_OWNERS');
+  return { configured: problems.length === 0, problems, clientId, clientSecret, ids, ignored };
 }
 
-/** How an account matches the owner list: 'id', 'login' or null. */
-export function ownerMatch(gh, id, login) {
-  if (!gh?.configured) return null;
-  if (gh.ids.has(String(id))) return 'id';
-  if (login && gh.logins.has(String(login).toLowerCase())) return 'login';
-  return null;
-}
+/** Whether an account id is on the owner list. */
+export const isGithubOwner = (gh, id) => !!gh?.configured && gh.ids.has(String(id));
 
 /** The signed-in owner from the session cookie, or null. Re-checks the owner list every time. */
 export function sessionOwner(cfg, headers) {
@@ -63,8 +59,7 @@ export function sessionOwner(cfg, headers) {
   if (!tok || tok.length > 2000) return null;
   const s = unseal(cfg, 'csess', tok);
   if (!s || !/^[1-9][0-9]{0,15}$/.test(String(s.u))) return null;
-  const match = ownerMatch(cfg.github, s.u, s.l);
-  return match ? { ident: `github:${s.u}`, display: `${s.l} on GitHub`, githubId: String(s.u), match } : null;
+  return isGithubOwner(cfg.github, s.u) ? { ident: `github:${s.u}`, display: `${s.l} on GitHub`, githubId: String(s.u), sid: String(s.sid || '') } : null;
 }
 
 export const clearSession = `${SESSION_COOKIE}=; Path=/; Max-Age=0; ${COOKIE_ATTRS}`;
@@ -90,7 +85,6 @@ export async function finishSignin(cfg, req) {
   if (!st) return { ok: false, status: 400, title: 'Sign-in expired', msg: 'This sign-in expired or was changed. Start again.', reason: 'bad_state' };
   const nonce = cookieOf(req.headers, GH_BIND_COOKIE);
   if (!nonce || !eq(s256(nonce), st.b)) return { ok: false, status: 400, title: 'Start from this browser', msg: 'This sign-in was not started in this browser. Start again.', reason: 'bad_binding' };
-  if (!(await cfg.store.claimState('gh:' + s256(String(q.state)), st.exp))) return { ok: false, status: 400, title: 'Sign-in already used', msg: 'This sign-in was already used. Start again.', reason: 'replayed' };
   if (q.error || !q.code) return { ok: false, status: 403, title: 'Not signed in', msg: 'GitHub did not sign you in.', reason: 'github_error' };
   let token;
   try {
@@ -101,6 +95,8 @@ export async function finishSignin(cfg, req) {
     token = r.ok && typeof j.access_token === 'string' ? j.access_token : null;
   } catch { token = null; }
   if (!token) return { ok: false, status: 502, title: 'Not signed in', msg: 'GitHub did not complete the sign-in. Try again.', reason: 'token_failed' };
+  // Claimed only now (after GitHub accepted the code), so junk callbacks cost no registry writes; still before any session.
+  const claimed = await cfg.store.claimState('gh:' + s256(String(q.state)), st.exp);
   let user = null;
   try {
     const r = await _fetch('https://api.github.com/user', { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': UA } });
@@ -108,16 +104,19 @@ export async function finishSignin(cfg, req) {
     if (j && Number.isSafeInteger(j.id) && j.id > 0 && typeof j.login === 'string' && LOGIN.test(j.login.toLowerCase())) user = { id: String(j.id), login: j.login };
   } catch { user = null; }
   // The token was only needed to learn who signed in: revoke it now (best effort; it has no scopes either way).
+  let revokeFailed = null;
   try {
-    await _fetch(`https://api.github.com/applications/${encodeURIComponent(cfg.github.clientId)}/token`, { method: 'DELETE', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
+    const rv = await _fetch(`https://api.github.com/applications/${encodeURIComponent(cfg.github.clientId)}/token`, { method: 'DELETE', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { Authorization: 'Basic ' + Buffer.from(`${cfg.github.clientId}:${cfg.github.clientSecret}`).toString('base64'), Accept: 'application/vnd.github+json', 'User-Agent': UA, 'Content-Type': 'application/json' },
       body: JSON.stringify({ access_token: token }) });
-  } catch { /* the token carries no scopes; nothing else to do */ }
+    if (!rv.ok) revokeFailed = rv.status || 'error';
+  } catch { revokeFailed = 'unreachable'; }
+  if (revokeFailed) console.log(JSON.stringify({ audit: 'tenant_connection', action: 'github_token_revoke_failed', status: revokeFailed }));
+  if (!claimed) return { ok: false, status: 400, title: 'Sign-in already used', msg: 'This sign-in was already used. Start again.', reason: 'replayed' };
   if (!user) return { ok: false, status: 502, title: 'Not signed in', msg: 'GitHub did not say who signed in. Try again.', reason: 'user_failed' };
-  const match = ownerMatch(cfg.github, user.id, user.login);
-  if (!match) return { ok: false, status: 403, title: 'Not allowed', msg: 'This GitHub account is not one of this deployment\'s owners.', reason: 'not_an_owner', ident: `github:${user.id}` };
+  if (!isGithubOwner(cfg.github, user.id)) return { ok: false, status: 403, title: 'Not allowed', msg: 'This GitHub account is not one of this deployment\'s owners.', reason: 'not_an_owner', ident: `github:${user.id}` };
   const sess = seal(cfg, 'csess', { u: user.id, l: user.login, sid: randomBytes(9).toString('base64url') }, SESSION_TTL);
-  return { ok: true, owner: { ident: `github:${user.id}`, githubId: user.id, match }, cookie: `${SESSION_COOKIE}=${sess}; Path=/; Max-Age=${SESSION_TTL}; ${COOKIE_ATTRS}` };
+  return { ok: true, owner: { ident: `github:${user.id}`, githubId: user.id }, cookie: `${SESSION_COOKIE}=${sess}; Path=/; Max-Age=${SESSION_TTL}; ${COOKIE_ATTRS}` };
 }
 
 export { clearGhBind };

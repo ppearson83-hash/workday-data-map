@@ -122,7 +122,7 @@ ${act('delete', 'Delete', `<input type="text" name="confirm" placeholder="tenant
 </article>`;
 }
 
-export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating, signout = false, loginMatchId = null }) {
+export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating, signout = false }) {
   const msg = message && MESSAGES[message] ? `<div class="ds-callout ds-callout--${MESSAGES[message][0] === 'info' ? 'warning' : MESSAGES[message][0]}" role="status">${esc(MESSAGES[message][1])}</div>` : '';
   const cards = list.length ? list.map((c) => card(c, form, focus, workerClient)).join('\n') : '<p class="ds-empty">No connections yet. Add one below.</p>';
   const hist = history.length ? `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>When (UTC)</th><th>Connection</th><th>What</th><th>Who</th></tr></thead><tbody>${history.map((h) => `<tr><td>${esc(String(h.at).slice(0, 16).replace('T', ' '))}</td><td><code>${esc(h.conn)}</code></td><td>${esc(String(h.action).replace(/_/g, ' '))}${h.note ? ` (${esc(h.note)})` : ''}</td><td>${esc(h.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ds-empty">Nothing yet.</p>';
@@ -131,8 +131,7 @@ export function pageHtml({ list, history, nonce, form, email, message, focus, ca
 <body class="ds">${siteHeader({ section: 'platform', page: 'Tenant connections', toggle: false })}<main class="ds-page ds-stack">
 <header class="ds-stack--tight"><p class="ds-eyebrow">Platform · owner only</p><h1 class="ds-title">Tenant connections</h1>
 <p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p>${signout ? `<form method="post" action="/connections/signout">${hidden(form)}<button class="ds-btn" type="submit">Sign out</button></form>` : ''}</header>
-${msg}
-${loginMatchId ? `<div class="ds-callout ds-callout--warning" role="status">You matched CONNECTIONS_GITHUB_OWNERS by login name. A login can be renamed and later taken by someone else, so replace it with your permanent GitHub account id: <code>${esc(loginMatchId)}</code>.</div>` : ''}
+${msg}}
 ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation is in progress (CONNECTIONS_SEALING_KEY_OLD is set). <form method="post" action="/connections/reseal">${hidden(form)}<button class="ds-btn" type="submit">Re-seal all now</button></form></div>` : ''}
 <section class="ds-section ds-stack"><h2 class="ds-title">Connections</h2>${cards}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Add a connection</h2>
