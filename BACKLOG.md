@@ -30,7 +30,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
-| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
+| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
@@ -173,7 +173,7 @@ Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011.
 
 ### MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)
 
-P1 · value 5 · effort M · explore · status in_progress
+P1 · value 5 · effort M · explore · status done
 
 **Problem.** Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, 515 of 684 Finance tables are id-only stubs with no journal, ledger or balance table at all, and only the Finance knowledge base holds anything read from a tenant. CEO, CFO and CHRO all asked for this before they sign anything.
 
@@ -299,7 +299,7 @@ Personas: chro, manager, ceo, cfo. From wishes: CHRO-11, MGR-12, CEO-15, CFO-02.
 
 ### MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code. ASM-002 (the check engine) waits on this item and should adopt the keyed catalogue before check SQL is written.
 
@@ -1649,7 +1649,7 @@ Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05,
 
 ### HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** After three iterations 9 of 183 items are done and all of them are plumbing; nobody can use anything. HR-001 is on main with 209 seeded people, so one thin end-to-end slice is possible now, and without a named one HR-003 and HR-005 will each start wide. The CEO also asks for a limit on work in progress until it is live: no other HR build item should be picked before this one is done.
 
@@ -1701,7 +1701,7 @@ Personas: chro, cfo, ceo. From wishes: CHRO-23. Depends on: HR-001. Evidence: bl
 
 ### HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** bp_task has assignee_role and assignee_person_id with no rule tying one to the other and no on-behalf-of column for the delegation HR-003 promises. assignment.manager_employment_id and org_unit.manager_position_id give two different answers to 'who is the manager', and design.md says nothing about vacancy, escalation or delegation. HR-003, PSA-004 and AI-002 are about to build on bp_task, so tasks routed to role 'manager' can land on nobody or on the person asking.
 
@@ -3750,7 +3750,7 @@ Personas: employee, chro, ciso. From wishes: EMP-17. Depends on: INT-001, INT-00
 
 ### INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Specs arrive as OpenAPI, XSD, CSV field tables or PDFs, and are typed into the spec model by hand.
 
@@ -4029,7 +4029,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.
 
