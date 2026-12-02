@@ -31,8 +31,11 @@ Run it once per schema into the same folder; the manifest collects them.
 
 ## The synthetic fixture
 
-`staging/fixture/build.sh <out> -d <empty db>` migrates an empty Postgres, loads the core demo seed plus
-`staging/fixture/extra.sql` (dates of birth and role assignments, all fictional), and writes run `demo-seed`.
+`staging/fixture/build.sh <out> -d <empty db>` writes run `demo-seed` with every blueprint area (137 tables):
+core, HR and PSA from one database (core seed, HR schema with no seed yet, PSA migrations and seed, then
+`staging/fixture/extra.sql`: dates of birth and role assignments, all fictional), and Finance from a second database
+`<db>_finance` that the script creates, because the Finance seed brings its own company and cost centres. The writer
+reads PSA from the `psa` Postgres schema (`NAMESPACE` in writer.py) and the rest from `public`.
 It is deterministic (load-time stamps are pinned to `as_of`) and **generated, never committed**: CI builds it in the
 `fabric` workflow and uploads it as the `staging-demo-seed` artifact. Tests read it through `STAGING_RUN`.
 
