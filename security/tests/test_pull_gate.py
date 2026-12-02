@@ -448,3 +448,20 @@ def test_the_runbook_rules_out_the_general_connector():
     text = (GATE / 'RUNBOOK.md').read_text()
     assert 'never used for an assessment pull' in text
     assert 'supplied for one run' in text
+
+
+# SEC-037: "fake" means a marker prefix, never a marker word somewhere in the value.
+@pytest.mark.parametrize('line', [
+    'client_secret=Zq81kP0testmLx3vB7rT2yWn', 'refresh_token: "Rt4kW9pQ2zSAMPLEmN1vB8cL3hJ6"',
+    'Authorization: Bearer Zq81kP0mLx3vB7rTexample2yWn5sD9', 'api_key=ab12CD34ef56GH78-test'])
+def test_a_marker_word_inside_a_value_does_not_make_it_fake(tmp_path, line):
+    (tmp_path / 'f.log').write_text(line + '\n')
+    assert scan.scan([tmp_path]), line
+
+
+@pytest.mark.parametrize('line', [
+    'client_secret=fake_Zq81kP0mLx3vB7rT2yWn', 'refresh_token: "test-Rt4kW9pQ2zX7mN1vB8cL3hJ6"',
+    'Authorization: Bearer EXAMPLE_Zq81kP0mLx3vB7rT2yWn5sD9', "api_key='dummy.ab12CD34ef56GH78xx'"])
+def test_a_value_that_starts_with_a_marker_prefix_is_a_fixture(tmp_path, line):
+    (tmp_path / 'f.log').write_text(line + '\n')
+    assert scan.scan([tmp_path]) == [], line
