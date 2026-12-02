@@ -5314,7 +5314,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.m
 
 ### USE-007 Price idle modules from the order form
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** Idle-area proposals are not priced without the customer's subscription lines.
 
@@ -5329,7 +5329,7 @@ Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
 
 ### USE-012 Renewal pack: unused modules and the right credit pool
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** At renewal customers neither know what they do not use nor how big a pool to buy.
 
