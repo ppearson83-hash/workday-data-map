@@ -8,6 +8,10 @@ test('overview shows area cards and the most connected tables', async ({ page })
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
   await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
+  // shared design system: insights with why and what to do, and charts with a takeaway
+  await expect(page.locator('#ovinsights .ds-insight')).toHaveCount(2);
+  await expect(page.locator('#ovinsights .ds-insight').first()).toContainText('Why it matters');
+  await expect(page.locator('body')).toHaveClass(/\bds\b/);
 });
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {

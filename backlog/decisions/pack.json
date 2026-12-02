@@ -328,6 +328,7 @@
         "SEC-014",
         "SEC-015",
         "SEC-016",
+        "SEC-030",
         "TH-008",
         "TH-009",
         "TH-011",
@@ -338,7 +339,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 77
+      "blocks_count": 78
     },
     {
       "key": "ai-platform#3",
@@ -426,6 +427,7 @@
         "SEC-014",
         "SEC-015",
         "SEC-016",
+        "SEC-030",
         "TH-008",
         "TH-009",
         "TH-011",
@@ -436,7 +438,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 75
+      "blocks_count": 76
     },
     {
       "key": "finance#2",
@@ -1043,33 +1045,6 @@
       "blocks_count": 21
     },
     {
-      "key": "tenant-health#3",
-      "area": "tenant-health",
-      "short": "Untested severity 5 checks",
-      "question": "When a severity 5 check could not be tested, should the score be capped at 669 ('Fair', as proposed in TH-001) or withheld as 'Not scored'?",
-      "default": "Cap the score at 669 ('Fair') and say which untested check caused the cap and why it matters, as TH-001 proposed.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The cap rule is versioned (TH-001), so old scores can be restated.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "TH-016"
-      ],
-      "blocks": [
-        "TH-008",
-        "TH-009",
-        "TH-016",
-        "TH-019",
-        "TH-021",
-        "TH-022",
-        "TH-023"
-      ],
-      "blocks_count": 7
-    },
-    {
       "key": "integration#3",
       "area": "integration",
       "short": "What the Business Central route is for",
@@ -1232,6 +1207,23 @@
         "TH-013"
       ],
       "blocks_count": 1
+    },
+    {
+      "key": "tenant-health#3",
+      "area": "tenant-health",
+      "short": "Untested severity 5 checks",
+      "question": "When a severity 5 check could not be tested, should the score be capped at 669 ('Fair', as proposed in TH-001) or withheld as 'Not scored'?",
+      "default": "Cap the score at 669 ('Fair') and say which untested check caused the cap and why it matters, as TH-001 proposed.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The cap rule is versioned (TH-001), so old scores can be restated.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
     }
   ],
   "earlier": [

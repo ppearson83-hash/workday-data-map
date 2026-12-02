@@ -24,7 +24,8 @@ key = lambda i: (i["priority"], -int(i["value"]), EFF.get(i["effort"], 9), i["id
 items.sort(key=key)
 iteration_path = os.path.join(ROOT, "backlog/iteration.json")
 meta = json.load(open(iteration_path)) if os.path.exists(iteration_path) else {"iteration": 1}
-out = {"generated": datetime.date.today().isoformat(), "iteration": meta["iteration"],
+# BACKLOG_DATE pins the date, so CI can rebuild with the committed date and compare (backlog-light.yml, AI-031)
+out = {"generated": os.environ.get("BACKLOG_DATE") or datetime.date.today().isoformat(), "iteration": meta["iteration"],
        "areas": [{"key": k, "name": NAMES[k], "vision": areas[k].get("vision", ""),
                   "open_questions_for_owner": areas[k].get("open_questions_for_owner", [])} for k in ORDER if k in areas],
        "counts": {"wishes": len(wishes), "items": len(items),

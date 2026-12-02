@@ -6,7 +6,7 @@ from decimal import Decimal
 import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from lxml import etree
-from ie import build, catalog, decisions, mapver, runtime, testdata, validate, xslt
+from ie import build, catalog, decisions, mapver, runtime, testdata, transforms, validate, xslt
 
 EX = os.path.join(os.path.dirname(__file__), '..', 'examples')
 EXAMPLES = ('papdis', 'scim', 'census')
@@ -431,3 +431,31 @@ def test_report_shape_is_the_same_for_csv_json_and_xml():
 
 if __name__ == '__main__':
     sys.exit(__import__('pytest').main([__file__, '-q']))
+
+
+def test_value_maps_match_delivered_reference_values():
+    """INT-006: every delivered reference value recorded in knowledge/value_maps_verified.yaml still lands where the file
+    says: the mapped code, or blank with the named register decision."""
+    v = yaml.safe_load(open(os.path.join(os.path.dirname(__file__), '..', 'knowledge', 'value_maps_verified.yaml')))
+    reg = {d['id']: d for d in decisions.load()}
+    checked = 0
+    for ex in EXAMPLES:
+        m = yaml.safe_load(open(os.path.join(EX, ex, 'out', 'mapping.yaml')))
+        for r in m['fields']:
+            entry = v['maps'].get(r.get('concept'))
+            if not entry or not any(o['op'] == 'map' for o in r['transform']):
+                continue
+            for value, lands in entry['delivered_values'].items():
+                got = transforms.apply(r['transform'], value)
+                if lands.startswith('exception '):
+                    dec = reg[lands.split()[1]]
+                    assert got == '' and dec['handling'] == 'exception' and r.get('decision') == dec['id'], (ex, value)
+                else:
+                    assert got == lands, (ex, r['name'], value, got)
+                checked += 1
+    assert checked == 8                                    # gender in two examples (3 values each), SCIM active (2)
+    # pay frequency is a launch parameter: every code the file names must be one PAPDIS allows
+    spec = yaml.safe_load(open(os.path.join(EX, 'papdis', 'spec.yaml')))
+    allowed = {a['code'] for r in spec['records'] for f in r['fields'] if f['id'] == 'frequency_code' for a in f['allowed']}
+    codes = {c for c in v['maps']['payroll.pay_frequency']['delivered_values'].values() if len(c) == 2}
+    assert codes and codes <= allowed, codes - allowed

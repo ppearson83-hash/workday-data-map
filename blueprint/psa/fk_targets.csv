@@ -46,6 +46,8 @@ project_budget_line,project_role_id,psa.project_role,psa.project_role.id (unchan
 project_budget_line,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
 project_phase,parent_id,psa.project_phase,psa.project_phase.id (unchanged),PSA-017
 project_phase,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_skill,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_skill,skill_id,psa.skill,psa.skill.id (unchanged),PSA-017
 project_task,parent_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
 project_task,phase_id,psa.project_phase,psa.project_phase.id (unchanged),PSA-017
 project_task,project_id,psa.project,psa.project.id (unchanged),PSA-017
@@ -71,6 +73,12 @@ resource_request,project_id,psa.project,psa.project.id (unchanged),PSA-017
 resource_request,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
 revenue_installment,revenue_schedule_id,psa.revenue_schedule,psa.revenue_schedule.id (unchanged),PSA-017
 revenue_schedule,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-017
+skill_suggestion,employment_id,core.employment,core.employment.id (unchanged),PSA-001
+skill_suggestion,project_id,psa.project,psa.project.id (unchanged),PSA-017
+skill_suggestion,skill_id,psa.skill,psa.skill.id (unchanged),PSA-017
+staffing_ranking,employment_id,core.employment,core.employment.id (unchanged),PSA-001
+staffing_ranking,resource_request_id,psa.resource_request,psa.resource_request.id (unchanged),PSA-017
+staffing_role,person_id,core.person,core.person.id (unchanged),PSA-001
 task_assignment,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 task_assignment,resource_request_id,psa.resource_request,psa.resource_request.id (unchanged),PSA-017
 task_assignment,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
@@ -83,6 +91,7 @@ timesheet,approved_by_person_id,core.person,core.person.id (unchanged),PSA-001
 timesheet,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_profile,cost_currency,core.currency,core.currency.id (unchanged),HR-001
 worker_profile,employment_id,core.employment,core.employment.id (unchanged),PSA-001
+worker_skill,changed_by_person_id,core.person,core.person.id (unchanged),PSA-001
 worker_skill,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_skill,skill_id,psa.skill,psa.skill.id (unchanged),PSA-017
 worker_unavailability,employment_id,core.employment,core.employment.id (unchanged),PSA-001

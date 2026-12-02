@@ -28,9 +28,10 @@ ok (core output not recorded: it changes with every core migration)
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
 applied 0001_core_slice
 applied 0002_full_blueprint
-psa migrations: 2 applied, 2 in total
+applied 0003_skills_profile
+psa migrations: 3 applied, 3 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 2 in total
+psa migrations: 0 applied, 3 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -51,6 +52,14 @@ timesheet 432
 time_entry 2160
 approved_hours 14175
 open_timesheet_approvals 54
+skill 12
+worker_skill 180
+project_skill 40
+staffing_role 1
+resource_allocation 252
+resource_request 3
+staffing_ranking 30
+skill_suggestion 0
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -72,17 +81,27 @@ timesheet 432
 time_entry 2160
 approved_hours 14175
 open_timesheet_approvals 54
+skill 12
+worker_skill 180
+project_skill 40
+staffing_role 1
+resource_allocation 252
+resource_request 3
+staffing_ranking 30
+skill_suggestion 0
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
+$ python -m pytest -q blueprint/psa/tests
+8 passed
 ```
 
 ```
-psa schema: 37 tables, 2 views; PSA tables outside psa: 0
-foreign keys on psa tables: 87 (24 to the shared core)
-columns with a sensitivity class: 433 of 433
+psa schema: 41 tables, 3 views; PSA tables outside psa: 0
+foreign keys on psa tables: 96 (28 to the shared core)
+columns with a sensitivity class: 466 of 466
 definitions of shared names (table count): company 1, customer 1, event_log 1, org_unit 1
 result: pass
 ```
