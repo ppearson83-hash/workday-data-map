@@ -479,7 +479,7 @@ async function initSql() {
   $('#sqlq').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') runSql(); });
   initAsk();
 }
-/* ---------- ask in plain English (AI-NL2SQL) ---------- */
+/* ---------- ask in plain English (AI-032) ---------- */
 // The Worker's /api/nl2sql writes the SQL (nl2sql/server.mjs). Its answer is untrusted: guardSql, then DuckDB's own
 // parser (getTableNames, prepare) must pass before it runs (nl2sql/guard.mjs). It runs here, on public data.
 const NL_EXAMPLES = [

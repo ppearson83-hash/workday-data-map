@@ -1,4 +1,4 @@
-"""AI-NL2SQL: the schema the model sees is current, and every golden reference query runs and passes both guards."""
+"""AI-032: the schema the model sees is current, and every golden reference query runs and passes both guards."""
 import json
 import pathlib
 import subprocess

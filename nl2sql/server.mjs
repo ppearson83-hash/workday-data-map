@@ -1,4 +1,4 @@
-// AI-NL2SQL: POST /api/nl2sql {question} -> {ok, sql, provider, model}. Turns a plain-English question about the map
+// AI-032: POST /api/nl2sql {question} -> {ok, sql, provider, model}. Turns a plain-English question about the map
 // into one read-only DuckDB SELECT over the explorer's views. The browser shows the SQL in the editor, checks it again
 // with DuckDB's parser (nl2sql/guard.mjs checkParsed) and only then runs it, in the browser, on public data.
 //

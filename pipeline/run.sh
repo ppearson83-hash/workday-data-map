@@ -30,7 +30,7 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/checks.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
-# Schema the explorer's plain-English SQL box sends to the model (AI-NL2SQL): names, types, allowed values, no rows
+# Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows
 "$PY" pipeline/nl2sql_schema.py
 # MCP bundle count check
 "$PY" mcp/test/duckdb_counts.py

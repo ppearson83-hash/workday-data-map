@@ -110,7 +110,7 @@ export default {
         return send(out, request.method);
       }
       if (p === '/api/nl2sql') {
-        // AI-NL2SQL: its own limits (NL2SQL_RATE_*), tighter than /mcp because each call runs a model
+        // AI-032: its own limits (NL2SQL_RATE_*), tighter than /mcp because each call runs a model
         let limited = false;
         if (request.method === 'POST') try {
           if (env.NL2SQL_RATE_CLIENT && !(await env.NL2SQL_RATE_CLIENT.limit({ key: ip })).success) limited = true;

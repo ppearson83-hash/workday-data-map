@@ -1,4 +1,4 @@
-"""Golden-question eval for the explorer's plain-English SQL box (AI-NL2SQL).
+"""Golden-question eval for the explorer's plain-English SQL box (AI-032).
 
   python3 evals/nl2sql/run.py                      reference mode (CI, no model): every reference_sql runs on data/,
                                                    returns rows, and passes both guards (nl2sql/guard.mjs via node)

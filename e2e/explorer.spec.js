@@ -189,7 +189,7 @@ test('SQL tab runs the default query and an example', async ({ page }) => {
   await expect(page.locator('#sqlout pre')).toBeVisible();
 });
 
-test('SQL tab: a plain-English question fills the editor and runs only SQL that passes the checks (AI-NL2SQL)', async ({ page }) => {
+test('SQL tab: a plain-English question fills the editor and runs only SQL that passes the checks (AI-032)', async ({ page }) => {
   // The model is mocked here; evals/nl2sql scores the real one. Its answers are untrusted, so the browser re-checks them.
   let answer = { ok: true, sql: 'select area, count(*)::int as tables from tbl group by all order by tables desc', provider: 'test', model: 'test-model' };
   await page.route('**/api/nl2sql', route => route.request().method() === 'GET'

@@ -41,7 +41,7 @@ No deployment cap: deploys come only from main through GitHub Actions.
 
 ## Plain-English SQL (/api/nl2sql)
 
-The explorer's SQL tab has an "Ask in plain English" box (AI-NL2SQL, `nl2sql/`). The Worker sends the question and the list of views (`nl2sql/schema.mjs`: names, types, allowed values, no rows) to a model and returns one SQL query. The browser checks it (`nl2sql/guard.mjs`: read-only SELECT, map views only, then DuckDB's parser) before running it on the public data in the page.
+The explorer's SQL tab has an "Ask in plain English" box (AI-032, `nl2sql/`). The Worker sends the question and the list of views (`nl2sql/schema.mjs`: names, types, allowed values, no rows) to a model and returns one SQL query. The browser checks it (`nl2sql/guard.mjs`: read-only SELECT, map views only, then DuckDB's parser) before running it on the public data in the page.
 
 - Default model: Workers AI through the `AI` binding in wrangler.jsonc, on the free daily allowance. Nothing to set up. When the allowance runs out the box says the model did not answer until the next day (UTC).
 - Claude instead: the owner adds an `ANTHROPIC_API_KEY` secret to the Worker in the Cloudflare dashboard (Workers, workday-data-map, Settings, Variables and Secrets, type Secret). Never paste it in chat or commit it. `NL2SQL_CLAUDE_MODEL` overrides the model; `NL2SQL_PROVIDER` (`claude`, `workers-ai`, `off`) forces one.

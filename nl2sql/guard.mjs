@@ -1,4 +1,4 @@
-// AI-NL2SQL guard: model output is untrusted. Read-only SELECT only, in layers.
+// AI-032 guard: model output is untrusted. Read-only SELECT only, in layers.
 //   guardSql(text)       text checks the Worker and the browser both run: one statement, starts with SELECT/WITH/FROM,
 //                        no write or settings keyword, no file, network or dynamic-SQL function, and only
 //                        unnest/range/generate_series as a table function after FROM or JOIN.

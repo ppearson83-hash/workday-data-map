@@ -1,4 +1,4 @@
-// AI-NL2SQL: guard, prompt and handler tests (no network, no model). Run: node --test nl2sql/test/nl2sql.test.mjs
+// AI-032: guard, prompt and handler tests (no network, no model). Run: node --test nl2sql/test/nl2sql.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guardSql, extractSql, checkParsed, checkTables } from '../guard.mjs';
