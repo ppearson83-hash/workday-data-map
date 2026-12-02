@@ -13,6 +13,7 @@
   {"name": "superior", "label": "Superior", "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "ref": "Organization_Reference_ID", "help": "The organisation ID of the parent. Leave empty for a top-level organisation.", "example": "TB_SUP_TOP"},
   {"name": "code", "label": "Code", "max": 50, "help": "A short code shown with the name, for example a cost centre number.", "example": ""},
   {"name": "location", "label": "Primary location", "max": 50, "ref": "Location_ID", "help": "Supervisory organisations only: the location people in the team usually work at, as its location ID.", "example": "TB_LON"},
+  {"name": "staffing_model", "label": "Staffing model", "values": {"Job management": "Job_Management", "Position management": "Position_Management"}, "help": "Supervisory organisations only, and only when one is created: whether people are hired into jobs or into positions. Workday never lets it change later. Empty means Job management for a supervisory organisation.", "example": "Job management"},
   {"name": "availability_date", "label": "Available from", "type": "date", "default": "2000-01-01", "help": "The first day the organisation can be used.", "example": "2000-01-01"}
  ],
  "notes": [
