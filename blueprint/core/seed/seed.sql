@@ -404,7 +404,7 @@ select pg_temp.uid('person', 214), pg_temp.uid('person', 212), daterange('2026-1
        date '2026-09-28'::timestamptz, id
 from case_event where seed_key = 'delegate:214';
 
--- HR-017 CATEGORIES BEGIN (seed.sh runs this section alone on a database seeded before 0038)
+-- HR-017 CATEGORIES BEGIN (seed.sh runs this section alone on a database seeded before 0041)
 -- HR-017: categories of work of equal value (four criteria each) and each job profile's category, from 2015, approved
 -- by person 1. Every active profile then has family, level, grade and category, so hr_job_profiles_incomplete() is empty.
 do $hr017$ begin

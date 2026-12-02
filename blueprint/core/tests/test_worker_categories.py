@@ -1,4 +1,4 @@
-"""HR-017 (migration 0038): categories of work of equal value as a versioned object, a dated job profile assignment
+"""HR-017 (migration 0041): categories of work of equal value as a versioned object, a dated job profile assignment
 (one at any date), the job profile activation gate, and each employment's category as of a date.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_worker_categories.py -q
 """

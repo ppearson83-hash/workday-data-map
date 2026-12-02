@@ -99,22 +99,22 @@ core,job_profile,job_level,internal,Business data with no personal detail beyond
 core,job_profile,pay_grade,internal,"Grade code on a job profile, not a person's pay.",blueprint/core/migrations/0004_employment.sql
 core,job_profile,attrs,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,job_profile,active,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
-core,worker_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,name,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,skills,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,effort,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,responsibility,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,working_conditions,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,scoring_note,internal,"Category criteria (HR-017): how the category was scored, not about any person.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,approved_by,internal,"Work identity of the HR admin who approved the version.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,worker_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,job_profile_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,job_profile_category,job_profile_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,job_profile_category,category_code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,job_profile_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
-core,job_profile_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0038_worker_categories.sql
+core,worker_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,name,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,skills,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,effort,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,responsibility,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,working_conditions,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,scoring_note,internal,"Category criteria (HR-017): how the category was scored, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,approved_by,internal,"Work identity of the HR admin who approved the version.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,job_profile_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,category_code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
 core,position,id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,public_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,job_profile_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql

@@ -14,4 +14,4 @@ migration,table,reason
 0031_autonomy_hardening.sql,sensitivity_register,SEC-042: register rows for autonomy_agent_usage.person_id and autonomy_switch.set_by
 0033_leave_accrual_job.sql,autonomy_command,HR-005 job/accrue_time_off (security/autonomy policy loaded by migrate.sh)
 0033_leave_accrual_job.sql,autonomy_rule,HR-005 rule R-ACCRUE-001 (security/autonomy policy loaded by migrate.sh)
-0038_worker_categories.sql,sensitivity_register,HR-017 registers worker_category (approved_by is a person)
+0041_worker_categories.sql,sensitivity_register,HR-017 registers worker_category (approved_by is a person)
