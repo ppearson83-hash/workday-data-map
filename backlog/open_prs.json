@@ -58,5 +58,23 @@
   "title": "SEC-042: autonomy guard hardening (race-safe ceilings, capped refusal log)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/308"
+ },
+ {
+  "number": 311,
+  "title": "AI-011: trace every agent run and enforce model budgets (core 0032)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/311"
+ },
+ {
+  "number": 312,
+  "title": "HR-005: daily time-off accrual as a SEC-029 service account (core 0033)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
+ },
+ {
+  "number": 314,
+  "title": "INT-034: core.person and core.external_ref through the engine",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/314"
  }
 ]
