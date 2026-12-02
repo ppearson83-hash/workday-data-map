@@ -17,7 +17,17 @@ the registry yet. The follow-ups below wire up the consumers.
 
 Who owns each kind, and what it may be used for, is decided in
 [backlog/decisions/CONN-001-connection-credentials.md](../backlog/decisions/CONN-001-connection-credentials.md).
-In short: an Authorise token is the person's and is never used for a job. Jobs (CONN-002) may use only the two
+In short: an Authorise token is the person's and is never used for a job.
+
+**Job eligibility** (`jobEligibility()` in server.mjs, which CONN-002 must call): a connection is eligible for
+unattended jobs only if all of these hold. Anything unknown counts as "no".
+- It is an ISU or an API Client for Integrations connection.
+- The owner ticked "belongs to an Integration System User, not a person".
+- Its last test passed.
+- No test ever found it to be a person's token. A refresh-token test that gets an answer from `workers/me` marks it
+  as a person's, and the mark stays until its secrets change.
+
+The page shows the verdict on each connection. Jobs (CONN-002) may use only the two
 service-account kinds, through the main-only `tenant-write` stage 2 jobs.
 
 Hosts must be Workday tenant hosts: `<name>[.wdNNN].myworkday.com`, `.myworkdaygov.com`, or

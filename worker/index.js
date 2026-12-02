@@ -66,6 +66,7 @@ export class TenantConnections extends DurableObject {
   async upsert(row, by) { return this.core.upsert(row, by); }
   async setCreds(id, binding, creds, status, by, action, expect) { return this.core.setCreds(id, binding, creds, status, by, action, expect); }
   async claimState(h, exp) { return this.core.claimState(h, exp); }
+  async setSettings(id, settings, by, action) { return this.core.setSettings(id, settings, by, action); }
   async recordTest(id, status, note, by) { return this.core.recordTest(id, status, note, by); }
   async setDefault(id, by) { return this.core.setDefault(id, by); }
   async remove(id, by) { return this.core.remove(id, by); }

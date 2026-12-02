@@ -40,8 +40,10 @@ export class ConnectionsCore {
   /** One connection WITH its sealed blob (the Worker opens it; nothing else should ask for it). */
   get(id) { const r = this.sql('SELECT * FROM connections WHERE id = ?', id)[0]; return r ? { ...clean(r), creds: r.creds ?? null } : null; }
   /** Insert or update the plain fields. `creds` undefined keeps the stored blob; null clears it. */
+  /** `row.expect` (optional): store only if the row still holds that sealed blob (compare-and-swap); else returns null. */
   upsert(row, by) {
     const t = this.now(), old = this.get(row.id);
+    if (old && row.expect !== undefined && old.creds !== row.expect) return null;
     const creds = row.creds === undefined ? old?.creds ?? null : row.creds;
     if (old) {
       this.sql(`UPDATE connections SET label = ?, env_kind = ?, ui_host = ?, services_host = ?, tenant = ?, method = ?, creds = ?,
@@ -65,6 +67,13 @@ export class ConnectionsCore {
     if (!r || ['method', 'tenant', 'ui_host', 'services_host'].some((k) => r[k] !== binding[k])) return false;
     if (expect !== undefined && r.creds !== expect) return false;
     this.sql('UPDATE connections SET creds = ?, status = ?, updated_at = ?, updated_by = ? WHERE id = ?', creds, status, this.now(), by ?? null, id);
+    this.log(id, action, by);
+    return true;
+  }
+  /** Replace the plain settings JSON (never secrets), e.g. what a test found out about whose token it is. */
+  setSettings(id, settings, by, action = 'settings_changed') {
+    if (!this.get(id)) return false;
+    this.sql('UPDATE connections SET settings = ? WHERE id = ?', settings, id);
     this.log(id, action, by);
     return true;
   }

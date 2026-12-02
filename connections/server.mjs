@@ -49,6 +49,7 @@ export function _resetLimits() { hits.clear(); }
 const s256 = (v) => createHash('sha256').update(v).digest('base64url');
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 const bindingOf = (c) => ({ id: c.id, method: c.method, tenant: c.tenant, ui_host: c.ui_host, services_host: c.services_host });
+const clientSame = (a, b) => !!a.worker_client === !!b.worker_client && (a.client_id || '') === (b.client_id || '') && (a.username || '') === (b.username || '');
 const parseSettings = (c) => { try { const v = JSON.parse(c?.settings || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 export function connectionsConfig(env = {}) {
@@ -123,6 +124,20 @@ function clientFor(cfg, c, settings, secrets) {
   return settings.client_id && secrets?.client_secret ? { id: settings.client_id, secret: secrets.client_secret } : null;
 }
 
+/**
+ * May an unattended job (CONN-002) use this connection? Only a service-account kind (ISU or API Client for
+ * Integrations), whose last test passed, that the owner attested is a service account, and where no test has found it
+ * to be a person's token (backlog/decisions/CONN-001-connection-credentials.md). Anything unknown is "no".
+ */
+export function jobEligibility(c) {
+  const s = typeof c?.settings === 'string' ? parseSettings(c) : c?.settings || {};
+  if (METHODS[c?.method]?.use !== 'unattended') return { eligible: false, reason: 'Authorise tokens are for interactive use only' };
+  if (s.person_detected) return { eligible: false, reason: 'a test found this token belongs to a person (workers/me answered)' };
+  if (!s.service_account) return { eligible: false, reason: 'not attested as a service account' };
+  if (c.status !== 'ready') return { eligible: false, reason: 'the last test did not pass' };
+  return { eligible: true, reason: 'service account, last test passed' };
+}
+
 function statusAfterSave(c, settings, secrets, cfg) {
   if (c.method === 'isu_password') return settings.username && secrets.password ? 'untested' : 'needs_credentials';
   const client = clientFor(cfg, c, settings, secrets);
@@ -146,6 +161,8 @@ async function runTest(cfg, store, c, email) {
   if (res.refresh && !(await store.setCreds(c.id, binding, sealCreds(cfg.keys.current, binding, { ...secrets, refresh_token: res.refresh }), 'ready', email, 'refresh_token_rotated', c.creds))) {
     res = { ok: false, note: 'Another request changed this connection at the same time. Test again.' };
   }
+  // Once a test shows the token is a person's, the connection is never job-eligible until its secrets change.
+  if (res.person === true && !settings.person_detected) await store.setSettings(c.id, JSON.stringify({ ...settings, person_detected: true }), email, 'person_detected');
   const status = res.ok ? 'ready' : (c.method === 'oauth_code' && !secrets.refresh_token ? 'needs_authorise' : 'failing');
   await store.recordTest(c.id, status, res.note, email);
   audit(cfg, res.ok ? 'test_passed' : 'test_failed', c.id, email);
@@ -187,6 +204,7 @@ async function save(cfg, store, f, email) {
     if (!OWNER_OF_RECORD.test(owner)) return back('needs_owner_of_record', f.id);
     if (grant.length < 3 || grant.length > GRANT_MAX || /[<>]/.test(grant)) return back('needs_grant', f.id);
     settings.owner_of_record = owner; settings.grant = grant;
+    settings.service_account = f.service_account === 'on';
   }
   const secrets = { ...prev };
   if (method === 'isu_password') {
@@ -215,12 +233,16 @@ async function save(cfg, store, f, email) {
     settings.pkce = method === 'oauth_code' && f.pkce === 'on';
     delete secrets.password;
   }
+  // What a test found about whose token this is holds while the secrets are the same ones.
+  if (prevSettings.person_detected && ['refresh_token', 'password'].every((k) => secrets[k] === prev[k]) && clientSame(prevSettings, settings)) settings.person_detected = true;
   const status = statusAfterSave(c, settings, secrets, cfg);
   const creds = Object.keys(secrets).length ? sealCreds(cfg.keys.current, binding, secrets) : null;
   const notes = [];
   if (old && !same) notes.push('binding changed: secrets cleared');
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
-  await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null }, email);
+  // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
+  const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, ...(old ? { expect: old.creds } : {}) }, email);
+  if (!saved) return back('changed_meanwhile', id);
   audit(cfg, old ? 'updated' : 'added', id, email, old && !same ? { secrets_cleared: true } : {});
   if (status === 'untested') { const ok = await runTest(cfg, store, await store.get(id), email); return back(ok ? 'saved_tested' : 'saved_test_failed', id); }
   return back(status === 'needs_authorise' ? 'saved_authorise' : 'saved', id);

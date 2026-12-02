@@ -106,8 +106,10 @@ export async function probe(c, s) {
     try { r = await _fetch(`${endpoints(c).rest}/common/v1/${c.tenant}/workers/me`, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Authorization: `Bearer ${t.access}`, Accept: 'application/json' } }); }
     catch { return { ok: true, refresh, note: 'Token refreshed; the workers/me check could not reach Workday.' }; }
     await r.body?.cancel?.().catch(() => {});
-    if (r.ok) return { ok: true, refresh, note: 'Token refreshed and the signed-in account was read (workers/me).' };
-    return { ok: true, refresh, note: `Token refreshed; workers/me answered HTTP ${r.status} (the account may not be a worker, or the client lacks that scope).` };
+    // person: Workday answered workers/me, so the token belongs to a worker (a person), not an integration user.
+    // Only a 200 proves it; any other answer proves nothing (it may just be a missing scope), so it stays null.
+    if (r.ok) return { ok: true, refresh, person: true, note: 'Token refreshed. It belongs to a worker (a person): workers/me answered.' };
+    return { ok: true, refresh, person: null, note: `Token refreshed; workers/me answered HTTP ${r.status} (not a worker, or the client lacks that scope).` };
   } catch (e) {
     if (e instanceof WorkdayAuthError) {
       if (e.code === 'invalid_grant') return { ok: false, note: 'Workday refused the refresh token (expired or revoked). Authorise again or paste a new one.' };

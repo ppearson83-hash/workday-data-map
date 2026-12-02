@@ -6,7 +6,7 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { sealCreds, openCreds, keyId } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
-import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits } from '../server.mjs';
+import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility } from '../server.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 
 const SEAL = 'k'.repeat(40);
@@ -46,9 +46,10 @@ class MemoryStore {
   get(id) { const r = this.rows.get(id); return r ? { ...r } : null; }
   upsert(row, by) {
     const old = this.rows.get(row.id), t = this.now();
+    if (old && row.expect !== undefined && old.creds !== row.expect) return null;
     const creds = row.creds === undefined ? old?.creds ?? null : row.creds;
     const base = old || { created_at: t, is_default: this.rows.size === 0, last_test_at: null, last_test_note: null };
-    const { note, ...fields } = row;
+    const { note, expect, ...fields } = row;
     this.rows.set(row.id, { ...base, ...fields, settings: row.settings ?? null, creds, updated_at: t, updated_by: by ?? null });
     this.log(row.id, old ? 'updated' : 'added', by, note ?? null);
     return this.pub(this.rows.get(row.id));
@@ -61,6 +62,7 @@ class MemoryStore {
     this.log(id, action, by);
     return true;
   }
+  setSettings(id, settings, by, action = 'settings_changed') { const r = this.rows.get(id); if (!r) return false; r.settings = settings; this.log(id, action, by); return true; }
   recordTest(id, status, note, by) { const r = this.rows.get(id); if (!r) return false; Object.assign(r, { status, last_test_at: this.now(), last_test_note: String(note || '').slice(0, 300) }); this.log(id, status === 'ready' ? 'test_passed' : 'test_failed', by); return true; }
   setDefault(id, by) { if (!this.rows.has(id)) return false; for (const r of this.rows.values()) r.is_default = r.id === id; this.log(id, 'made_default', by); return true; }
   remove(id, by) { if (!this.rows.delete(id)) return false; this.log(id, 'deleted', by); return true; }
@@ -497,4 +499,65 @@ test('the connections rate limit is its own: public /mcp traffic cannot use it u
   const t = setup();
   for (let i = 0; i < 1300; i++) rateLimited('anon-' + i);
   assert.equal((await t.call('GET', '/connections')).status, 200);
+});
+
+// ---------------------------------------------------------------- security review round 2 (before CONN-002)
+test('job eligibility: only attested service accounts whose test passed and that no test found to be a person', async () => {
+  const t = setup();
+  // a refresh token that turns out to be a person's: workers/me answers
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{"id":"w1"}', { status: 200 }));
+  await post(t, '/connections/save', { ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  const id = t.store.list()[0].id;
+  let c = t.store.list()[0];
+  assert.equal(c.status, 'ready');
+  assert.equal(JSON.parse(c.settings).person_detected, true);
+  assert.deepEqual(jobEligibility(c).eligible, false);
+  assert.match(jobEligibility(c).reason, /person/);
+  // re-saving with the same secrets keeps the finding; it is not cleared by an edit
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, label: 'Renamed', service_account: 'on', method: 'refresh_token', client_id: 'cid-1' });
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  // a new token that is not a worker's, attested as a service account, is eligible
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', refresh_token: 'fake-new-isu-token-8' });
+  c = t.store.list()[0];
+  assert.equal(jobEligibility(c).eligible, true, jobEligibility(c).reason);
+  // without the attestation it is not
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, method: 'refresh_token', client_id: 'cid-1' });
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  assert.match((await t.call('GET', '/connections')).body, /Not for unattended jobs: not attested as a service account/);
+  // Authorise is never eligible
+  assert.equal(jobEligibility({ method: 'oauth_code', status: 'ready', settings: '{"service_account":true}' }).eligible, false);
+});
+
+test('save is compare-and-swap: it cannot put back a token a test rotated meanwhile', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', { ...DEMO, ...OWNED, method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  const id = t.store.list()[0].id;
+  const realGet = t.store.get.bind(t.store);
+  let once = true;
+  t.store.get = (x) => {
+    const r = realGet(x);
+    if (once && r) { once = false; const c = realGet(x); t.store.setCreds(x, c, sealCreds(SEAL, c, { client_secret: SECRETS.client_secret, refresh_token: SECRETS.rotated }), 'ready', 'x'); }
+    return r;
+  };
+  const r = await post(t, '/connections/save', { id, ...DEMO, ...OWNED, label: 'Renamed', method: 'refresh_token', client_id: 'cid-1' });
+  t.store.get = realGet;
+  assert.equal(location(r).searchParams.get('m'), 'changed_meanwhile');
+  assert.equal(open(t.store.get(id)).refresh_token, SECRETS.rotated);
+});
+
+test('an empty key list from Access is authoritative: cached keys are dropped, every token is refused', async () => {
+  const t = setup();
+  const tok = jwt({ exp: Math.floor(Date.now() / 1000) + 7200 });
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access), { email: OWNER });
+  _setAccessFetch(async () => new Response(JSON.stringify({ keys: [] }), { status: 200 }));
+  // 11 minutes on, the cache is stale and the team now publishes no keys
+  assert.equal((await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access, Date.now() + 11 * 60_000)).error, 'unknown_key');
+  // whereas an unreachable team keeps the last good keys for the grace period
+  _resetJwks();
+  _setAccessFetch(async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }));
+  await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access);
+  _setAccessFetch(async () => new Response('down', { status: 503 }));
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access, Date.now() + 11 * 60_000), { email: OWNER });
 });
