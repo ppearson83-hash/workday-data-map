@@ -236,6 +236,35 @@ def worth_section(w: dict) -> str:
             + '<p class="use-small">Time freed is capacity, not a cash saving, unless the customer banks it. A verdict needs a price per credit from the order form.</p></section>')
 
 
+def diet_section(d: dict) -> str:
+    if not d:
+        return ""
+    head = (f'<section class="ds-section" aria-labelledby="h-diet"><div class="ds-section__head"><h2 id="h-diet">6. API diet</h2>'
+            '<p>Which APIs and integrations use next year\'s calls, and what fixing them would save. Calls are shared out by integration runs, '
+            'a failed run is assumed to be rerun once, and a daily or more frequent schedule is a candidate for change-only or event-driven loads. '
+            'Savings are heuristic ranges; confirm them with the API Activity Report\'s top clients.</p></div>')
+    if not d.get("year_calls"):
+        return head + f'<p>{e(" ".join(d["notes"]))}</p></section>'
+    rng = lambda v: fmt(v["low"]) if v["low"] == v["high"] else f'{fmt(v["low"])} to {fmt(v["high"])}'
+    fixes = [{"i": e(f["integration"]), "f": e(f["fix"]), "w": e(f["why"]), "c": rng(f["calls_saved"]),
+              "k": rng(f["credits_saved"]) if f.get("credits_saved") else "n/a",
+              "m": (e(d["currency"]) + " " + rng(f["money_saved"])) if f.get("money_saved") else ""} for f in d["fixes"]]
+    ints = [{"i": e(r["integration"]), "r": f'{r["runs_12m"]:,}', "s": "{:.0%}".format(r["share"]), "c": rng(r["calls"]),
+             "g": fmt(r["gross_credits"]) if r["gross_credits"] is not None else "n/a", "x": "{:.0%}".format(r["error_share"])} for r in d["rows"]]
+    apis = [{"a": e(a["api"] or ""), "t": e(a["transport"] or ""), "s": "{:.0%}".format(a["share_of_top10"]), "h": e(a["hint"])} for a in d["apis"]]
+    return (head
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if d["illustrative"] else "")
+            + (('<h3>Fixes</h3>' + table([("i", "Integration", False), ("f", "Fix", False), ("w", "Why", False), ("c", "Calls saved a year", True),
+                                           ("k", "Credits saved", True), ("m", "Money saved", True)], fixes, "API fixes and their savings")
+                + '<p class="use-small">Fixes on the same integration overlap, so do not add them up.</p>') if fixes else "<p>No integration fixes found.</p>")
+            + '<h3>Where the calls go</h3>'
+            + table([("i", "Integration", False), ("r", "Runs, 12 months", True), ("s", "Share", True), ("c", "Calls next year", True),
+                     ("g", "Gross credits", True), ("x", "Failed runs", True)], ints, "Integrations by share of API calls")
+            + (('<h3>Top APIs (Workday\'s top 10 list)</h3>' + table([("a", "API", False), ("t", "Transport", False), ("s", "Share of top 10", True),
+                                                                      ("h", "What to try", False)], apis, "Top APIs")) if apis else "")
+            + (f'<p class="use-small">{e(" ".join(d["notes"]))}</p>' if d["notes"] else "") + '</section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -314,5 +343,6 @@ def render(m: dict) -> str:
 {table([('a', 'Account', False), ('t', 'Sign-ons', True), ('m', 'Last months', False)], so_rows, 'API sign-ons')}</section>
 {credits_section(m['credits']) if m.get('credits') else ''}
 {worth_section(m['agent_worth']) if m.get('agent_worth') else ''}
+{diet_section(m.get('api_diet'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
