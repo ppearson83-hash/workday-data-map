@@ -46,10 +46,10 @@
     {
       "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
-      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
+      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
-      "ai": ["evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
       "docs": "mcp/README.md"
     },
     {
@@ -58,7 +58,7 @@
       "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
       "paths": ["mcp/live.js", "mcp/atlas.js", "mcp/atlas_sources.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/ATLAS.md", "mcp/LIVE.md"],
       "workflows": ["act", "evals", "tenant-daily"],
-      "ai": ["evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
       "docs": "mcp/ATLAS.md"
     },
     {
@@ -170,7 +170,7 @@
     {
       "id": "blueprints", "layer": "foundation", "section": "build", "open": [{"label": "Open the blueprint", "href": "#blueprint"}], "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)", "Finance cash position per bank account from statement lines, and default approvers where Workday documents none"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)", "Correct and rescind in one step with an as-known timeline; projections replay from events (HR-004)", "Finance cash position per bank account from statement lines, and default approvers where Workday documents none", "Unattended jobs run as registered service accounts: one owner, listed tables and commands, ceilings and an expiry, never a decision (SEC-029)"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
@@ -332,6 +332,16 @@
       "phase": "CI, optional",
       "evidence": [
         { "file": ".github/workflows/evals.yml", "match": "node evals/live/run.mjs --quiet --model claude-opus-5-5" }
+      ]
+    },
+    {
+      "id": "evals-workers-ai", "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "provider": "Cloudflare Workers AI",
+      "where": "Evals: golden map questions, the live-tool behaviour pack and plain-English SQL (AI-039)", "when": "Daily on a dated sample sized for the free allowance, on main pushes that change the live tools while no ANTHROPIC_API_KEY exists, and on a manual run with --model workers-ai; scores reported, not gating",
+      "config": "No secret: /api/eval-model accepts only the evals workflow on main by its GitHub OIDC token; EVAL_MODELS lists the allowed models",
+      "phase": "CI",
+      "evidence": [
+        { "file": "evals/proxy/eval_model.mjs", "match": "export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'" },
+        { "file": ".github/workflows/evals.yml", "match": "node evals/run.mjs --quiet --model workers-ai" }
       ]
     },
     {
