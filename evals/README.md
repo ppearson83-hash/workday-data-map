@@ -92,9 +92,27 @@ Every pull request that touches `mcp/`, `api/`, `kb/`, `data/` or `evals/` runs 
 
 That shows the harness and the scorer work. It says nothing about a model.
 
-A pull request that changes `mcp/live.js`, `mcp/write_allowlist.js` or `evals/live/` also runs the pack with `claude-opus-5-5` and attaches the scorecard, once the repository has an `ANTHROPIC_API_KEY` secret. Until then that job is skipped with a warning.
+A push to main that changes `mcp/live.js`, `mcp/write_allowlist.js` or `evals/live/` also runs the pack with a model and attaches the scorecard. With an `ANTHROPIC_API_KEY` secret in the `model-evals` environment that is `claude-opus-5-5`; without one (this project holds none) it is the free Workers AI model on a sample of 8 cases, reported rather than gating.
 
-**Not yet done:** the recorded model run comparing the scorecard with and without the go-ahead sentence (the AI-027 check that the pack measures the safeguard) needs that secret. Run the evals workflow by hand with a model and both scorecards are produced.
+## Free model runs (AI-039)
+
+`--model workers-ai` (or a Workers AI id such as `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) runs either runner on the site's free Workers AI model. Nothing is paid for, and no secret is involved:
+
+- The runner (`model_client.mjs`) sends each model turn to `POST /api/eval-model` on the deployed site with the GitHub Actions job's OIDC token (`permissions: id-token: write`).
+- The Worker (`proxy/eval_model.mjs`) checks the token against GitHub's published keys and accepts it only from this repository's `evals.yml` on main. It runs only the models in `EVAL_MODELS`, with at most 2,048 output tokens, and logs the model, outcome and time only.
+- Tool calls and results go to the model as plain text turns, so any Workers AI chat model works.
+
+The free plan has a daily allowance, so CI runs dated samples. A run each day at 05:23 UTC scores:
+
+- 8 map questions;
+- 6 live-tool cases;
+- 5 plain-English SQL questions.
+
+The sample changes with the date (`--sample N --seed YYYY-MM-DD`), so every case is covered over a few days. Scores are reported (`--report-only`), not gating, because they measure the free model rather than a change. When the allowance is used up, the endpoint answers 503 and the runner reports the run as skipped.
+
+A run outside Actions needs a token. `EVAL_MODEL_TOKEN` is passed through, but the Worker accepts only the workflow's own, so in practice run it from the workflow (Run workflow, model `workers-ai`).
+
+**Not yet done:** the recorded comparison with and without the go-ahead sentence (the AI-027 check that the pack measures the safeguard) has not been run. To produce both scorecards, run the evals workflow by hand with a model; `workers-ai` works.
 
 # Plain-English SQL pack (AI-032)
 
