@@ -228,7 +228,7 @@ function readBody(req) {
 export async function handleHealth(req, env, opts = {}) {
   const cfg = config(env || {});
   const { method, route } = req;
-  if (!cfg.ok) return messagePage(503, 'Tenant health is not configured', 'The Workday sign-in is not configured on this server yet.');
+  if (!cfg.ok) return messagePage(503, 'Tenant health is not configured', cfg.problem?.startsWith('sealing_key') ? 'LIVE_SEALING_KEY is not set (or is unusable) on this server, so no sign-in can be issued.' : 'The Workday sign-in is not configured on this server yet.');
   if (rateLimited('health:' + (req.ip || 'unknown'))) return json(429, { error: 'rate_limited' }, { 'Retry-After': '60' });
   const session = readSession(cfg, req.headers);
   const hadCookie = readCookie(req.headers, SESSION_COOKIE) !== null;
