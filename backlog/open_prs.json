@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 199,
-  "title": "Architecture: mark Fabric and staging as on main",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/199"
- },
- {
   "number": 200,
   "title": "FIN-003: Finance lineage chain from source document to payment and ledger",
   "state": "Ready for review",
@@ -64,5 +58,17 @@
   "title": "ASM-012: rerun diffs between snapshots and between Workday releases",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/201"
+ },
+ {
+  "number": 202,
+  "title": "MAP-019: API field layer for the essential migration operations",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
+ },
+ {
+  "number": 203,
+  "title": "TH-020: one tenant access layer; health checks read through it",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
  }
 ]
