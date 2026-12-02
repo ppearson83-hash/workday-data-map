@@ -36,9 +36,11 @@ def test_each_target_column_exactly_once(con):
     assert keys(con, 'psa') == {(t, c) for t, cs in psa.items() for c in cs}
     hr = mc.hr_tables()
     assert keys(con, 'hr') == {(t, c) for t, cs in hr.items() for c in cs}
-    # MAP-031: the shared core migrations and the HR module schema, including columns added by later migrations
-    assert {'person', 'employment', 'assignment', 'time_off_request', 'bp_task'} <= set(hr)
-    assert 'fallback_reason' in hr['bp_task'] and 'preferred_given_name' in hr['person']
+    # MAP-031: blueprint/hr/schema.sql and the core tables whose comment names HR as owner ('owner: HR' or 'Owner: HR'),
+    # with later ALTER TABLE ... ADD COLUMN and DROP TABLE applied
+    assert {'person', 'employment', 'assignment', 'org_unit', 'position', 'time_off_request'} <= set(hr)
+    assert 'preferred_given_name' in hr['person'] and 'person_sensitive' not in hr
+    assert not {'bp_task', 'party', 'company', 'sod_rule'} & set(hr)
 
 
 def test_allowed_values(con):
@@ -113,8 +115,29 @@ def test_hr_per_table_percentage(con):
     needs a Workday source."""
     rows = con.execute("""select target_table, count(*) filter (where feed_type not in ('none', 'defaulted')) fed,
         count(*) filter (where feed_type <> 'defaulted') need from mig where area = 'hr' and not generated group by 1""").fetchall()
-    assert len(rows) >= 70 and con.execute("select count(*) from mig where area = 'hr' and target_column = '*'").fetchone()[0] == 0
+    assert len(rows) >= 40 and con.execute("select count(*) from mig where area = 'hr' and target_column = '*'").fetchone()[0] == 0
     core = {t: (fed, need) for t, fed, need in rows}
     for t in ('person', 'employment', 'assignment', 'org_unit', 'position', 'job_profile', 'compensation'):
         fed, need = core[t]
         assert need and fed / need >= 0.5, (t, fed, need)
+
+
+def test_hr_matches_use_the_records_own_sections(con):
+    """From PR #275: a table's own read answers for it, and Get_Workers side records never feed a worker column."""
+    def one(t, c):
+        return con.execute("select feed_type, op_id, response_field from mig where area = 'hr' and target_table = ? and target_column = ?", [t, c]).fetchone()
+    assert one('position', 'location_id')[1] == 'Staffing.Get_Positions'
+    assert one('org_unit', 'name')[1] == 'Human_Resources.Get_Organizations'
+    assert one('job_profile', 'active')[1] == 'Human_Resources.Get_Job_Profiles'
+    assert one('employment', 'hire_date')[2].endswith('/Worker_Status_Data/Hire_Date')
+    assert one('employment', 'status')[2].endswith('/Worker_Status_Data/Active')
+    assert '/Salary_and_Hourly_Data/' in one('compensation', 'amount')[2]
+    side = con.execute("""select count(*) from mig where area = 'hr' and match_basis = 'api_field'
+        and regexp_matches(response_field, 'Background_Check|Employee_Review|Career_Data|Military_Service|Stock_Plan|Bonus_Plan|Allowance_Plan')""").fetchone()[0]
+    assert side == 0
+
+
+def test_finance_and_psa_counts_unchanged_by_map031(con):
+    got = {(a, f): n for a, f, n in con.execute("select area, feed_type, count(*) from mig where area in ('finance', 'psa') and not generated group by 1, 2").fetchall()}
+    assert got == {('finance', 'data_lake'): 25, ('finance', 'defaulted'): 108, ('finance', 'none'): 12, ('finance', 'raas_report'): 5,
+                   ('finance', 'web_service'): 96, ('psa', 'data_lake'): 27, ('psa', 'none'): 205, ('psa', 'raas_report'): 24, ('psa', 'web_service'): 78}

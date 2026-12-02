@@ -17,10 +17,6 @@ person_identity,id_type,web_service,Human_Resources.Get_Workers,/Response_Data/W
 person_identity,id_value,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data/ID,,,Government id: restricted class
 person_identity,country,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Identification_Data/National_ID/National_ID_Data/Country_Reference,,,
 person_identity,event_id,defaulted,,,,,Event the loader writes for the migration
-person_sensitive,person_id,defaulted,,,,,Link the loader sets to the row it created for the same worker
-person_sensitive,date_of_birth,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Personal_Information_Data/Birth_Date,,,
-person_sensitive,gender,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Personal_Information_Data/Personal_Information_For_Country_Data/Country_Personal_Information_Data/Gender_Reference,,,
-person_sensitive,ethnicity,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Personal_Information_Data/Personal_Information_For_Country_Data/Country_Personal_Information_Data/Ethnicity_Reference,,,Special category: restricted class
 person_statutory,person_id,defaulted,,,,,Link the loader sets to the row it created for the same worker
 person_statutory,date_of_birth,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Personal_Information_Data/Birth_Date,,,
 person_statutory,legal_sex,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Personal_Data/Personal_Information_Data/Personal_Information_For_Country_Data/Country_Personal_Information_Data/Gender_Reference,,,Workday gender used as the statutory sex; check per country
@@ -89,11 +85,6 @@ org_unit,parent_id,web_service,Human_Resources.Get_Organizations,/Response_Data/
 org_unit,manager_position_id,web_service,Human_Resources.Get_Organizations,/Response_Data/Organization/Organization_Data/Manager_Reference,,,Resolved to the manager's position
 org_unit,valid_during,defaulted,,,,,From the effective date of the record to open
 org_closure,*,defaulted,,,,,Maintained by trigger from org_unit.parent_id
-company,code,web_service,Financial_Management.Get_Company_Organizations,/Response_Data/Company_Organization/Company_Organization_Data/Organization_Data/Organization_Code,,,
-company,name,web_service,Financial_Management.Get_Company_Organizations,/Response_Data/Company_Organization/Company_Organization_Data/Organization_Data/Organization_Name,,,
-company,base_currency,web_service,Financial_Management.Get_Company_Organizations,/Response_Data/Company_Organization/Company_Organization_Data/Currency_Reference,,,
-company,valid_during,defaulted,,,,,From the effective date of the record to open
-company,country,none,,,,,Checked: the company read has no country; a name match to the worker address is wrong
 position,public_id,web_service,Staffing.Get_Positions,/Response_Data/Position/Position_Data/Position_Definition_Data/Position_ID,,,
 position,job_profile_id,web_service,Staffing.Get_Positions,/Response_Data/Position/Position_Data/Job_Requisition_Data/Job_Profile_Reference,,,Job profile restriction of the position
 position,supervisory_org_id,web_service,Staffing.Get_Positions,/Response_Data/Position/Position_Data/Supervisory_Organization_Reference,,,
@@ -105,15 +96,6 @@ job_profile,title,web_service,Human_Resources.Get_Job_Profiles,/Response_Data/Jo
 job_profile,pay_grade,web_service,Human_Resources.Get_Job_Profiles,/Response_Data/Job_Profile/Job_Profile_Data/Job_Profile_Request_Data/Job_Profile_Compensation_Data/Compensation_Grade_Reference,,,
 job_profile,active,web_service,Human_Resources.Get_Job_Profiles,/Response_Data/Job_Profile/Job_Profile_Data/Job_Profile_Request_Data/Job_Profile_Basic_Data/Inactive,,,Negated
 job_profile,attrs,defaulted,,,,,Other job profile fields kept as JSON
-party,party_number,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Supplier_ID,,,Suppliers; customers come from Get_Customers in the Finance load
-party,name,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Supplier_Name,,,
-party,roles,defaulted,,,,,"supplier or customer, from the operation read"
-party,status,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Supplier_Status_Data/Status_Reference,,,
-party,tax_id,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Tax_ID_Widget_Data/Tax_ID_Data/Primary_Tax_ID,,,
-party,default_currency,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Currency_Reference,,,
-party,payment_terms_days,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Payment_Terms_Reference,,,Payment terms mapped to a number of days
-party,person_id,defaulted,,,,,Set when the party is a worker payee
-party,valid_during,defaulted,,,,,From the effective date of the record to open
 requisition,status,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Job_Requisition_Status_Reference,,,
 requisition,target_start,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Hiring_Requirement_Data/Target_Hire_Date,,,
 requisition,posting,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Job_Requisition_Detail_Data/Job_Posting_Title,,,Posting title and description kept as JSON
@@ -132,25 +114,13 @@ time_off_plan,*,defaulted,,,,,Configuration: plans set up from the tenant build 
 leave_plan,*,defaulted,,,,,Configuration: plans set up from the tenant build list
 time_off_request,*,defaulted,,,,,Created by the new leave flow; Workday request history is not migrated row by row
 leave_request,*,defaulted,,,,,Created by the new leave flow; Workday request history is not migrated row by row
-leave_idempotency,*,defaulted,,,,,Created by the new leave flow; Workday request history is not migrated row by row
-currency,*,defaulted,,,,,ISO 4217 reference data
-ref_code,*,defaulted,,,,,Seeded reference codes; Workday reference ids map to them through external_ref
-external_ref,*,defaulted,,,,,Written by the loader: the Workday id of each loaded row
-bp_definition,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-bp_instance,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-bp_task,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-event_log,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-outbox,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 event_detail,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 hr_event_request,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 hr_event_setting,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-bp_action_policy,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 approval_setting,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 manager_source_exception,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-load_batch,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-task_delegation,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-payroll_export,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
-agent_run,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
+bp_policy,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
+hr_event_writing,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 access_log,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 doc_chunk,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
 field_sensitivity,*,defaulted,,,,,"New-system process, audit or configuration table; Workday process history is not migrated column by column"
@@ -160,24 +130,5 @@ person_identity_history,*,defaulted,,,,,Written by trigger when the current rows
 person_relationship_history,*,defaulted,,,,,Written by trigger when the current rows load
 person_statutory_history,*,defaulted,,,,,Written by trigger when the current rows load
 person_special_category_history,*,defaulted,,,,,Written by trigger when the current rows load
-sensitivity_class,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sensitivity_register,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-role_definition,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-role_class_grant,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_duty,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_role_duty,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_rule,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_override,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_agent_duty,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-sod_audit,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-autonomy_rule,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-autonomy_command,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-autonomy_agent_ceiling,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-autonomy_switch,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-autonomy_agent_usage,*,defaulted,,,,,"Access model of the new system (security blueprint); Workday security groups are a build list, not migrated rows"
-role_assignment,role_code,web_service,Human_Resources.Get_Organizations,/Response_Data/Organization/Organization_Data/Roles_Data/Organization_Role_Data/Role_Reference,,,
-role_assignment,position_id,web_service,Human_Resources.Get_Organizations,/Response_Data/Organization/Organization_Data/Roles_Data/Organization_Role_Data/Worker_Reference,,,Resolved to the worker's position
-role_assignment,org_unit_id,web_service,Human_Resources.Get_Organizations,/Response_Data/Organization/Organization_Reference,,,The organization the role is assigned on
-role_assignment,scope,defaulted,,,,,The organization the role is assigned on
-role_assignment,segment,defaulted,,,,,Empty unless the role is segmented
-role_assignment,valid_during,defaulted,,,,,From the effective date of the record to open
+pay_grade,currency,none,,,,,Checked: no compensation grade read in the essential operations; a name match to a requisition pay plan is wrong
+pay_grade,frequency,none,,,,,Checked: no compensation grade read in the essential operations; a name match to a requisition pay plan is wrong
