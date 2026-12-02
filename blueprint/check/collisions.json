@@ -111,7 +111,9 @@
        "created_at",
        "on_behalf_of_person_id",
        "normal_assignee_person_id",
-       "fallback_reason"
+       "fallback_reason",
+       "rule_id",
+       "rule_version"
       ]
      }
     ]
