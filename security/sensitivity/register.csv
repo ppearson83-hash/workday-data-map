@@ -890,6 +890,15 @@ psa,timesheet_submission,total_hours,employment,"One worker's submission of a we
 psa,timesheet_submission,submitted_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,created_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,updated_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,time_draft_removal,id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,employment_id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_start,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_end,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,source,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,entry_count,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,removed_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,created_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,updated_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
 psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql

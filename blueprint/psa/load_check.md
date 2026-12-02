@@ -31,9 +31,10 @@ applied 0002_full_blueprint
 applied 0003_skills_profile
 applied 0004_timesheet_submission
 applied 0005_project_span
-psa migrations: 5 applied, 5 in total
+applied 0006_timesheet_prefill
+psa migrations: 6 applied, 6 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 5 in total
+psa migrations: 0 applied, 6 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -63,6 +64,7 @@ resource_request 3
 staffing_ranking 30
 skill_suggestion 0
 timesheet_submission 0
+time_draft_removal 0
 line_reports 5
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
@@ -94,6 +96,7 @@ resource_request 3
 staffing_ranking 30
 skill_suggestion 0
 timesheet_submission 0
+time_draft_removal 0
 line_reports 5
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
@@ -105,9 +108,9 @@ $ python -m pytest -q blueprint/psa/tests
 ```
 
 ```
-psa schema: 42 tables, 4 views; PSA tables outside psa: 0
-foreign keys on psa tables: 98 (29 to the shared core)
-columns with a sensitivity class: 476 of 476
+psa schema: 43 tables, 4 views; PSA tables outside psa: 0
+foreign keys on psa tables: 99 (30 to the shared core)
+columns with a sensitivity class: 485 of 485
 definitions of shared names (table count): company 1, customer 1, event_log 1, org_unit 1
 result: pass
 ```
