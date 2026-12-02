@@ -14,7 +14,7 @@ The project's own Workday connectors (the MCP connector, `/live/mcp`, `capture/`
 python3 assessment/connector/connector.py preview run.json > what-we-read.md
 
 # 2. The read list: one entry per source of the plan, with the catalogue fields it stands for.
-#    Fill in the WQL text and its field list for wql: reads, the report owner and name for report: reads,
+#    Fill in the WQL text and its field list for wql: reads, the report owner and name for report: reads (the report must carry the source name, for example `compensation_review_results`, because the gate allows only that name),
 #    and optionally a response_group (Include_* flags) for op: reads. Then preview the filled list.
 python3 assessment/connector/connector.py reads run.json > reads.json
 python3 assessment/connector/connector.py preview run.json reads.json > what-we-read.md

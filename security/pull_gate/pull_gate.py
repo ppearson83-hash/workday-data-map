@@ -280,12 +280,18 @@ class Gate:
         if m == 'POST' and path == f'/ccx/oauth2/{tenant}/token':
             return
         if m == 'GET' and path.startswith(f'/ccx/api/wql/v1/{tenant}/'):
-            q = ' '.join(parse_qs(u.query).get('query', []))
-            if q:
-                src = (self._reading or {}).get('source', '')
-                froms = planmod.wql_froms(q)
-                if src != 'wql:any' and (not src.startswith('wql:') or {f'wql:{f}' for f in froms} != {src}):
-                    raise PullRefused(f'the WQL query reads {", ".join(froms) or "nothing"}, not the read source {src}')
+            src = (self._reading or {}).get('source', '')
+            if not src.startswith('wql:'):
+                raise PullRefused(f'a WQL request inside the read of {src}')
+            qs = parse_qs(u.query)
+            if set(qs) - {'query', 'limit', 'offset'} or len(qs.get('query', [])) != 1:
+                raise PullRefused('a WQL request needs exactly one query and only limit and offset beside it')
+            q = qs['query'][0]
+            if re.search(r'--|/\*|\*/|\\', q):
+                raise PullRefused('comments and backslashes are not allowed in a WQL query')
+            froms = planmod.WQL_FROM.findall(q)
+            if froms != planmod.wql_froms(q) or (src != 'wql:any' and {f'wql:{f}' for f in froms} != {src}):
+                raise PullRefused(f'the WQL query reads {", ".join(froms) or "nothing"}, not the read source {src}')
             return
         # Each request must be the read's own source (SEC-033), so a domain named for one source covers only that read.
         src = (self._reading or {}).get('source', '')
@@ -297,7 +303,7 @@ class Gate:
         rest = re.match(rf'^/ccx/api/([a-zA-Z]+)/(v\d+)/{re.escape(tenant)}/(.+)$', path)
         if m == 'GET' and rest:
             p = '/'.join(rest.groups())
-            if kind != 'rest' or not (p == name or p.startswith(name + '/')):
+            if kind != 'rest' or p != name:
                 raise PullRefused(f'the REST path {p} is not the read source {src}')
             return
         if m == 'POST' and path.startswith(f'/ccx/service/{tenant}/'):

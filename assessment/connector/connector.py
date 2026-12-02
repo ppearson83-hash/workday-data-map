@@ -214,6 +214,9 @@ def check_reads(reads, plan, covers=None):
                 bad.append(f'{s}: list the WQL fields the query selects under "fields", so the customer sees them')
         if kind == 'report' and not (r.get('owner') and r.get('report')):
             bad.append(f'{s}: name the report owner and report')
+        elif kind == 'report' and r['report'] != s[7:]:
+            # The gate allows a report only under its source name (SEC-033), the name the staff notice lists.
+            bad.append(f'{s}: the report must be named {s[7:]} in the tenant (the source name the notice lists)')
         if kind == 'op':
             try:
                 want = soap_name(s)

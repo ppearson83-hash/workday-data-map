@@ -28,7 +28,11 @@ def test_every_health_pack_gives_a_get_and_view_only_plan():
     assert 'people_data' in packs and 'example' not in packs
     with_domains = 0
     for name in packs:
-        p = plan.build_plan([f'health:{name}'])
+        try:
+            p = plan.build_plan([f'health:{name}'])
+        except ValueError as e:      # every check of the pack is outside the map, so nothing can be read
+            assert 'none of the chosen checks can be read' in str(e)
+            continue
         assert perms(p) <= {'Get', 'View'}, name
         assert p['packs'] == [f'health:{name}']
         assert set(p['checks']) == {c['id'] for c in packs[name]}
@@ -168,9 +172,64 @@ def test_without_kb_domains_every_op_is_unknown():
     assert 'source_domain_hints' not in p
 
 
-def test_an_assessment_only_plan_keeps_its_old_shape():
+def test_an_assessment_only_plan_keeps_its_old_hash():
     p = plan.build_plan(['Org design'], ops={'x.get_y': (frozenset({'D'}), '')})
     assert 'not_read' not in p and 'invalid_sources' not in p
+    old = {k: v for k, v in p.items() if k not in plan.ADVISORY}
+    assert p['plan_sha256'] == plan.plan_hash(old)        # the advisory keys do not move the hash
+
+
+@pytest.mark.parametrize('q', [
+    "SELECT workdayID /* ' */ FROM allWorkdayAccounts WHERE n = ' FROM allActiveEmployees '",
+    'SELECT workdayID FROM allWorkdayAccounts WHERE n = " FROM allActiveEmployees "',
+    "SELECT workdayID FROM allWorkdayAccounts -- FROM allActiveEmployees",
+    'SELECT workdayID FROM allActiveEmployees WHERE n = "\\" FROM allWorkdayAccounts',
+])
+def test_the_gate_refuses_a_wql_query_that_hides_its_source(q):
+    import urllib.parse
+    cfg = copy.deepcopy(base.BASE)
+    cfg['packs'] = ['health:people_data']
+    g, mock = base.pull(base.issued(cfg))
+    t = plan.build_plan(cfg['packs'])['tables'][0]
+    with pytest.raises(gate.PullRefused):
+        g.read('wql:allActiveEmployees', [t], lambda gg: gg.request(
+            'GET', f"https://{HOST}/ccx/api/wql/v1/{TENANT}/data?" + urllib.parse.urlencode({'query': q})))
+    for url in (f'https://{HOST}/ccx/api/wql/v1/{TENANT}/dataSources',
+                f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?Query=SELECT+a+FROM+allWorkdayAccounts'):
+        with pytest.raises(gate.PullRefused):
+            g.read('wql:allActiveEmployees', [t], lambda gg: gg.request('GET', url))
+    g._reading = {'source': 'wql:allActiveEmployees'}
+    g.check_request('GET', f"https://{HOST}/ccx/api/wql/v1/{TENANT}/data?" + urllib.parse.urlencode(
+        {'query': 'SELECT workdayID FROM allActiveEmployees WHERE hireDate >= "2026-01-01"', 'limit': 100, 'offset': 0}))
+    g._reading = None
+    assert mock.requests == []
+
+
+def test_a_rest_source_is_its_exact_path():
+    cfg = copy.deepcopy(base.BASE)
+    g, _ = base.pull(base.issued(cfg))
+    g._reading = {'source': 'rest:staffing/v6/workers'}
+    g.check_request('GET', f'https://{HOST}/ccx/api/staffing/v6/{TENANT}/workers')
+    with pytest.raises(gate.PullRefused):
+        g.check_request('GET', f'https://{HOST}/ccx/api/staffing/v6/{TENANT}/workers/abc/paySlips')
+    g._reading = None
+
+
+def test_the_connector_asks_for_the_report_under_its_source_name():
+    sys.path.insert(0, str(ROOT / 'assessment' / 'connector'))
+    import connector
+    cfg = copy.deepcopy(base.BASE)
+    cfg['packs'] = ['Reward']
+    p = plan.build_plan(cfg['packs'])
+    reads = connector.default_reads(cfg, p)
+    for r in reads['reads']:
+        if r['source'].startswith('wql:'):
+            r['query'], r['fields'] = f"SELECT worker FROM {r['source'][4:]}", ['worker']
+        if r['source'].startswith('report:'):
+            r['owner'], r['report'] = 'ISU_Read', 'Some_Other_Name'
+    with pytest.raises(gate.PullRefused) as e:
+        connector.check_reads(reads, p)
+    assert 'must be named compensation_review_results' in str(e.value.reasons)
 
 
 def test_the_script_lists_and_prints_health_packs():

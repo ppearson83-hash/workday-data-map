@@ -297,6 +297,8 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
             unknown.append(s)
             if hint:
                 hints[s] = hint
+    if not rows and not sources and not tables:
+        raise ValueError(f'none of the chosen checks can be read: {", ".join(sorted(not_read)) or "no tables or sources"}')
     domains = _cover({k: v for k, v in needs.items() if v})
     plan = {
         'packs': sorted({c['pack'] for c in rows} | {HEALTH_PREFIX + p for p, _ in want_health.values()}),
@@ -336,8 +338,11 @@ def assert_read_only(plan):
             raise ValueError(f"{d['domain']}: a pull plan grants Get and View only, not {bad}")
 
 
+ADVISORY = ('plan_sha256', 'source_domain_unknown', 'source_domain_hints')   # notes for the customer, not grants
+
+
 def plan_hash(plan):
-    body = {k: v for k, v in plan.items() if k != 'plan_sha256'}
+    body = {k: v for k, v in plan.items() if k not in ADVISORY}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
