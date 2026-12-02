@@ -1307,6 +1307,102 @@ export default {
      ]
     }
    ]
+  },
+  {
+   "name": "fld",
+   "about": "one request or response field of an essential migration operation, from Workday's published schema",
+   "rows": 28085,
+   "columns": [
+    {
+     "name": "op_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "api_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "areas",
+     "type": "VARCHAR[]"
+    },
+    {
+     "name": "direction",
+     "type": "VARCHAR",
+     "values": [
+      "request",
+      "response"
+     ]
+    },
+    {
+     "name": "field_path",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "field_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "depth",
+     "type": "BIGINT"
+    },
+    {
+     "name": "kind",
+     "type": "VARCHAR",
+     "values": [
+      "attribute",
+      "group",
+      "group (not expanded: depth limit)",
+      "reference",
+      "value"
+     ]
+    },
+    {
+     "name": "xsd_type",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "min_occurs",
+     "type": "BIGINT"
+    },
+    {
+     "name": "max_occurs",
+     "type": "VARCHAR",
+     "values": [
+      "1",
+      "n"
+     ]
+    },
+    {
+     "name": "required",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "in_choice",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "version",
+     "type": "VARCHAR",
+     "values": [
+      "v45.2",
+      "v46.0"
+     ]
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR",
+     "values": [
+      "public_api_directory"
+     ]
+    },
+    {
+     "name": "confidence",
+     "type": "VARCHAR",
+     "values": [
+      "high"
+     ]
+    }
+   ]
   }
  ],
  "joins": [
@@ -1314,6 +1410,7 @@ export default {
   "rel.from_table / rel.to_table -> tbl.table_name",
   "proc.bp_id = proc_tbl.bp_id = proc_api.bp_id = proc_step.bp_id = chain.bp_id",
   "proc_api.op_id = chain.op_id; api.name is the operation name (op_id is '<Service>.<Operation>', api.segment is the service)",
+  "fld.op_id = proc_api.op_id = chain.op_id; fld.api_name = api.name; fld.direction is request or response",
   "chk.setup_needed (list) -> setup.setup_id; hc.tables, chk.tables, api.tables, tbl.domains are lists of names"
  ]
 };
