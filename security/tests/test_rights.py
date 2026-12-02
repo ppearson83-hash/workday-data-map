@@ -123,7 +123,7 @@ def test_workday_schema_files_are_not_our_apache_work(base):
 
 def test_tenant_derived_files_are_not_our_apache_work(base):
     frows = [r for r in base['rows'] if r['kind'] == 'files']
-    for p in ('health/packs/finance_controls.json', 'migrate/requests/0001-x.json', 'kb/samples/hr/x.csv'):
+    for p in ('capture/store/tenant_settings.json', 'kb/samples/hr/x.csv'):
         ids = [r['id'] for r in cr.rows_for(p, frows)]
         assert ids and 'F-OURS' not in ids, (p, ids)
 
@@ -300,10 +300,12 @@ def test_run_requests_hold_no_tenant_values():
     import re
     wid = re.compile(r'(?<![0-9A-Fa-f])[0-9A-Fa-f]{32}(?![0-9A-Fa-f])')
     account = re.compile(r'\bwd-[A-Za-z0-9]+\b')
+    # A custom report is named by a private setting: the whole report path is one placeholder.
+    report = re.compile(r'"report"\s*:\s*"(?!\{\{tenant:[a-z0-9_.]+\}\}")')
     bad = []
     for p in cr.tracked(cr.ROOT):
         if p.startswith(('capture/requests/', 'migrate/requests/', 'tenantbuild/requests/')):
             text = (cr.ROOT / p).read_text(encoding='utf-8', errors='ignore')
-            if wid.search(text) or account.search(text):
+            if wid.search(text) or account.search(text) or report.search(text):
                 bad.append(p)
     assert not bad, bad
