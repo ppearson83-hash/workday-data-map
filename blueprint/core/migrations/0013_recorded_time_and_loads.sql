@@ -95,10 +95,15 @@ end $$;
 
 -- Who is writing: 'app' (claims, or a core_app login), 'loader' (a core_loader login), or 'owner' (anything else:
 -- migrations and seed.sh run as a superuser or the schema owner).
+-- The owner checks come before core_app membership on purpose. On Postgres 16+, a non-superuser that creates a role
+-- (Supabase's postgres, which runs migrate.sh) is automatically made a member of it, without inherit or set, and
+-- pg_has_role(..., 'member') counts that. So the owner is recognised by being a superuser, holding BYPASSRLS, or
+-- owning event_log with inherited rights, not by lacking core_app.
 create function core_writer_kind() returns text language sql stable security definer as $$
   select case
     when core_in_session() then 'app'
-    when (select rolsuper from pg_roles where rolname = session_user) then 'owner'
+    when (select rolsuper or rolbypassrls from pg_roles where rolname = session_user) then 'owner'
+    when pg_has_role(session_user, (select relowner from pg_class where oid = 'event_log'::regclass), 'usage') then 'owner'
     when pg_has_role(session_user, 'core_app', 'member') then 'app'
     when pg_has_role(session_user, 'core_loader', 'member') then 'loader'
     else 'owner' end
@@ -179,7 +184,7 @@ select 'org_assignment', o.id::text, lower(o.recorded_during), o.load_batch_id, 
 comment on view core_loaded_rows is 'Every row whose recorded time a load supplied, with its batch, who ran it and the source. FIN-023.';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Grants. core_loader writes the three bitemporal tables and the outbox inside a batch; it reads only what it wrote.
+-- Grants. core_loader writes event_log, assignment and org_assignment inside a batch; it reads only what it wrote.
 alter table load_batch enable row level security;
 alter table load_batch force row level security;
 revoke all on load_batch, core_loaded_rows from public;

@@ -232,6 +232,47 @@ def test_core_loaded_rows_is_not_readable_by_the_application(db):
     assert r.returncode != 0 and 'permission denied' in r.stderr
 
 
+def test_a_login_that_is_both_app_and_loader_counts_as_the_app(db):
+    both = f'{db.app}_both'
+    db.sql(f"create role {both} login password '{PASSWORD}'; grant core_app, core_loader to {both};")
+    try:
+        r = db.as_login(both, LOAD.format(emp=db.emp))
+        assert r.returncode != 0 and 'must be signed in as a person' in r.stderr
+    finally:
+        db.sql(f'drop role {both}')
+
+
+def test_a_loader_cannot_change_rows_outside_its_batch(db):
+    r = db.as_login(db.loader, f"""select core_open_load_batch('Lead', 'a.csv');
+      with u as (update assignment set fte = 0.1 where id = {db.open_version} returning 1) select count(*) from u;""")
+    assert db.last(r) == '0'
+
+
+def test_a_non_superuser_owner_can_still_migrate_and_seed():
+    # Supabase: the owner is not a superuser; it has CREATEROLE and BYPASSRLS, and on Postgres 16+ becomes a member
+    # of core_app by creating it. It must still be treated as the owner, so seed.sh keeps its recorded times.
+    suffix = uuid.uuid4().hex[:8]
+    name, owner = f'core_fin023_owner_{suffix}', f'fin023_owner_{suffix}'
+    run('psql', '-X', '-q', '-d', 'postgres', '-c', f"create role {owner} login createrole bypassrls password '{PASSWORD}'")
+    run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name} owner {owner}')
+    try:
+        run('psql', '-X', '-q', '-d', name, '-c', 'create extension btree_gist; create extension pgcrypto')
+        # Roles are cluster-wide, so core_app may already exist; give the owner the grant Postgres 16 gives a role's
+        # creator, so the test does not depend on which database created it first.
+        run('psql', '-X', '-q', '-d', name, '-c', f"""do $$ begin
+          if not exists (select 1 from pg_roles where rolname = 'core_app') then create role core_app nologin; end if; end $$;
+          grant core_app to {owner} with admin true, inherit false, set false""")
+        env = {**os.environ, 'PGUSER': owner, 'PGPASSWORD': PASSWORD}
+        run(os.path.join(CORE, 'migrate.sh'), '-d', name, env=env)
+        run(os.path.join(CORE, 'seed.sh'), '-d', name, env=env)
+        out = run('psql', '-X', '-A', '-t', '-d', name, '-c',
+                  "select pg_has_role(session_user, 'core_app', 'member')::text || '|' || core_writer_kind()", env=env).stdout.strip()
+        assert out == 'true|owner'  # a member of core_app, and still the owner
+    finally:
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {owner}', check=False)
+
+
 # --- Hygiene ---------------------------------------------------------------------------------------------------
 
 def test_every_security_definer_function_pins_search_path_with_temp_last(db):
