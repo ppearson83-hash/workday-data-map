@@ -1558,13 +1558,27 @@ BEGIN
   RETURN out;
 END $$;
 
--- The policy row in force: draft_only (a person approves) when the row is missing.
+-- SEC-029: the route's own events name a registered built-in account (no login, no grants, never expires).
+INSERT INTO service_account (name, purpose, built_in) VALUES
+  ('psa_time_route', 'PSA-004: time entries completed by rule R-TIME-001 in psa.time_route; the rule and version are in the event payload', true)
+ON CONFLICT (name) DO NOTHING;
+
+-- The policy row in force: draft_only (a person approves) when the row is missing. SEC-006: the one kill switch in
+-- core autonomy_switch (all, rule R-TIME-001, or any command that uses it) also counts as switched off, so turning it
+-- off with core_set_autonomy_switch stops PSA rule completions from the next statement on.
 CREATE FUNCTION time_policy_in_force() RETURNS time_approval_policy
-  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
-  SELECT coalesce((SELECT p FROM time_approval_policy p WHERE command_id = 'psa/review_project_time'),
-                  ROW('psa/review_project_time', 'draft_only', 'R-TIME-001', 1, '', 0, 'Project Manager', '', 0, true,
-                      now(), now())::time_approval_policy)
-$$;
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE
+  p time_approval_policy;
+BEGIN
+  SELECT * INTO p FROM time_approval_policy WHERE command_id = 'psa/review_project_time';
+  IF NOT FOUND THEN
+    p := ROW('psa/review_project_time', 'draft_only', 'R-TIME-001', 1, '', 0, 'Project Manager', '', 0, true,
+             now(), now())::time_approval_policy;
+  END IF;
+  p.switched_off := p.switched_off OR core_autonomy_off(p.command_id, p.rule_id, NULL, true) IS NOT NULL;
+  RETURN p;
+END $$;
 
 -- Who approves an entry: the project manager, or the worker's own manager when the project has none or the worker is
 -- the project manager (HR-026 resolve_approver, with its HR owner fallback). Never the worker: null when nobody else.
@@ -1806,7 +1820,7 @@ BEGIN
               jsonb_build_object('rule_id', pol.rule_id, 'rule_version', pol.rule_version, 'entries', n_rule,
                                  'amount_limit', pol.amount_limit, 'exception_person_id', g.approver, 'sampled', sample,
                                  'bp_task_id', rule_task, 'reason', reason),
-              inst, now(), 'psa.time_route (rule ' || pol.rule_id || ')')
+              inst, now(), 'psa_time_route')
       RETURNING id INTO ev;
     END IF;
 
@@ -1971,7 +1985,7 @@ BEGIN
   VALUES (TG_TABLE_NAME || '.' || lower(TG_OP), TG_TABLE_NAME, current_date,
           CASE WHEN TG_LEVEL = 'STATEMENT' OR TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END,
           CASE WHEN TG_LEVEL = 'STATEMENT' OR TG_OP = 'INSERT' THEN NULL ELSE to_jsonb(OLD) END, now(), core_person_id(),
-          CASE WHEN core_person_id() IS NULL THEN 'owner session (' || session_user || ')' END);
+          CASE WHEN core_person_id() IS NULL THEN 'owner' END);
   RETURN CASE WHEN TG_LEVEL = 'ROW' THEN coalesce(NEW, OLD) END;
 END $$;
 CREATE TRIGGER trg_time_approval_policy_audit AFTER INSERT OR UPDATE OR DELETE ON time_approval_policy

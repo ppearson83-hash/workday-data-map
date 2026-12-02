@@ -333,3 +333,14 @@ def test_bp04_reads_rule_completed_time_as_controlled_and_flags_no_rule_no_appro
     own_events.export(str(tmp_path), ['-d', DB])
     res = {x['id']: x for x in engine.run_pack(pack, tmp_path)['results']}['CTL-BP-04d']
     assert res['metric'] == 1 and res['status'] == 'red' and [e['event_ref'] for e in res['evidence']] == [bare]
+
+
+def test_the_sec006_kill_switch_switches_psa_rule_completion_off(ids):
+    """The one kill switch (core autonomy_switch) counts: rule R-TIME-001 off means the policy in force is off."""
+    assert q("select (time_policy_in_force()).switched_off") == 'f'
+    try:
+        q("insert into autonomy_switch (scope, key, off, reason) values ('rule', 'R-TIME-001', true, 'PSA-004 test')")
+        assert q("select (time_policy_in_force()).switched_off") == 't'
+    finally:
+        q("delete from autonomy_switch where scope = 'rule' and key = 'R-TIME-001'")
+    assert q("select (time_policy_in_force()).switched_off") == 'f'
