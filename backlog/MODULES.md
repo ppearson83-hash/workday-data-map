@@ -113,8 +113,8 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | in_progress | yes |
-| 2 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | yes |
+| 1 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | in_progress | yes |
+| 2 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | in_progress | yes |
 | 3 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on HR-008 |
 | 4 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
 | 5 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004 |
@@ -132,7 +132,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | yes |
+| 1 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | in_progress | yes |
 | 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
 | 3 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007 |
 | 4 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003 |
