@@ -1868,3 +1868,31 @@ create view v_ap_open as
   select d.id, d.party_id, d.company_id, d.due_date, d.total - coalesce(sum(pa.amount),0) open_amount
   from document d left join payment_application pa on pa.document_id = d.id
   where d.doc_type = 'supplier_invoice' and d.state in ('approved','posted') group by d.id;
+
+-- FIN-029 (closes Finance KB gap KG-07): cash position per bank account. Workday's catalog has no bank balance table,
+-- so the balance is derived, not migrated: the statement balance is the sum of the bank's statement lines up to the date
+-- (load the opening balance as the first statement line), and the book balance is the sum of posted journal lines on
+-- the bank account's ledger account in the bank's currency. A difference or an unmatched line is what reconciliation
+-- (reconciliation_match) works through. Security invoker: whoever reads it sees only the rows their policies allow.
+create function fin_bank_balance(p_as_of date default current_date)
+returns table (bank_account_id uuid, company_id uuid, bank_account text, currency char(3), as_of date,
+               statement_balance numeric, last_statement_date date, book_balance numeric, difference numeric, unmatched_lines bigint)
+language sql stable as $$
+  select b.id, b.company_id, b.name, b.currency, p_as_of,
+         coalesce(st.balance, 0), st.last_booked,
+         coalesce(bk.balance, 0), coalesce(st.balance, 0) - coalesce(bk.balance, 0), coalesce(st.unmatched, 0)
+  from bank_account b
+  left join lateral (
+    select sum(s.amount) balance, max(s.booked_on) last_booked,
+           count(*) filter (where not exists (select 1 from reconciliation_match m
+                                              where m.statement_line_id = s.id and m.status = 'confirmed')) unmatched
+    from bank_statement_line s where s.bank_account_id = b.id and s.booked_on <= p_as_of) st on true
+  left join lateral (
+    select sum(l.debit - l.credit) balance
+    from journal_line l join journal j on j.id = l.journal_id
+    where l.ledger_account_id = b.ledger_account_id and j.company_id = b.company_id and l.currency = b.currency
+      and j.accounting_date <= p_as_of) bk on true
+$$;
+comment on function fin_bank_balance(date) is 'Cash position per bank account on a date: statement balance, book balance, difference and unmatched statement lines (FIN-029, KG-07).';
+create view v_bank_account_balance as select * from fin_bank_balance(current_date);
+comment on view v_bank_account_balance is 'Cash position per bank account today (FIN-029): derived from statement lines and the ledger, not migrated.';

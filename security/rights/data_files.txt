@@ -23,3 +23,4 @@ data/setup_objects.*
 data/sod_matrix.*
 data/tables.*
 opmodel/operating_model.json
+data/target_map.*
