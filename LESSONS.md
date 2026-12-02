@@ -48,6 +48,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
 - SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
 
+- One chain dataset (MAP-007): data/chain.parquet is the bundle's chain rows (origin kb_chain) plus the process links the KBs give outside their chain files (origin process_link). process_tables and process_apis are rewritten as its distinct pairs, so they can't drift. That is why pipeline/run.sh runs mcp/build_bundle.py right after processes.py (the bundle reads no process_* file) and pipeline/chain.py next.
+- The KBs' index.json chain counts are stale (PSA says 349, the file has 343 after kb.conform deduped rows; Finance says 2,225 vs 2,156). Test against kb_manifest.json rows, not index.json.
+- A link from one KB to a process another KB tagged `tenant` must take the process hop from its own KB. Otherwise a PSA row inherits Finance's tenant tag and fails the MAP-004 rule.
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.

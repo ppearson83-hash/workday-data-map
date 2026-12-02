@@ -33,7 +33,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
-| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | in_progress |
+| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | done |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | done |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
@@ -101,7 +101,7 @@ Personas: caio, cio. From wishes: CAIO-03, CIO-06, CIO-08. Depends on: MAP-001. 
 
 ### MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The explorer's process datasets carry one free-text source per process and an often empty confidence, and the MCP bundle tags all 1,008 chain rows 'inferred' because a row takes the weakest source of its hops and table_to_bp is always inferred. A tag with one value across a whole dataset carries no information: a documented process-to-operation link reads the same as a name-match guess.
 
@@ -191,7 +191,7 @@ Personas: ceo, cfo, chro, cio. From wishes: CEO-08, CFO-01, CHRO-12. Depends on:
 
 ### MAP-007 Publish one chain dataset: table to business process to operation to security domain
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The pipeline now publishes processes, process_tables, process_apis and process_steps (243 processes across HR, Finance and PSA), but there is still no single joined chain: no security-domain hop, ids are not the contract's (the MCP bundle uses 'hr:create_job_requisition' and 'staffing_add_additional_job'), and mcp/build_bundle.py builds its own 1,008-row chain from a different copy of the KBs with no Finance rows, although finance_chain.csv has 2,156. Every 'what does Change Job touch' or 'follow this expense into spend' question needs one dataset.
 

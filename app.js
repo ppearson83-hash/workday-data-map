@@ -44,7 +44,7 @@ async function init() {
   await db.instantiate(wasmUrl);
   URL.revokeObjectURL(wasmUrl);
   conn = await db.connect();
-  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks'};
+  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks', chain:'chain'};
   // SEC-013: load Arrow IPC, which DuckDB reads natively. Parquet needs an extension downloaded at run time from
   // extensions.duckdb.org, which the Content-Security-Policy no longer allows.
   const mode = 'Arrow';
@@ -445,6 +445,8 @@ const EXAMPLES = {
   'Tables with the most security domains': `select table_name, area, n_domains from tbl order by n_domains desc limit 30;`,
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
   'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
+  'Trace one process: tables, operations, domains (chain)': `select kb, table_id, bp_access, op_id, domain_ids, evidence_grade, src_table_to_bp, src_bp_to_op\nfrom chain where bp_id = 'expense_report_event'\norder by evidence_grade, table_id nulls last, op_id;`,
+  'Chain rows by knowledge base and evidence grade': `select kb, origin, evidence_grade, count(*) n\nfrom chain group by all order by all;`,
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
   'Tables most health checks read': `select table_name, count(*) checks, any_value(tb.area) area\nfrom (select unnest(tables) table_name from hc) left join tbl tb using(table_name)\ngroup by 1 order by 2 desc limit 30;`,

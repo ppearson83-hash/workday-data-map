@@ -10,6 +10,11 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/apis.py pipeline/source/workday_api_operations.csv data/tables.parquet data/apis.parquet
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
+# MCP server bundle (mcp/data/map.json.gz): reads tables, columns, relationships, domains, apis and the snapshot
+"$PY" mcp/build_bundle.py
+# One chain dataset (MAP-007): data/chain.parquet from the bundle's chain rows plus the process links outside the
+# chain files; process_tables/process_apis become views of it and processes gets its counts and grade from them
+"$PY" pipeline/chain.py data
 # L1 to L5 process model for the Process map tab (procmap.js): hierarchy, swimlanes, hand-offs, insights
 "$PY" pipeline/process_model.py data
 # Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
@@ -21,7 +26,6 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/health_modules.py
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
-# MCP server bundle (mcp/data/map.json.gz) and its count check
-"$PY" mcp/build_bundle.py
+# MCP bundle count check
 "$PY" mcp/test/duckdb_counts.py
 "$PY" pipeline/manifest.py
