@@ -221,3 +221,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets cap a file at 25 MiB, so DuckDB's 35 MB .wasm can't be self-hosted there: keep it on jsDelivr at a pinned URL and check its sha256 in the page before use. The module and worker are small enough to self-host (vendor/duckdb).
 - Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
 - In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
+
+## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
+
+- A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
+- Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
+- A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
+- Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.

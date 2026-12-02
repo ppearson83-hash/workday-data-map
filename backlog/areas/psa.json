@@ -140,7 +140,6 @@
    "depends_on": [
     "PSA-002",
     "SEC-002",
-    "SEC-006",
     "SEC-009",
     "HR-003",
     "ASM-016"
@@ -178,11 +177,9 @@
    "depends_on": [
     "PSA-003",
     "PSA-007",
-    "FIN-010",
     "SEC-002",
     "HR-003",
-    "FIN-019",
-    "FIN-020"
+    "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
    "status": "proposed"
@@ -220,8 +217,7 @@
     "PSA-003",
     "PSA-001",
     "SEC-005",
-    "SEC-004",
-    "AI-009"
+    "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
    "status": "proposed"
