@@ -348,5 +348,97 @@
  },
  "blocked": {
   "userActivity": "Example: needs the User Activity Logging domain"
+ },
+ "userActivity": {
+  "rows": [
+   {
+    "requestTime": "2030-01-14T09:01:00Z",
+    "systemAccount": "adoe",
+    "activityCategory": "READ",
+    "task": "feature/toggles/get (GET) (v0 -  )",
+    "sessionID": "s1",
+    "deviceType": "Desktop"
+   },
+   {
+    "requestTime": "2030-01-14T09:02:00Z",
+    "systemAccount": "adoe",
+    "activityCategory": "READ",
+    "task": "My Time Off",
+    "sessionID": "s1",
+    "deviceType": "Desktop"
+   },
+   {
+    "requestTime": "2030-01-14T09:03:00Z",
+    "systemAccount": "adoe",
+    "activityCategory": "WRITE",
+    "task": "Request Time Off",
+    "sessionID": "s1",
+    "deviceType": "Desktop"
+   },
+   {
+    "requestTime": "2030-01-14T10:01:00Z",
+    "systemAccount": "bsmith",
+    "activityCategory": "READ",
+    "task": "Get Quick Access (Web Service)",
+    "sessionID": "s2"
+   }
+  ]
+ },
+ "auditTrail": {
+  "rows": [
+   {
+    "entryMoment1": "2030-01-10T08:00:01Z",
+    "systemAccount": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "securedTaskExecuted": {
+     "descriptor": "Submit OAuth 2.0 Consent (Web Service)",
+     "id": "x"
+    },
+    "classesUpdated": [
+     {
+      "descriptor": "OAuth 2.0 Client",
+      "id": "x"
+     },
+     {
+      "descriptor": "Processed Transaction",
+      "id": "x"
+     }
+    ]
+   },
+   {
+    "entryMoment1": "2030-01-14T09:03:01Z",
+    "systemAccount": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "securedTaskExecuted": {
+     "descriptor": "Request Time Off",
+     "id": "x"
+    },
+    "classesUpdated": [
+     {
+      "descriptor": "Time Off Entry",
+      "id": "x"
+     },
+     {
+      "descriptor": "Processed Transaction",
+      "id": "x"
+     }
+    ]
+   },
+   {
+    "entryMoment1": "2030-01-14T09:30:00Z",
+    "systemAccount": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "securedTaskExecuted": {
+     "descriptor": "processJobRuntime - Process Concurrent Job Runtime (Internal OMS)",
+     "id": "x"
+    }
+   }
+  ]
  }
 }

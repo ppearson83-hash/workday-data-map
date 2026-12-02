@@ -1,38 +1,93 @@
 {
-  "about": "Workday sources for agent use, delegated (OAuth/API) access and per-person activity. Query templates only, never tenant data. 'verified' means it ran live on the demo tenant on 2026-12-02 as the MCP user; 'blocked' means it returned a WQL error there and needs a domain or setting first.",
+  "about": "Workday sources for agent use, delegated (OAuth/API) access and per-person activity. Query templates only, never tenant data. 'verified' means it ran live on the demo tenant on 2026-12-02 as the MCP user; 'needs_parameter' means it runs but needs an instance id we do not have yet. Required parameters come from GET wql/v1/dataSources/{id} (requiredParameters); a WQL error usually means one is missing.",
   "sources": [
-    {"id": "agents", "question": "first_party_agents", "status": "verified", "kind": "snapshot",
-     "query": "SELECT agent, builtBy, builtOn, registered, skill, agentRegistrations, createdMoment, agentDescription FROM allAgentDefinitions",
-     "note": "Every agent the tenant knows about (delivered by Workday or built on Agent Builder / external), with its skills and whether the customer registered it."},
-    {"id": "agent_registrations", "question": "first_party_agents", "status": "verified", "kind": "snapshot",
-     "query": "SELECT agent, agentStatus, agentActive, registrationDate, lastActivationDate, lastDeactivationDate, skillConfiguration FROM allAgentRegistrations",
-     "note": "What the customer switched on. skillConfiguration descriptors end in (Enabled), (Disabled) or (Non-Configurable)."},
-    {"id": "adoption_items", "question": "first_party_agents", "status": "verified", "kind": "snapshot",
-     "query": "SELECT adoptionItemName, adoptionItemType, adoptionItemStatus, adoptionItemState, adoptionItemFunctionalArea, adoptionItemTiedToWorkdayRelease FROM allAdoptionItems",
-     "note": "Release features the customer tracks in the Adoption Planning hub (status Completed, On Roadmap, In Backlog, Will Not Do). Filter names for agent and AI features."},
-    {"id": "agent_sessions", "question": "first_party_agents", "status": "blocked", "kind": "events",
-     "query": "SELECT agent, skill, agentSessionID, agentSessionStartTime, userId FROM agentMonitoring",
-     "note": "Agent sessions and skill interactions by user. Also countOfAllAgentSessionsByDay, allAgentSkillInvocationsBySkill, allAgentSkillInvocationsByUniqueUser. Returned a WQL error for the MCP user."},
-    {"id": "ai_audit_logs", "question": "first_party_agents", "status": "blocked", "kind": "events",
-     "query": "SELECT feature, timestamp, logType, requestID FROM AIAuditLogs",
-     "note": "Generative AI feature calls. Returned a WQL error for the MCP user."},
-    {"id": "refresh_tokens", "question": "delegated_access", "status": "verified", "kind": "snapshot",
-     "query": "SELECT oAuth20RefreshToken, createdMoment, refreshTokenExpirationTime, non_ExpiringRefreshToken FROM oAuth20RefreshTokenDataSource",
-     "note": "One row per refresh token. The descriptor reads 'Refresh Token belonging to <account> for <API client>', which is the delegation: this person let this client act as them."},
-    {"id": "signons", "question": "delegated_access", "status": "verified", "kind": "events",
-     "query": "SELECT sign_OnTime, systemAccount1, authenticationType, requestOriginator, UIClientType, deviceType, failedSignOn, multi_Factor, SAMLIdentityProvider FROM allSystemAccountSignons (dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = \"{from}\", toMoment = \"{to}\")",
-     "note": "authenticationType 'OAuth 2.0' with requestOriginator 'Internal' or 'Web Services' is an API client acting as the account; 'User Name Password' or SAML with originator 'UI' is the person in a browser. Workday keeps sign-on history for a limited window, so capture daily."},
-    {"id": "bp_events", "question": "audit_timeline", "status": "verified", "kind": "events",
-     "query": "SELECT businessProcessType, initiator, initiatingPerson, initiatingAgent, initiatedOnBehalfOf, automaticallyInitiated, dateAndTimeInitiated FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{from}\"",
-     "note": "Business process events a person started. initiatingAgent and initiatedOnBehalfOf show work an agent or delegate did for someone."},
-    {"id": "user_activity", "question": "audit_timeline", "status": "blocked", "kind": "events",
-     "query": "SELECT requestTime, systemAccount, activityCategory, task, target, deviceType, sessionID FROM userActivity",
-     "note": "Every task a user ran (needs User Activity Logging on in the tenant). Returned a WQL error for the MCP user."},
-    {"id": "audit_trail", "question": "audit_timeline", "status": "blocked", "kind": "events",
-     "query": "SELECT entryMoment1, systemAccount, securedTaskExecuted, processedTransaction, classesUpdated, attributesThatChanged FROM processedTransactionsForRangeSystemAccountTaskAndBusinessObject",
-     "note": "The audit trail: which task changed which records and fields. Returned a WQL error for the MCP user."},
-    {"id": "security_history", "question": "audit_timeline", "status": "untested", "kind": "events",
-     "query": "SELECT * FROM securityHistoryForUser",
-     "note": "Security group and role changes for one user."}
+    {
+      "id": "agents",
+      "question": "first_party_agents",
+      "status": "verified",
+      "kind": "snapshot",
+      "query": "SELECT agent, builtBy, builtOn, registered, skill, agentRegistrations, createdMoment, agentDescription FROM allAgentDefinitions",
+      "note": "Every agent the tenant knows about (delivered by Workday or built on Agent Builder / external), with its skills and whether the customer registered it."
+    },
+    {
+      "id": "agent_registrations",
+      "question": "first_party_agents",
+      "status": "verified",
+      "kind": "snapshot",
+      "query": "SELECT agent, agentStatus, agentActive, registrationDate, lastActivationDate, lastDeactivationDate, skillConfiguration FROM allAgentRegistrations",
+      "note": "What the customer switched on. skillConfiguration descriptors end in (Enabled), (Disabled) or (Non-Configurable)."
+    },
+    {
+      "id": "adoption_items",
+      "question": "first_party_agents",
+      "status": "verified",
+      "kind": "snapshot",
+      "query": "SELECT adoptionItemName, adoptionItemType, adoptionItemStatus, adoptionItemState, adoptionItemFunctionalArea, adoptionItemTiedToWorkdayRelease FROM allAdoptionItems",
+      "note": "Release features the customer tracks in the Adoption Planning hub (status Completed, On Roadmap, In Backlog, Will Not Do). Filter names for agent and AI features."
+    },
+    {
+      "id": "agent_sessions",
+      "question": "first_party_agents",
+      "status": "verified",
+      "kind": "events",
+      "query": "SELECT agent, skill, agentSessionID, agentSessionStartTime, agentSessionEndTime, userId FROM agentMonitoring (StartTime = \"{from}\", EndTime = \"{to}\", agentInvocationAgent = \"{agent_id}\", agentInvocationAgentSecuredByReports = \"{agent_id}\")",
+      "note": "Agent sessions and skill use by user, one agent per query (agent ids from allAgentDefinitions). Runs; the demo tenant has no sessions."
+    },
+    {
+      "id": "ai_audit_logs",
+      "question": "first_party_agents",
+      "status": "needs_parameter",
+      "kind": "events",
+      "query": "SELECT feature, timestamp, logType, requestID FROM AIAuditLogs (feature = \"{feature_id}\", StartTime = \"{from}\", EndTime = \"{to}\")",
+      "note": "Generative AI feature calls. Needs a Feature instance id; we have not found the source that lists features."
+    },
+    {
+      "id": "refresh_tokens",
+      "question": "delegated_access",
+      "status": "verified",
+      "kind": "snapshot",
+      "query": "SELECT oAuth20RefreshToken, createdMoment, refreshTokenExpirationTime, non_ExpiringRefreshToken FROM oAuth20RefreshTokenDataSource",
+      "note": "One row per refresh token. The descriptor reads 'Refresh Token belonging to <account> for <API client>', which is the delegation: this person let this client act as them."
+    },
+    {
+      "id": "signons",
+      "question": "delegated_access",
+      "status": "verified",
+      "kind": "events",
+      "query": "SELECT sign_OnTime, systemAccount1, authenticationType, requestOriginator, UIClientType, deviceType, failedSignOn, multi_Factor, SAMLIdentityProvider FROM allSystemAccountSignons (dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = \"{from}\", toMoment = \"{to}\")",
+      "note": "authenticationType 'OAuth 2.0' with requestOriginator 'Internal' or 'Web Services' is an API client acting as the account; 'User Name Password' or SAML with originator 'UI' is the person in a browser. Workday keeps sign-on history for a limited window, so capture daily."
+    },
+    {
+      "id": "bp_events",
+      "question": "audit_timeline",
+      "status": "verified",
+      "kind": "events",
+      "query": "SELECT businessProcessType, initiator, initiatingPerson, initiatingAgent, initiatedOnBehalfOf, automaticallyInitiated, dateAndTimeInitiated FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{from}\"",
+      "note": "Business process events a person started. initiatingAgent and initiatedOnBehalfOf show work an agent or delegate did for someone."
+    },
+    {
+      "id": "user_activity",
+      "question": "audit_timeline",
+      "status": "verified",
+      "kind": "events",
+      "query": "SELECT requestTime, systemAccount, activityCategory, task, target, deviceType, sessionID FROM userActivity (fromMoment = \"{from}\", toMoment = \"{to}\", systemAccounts = \"{account_id}\")",
+      "note": "Every request a user made (systemAccount is the login). Very noisy: most rows are page plumbing, so the timeline shows WRITE rows one by one and folds the rest into one event per session. Returns at most 50,000 rows per query, so query per account or per day."
+    },
+    {
+      "id": "audit_trail",
+      "question": "audit_timeline",
+      "status": "verified",
+      "kind": "events",
+      "query": "SELECT entryMoment1, systemAccount, securedTaskExecuted, classesUpdated FROM processedTransactionsForRangeSystemAccountTaskAndBusinessObject (fromMoment = \"{from}\", toMoment = \"{to}\", workdayAccount = \"{account_id}\")",
+      "note": "The audit trail: task run and classes changed. 'Submit OAuth 2.0 Consent (Web Service)' is the moment a person let an API client act as them. Do not select instancesUpdated without a narrow filter: one row can list hundreds of instances."
+    },
+    {
+      "id": "security_history",
+      "question": "audit_timeline",
+      "status": "untested",
+      "kind": "events",
+      "query": "SELECT * FROM securityHistoryForUser",
+      "note": "Security group and role changes for one user."
+    }
   ]
 }

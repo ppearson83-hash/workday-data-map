@@ -145,8 +145,15 @@
    "INT-023",
    "INT-024",
    "INT-025",
-   "INT-026"
-  ]
+   "INT-026",
+   "INT-029",
+   "INT-030",
+   "INT-031",
+   "INT-032",
+   "INT-033"
+  ],
+  "link": "https://claude.ai/artifact/NE5xzbgrK93V1vikgVxEZw",
+  "link_label": "Design"
  },
  {
   "key": "agents-activity",
@@ -157,5 +164,18 @@
   "areas": [
    "agents-activity"
   ]
+ },
+ {
+  "key": "tenant-build",
+  "name": "Tenant build",
+  "owns": [
+   "tenantbuild/",
+   ".github/workflows/tenant-build.yml"
+  ],
+  "areas": [
+   "tenant-build"
+  ],
+  "link": "https://claude.ai/artifact/7MmeV1fupC2ACK5HD1Eku6",
+  "link_label": "Design"
  }
 ]

@@ -51,3 +51,17 @@ A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in th
 ## The synthetic tenant
 
 `assessment/synthetic.py` builds about 140 workers with planted findings (managers of one, IC-level manager titles, out-of-range pay, new-hire compression, a 12% category gap, missing data) and the status each check must report. The tests fail with the check id if a rule stops catching its finding.
+
+## Fair findings: project span, annotations and who can fix it (ASM-021)
+
+- **Project span.** An extract may carry `project_span` (people on active customer projects the worker manages) and `combined_span` (line plus project, counted once, never estimated from the two), defined by PSA-018 in `blueprint/psa/project_span/`. When it does, ASM-ORG-01, ASM-ORG-02 and ASM-ORG-05 show project span beside line span. When it does not, they say so. The metric and thresholds stay on line span. The synthetic tenant plants a manager of one who leads 14 people on projects.
+- **Annotations.** `engine.py packs/people.json extract.tsv 2026-12-01 annotations.json` takes team annotations: `[{team, kind, reason, author, date}]` (author as a role; no worker id may appear in the author or reason), where kind is `task_based`, `player_coach` or `interim`. An annotation appears next to every finding its team is counted in. It never changes a metric or a status. Every annotation, matched or not, is listed under "Annotated teams", so none can hide a finding unnoticed. See `sample/annotations.json`.
+- **Who can fix it.** `attribution/roles.json` is rebuilt by `python3 assessment/attribution/build.py` from `data/chain.parquet`. It names the process that sets each field ASM-DQ-01 counts and the groups that may start it (its initiators, not the field's domain security). The board pack also refuses to run when the team sheets used different annotations from the findings. Every entry is inferred from the map, and each one says so. Gender is self-service: the worker declares it.
+
+## Guided interview (ASM-014)
+
+Ten questions cover what the extract cannot show: strategy, pain points, pay transparency, restructure plans, ratings, project work, the law on recording gender, recent mergers, the board's concern and data ownership. They live in `interview/questions.json`. Run `python3 assessment/interview/interview.py ask > answers.json`, then pass the file as the engine's fifth argument (`-` skips annotations): `engine.py packs/people.json extract.tsv 2026-12-01 - answers.json`.
+
+- **Effects.** Each answer can weight a pack or a check, which moves its findings up or down the ranking, or skip checks that do not apply. For example, "no ratings" skips ASM-RW-05. Weights multiply and are capped at 3, and they never change a metric or a status. A pack with skipped checks is not scored in the board pack. The project-work weights apply only when the extract has no project span.
+- **Ranking.** Key insights and the board pack are ranked by severity times weight, so a weighted amber can outrank a red. Every skipped check is listed with the answer that skipped it.
+- **Storage.** The answers, the question version and a digest are stored in the results. Put `answers.json` into the private snapshot with the extract, so a rerun ranks the same way. See `sample/answers.json`.

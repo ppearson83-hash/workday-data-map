@@ -22,7 +22,9 @@
    },
    "why_it_matters": "Every manager with one or two reports is a salary spent on coordination rather than output, and it adds a hand-off to every decision. Thin teams are usually the cheapest place to remove cost without losing capacity.",
    "fix_hint": "Merge single- and two-person teams into a neighbouring team, or make the lead a player-coach without a separate management layer.",
-   "basis_ref": "BM-ORG-01"
+   "basis_ref": "BM-ORG-01",
+   "evidence_sql": "SELECT id FROM worker WHERE span BETWEEN 1 AND 2",
+   "beside_sql": "SELECT 'narrow on line span (1 or 2 direct reports)' AS measure, SUM(span BETWEEN 1 AND 2) AS value FROM worker UNION ALL SELECT 'of these, leading a project team of 3 or more', SUM(span BETWEEN 1 AND 2 AND project_span >= 3) FROM worker UNION ALL SELECT 'share narrow on combined span (line plus project)', ROUND(1.0 * SUM(combined_span BETWEEN 1 AND 2) / NULLIF(SUM(combined_span > 0), 0), 4) FROM worker UNION ALL SELECT 'project leads with no line reports', SUM(span = 0 AND project_span > 0) FROM worker"
   },
   {
    "id": "ASM-ORG-02",
@@ -32,7 +34,7 @@
    "title": "Managers of one",
    "question": "Who manages exactly one person?",
    "metric_sql": "SELECT SUM(span = 1) AS metric, SUM(span > 0) AS population FROM worker",
-   "evidence_sql": "SELECT id FROM worker WHERE span = 1",
+   "evidence_sql": "SELECT id, span, project_span FROM worker WHERE span = 1",
    "green_max": 0,
    "amber_max": 2,
    "basis": {
@@ -41,7 +43,8 @@
    },
    "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.",
    "fix_hint": "Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.",
-   "basis_ref": "BM-ORG-02"
+   "basis_ref": "BM-ORG-02",
+   "beside_sql": "SELECT 'managers of one on line span' AS measure, SUM(span = 1) AS value FROM worker UNION ALL SELECT 'of these, also leading a project team', SUM(span = 1 AND project_span > 0) FROM worker UNION ALL SELECT 'managers of one on combined span (line plus project)', SUM(combined_span = 1) FROM worker"
   },
   {
    "id": "ASM-ORG-03",
@@ -60,7 +63,8 @@
    },
    "why_it_matters": "Very wide spans mean little coaching, slow feedback and higher attrition risk, unless the work is highly standardised. Burnout of the manager is the usual first symptom.",
    "fix_hint": "Check the work is standardised; otherwise add a team lead.",
-   "basis_ref": "BM-ORG-03"
+   "basis_ref": "BM-ORG-03",
+   "evidence_sql": "SELECT id FROM worker WHERE span > 15"
   },
   {
    "id": "ASM-ORG-04",
@@ -100,7 +104,8 @@
    },
    "why_it_matters": "This is the cost of management as a share of pay. A high share means the organisation pays a lot to coordinate itself, and is the first number a cost review asks for.",
    "fix_hint": "Model a span target in the what-if tool (ASM-015) and cost the saving as a range.",
-   "basis_ref": "BM-ORG-05"
+   "basis_ref": "BM-ORG-05",
+   "beside_sql": "SELECT 'manager share of base pay, line managers only' AS measure, ROUND(SUM(CASE WHEN span > 0 THEN base_pay END) / SUM(base_pay), 4) AS value FROM worker WHERE base_pay > 0 UNION ALL SELECT 'manager share of base pay, counting project leads as managers', ROUND(SUM(CASE WHEN combined_span > 0 THEN base_pay END) / SUM(base_pay), 4) FROM worker WHERE base_pay > 0"
   },
   {
    "id": "ASM-ORG-06",
@@ -383,7 +388,8 @@
    },
    "why_it_matters": "Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.",
    "fix_hint": "Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.",
-   "basis_ref": "BM-DQ-01"
+   "basis_ref": "BM-DQ-01",
+   "attribute_fields": true
   }
  ]
 }

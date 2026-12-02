@@ -12,10 +12,10 @@ Rules: supported: every table and column resolves, no stub table, nothing listed
 
 | Check | Pack | Tables resolved | Columns resolved | Stub tables | op_ids resolved | Other sources | Computed | Stated | |
 |---|---|---|---|---|---|---|---|---|---|
-| ORG-01 | Org design | 2 of 2 | 3 of 3 |  | 1 of 1 | `wql:allActiveEmployees` | supported | supported |  |
+| ORG-01 | Org design | 4 of 4 | 7 of 7 |  | 3 of 3 | `wql:allActiveEmployees` | supported | supported |  |
 | ORG-02 | Org design | 1 of 1 | 2 of 2 |  | 1 of 1 |  | supported | supported |  |
 | ORG-03 | Org design | 1 of 1 | 3 of 3 |  | 1 of 1 |  | supported | supported |  |
-| ORG-04 | Org design | 2 of 2 | 3 of 3 |  | 1 of 1 | `wql:any` | supported | supported |  |
+| ORG-04 | Org design | 4 of 4 | 7 of 7 |  | 3 of 3 | `wql:any` | supported | supported |  |
 | ORG-05 | Org design | 2 of 2 | 3 of 3 |  | 1 of 1 |  | supported | supported |  |
 | ORG-06 | Org design | 2 of 2 | 3 of 3 |  | 0 of 0 | `wql:allActiveEmployees` | supported | partial | **differs** |
 | ORG-07 | Org design | 2 of 2 | 4 of 4 |  | 0 of 0 | `wql:any` | supported | supported |  |

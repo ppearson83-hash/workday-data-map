@@ -50,3 +50,7 @@ Who approves time and staffing for whom on the project side, next to the line vi
 ## Pre-filled timesheets and missing time (PSA-013)
 
 Migration [0006](migrations/0006_timesheet_prefill.sql) adds `time_draft_removal` (removing a week's calendar drafts in one insert) and `psa.missing_time(period_start, period_end)`, the assigned workers with no submitted timesheet per project manager and week. The command that drafts weeks is `psa/prefill_week` in [apps/psa/act](../../apps/psa/act/README.md).
+
+## Customers are core parties (PSA-020)
+
+Migration [0007](migrations/0007_customer_party.sql) gives every `psa.customer` a `party_id`: the core `party` (FIN-005, core 0016) with the customer role. A new customer gets its party when it is written, and an existing Finance party can be named as a customer, which adds the role. The fields both tables hold (name, status, tax id, currency, terms) are copied to the party on every PSA write. A project reaches a Finance customer invoice through `customer.party_id = document.party_id`, with no name matching (`v_customer_party`). Next step: move the keys that point at `psa.customer` to `party` and drop the transitional table (ownership.csv, fk_targets.csv).

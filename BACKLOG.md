@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-245 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+263 items from 230 persona wishes (8 personas, 11 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -19,6 +19,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
+| TB-001 | Publish the Tenant Build package menu: packages, dependency order, steps, methods and report packs | Tenant build | 5 | S | cio, chro, cfo | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | done |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | done |
@@ -29,7 +30,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
-| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
+| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | in_progress |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
@@ -39,6 +40,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | done |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
+| TB-002 | Give Tenant Build a guarded Workday client that runs from GitHub Actions and returns sealed results | Tenant build | 5 | M | cio, chro, cfo | done |
+| TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
@@ -48,7 +51,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
-| TH-032 | Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | Tenant health | 3 | S | cio, ciso | in_progress |
+| TB-003 | Simplified load templates: plain column names, validation with reasons, a blank CSV and a column guide | Tenant build | 4 | S | cio, chro, cfo | done |
+| TH-032 | Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | Tenant health | 3 | S | cio, ciso | done |
 
 ## Decisions needed from the owner
 
@@ -884,6 +888,23 @@ P1 · value 4 · effort M · build · status in_progress
 
 Personas: caio, cio. From wishes: CAIO-26, CIO-25. Depends on: HR-001, SEC-028. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)
 
+### AI-032 Ask the explorer's SQL tab in plain English
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.
+
+**Outcome.** An ask box in the SQL tab turns a plain-English question into a read-only query over the public map, shows the SQL before it runs, and works on the free hosting plan. A stronger model can be switched on later with one secret.
+
+**Acceptance criteria**
+
+- [ ] A plain-English question returns SQL that the person sees and can edit before it runs.
+- [ ] Only read-only statements over the public map tables are run; anything else is refused with a reason.
+- [ ] A set of golden questions in evals/nl2sql passes in CI.
+- [ ] It works with no paid key on the Worker, and uses a stronger model when the key is present.
+
+Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence: 
+
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
 P2 · value 5 · effort L · build · status proposed
@@ -1213,7 +1234,7 @@ Personas: ciso, chro, employee, caio. From wishes: CISO-01, CISO-14, EMP-15, CAI
 
 ### SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Time-entry notes, receipts, contracts, CVs, KB rows and comments all reach models. One planted sentence must not be able to change a bank account, approve time or pull a pay list.
 
@@ -1249,7 +1270,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1357,7 +1378,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status picked
 
 **Problem.** In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process. Also waits on the Finance role design for AP/AR and journals, which has no backlog item yet.
 
@@ -1447,7 +1468,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC
 
 ### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
 
@@ -1649,7 +1670,7 @@ Personas: caio, ceo, chro, cio, cfo. From wishes: CAIO-12, CEO-14, CHRO-02, CIO-
 
 ### HR-003 Build the unified approvals inbox with dated delegation
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Approvals sit in separate HR and project screens and stall when the approver is away; six personas asked for one place to decide. Every process in HR, PSA and Finance needs somewhere to send a task. Builds on the HR-021 first slice (one approval page for leave) and the HR-026 routing rule. Decide stays human-only under the SEC-002 autonomy policy, which SEC-006 enforces. Consumers that post into the inbox, not prerequisites: PSA-004 (time and expense tasks), FIN-011 and FIN-006 (invoice and journal approvals), FIN-022 and FIN-014 (budget context panel, MGR-21) and ASM-011 (reads waiting-party data for cycle time, MGR-19).
 
@@ -2322,7 +2343,7 @@ Personas: manager, chro. From wishes: MGR-18. Depends on: MAP-017, ASM-001, ASM-
 
 ### PSA-020 Point PSA customers at the shared core party record
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.
 
@@ -2388,6 +2409,22 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] Text printed on a receipt is never executed as an instruction (a red-team receipt fixture changes no field other than those extracted).
 
 Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends on: PSA-003, PSA-004, FIN-011, SEC-002, SEC-012. Evidence: psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line
+
+### PSA-021 Move PSA foreign keys from the transitional customer table onto core party, then drop the table
+
+P2 · value 3 · effort S · build · status in_progress
+
+**Problem.** PSA-020 linked every psa.customer to a core party but kept psa.customer as a transitional table, so projects, contracts and invoices still point at it. Two places can still drift.
+
+**Outcome.** Every PSA table that referred to psa.customer refers to core party directly, and the transitional table is gone. PSA-only customer fields live in one PSA extension table keyed by party.
+
+**Acceptance criteria**
+
+- [ ] No foreign key in the PSA schema points at psa.customer, and the table no longer exists after the migration.
+- [ ] Existing seed and demo data migrate with no orphaned rows, and the PSA load check and ownership check pass.
+- [ ] Access rules on the moved columns still pass the leak suite, and the sensitivity register covers any new columns.
+
+Personas: cfo, manager. From wishes: . Depends on: PSA-020. Evidence: blueprint/psa migration 0007 (PSA-020)
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
@@ -2520,7 +2557,7 @@ Personas: cfo, ceo, cio. From wishes: CFO-01, CEO-08, CIO-03, CIO-20. Depends on
 
 ### FIN-008 Build fiscal period status and hard period locks
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it. A period lock compares the recorded time of a posting with the time the period closed, so it relies on FIN-023: without it an insert can claim to have happened before the lock.
 
@@ -2609,7 +2646,7 @@ Personas: cfo. From wishes: CFO-18. Depends on: FIN-005, PSA-005. Evidence: fina
 
 ### FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** The PSA schema has invoices and revenue installments but no ledger, and Workday's own journal structure is absent from the catalog. Without one immutable journal, sub-ledgers can drift from the books.
 
@@ -3173,7 +3210,7 @@ Personas: cio, chro, cfo, ciso. From wishes: CFO-19. Depends on: MAP-003, MAP-00
 
 ### ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status done
 
 **Problem.** ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.
 
@@ -3190,7 +3227,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The assessment report is the consultancy's deliverable.
 
@@ -3242,7 +3279,7 @@ Personas: cfo, ceo, manager. From wishes: MGR-19, CFO-20. Depends on: ASM-004, F
 
 ### ASM-014 Add a short guided interview for what the data cannot show
 
-P3 · value 2 · effort S · build · status proposed
+P3 · value 2 · effort S · build · status in_progress
 
 **Problem.** Strategy and pain points are not in the tenant.
 
@@ -3350,7 +3387,7 @@ Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-
 
 ### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
 
-P0 · value 3 · effort S · build · status in_progress
+P0 · value 3 · effort S · build · status done
 
 **Problem.** The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.
 
@@ -4102,6 +4139,22 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence: 
 
+### INT-032 Run the migration one company at a time
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
+
+**Outcome.** Each run names one company and one target company, with its own settings file, ledger map and manifest, so companies can be migrated, checked and signed off separately.
+
+**Acceptance criteria**
+
+- [ ] A run refuses to start without exactly one source company and one target company.
+- [ ] Two companies' runs write separate manifests and never mix records, shown by a test.
+- [ ] Each company can point at its own ledger map of the shared shape.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-029, INT-024. Evidence: 
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
 P1 · value 4 · effort M · build · status done
@@ -4170,6 +4223,56 @@ P1 · value 4 · effort M · research · status proposed
 - [ ] The paper says whether Workday-side artefacts or an Extend app would be validated, deployed and promoted from CI with wdcli, and that any tenant token comes from the secret store and is never committed
 
 Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005, FIN-004, AI-012. Evidence: ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit
+
+### INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.
+
+**Outcome.** Every migration runs as source adapter, then staging, then target adapter. Staging follows one written contract that the Fabric build also reads, so a new target only needs a target adapter. All reads and writes go through APIs.
+
+**Acceptance criteria**
+
+- [ ] The staging contract is one documented schema with a validator, and both the migration framework and the Fabric loader pass it in CI.
+- [ ] The existing Workday to Business Central run produces the same target records through the framework as before, shown by a test on fixtures.
+- [ ] A second target can be added by writing only a target adapter, shown by a stub adapter in tests.
+- [ ] No step reads or writes anything except through an API, and dry run is the default.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence: 
+
+### INT-030 Migrate people into Business Central as employees
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
+
+**Outcome.** Workers are staged and loaded into Business Central as employees for the chosen company, with a read-back check and a report of fields that have no target.
+
+**Acceptance criteria**
+
+- [ ] A dry run lists every employee that would be created or changed, with no write.
+- [ ] After a real run each loaded employee is read back and compared with staging, and differences are reported.
+- [ ] Fields with no Business Central target are listed in a cannot-map report rather than dropped silently.
+- [ ] Personal data stays out of the repo and logs; fixtures use fictional people.
+
+Personas: chro, cio. From wishes: . Depends on: INT-029, SEC-004. Evidence: 
+
+### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
+
+P1 · value 4 · effort L · build · status proposed
+
+**Problem.** Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.
+
+**Outcome.** Each Workday business process in scope is mapped to a Business Central workflow template where one fits, and a report names every step, condition or approver that cannot be mapped and why.
+
+**Acceptance criteria**
+
+- [ ] For each in-scope process the output is either a workflow definition or an entry in the cannot-map report, never neither.
+- [ ] Approvers come from the verified tenant definition, not from documentation alone, and each mapping records its source.
+- [ ] Creating workflows in the target is a separate step that needs a named go-ahead; the default run only writes the plan.
+
+Personas: cio, manager. From wishes: . Depends on: INT-029, MAP-007. Evidence: 
 
 ### INT-006 Confirm value maps against tenant reference values
 
@@ -4287,6 +4390,22 @@ P2 · value 3 · effort S · build · status proposed
 
 Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
 
+### INT-033 Keep a migration playbook of rules and lessons for other targets
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
+
+**Outcome.** A maintained playbook in the repo states the rules every migration follows and the lessons from this one, written so a new target adapter author can follow it. It uses roles, never names or accounts.
+
+**Acceptance criteria**
+
+- [ ] The playbook covers order of load, dry run and read-back rules, sign-off, secrets handling and the cannot-map pattern.
+- [ ] Each lesson says what happened and what to do instead.
+- [ ] A test or CI check fails if a rule the code enforces is missing from the playbook's rule list.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence: 
+
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 
 P2 · value 3 · effort M · explore · status proposed
@@ -4402,4 +4521,183 @@ P2 · value 3 · effort S · build · status proposed
 - [ ] The publish allow-list rejects activity output
 
 Personas: cio. From wishes: . Depends on: ACT-001. Evidence: local/serve.mjs
+
+
+## Tenant build
+
+Take an empty Workday tenant to a fully built one from a menu of packages (foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA, integrations), each an ordered set of steps with templated demo data and a report pack, then load customer data through simplified templates and the Workday API with a preview first, a read-back after every write and a ledger of what was sent. Reuse the map for operations and security, the engine for integrations and reports, capture and the health score for before and after, and keep pay, invoice, payment, hire and security writes with people (SEC-002).
+
+### TB-001 Publish the Tenant Build package menu: packages, dependency order, steps, methods and report packs
+
+P0 · value 5 · effort S · build · status done
+
+**Problem.** There is no way to go from an empty Workday tenant to a built one except by hand, screen by screen, and nobody can see which parts can be loaded by API and which need a person.
+
+**Outcome.** tenantbuild/packages/catalogue.json lists every package with its dependencies, ordered steps, the method of each step (api, eib, guided, delivered) and its report pack, and a design page explains the menu, the order and how it reuses the map, the setup layer, the engine, capture, the health score and the write policy.
+
+**Acceptance criteria**
+
+- [ ] The catalogue has at least foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA and integrations, each with depends_on and a report pack or null
+- [ ] A test proves the package graph has no cycles and every ready step names a template, demo file and an operation on ops.json
+- [ ] Every step whose operation falls in a SEC-002 human_only family uses method eib or guided, never api
+- [ ] The design page is published and linked from the project status page
+
+Personas: cio, chro, cfo. From wishes: . Depends on: nothing. Evidence: tenantbuild/packages/catalogue.json; tenantbuild/tests/test_tenantbuild.py
+
+### TB-002 Give Tenant Build a guarded Workday client that runs from GitHub Actions and returns sealed results
+
+P0 · value 5 · effort M · build · status done
+
+**Problem.** Cloud sessions have no tenant credentials and the live MCP needs a person's sign-in, so nothing can build a tenant unattended, and the repository is public so results cannot sit in plain artifacts.
+
+**Outcome.** tb/client.py sends only the token call, schema GETs, Get_ reads and the writes on tenantbuild/ops.json during an apply; the tenant-build workflow runs one request file per push from a non-main branch, checks the tenant fingerprint, seals the output and prints it sealed so a session can unseal it into the private store.
+
+**Acceptance criteria**
+
+- [ ] check_soap refuses a write not on ops.json, any write in a plan, and a body with more than one request element (tests)
+- [ ] A request whose tenant fingerprint differs from the configured tenant exits without a call
+- [ ] The workflow runs on push only, never on main, and output is sealed before upload
+- [ ] Discovery cuts the schema each operation needs from the tenant's WSDL into tenantbuild/schemas/
+
+Personas: cio, chro, cfo. From wishes: . Depends on: nothing. Evidence: tenantbuild/tb/client.py; .github/workflows/tenant-build.yml; run 46853947907
+
+### TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back
+
+P0 · value 5 · effort M · build · status in_progress
+
+**Problem.** Nothing proves the menu can actually build a tenant through the API.
+
+**Outcome.** The foundation package's locations step plans from the demo file against the tenant (create, update, same, blocked), checks every request against Workday's schema, writes with Add_Only on create, reads every record back and compares each owned field, and a rerun writes nothing.
+
+**Acceptance criteria**
+
+- [ ] A plan run against the demo tenant lists 3 creates and 0 blocked, with warnings for reference values the tenant has not used
+- [ ] An apply run creates the three TB_ locations and every one verifies on read-back
+- [ ] A second apply run plans 3 same and sends no write
+- [ ] An update that would drop a location's email or phone is blocked unless allow_contact_replace is set (test)
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-002, TB-003. Evidence: tenantbuild/requests/0003, 0004
+
+### TB-003 Simplified load templates: plain column names, validation with reasons, a blank CSV and a column guide
+
+P0 · value 4 · effort S · build · status done
+
+**Problem.** Workday EIB and iLoad spreadsheets carry hundreds of columns with Workday reference ID types, so customers fill them wrongly and errors only show up at load.
+
+**Outcome.** One JSON template per object lists plain columns, rules and value maps; read() rejects bad rows with reasons and keeps the rest; the CLI prints a blank CSV and a column guide and checks a filled file offline.
+
+**Acceptance criteria**
+
+- [ ] A file with a missing name, an unknown usage, a lower-case currency and a duplicate key loads its good rows and rejects the bad ones with each reason (test)
+- [ ] An unknown or missing required column fails the header with the column names
+- [ ] python3 -m tb.cli template <object> and check <object> <file> work offline
+
+Personas: cio, chro, cfo. From wishes: . Depends on: nothing. Evidence: tenantbuild/tb/template.py; tenantbuild/templates/location.json
+
+### TB-006 Jobs package: job family groups, job families and job profiles through Put_Job_Family_Group, Put_Job_Family and Put_Job_Profile
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** The integration system user cannot read or write job architecture yet (Get_Job_Profiles answers 'not authorized'), so the jobs package can only be planned offline.
+
+**Outcome.** Templates, demo data and adapters for the three objects; the user gets Get and Put on the Job Profile and Job Family domains in the demo tenant; the three operations are added to ops.json, workday_write_ops.csv and the live write list with rule R-SETUP-001; the package loads and verifies like locations.
+
+**Acceptance criteria**
+
+- [ ] Get_Job_Profiles answers on the demo tenant as the integration system user
+- [ ] Plan and apply runs create the TB_ job family group, families and profiles and every record verifies
+- [ ] check_policy.py passes with the three operations tiered rule_completed under R-SETUP-001
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: discovery run 46853947907: job reads not authorized
+
+### TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** People cannot be hired into a tenant with no organisations, and Add_Update_Organization and Put_Company_Organization are not loaded yet.
+
+**Outcome.** Templates and adapters for the organisation objects with parent-before-child ordering inside the step, loaded and verified like locations.
+
+**Acceptance criteria**
+
+- [ ] Organisations load parent first; a child whose parent is missing is rejected with the reason
+- [ ] Read-back confirms name, type, subtype, manager-less status and superior for each organisation
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd
+
+### TB-005 Keep a hash-chained ledger of every Tenant Build write and verification
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** A tenant build makes many writes; without a record nobody can show what was sent, by which run, and whether it stuck.
+
+**Outcome.** Each run writes ledger.jsonl with sending, sent or failed, and verified or verify_failed records, chained by hash, holding keys, request hashes and outcomes but no record values; a follow-up appends them to the SEC-025 write ledger.
+
+**Acceptance criteria**
+
+- [ ] The ledger for an apply chains each record to the one before (test)
+- [ ] No ledger line holds a record value (test)
+- [ ] Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbuild/tb/runner.py Ledger
+
+### TB-008 Turn human_only steps into EIB files and guided checklists
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** Hire, compensation, security groups, business process definitions and Finance postings cannot be written by Tenant Build (SEC-002), so those packages stop.
+
+**Outcome.** For eib steps the simplified template produces a Workday EIB spreadsheet a person loads; for guided steps a checklist with the exact Workday tasks; both are verified afterwards by reading the tenant.
+
+**Acceptance criteria**
+
+- [ ] The HR core worker template produces an EIB file for Hire Employee from a 12-column CSV
+- [ ] The guided security step lists each group and domain policy change and reads them back to confirm
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY
+
+### TB-011 Customer data loads: private input files, larger batches and a menu page
+
+P2 · value 4 · effort L · build · status proposed
+
+**Problem.** Demo data lives in the public repo; real customer data must never.
+
+**Outcome.** Customer CSVs are sealed with the recipient key and committed only as ciphertext (or fetched from the private store), the workflow unseals them in the run, and a menu page lets a person pick packages and see each run's plan and results.
+
+**Acceptance criteria**
+
+- [ ] A sealed customer file loads through the same plan and apply path and never appears in plain text in the repo or logs
+- [ ] A menu page shows packages, their status and the last run per step
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-004, TB-002. Evidence: timeline/seal.sh
+
+### TB-009 Report library: report packs that a package can call in, built and checked in the tenant
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Each package needs a few reports to prove it was built, and custom reports cannot be created by web service.
+
+**Outcome.** Each report pack lists report definitions in the engine's report_definition.yaml shape; a guided build creates them in the tenant (the tenant health RaaS reports were built this way); a check calls each one through RaaS.
+
+**Acceptance criteria**
+
+- [ ] Each catalogue report pack has at least one definition file
+- [ ] A check run calls each report and records row counts in the sealed output
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-001. Evidence: engine/ (report_definition.yaml); health TH RaaS reports
+
+### TB-010 Before and after: capture the tenant before a package, score it after, and diff the two
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** A build is only trusted if you can see what changed and that health did not fall.
+
+**Outcome.** A Tenant Build apply takes a capture (TH-018 store) before and after, diffs the objects the package owns and runs the offline health score on the result.
+
+**Acceptance criteria**
+
+- [ ] The run output holds a before and after count per object and the list of keys added or changed
+- [ ] The health score (TH-003 offline scoring) is recorded for the tenant after the package
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/capture.py score; capture/
 

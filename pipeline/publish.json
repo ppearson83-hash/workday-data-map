@@ -5,7 +5,8 @@
     "index.html",
     "app.js",
     "map.js",
-    "procmap.js"
+    "procmap.js",
+    "nl2sql/guard.mjs"
   ],
   "dirs": {
     "data": [

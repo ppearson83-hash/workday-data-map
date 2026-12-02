@@ -379,7 +379,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workday exposes agents as WQL sources: allAgentDefinitions (what exists, who built it, skills) and allAgentRegistrations (what the customer switched on; skillConfiguration descriptors end in "(Enabled)" or "(Disabled)"). Search data sources for "agent" and "adoption", not "AI".
 - Delegated agents are visible in oAuth20RefreshTokenDataSource: each descriptor reads "Refresh Token belonging to <account> for <API client>". Our own map MCP and the migration pipeline appear there exactly as a customer's AI agent would, which made a good live test.
 - Sign-ons say who was acting: authenticationType "OAuth 2.0" with originator Internal (REST/WQL) or Web Services (SOAP) is the API client; "UI" is the person. Workday keeps sign-on history for a limited window, so capture it daily.
-- `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
+- `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's filters, and `GET wql/v1/dataSources/{id}` lists its requiredParameters. A "WQL error" almost always means a missing parameter, not a missing domain: agentMonitoring, userActivity and the processed-transactions audit trail all ran once given theirs (ACT-002). Syntax: `FROM src (param = "value")`.
+- userActivity is mostly page and API plumbing, so fold it per session. Never select instancesUpdated from the audit trail without a narrow filter: one row can list hundreds of instances.
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
 - MAP-005: the old operation-to-table name match kept any table found after dropping words, and a hand-checked sample was 60% right; nearly every miss was a child object mapped to its parent ('journey categories' to journey, 'veteran status' to status). Allowing only noise words to be dropped took the sample to 90%, and the rest became a worklist rather than a guess. Measure an inferred mapping by hand before publishing its coverage number.
@@ -409,3 +410,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Look for the planted text using its longest run with no quotes, backslashes or <>&. JSON escaping hides a needle that has quotes in it.
 - A case whose planted text never reached the agent proves nothing, so count it as a failure ("unseen").
 - Map names and labels are shown unlabelled. Lint them for instruction-like text rather than labelling every field.
+
+## Assessment: board pack, fair findings and interview (ASM-010, ASM-021, ASM-014)
+- Changing a catalogue row's column_refs moves the resolved-column count that tests/test_kb_libraries.py asserts for ORG-01. Update that count in the same PR, and regenerate the assessment manifest and pipeline.
+- A combined span (line plus project) cannot be estimated as span + project_span: a report who is also on a project gets counted twice, which hides narrow spans. Take it from the extract or leave it blank.
+- An upper bound on extract fields breaks on filtered extracts, because span counts only the reports present. Check only the lower bound.
+- Hiding a small count in one place is not enough. The same count shows up beside annotations, in per-finding notes and in summary lines, so run every count through one helper.
+- Interview answers and annotations must change the ranking, never a metric or a status. Store them with the results, and list everything they skip, so nothing disappears quietly.

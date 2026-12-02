@@ -1,0 +1,9 @@
+{
+  "_about": "INT-024. The account and dimension mapping for the company this pipeline loads, in the shape the Finance app's Business Central export uses (FIN-019, blueprint/finance/ledger_target/business_central.json): source code to Business Central code. Per company configuration. The chart is copied as it is, so accounts keep their codes; list an account here only to send it to a different Business Central account.",
+  "account_map": {
+    "_default": "same_code"
+  },
+  "dimension_map": {
+    "cost_center": "COSTCENTER"
+  }
+}

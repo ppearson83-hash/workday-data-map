@@ -366,7 +366,7 @@
     "ASM-022"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-011",
@@ -487,7 +487,7 @@
     "ASM-010"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-015",
@@ -730,7 +730,7 @@
     "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "ASM-022",
