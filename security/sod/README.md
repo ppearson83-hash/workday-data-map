@@ -43,12 +43,17 @@ their own event. It shows where that rule is the only control.
   for one person or position take a transaction advisory lock, so two concurrent grants cannot both pass.
 - **Toxic roles on different days (SEC-038, core 0029)**: holding one duty of a pair within `sod_rule.cooling_off_days`
   (30 days for the delivered pairs) of the other counts as holding both, so admin, then a finance role, then admin
-  again is refused like holding both at once. When the two periods overlap, the conflict is still only the overlap,
-  so cover during a colleague's leave needs an override for those days only. When they don't overlap, the override
-  must cover both periods' stretch inside each other's window. Raising a window from the app is allowed; lowering it
-  is a reviewed migration.
+  again is refused like holding both at once. Each duty's dates are merged across role rows, and the days a logged
+  override covers are set aside on both sides before the window is applied (`sod_conflict_days`): cover during a
+  colleague's leave needs an override for the cover days only, and one day of override cannot waive the window
+  around it. Agent grants get the same window. Raising a window from the app is allowed; lowering it is a reviewed
+  migration. Conflicts already in the data before 0029 surface on the person's next role change, not in
+  `v_sod_conflict` (which shows today).
 - **Your own position (SEC-038)**: nobody signed in changes the role assignments (insert, update or delete) of a
-  position they hold today or on any day of the change, directly or through an agent; another security admin does.
+  position they are in today, from today on or on any day of the change, on any employment, directly or through an
+  agent; another security admin does. Nobody grants duties to an agent they own.
+- **Role history is kept (SEC-038)**: from the app, a role row that started before today can only be ended from
+  today (not deleted, moved or backdated), and a new row starts today or later; history is what the window reads.
 - **Why not**: `explain_access(position, role, during)` tells a security admin whether a role could be given to a
   position for those dates and, if not, why: `own position`, or `toxic pair` with the holder, rule, duties, dates
   and cooling-off window. Anyone else gets `not security_admin` and no detail.
