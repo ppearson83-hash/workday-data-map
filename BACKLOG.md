@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-285 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+291 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -29,6 +29,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | done |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
+| ASM-023 | Run the first real gated pull end to end on the demo tenant | Setup and operating model assessment | 5 | M | cio, chro, ciso | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | done |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
@@ -3093,6 +3094,22 @@ P0 · value 5 · effort M · build · status done
 
 Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, CHRO-16. Depends on: nothing. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-01 to PE-05, DQ-02, DQ-03, JA-01; gaps.csv G6, G2; Directive (EU) 2023/970 Art 9 (dates to be confirmed against the text when the capture list is written)
 
+### ASM-023 Run the first real gated pull end to end on the demo tenant
+
+P0 · value 5 · effort M · build · status proposed
+
+**Problem.** Every pack has run on synthetic data only, so the connector, extract shaping, privacy guard and snapshot store have never met real Workday output.
+
+**Outcome.** One Actions run pulls through the connector and pull gate, shapes the people extract, runs the people and controls packs, and writes a private snapshot.
+
+**Acceptance criteria**
+
+- [ ] The run completes from a request file
+- [ ] Findings and the tenant name land only in the private store, and the public scan is clean
+- [ ] A written diff against synthetic expectations lists every column that came back empty or with a different type
+
+Personas: cio, chro, ciso. From wishes: . Depends on: ASM-004, ASM-005, ASM-016. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
+
 ### ASM-003 Enforce privacy controls for pay equity and special-category checks
 
 P1 · value 5 · effort S · safeguard · status done
@@ -3276,6 +3293,39 @@ P1 · value 4 · effort S · build · status done
 
 Personas: manager, chro, employee. From wishes: MGR-17. Depends on: ASM-002. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02
 
+### ASM-024 Build the board pack and team sheets on real results
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** The board pack and team sheets are proven only on samples.
+
+**Outcome.** The board pack and team sheets are built from the first real snapshot, with one shared annotations digest.
+
+**Acceptance criteria**
+
+- [ ] The same annotations digest appears on the sheets and the pack
+- [ ] Every finding shows why it matters, an owner and a fix
+- [ ] Nothing with a group under 5 is published
+- [ ] The output stays private
+
+Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-023, ASM-010, ASM-020. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
+
+### ASM-026 Guard against differencing across runs and scenarios
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Coarse inputs and rounding narrow the leak from comparing many runs of one snapshot, but do not close it: stepping a threshold can still single out one person.
+
+**Outcome.** A private per-snapshot query log refuses or holds back a run whose result would differ from a logged run by fewer than the minimum group size.
+
+**Acceptance criteria**
+
+- [ ] The stepped-floor and stepped-target probes from the scenario review are refused
+- [ ] Normal reruns are unaffected
+- [ ] The query log stays private
+
+Personas: ciso, chro, employee. From wishes: . Depends on: ASM-003, ASM-015. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
+
 ### ASM-008 Generate a fix plan for each finding from the map chain
 
 P1 · value 4 · effort M · build · status done
@@ -3293,6 +3343,22 @@ P1 · value 4 · effort M · build · status done
 - [ ] Each plan step names the role permitted to act on it, taken from the map's security data, not the manager by default
 
 Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: ASM-002, MAP-007. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv
+
+### ASM-025 Shape connector pages into the event tables for the events pack
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The events layer defines business process steps, period closes, journals and time blocks, but nothing turns connector pages into those rows.
+
+**Outcome.** A shaping step turns Business Process Events, ledger periods, journals and time blocks into the event tables, with approver ids replaced by salted keys.
+
+**Acceptance criteria**
+
+- [ ] It runs on the demo captures and the loader accepts its output
+- [ ] No worker id survives in the output
+- [ ] The business process wait check and the journals-after-close check produce a figure on the demo tenant
+
+Personas: cfo, chro, cio. From wishes: . Depends on: ASM-011, ASM-023. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
 
 ### ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations
 
@@ -3329,6 +3395,22 @@ P2 · value 4 · effort M · build · status done
 
 Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, MAP-007, PSA-018. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see
 
+### ASM-028 Show scenarios and rerun differences as charts with insights
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.
+
+**Outcome.** Pages on the shared design system show span by layer, range cost by grade, remediation before and after, and new, resolved and withheld findings between runs, each with the why.
+
+**Acceptance criteria**
+
+- [ ] Pages render from the samples
+- [ ] Every chart passes the design system's insight rule (why it matters and what to do)
+- [ ] No ids appear on the pages
+
+Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-012, ASM-015, AI-030. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
+
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
 P2 · value 3 · effort M · build · status done
@@ -3362,6 +3444,22 @@ P2 · value 3 · effort M · build · status done
 - [ ] Diffs between runs pass through the same suppression and differencing rule as ASM-003
 
 Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv
+
+### ASM-027 Finish the event checks and count business days
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.
+
+**Outcome.** The four checks are in the events pack with a library basis, and an optional holiday calendar lets waits count business days.
+
+**Acceptance criteria**
+
+- [ ] Each new check has one planted finding in the synthetic events and a test
+- [ ] The check library validates clean
+- [ ] With a holiday calendar supplied, waits are reported in business days
+
+Personas: cfo, cio. From wishes: . Depends on: ASM-011. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
 
 ### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
 
