@@ -72,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
  },
  {
-  "number": 59,
-  "title": "Tenant health: insights first, polished visuals, and the why next to every result",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/59"
- },
- {
   "number": 61,
   "title": "Engine: decision register, never recode a value the supplier format cannot carry (INT-013)",
   "state": "Ready for review",
