@@ -1,0 +1,135 @@
+"""Tenant Build's Workday client (TB-002). Stdlib only.
+
+It can send exactly four kinds of request, and checks each one before it leaves:
+  1. the OAuth refresh-token call;
+  2. GET of a web service WSDL or XSD (public schema, no tenant records);
+  3. a SOAP request whose root element is a Get_*_Request (reads);
+  4. a SOAP write whose operation is on tenantbuild/ops.json, only when the client was made with apply=True.
+Anything else raises Refused before a byte is sent. The settings are the migration pipeline's (MIGRATE_SETTINGS and
+the WORKDAY_* secrets), so the same integration system user and its domain grants apply.
+"""
+import base64, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+
+WD = "urn:com.workday/bsvc"
+ENV_NS = "http://schemas.xmlsoap.org/soap/envelope/"
+VERSION = os.environ.get("WORKDAY_SOAP_VERSION", "v45.0")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OPS_PATH = os.path.join(os.path.dirname(HERE), "ops.json")
+
+
+class Refused(RuntimeError):
+    """The client will not send this request."""
+
+
+def write_ops():
+    return {o["operation"]: o for o in json.load(open(OPS_PATH))["operations"]}
+
+
+def settings(env=None):
+    env = dict(os.environ if env is None else env)
+    if env.get("MIGRATE_SETTINGS"):
+        env = {**json.loads(env["MIGRATE_SETTINGS"]), **{k: v for k, v in env.items() if k != "MIGRATE_SETTINGS"}}
+    tenant_url = env["WORKDAY_TENANT_URL"].rstrip("/")
+    return {"host": env["WORKDAY_SERVICES_HOST"], "tenant": tenant_url.split("/")[-1],
+            "client_id": env.get("WORKDAY_MIGRATE_CLIENT_ID") or env["WORKDAY_CLIENT_ID"],
+            "secret": env["WORKDAY_MIGRATE_CLIENT_SECRET"], "refresh": env["WORKDAY_REFRESH_TOKEN"]}
+
+
+def tenant_fingerprint(tenant):
+    """What a request file names instead of the tenant: the first 12 hex of sha256(tenant name)."""
+    return hashlib.sha256(tenant.encode()).hexdigest()[:12]
+
+
+def envelope(body_xml):
+    return ('<?xml version="1.0" encoding="UTF-8"?><env:Envelope xmlns:env="%s" xmlns:wd="%s"><env:Body>%s'
+            '</env:Body></env:Envelope>' % (ENV_NS, WD, body_xml))
+
+
+def root_operation(xml_text):
+    """The SOAP body's root element name without _Request, e.g. Put_Location. Parsed, never pattern-matched."""
+    root = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)
+    body = root.find(f"{{{ENV_NS}}}Body")
+    kids = list(body) if body is not None else []
+    if len(kids) != 1 or not kids[0].tag.startswith(f"{{{WD}}}") or not kids[0].tag.endswith("_Request"):
+        raise Refused("SOAP body must hold exactly one wd:*_Request element")
+    return kids[0].tag[len(WD) + 2:-len("_Request")]
+
+
+def check_soap(service, xml_text, apply):
+    """Return 'read' or 'write', or raise Refused. Pure: tests call it directly."""
+    if not re.fullmatch(r"[A-Za-z_]+", service):
+        raise Refused("bad service name")
+    op = root_operation(xml_text)
+    if op.startswith("Get_"):
+        return "read"
+    entry = write_ops().get(f"{service}.{op}")
+    if not entry:
+        raise Refused(f"{service}.{op} is not on tenantbuild/ops.json")
+    if not apply:
+        raise Refused(f"{service}.{op} is a write and this run is a preview (apply is off)")
+    return "write"
+
+
+class Client:
+    def __init__(self, s, apply=False, opener=None):
+        self.s, self.apply, self.token, self.exp = s, apply, None, 0
+        self.calls = {"token": 0, "schema": 0, "read": 0, "write": 0}
+        self.open = opener or urllib.request.urlopen
+
+    def auth(self):
+        if self.token and self.exp > time.time() + 60:
+            return self.token
+        s = self.s
+        req = urllib.request.Request(
+            f"https://{s['host']}/ccx/oauth2/{s['tenant']}/token", method="POST",
+            data=urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": s["refresh"]}).encode(),
+            headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " +
+                     base64.b64encode(f"{s['client_id']}:{s['secret']}".encode()).decode()})
+        self.calls["token"] += 1
+        j = json.load(self.open(req, timeout=60))
+        self.token, self.exp = j["access_token"], time.time() + int(j.get("expires_in", 3600))
+        return self.token
+
+    def url(self, service):
+        return f"https://{self.s['host']}/ccx/service/{self.s['tenant']}/{service}/{VERSION}"
+
+    def schema(self, service, kind="wsdl"):
+        if kind not in ("wsdl", "xsd") or not re.fullmatch(r"[A-Za-z_]+", service):
+            raise Refused("schema fetch is wsdl or xsd of one service")
+        self.calls["schema"] += 1
+        req = urllib.request.Request(self.url(service) + "?" + kind, headers={"Authorization": "Bearer " + self.auth()})
+        return self.open(req, timeout=300).read()
+
+    def soap(self, service, body_xml):
+        """Send one request; returns (http_status, response_bytes). A SOAP fault comes back as status 500, not raised."""
+        xml_text = envelope(body_xml)
+        kind = check_soap(service, xml_text, self.apply)
+        tries = 1 if kind == "write" else 4   # a write is never retried: the next run re-reads and re-plans
+        for attempt in range(tries):
+            self.calls[kind] += 1
+            req = urllib.request.Request(self.url(service), data=xml_text.encode(), method="POST",
+                                         headers={"Authorization": "Bearer " + self.auth(),
+                                                  "Content-Type": "text/xml; charset=utf-8"})
+            try:
+                r = self.open(req, timeout=300)
+                return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                body = e.read()
+                if kind == "read" and e.code in (429, 502, 503, 504) and attempt < tries - 1:
+                    time.sleep(2 ** attempt * 2); continue
+                return e.code, body
+        raise RuntimeError("unreachable")
+
+
+def fault(xml_bytes):
+    """The faultstring of a SOAP fault, or None."""
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return xml_bytes[:300].decode("utf-8", "replace")
+    f = root.find(f".//{{{ENV_NS}}}Fault")
+    if f is None:
+        return None
+    s = f.find("faultstring")
+    return (s.text if s is not None else "fault").strip()

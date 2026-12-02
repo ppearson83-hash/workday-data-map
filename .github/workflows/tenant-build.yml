@@ -1,0 +1,45 @@
+name: tenant-build
+# TB-002: run one Tenant Build request (discover, plan or apply) against the demo tenant. Runs tenantbuild's client on
+# the newest request file added by a push, then seals the output (timeline/seal.sh) before upload, because the
+# repository is public and the output holds tenant records. Push-only and never on main, so a fork's pull request can
+# never reach the secrets and a merge never writes to a tenant. Writes need "apply": true in the request, an operation
+# on tenantbuild/ops.json, and a request whose tenant fingerprint matches the configured tenant.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tenantbuild/requests/*.json']
+permissions:
+  contents: read
+concurrency:
+  group: tenant-build
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - id: req
+        run: |
+          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'tenantbuild/requests/*.json' | sort | tail -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: $file"
+      - name: Run
+        if: steps.req.outputs.file != ''
+        working-directory: tenantbuild
+        env:
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: python3 -m tb "../${{ steps.req.outputs.file }}" ../out
+      - name: Seal
+        if: always() && steps.req.outputs.file != ''
+        run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.req.outputs.file != ''
+        with:
+          name: tenant-build-${{ github.run_id }}
+          path: sealed/capture.cms
+          if-no-files-found: ignore
+          retention-days: 7
