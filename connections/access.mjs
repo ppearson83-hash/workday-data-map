@@ -31,7 +31,8 @@ async function keyFor(team, kid, now) {
         if (k?.kty !== 'RSA' || typeof k.kid !== 'string') continue;
         keys.set(k.kid, await crypto.subtle.importKey('jwk', { kty: 'RSA', n: k.n, e: k.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
       }
-      if (keys.size) jwks = { team, at: now, tried: now, keys };
+      // An answer from the team is authoritative, even an empty key list (keys withdrawn: refuse everything).
+      jwks = { team, at: now, tried: now, keys };
     } catch { /* keep the last good keys for a grace period, below */ }
   }
   if (now - jwks.at > JWKS_GRACE_MS) return null; // no good keys recently: fail closed

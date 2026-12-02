@@ -1,4 +1,4 @@
-/// dim_company (gold). 3 rows in the run this was built from.
+/// dim_company (gold). 4 rows in the run this was built from.
 table dim_company
 	lineageTag: f8cec93d-cfa0-54a9-a77b-5a3f5df8d460
 

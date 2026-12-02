@@ -9,7 +9,7 @@ runs the people pack and writes everything back under <store_dir> only:
 
     shaped/people.tsv            the engine's rows (tenant data)
     results/people.json          the pack's results (findings; restricted evidence is hashed)
-    results/people_report.md     the same as a report
+    results/people_report.md     the same as a report (team annotations from <store_dir>/annotations.json, if any)
     diff_report.md, .json        engine columns that came back empty or as a different type: names and types only
     diff_detail.json             the same with fill counts (tenant numbers: stays here)
     level_map_needed.json        only when a level or rating label holds no number: the labels a level_map.json must map
@@ -107,8 +107,10 @@ def run(store_dir, mapping_path=None, today=None):
     rec = store / 'pull_record.json'
     as_of = json.loads(rec.read_text())['finished'][:10] if rec.is_file() else (today or dt.date.today()).isoformat()
     status = {'people': 'ok', 'controls': f'not run: {CONTROLS_NOT_RUN}'}
+    ann = store / 'annotations.json'   # ASM-024: team annotations, so the team sheets and the board pack use the same
     try:
-        res = engine.run_pack(json.loads((PACKS / 'people.json').read_text()), engine.read_tsv(tsv), as_of)
+        anns = json.loads(ann.read_text()) if ann.is_file() else None
+        res = engine.run_pack(json.loads((PACKS / 'people.json').read_text()), engine.read_tsv(tsv), as_of, annotations=anns)
         out('results/people.json', json.dumps(res, indent=1) + '\n')
         out('results/people_report.md', report.render(res))
     except Exception as e:  # noqa: BLE001 - the message may hold a tenant value, so it goes to the store, not the screen
@@ -123,7 +125,7 @@ def run(store_dir, mapping_path=None, today=None):
         days = (dt.date.fromisoformat(cfg['store']['delete_by']) - storemod._today()).days
     except (KeyError, TypeError, ValueError):
         days = 30
-    keep = [store / w for w in written] + [p for p in (rec, store / 'progress.json', store / 'reads.json',
+    keep = [store / w for w in written] + [p for p in (rec, ann, store / 'progress.json', store / 'reads.json',
                                                         extract_file(store, mapping)) if p.is_file()]
     snap = storemod.put(storemod.root(str(store / 'snapshot')), name, keep, days=max(days, 1), freeze_now=True,
                         note='tenant pull, shaped and assessed (ASM-023)')

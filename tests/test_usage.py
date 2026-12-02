@@ -444,3 +444,84 @@ def test_merge_order_by_capture_time_and_snapshot_metric_date(tmp_path):
     m2 = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 9}]})
     rows = collect([m1, m2])["workdayUsageMetrics"]["rows"]
     assert sorted((r["metricDate"], r["value"]) for r in rows) == [("2026-10-31", 5), ("2026-11-30", 9)]
+
+
+# ---- Daily credit meter (USE-013) ----
+def test_credit_meter_daily_series_and_spike(cap):
+    import datetime as dt
+    c = copy.deepcopy(cap)
+    end = dt.date.fromisoformat(c["captured_at"][:10]) - dt.timedelta(days=1)
+    c["countOfAllAgentSessionsByDay"]["rows"] = [
+        {"agent": {"descriptor": "Sample Recruiting Agent"}, "agentSessionStartDate": (end - dt.timedelta(days=i)).isoformat(),
+         "countOfAgentSessions": 200 if i == 0 else 10} for i in range(30)]
+    m = model.build_model(c)["credit_meter"]
+    rec = next(x for x in m["meters"] if x["label"] == "Sample Recruiting Agent")
+    assert rec["credits"][-1] == credits.credits_for("recruiting_grade", 200) and rec["credits"][-2] == credits.credits_for("recruiting_grade", 10)
+    a = [x for x in m["alerts"] if x["meter"] == "recruiting_grade"]
+    assert len(a) == 1 and a[0]["at"] == end.isoformat() and a[0]["source"] == "countOfAllAgentSessionsByDay" and a[0]["rows"] == 1
+    assert a[0]["op"] == "alert" and a[0]["row_filter"]["agent"] == "Sample Recruiting Agent"
+    api = next(x for x in m["meters"] if x["meter"] == "api_requests")
+    assert sum(api["credits"]) > 0 and m["month_on_month"]
+    assert "7. Daily credit meter" in page.render(model.build_model(c))
+
+
+def test_credit_meter_alerts_file(tmp_path):
+    from usage.build import main
+    from usage import synthetic
+    capf = tmp_path / "cap.json"
+    capf.write_text(json.dumps(synthetic.build()))
+    main([str(capf), "--out", str(tmp_path / "out")])
+    assert (tmp_path / "out" / "credit_alerts.jsonl").exists()
+
+
+def test_credit_meter_12_month_calibration_and_full_months(cap):
+    c = copy.deepcopy(cap)
+    c["PCCActivityMonthlyTotalAPICount"]["rows"] = [{"yearMonth": m, "totalCount": 30000} for m in model.months_back("2026-11", 23)]
+    m = model.build_model(c)
+    assert m["api"]["calls_forecast"]["basis"].startswith("api_activity_report (12+")
+    assert any(x["meter"] == "api_requests" for x in m["credit_meter"]["meters"])
+    c2 = copy.deepcopy(cap)
+    c2["captured_at"] = "2026-08-31T06:00:00Z"
+    mom = model.build_model(c2)["credit_meter"]["month_on_month"]
+    assert all(x["from"] != "2026-06" for x in mom)
+
+
+# ---- Heat map layers (USE-008) ----
+def test_heat_layers_sources_and_retention(cap):
+    c = copy.deepcopy(cap)
+    months = model.build_model(c)["heat_map"]["months"]
+    last = months[-1]
+    c["allSystemAccountSignons"]["rows"] = [
+        {"sign_OnTime": f"{last}-03T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u2"}, "authenticationType": {"descriptor": "SAML"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "isu"}, "authenticationType": {"descriptor": "OAuth 2.0"}},
+        {"sign_OnTime": f"{last}-05T09:00:00Z", "systemAccount1": {"descriptor": "u3"}, "failedSignOn": True}]
+    c["indexedReportRunHistory"] = {"rows": [{"reportName": "Headcount", "startDateAndTime": f"{last}-02T08:00:00Z"},
+                                             {"reportName": "Headcount", "startDateAndTime": f"{last}-03T08:00:00Z"},
+                                             {"reportName": "Payroll", "startDateAndTime": f"{last}-03T08:00:00Z"}]}
+    area, names = next(iter(model.feature_metrics(c)["areas"].items()))
+    c["workdayUsageMetrics"] = {"rows": [{"name": names[0], "value": True, "metricDate": f"{last}-28"}]}
+    m = model.build_model(c)
+    layers = {l["layer"]: l for l in m["heat_map"]["layers"]}
+    assert layers["People signing in"]["series"][-1] == 2
+    assert layers["Report runs"]["series"][-1] == 3 and layers["Reports run"]["series"][-1] == 2
+    assert layers[f"Usage metrics: {area}"]["series"][-1] == 1
+    assert layers["People signing in"]["total_12m"] == 2 and layers["Reports run"]["total_12m"] == 2 and layers["Report runs"]["total_12m"] == 3
+    assert all(l["source"] and l["retention"] for l in layers.values())
+    html = page.render(m)
+    assert "Other layers" in html and "indexedReportRunHistory" in html
+
+
+def test_report_runs_accumulate_across_captures(tmp_path):
+    import gzip
+    dirs = []
+    for i, (stamp, runs) in enumerate((("2026-06-01T00:00:00Z", ["2026-01-05", "2026-05-05"]), ("2026-11-01T00:00:00Z", ["2026-05-05", "2026-10-05"]))):
+        d = tmp_path / f"run{i}"; d.mkdir()
+        with gzip.open(d / "r.0.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps({"reportName": "Headcount", "startDateAndTime": f"{x}T08:00:00Z"}) + "\n" for x in runs))
+        (d / "manifest.json").write_text(json.dumps({"captured_at": stamp, "items": [{"name": "report_runs", "status": "ok",
+            "query": "SELECT reportName FROM indexedReportRunHistory", "parts": [{"file": "r.0.jsonl.gz", "query": "SELECT reportName FROM indexedReportRunHistory"}]}]}))
+        dirs.append(d)
+    got = sorted(r["startDateAndTime"][:7] for r in collect(dirs)["indexedReportRunHistory"]["rows"])
+    assert got == ["2026-01", "2026-05", "2026-10"]

@@ -49,7 +49,7 @@
    "depends_on": [
     "FAB-001"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FAB-003",
@@ -97,7 +97,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FAB-005",
@@ -168,6 +168,108 @@
    ],
    "depends_on": [
     "FAB-002"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "FAB-008",
+   "title": "Limit bronze and silver in OneLake to admins so everyone else reads through the secured models",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.",
+   "outcome": "OneLake data access roles make bronze and silver readable only by admins; every other person reads through the secured semantic models.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A non-admin persona cannot read any bronze or silver table through OneLake.",
+    "The same persona can still read the gold models within its scope.",
+    "The roles are deployed from the repo, not set by hand."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "FAB-009",
+   "title": "Apply row-level security on the SQL analytics endpoint with the same scope filters as the model",
+   "type": "safeguard",
+   "problem": "The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.",
+   "outcome": "The SQL analytics endpoint enforces row-level security from the same sec_scope filters as the model, so both paths give the same answer.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A persona's SQL query returns only the rows its model view returns.",
+    "The policies are generated from the same source as the model filters.",
+    "A test compares the two paths for each core persona."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "FAB-010",
+   "title": "Run a persona leak test against the deployed Fabric workspace",
+   "type": "safeguard",
+   "problem": "The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.",
+   "outcome": "A test deploys and then checks that each core persona sees in Fabric exactly what the core leak suite allows, by row and by column.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each core persona is checked through the model and the SQL endpoint.",
+    "Any extra row or column fails the deploy check with the persona and table named.",
+    "The expected results come from the core leak suite, not a second hand-kept list."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "FAB-011",
+   "title": "Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope",
+   "type": "safeguard",
+   "problem": "sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.",
+   "outcome": "sec_scope carries company, cost centre and project scopes, and the Finance and PSA models filter by them.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A finance persona sees only its companies and cost centres.",
+    "A project manager sees only their projects' time and cost.",
+    "Scopes are derived from core role assignments."
+   ],
+   "depends_on": [
+    "FAB-004",
+    "FAB-005"
    ],
    "status": "proposed"
   }
