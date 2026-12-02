@@ -4294,7 +4294,7 @@ Personas: cfo, cio, chro. From wishes: CFO-21. Depends on: INT-004, INT-010, INT
 
 ### INT-019 Use the engine as the migration extractor: target table in, Workday extract out
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Migration loads are planned in HR, PSA and the map without the engine, and hr-kb target_schema_mapping.csv is a second hand-kept mapping of the same thing. The Workday to Business Central pipeline (pull request 22) now carries its own extract client as well, so there are two extractors in sight; INT-023 settles how they share one staged extract.
 

@@ -191,7 +191,7 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | yes |
+| 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | in_progress | yes |
 | 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
