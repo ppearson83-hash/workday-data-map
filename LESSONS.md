@@ -459,3 +459,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - To prove text is absent without committing it, hash it: `pipeline/catalog_text_hashes.txt` holds SHA-256 digests of each normalised description and sentence (5+ words), and `pipeline/catalog_text.py` checks every published string against them.
 - Many catalog "descriptions" just repeat a name ("Ad Hoc Bank Transaction Template"), and template text like "<field> on the <object>" can collide with one. Leave names out of the hash list and skip identifier-shaped strings, or the check flags facts.
 - Substring checks against the raw text need a longer floor (7 words) than the hash check, because names joined up look like short sentences.
+
+## Tenant Build organisations (TB-007)
+- Add_Update_Organization's request element is `Organization_Add_Update`, not `*_Request`: list it as `request_element` on ops.json, and pin it to the operation's schemas.json elements.
+- Workday refuses to create a supervisory organisation without a staffing model ("Either position management or job management must be enabled") and never lets the model change. Send exactly one `*_Management_Enabled` true on create only.
+- Moving an existing organisation under a new superior, or changing one that has a manager, is a reorganisation: Tenant Build blocks it rather than skip Workday's business process.
+- Pushes from cloud sessions sometimes start no workflow at all. Start stage 1 by hand: `gh api -X POST .../actions/workflows/tenant-build-request.yml/dispatches -f ref=<branch> -f 'inputs[request]=<path>'`. If the push run arrives too, the second run reads "same" and writes nothing.
+- A rerun of stage 1 does not hand its artifact to stage 2 unless the artifact name carries the run attempt (fixed in #301).
+
+## Tenant Build order (TB-013)
+- WQL capture parts are split by field, not by row: join every part on workdayID before reading a field, or later parts overwrite earlier ones with empties.
+- Workday's implementation types carry hard precedence rules ("Precedes Implementation Type", "Type Is Preceded By"); the suites' task order is only advice and suites disagree with each other (HCM loads fiscal schedules first, Financials loads companies first). Treat a looping rule as no rule.
+- The API sometimes needs a different order from Workday's suites: Put_Job_Family_Group names its families, so families load first even though the suites load groups first.

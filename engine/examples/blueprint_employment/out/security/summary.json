@@ -1,0 +1,162 @@
+{
+  "integration": "INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound",
+  "spec": "blueprint-core-employment",
+  "direction": "outbound",
+  "recipient": "Free-to-run blueprint schema",
+  "issg_name": "ISSG_INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound",
+  "group": {
+    "type": "unconstrained",
+    "reason": "The whole company leaves Workday, so every worker record is in the migration scope"
+  },
+  "domains": [
+    {
+      "domain": "Worker Data: Current Staffing Information",
+      "permission": "Get",
+      "fields": [
+        "worker_number",
+        "hire_date",
+        "original_hire_date",
+        "termination_date"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 86,
+      "columns_per_mapped_field": 21.5,
+      "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "id",
+        "person_id",
+        "status"
+      ],
+      "class": "public",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 206.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Worker Data: All Positions",
+      "permission": "Get",
+      "fields": [
+        "worker_type"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 479,
+      "columns_per_mapped_field": 479.0,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "id",
+      "is_primary",
+      "person_id",
+      "status"
+    ],
+    "employment": [
+      "hire_date",
+      "original_hire_date",
+      "termination_date",
+      "worker_number",
+      "worker_type"
+    ]
+  },
+  "highest_class": "employment",
+  "fields": [
+    {
+      "record": "detail",
+      "field_id": "id",
+      "name": "id",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "person_id",
+      "name": "person_id",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "worker_number",
+      "name": "worker_number",
+      "source": "workday",
+      "domain": "Worker Data: Current Staffing Information",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "worker_type",
+      "name": "worker_type",
+      "source": "workday",
+      "domain": "Worker Data: All Positions",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "status",
+      "name": "status",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "hire_date",
+      "name": "hire_date",
+      "source": "workday",
+      "domain": "Worker Data: Current Staffing Information",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "original_hire_date",
+      "name": "original_hire_date",
+      "source": "workday",
+      "domain": "Worker Data: Current Staffing Information",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "termination_date",
+      "name": "termination_date",
+      "source": "workday",
+      "domain": "Worker Data: Current Staffing Information",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "is_primary",
+      "name": "is_primary",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    }
+  ],
+  "transport": {
+    "method": "https_api",
+    "credential_owner": "Migration lead (holds the run's Workday API client)",
+    "key_owner": "Migration lead"
+  },
+  "exceptions": [],
+  "owners": {
+    "integration_owner": "Migration lead",
+    "data_owner": "HR data owner (client)"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Worker Data: Current Staffing Information exposes 86 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

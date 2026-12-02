@@ -95,13 +95,14 @@ function signInPage(error) {
 async function leavePage(me, data, flash) {
   const b = me.balance || {};
   const reqs = data.requests.map((r) => `<li data-request="${esc(r.leave_request_id)}"><span class="badge ${esc(r.status)}">${esc(r.status)}</span>
-    <strong>${range(r.start_date, r.end_date)}</strong> &middot; ${fmtDays(r.days)}<br><span class="mut">Approver: ${esc(r.approver_name)}${r.reason ? ` &middot; ${esc(r.reason)}` : ''}${r.decision_comment ? ` &middot; &ldquo;${esc(r.decision_comment)}&rdquo;` : ''}</span></li>`).join('');
+    <strong>${range(r.start_date, r.end_date)}</strong> &middot; ${fmtDays(r.days)}<br><span class="mut">Approver: ${esc(r.approver_name)}${r.reason ? ` &middot; ${esc(r.reason)}` : ''}${r.decision_comment ? ` &middot; &ldquo;${esc(r.decision_comment)}&rdquo;` : ''}</span>${['submitted', 'approved'].includes(r.status) ? `
+    <form method="post" action="/leave/${esc(r.leave_request_id)}/cancel"><button class="ghost" type="submit">Cancel this leave</button></form>` : ''}</li>`).join('');
   return page('My leave', me, `<h1>My leave</h1>${flash || ''}
 <section class="card" aria-label="Balance"><div class="stats">
 <div><b data-testid="available">${esc(b.available ?? 0)}</b><span class="mut">available</span></div>
 <div><b data-testid="pending">${esc(b.pending ?? 0)}</b><span class="mut">pending</span></div>
 <div><b data-testid="taken">${esc(b.taken ?? 0)}</b><span class="mut">taken</span></div></div>
-<p class="mut">${esc(b.plan_name || 'Annual leave')}: ${esc(b.opening ?? 0)} days a year. Manager: ${esc(me.manager_name || 'none')}.</p></section>
+<p class="mut">${esc(b.plan_name || 'Annual leave')}: balance ${esc(b.balance ?? 0)} days. Manager: ${esc(me.manager_name || 'none')}. <a href="/leave/lines">How the balance was reached</a></p></section>
 <h2>Ask for leave</h2>
 <form class="card" method="post" action="/leave"><input type="hidden" name="key" value="${crypto.randomUUID()}">
 <div class="row"><div><label for="start">First day</label><input id="start" name="start" type="date" required></div>
@@ -111,12 +112,23 @@ async function leavePage(me, data, flash) {
 <h2>My requests</h2><div class="card">${reqs ? `<ul class="list">${reqs}</ul>` : '<p class="mut">No requests yet.</p>'}</div>`);
 }
 
-function approvalsPage(me, rows, flash) {
+// HR-005: the balance line by line, to today or a future date (projected lines are marked).
+function linesPage(me, on, proj) {
+  const rows = (proj.lines || []).map((l) => `<tr class="${esc(l.status)}"><td>${esc(l.effective_date)}</td><td>${esc(l.entry_type)}</td>
+    <td>${esc(l.days)}</td><td><b>${esc(l.balance)}</b></td><td><span class="badge ${esc(l.status)}">${esc(l.status)}</span></td><td class="mut">${esc(l.note || '')}</td></tr>`).join('');
+  return page('Balance', me, `<h1>Balance on ${esc(on)}</h1>
+<form class="card" method="get" action="/leave/lines"><label for="date">Project to</label><input id="date" name="date" type="date" value="${esc(on)}"><button type="submit">Show</button></form>
+<p><b data-testid="projected">${esc(proj.balance)}</b> days, ${esc(proj.available)} after pending requests.</p>
+<div class="card"><table><thead><tr><th>Date</th><th>Line</th><th>Days</th><th>Balance</th><th>Status</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+
+function approvalsPage(me, rows, flash, overlaps = {}) {
   const open = rows.filter((r) => r.task_status === 'open');
   const done = rows.filter((r) => r.task_status !== 'open');
   const item = (r, actions) => `<li data-task="${esc(r.bp_task_id)}"><span class="badge ${esc(r.task_status)}">${esc(r.task_status)}</span>
     <strong>${esc(r.requester_name)}</strong> &middot; ${range(r.start_date, r.end_date)} &middot; ${fmtDays(r.days)}<br>
     <span class="mut">${r.reason ? `${esc(r.reason)} &middot; ` : ''}${esc(r.available_days)} days available</span>${actions ? `
+    <p class="mut" data-testid="overlap">${(overlaps[r.leave_request_id] || []).length ? 'Also off in the team: ' + overlaps[r.leave_request_id].map((o) => `${esc(o.person_name)} ${range(o.start_date, o.end_date)} (${esc(o.status)})`).join('; ') : 'Nobody else in the team is off then.'}</p>` : ''}${actions ? `
     <form method="post" action="/approvals/${esc(r.bp_task_id)}"><input type="hidden" name="key" value="${crypto.randomUUID()}">
     <label for="c-${esc(r.bp_task_id)}">Comment <span class="mut">(optional)</span></label><input id="c-${esc(r.bp_task_id)}" name="comment" maxlength="200">
     <div class="actions"><button name="decision" value="approve" type="submit">Approve</button><button class="deny" name="decision" value="deny" type="submit">Deny</button></div></form>` : ''}</li>`;
@@ -238,7 +250,42 @@ async function handle(req, res) {
     return sendJson(res, 200, rows);
   }
 
-  const flash = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : '';
+  // HR-005: GET /balance?date=YYYY-MM-DD (JSON projection, line by line), GET /leave/{id}/overlap (the team's
+  // overlapping absences, for the approver), POST /leave/{id}/cancel (form, or JSON with ?dry_run=true|false).
+  if (p === '/balance' && req.method === 'GET') {
+    const r = await asPerson(personId, (c) => c.query('select leave_projection(coalesce($1::date, current_date)) as r',
+      [url.searchParams.get('date') || null]).then((x) => x.rows[0].r)).catch((e) => ({ error: userError(e) || 'error' }));
+    return sendJson(res, r.error ? 422 : 200, r);
+  }
+  const ov = p.match(/^\/leave\/([^/]+)\/overlap$/);
+  if (ov && req.method === 'GET') {
+    if (!UUID.test(ov[1])) return sendJson(res, 404, { error: 'not found' });
+    try {
+      return sendJson(res, 200, await asPerson(personId, (c) => c.query('select * from leave_team_overlap($1)', [ov[1]]).then((x) => x.rows)));
+    } catch (e) { const um = userError(e); if (!um) throw e; return sendJson(res, e.code === '42501' ? 403 : 422, { error: um }); }
+  }
+  const cx = p.match(/^\/leave\/([^/]+)\/cancel$/);
+  if (cx && req.method === 'POST') {
+    if (!UUID.test(cx[1])) return sendJson(res, 404, { error: 'not found' });
+    const json = /^application\/json\b/.test(req.headers['content-type'] || '');
+    const body = json ? await readJson(req).catch(() => ({})) : {};
+    const dry = json && url.searchParams.get('dry_run') !== 'false';
+    try {
+      const r = await asPerson(personId, (c) => c.query('select leave_cancel($1, $2, $3) as r', [cx[1], body.reason ?? null, dry]).then((x) => x.rows[0].r));
+      return json ? sendJson(res, dry ? 200 : 201, r) : redirect(res, '/leave?ok=' + encodeURIComponent('Leave cancelled.'));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      return json ? sendJson(res, e.code === '42501' ? 403 : 422, { error: um }) : redirect(res, '/leave?err=' + encodeURIComponent(um));
+    }
+  }
+  if (p === '/leave/lines' && req.method === 'GET') {
+    const on = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : new Date().toISOString().slice(0, 10);
+    const [me, proj] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+      (await c.query('select leave_projection($1::date) as r', [on])).rows[0].r]);
+    return send(res, 200, linesPage(me, on, proj));
+  }
+
+  const flash = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : (url.searchParams.get('err') ? msg(url.searchParams.get('err')) : '');
   if (p === '/leave' && req.method === 'GET') {
     const [me, requests] = await asPerson(personId, async (c) => [
       (await c.query('select leave_me() as me')).rows[0].me,
@@ -259,9 +306,13 @@ async function handle(req, res) {
     }
   }
   if (p === '/approvals' && req.method === 'GET') {
-    const [me, rows] = await asPerson(personId, async (c) => [
-      (await c.query('select leave_me() as me')).rows[0].me, (await c.query('select * from leave_my_approvals()')).rows]);
-    return send(res, 200, approvalsPage(me, rows, flash));
+    const [me, rows, overlaps] = await asPerson(personId, async (c) => {
+      const list = (await c.query('select * from leave_my_approvals()')).rows;
+      const o = {};
+      for (const r of list.filter((x) => x.task_status === 'open')) o[r.leave_request_id] = (await c.query('select * from leave_team_overlap($1)', [r.leave_request_id])).rows;
+      return [(await c.query('select leave_me() as me')).rows[0].me, list, o];
+    });
+    return send(res, 200, approvalsPage(me, rows, flash, overlaps));
   }
   const m = p.match(/^\/approvals\/([^/]+)$/);
   if (m && req.method === 'POST') {

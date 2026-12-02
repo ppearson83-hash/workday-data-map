@@ -1360,3 +1360,14 @@ core,model_budget,monthly_limit,internal,"Model-spend budget configuration set b
 core,model_budget,currency,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
 core,model_budget,note,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
 core,model_budget,set_at,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,leave_plan,entitlement_days,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,accrual,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_max,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_expiry_months,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,starts_on,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,note,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_request,cancel_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,autonomy_agent_counter,agent,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
