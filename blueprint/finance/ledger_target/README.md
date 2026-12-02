@@ -163,7 +163,6 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-025 | Events that end free hosting | needed | Done. |
 | FIN-026 | Link Finance operations to their business processes | needed | Mode-independent: KB research. |
 | FIN-027 | Payroll operations for Finance in the KB | needed | Mode-independent: KB research. |
-| FIN-028 | Intercompany journals and eliminated consolidation | not needed | The external ledger owns intercompany and consolidation. |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 

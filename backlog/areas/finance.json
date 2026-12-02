@@ -891,35 +891,6 @@
    ],
    "evidence": "kb/snapshot/finance/quality/known_gaps.csv KG-03",
    "status": "done"
-  },
-  {
-   "id": "FIN-028",
-   "title": "Post intercompany journals and an eliminated consolidation view",
-   "type": "build",
-   "problem": "The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.",
-   "outcome": "One balanced intercompany request writes a journal in each company with a shared group id and due-to and due-from lines, and a consolidated balance view sums a parent's companies, translates them into the parent's currency and eliminates matched intercompany lines.",
-   "personas": [
-    "cfo",
-    "cio"
-   ],
-   "source_wishes": [],
-   "value": 3,
-   "effort": "M",
-   "priority": "P2",
-   "acceptance_criteria": [
-    "Posting a 1,000 USD recharge from company A to company B writes two journals with the same group id; each balances in its own company, A has a due-from line and B a due-to line, and each line names the other company",
-    "If either company's period is closed, nothing is written for either company (one transaction)",
-    "The consolidated balance for the parent of A and B shows 0 on the due-to and due-from accounts and the original expense once, and equals the sum of the two trial balances minus the eliminated lines",
-    "With B in EUR and a dated closing rate, the consolidated view translates B's balances at that rate; a missing rate is an error, never a silent 1.0",
-    "A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006"
-   ],
-   "depends_on": [
-    "FIN-006",
-    "FIN-008",
-    "FIN-015"
-   ],
-   "evidence": "blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02",
-   "status": "in_progress"
   }
  ]
 }
