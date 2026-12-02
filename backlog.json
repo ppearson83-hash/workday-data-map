@@ -5938,7 +5938,7 @@
     "SEC-040"
    ],
    "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },

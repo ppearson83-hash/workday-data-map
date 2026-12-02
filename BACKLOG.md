@@ -1028,7 +1028,7 @@ Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-039 Run the live model evals on the free Workers AI model, with no paid key
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.
 
