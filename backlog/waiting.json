@@ -1,11 +1,5 @@
 [
  {
-  "title": "GitHub has stopped running checks and deploys: raise the Actions spending limit or fix the payment method",
-  "note": "Since about 00:56 UTC on 2 December every check fails at once with GitHub's message that payments have failed or the spending limit needs to be increased. The private repository has used its included Actions minutes (673 runs since 1 December). Nothing can merge on green checks and nothing deploys until this is fixed. Only you can change billing. It also has a deadline: the full copy of the tenant's journal lines and the 2024 onwards ledger load can only run in Actions, and the tenant expires on 8 December.",
-  "link": "https://github.com/settings/billing",
-  "link_label": "GitHub billing"
- },
- {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection, the health checks and the migration all stop when it expires."
  },

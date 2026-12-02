@@ -223,6 +223,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 - A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
 - When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Checks came back about six hours later, once the account owner fixed billing. Item AI-031 is the lasting fix.
 - Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
 
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)

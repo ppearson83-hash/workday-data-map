@@ -4,6 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 git fetch -q origin main
+# Commit local edits first, so the merge cannot refuse to start because of them.
+git add -A
+git diff --cached --quiet || git commit -q -m "${1:-Backlog: sync}
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pssh9o2bsAFJcvtDaad9mj"
 if ! git merge --no-edit origin/main >/dev/null 2>&1; then
   echo "CONFLICT: resolve these, then commit by hand:"; git diff --name-only --diff-filter=U; exit 1
 fi
