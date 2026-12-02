@@ -994,6 +994,59 @@
     "MAP-032"
    ],
    "status": "in_progress"
+  },
+  {
+   "id": "MAP-034",
+   "title": "Capture our own field lists for the public load and export operations",
+   "type": "build",
+   "problem": "The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.",
+   "outcome": "api_fields/capture.py covers the public load and export operations listed in field_gaps_public_ops.csv, from Workday's published schemas only, with HR, Finance and PSA first.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Field lists hold names, types and cardinality only, in our own structure; no schema file or description text is copied into the repository",
+    "Only published schemas are read, fetched at run time; nothing comes from the private catalogue",
+    "HR, Finance and PSA operations are covered first, and coverage per area is reported",
+    "The rights register has a row for the new files and check_rights passes",
+    "The engine and tenant build can validate against the new lists"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-035",
+   "title": "Show per operation whether Workday's implementation tooling loads with it",
+   "type": "build",
+   "problem": "People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.",
+   "outcome": "Each operation in the map carries two names-only flags: used by the implementation tooling, and loader-only object (not public). The explorer can filter on them.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Only names and yes or no flags are published; no content from the private catalogue is copied",
+    "The source stays in the private store and is recorded by name and hash only",
+    "The explorer's operations view filters on both flags, with a plain note on what loader-only means for a migration",
+    "The rights register has a row for the new column and check_rights passes"
+   ],
+   "depends_on": [],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "proposed"
   }
  ]
 }

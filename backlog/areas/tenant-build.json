@@ -308,6 +308,33 @@
    ],
    "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
    "status": "done"
+  },
+  {
+   "id": "TB-013",
+   "title": "Order tenant build packages from the tenant's own build sequence report",
+   "type": "build",
+   "problem": "Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.",
+   "outcome": "The package order is derived from that report, read by API, and the build refuses to run a package before the ones it depends on.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The report is read by API through the pull gate; its content is tenant-derived, so it stays in the private store and only our own ordering rules are committed",
+    "Every package names what it depends on and the runner checks the order before any write",
+    "Differences between our current order and the report are listed for review",
+    "Dry run stays the default and no new tenant configuration is created by this row"
+   ],
+   "depends_on": [
+    "TB-007"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "proposed"
   }
  ]
 }
