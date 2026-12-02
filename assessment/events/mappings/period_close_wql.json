@@ -1,0 +1,20 @@
+{
+ "about": "ASM-025: how WQL ledger period status rows become the engine's period_close rows (assessment/events/event_extract.py). The data source is in the WQL source list, but its field list has not been read yet: the aliases below are the map's catalogue names for the ledger period status activity and the fiscal period, written the way WQL writes aliases. They are NOT confirmed. If an alias is wrong the read fails as a whole and nothing is shaped; read the source's field list first and correct this file. Field names only: no tenant value belongs in this file.",
+ "table": "period_close",
+ "grain": "ledger period status",
+ "scope": "one row per ledger period status, for every company and ledger type",
+ "confirmed": false,
+ "data_source": "ledgerPeriodStatusActivityForFinancialReporting",
+ "read_source": "wql:any",
+ "fields": {
+  "period": {"field": "ledgerPeriod", "stands_for": "ledger_period_status_activity.ledger_period",
+             "note": "the ledger period instance (period, ledger type and company): periods are kept apart by its id, and named by its label"},
+  "status": {"field": "ledgerPeriodStatus", "stands_for": "ledger_period_status_activity.ledger_period_status"},
+  "updated": {"field": "lastUpdateDate", "stands_for": "ledger_period_status_activity.last_update_date",
+              "note": "when the status was set; the latest row of a period decides whether it is closed and when"},
+  "period_end": {"field": "fiscalPeriodEndDate", "stands_for": "fiscal_period.fiscal_period_end_date"},
+  "company": {"field": null, "stands_for": null, "note": "not confirmed and not in the plan; the ledger period instance already stands for one company and ledger type"},
+  "ledger_type": {"field": null, "stands_for": null, "note": "not confirmed and not in the plan"}
+ },
+ "closed_statuses": ["closed"]
+}

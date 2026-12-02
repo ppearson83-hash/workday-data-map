@@ -94,10 +94,12 @@
                "What-if scenarios: span, pay range and remediation budget",
                "A gated pull: a request file starts a two-stage GitHub Actions run that reads through the read-only connector and security's pull gate, shapes the worker extract into the engine's rows and runs the people pack",
                "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store",
-               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do"],
+               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do",
+               "An event extract step: business process and ledger period reads become the event tables, at instance level, with approvers as salted keys and the limits written beside them"],
       "paths": ["assessment", "assessment/connector/connector.py", "assessment/connector/demo_pull.py", "assessment/connector/shape.py",
                 "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh",
-                "assessment/connector/run_board.py"],
+                "assessment/connector/run_board.py", "assessment/events/event_extract.py",
+                "assessment/connector/run_events.py"],
       "workflows": ["assessment-pull-request", "assessment-pull"],
       "ai": [],
       "docs": "assessment/README.md"
@@ -210,7 +212,7 @@
     {
       "id": "security", "layer": "crosscutting", "name": "Security controls", "backlog": "security",
       "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
-      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0"],
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0", "Autonomy policy held and enforced by the database: kill switches per agent, command and rule, declared row and amount ceilings, per-agent rate limits"],
       "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py", ".github/scripts/handoff.py", "LICENSE", "NOTICE"],
       "ai": [],
       "docs": "security/README.md"

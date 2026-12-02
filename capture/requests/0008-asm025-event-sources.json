@@ -1,0 +1,20 @@
+{
+ "note": "ASM-025: confirm event source fields. GET only.",
+ "items": [
+  {
+   "name": "asm025_event_sources_describe",
+   "describe": [
+    "ledgerPeriodStatusActivityForFinancialReporting",
+    "businessProcessSteps",
+    "journals",
+    "periodCloses",
+    "allTimeBlocks"
+   ]
+  },
+  {
+   "name": "ledger_period_status_activity",
+   "source": "ledgerPeriodStatusActivityForFinancialReporting",
+   "fields": "*"
+  }
+ ]
+}

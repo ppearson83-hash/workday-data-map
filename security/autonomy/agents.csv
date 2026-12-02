@@ -1,0 +1,2 @@
+agent,max_submits_per_hour,max_amount_per_day,why
+*,60,10000,Default for any agent: about one write a minute and a modest daily total; drafts count too
