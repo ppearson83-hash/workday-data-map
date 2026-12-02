@@ -184,10 +184,9 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | in_progress | yes |
-| 2 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 3 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
-| 4 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | proposed | waits on ASM-025 |
+| 1 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 3 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | proposed | yes |
 
 ## Integration engine
 

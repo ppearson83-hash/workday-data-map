@@ -3661,7 +3661,7 @@ Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: 
 
 ### ASM-025 Shape connector pages into the event tables for the events pack
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The events layer defines business process steps, period closes, journals and time blocks, but nothing turns connector pages into those rows.
 
