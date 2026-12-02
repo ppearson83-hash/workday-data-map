@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-313 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+318 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1547,6 +1547,24 @@ P1 · value 5 · effort L · build · status done
 - [ ] Rules are rows, not code: adding a new toxic pair needs no deployment (demonstrated)
 
 Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19. Depends on: SEC-002, SEC-005, ASM-016. Evidence: psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04
+
+### SEC-041 Fabric enforces the core access model
+
+P1 · value 5 · effort L · safeguard · status proposed
+
+**Problem.** The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.
+
+**Outcome.** Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.
+
+**Acceptance criteria**
+
+- [ ] Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.
+- [ ] Default deny: bronze and silver are admin-only (FAB-008).
+- [ ] A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).
+- [ ] Workspace roles for readers are capped at Viewer.
+- [ ] Security has reviewed each piece before it is switched on.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009, FAB-010, FAB-011, FAB-007. Evidence: 
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
@@ -3496,7 +3514,7 @@ Personas: manager, chro, employee. From wishes: MGR-17. Depends on: ASM-002. Evi
 
 ### ASM-024 Build the board pack and team sheets on real results
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The board pack and team sheets are proven only on samples.
 
@@ -3547,7 +3565,7 @@ Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: 
 
 ### ASM-025 Shape connector pages into the event tables for the events pack
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The events layer defines business process steps, period closes, journals and time blocks, but nothing turns connector pages into those rows.
 
@@ -5280,7 +5298,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.m
 
 ### USE-007 Price idle modules from the order form
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** Idle-area proposals are not priced without the customer's subscription lines.
 
@@ -5323,7 +5341,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009, USE-006. Evidence: usage
 
 ### USE-008 Active users per area and report runs on the heat map
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Business process events miss areas that are mostly used by reading (reports, dashboards).
 
@@ -5372,6 +5390,70 @@ P1 · value 4 · effort M · build · status done
 - [ ] CI fails if the committed fabric/workspace or fabric/out differ from a fresh build
 
 Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence: 
+
+### FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.
+
+**Outcome.** OneLake data access roles make bronze and silver readable only by admins; every other person reads through the secured semantic models.
+
+**Acceptance criteria**
+
+- [ ] A non-admin persona cannot read any bronze or silver table through OneLake.
+- [ ] The same persona can still read the gold models within its scope.
+- [ ] The roles are deployed from the repo, not set by hand.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
+
+**Outcome.** The SQL analytics endpoint enforces row-level security from the same sec_scope filters as the model, so both paths give the same answer.
+
+**Acceptance criteria**
+
+- [ ] A persona's SQL query returns only the rows its model view returns.
+- [ ] The policies are generated from the same source as the model filters.
+- [ ] A test compares the two paths for each core persona.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-010 Run a persona leak test against the deployed Fabric workspace
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.
+
+**Outcome.** A test deploys and then checks that each core persona sees in Fabric exactly what the core leak suite allows, by row and by column.
+
+**Acceptance criteria**
+
+- [ ] Each core persona is checked through the model and the SQL endpoint.
+- [ ] Any extra row or column fails the deploy check with the persona and table named.
+- [ ] The expected results come from the core leak suite, not a second hand-kept list.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009. Evidence: 
+
+### FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.
+
+**Outcome.** sec_scope carries company, cost centre and project scopes, and the Finance and PSA models filter by them.
+
+**Acceptance criteria**
+
+- [ ] A finance persona sees only its companies and cost centres.
+- [ ] A project manager sees only their projects' time and cost.
+- [ ] Scopes are derived from core role assignments.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-004, FAB-005. Evidence: 
 
 ### FAB-004 Finance gold layer and model from the Finance blueprint
 

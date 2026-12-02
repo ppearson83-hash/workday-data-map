@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 313,
+  "items": 318,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4380,6 +4380,39 @@
    "recommended": false
   },
   {
+   "id": "SEC-041",
+   "title": "Fabric enforces the core access model",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.",
+   "outcome": "Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.",
+    "Default deny: bronze and silver are admin-only (FAB-008).",
+    "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
+    "Workspace roles for readers are capped at Viewer.",
+    "Security has reviewed each piece before it is switched on."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009",
+    "FAB-010",
+    "FAB-011",
+    "FAB-007"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "ACT-002",
    "title": "Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account",
    "type": "config",
@@ -4633,7 +4666,7 @@
     "ASM-020"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5813,7 +5846,7 @@
     "ASM-023"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -5867,6 +5900,116 @@
    ],
    "depends_on": [],
    "status": "done",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-008",
+   "title": "Limit bronze and silver in OneLake to admins so everyone else reads through the secured models",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.",
+   "outcome": "OneLake data access roles make bronze and silver readable only by admins; every other person reads through the secured semantic models.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A non-admin persona cannot read any bronze or silver table through OneLake.",
+    "The same persona can still read the gold models within its scope.",
+    "The roles are deployed from the repo, not set by hand."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-009",
+   "title": "Apply row-level security on the SQL analytics endpoint with the same scope filters as the model",
+   "type": "safeguard",
+   "problem": "The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.",
+   "outcome": "The SQL analytics endpoint enforces row-level security from the same sec_scope filters as the model, so both paths give the same answer.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A persona's SQL query returns only the rows its model view returns.",
+    "The policies are generated from the same source as the model filters.",
+    "A test compares the two paths for each core persona."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-010",
+   "title": "Run a persona leak test against the deployed Fabric workspace",
+   "type": "safeguard",
+   "problem": "The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.",
+   "outcome": "A test deploys and then checks that each core persona sees in Fabric exactly what the core leak suite allows, by row and by column.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each core persona is checked through the model and the SQL endpoint.",
+    "Any extra row or column fails the deploy check with the persona and table named.",
+    "The expected results come from the core leak suite, not a second hand-kept list."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-011",
+   "title": "Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope",
+   "type": "safeguard",
+   "problem": "sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.",
+   "outcome": "sec_scope carries company, cost centre and project scopes, and the Finance and PSA models filter by them.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A finance persona sees only its companies and cost centres.",
+    "A project manager sees only their projects' time and cost.",
+    "Scopes are derived from core role assignments."
+   ],
+   "depends_on": [
+    "FAB-004",
+    "FAB-005"
+   ],
+   "status": "proposed",
    "area": "fabric",
    "recommended": false
   },
@@ -7694,7 +7837,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -10132,7 +10275,7 @@
    "depends_on": [
     "USE-006"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",

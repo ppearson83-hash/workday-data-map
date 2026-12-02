@@ -30,14 +30,15 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 4 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
 | 5 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | proposed | yes |
 | 6 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 7 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
-| 8 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
-| 9 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 10 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 11 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 12 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 13 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
-| 14 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | waits on SEC-035 |
+| 7 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-008, FAB-009, FAB-010, FAB-011, FAB-007 |
+| 8 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
+| 9 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
+| 10 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 11 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 12 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 13 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 14 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
+| 15 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | waits on SEC-035 |
 
 ## Data map and knowledge bases
 
@@ -185,10 +186,9 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-024 Build the board pack and team sheets on real results | P1 | in_progress | yes |
-| 2 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | proposed | yes |
-| 3 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 4 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 1 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | in_progress | yes |
+| 2 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 3 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
 
 ## Integration engine
 
@@ -228,10 +228,14 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 2 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | yes |
-| 3 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
-| 4 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | yes |
-| 5 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 2 | FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models | P1 | proposed | yes |
+| 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
+| 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-008, FAB-009 |
+| 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
+| 6 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | yes |
+| 7 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 8 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | yes |
+| 9 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
@@ -260,9 +264,8 @@ Owns: `usage/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | USE-008 Active users per area and report runs on the heat map | P2 | in_progress | yes |
-| 2 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
-| 3 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
+| 1 | USE-007 Price idle modules from the order form | P2 | in_progress | yes |
+| 2 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
 
 ## Tenant connections
 
