@@ -96,6 +96,12 @@ def run(folder, n_rows=6, register=None):
     probs = specmodel.validate(spec) + [f'{r}.{f} is marked unsure: {why}' for r, f, why in specmodel.unsure(spec)]
     if probs:
         raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: build stopped, spec not ready:\n- " + '\n- '.join(probs))
+    if spec.get('direction') == 'inbound':
+        from . import inbound   # INT-009: supplier -> Workday builds a load, not a report
+        try:
+            return inbound.run(folder, spec)
+        except inbound.LoadRefused as e:
+            raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: {e}")
     decisions = load(os.path.join(folder, 'decisions.yaml'), {})
     concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
     kb = load(os.path.join(ENGINE, 'knowledge', 'patterns.yaml'))
