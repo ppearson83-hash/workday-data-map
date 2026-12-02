@@ -11,6 +11,8 @@
 //                capture or private store named by ACTIVITY_SOURCE; output goes to a temp folder, never the repo
 //   /private/catalog-text.json  Workday's own column descriptions (MAP-032) from PIPELINE_SOURCE_DIR, shown in the
 //                explorer under our summaries; the public site never has them
+//   /private/underground.json  the implementer-only component list per service (MAP-040) from IMPLEMENTATION_CATALOG_DIR,
+//                shown in the map's underground; the public site has counts only
 //   /api/nl2sql  plain-English SQL box; on only when ANTHROPIC_API_KEY is in your environment (nl2sql/server.mjs)
 //   *.md         rendered as readable pages; folders get a file listing
 import http from 'node:http';
@@ -122,6 +124,10 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/private/catalog-text.json') {
     const f = process.env.PIPELINE_SOURCE_DIR && path.join(process.env.PIPELINE_SOURCE_DIR, 'catalog_descriptions.json');
     try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set PIPELINE_SOURCE_DIR to the private store'); }
+  }
+  if (url.pathname === '/private/underground.json') {
+    const f = process.env.IMPLEMENTATION_CATALOG_DIR && path.join(process.env.IMPLEMENTATION_CATALOG_DIR, 'underground_detail.json');
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set IMPLEMENTATION_CATALOG_DIR to the private implementation catalogue (run underground/implementer.py first)'); }
   }
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return send(400, 'text/plain', 'bad request'); }
   const file = path.resolve(ROOT, '.' + rel);

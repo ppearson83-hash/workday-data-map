@@ -6,10 +6,11 @@
    "service": "Human_Resources",
    "version": "v45.0",
    "elements": [
+    "Organization_Add_Update",
     "Get_Organizations_Request",
     "Get_Organizations_Response"
    ],
-   "sha256": "398c9fb0c110482c7efe2fe58abe8cd3740154381e37753bb6f5db91a5ecb7b9",
+   "sha256": "682515b8eb975229abc07975d8cfab9ffc2a5465e4cab66d4a0f9af248801a8c",
    "wsdl_sha256": "78403c6870b5fb18a600217b206dc11812bb77b6ebd18b5b9c65ae5645a2eccd"
   },
   "Human_Resources.Put_Job_Family": {

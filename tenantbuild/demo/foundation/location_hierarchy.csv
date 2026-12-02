@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Available from
+TB_LH_GLOBAL,TB Demo Global,Location hierarchy,Geographic division,,,,
+TB_LH_EMEA,TB Demo EMEA,Location hierarchy,Geographic division,TB_LH_GLOBAL,,,
+TB_LH_AMER,TB Demo Americas,Location hierarchy,Geographic division,TB_LH_GLOBAL,,,
+TB_LH_APAC,TB Demo Asia Pacific,Location hierarchy,Geographic division,TB_LH_GLOBAL,,,
