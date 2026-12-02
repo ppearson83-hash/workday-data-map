@@ -2304,7 +2304,7 @@ Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, H
 
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
-P1 · value 3 · effort S · research · status in_progress
+P1 · value 3 · effort S · research · status done
 
 **Problem.** The assessment's span and cost-of-management checks (ORG-01, ORG-04) read only the supervisory organisation, so a project manager with 5 direct reports and 14 project members is reported as a narrow span. The 'unless task-based' exception in the check has no data source, and the PSA knowledge base holds it.
 
@@ -2374,7 +2374,7 @@ Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends o
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Invoices wait on late timesheets and project managers spend Fridays sending reminders. Calendar-derived entries need a calendar connector from the AI platform, which has no backlog item yet; the assignments-only draft and the missing-time list do not wait for it.
 
