@@ -343,7 +343,7 @@ async function liveCall(name, a, ctx) {
         hasWrite(ctx) ? 'Write tools: tenant_soap_call and tenant_rest_write accept only the operations in write_allow_list. Each write is a preview (exact request, tier, validate-only where Workday has it, confirm_token) and then a submit with that confirm_token and a new idempotency_key. Show the preview to the user and get their go-ahead before submitting.' : cfg.writes.enabled ? 'This sign-in is read only; tenant_soap_call and tenant_rest_write are not offered.' : 'Writes are off on this server; tenant_soap_call and tenant_rest_write are not offered.',
         'Never allowed by this server (SEC-002 human_only): hire, termination, pay and compensation, bank details, role assignment, journals, invoices, payments and revenue. Do those in Workday as a person.',
         'Every call runs as the signed-in user, so Workday security also decides what is allowed. Each write is logged with the signed-in person.'],
-      write_allow_list: hasWrite(ctx) ? [...ALLOW.soap.map(e => ({ operation: e.op, tier: e.tier })), ...ALLOW.rest.map(e => ({ operation: `${e.method} ${e.service}/{version}/${e.path}`, tier: e.tier }))] : [],
+      write_allow_list: hasWrite(ctx) ? [...ALLOW.soap.filter(e => !e.tenant_build_only).map(e => ({ operation: e.op, tier: e.tier })), ...ALLOW.rest.map(e => ({ operation: `${e.method} ${e.service}/{version}/${e.path}`, tier: e.tier }))] : [],
       sign_in: 'Your own Workday sign-in on this tenant: live tools see exactly what your account can see.' } }];
     return envelope(name, a, ctx, { subject: { as: 'tenant', id: T }, rows, offset: 0, total: 1 });
   }
@@ -540,6 +540,7 @@ export function writeGate(cfg, name, a) {
     entry = ALLOW.rest.find(e => e.method === a.method && e.service === a.service && restMatch(e.path, parts));
   }
   if (!entry) throw new ToolError(`not_on_allow_list: ${key} is not on the live write allow-list (mcp/write_allowlist.js), so nothing was sent. tenant_info lists what is allowed; anything else must be done in Workday by a person.`);
+  if (entry.tenant_build_only) throw new ToolError(`tenant_build_only: ${key} is sent only by Tenant Build's fixed request builder, never as free-form XML from this server.`);
   if (entry.tier === 'human_only' || !TIERS.includes(entry.tier) || HUMAN_ONLY.test(key)) throw new ToolError(`human_only: ${key} is in a human_only family under SEC-002 (hire, termination, pay, bank, role assignment, journals, invoices, payments, revenue), so the server never sends it.`);
   return { key, entry };
 }
