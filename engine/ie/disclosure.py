@@ -25,6 +25,11 @@ CLASS_PLAIN = {
     'special_category': 'Sensitive personal details', None: 'Unclassified',
 }
 SPECIAL = {'special_category'}
+def esc(v):
+    """A value inside a markdown table cell."""
+    return str(v if v is not None else '').replace('|', '/').replace('\n', ' ')
+
+
 NOT_RECORDED = 'Not recorded yet: agree it in the data processing terms with the recipient'
 
 
@@ -63,18 +68,18 @@ def record(spec, mapping, decisions, concepts):
 def disclosure_md(rec):
     out = [f"# Disclosure record: {rec['recipient']}", '',
            '| | |', '|---|---|',
-           f"| Recipient | {rec['recipient']} |",
-           f"| Purpose | {rec['purpose'].replace('|', '/')} |",
-           f"| Frequency | {rec['frequency'] or 'not stated'} |",
-           f"| Delivery | {rec['delivery'] or 'not stated'} |",
-           f"| Retention at the recipient | {rec['retention'] or '⚠ ' + NOT_RECORDED} |",
+           f"| Recipient | {esc(rec['recipient'])} |",
+           f"| Purpose | {esc(rec['purpose'])} |",
+           f"| Frequency | {esc(rec['frequency'] or 'not stated')} |",
+           f"| Delivery | {esc(rec['delivery'] or 'not stated')} |",
+           f"| Retention at the recipient | {esc(rec['retention'] or '⚠ ' + NOT_RECORDED)} |",
            f"| Map version | `{rec['map_version']}` |", '',
            f"## Personal fields sent ({len(rec['personal_fields'])})", '',
            '| Supplier field | What it is | Sensitivity class | Special category | Required by supplier | Why sent (if optional) |',
            '|---|---|---|---|---|---|']
     for f in rec['personal_fields']:
-        out.append(f"| {f['name']} | {f['label']} | {f['class'] or 'unclassified'} | {'yes' if f['special_category'] else 'no'} | "
-                   f"{f['required']} | {(f['send_reason'] or '').replace('|', '/')} |")
+        out.append(f"| {esc(f['name'])} | {esc(f['label'])} | {f['class'] or 'unclassified'} | {'yes' if f['special_category'] else 'no'} | "
+                   f"{f['required']} | {esc(f['send_reason'])} |")
     out += ['', f"## Fields left blank ({len(rec['blank_fields'])})", '']
     out += [f"- {f['name']} ({f['label']}): {f['why']}" for f in rec['blank_fields']] or ['- None']
     out += ['', 'Classes come from the security design (`out/security/summary.json`, SEC-023). Built from the same mapping as the FDD.', '']
@@ -96,7 +101,9 @@ def staff_md(rec):
         out.append(f"- **{CLASS_PLAIN.get(c, str(c))}{flag}:** {', '.join(dict.fromkeys(groups[c]))}")
     out += ['', '## What we do not send', '',
             'They have a place for these, but we leave them empty:', '']
-    out += [f"- {f['label']}" for f in rec['blank_fields']] or ['- Nothing: every field they accept is needed.']
+    sent = {f['label'] for f in rec['personal_fields']}      # a detail sent in one field is not "not sent" because a second slot is empty
+    not_sent = list(dict.fromkeys(f['label'] for f in rec['blank_fields'] if f['label'] not in sent))
+    out += [f"- {lab}" for lab in not_sent] or ['- Nothing: every field they accept is needed.']
     out += ['', '## If something is wrong', '',
             'The details come from your HR record. Check and correct them in the HR self-service app under your '
             'personal information. If you cannot change something yourself, ask HR; the next file sends the corrected value.', '']
@@ -127,10 +134,12 @@ def write_register(root):
     names = [f for f, _ in recs]
     md = ['# Disclosure register', '', 'Which recipient receives which personal field, across every integration built here (INT-014). '
           'Rebuilt by `python -m ie build`; the detail is in each `out/DISCLOSURE.md`.', '',
-          '| What it is | ' + ' | '.join(f"{n} ({r['recipient']})" for n, r in recs) + ' |',
+          '| What it is | ' + ' | '.join(f"{esc(n)} ({esc(r['recipient'])})" for n, r in recs) + ' |',
           '|---|' + '---|' * len(recs)]
-    sent = {(x[0], x[2]): x[4] for x in rows}
+    sent = {}
+    for x in rows:
+        sent.setdefault((x[0], x[2]), []).append(f'{x[3]} ({x[4]})')
     for lab in labels:
-        md.append(f'| {lab} | ' + ' | '.join(sent.get((n, lab), '') for n in names) + ' |')
-    md += ['', 'Cells show the sensitivity class of the field sent; empty means not sent.', '']
+        md.append(f'| {esc(lab)} | ' + ' | '.join(esc(', '.join(sent.get((n, lab), []))) for n in names) + ' |')
+    md += ['', 'Each cell names the supplier field and its sensitivity class; empty means not sent.', '']
     open(os.path.join(root, 'REGISTER.md'), 'w').write('\n'.join(md))

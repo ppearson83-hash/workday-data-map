@@ -17,7 +17,6 @@
 
 They have a place for these, but we leave them empty:
 
-- Employee ID or payroll number
 - Cost center
 
 ## If something is wrong

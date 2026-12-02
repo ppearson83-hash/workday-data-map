@@ -80,6 +80,28 @@ def test_papdis_staff_sheet_lists_every_blank_field():
     assert len(d['blank_fields']) == 24 and len(re.findall(r'^- ', part, re.M)) == 24   # 18 agreed blank + 6 by INT-016
 
 
+@pytest.mark.parametrize('name', OUTBOUND)
+def test_staff_sheet_never_says_a_detail_is_both_sent_and_not_sent(name):
+    sheet = open(out(name, 'STAFF_SHEET.md')).read()
+    sent_part, rest = sheet.split('## What we do not send')
+    not_sent = re.findall(r'^- (.+)$', rest.split('## If something is wrong')[0], re.M)
+    sent = {lab for line in re.findall(r'^- \*\*.*?:\*\* (.+)$', sent_part, re.M) for lab in line.split(', ')}
+    assert not (set(not_sent) & sent), set(not_sent) & sent
+
+
+def test_tables_survive_a_pipe_and_register_keeps_fields_with_the_same_label(tmp_path):
+    rec = {'recipient': 'A|B', 'personal_fields': [
+        {'name': 'x|1', 'label': 'Same', 'class': 'public', 'special_category': False},
+        {'name': 'x2', 'label': 'Same', 'class': 'public', 'special_category': False}]}
+    os.makedirs(tmp_path / 'i' / 'out')
+    (tmp_path / 'i' / 'out' / 'disclosure.json').write_text(json.dumps(rec))
+    disclosure.write_register(str(tmp_path))
+    md = (tmp_path / 'REGISTER.md').read_text().splitlines()
+    head = next(l for l in md if l.startswith('| What it is'))
+    row = next(l for l in md if l.startswith('| Same'))
+    assert head.count('|') == 3 and row.count('|') == 3 and 'x/1 (public), x2 (public)' in row
+
+
 def test_register_lists_supplier_by_field_for_every_example():
     rows = list(csv.DictReader(open(os.path.join(EX, 'register.csv'))))
     for name in OUTBOUND:
@@ -88,6 +110,8 @@ def test_register_lists_supplier_by_field_for_every_example():
             [(f['name'], f['class'] or 'unclassified') for f in d['personal_fields']]
     md = open(os.path.join(EX, 'REGISTER.md')).read()
     assert all(f'{n} (' in md for n in OUTBOUND)
+    for r in rows:
+        assert f"{r['supplier_field']} ({r['class']})" in md
 
 
 def test_register_is_rebuilt_from_what_is_on_disk(tmp_path):
