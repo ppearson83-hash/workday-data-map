@@ -1,0 +1,9 @@
+{
+ "note": "TB-004 first load: create the three fictional TB_ demo locations on the demo tenant (planned in 0003: 3 creates, 0 blocked). Each write is read back.",
+ "command": "apply",
+ "apply": true,
+ "tenant": "7caff83d6888",
+ "package": "foundation",
+ "steps": ["locations"],
+ "max_writes": 3
+}

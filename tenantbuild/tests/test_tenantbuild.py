@@ -1,0 +1,264 @@
+"""Tenant Build offline tests (TB-002..TB-005): no network, synthetic fixtures only."""
+import csv, io, json, os, re, sys
+import xml.etree.ElementTree as ET
+import pytest
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from tb import client as C, runner, template as T            # noqa: E402
+from tb.objects import location                               # noqa: E402
+from tb.xsd import Validator                                  # noqa: E402
+
+FIX = os.path.join(HERE, "tests", "fixtures")
+GET = open(os.path.join(FIX, "get_locations.xml"), "rb").read()
+
+
+class Fake:
+    """Stands in for the tenant: answers reads from the fixture, records writes, can echo a write into later reads."""
+
+    def __init__(self, apply=False, readback=None):
+        self.apply, self.sent, self.calls, self.readback = apply, [], {"read": 0, "write": 0}, readback
+
+    def soap(self, svc, body):
+        kind = C.check_soap(svc, C.envelope(body), self.apply)
+        self.calls[kind] += 1
+        if kind == "write":
+            self.sent.append(body)
+            return 200, b'<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Put_Location_Response xmlns:wd="urn:com.workday/bsvc"><wd:Location_Reference><wd:ID wd:type="WID">abc</wd:ID></wd:Location_Reference></wd:Put_Location_Response></env:Body></env:Envelope>'
+        if "Request_References" in body and self.readback:
+            return 200, self.readback(body)
+        return 200, GET
+
+
+def req(**kw):
+    return {"package": "foundation", "steps": ["locations"], "data": {"locations": "tests/fixtures/locations.csv"}, **kw}
+
+
+def report(out):
+    return json.load(open(os.path.join(out, "report.json")))["steps"][0]
+
+
+def test_template_rejects_bad_rows_with_reasons_and_keeps_the_rest():
+    t = T.load("location")
+    rows, rejects = T.read(t, open(os.path.join(FIX, "locations.csv")).read())
+    assert [r["values"]["location_id"] for r in rows] == ["FX_HQ", "FX_SAME", "FX_NEW"]
+    bad = {r["key"]: r["errors"] for r in rejects}
+    assert any("Name: required" in e for e in bad["FX_BAD"])
+    assert any("Usage: 'Spaceport'" in e for e in bad["FX_BAD"])
+    assert any("Currency" in e for e in bad["FX_BAD"]) and any("Country" in e for e in bad["FX_BAD"])
+    assert any("duplicate key FX_NEW" in e for e in bad["FX_NEW"])
+    assert rows[2]["values"]["usage"] == ["BUSINESS SITE", "PAYROLL TAX"]
+    assert rows[0]["values"]["hours"] == "Standard_Hours_40"   # default filled in
+
+
+def test_template_header_errors_name_the_columns():
+    with pytest.raises(ValueError, match="unknown column.*Colour.*missing required.*Name"):
+        T.read(T.load("location"), "Location ID,Colour\nX,red\n")
+
+
+def test_blank_template_and_guide_cover_every_column():
+    t = T.load("location")
+    head = next(csv.reader(io.StringIO(T.blank_csv(t))))
+    assert head == [c["label"] for c in t["columns"]]
+    g = T.guide_md(t)
+    assert all(c["label"] in g for c in t["columns"])
+
+
+def test_plan_creates_updates_skips_and_blocks_contact_loss(tmp_path):
+    rc = runner.run(Fake(), req(), str(tmp_path), apply=False)
+    s = report(tmp_path)
+    acts = {i["key"]: i["action"] for i in s["items"]}
+    assert acts == {"FX_HQ": "blocked", "FX_SAME": "same", "FX_NEW": "create"}
+    hq = next(i for i in s["items"] if i["key"] == "FX_HQ")
+    assert "Email_Address_Data" in hq["reason"] and hq["changes"]["name"]["to"] == "Fixture HQ renamed"
+    assert len(s["rejected"]) == 2 and rc == 1   # blocked and rejected rows make the run not ok
+
+
+def test_plan_never_writes(tmp_path):
+    f = Fake()
+    runner.run(f, req(allow_unowned_replace=True), str(tmp_path), apply=False)
+    assert f.sent == [] and f.calls["write"] == 0
+    assert {i["key"]: i["action"] for i in report(tmp_path)["items"]}["FX_HQ"] == "update"
+
+
+def test_apply_writes_once_reads_back_and_chains_the_ledger(tmp_path):
+    def back(body):   # the tenant now holds exactly what was planned for the requested key
+        key = re.search(r'Location_ID">([^<]+)<', body).group(1)
+        src = GET.decode().replace("FX_SAME", key)
+        if key == "FX_NEW":
+            src = src.replace("Fixture Same", "Fixture New").replace("2 Fixture Way", "3 Fixture Way").replace(
+                '<wd:Location_Usage_Reference><wd:ID wd:type="Location_Usage_ID">BUSINESS SITE</wd:ID></wd:Location_Usage_Reference>\n<wd:Location_Type',
+                '<wd:Location_Usage_Reference><wd:ID wd:type="Location_Usage_ID">BUSINESS SITE</wd:ID></wd:Location_Usage_Reference><wd:Location_Usage_Reference><wd:ID wd:type="Location_Usage_ID">PAYROLL TAX</wd:ID></wd:Location_Usage_Reference>\n<wd:Location_Type')
+        return src.encode()
+    f = Fake(apply=True, readback=back)
+    runner.run(f, req(), str(tmp_path), apply=True)
+    s = report(tmp_path)
+    new = next(i for i in s["items"] if i["key"] == "FX_NEW")
+    assert len(f.sent) == 1 and 'wd:Add_Only="true"' in f.sent[0]
+    assert new["verified"] is True, new.get("readback_mismatch")
+    lines = [json.loads(x) for x in open(tmp_path / "ledger.jsonl")]
+    assert [x["event"] for x in lines] == ["sending", "sent", "verified"]
+    assert lines[1]["prev_hash"] == lines[0]["hash"] and lines[2]["prev_hash"] == lines[1]["hash"]
+    assert all("Fixture" not in json.dumps(x) for x in lines)   # keys and hashes only, no record values
+
+
+def test_apply_flags_a_readback_that_differs(tmp_path):
+    f = Fake(apply=True, readback=lambda body: GET.replace(b"FX_SAME", b"FX_NEW"))
+    rc = runner.run(f, req(), str(tmp_path), apply=True)
+    new = next(i for i in report(tmp_path)["items"] if i["key"] == "FX_NEW")
+    assert new["verified"] is False and "address_line_1" in new["readback_mismatch"] and rc == 1
+
+
+def test_write_budget_blocks_extra_writes(tmp_path):
+    f = Fake(apply=True, readback=lambda body: GET)
+    runner.run(f, req(max_writes=0), str(tmp_path), apply=True)
+    assert f.sent == []
+    assert "write budget" in next(i for i in report(tmp_path)["items"] if i["key"] == "FX_NEW")["reason"]
+
+
+def test_client_refuses_writes_off_the_list_and_writes_in_preview():
+    put = C.envelope(location.build({"location_id": "X", "name": "X", "usage": ["BUSINESS SITE"], "time_zone": "US/Central",
+                                     "currency": "USD", "address_line_1": "a", "city": "b", "country": "US"}, True))
+    assert C.check_soap("Human_Resources", put, apply=True) == "write"
+    with pytest.raises(C.Refused, match="preview"):
+        C.check_soap("Human_Resources", put, apply=False)
+    hire = C.envelope('<wd:Hire_Employee_Request/>')
+    with pytest.raises(C.Refused, match="not on tenantbuild/ops.json"):
+        C.check_soap("Staffing", hire, apply=True)
+    two = C.envelope('<wd:Get_Locations_Request/><wd:Put_Location_Request/>')
+    with pytest.raises(C.Refused, match="exactly one"):
+        C.check_soap("Human_Resources", two, apply=True)
+    assert C.check_soap("Human_Resources", C.envelope('<wd:Get_Locations_Request/>'), apply=False) == "read"
+
+
+def test_built_request_matches_workday_schema_and_validator_catches_order():
+    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    vals = {"location_id": "X", "name": "X", "usage": ["BUSINESS SITE"], "type": "Local_Office", "hours": "Standard_Hours_40",
+            "time_zone": "US/Central", "locale": "en_US", "currency": "USD", "address_line_1": "a", "address_line_2": "b",
+            "city": "c", "region": "TX", "postal_code": "1", "country": "US", "inactive": False}
+    body = location.build(vals, add_only=False)
+    el = lambda b: ET.fromstring(f'<x xmlns:wd="urn:com.workday/bsvc">{b}</x>')[0]
+    assert v.validate(el(body)) == []
+    swapped = body.replace("<wd:Location_ID>X</wd:Location_ID><wd:Location_Name>X</wd:Location_Name>",
+                           "<wd:Location_Name>X</wd:Location_Name><wd:Location_ID>X</wd:Location_ID>")
+    assert v.validate(el(swapped))
+    no_name = body.replace("<wd:Location_Name>X</wd:Location_Name>", "")
+    assert any("Location_Name" in e for e in v.validate(el(no_name)))
+
+
+def test_write_ops_are_tiered_and_never_human_only():
+    sys.path.insert(0, ROOT)
+    from security import check_policy as cp
+    tiers = {r["operation"]: r["tier"] for r in cp.read_csv(cp.AUT / "workday_write_ops.csv")}
+    for op in C.write_ops():
+        assert tiers.get(op) in ("rule_completed", "draft_only"), op
+        assert not cp.HUMAN_ONLY_NAME.search(op), op
+
+
+def test_catalogue_is_a_dag_and_ready_steps_have_templates_and_demo_data():
+    cat = runner.catalogue()
+    ids = {p["id"] for p in cat["packages"]}
+    for p in cat["packages"]:
+        assert set(p["depends_on"]) <= ids
+        for s in p["steps"]:
+            assert s["method"] in ("api", "eib", "guided", "delivered") and s["status"] in ("ready", "next", "planned")
+            if s["status"] == "ready":
+                assert s["operation"] in C.write_ops()
+                T.load(s["template"]); assert os.path.exists(os.path.join(HERE, s["demo"]))
+        assert p["report_pack"] is None or p["report_pack"] in cat["report_packs"]
+    order, done = [], set()
+    while len(done) < len(ids):   # topological order exists (no cycles)
+        nxt = [p["id"] for p in cat["packages"] if p["id"] not in done and set(p["depends_on"]) <= done]
+        assert nxt, "dependency cycle"
+        done.update(nxt); order += nxt
+
+
+def test_demo_data_is_fictional():
+    for p in runner.catalogue()["packages"]:
+        for s in p["steps"]:
+            if s.get("demo") and os.path.exists(os.path.join(HERE, s["demo"])):
+                rows, rejects = T.read(T.load(s["template"]), open(os.path.join(HERE, s["demo"])).read())
+                assert not rejects and all(r["values"][T.load(s["template"])["key"]].startswith("TB_") for r in rows)
+
+
+def test_requests_name_a_fingerprint_never_a_tenant():
+    for f in os.listdir(os.path.join(HERE, "requests")):
+        r = json.load(open(os.path.join(HERE, "requests", f)))
+        assert re.fullmatch(r"[0-9a-f]{12}", r["tenant"]), f
+
+
+def test_client_refuses_a_smuggled_second_body_or_nested_request():
+    smuggle = ('<?xml version="1.0"?><env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:wd="urn:com.workday/bsvc">'
+               '<env:Body><wd:Get_Locations_Request/></env:Body><env:Body><wd:Put_Worker_Request/></env:Body></env:Envelope>')
+    with pytest.raises(C.Refused, match="exactly one Body"):
+        C.check_soap("Human_Resources", smuggle, apply=False)
+    header = smuggle.replace("<env:Body><wd:Put_Worker_Request/></env:Body>", "").replace("<env:Body>", "<env:Header/><env:Body>")
+    with pytest.raises(C.Refused):
+        C.check_soap("Human_Resources", header, apply=False)
+    nested = C.envelope("<wd:Get_Locations_Request><wd:Put_Worker_Request/></wd:Get_Locations_Request>")
+    with pytest.raises(C.Refused, match="another request"):
+        C.check_soap("Human_Resources", nested, apply=False)
+
+
+def test_discover_refuses_a_get_name_with_markup(tmp_path):
+    from tb import discover
+    items = discover.run(Fake(), {"items": [{"name": "x", "service": "Human_Resources", "get": "Get_X_Request/><wd:Put_Location"}]}, str(tmp_path))
+    assert items[0]["status"] == "error" and "only reads" in items[0]["error"]
+
+
+def test_update_is_blocked_when_the_location_holds_fields_the_template_does_not_send(tmp_path):
+    extra = GET.replace(b"<wd:Inactive>0</wd:Inactive>\n<wd:Time_Profile_Reference><wd:ID wd:type=\"Time_Profile_ID\">Standard_Hours_40</wd:ID></wd:Time_Profile_Reference>\n<wd:Locale_Reference><wd:ID wd:type=\"Locale_ID\">en_US</wd:ID></wd:Locale_Reference>\n<wd:Time_Zone_Reference><wd:ID wd:type=\"Time_Zone_ID\">US/Central</wd:ID></wd:Time_Zone_Reference>\n<wd:Default_Currency_Reference><wd:ID wd:type=\"Currency_ID\">USD</wd:ID></wd:Default_Currency_Reference>\n<wd:Contact_Data><wd:Address_Data wd:Effective_Date=\"2000-01-01\">\n<wd:Country_Reference><wd:ID wd:type=\"ISO_3166-1_Alpha-2_Code\">US</wd:ID></wd:Country_Reference>\n<wd:Address_Line_Data wd:Type=\"ADDRESS_LINE_1\">2 Fixture Way",
+                        b"<wd:Inactive>0</wd:Inactive><wd:Latitude>30.1</wd:Latitude>\n<wd:Time_Profile_Reference><wd:ID wd:type=\"Time_Profile_ID\">Standard_Hours_40</wd:ID></wd:Time_Profile_Reference>\n<wd:Locale_Reference><wd:ID wd:type=\"Locale_ID\">en_US</wd:ID></wd:Locale_Reference>\n<wd:Time_Zone_Reference><wd:ID wd:type=\"Time_Zone_ID\">US/Central</wd:ID></wd:Time_Zone_Reference>\n<wd:Default_Currency_Reference><wd:ID wd:type=\"Currency_ID\">USD</wd:ID></wd:Default_Currency_Reference>\n<wd:Contact_Data><wd:Address_Data wd:Effective_Date=\"2000-01-01\">\n<wd:Country_Reference><wd:ID wd:type=\"ISO_3166-1_Alpha-2_Code\">US</wd:ID></wd:Country_Reference>\n<wd:Address_Line_Data wd:Type=\"ADDRESS_LINE_1\">2 Fixture Way")
+    assert extra != GET
+    recs, _, _ = location.parse(extra)
+    assert recs["FX_SAME"]["_unowned"] == {"Latitude": 1}
+    class F(Fake):
+        def soap(self, svc, body):
+            C.check_soap(svc, C.envelope(body), False); return 200, extra
+    csv_text = open(os.path.join(FIX, "locations.csv")).read().replace("FX_SAME,Fixture Same", "FX_SAME,Fixture Same renamed")
+    p = tmp_path / "in.csv"; p.write_text(csv_text)
+    os.makedirs(os.path.join(HERE, "tests", "fixtures", "tmp"), exist_ok=True)
+    rel = os.path.join("tests", "fixtures", "tmp", "in.csv")
+    open(os.path.join(HERE, rel), "w").write(csv_text)
+    try:
+        runner.run(F(), req(data={"locations": rel}), str(tmp_path / "o"), apply=False)
+    finally:
+        os.remove(os.path.join(HERE, rel)); os.rmdir(os.path.join(HERE, "tests", "fixtures", "tmp"))
+    same = next(i for i in report(tmp_path / "o")["items"] if i["key"] == "FX_SAME")
+    assert same["action"] == "blocked" and "Latitude" in same["reason"]
+
+
+def test_a_mismatch_stops_the_step_before_the_next_write(tmp_path):
+    csv_text = open(os.path.join(FIX, "locations.csv")).read() + "FX_NEW2,Second,Business site,Local office,US/Central,USD,9 Way,Austin,TX,78701,US\n"
+    rel = os.path.join("tests", "fixtures", "two_new.csv")
+    open(os.path.join(HERE, rel), "w").write(csv_text)
+    try:
+        f = Fake(apply=True, readback=lambda body: GET)   # read-back never finds the new record
+        runner.run(f, req(data={"locations": rel}), str(tmp_path), apply=True)
+    finally:
+        os.remove(os.path.join(HERE, rel))
+    acts = {i["key"]: i for i in report(tmp_path)["items"]}
+    assert len(f.sent) == 1 and acts["FX_NEW"]["verified"] is False
+    assert acts["FX_NEW2"]["action"] == "not_sent"
+
+
+def test_data_path_must_stay_inside_tenantbuild(tmp_path):
+    rc = runner.run(Fake(), req(data={"locations": "../security/autonomy/rules.csv"}), str(tmp_path), apply=False)
+    s = report(tmp_path)
+    assert rc == 1 and "inside tenantbuild" in s["result"]
+
+
+def test_report_is_written_when_the_tenant_read_fails(tmp_path):
+    class Down(Fake):
+        def soap(self, svc, body):
+            return 500, b'<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><env:Fault><faultstring>boom</faultstring></env:Fault></env:Body></env:Envelope>'
+    rc = runner.run(Down(), req(), str(tmp_path), apply=False)
+    assert rc == 1 and "read failed" in report(tmp_path)["result"]
+
+
+def test_validator_rejects_elements_outside_the_workday_namespace():
+    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    el = ET.fromstring('<wd:Put_Location_Request xmlns:wd="urn:com.workday/bsvc" xmlns:z="urn:x"><wd:Location_Data>'
+                       '<wd:Location_Name>X</wd:Location_Name><z:Inactive>1</z:Inactive></wd:Location_Data></wd:Put_Location_Request>')
+    assert v.validate(el)
