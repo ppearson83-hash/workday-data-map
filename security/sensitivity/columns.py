@@ -35,39 +35,85 @@ def _split_top(body: str) -> list[str]:
 
 
 def _name(tok: str) -> str:
-    return tok.strip().strip('"').split('.')[-1].strip('"').lower()
+    tok = tok.strip()
+    if tok.startswith('"') and tok.endswith('"') and '.' not in tok:
+        return tok[1:-1].lower()
+    return tok.split('.')[-1].strip('"').lower()
 
 
-def columns_in(sql: str) -> list[tuple[str, str]]:
-    sql = _strip_comments(sql)
-    out: list[tuple[str, str]] = []
-    for m in re.finditer(r'create\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?([\w."]+)\s*\(', sql, re.I):
-        start, depth, i = m.end(), 1, m.end()
-        while depth and i < len(sql):
-            depth += {'(': 1, ')': -1}.get(sql[i], 0); i += 1
-        table = _name(m.group(1))
-        if re.match(r'\s*partition\s+of', sql[m.end():], re.I):
-            continue
-        for part in _split_top(sql[start:i - 1]):
-            first = part.split()[0]
-            if first.lower() in NOT_COLUMNS:
+def _clean(sql: str) -> str:
+    """One pass: drop comments and empty every '...' literal, so a ')' or '--' in a default (or an apostrophe in a
+    comment) can't break parsing."""
+    return re.sub(r"'(?:[^']|'')*'|--[^\n]*|/\*.*?\*/", lambda m: "''" if m.group(0).startswith("'") else ' ', sql, flags=re.S)
+
+
+NAME = r'(?:"[^"]+"|[\w.]+)'
+
+
+def columns_in(sql: str, cols: dict | None = None) -> list[tuple[str, str]]:
+    """Apply one SQL file's DDL to `cols` ({table: [columns]}) and return the (table, column) pairs it now holds."""
+    cols = {} if cols is None else cols
+    sql = _clean(sql)
+    for stmt in sql.split(';'):
+        m = re.match(rf'\s*create\s+(?:(?:global\s+|local\s+)?(temp|temporary)\s+|unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?({NAME})\s*(.*)', stmt, re.I | re.S)
+        if m:
+            if m.group(1):
+                continue  # temporary tables are not part of the schema
+            table, rest = _name(m.group(2)), m.group(3).lstrip()
+            if re.match(r'partition\s+of', rest, re.I):
                 continue
-            out.append((table, _name(first)))
-    for m in re.finditer(r'alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+(.*?);', sql, re.I | re.S):
-        for a in re.finditer(r'add\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?([\w"]+)\s', m.group(2), re.I):
-            if a.group(1).lower() not in NOT_COLUMNS:
-                out.append((_name(m.group(1)), _name(a.group(1))))
-    return out
+            if not rest.startswith('('):
+                cols.setdefault(table, []).append('?create_table_as: list the columns explicitly')
+                continue
+            depth, i = 0, 0
+            for i, ch in enumerate(rest):
+                depth += {'(': 1, ')': -1}.get(ch, 0)
+                if depth == 0:
+                    break
+            for part in _split_top(rest[1:i]):
+                first = re.match(NAME, part).group(0)
+                if first.lower() == 'like':
+                    cols.setdefault(table, []).append('?like: list the columns explicitly')
+                elif first.lower() not in NOT_COLUMNS:
+                    cols.setdefault(table, []).append(_name(first))
+            continue
+        m = re.match(rf'\s*alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?({NAME})\s+(.*)', stmt, re.I | re.S)
+        if not m:
+            continue
+        table, body = _name(m.group(1)), m.group(2)
+        r = re.match(rf'rename\s+(?:column\s+)?({NAME})\s+to\s+({NAME})', body, re.I)
+        if r:
+            lst = cols.setdefault(table, [])
+            old, new = _name(r.group(1)), _name(r.group(2))
+            cols[table] = [new if c == old else c for c in lst] if old in lst else lst + [new]
+            continue
+        r = re.match(rf'rename\s+to\s+({NAME})', body, re.I)
+        if r:
+            cols[_name(r.group(1))] = cols.pop(table, [])
+            continue
+        for action in _split_top(body):
+            a = re.match(rf'add\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?({NAME})', action, re.I)
+            d = re.match(rf'drop\s+(?:column\s+)?(?:if\s+exists\s+)?({NAME})', action, re.I)
+            if a and _name(a.group(1)) not in NOT_COLUMNS:
+                cols.setdefault(table, []).append(_name(a.group(1)))
+            elif d and _name(d.group(1)) not in NOT_COLUMNS:
+                cols[table] = [c for c in cols.get(table, []) if c != _name(d.group(1))]
+    return [(t, c) for t, lst in cols.items() for c in lst]
 
 
 def all_columns(root: Path = ROOT, extra: list[Path] | None = None) -> list[tuple[str, str, str, str]]:
-    """(area, file, table, column) for every column, in file order."""
+    """(area, file, table, column) for every column after all DDL in each area is applied in file order."""
     rows = []
     for area, pattern in SOURCES:
-        for f in sorted(root.glob(pattern)):
-            for t, c in columns_in(f.read_text(encoding='utf-8')):
-                rows.append((area, str(f.relative_to(root)), t, c))
-    for f in extra or []:
-        for t, c in columns_in(f.read_text(encoding='utf-8')):
-            rows.append(('core', f.name, t, c))
+        files = sorted(root.glob(pattern)) + (list(extra or []) if area == 'core' else [])
+        cols: dict = {}
+        where: dict = {}
+        for f in files:
+            before = {(t, c) for t, lst in cols.items() for c in lst}
+            for t, c in columns_in(f.read_text(encoding='utf-8'), cols):
+                if (t, c) not in before:
+                    where[(t, c)] = str(f.relative_to(root)) if f.is_relative_to(root) else f.name
+        for t, lst in cols.items():
+            for c in lst:
+                rows.append((area, where.get((t, c), ''), t, c))
     return rows

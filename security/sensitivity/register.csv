@@ -95,7 +95,7 @@ core,bp_instance,subject_type,internal,Business data with no personal detail bey
 core,bp_instance,subject_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_instance,initiator_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_instance,via_agent,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
-core,bp_instance,input,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
+core,bp_instance,input,bank,Process inputs can hold pay and bank changes; rows are filtered by process type.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_instance,status,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_instance,effective_date,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_instance,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -107,10 +107,10 @@ core,bp_task,step_type,internal,Business data with no personal detail beyond wor
 core,bp_task,assignee_role,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,assignee_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,status,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
-core,bp_task,ai_recommendation,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
+core,bp_task,ai_recommendation,bank,"Can quote the process input (pay, bank).",blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,decided_by,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,via_agent,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
-core,bp_task,decision,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
+core,bp_task,decision,bank,"Decision payload can quote the process input (pay, bank).",blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,comment,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,due_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,decided_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -121,8 +121,8 @@ core,event_log,subject_type,employment,Event payloads carry the subject's data; 
 core,event_log,subject_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,effective_date,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,recorded_at,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
-core,event_log,payload,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
-core,event_log,previous,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
+core,event_log,payload,bank,Event payloads carry pay and bank events; rows are filtered by event type.,blueprint/core/migrations/0005_events_and_processes.sql
+core,event_log,previous,bank,Previous values of pay and bank events.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,reason_code,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,actor_person_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,actor_service,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -136,7 +136,7 @@ core,outbox,id,employment,Copies event payloads for delivery.,blueprint/core/mig
 core,outbox,topic,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
 core,outbox,event_id,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
 core,outbox,subject_id,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
-core,outbox,payload,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
+core,outbox,payload,bank,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
 core,outbox,created_at,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
 core,outbox,processed_at,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
 core,outbox,attempts,employment,Copies event payloads for delivery.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -210,7 +210,7 @@ hr,benefit_election,id,compensation,Benefit elections and costs.,blueprint/hr/sc
 hr,benefit_election,employment_id,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
 hr,benefit_election,plan_code,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
 hr,benefit_election,coverage_level,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
-hr,benefit_election,dependents,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
+hr,benefit_election,dependents,contact,"Dependents, as in person_relationship.",blueprint/hr/schema.sql
 hr,benefit_election,employee_cost,compensation,Pay or cost of a person.,blueprint/hr/schema.sql
 hr,benefit_election,valid_during,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
 hr,benefit_election,recorded_during,compensation,Benefit elections and costs.,blueprint/hr/schema.sql
@@ -228,7 +228,7 @@ hr,application,requisition_id,employment,Candidates and offers.,blueprint/hr/sch
 hr,application,person_id,employment,Candidates and offers.,blueprint/hr/schema.sql
 hr,application,stage,employment,Candidates and offers.,blueprint/hr/schema.sql
 hr,application,disposition,employment,Candidates and offers.,blueprint/hr/schema.sql
-hr,application,offer,employment,Candidates and offers.,blueprint/hr/schema.sql
+hr,application,offer,compensation,Offer terms include pay.,blueprint/hr/schema.sql
 hr,application,resume_doc_id,employment,Candidates and offers.,blueprint/hr/schema.sql
 hr,role_assignment,person_id,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,role_assignment,role,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
@@ -402,8 +402,8 @@ finance,bank_statement_line,bank_account_id,internal,Business data with no perso
 finance,bank_statement_line,booked_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,bank_statement_line,amount,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,bank_statement_line,reference,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,bank_statement_line,counterparty,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,bank_statement_line,raw,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,bank_statement_line,counterparty,bank,Counterparty bank details.,blueprint/finance/schema.sql
+finance,bank_statement_line,raw,bank,Raw bank statement data.,blueprint/finance/schema.sql
 finance,reconciliation_match,statement_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,payment_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,journal_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -459,8 +459,8 @@ finance,audit_log,row_id,internal,Business data with no personal detail beyond w
 finance,audit_log,action,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,audit_log,actor,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,audit_log,actor_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,audit_log,before,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,audit_log,after,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,audit_log,before,bank,Row snapshots can hold bank account changes.,blueprint/finance/schema.sql
+finance,audit_log,after,bank,Row snapshots can hold bank account changes.,blueprint/finance/schema.sql
 finance,audit_log,at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 psa,worker,id,employment,Worker record.,blueprint/psa/schema.sql
 psa,worker,company_id,employment,Worker record.,blueprint/psa/schema.sql
@@ -634,7 +634,7 @@ psa,project,end_date,internal,Business data with no personal detail beyond work 
 psa,project,budget_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project,budget_cost,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project,budget_revenue,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,health,special_category,Special category data.,blueprint/psa/schema.sql
+psa,project,health,internal,"Project status (green/amber/red), not health data.",blueprint/psa/schema.sql
 psa,project,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

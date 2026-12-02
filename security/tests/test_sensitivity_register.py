@@ -45,3 +45,15 @@ def test_key_classes_hold():
     assert reg[('hr', 'compensation', 'amount')] == 'compensation'
     assert reg[('core', 'person_identity', 'id_value')] == 'gov_id'
     assert reg[('core', 'person_contact', 'home_address')] == 'contact'
+
+
+def test_parser_handles_renames_drops_quotes_strings_and_refuses_untyped_tables():
+    import sys
+    sys.path.insert(0, str(cr.HERE))
+    import columns as C
+    cols = {}
+    C.columns_in("""create table t (id int, "Pay Rate" numeric default ')--x', b text check (b <> ')'), c int); -- it's a comment
+alter table t rename column c to d; alter table t drop column b, add column e int;
+create table u as select 1; create table v (like t); create temp table w (x int);""", cols)
+    assert cols['t'] == ['id', 'pay rate', 'd', 'e']
+    assert cols['u'][0].startswith('?create_table_as') and cols['v'][0].startswith('?like') and 'w' not in cols

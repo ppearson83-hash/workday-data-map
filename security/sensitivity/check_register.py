@@ -63,6 +63,10 @@ def check_domains() -> list[str]:
     want |= {('finance', r['domain_id']) for r in read(ROOT / 'kb/snapshot/finance/security/domains.csv')}
     errs += [f'domain {k[0]}/{k[1]}: no class' for k in sorted(want - set(n))]
     cls = {(r['kb'], r['domain']): r['sensitivity_class'] for r in rows}
+    by_name: dict = {}
+    for r in rows:
+        by_name.setdefault(r['domain'], set()).add(r['sensitivity_class'])
+    errs += [f'domain {d}: different classes in different KBs ({", ".join(sorted(c))})' for d, c in sorted(by_name.items()) if len(c) > 1]
     for r in read(ROOT / 'kb/snapshot/hr/data/security_domains_hr.csv'):
         if r['sensitivity'] == 'medical/special-category' and cls.get(('hr', r['domain'])) != 'special_category':
             errs.append(f'domain hr/{r["domain"]}: medical/special-category in the HR KB, so it must be special_category')
