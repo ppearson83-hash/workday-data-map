@@ -197,5 +197,12 @@
    "failing": 0,
    "population": null
   }
+ },
+ "tenant_settings": {
+  "integration_event_status.completed_with_errors": "inv-integration-event-status.completed-with-errors",
+  "integration_event_status.failed": "inv-integration-event-status.failed",
+  "integration_system.bulk_status_poller": "inv-integration-system.bulk-status-poller",
+  "report.integration_messages": "inv-report.integration-messages",
+  "report_owner.integration_messages": "inv-report-owner.integration-messages"
  }
 }
