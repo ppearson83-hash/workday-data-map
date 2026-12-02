@@ -30,7 +30,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
-| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | in_progress |
+| HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | done |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
@@ -215,7 +215,7 @@ Personas: caio, cio, manager, ceo, chro. From wishes: CAIO-01, CIO-08, MGR-12, C
 
 ### MAP-009 Publish a migration field-coverage report: which target columns have no Workday source
 
-P1 · value 5 · effort M · explore · status proposed
+P1 · value 5 · effort M · explore · status in_progress
 
 **Problem.** Target tables are mapped to Workday objects in prose, but nobody can see per column whether a web service operation, a custom report, a Data Lake table or nothing feeds it. Iteration 1 assumed catalog columns are the source side; the Finance KB shows that is wrong: journals, balances, assets and tax are API-only and 515 of 684 Finance catalog tables are id-only stubs, so a catalog-based report would show Finance as mostly unsourced, which is false. PSA-015 (the PSA migration source map) is the hand-written form of this report for PSA and waits on it; agree one owner so the two do not diverge.
 
@@ -410,7 +410,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
-P1 · value 3 · effort S · build · status proposed
+P1 · value 3 · effort S · build · status in_progress
 
 **Problem.** app.js is one 301-line module with six views wired inline (overview, tables, security, processes, blueprint, SQL); coverage, migration, security-crosswalk, task-card and worker-data views are all queued behind it and will collide if added ad hoc.
 
@@ -1396,7 +1396,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.
 
@@ -1664,7 +1664,7 @@ Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC
 
 ### SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.
 
@@ -1723,7 +1723,7 @@ Personas: caio, ceo, chro, cio, cfo. From wishes: CAIO-12, CEO-14, CHRO-02, CIO-
 
 ### HR-003 Build the unified approvals inbox with dated delegation
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Approvals sit in separate HR and project screens and stall when the approver is away; six personas asked for one place to decide. Every process in HR, PSA and Finance needs somewhere to send a task. Builds on the HR-021 first slice (one approval page for leave) and the HR-026 routing rule. Decide stays human-only under the SEC-002 autonomy policy, which SEC-006 enforces. Consumers that post into the inbox, not prerequisites: PSA-004 (time and expense tasks), FIN-011 and FIN-006 (invoice and journal approvals), FIN-022 and FIN-014 (budget context panel, MGR-21) and ASM-011 (reads waiting-party data for cycle time, MGR-19).
 
@@ -3131,7 +3131,7 @@ Personas: ciso, cio, ceo. From wishes: CHRO-17, CISO-16. Depends on: SEC-003. Ev
 
 ### ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Reporting deadlines are the buying trigger. The first EU pay transparency report is due by June 2027 on calendar year 2026, so the pack has to exist while the 2026 data can still be checked.
 
@@ -3349,7 +3349,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-21, CEO-17, CHRO-22, MGR-17. Depends 
 
 ### ASM-012 Run checks continuously and diff results at each Workday release
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A one-off review goes stale; a subscription needs change over time.
 
@@ -3365,7 +3365,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
 
-P2 · value 3 · effort L · explore · status proposed
+P2 · value 3 · effort L · explore · status in_progress
 
 **Problem.** Process, finance and PSA checks need history, not just current state.
 
@@ -4529,7 +4529,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence:
 
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 
-P2 · value 3 · effort M · explore · status in_progress
+P2 · value 3 · effort M · explore · status done
 
 **Problem.** These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.
 

@@ -51,13 +51,16 @@ node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node --test migrate/test/migrate.test.js
 ```
 
-In GitHub Actions, push a new file under `migrate/requests/` to run one command (workflow `migrate`).
+In GitHub Actions, push a new file under `migrate/requests/` on a working branch to run one command. The `migrate`
+workflow (the branch's code, no secrets) hands the request file to `migrate-run`, which runs main's pipeline code with
+the credentials from the environment `tenant-write` (SEC-034), so new pipeline code runs live only after it merges.
+The result is in the `migrate-run` run (listed under main in Actions): `migrate/tools/fetch_run.sh <its run id> <dir>`.
 
 ## Settings
 
-Secrets: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
+Secrets, in the `tenant-write` environment: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
 Tenant settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`. In GitHub Actions
-`MIGRATE_SETTINGS` must be a repository secret, never a variable: the repository is public and a variable is
+`MIGRATE_SETTINGS` must be a secret (in the `tenant-write` environment), never a variable: the repository is public and a variable is
 printed in every job log. The settings are:
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
@@ -144,3 +147,22 @@ which workers (the company filter is ordinary config). A blank value from Workda
 Business Central (for example a leaving date after a rehire). The first load request (0037) was pushed before
 this gate existed and was cancelled before it ran; the load that ran (0038) came after the sign-off.
 Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.
+
+## Through staging (INT-029)
+
+`masters --via staging` takes the hub route for every master entity (employees, currencies, customers, suppliers): Workday rows become rows
+of the blueprint tables (`src/stage.js`, ids derived from the source key, so the same rows always give the same staged files),
+`stage/build.sh` loads them into a throwaway Postgres with the core migrations and writes a staging run with
+`staging/writer.py` (contract in `staging/README.md`), `stage/export.py` checks each file against the manifest,
+and the Business Central mapping (`staging_fields` in `config/pipeline.json`) reads only staged columns. The
+report adds the run id, the row count and sha256 of each staged table, and a `cannot_map` list of source fields
+the blueprint has no column for. It needs `psql` (PG* variables) and the Python packages in `requirements.lock`.
+A row the stager cannot stage (no id, no active flag, an unreadable date, a work email already used by another
+worker) is counted as a `staging_` reject and stops a real load, as a rejected row does on the direct route. Job
+title has no blueprint column, so the staged route does not send it. Currencies stage to `currency`
+(ISO 4217 codes only: any other code is refused, never shortened), and customers and suppliers stage to `party`
+with the matching role and their Workday key in `external_ref`; each entity is staged on its own run, so a
+supplier seen in both supplier sources is the same party both times. The staged route is stricter than the direct
+one where the blueprint is: a party or currency with no name is refused (`no_party_name`, `no_currency_name`). The rows read back from the run must equal the rows
+staged, or the run stops with `staging_readback_mismatch`. A route other than `staging` or `direct` stops with
+`unknown_route`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.

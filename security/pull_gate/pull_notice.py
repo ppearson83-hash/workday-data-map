@@ -61,6 +61,10 @@ def field_labels(fields, data=planmod.DATA):
     return {f: labels.get(f) or f.split('.', 1)[1].replace('_', ' ') for f in fields}
 
 
+def pack_label(p):
+    return f"tenant health ({p.split(':', 1)[1].replace('_', ' ')})" if p.startswith('health:') else p.lower()
+
+
 def render(config, plan):
     labels = field_labels(plan['fields'])
     pers = {t for t in plan['tables'] if personal(t)}
@@ -75,7 +79,7 @@ def render(config, plan):
         f"# Notice to staff: {config['organisation']} workforce assessment",
         '',
         f"{config['organisation']} will read some of the information Workday holds about you for an assessment of "
-        f"{', '.join(p.lower() for p in plan['packs'])}. This notice says what is read, who reads it, where it is kept and "
+        f"{', '.join(pack_label(p) for p in plan['packs'])}. This notice says what is read, who reads it, where it is kept and "
         'when it is deleted. It is issued before anything is read.',
         '',
         '## What is read about each person',
@@ -106,7 +110,7 @@ def render(config, plan):
         '',
         f"Questions: {config['contact']}.",
         '',
-        f"Run {config['run_id']}. Checks covered: {', '.join(plan['checks'])}.",
+        f"Run {config['run_id']}. Checks covered: {', '.join(c for c in plan['checks'] if c not in plan.get('not_read', {}))}.",
     ]
     return '\n'.join(lines) + '\n'
 

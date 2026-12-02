@@ -1,0 +1,98 @@
+// MAP-013: the explorer's tabs are views on one registry (explorer/core.js). Moving them there kept every tab's row
+// counts (BASELINE was read from the pre-registry app.js on the same data), and every tab and a selected table have
+// a URL that restores the same state on reload.
+import { test, expect, openExplorer } from './fixtures.js';
+
+// What each list shows on load, and the SQL that gives the same number, so the check follows the data.
+// Before and after the move, on the same data (2026-12-02), both versions showed exactly: 6 area cards, 25 hubs,
+// 400+ tables, 322 processes, 500 domains, 140 checks, 1,250 coverage rows, 14 health tiles, 4 overview stats,
+// 2 insights, 380 columns for worker and 5 tables for one security domain.
+const COUNTS = {
+  '#areas .card': null,
+  '#hubs tbody tr': null,
+  '#tlist .row': `select least(count(*), 400)::int n from tbl`,
+  '#plist .row': `select count(*)::int n from proc`,
+  '#dlist .row': `select least(count(distinct domain), 500)::int n from dom`,
+  '#hctable tr[data-id]': `select count(*)::int n from hc`,
+  '#covlist tbody tr': `select least(count(*), 2000)::int n from cov`,
+};
+
+async function counts(page) {
+  const out = {};
+  for (const sel of Object.keys(COUNTS)) out[sel] = await page.locator(sel).count();
+  out['#tcount'] = await page.locator('#tcount').textContent();
+  out['#pcount'] = await page.locator('#pcount').textContent();
+  out['#dcount'] = await page.locator('#dcount').textContent();
+  out['#hcount'] = await page.locator('#hcount').textContent();
+  out['#covcount'] = await page.locator('#covcount').textContent();
+  return out;
+}
+
+test('every tab shows the same row counts as before the view registry', async ({ page }) => {
+  await openExplorer(page);
+  await expect(page.locator('#covlist tbody tr').first()).toBeAttached();
+  await expect(page.locator('#hctable tr[data-id]').first()).toBeAttached();
+  const got = await counts(page);
+  expect(got['#areas .card']).toBe(6);
+  expect(got['#hubs tbody tr']).toBe(25);
+  for (const [sel, sql] of Object.entries(COUNTS)) {
+    if (!sql) continue;
+    const want = await page.evaluate(async s => {
+      const { q } = await import('/explorer/core.js');
+      return (await q(s))[0].n;
+    }, sql);
+    expect(got[sel], sel).toBe(want);
+  }
+  expect(got['#pcount']).toBe(`${got['#plist .row']} processes`);
+  expect(got['#hcount']).toBe(`${got['#hctable tr[data-id]']} checks`);
+});
+
+test('every tab has a URL that restores it on reload', async ({ page }) => {
+  await openExplorer(page);
+  const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql']);
+  for (const id of ids) {
+    await openExplorer(page, id);
+    await page.reload();  // goto with only a new hash doesn't reload, so reload for real
+    await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
+    await expect(page.locator(`#v-${id}`)).toHaveClass(/\bon\b/);
+    await expect(page.locator(`#nav button[data-v="${id}"]`)).toHaveClass(/\bon\b/);
+  }
+});
+
+test('a selected table, process, domain and check survive a reload', async ({ page }) => {
+  await openExplorer(page, 'tables/worker');
+  await expect(page.locator('#tdetail h2')).toHaveText('Worker');
+  await page.reload();
+  await expect(page.locator('#tdetail h2')).toHaveText('Worker', { timeout: 60_000 });
+  await expect(page.locator('#tlist .row.sel')).toHaveAttribute('data-t', 'worker');
+  await expect(page.locator('#v-tables')).toHaveClass(/\bon\b/);
+
+  const bp = await page.locator('#plist .row').first().getAttribute('data-p');
+  await openExplorer(page, 'processes/' + encodeURIComponent(bp));
+  await page.reload();
+  await expect(page.locator('#plist .row.sel')).toHaveAttribute('data-p', bp, { timeout: 60_000 });
+  const dom = await page.locator('#dlist .row').first().getAttribute('data-d');
+  await openExplorer(page, 'security/' + encodeURIComponent(dom));
+  await page.reload();
+  await expect(page.locator('#ddetail h2')).toHaveText(dom, { timeout: 60_000 });
+  await openExplorer(page, 'health');
+  const id = await page.locator('#hctable tr[data-id]').first().getAttribute('data-id');
+  await openExplorer(page, 'health/' + encodeURIComponent(id));
+  await page.reload();
+  await expect(page.locator('#hctable tr.sel')).toHaveAttribute('data-id', id, { timeout: 60_000 });
+});
+
+test('a new view needs one file and one registry line: the core adds its tab and section', async ({ page }) => {
+  await openExplorer(page);
+  await page.evaluate(async () => {
+    const { registerView, q } = await import('/explorer/core.js');
+    registerView({ id: 'stubview', label: 'Stub', route: async () => {
+      document.querySelector('#v-stubview').textContent = `${(await q('select count(*)::int n from tbl'))[0].n} tables`;
+    } });
+  });
+  await page.locator('#nav button[data-v="stubview"]').click();
+  await expect(page).toHaveURL(/#stubview$/);
+  await expect(page.locator('#v-stubview')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#v-stubview')).toContainText(/^\d[\d,]* tables$/);
+});

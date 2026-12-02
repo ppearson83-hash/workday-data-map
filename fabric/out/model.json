@@ -32,6 +32,25 @@
   },
   {
    "classes": [
+    "public"
+   ],
+   "code": "billing_admin",
+   "description": "Sets up customer contracts and rate cards (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
     "bank",
     "compensation",
     "contact",
@@ -88,6 +107,25 @@
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\" )",
    "viewers_in_run": 1
+  },
+  {
+   "classes": [
+    "public"
+   ],
+   "code": "invoice_approver",
+   "description": "Approves customer invoices (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
   },
   {
    "classes": [

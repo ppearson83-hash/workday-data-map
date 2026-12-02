@@ -45,7 +45,7 @@ def link(spec, mapping, register):
         rc = recodes(row)
         if not f.get('allowed') or not rc or row['source']['kind'] != 'workday':
             continue
-        k = key(row.get('concept') or f.get('concept') or '', [a['code'] for a in f['allowed']])
+        k = key(row.get('code_set_of') or row.get('concept') or f.get('concept') or '', [a['code'] for a in f['allowed']])
         d = idx.get(k)
         name = row['name']
         if not d:

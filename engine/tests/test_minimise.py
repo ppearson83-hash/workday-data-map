@@ -50,7 +50,9 @@ def test_every_example_reports_minimisation_and_passes():
 
 
 def test_optional_field_sourced_in_decisions_without_a_reason_fails_naming_it(tmp_path):
-    stops(tmp_path, 'papdis', lambda d: d['fields']['exit_date'].pop('send_reason'), 'ExitDate (exit_date)', 'send_reason')
+    def chosen(d):   # an analyst-chosen source (not the concept's) with no reason
+        d['fields']['exit_date'] = {'source': {'kind': 'workday', 'table': 'worker', 'column': 'termination_date'}}
+    stops(tmp_path, 'papdis', chosen, 'ExitDate (exit_date)', 'send_reason')
 
 
 def test_empty_reason_is_refused(tmp_path):

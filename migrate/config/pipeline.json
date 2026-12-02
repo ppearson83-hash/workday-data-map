@@ -2,7 +2,13 @@
   "_about": "Load order and mappings for Workday -> Business Central. Config only: no tenant names, ids or records here, because the repo root is served as the public site. Company and tenant values come from run parameters and environment variables. Every Workday source below is marked verified:false until it has been run against the tenant.",
   "params": {},
   "crosswalks": {
-    "currency_to_bc": {}
+    "currency_to_bc": {},
+    "employment_status": {
+      "active": "Active",
+      "on_leave": "Inactive",
+      "terminated": "Terminated",
+      "pre_hire": "Inactive"
+    }
   },
   "entities": [
     {
@@ -35,6 +41,33 @@
         {
           "dst": "displayName",
           "src": "descriptor",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "code",
+          "src": "code",
+          "ops": [
+            [
+              "code",
+              10
+            ],
+            [
+              "required",
+              "currency code"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
           "ops": [
             "trim",
             [
@@ -95,6 +128,37 @@
             ]
           ]
         }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
+            ]
+          ]
+        }
       ]
     },
     {
@@ -135,6 +199,37 @@
             [
               "truncate",
               100
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
             ]
           ]
         }
@@ -189,6 +284,37 @@
             [
               "required",
               "supplier name"
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "name",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "party name"
             ]
           ]
         }
@@ -298,6 +424,86 @@
               "employee_status",
               "activeStatus",
               "onLeave"
+            ]
+          ]
+        }
+      ],
+      "staging_fields": [
+        {
+          "dst": "number",
+          "src": "worker_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "worker number"
+            ]
+          ]
+        },
+        {
+          "dst": "givenName",
+          "src": "given",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        },
+        {
+          "dst": "surname",
+          "src": "family",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ],
+            [
+              "required",
+              "family name"
+            ]
+          ]
+        },
+        {
+          "dst": "email",
+          "src": "work_email",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              80
+            ]
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "employmentDate",
+          "src": "hire_date",
+          "ops": [
+            "date_optional"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "terminationDate",
+          "src": "termination_date",
+          "ops": [
+            "date_optional"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "status",
+          "src": "status",
+          "ops": [
+            [
+              "map",
+              "employment_status"
             ]
           ]
         }
