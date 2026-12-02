@@ -28,7 +28,7 @@ jobs:
         # It runs right after checkout and even when an earlier step failed, so no later step sees unmasked settings.
         if: ${{ !cancelled() }}
         env:
-          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
         run: python3 .github/scripts/mask_settings.py
       - id: req
         env:
@@ -52,7 +52,7 @@ jobs:
       - name: Capture
         if: steps.req.outputs.file != ''
         env:
-          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}  # a secret is masked in the job log; the variable is printed
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
         run: python3 capture/bulk.py "${{ steps.req.outputs.file }}" out

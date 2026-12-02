@@ -73,8 +73,8 @@ def masks(raw):
 def main():
     raw = os.environ.get('MIGRATE_SETTINGS', '')
     if not raw:
-        print('no settings to mask')
-        return 0
+        print('::error::the MIGRATE_SETTINGS secret is missing or empty: set it under Settings, Secrets and variables, Actions')
+        return 1
     for v in masks(raw):
         print(f'::add-mask::{escape(v)}')
     print('settings masked')

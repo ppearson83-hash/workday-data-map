@@ -1,7 +1,7 @@
 """Public logs guard: the repository is public, so tenant details in a workflow must never reach a job log.
 
-- MIGRATE_SETTINGS (tenant URLs, tenant, client and company ids) is read from the secret, which GitHub masks; the
-  repository variable is only a fallback until it is deleted.
+- MIGRATE_SETTINGS (tenant URLs, tenant, client and company ids) is read from the secret only, which GitHub masks;
+  a missing secret fails the mask step, so the job stops.
 - Every job that uses it runs .github/scripts/mask_settings.py first, so a script printing one host or id from it
   is masked too.
 - No other repository variable holds a tenant detail, and no step prints the settings.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WF = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
-SAFE = '${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}'
+SAFE = '${{ secrets.MIGRATE_SETTINGS }}'
 TENANTISH = re.compile(r'vars\.([A-Z0-9_]*(TENANT|WORKDAY|WD_|BC_|COMPANY|HOST|CLIENT|URL|ENDPOINT|DYNAMICS)[A-Z0-9_]*)')
 
 
@@ -54,11 +54,14 @@ def condition(step):
     return m.group(1) if m else ''
 
 
-def test_settings_come_from_the_secret_first():
+def test_settings_come_from_the_secret_only():
+    """GitHub prints a step's env values in its log header before any mask exists; only a secret is masked there."""
     for f in WF:
-        for i, line in enumerate(f.read_text().split('\n'), 1):
-            if 'vars.MIGRATE_SETTINGS' in line:
-                assert SAFE in line, f'{f.name}:{i}: read MIGRATE_SETTINGS as {SAFE}'
+        text = f.read_text()
+        assert 'vars.MIGRATE_SETTINGS' not in text, f'{f.name}: read MIGRATE_SETTINGS from the secret only'
+        for i, line in enumerate(text.split('\n'), 1):
+            if re.search(r'^\s*MIGRATE_SETTINGS:', line):
+                assert SAFE in line, f'{f.name}:{i}: set MIGRATE_SETTINGS to {SAFE}'
 
 
 def test_settings_are_given_to_steps_only():
