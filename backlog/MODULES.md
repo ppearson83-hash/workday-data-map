@@ -127,10 +127,10 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 15 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | waits on HR-022, HR-026 |
 | 16 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, HR-022, SEC-014, MAP-016 |
 | 17 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, INT-014, INT-015, SEC-016 |
-| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-018, INT-017, INT-015, INT-013, SEC-010, SEC-008 |
+| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-018, INT-017, INT-015, SEC-010, SEC-008 |
 | 19 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-005, SEC-010, FIN-014 |
 | 20 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-003, ASM-009, SEC-010, SEC-008 |
-| 21 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-004, SEC-010, INT-013 |
+| 21 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-004, SEC-010 |
 | 22 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-002, HR-012, HR-017, SEC-005, SEC-011 |
 | 23 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-002, HR-004, HR-007, HR-019, SEC-005 |
 | 24 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010, PSA-010 |
@@ -247,23 +247,22 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-013 Keep a decision register and never recode a value the supplier format cannot carry | P1 | in_progress | yes |
+| 1 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | in_progress | yes |
 | 2 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | proposed | yes |
-| 3 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | proposed | yes |
+| 3 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | yes |
 | 4 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
 | 5 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
-| 6 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014, INT-013 |
+| 6 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
 | 7 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on SEC-004 |
 | 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-012, FIN-013 |
 | 9 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009, HR-008 |
 | 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
 | 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
-| 12 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | waits on INT-013 |
-| 13 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
-| 14 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
-| 15 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 16 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 17 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 12 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
+| 13 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
+| 14 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 15 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 16 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

@@ -3908,7 +3908,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-001, ASM-005, INT-020. Eviden
 
 ### INT-013 Keep a decision register and never recode a value the supplier format cannot carry
 
-P1 · value 4 · effort M · safeguard · status in_progress
+P1 · value 4 · effort M · safeguard · status done
 
 **Problem.** The PAPDIS example has an open gender decision (only M or F accepted) and the default() transform could close such a gap silently for every person affected.
 
@@ -3960,7 +3960,7 @@ Personas: cio, chro, employee. From wishes: CHRO-20, EMP-18. Depends on: INT-001
 
 ### INT-027 Make the engine's number transform give the same result in the runtime and the XSLT
 
-P1 · value 3 · effort S · build · status proposed
+P1 · value 3 · effort S · build · status in_progress
 
 **Problem.** Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.
 

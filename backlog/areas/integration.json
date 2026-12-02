@@ -379,7 +379,7 @@
     "INT-001"
    ],
    "evidence": "ENGINE_README.md worked examples (1 open decision: Gender); PAPDIS_FDD.md EventCode default(value=0); decisions.yaml",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-014",
@@ -825,7 +825,7 @@
    "depends_on": [
     "INT-004"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }

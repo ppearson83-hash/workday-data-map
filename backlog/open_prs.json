@@ -66,15 +66,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
  },
  {
-  "number": 61,
-  "title": "Engine: decision register, never recode a value the supplier format cannot carry (INT-013)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/61"
- },
- {
   "number": 63,
   "title": "Hold the anonymous map MCP to public metadata (SEC-017)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/63"
+ },
+ {
+  "number": 64,
+  "title": "Engine: one number rounding rule in the runtime and the XSLT (INT-027)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/64"
  }
 ]
