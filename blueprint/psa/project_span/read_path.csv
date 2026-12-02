@@ -1,7 +1,7 @@
 step,purpose,table_id,column,op_id,bp_id,source,confidence,note
 1,Line span: each worker's current manager,worker,workers_manager,Human_Resources.Get_Workers,,catalog,high,"Direct reports of P on D. Get_Workers with As_Of_Effective_Date = D returns the manager in Worker_Job_Data; the catalog column is the same fact for RaaS or WQL."
 2,Project manager role holders: the organization (a project) the role is assigned on,role_assignment,organization,Staffing.Get_Role_Assignments_For_Role_Assigners,,catalog,high,Keep rows whose organization is a project or project_hierarchy (role assigner).
-3,Project manager role holders: which role,role_assignment,role_name,Staffing.Get_Role_Assignments_For_Role_Assigners,,catalog,high,Keep role_name = the assignable role named Project Manager (assignable_role display_id). Tenants may rename it; read the name from the Enter Time approval step (step 9).
+3,Project manager role holders: which role,role_assignment,role_name,Staffing.Get_Role_Assignments_For_Role_Assigners,,catalog,high,Keep role_name = the assignable role named Project Manager (assignable_role display_id). Tenants may rename it; read the name from the Enter Time approval step (step 15).
 4,Project manager role holders: who holds it,role_assignment,role_assigned_to,Staffing.Get_Role_Assignments_For_Role_Assigners,,catalog,high,Assignees are positions; step 5 turns each into the worker who fills it.
 5,Position to worker,position,worker,Human_Resources.Get_Workers,,catalog,high,The worker filling the role-holding position on D.
 6,Effective date of the role assignment,role_assignment,effective_date,Staffing.Get_Role_Assignments_For_Role_Assigners,,catalog,high,Count only assignments effective on or before D.

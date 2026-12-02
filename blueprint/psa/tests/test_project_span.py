@@ -13,7 +13,7 @@ import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 SPAN = os.path.join(ROOT, 'blueprint', 'psa', 'project_span')
-DB = 'psa_span_test'
+DB = f'psa_span_test_{os.getpid()}'
 SOURCES = {'catalog', 'workday_docs', 'public_api_directory', 'tenant', 'inferred'}
 
 
@@ -53,7 +53,7 @@ def test_every_read_path_id_resolves_and_carries_a_source():
 
 def test_the_definition_is_written_once_and_is_the_view_comment():
     d = definition()
-    for word in ('Project Manager', 'counts once', 'Resource managers', 'direct reports', 'start and end dates'):
+    for word in ('Project Manager', 'counts once', 'Resource managers', 'direct reports', 'start and end dates', 'Soft bookings', 'Internal projects'):
         assert word in d
     with open(os.path.join(ROOT, 'blueprint', 'psa', 'migrations', '0005_project_span.sql')) as f:
         sql = f.read()
@@ -82,12 +82,23 @@ def test_seeded_manager_has_5_direct_reports_and_14_project_members():
         q = lambda sql: sh('psql', '-X', '-q', '-A', '-t', '-d', DB, '-c', 'set search_path = psa, public', '-c', sql).stdout.strip()
         got = q("select projects_managed || ' ' || direct_reports || ' ' || project_members || ' ' || combined_span "
                 "from project_span('2026-11-25') where person_id = md5('psa:person:55')::uuid")
-        assert got == '5 5 14 17'  # PRJ-001, 007, 013, 019 and INT-001 (which has no members)
+        assert got == '4 5 14 17'  # PRJ-001, 007, 013 and 019; internal INT-001 is left out
         # A consultant with neither reports nor projects to manage is not listed; an engagement manager with only
         # project members has a line span of 0.
         assert q("select count(*) from project_span('2026-11-25') where person_id = md5('psa:person:1')::uuid") == '0'
         assert q("select direct_reports || ' ' || project_members from project_span('2026-11-25') "
                  "where person_id = md5('psa:person:57')::uuid") == '0 8'
         assert q("select obj_description('psa.v_project_span'::regclass)") == definition()
+        # People on leave still count; a soft booking does not; status is today's value, so a project closed today
+        # still counts for a date before today.
+        span55 = lambda d: q(f"select direct_reports || ' ' || project_members from project_span('{d}') where person_id = md5('psa:person:55')::uuid")
+        q("update employment set status = 'on_leave' where person_id = md5('psa:person:22')::uuid")
+        assert span55('2026-11-25') == '5 14'
+        q("update resource_assignment set booking_type = 'soft' where project_id = (select id from project where code = 'PRJ-019')")
+        soft = span55('2026-11-25')
+        assert soft != '5 14' and soft.startswith('5 ')
+        q("update resource_assignment set booking_type = 'hard' where project_id = (select id from project where code = 'PRJ-019')")
+        q("update project set status = 'closed' where code = 'PRJ-019'")
+        assert span55('2026-11-25') == '5 14' or q("select current_date <= '2026-11-25'") == 't'
     finally:
         sh('dropdb', '--if-exists', DB)

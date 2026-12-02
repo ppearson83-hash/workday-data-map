@@ -29,4 +29,4 @@ misread. Project span is the missing half. Its definition is [definition.txt](de
 ## Known answer to test with
 
 On the PSA demo seed (`blueprint/psa/seed.sh`), as of 2026-11-25, person 55 has `span` 5, `project_span` 14,
-`projects_managed` 5 and `combined_span` 17 (`psa.project_span('2026-11-25')`).
+`projects_managed` 4 (internal INT-001 is left out) and `combined_span` 17 (`psa.project_span('2026-11-25')`).
