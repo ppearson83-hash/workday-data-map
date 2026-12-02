@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
  },
  {
-  "number": 98,
-  "title": "MAP-003: coverage and evidence scorecard per area",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/98"
- },
- {
   "number": 99,
   "title": "PSA-002: log_time and submit_timesheet, time entry from one sentence with a confirmable diff",
   "state": "Ready for review",
@@ -68,7 +62,7 @@
  {
   "number": 103,
   "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
  },
  {
