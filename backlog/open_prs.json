@@ -42,15 +42,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 138,
-  "title": "SEC-031: split person_sensitive into statutory and special-category tables",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
- },
- {
   "number": 142,
   "title": "FIN-008: fiscal period status and hard period locks",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/142"
+ },
+ {
+  "number": 144,
+  "title": "PSA-020: point PSA customers at the shared core party",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
+ },
+ {
+  "number": 145,
+  "title": "SEC-012: red-team corpus for planted record text, and a per-person write limit",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/145"
  }
 ]
