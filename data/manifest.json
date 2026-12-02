@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "e2caef97edeede23623fa59354c43cb88b970609959e0d98b1f016e272f83423",
+      "sha256": "d122ac52cd8c1c4cbb4953ba43c80a3f15be85f106fd98dd407654155fb72ce2",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "a5da6b98c3ee3ab53380294d7b2216e10f25ad790b93710678a65ac74e67066f",
+    "code_sha256": "28e719e74c6d9f0d305593292fbd31a033fd74fb6d3e50e8a20df58ffaf9e95c",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -83,11 +83,11 @@
     },
     "assessment_checks.parquet": {
       "rows": 62,
-      "sha256": "9d3113a8c31de317b49d78a1a0de677353b2fe9d02708c48f542a86996e515e2"
+      "sha256": "04a41f3aa0550b211d326dfc97886825e2b3b2a4349480d231c16fc64d97204a"
     },
     "assessment_checks.arrow": {
       "rows": 62,
-      "sha256": "b83cdb6cf667f661e5cbf042e30cc80519d71863e994c23d0740864c458ceef2"
+      "sha256": "6bc2e585b667ca12379c9eea856bb5ce685e3710c4c32cb916b0fc4a1f1f9c3f"
     },
     "chain.parquet": {
       "rows": 2606,
@@ -202,7 +202,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "b2d73e5b40aa9c3a6be936ec851fa3082d1f3ca5206614594822fd01be8f3d17"
+      "sha256": "dcf9eb47840cfab8f88ad2269aa97efc5e05b8bd1a55dee242f6b794fe837ad3"
     },
     "process_model.json": {
       "sha256": "3b3e7a7ac57e7e88359b5de0d2365caf37f2b97e3052456392628a2195178aed"
