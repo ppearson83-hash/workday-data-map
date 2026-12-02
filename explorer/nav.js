@@ -27,16 +27,20 @@ export function decorateSections(top) {
     for (const a of menu.querySelectorAll('a')) {
       const v = a.dataset.v;
       a.setAttribute('href', v ? '#' + v : a.getAttribute('href').replace(/^\/#/, '#'));
+      a.tabIndex = -1; // Tab moves between sections; ArrowDown goes into a menu
     }
     // After a pick, keep the menu shut until the pointer leaves, so it does not cover the page just opened.
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) { wrap.classList.add('is-closed'); document.activeElement?.blur(); } });
     wrap.addEventListener('mouseleave', () => wrap.classList.remove('is-closed'));
     wrap.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { wrap.classList.add('is-closed'); b.focus(); }
-      if (e.key === 'ArrowDown') { e.preventDefault(); wrap.classList.remove('is-closed'); const links = [...menu.querySelectorAll('a')]; const i = links.indexOf(document.activeElement); (links[i + 1] || links[0]).focus(); }
+      if (e.key === 'Escape') { menu.classList.remove('is-open'); wrap.classList.add('is-closed'); b.focus(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); wrap.classList.remove('is-closed'); menu.classList.add('is-open'); const links = [...menu.querySelectorAll('a')]; const i = links.indexOf(document.activeElement); (links[i + 1] || links[0]).focus(); }
       if (e.key === 'ArrowUp') { e.preventDefault(); const links = [...menu.querySelectorAll('a')]; const i = links.indexOf(document.activeElement); (i > 0 ? links[i - 1] : b).focus(); }
     });
-    b.addEventListener('focus', () => wrap.classList.remove('is-closed'));
+    // Reopen when focus arrives from outside (not when Escape hands it back to the button).
+    // Keyboard-opened menus stay open while focus is inside, and close when it leaves the section.
+    wrap.addEventListener('focusout', (e) => { if (!wrap.contains(e.relatedTarget)) menu.classList.remove('is-open'); });
+    wrap.addEventListener('focusin', (e) => { if (!wrap.contains(e.relatedTarget)) wrap.classList.remove('is-closed'); });
   }
 }
 /** Mark the open page in the drop-downs and the find list. */
@@ -81,8 +85,8 @@ let seq = 0;
 async function search(text) {
   const list = $('#findlist');
   const words = norm(text).split(/\s+/).filter(Boolean);
+  const my = ++seq; // a slower earlier search must not overwrite this one
   if (!words.length) { list.innerHTML = grouped(); list.dataset.mode = 'all'; return pick(-1); }
-  const my = ++seq;
   const pool = [...INDEX, ...(await loadModules())];
   let hits = pool.map((p) => [score(p, words), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([, p]) => p);
   // A module whose link is a page already listed adds nothing: keep the page.
@@ -136,7 +140,8 @@ export function initFind() {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.find-close, .find-foot a')) d.close(); }); // backdrop, Esc button, All pages
   document.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
-    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); openFind(); }
+    if (typing) return; // leave / and Ctrl+K to the text box
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); openFind(); }
   });
 }
 
@@ -165,5 +170,7 @@ function labelButtons() {
     if (PAGES[b.dataset.v]?.blurb) b.title = PAGES[b.dataset.v].blurb;
   }
 }
-onNav((v, top) => { decorateSections(top); labelButtons(); markCurrent(v); });
+// The footer's All pages link stays on this page (a full /#sitemap path would reload it when opened as /index.html).
+const localFooter = () => { for (const a of document.querySelectorAll('.ds-site-footer a[href="/#sitemap"]')) a.setAttribute('href', '#sitemap'); };
+onNav((v, top) => { decorateSections(top); labelButtons(); markCurrent(v); localFooter(); });
 initFind();

@@ -182,7 +182,7 @@ test('navigation: section menus, find a page and all pages', async ({ page }) =>
   await page.keyboard.press('Escape');
   await expect(page.locator('#find')).toBeHidden();
   // All pages lists every section and is linked from the footer
-  await page.locator('.ds-site-footer a[href$="#sitemap"]').click();
+  await page.locator('.ds-site-footer a[href="#sitemap"]').click();
   await expect(page.locator('#v-sitemap .ds-module')).toHaveCount(5);
   await expect(page.locator('#v-sitemap a[href="#opmodel"]')).toBeVisible();
   await expect(page.locator('#v-sitemap a[href="/health"]')).toBeVisible();
@@ -198,4 +198,19 @@ test('navigation on a phone: one Menu button lists every section and page', asyn
   await expect(page).toHaveURL(/#opmodel$/);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+test('navigation by keyboard: a section menu opens on focus, ArrowDown enters it, Escape closes it', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#sections button[data-s="build"]').click();          // a mouse click leaves no menu open
+  await page.mouse.move(5, 600);
+  await expect(page.locator('#menu-build')).toBeHidden();
+  await page.locator('#sections button[data-s="map"]').focus();
+  await page.keyboard.press('Tab');                                          // Tab goes to the next section, not into the menu
+  await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#menu-check a').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
+  await expect(page.locator('#menu-check')).toBeHidden();
 });
