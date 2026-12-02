@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-245 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+246 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -883,6 +883,23 @@ P1 · value 4 · effort M · build · status in_progress
 - [ ] One query over bp_task and agent_run returns, for seeded agent drafts, the share accepted, edited and rejected and the cost per accepted draft.
 
 Personas: caio, cio. From wishes: CAIO-26, CIO-25. Depends on: HR-001, SEC-028. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)
+
+### AI-032 Ask the explorer's SQL tab in plain English
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.
+
+**Outcome.** An ask box in the SQL tab turns a plain-English question into a read-only query over the public map, shows the SQL before it runs, and works on the free hosting plan. A stronger model can be switched on later with one secret.
+
+**Acceptance criteria**
+
+- [ ] A plain-English question returns SQL that the person sees and can edit before it runs.
+- [ ] Only read-only statements over the public map tables are run; anything else is refused with a reason.
+- [ ] A set of golden questions in evals/nl2sql passes in CI.
+- [ ] It works with no paid key on the Worker, and uses a stronger model when the key is present.
+
+Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 

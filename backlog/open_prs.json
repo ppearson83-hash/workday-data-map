@@ -2,7 +2,7 @@
  {
   "number": 114,
   "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
@@ -31,14 +31,14 @@
  },
  {
   "number": 132,
-  "title": "TH-018: run each capture request once",
+  "title": "TH-018/TH-032: capture requests run once; business process transactions by year; consent checks by WQL",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
   "number": 142,
   "title": "FIN-008: fiscal period status and hard period locks",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/142"
  },
  {
@@ -58,5 +58,17 @@
   "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
+ },
+ {
+  "number": 148,
+  "title": "Migration: remove the daily schedule, add the shared ledger map",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/148"
+ },
+ {
+  "number": 149,
+  "title": "Ask the explorer's SQL tab in plain English (AI-NL2SQL)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
  }
 ]
