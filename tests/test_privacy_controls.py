@@ -162,7 +162,7 @@ def test_what_a_model_is_shown_has_no_special_category_data_evidence_or_hashes(c
 
 # ---------- differencing between two runs ----------
 
-def test_a_threshold_change_suppresses_the_cell_it_would_reveal():
+def test_a_threshold_change_is_refused_against_the_earlier_run():
     rows = _people({"L1": 10, "L2": 8, "L3": 6})
     rows[-1]["rating"] = 3  # one L3 person rated 3, the rest 4
     for r in rows[:-1]:
@@ -173,9 +173,70 @@ def test_a_threshold_change_suppresses_the_cell_it_would_reveal():
     assert _shown(alone)[0]["L3"] == 5  # without the guard: 6 - 5 names the one person rated 3
     second = engine.run_pack(_pack(_check(rating=4)), rows, AS_OF, "s", prior=first)
     shown, r = _shown(second)
-    assert "L3" not in shown and shown == {"L1": 10, "L2": 8}
-    assert any("moved" in e["reason"] for e in second["suppression_log"])
+    assert shown == {} and r["metric"] is None and "definition changed" in r["note"]
     assert second["privacy"]["compared_with"] == AS_OF
+
+
+def test_a_date_change_suppresses_the_cell_that_moved_and_withholds_the_figure():
+    rows = _people({"L1": 10, "L2": 8, "L3": 6}, rating=4)
+    first = engine.run_pack(_pack(_check(rating=4)), rows, "2026-11-01", "s")
+    later = copy.deepcopy(rows)
+    later[-1]["rating"] = 3  # one L3 person's rating dropped by the second date; the population is the same
+    shown, r = _shown(engine.run_pack(_pack(_check(rating=4)), later, "2026-12-01", "s", prior=first))
+    assert "L3" not in shown and shown == {"L1": 10, "L2": 8}
+    assert r["metric"] is None and "withheld" in r["note"]
+
+
+def test_a_group_hidden_in_the_earlier_run_stays_hidden():
+    first = engine.run_pack(_pack(_check()), _people({"A": 10, "B": 8, "C": 3, "D": 6}), "2026-11-01", "s")
+    assert _shown(first)[0] == {"A": 10, "B": 8}  # C small, D hidden with it
+    later = _people({"A": 15, "B": 9, "C": 3, "D": 6})  # B moves by 1; without the record D would be released
+    shown, _ = _shown(engine.run_pack(_pack(_check()), later, "2026-12-01", "s", prior=first))
+    assert "D" not in shown and "C" not in shown
+
+
+def test_groups_keyed_by_a_number_are_compared_one_by_one():
+    chk = _check(detail_sql="SELECT mlevel AS level, COUNT(*) AS n FROM worker GROUP BY mlevel")
+    rows = _people({"L": 10}, mlevel=5) + _people({"L": 8}, start=10, mlevel=6) + _people({"L": 7}, start=20, mlevel=7)
+    first = engine.run_pack(_pack(chk), rows, AS_OF, "s")
+    assert len(first["privacy"]["checks"]["T-LOC"]["cells"]) == 3
+    later = copy.deepcopy(rows)
+    later[0]["mlevel"] = 6  # one person moves from level 5 to level 6
+    r = engine.run_pack(_pack(chk), later, AS_OF, "s", prior=first)["results"][0]
+    assert sorted(d["level"] for d in r["detail"]) == [7]
+
+
+def test_a_withheld_run_keeps_the_last_release_as_the_baseline():
+    rows = _people({"L1": 10, "L2": 8, "L3": 6})
+    first = engine.run_pack(_pack(_check()), rows, "2026-10-01", "s")
+    second = engine.run_pack(_pack(_check()), rows + _people({"L3": 1}, start=100), "2026-11-01", "s", prior=first)
+    assert _shown(second)[1]["metric"] is None
+    assert second["privacy"]["checks"]["T-LOC"] == first["privacy"]["checks"]["T-LOC"]
+    third_rows = _people({"L1": 15, "L2": 9, "L3": 6})  # +6 against run 2, but L2 moved by 1 against run 1
+    shown, _ = _shown(engine.run_pack(_pack(_check()), third_rows, "2026-12-01", "s", prior=second))
+    assert "L2" not in shown
+
+
+def test_category_gaps_recount_without_a_guarded_category():
+    pe = [c for c in PEOPLE["checks"] if c["id"] == "ASM-PE-02"]
+    def grade(g, n, start, gap):
+        return [_row(start + i, grade=g, gender="F" if i % 2 else "M",
+                     base_pay=50000 * ((1 - gap) if i % 2 else 1)) for i in range(n)]
+    rows = grade("G1", 12, 0, 0.2) + grade("G2", 12, 100, 0.0)
+    first = engine.run_pack(_pack(*pe), rows, AS_OF, "s")
+    assert first["results"][0]["metric"] == 1
+    later = grade("G1", 13, 0, 0.2) + grade("G2", 12, 100, 0.0)  # G1 moved by one person
+    r = engine.run_pack(_pack(*pe), later, AS_OF, "s", prior=first)["results"][0]
+    assert [d["category"] for d in r["detail"]] == ["G2 / GP"] and r["metric"] == 0 and r["population"] == 1
+
+
+def test_group_rows_labelled_by_a_special_category_field_are_not_sent_to_a_model():
+    rows = _people({"L1": 6}, gender="F") + _people({"L1": 6}, start=6, gender="M")
+    chk = _check(detail_sql="SELECT gender AS grp, COUNT(*) AS n FROM worker GROUP BY gender")
+    res = engine.run_pack(_pack(chk), rows, AS_OF, "s")
+    assert res["results"][0]["detail"]
+    shown = engine.for_prompt(res)["results"][0]
+    assert shown["detail"] == [] and "special-category" in shown["note"]
 
 
 def test_a_date_change_that_adds_one_person_withholds_the_check():
@@ -186,7 +247,9 @@ def test_a_date_change_that_adds_one_person_withholds_the_check():
     _, r = _shown(second)
     assert r["metric"] is None and r["detail"] == [] and "subtracted" in r["note"]
     third = engine.run_pack(_pack(_check()), later + _people({"L1": 4}, start=200), "2026-12-01", "s", prior=first)
-    assert _shown(third)[1]["metric"] == 29  # a move of 5 or more is released
+    assert _shown(third)[1]["metric"] is None  # L3 moved by 1, so the figure that counts it is withheld
+    bigger = _people({"L1": 15, "L2": 8, "L3": 6})
+    assert _shown(engine.run_pack(_pack(_check()), bigger, "2026-12-01", "s", prior=first))[1]["metric"] == 29
 
 
 def test_a_swap_between_cells_suppresses_both_cells():

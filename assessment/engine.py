@@ -322,8 +322,14 @@ def definition_hash(chk):
 
 
 def _cell(d):
-    """A group row's label: its text values (never its numbers)."""
-    return json.dumps(sorted((k, v) for k, v in d.items() if isinstance(v, str)))
+    """A group row's label: its first column (the GROUP BY key, a number for layers and levels) and its text values."""
+    first = next(iter(d.items()))
+    return json.dumps([[first[0], str(first[1])]] + sorted([k, v] for k, v in d.items() if isinstance(v, str)))
+
+
+def _tag(label):
+    """How the privacy record names a hidden group: a short hash of its label, never its size."""
+    return hashlib.sha256(label.encode()).hexdigest()[:12]
 
 
 def _log(log, chk, reason, groups=None):
@@ -388,12 +394,18 @@ def run_check(db, chk, as_of, salt=None, annotations=None, min_cohort=MIN_COHORT
     small = [d for d in grouped if (d["n"] or 0) < min_cohort]
     if small:
         _log(log, chk, f"group under the minimum cohort ({min_cohort})", len(small))
+    guarded = []
     if prior:  # differencing: a group whose size moved by 1 to min_cohort - 1 since the earlier run
-        moved = [d for d in grouped if not any(d is x for x in small) and _cell(d) in prior.get("cells", {})
-                 and 0 < abs((d["n"] or 0) - prior["cells"][_cell(d)]) < min_cohort]
+        was, hidden = prior.get("cells", {}), set(prior.get("hidden", []))
+        moved = [d for d in grouped if not any(d is x for x in small) and _cell(d) in was
+                 and 0 < abs((d["n"] or 0) - was[_cell(d)]) < min_cohort]
         if moved:
-            small += moved
             _log(log, chk, "group size moved by less than the minimum cohort since the earlier run", len(moved))
+        kept = [d for d in grouped if not any(d is x for x in small + moved) and _tag(_cell(d)) in hidden]
+        if kept:  # a group hidden before stays hidden, or the earlier run's complement would give it away
+            _log(log, chk, "group hidden in the earlier run stays hidden", len(kept))
+        guarded = moved + kept
+        small += guarded
     rest = [d for d in grouped if not any(d is x for x in small)]
     before = len(small)
     while small and sum(d["n"] or 0 for d in small) < min_cohort and rest:
@@ -406,6 +418,16 @@ def run_check(db, chk, as_of, salt=None, annotations=None, min_cohort=MIN_COHORT
     if small or out.get("suppressed"):
         res["suppressed_groups"] = len(small) + out.get("suppressed", 0)
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
+    if guarded:  # the metric still counts the guarded groups: recompute it from what is left, or withhold it
+        if chk.get("builtin") == "category_gaps":
+            left = [d for d in detail if "at_or_over_trigger" in d]
+            res.update(metric=sum(d["at_or_over_trigger"] for d in left) if left else None, population=len(left))
+            res["status"] = _status(res["metric"], chk)
+        else:
+            res.update(metric=None, status="not_assessable",
+                       note="figure withheld: it counts groups hidden to stop the runs being subtracted")
+            res.pop("signed_metric", None)
+            out.pop("signed_metric", None)
     if level == "restricted":
         res["evidence"] = evidence
         extra = [{k: v for k, v in r.items() if k != "id"} for r in out.get("evidence_rows", [])]
@@ -441,18 +463,28 @@ def run_check(db, chk, as_of, salt=None, annotations=None, min_cohort=MIN_COHORT
     if special and res["metric"] is not None and 0 < (people or 0) < min_cohort:
         _withhold(res, f"fewer than {min_cohort} people")
         _log(log, chk, f"population under the minimum cohort ({min_cohort})")
+    withheld = False
     if prior:
         pop, was = people, prior.get("population")
-        if pop is not None and was is not None and 0 < abs(pop - was) < min_cohort:
-            _withhold(res, "withheld: the population moved by fewer than the minimum cohort since the earlier run, "
-                           "so the two runs could be subtracted")
-            _log(log, chk, "population moved by less than the minimum cohort since the earlier run")
-        elif special and prior.get("definition") not in (None, definition_hash(chk)):
+        if prior.get("definition") not in (None, definition_hash(chk)):
             _withhold(res, "withheld: the check's definition changed since the earlier run (a threshold or a "
                            "control), so the two runs could be subtracted; start a new reporting cycle")
             _log(log, chk, "definition changed since the earlier run")
-    res["_privacy"] = {"definition": definition_hash(chk), "population": people,
-                       "cells": {_cell(d): d["n"] for d in res["detail"] if "n" in d and d["n"] is not None}}
+            withheld = True
+        elif pop is not None and was is not None and 0 < abs(pop - was) < min_cohort:
+            _withhold(res, "withheld: the population moved by fewer than the minimum cohort since the earlier run, "
+                           "so the two runs could be subtracted")
+            _log(log, chk, "population moved by less than the minimum cohort since the earlier run")
+            withheld = True
+    if withheld:  # nothing new was released, so the next run is compared with the last release
+        res["_privacy"] = prior
+    else:
+        hidden = set((prior or {}).get("hidden", [])) | {_tag(_cell(d)) for d in small}
+        res["_privacy"] = {"definition": definition_hash(chk), "population": people,
+                           "cells": {_cell(d): d["n"] for d in res["detail"] if "n" in d and d["n"] is not None},
+                           "hidden": sorted(hidden)}
+    if chk.get("detail_sql") and _SPECIAL_SQL.search(chk["detail_sql"]):
+        res["grouped_by_special_category"] = True  # for_prompt drops these group rows
     return res
 
 
@@ -500,6 +532,9 @@ def for_prompt(res):
     out["results"] = []
     for r in res["results"]:
         r = {k: v for k, v in r.items() if k not in PROMPT_DROP and k not in SPECIAL_CATEGORY}
+        if r.pop("grouped_by_special_category", False):
+            r["detail"] = []  # its group labels are special-category values
+            r["note"] = "; ".join(x for x in (r.get("note"), "group rows by a special-category field are not shown") if x)
         r["detail"] = [{k: v for k, v in d.items() if k not in SPECIAL_CATEGORY} for d in r.get("detail", [])]
         out["results"].append(r)
     return out
