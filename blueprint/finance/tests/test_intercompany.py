@@ -133,6 +133,7 @@ def test_a_retry_posts_nothing_new(db):
     first = db.call('ann', 'fin_post_intercompany', req)
     second = db.call('ann', 'fin_post_intercompany', req)
     assert all(j['duplicate'] for j in second['journals'])
+    assert second['intercompany_group_id'] == first['intercompany_group_id']
     assert [j['journal_id'] for j in second['journals']] == [j['journal_id'] for j in first['journals']]
 
 
@@ -177,13 +178,30 @@ def test_a_foreign_subsidiary_needs_a_dated_rate_and_is_translated(db):
 
 def test_people_need_the_role_in_both_companies_and_agents_only_dry_run(db):
     r = db.call('carl', 'fin_post_intercompany', recharge(7), check=False)
-    assert r.returncode != 0 and 'finance_accountant role for company DEMO-B' in r.stderr
+    assert r.returncode != 0 and 'you need finance_accountant in both companies' in r.stderr
+    unknown = recharge(7)
+    unknown['companies'][1]['company_code'] = 'NO-SUCH-CO'
+    r2 = db.call('carl', 'fin_post_intercompany', unknown, check=False)
+    assert r2.returncode != 0 and r2.stderr.splitlines()[0] == r.stderr.splitlines()[0]   # unknown and out of reach look the same
     plan = db.call('ann', 'fin_post_intercompany', recharge(7), dry_run=True, agent='close-assistant')
     assert [j['errors'] for j in plan['journals']] == [[], []] and plan['intercompany_group_id'] is None
     r = db.call('ann', 'fin_post_intercompany', recharge(7), agent='close-assistant', check=False)
     assert r.returncode != 0 and 'a person must post it' in r.stderr
     r = db.consolidated(who='carl', check=False)
-    assert r.returncode != 0 and 'needs finance_accountant in every company under HOLD' in r.stderr
+    assert r.returncode != 0 and 'you need finance_accountant in the named company and every company under it' in r.stderr
+    r2 = db.as_person('carl', "select count(*) from fin_consolidated_balance('NO-SUCH-CO', 2026, 12)", check=False)
+    assert r2.returncode != 0 and r2.stderr.splitlines()[0] == r.stderr.splitlines()[0]
+    r = db.as_person('ann', "select count(*) from fin_consolidated_balance('HOLD', 2026, 12)", agent='close-assistant', check=False)
+    assert r.returncode != 0 and 'agents cannot read the consolidated view' in r.stderr
+
+
+def test_a_key_already_used_in_one_company_posts_neither_side(db):
+    used = journal('DEMO-US', [line('6400', debit=2), line('1100', credit=2)])
+    db.call('ann', 'fin_post_journal', used)
+    req = recharge(2, frm='DEMO-B', to='DEMO-US') | {'idempotency_key': used['idempotency_key']}
+    r = db.call('ann', 'fin_post_intercompany', req, check=False)
+    assert r.returncode != 0 and 'already used by another journal' in r.stderr
+    assert db.val(f"select count(*) from journal where idempotency_key = '{used['idempotency_key']}'") == '1'
 
 
 def test_partners_are_named_only_by_the_intercompany_path(db):
@@ -204,6 +222,8 @@ def test_an_intercompany_group_is_reversed_together(db):
     assert r.returncode != 0 and 'fin_reverse_intercompany' in r.stderr
     rev = db.as_person('ann', f"select fin_reverse_intercompany('{out['intercompany_group_id']}', 'Recharged twice')")
     assert len(rev['journals']) == 2 and rev['intercompany_group_id']
+    again = db.as_person('ann', f"select fin_reverse_intercompany('{out['intercompany_group_id']}', 'Recharged twice')")
+    assert again['intercompany_group_id'] == rev['intercompany_group_id'] and all(j['duplicate'] for j in again['journals'])
     assert db.val(f"""select count(*) from journal where intercompany_group_id = '{rev['intercompany_group_id']}'
                       and reverses_journal_id in (select id from journal where intercompany_group_id = '{out['intercompany_group_id']}')""") == '2'
     r = db.as_person('carl', f"select fin_reverse_intercompany('{out['intercompany_group_id']}', 'x')", check=False)

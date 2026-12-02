@@ -1025,7 +1025,7 @@ declare
   h jsonb := coalesce(p_request -> 'header', '{}'); key text := p_request ->> 'idempotency_key';
   parts jsonb := p_request -> 'companies'; c jsonb; cos company[] := '{}'; co company; partner company;
   diffs numeric[] := '{}'; d numeric; i int; prof intercompany_profile; lines jsonb; grp uuid := gen_random_uuid();
-  results jsonb := '[]'; r jsonb; kind text := core_writer_kind();
+  results jsonb := '[]'; r jsonb; kind text := core_writer_kind(); prior uuid[]; n int;
 begin
   if kind = 'loader' then
     raise exception 'post intercompany: loads cannot post intercompany journals in this slice' using errcode = 'insufficient_privilege';
@@ -1036,11 +1036,19 @@ begin
   if jsonb_typeof(parts) is distinct from 'array' or jsonb_array_length(parts) <> 2 then
     raise exception 'post intercompany: companies must list exactly two companies' using errcode = 'check_violation';
   end if;
+  -- Role first, with one message whether a company is unknown or out of reach, so refusals reveal nothing.
   for c in select value from jsonb_array_elements(parts) loop
+    co := null;
     select * into co from company where code = c ->> 'company_code';
-    if co.id is null then
-      raise exception 'post intercompany: no company %', left(c ->> 'company_code', 40) using errcode = 'no_data_found';
+    if co.id is null or (kind = 'app' and not (fin_controls_company(co.id, 'finance_accountant')
+                                               or fin_controls_company(co.id, 'finance_controller'))) then
+      raise exception 'post intercompany: you need finance_accountant in both companies'
+        using errcode = 'insufficient_privilege';
     end if;
+    cos := cos || co;
+  end loop;
+  for i in 1 .. 2 loop
+    co := cos[i]; c := parts -> (i - 1);
     if jsonb_typeof(c -> 'lines') is distinct from 'array' or jsonb_array_length(c -> 'lines') = 0 then
       raise exception 'post intercompany: company % has no lines', co.code using errcode = 'check_violation';
     end if;
@@ -1053,7 +1061,7 @@ begin
     if d::text in ('NaN', 'Infinity', '-Infinity') then
       raise exception 'post intercompany: amounts must be finite numbers' using errcode = 'check_violation';
     end if;
-    cos := cos || co; diffs := diffs || d;
+    diffs := diffs || d;
   end loop;
   if cos[1].id = cos[2].id then
     raise exception 'post intercompany: the two companies must differ' using errcode = 'check_violation';
@@ -1065,6 +1073,18 @@ begin
   if diffs[1] = 0 or diffs[1] + diffs[2] <> 0 then
     raise exception 'post intercompany: the companies'' lines must leave offsetting differences (% and %)', diffs[1], diffs[2]
       using errcode = 'check_violation';
+  end if;
+  -- One key covers both sides: either neither company has used it, or both journals are the same two-journal group.
+  perform pg_advisory_xact_lock(hashtextextended('fin_post_intercompany:' || coalesce(key, ''), 0));
+  select array_agg(distinct coalesce(intercompany_group_id, '00000000-0000-0000-0000-000000000000'::uuid)), count(*)
+    into prior, n from journal where idempotency_key = key and company_id in (cos[1].id, cos[2].id);
+  if n > 0 then
+    if n <> 2 or cardinality(prior) <> 1 or prior[1] = '00000000-0000-0000-0000-000000000000'::uuid
+       or (select count(*) from journal where intercompany_group_id = prior[1]) <> 2 then
+      raise exception 'post intercompany: idempotency key % is already used by another journal in one of these companies', left(key, 80)
+        using errcode = 'unique_violation';
+    end if;
+    grp := prior[1];
   end if;
   for i in 1 .. 2 loop
     co := cos[i]; partner := cos[3 - i]; d := diffs[i];
@@ -1090,7 +1110,10 @@ begin
                                p_dry_run, null, grp);
     results := results || jsonb_build_array(r || jsonb_build_object('company', co.code));
   end loop;
-  return jsonb_build_object('intercompany_group_id', case when p_dry_run or (results -> 0 ->> 'duplicate')::boolean then null else grp end,
+  if not p_dry_run and (select count(*) from journal where intercompany_group_id = grp) <> 2 then
+    raise exception 'post intercompany: group % would not hold exactly two journals', grp using errcode = 'check_violation';
+  end if;
+  return jsonb_build_object('intercompany_group_id', case when p_dry_run then null else grp end,
                             'dry_run', p_dry_run, 'journals', results);
 end $$;
 comment on function fin_post_intercompany(jsonb, boolean) is 'Posts one intercompany transaction as a journal in each of two companies, in one transaction (FIN-028).';
@@ -1126,6 +1149,10 @@ begin
                   from journal_line l join ledger_account a on a.id = l.ledger_account_id where l.journal_id = j.id)),
       p_dry_run, j.id, grp) || jsonb_build_object('company', co));
   end loop;
+  if not p_dry_run then   -- a repeat returns the group that already holds the reversals
+    select r.intercompany_group_id into grp from journal r join journal o on o.id = r.reverses_journal_id
+     where o.intercompany_group_id = p_group order by r.posted_at limit 1;
+  end if;
   return jsonb_build_object('intercompany_group_id', case when p_dry_run then null else grp end, 'dry_run', p_dry_run, 'journals', results);
 end $$;
 comment on function fin_reverse_intercompany(uuid, text, date, boolean) is 'Reverses all journals of an intercompany group in one transaction (FIN-028).';
@@ -1139,16 +1166,17 @@ returns table (account_code text, account_type text, net numeric, eliminated_net
 language plpgsql stable security definer as $$
 declare parent company; per fiscal_period; tree uuid[]; missing text; kind text := core_writer_kind();
 begin
-  select * into parent from company where code = p_parent_code;
-  if parent.id is null then
-    raise exception 'consolidated balance: no company %', left(p_parent_code, 40) using errcode = 'no_data_found';
+  if core_via_agent() is not null then   -- SEC-002 marks consolidation human_only
+    raise exception 'consolidated balance: agents cannot read the consolidated view; a person must run it'
+      using errcode = 'insufficient_privilege';
   end if;
-  with recursive t(id) as (select parent.id union select c.id from company c join t on c.parent_id = t.id)
+  select * into parent from company where code = p_parent_code;
+  with recursive t(id) as (select parent.id where parent.id is not null union select c.id from company c join t on c.parent_id = t.id)
   select array_agg(id) into tree from t;
-  if kind = 'loader' or (kind = 'app' and exists (select 1 from unnest(tree) x(id)
+  if parent.id is null or kind = 'loader' or (kind = 'app' and exists (select 1 from unnest(tree) x(id)
                                                   where not (fin_controls_company(x.id, 'finance_accountant')
                                                              or fin_controls_company(x.id, 'finance_controller')))) then
-    raise exception 'consolidated balance: needs finance_accountant in every company under %', parent.code
+    raise exception 'consolidated balance: you need finance_accountant in the named company and every company under it'
       using errcode = 'insufficient_privilege';
   end if;
   select * into per from fiscal_period where company_id = parent.id and year = p_year and period = p_period;
