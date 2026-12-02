@@ -1,6 +1,6 @@
-# PSA table ownership (PSA-017)
+# PSA table ownership (PSA-017, updated by PSA-001)
 
-Which of the PSA blueprint's 41 tables PSA keeps, which moved into the shared core, and which PSA gives up.
+Which of the PSA blueprint's tables PSA keeps, which moved into the shared core, and which PSA gives up.
 The machine-readable lists are `ownership.csv` (one row per table) and `fk_targets.csv` (one row per foreign key);
 `check_ownership.py` keeps them in step with `schema.sql` and `load_check.md` is its checked-in proof.
 
@@ -17,23 +17,24 @@ Apps set `search_path = psa, <core schema>` or write `psa.project`.
 | company | shared-core (Finance owns) | core `company` | done (HR-001) |
 | org_unit | shared-core (HR owns) | core `org_unit`, `org_type` team, practice or business_unit | done (HR-001) |
 | event_log | shared-core | core `event_log` | done (HR-001) |
-| worker | dropped | core `person` + `employment` (+ `assignment`, `org_assignment`) | PSA-001 |
+| worker | dropped | core `person` + `employment` (+ `assignment`, `org_assignment`), PSA-only facts in `psa.worker_profile` | done (PSA-001) |
 | customer | dropped | Finance `party` with role customer | FIN-005 |
-| approval_task | dropped | core `bp_task` (+ `bp_instance` for the subject) | PSA-001 |
+| approval_task | dropped | core `bp_task` (+ `bp_instance` for the subject) | done (PSA-001) |
 | note, ai_embedding | psa-owned | | |
+| worker_profile | psa-owned (PSA-001) | | |
 | the other 33 | psa-owned | | |
 
 PSA has no outbox of its own: it writes to the core `outbox`.
 
-The three dropped tables stay in `psa` until the named item repoints their foreign keys (`fk_targets.csv`
-gives each new target: work rows such as time entries point at `employment`, people acting on a record, such as
-approvers and owners, point at `person`, customers point at Finance `party`).
+Since PSA-001, work rows (time entries, assignments, expenses) carry `employment_id` and people acting on a record
+(approver, owner, manager, salesperson, author) carry `*_person_id`. Only `customer` is still transitional: it stays
+in `psa` until FIN-005 puts Finance `party` in the core (`fk_targets.csv` names the target of every key).
 
 What the shared tables lack, as input to PSA-001 and FIN-005 (full text in `ownership.csv`):
 
-- **worker**: weekly_capacity_hours, cost_rate, cost_currency, bio and attributes have no core home. Recommended:
-  a PSA-owned `psa.worker_profile` keyed by `employment_id`, so the core stays HR's. Worker type `placeholder` has
-  no core value.
+- **worker**: done. weekly_capacity_hours, cost_rate, cost_currency, location, bio and attributes moved to
+  `psa.worker_profile` keyed by `employment_id`, so the core stays HR's. Worker type `placeholder` was not carried:
+  an unnamed demand is a `resource_request` with `to_be_hired`.
 - **customer**: category, billing_email, billing_address, notes and attributes are not on `party`.
 - **approval_task**: `delegated` has no core status (the core reassigns `assignee_person_id` instead). Most PSA
   business processes in the tenant are initiation-only, so most PSA work creates a `bp_instance` with no `bp_task`;
@@ -44,5 +45,5 @@ What the shared tables lack, as input to PSA-001 and FIN-005 (full text in `owne
 
 ```
 python3 blueprint/psa/check_ownership.py                 # ownership.csv vs CREATE TABLEs
-PGHOST=... python3 blueprint/psa/check_ownership.py --load   # load core, hr, finance, psa; rewrite load_check.md
+PGHOST=... python3 blueprint/psa/check_ownership.py --load   # load core, hr, finance, psa; migrate and seed; rewrite load_check.md
 ```
