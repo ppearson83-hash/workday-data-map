@@ -133,7 +133,7 @@ async function join(rowsIn, chk, call, asOf) {
 // A tenant's own ids and names are never in a pack: the pack says {{tenant:<key>}} and the run fills it from a
 // private setting (TH-034, as runner.py). A check whose setting is missing or unsafe is skipped, never guessed.
 const TENANT = /\{\{tenant:([a-z0-9_.]+)\}\}/g;
-const SETTING = /^[A-Za-z0-9_.-]{1,120}$/;
+const SETTING = /^(?!\.+$)[A-Za-z0-9_.-]{1,120}$/;  // not "." or "..": a report owner and name are URL path segments
 const DESCRIBE = new Set(['id', 'title', 'notes']);
 export function tenantKeys(chk) {
   const body = JSON.stringify(Object.fromEntries(Object.entries(chk).filter(([k]) => !DESCRIBE.has(k))));

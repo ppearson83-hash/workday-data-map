@@ -308,7 +308,7 @@ Rules:
 - A tenant's own ids and names (business process types, journal statuses, ledger accounts, a company, an integration
   system, a report and its owner) are never in a pack (TH-034). Write `{{tenant:<key>}}` (key: lower case, digits, `_`
   and `.`) anywhere in the check except `id`, `title` and `notes`; the run fills it from the tenant settings. A value
-  must be letters, digits, `_`, `.` or `-` (1 to 120), so it cannot change a query. A missing or unsafe value gives
+  must be letters, digits, `_`, `.` or `-` (1 to 120, not `.` or `..`), so it cannot change a query or a URL path. A missing or unsafe value gives
   `skipped` with `needs tenant setting <keys>`, never a red and never a call. Settings live with the tenant's data,
   never in the repository: `<store>/tenant_settings.json` (`{"settings": {key: value}}`) or the file
   `HEALTH_TENANT_SETTINGS_FILE` names for Python runs, and the Worker secret `HEALTH_TENANT_SETTINGS` (same JSON) for

@@ -48,7 +48,8 @@ def test_filled_from_settings():
 @pytest.mark.parametrize("settings", [None, {}, {"a.b": "inv-ab"}, {"a.b": "inv-ab", "c_d": ""},
                                       {"a.b": "x') OR 1=1 --", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": 5},
                                       {"a.b": "inv\nab", "c_d": "inv-cd"}, {"a.b": "inv-ab\n", "c_d": "inv-cd"},
-                                      {"a.b": "invé", "c_d": "inv-cd"}, {"a.b": "x" * 121, "c_d": "inv-cd"}])
+                                      {"a.b": "invé", "c_d": "inv-cd"}, {"a.b": "x" * 121, "c_d": "inv-cd"},
+                                      {"a.b": ".", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": ".."}])
 def test_missing_or_unsafe_is_skipped_without_a_call(settings):
     seen = []
     r = hr.run_check(CHECK, _call(seen), "2026-12-01", settings)
@@ -56,11 +57,23 @@ def test_missing_or_unsafe_is_skipped_without_a_call(settings):
     assert seen == []
 
 
-def test_no_pack_holds_a_tenant_id():
-    """A 32-hex Workday id in a pack is a tenant's own value (delivered ids too stay out: they are read once per tenant)."""
-    for p in glob.glob(os.path.join(ROOT, "health/packs/*.json")) + [os.path.join(ROOT, "health/packs/index.mjs")]:
-        text = open(p).read()
-        assert not re.search(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", text), p
+WID = re.compile(r"(?i)(?<![0-9a-f])(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![0-9a-f])")
+
+
+def test_the_guard_finds_ids_in_any_form():
+    for s in ["x " + "ab" * 16, "AB" * 16, '"' + "0" * 32 + '"', "12345678-90ab-cdef-1234-567890ABCDEF", "{{" + "f" * 32 + "}}"]:
+        assert WID.search(s), s
+    for s in ["a" * 31, "a" * 64, "z" + "a" * 31]:
+        assert not WID.search(s), s
+
+
+def test_no_health_file_holds_a_tenant_id():
+    """A Workday id (32 hex, or a dashed UUID, any case) in health/ is a tenant's own value: packs, fixtures, code and
+    docs alike (delivered ids too stay out: they are read once per tenant). Hashes are longer, so they do not match."""
+    for p in glob.glob(os.path.join(ROOT, "health/**/*"), recursive=True):
+        if os.path.isfile(p):
+            with open(p, errors="ignore") as f:
+                assert not WID.search(f.read()), p
 
 
 def test_every_pack_setting_has_a_fixture_value():
@@ -111,7 +124,8 @@ def test_pull_plan_reads_the_filled_source():
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
 @pytest.mark.parametrize("settings", [{"a.b": "inv-ab", "c_d": "inv-cd"}, None, {"a.b": "x') OR 1=1", "c_d": "inv-cd"},
                                       {"a.b": "inv-ab\n", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": "x" * 121},
-                                      {"a.b": "inv-ab", "c_d": "\u0661"}, {"a.b": "constructor", "c_d": "inv-cd"}])
+                                      {"a.b": "inv-ab", "c_d": "\u0661"}, {"a.b": "constructor", "c_d": "inv-cd"},
+                                      {"a.b": "..", "c_d": "inv-cd"}, {"a.b": "a..b", "c_d": "."}, {"a.b": "...", "c_d": ".x"}])
 def test_js_agrees(tmp_path, settings):
     fx = {"as_of": "2026-12-01", "responses": [{"tool": "tenant_wql", "match": "", "total": 2, "rows": ROWS}]}
     if settings is not None:
@@ -132,3 +146,19 @@ def test_worker_secret_parsing():
     out = subprocess.run([NODE, "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == [None, None, None, {"a.b": "inv-ab"}, {"c_d": "inv-cd"}, None]
+
+
+def test_live_run_lends_the_store_settings_to_the_pull_plan(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "health"))
+    live = _load("health_live_ts", "health/live.py")
+    monkeypatch.delenv("HEALTH_TENANT_SETTINGS_FILE", raising=False)
+    with live.store_settings(str(tmp_path)):  # no file: nothing set
+        assert "HEALTH_TENANT_SETTINGS_FILE" not in os.environ
+    (tmp_path / "tenant_settings.json").write_text("{}")
+    with live.store_settings(str(tmp_path)):
+        assert os.environ["HEALTH_TENANT_SETTINGS_FILE"] == str(tmp_path / "tenant_settings.json")
+    assert "HEALTH_TENANT_SETTINGS_FILE" not in os.environ
+    monkeypatch.setenv("HEALTH_TENANT_SETTINGS_FILE", "/elsewhere.json")
+    with live.store_settings(str(tmp_path)):  # a file named by the caller wins
+        assert os.environ["HEALTH_TENANT_SETTINGS_FILE"] == "/elsewhere.json"

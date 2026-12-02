@@ -182,7 +182,8 @@ def _tenant_filled(chk, settings):
 def load_health(packs_dir=HEALTH_PACKS, settings=None):
     """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack). Every query
     of a check counts (population, failing, join and any other). Tenant settings: `settings`, else the file
-    HEALTH_TENANT_SETTINGS_FILE names (health/capture.py)."""
+    HEALTH_TENANT_SETTINGS_FILE names (health/capture.py); health/live.py points it at <store>/tenant_settings.json
+    for its run. Without settings a check named by a setting keeps its template source, which the gate refuses."""
     out = {}
     for f in sorted(Path(packs_dir).glob('*.json')):
         d = json.loads(f.read_text())

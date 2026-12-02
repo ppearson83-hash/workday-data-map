@@ -14,7 +14,7 @@ run.json is the pull gate's run file (security/pull_gate/RUNBOOK.md) with health
 SEC-033). A check whose reads the plan does not cover is not read: it is `skipped` in the snapshot, never red. The
 signed pull record goes to <store>/pull_records/<run id>.json.
 """
-import argparse, datetime, json, os, sys
+import argparse, contextlib, datetime, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -45,13 +45,28 @@ def recording(store, reader, captured_at):
     return call, refused
 
 
+@contextlib.contextmanager
+def store_settings(store):
+    """For the run, the pull plan (security/pull_gate/pull_plan.py load_health) reads the same tenant settings as the
+    runner: <store>/tenant_settings.json, unless HEALTH_TENANT_SETTINGS_FILE already names a file."""
+    path, before = os.path.join(store, capture.SETTINGS_FILE), os.environ.get("HEALTH_TENANT_SETTINGS_FILE")
+    if before or not os.path.isfile(path):
+        yield
+        return
+    os.environ["HEALTH_TENANT_SETTINGS_FILE"] = path
+    try:
+        yield
+    finally:
+        os.environ.pop("HEALTH_TENANT_SETTINGS_FILE", None)
+
+
 def run(config, credential, granted, transport, record_key, store, log_path, as_of, run_id=None, covers_for=None, now=None, today=None):
     """Read every pack check through one gated pull, then score the store. Returns (record, snapshot paths, refused)."""
     extract._guard(store)
     os.makedirs(store, exist_ok=True)
     now = now or (lambda: datetime.datetime.now(datetime.timezone.utc))
     at = now().strftime("%Y-%m-%dT%H:%M:%SZ")
-    with open(log_path, "a", encoding="utf-8") as lf:
+    with store_settings(store), open(log_path, "a", encoding="utf-8") as lf:
         os.chmod(log_path, 0o600)
 
         def log(line):

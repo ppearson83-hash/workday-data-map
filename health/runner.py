@@ -61,7 +61,7 @@ _TOKEN = re.compile(r"\{\{as_of(?:-(\d+)d)?\}\}")
 # pack says {{tenant:<key>}} and the run fills it from a private setting (TH-034). A check whose setting is missing
 # is skipped, never guessed. A value is an id or a name: letters, digits, _ . - only, so it cannot change a query.
 _TENANT = re.compile(r"\{\{tenant:([a-z0-9_.]+)\}\}")
-_SETTING = re.compile(r"[A-Za-z0-9_.-]{1,120}")  # always fullmatch: "$" would let a final newline through
+_SETTING = re.compile(r"(?!\.+\Z)[A-Za-z0-9_.-]{1,120}")  # always fullmatch ("$" lets a final newline through); not "." or ".."
 _DESCRIBE = ("id", "title", "notes")
 
 
