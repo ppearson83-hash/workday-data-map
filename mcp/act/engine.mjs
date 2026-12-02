@@ -132,7 +132,8 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   // Plan the change and decide the route. Reads only (unless record: an agent's passing submit is counted against its
   // ceilings); runs inside the caller's transaction.
   async function prepare(tx, session, cmd, pol, input, { record = false } = {}) {
-    const errs = validate(cmd.input_schema, input);
+    // AI-004: registry commands carry a generated validator; the rest use the engine's schema subset.
+    const errs = cmd.validate ? cmd.validate(input) : validate(cmd.input_schema, input);
     if (errs.length) throw new ActError('INPUT_INVALID', errs.join('; '));
     const actor = { person_id: session.person_id, via_agent: session.via_agent ?? null };
     const plan = await cmd.plan(tx, input, actor);
