@@ -1,0 +1,11 @@
+{
+  "name": "duckdb-vendor-build",
+  "private": true,
+  "description": "SEC-013: rebuilds the self-hosted DuckDB-WASM files in vendor/duckdb/ (cd vendor/duckdb-build). Run: npm ci && node build.mjs",
+  "type": "module",
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.29.0",
+    "apache-arrow": "17.0.0",
+    "esbuild": "0.25.10"
+  }
+}
