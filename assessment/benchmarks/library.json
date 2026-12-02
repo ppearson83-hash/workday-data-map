@@ -1,0 +1,549 @@
+{
+ "version": "2026.12.1",
+ "released": "2026-12-02",
+ "types": {
+  "benchmark": "Measured from a survey or study of real organisations; the population says which.",
+  "regulation": "Set by a law or regulator; the population says where it applies.",
+  "framework": "From a published framework or standard (for example a maturity model).",
+  "practice": "Common professional practice, cited but not measured.",
+  "heuristic": "A rule of thumb. Treat findings as prompts for a conversation, not as proof."
+ },
+ "entries": [
+  {
+   "id": "BM-ORG-01",
+   "checks": [
+    "ASM-ORG-01"
+   ],
+   "type": "benchmark",
+   "citation": "McKinsey span archetypes (player-coach 3-5); Gallup 2025: 37% of US managers have fewer than 5 reports",
+   "note": "share of managers with span 1-2",
+   "thresholds": {
+    "green_max": 0.15,
+    "amber_max": 0.3
+   },
+   "population": {
+    "org_size_min": 100,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-ORG-02",
+   "checks": [
+    "ASM-ORG-02"
+   ],
+   "type": "heuristic",
+   "citation": "Common org design practice: a manager of one is a layer without a team",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 2
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ORG-03",
+   "checks": [
+    "ASM-ORG-03"
+   ],
+   "type": "benchmark",
+   "citation": "McKinsey: coordinator archetype 15+ only for highly standardised work; Bain best in class 10-15",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 1
+   },
+   "population": {
+    "org_size_min": 100,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2024
+   }
+  },
+  {
+   "id": "BM-ORG-04",
+   "checks": [
+    "ASM-ORG-04"
+   ],
+   "type": "benchmark",
+   "citation": "Bain: best-in-class companies run at most 7 layers; average 8-9",
+   "note": "",
+   "thresholds": {
+    "green_max": 7,
+    "amber_max": 8
+   },
+   "population": {
+    "org_size_min": 1000,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2023
+   }
+  },
+  {
+   "id": "BM-ORG-05",
+   "checks": [
+    "ASM-ORG-05"
+   ],
+   "type": "heuristic",
+   "citation": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice",
+   "note": "tune by industry",
+   "thresholds": {
+    "green_max": 0.35,
+    "amber_max": 0.5
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ORG-06",
+   "checks": [
+    "ASM-ORG-06"
+   ],
+   "type": "heuristic",
+   "citation": "Location strategy practice: control roles need at least two people per hub",
+   "note": "",
+   "thresholds": {
+    "green_max": 1,
+    "amber_max": 3
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-JA-01",
+   "checks": [
+    "ASM-JA-01"
+   ],
+   "type": "heuristic",
+   "citation": "Job architecture practice: more than 30-40% single-incumbent profiles signals proliferation",
+   "note": "",
+   "thresholds": {
+    "green_max": 0.3,
+    "amber_max": 0.4
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-JA-02",
+   "checks": [
+    "ASM-JA-02"
+   ],
+   "type": "heuristic",
+   "citation": "Leveling practice (paraphrasing point-factor methods): title words should match level",
+   "note": "mlevel 7+ = individual contributor in the demo tenant's level list",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 5
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-JA-03",
+   "checks": [
+    "ASM-JA-03"
+   ],
+   "type": "heuristic",
+   "citation": "Data quality: manager role and supervisory structure must agree for routing and security",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 2
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-JA-04",
+   "checks": [
+    "ASM-JA-04"
+   ],
+   "type": "heuristic",
+   "citation": "Grading practice: a level should map to one or two grades",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-RW-01",
+   "checks": [
+    "ASM-RW-01"
+   ],
+   "type": "benchmark",
+   "citation": "Compa-ratio practice: 0.80-1.20 acceptable band (AIHR; University of Missouri guide)",
+   "note": "",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15
+   },
+   "population": {
+    "org_size_min": 50,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US",
+    "year": 2024
+   }
+  },
+  {
+   "id": "BM-RW-02",
+   "checks": [
+    "ASM-RW-02"
+   ],
+   "type": "benchmark",
+   "citation": "Range practice: pay below min (green circle) or above max (red circle) needs a documented reason",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 3
+   },
+   "population": {
+    "org_size_min": 50,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2024
+   }
+  },
+  {
+   "id": "BM-RW-03",
+   "checks": [
+    "ASM-RW-03"
+   ],
+   "type": "benchmark",
+   "citation": "Pay compression practice (SHRM): manager typically 10-15% above top report",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 2
+   },
+   "population": {
+    "org_size_min": 50,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US",
+    "year": 2024
+   }
+  },
+  {
+   "id": "BM-RW-04",
+   "checks": [
+    "ASM-RW-04"
+   ],
+   "type": "benchmark",
+   "citation": "Pay compression practice (SHRM)",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 2,
+    "recent_years": 2
+   },
+   "population": {
+    "org_size_min": 50,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US",
+    "year": 2024
+   }
+  },
+  {
+   "id": "BM-RW-05",
+   "checks": [
+    "ASM-RW-05"
+   ],
+   "type": "heuristic",
+   "citation": "Merit matrix practice: increases follow rating x position in range",
+   "note": "",
+   "thresholds": {
+    "green_max": 0.1,
+    "amber_max": 0.2
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-PE-01",
+   "checks": [
+    "ASM-PE-01"
+   ],
+   "type": "regulation",
+   "citation": "UK gender pay gap reporting (250+ employees); EU Directive 2023/970 Art. 9 indicators",
+   "note": "the law requires publication, not a threshold; 5%/10% bands are for triage",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.1
+   },
+   "population": {
+    "org_size_min": 100,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "EU and UK",
+    "year": 2023
+   }
+  },
+  {
+   "id": "BM-PE-02",
+   "checks": [
+    "ASM-PE-02"
+   ],
+   "type": "regulation",
+   "citation": "EU Directive 2023/970 Art. 10: gap of at least 5% in a category, not justified by objective gender-neutral criteria, triggers a joint pay assessment",
+   "note": "category proxy = compensation grade x grade profile until worker categories are defined",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0,
+    "trigger": 0.05
+   },
+   "population": {
+    "org_size_min": 100,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "EU",
+    "year": 2023
+   }
+  },
+  {
+   "id": "BM-PE-03",
+   "checks": [
+    "ASM-PE-03"
+   ],
+   "type": "regulation",
+   "citation": "Regression method common in pay equity audits; EU 5% trigger; 2-3% internal standard",
+   "note": "",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.05,
+    "min_n": 30
+   },
+   "population": {
+    "org_size_min": 100,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "EU",
+    "year": 2023
+   }
+  },
+  {
+   "id": "BM-DQ-01",
+   "checks": [
+    "ASM-DQ-01"
+   ],
+   "type": "heuristic",
+   "citation": "Workday data quality practice; EU reporting needs gender and category for every worker",
+   "note": "",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CTL-SEC-01",
+   "checks": [
+    "CTL-SEC-01"
+   ],
+   "type": "regulation",
+   "citation": "SOX segregation of duties; three lines of defence. Practice: record and pay must sit with different people.",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US-listed and adopters",
+    "year": 2002
+   }
+  },
+  {
+   "id": "BM-CTL-SEC-03",
+   "checks": [
+    "CTL-SEC-03"
+   ],
+   "type": "heuristic",
+   "citation": "Security review practice (PwC): more than 10 initiating groups on one process is over-broad",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 2,
+    "max_initiators": 10
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CTL-SEC-05",
+   "checks": [
+    "CTL-SEC-05"
+   ],
+   "type": "heuristic",
+   "citation": "Security review practice (PwC): admin groups need 2+ members and no transactional rights",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CTL-BP-04a",
+   "checks": [
+    "CTL-BP-04a"
+   ],
+   "type": "regulation",
+   "citation": "SOX: money events need an independent approval or a documented compensating control",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US-listed and adopters",
+    "year": 2002
+   }
+  },
+  {
+   "id": "BM-CTL-BP-04b",
+   "checks": [
+    "CTL-BP-04b"
+   ],
+   "type": "regulation",
+   "citation": "SOX: initiator and approver must be different people",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US-listed and adopters",
+    "year": 2002
+   }
+  },
+  {
+   "id": "BM-CTL-BP-04c",
+   "checks": [
+    "CTL-BP-04c"
+   ],
+   "type": "heuristic",
+   "citation": "Delegation of authority practice; limits must match the approved delegation matrix",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule of thumb, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CTL-PLT-06",
+   "checks": [
+    "CTL-PLT-06"
+   ],
+   "type": "regulation",
+   "citation": "SOX IT general controls: change management",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US-listed and adopters",
+    "year": 2002
+   }
+  }
+ ]
+}

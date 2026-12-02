@@ -18,6 +18,9 @@ guards against accidental leaks and rejects the obvious shapes:
 import re
 import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+import library  # noqa: E402
 
 MIN_COHORT = 5
 SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "grade", "grade_profile",
@@ -223,7 +226,7 @@ def run_check(db, chk, as_of, salt=None):
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
     res = {"id": chk["id"], "pack": chk["pack"], "title": chk["title"], "catalogue_ref": chk.get("catalogue_ref"),
-           "output_level": level, "basis": chk["basis"], "question": chk.get("question"),
+           "output_level": level, "basis": chk["basis"], "basis_ref": chk.get("basis_ref"), "question": chk.get("question"),
            "why_it_matters": chk.get("why_it_matters"), "fix_hint": chk.get("fix_hint"),
            "green_max": chk["green_max"], "amber_max": chk["amber_max"], "unit": chk.get("unit")}
     if "builtin" in chk:
@@ -271,8 +274,9 @@ def run_pack(pack, rows, as_of, salt=None):
     only); keep it privately if restricted evidence must be traced back to workers later."""
     db = load(derive(normalise(rows)))
     salt = salt or secrets.token_hex(16)
-    return {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
-            "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
+    res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
+           "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
+    return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
 
 
 def read_tsv(path):

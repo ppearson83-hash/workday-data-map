@@ -44,7 +44,8 @@
     "groups can record and pay"
    ],
    "population_unit": "groups with change rights",
-   "example": "{group_name} can record in {records_in} and pay in {pays_in}"
+   "example": "{group_name} can record in {records_in} and pay in {pays_in}",
+   "basis_ref": "BM-CTL-SEC-01"
   },
   {
    "id": "CTL-SEC-03",
@@ -77,7 +78,8 @@
    ],
    "population_unit": "processes with initiating groups",
    "example": "{bp_name} has {initiating_groups} initiating groups",
-   "detail_sql": "SELECT bp_name, 'no initiating groups in the capture' AS note, _file || ':' || _line AS policy_row FROM bp_policies WHERE COALESCE(initiating_groups, '') = '' ORDER BY bp_name"
+   "detail_sql": "SELECT bp_name, 'no initiating groups in the capture' AS note, _file || ':' || _line AS policy_row FROM bp_policies WHERE COALESCE(initiating_groups, '') = '' ORDER BY bp_name",
+   "basis_ref": "BM-CTL-SEC-03"
   },
   {
    "id": "CTL-SEC-05",
@@ -116,7 +118,8 @@
     "admin groups can change money domains"
    ],
    "population_unit": "admin groups seen (by name)",
-   "example": "{group_name} can change {money_domains_with_change_rights} money domains"
+   "example": "{group_name} can change {money_domains_with_change_rights} money domains",
+   "basis_ref": "BM-CTL-SEC-05"
   },
   {
    "id": "CTL-BP-04a",
@@ -147,7 +150,8 @@
     "money processes have no approval step"
    ],
    "population_unit": "money process definitions captured",
-   "example": "{definition_name} has steps: {step_types}"
+   "example": "{definition_name} has steps: {step_types}",
+   "basis_ref": "BM-CTL-BP-04a"
   },
   {
    "id": "CTL-BP-04b",
@@ -176,7 +180,8 @@
     "money processes let a group start and approve"
    ],
    "population_unit": "money processes with a captured policy",
-   "example": "{group_name} can start and approve {bp_name}"
+   "example": "{group_name} can start and approve {bp_name}",
+   "basis_ref": "BM-CTL-BP-04b"
   },
   {
    "id": "CTL-BP-04c",
@@ -208,7 +213,8 @@
    ],
    "population_unit": "approval steps captured",
    "example": "{definition_name} step {step_order} ({group_name}) only when: {condition_text}",
-   "detail_sql": "SELECT definition_name, SUM(step_type='approval') AS approval_steps, SUM(step_type='approval' AND has_entry_condition='Y') AS conditional, CASE WHEN SUM(step_type='approval') = SUM(step_type='approval' AND has_entry_condition='Y') THEN 'every approval step has a condition, so items that meet none skip approval' ELSE 'has an approval step with no captured condition' END AS effect, MIN(_file || ':' || _line) AS first_row FROM bp_definition_steps GROUP BY definition_name HAVING conditional > 0 ORDER BY (approval_steps = conditional) DESC, definition_name"
+   "detail_sql": "SELECT definition_name, SUM(step_type='approval') AS approval_steps, SUM(step_type='approval' AND has_entry_condition='Y') AS conditional, CASE WHEN SUM(step_type='approval') = SUM(step_type='approval' AND has_entry_condition='Y') THEN 'every approval step has a condition, so items that meet none skip approval' ELSE 'has an approval step with no captured condition' END AS effect, MIN(_file || ':' || _line) AS first_row FROM bp_definition_steps GROUP BY definition_name HAVING conditional > 0 ORDER BY (approval_steps = conditional) DESC, definition_name",
+   "basis_ref": "BM-CTL-BP-04c"
   },
   {
    "id": "CTL-PLT-06",
@@ -235,7 +241,8 @@
     "",
     ""
    ],
-   "population_unit": ""
+   "population_unit": "",
+   "basis_ref": "BM-CTL-PLT-06"
   }
  ],
  "shared_params": {
