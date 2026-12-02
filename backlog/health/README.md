@@ -21,7 +21,7 @@ This folder is not in the publish allow-list (`pipeline/publish.json`), so it ne
 
 | Rule | Fails when |
 |---|---|
-| `ids` | an id is malformed, duplicated or on the wrong pillar letter; an id in the lock is gone without an entry under `retired` (removed or renumbered); a new id is not above the highest number already issued |
+| `ids` | an id is malformed, duplicated or on the wrong pillar letter; an id in the lock is gone without an entry under `retired` (removed or renumbered); a new id is not above the highest number already issued; a retired id (remembered in the lock as `retired_ids`) is active again or dropped from `retired`; a newly retired id has a `retired_in` other than this `catalogue_version` |
 | `personas` | a raw persona check in `checks/*.json` is neither merged (`source_checks`) nor listed under `dropped`, or is both |
 | `tables` | a check names a table that is not in `data/tables.parquet` |
 | `operations` | a check's query names an operation that is missing from, or not `read_only` in, `pipeline/source/workday_api_operations.csv`; a SOAP check names none; the query type is not WQL, RaaS, SOAP, REST or NativeAudit |

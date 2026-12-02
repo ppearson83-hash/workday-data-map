@@ -7,7 +7,8 @@ usage: python pipeline/health_govern.py            check; exit 1 and list every 
 
 What fails (each message starts with its rule name):
   ids       an id is malformed, duplicated, on the wrong pillar letter, both active and retired, or reuses a number;
-            an id in the lock is gone from the catalogue without an entry under "retired" (removed or renumbered)
+            an id in the lock is gone from the catalogue without an entry under "retired" (removed or renumbered);
+            a retired id is active again or dropped from "retired"; a newly retired id's retired_in is not this version
   personas  a raw persona check (backlog/health/checks/*.json) is neither merged (source_checks) nor dropped
   tables    a check names a table that is not in data/tables.parquet
   operations a check's query names an operation that is not in pipeline/source/workday_api_operations.csv or is
@@ -109,6 +110,24 @@ def check_ids(catalogue, lock=None):
         gone.add(rid)
         if not str(r.get('reason') or '').strip() or not VERSION_RE.match(str(r.get('retired_in') or '')):
             errs.append(f"ids: retired entry {rid} needs a reason and retired_in (the catalogue version that retired it)")
+    # Retirement is permanent: the lock remembers every retired id and the version that retired it.
+    was_retired = dict((lock or {}).get('retired_ids') or {})
+    for rid in sorted(was_retired):
+        if rid in seen:
+            errs.append(f"ids: {rid} was retired in {was_retired[rid]} and is active again; a retired id is never reissued, "
+                        'so give the check the next free number')
+        elif rid not in gone:
+            errs.append(f"ids: {rid} was retired in {was_retired[rid]} but is no longer listed under \"retired\"")
+    for r in retired:
+        rid, rin = str(r.get('id')), str(r.get('retired_in') or '')
+        if not VERSION_RE.match(rin):
+            continue
+        if rid in was_retired:
+            if rin != was_retired[rid]:
+                errs.append(f"ids: {rid} was retired in {was_retired[rid]}; its retired_in cannot change to {rin}")
+        elif rin != str(catalogue.get('catalogue_version')):
+            errs.append(f"ids: {rid} is newly retired, so its retired_in must be this catalogue_version "
+                        f"({catalogue.get('catalogue_version')}), not {rin}")
     if lock:
         known = set(lock['ids'])
         for i in sorted(known - seen - gone):
@@ -271,6 +290,9 @@ def accept(catalogue, lock):
     v, fp = catalogue['catalogue_version'], fingerprint(catalogue)
     if lock and fp == lock['fingerprint'] and v == lock['catalogue_version']:
         return lock
+    errs = check_ids(catalogue, lock)
+    if errs:
+        raise ValueError('; '.join(errs))
     if lock and version_key(v) <= version_key(lock['catalogue_version']):
         raise ValueError(f"the catalogue changed but catalogue_version is still {v}; bump it above {lock['catalogue_version']} first")
     if lock and fp == lock['fingerprint']:
@@ -281,7 +303,10 @@ def accept(catalogue, lock):
              'retired': len(catalogue.get('retired') or [])}
     return {'note': 'Written by pipeline/health_govern.py --accept (TH-016). Never edit by hand: it is what "ids are stable" '
                     'and "a change needs a version bump" are checked against.',
-            'catalogue_version': v, 'fingerprint': fp, 'ids': ids, 'history': list((lock or {}).get('history', [])) + [entry]}
+            'catalogue_version': v, 'fingerprint': fp, 'ids': ids,
+            'retired_ids': dict(sorted({**((lock or {}).get('retired_ids') or {}),
+                                        **{r['id']: r['retired_in'] for r in catalogue.get('retired') or []}}.items())),
+            'history': list((lock or {}).get('history', [])) + [entry]}
 
 
 def main(argv):
