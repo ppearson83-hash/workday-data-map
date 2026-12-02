@@ -89,7 +89,7 @@ export default {
     // Someone else takes a day of the same balance between the preview and the submit.
     async perturb(db, ids) {
       await db.query(`with e as (insert into event_log (event_type, subject_type, subject_id, payload, actor_service)
-          values ('time_off.adjusted', 'employment', $1, '{}', 'act-kit') returning id)
+          values ('time_off.adjusted', 'employment', $1, '{}', 'seed') returning id)
         insert into time_off_ledger (employment_id, plan_code, entry_type, quantity, effective_date, event_id)
         select $1, 'PTO', 'adjustment', -1, date '2026-02-01', id from e`, [ids.employment]);
     },

@@ -322,6 +322,8 @@ def scope(mapping, plan_fields=None, today=None):
              if f in keys else f for f in sel]
     out = [f"Workday data source {mapping['data_source'].split('(')[0]}: {mapping.get('scope') or 'every row it returns'}.",
            f"Fields selected, and no others: {', '.join(named)}."]
+    # A field with a notice sentence (SEC-043: the awaiting roles) is stated on its own line, as security worded it.
+    out += [s['notice'] for s in mapping['fields'].values() if s.get('notice') and s.get('field') in sel]
     since = _since(mapping, today)
     if since:
         out.append(f"Filtered on {mapping['where_field']} (not selected): rows on or after {since} only.")
@@ -605,7 +607,9 @@ def shape_bp_events(raw_rows, mapping, salt):
             rd.drop('ended_with_no_end_date')
             continue
         who = v['awaiting_persons'] or v['assigned'] or v['completed_by']
-        by_role = _contains(mapping.get('step_roles'), ' / '.join(v['awaiting_roles']), None)
+        # SEC-043: a role that was read but matches no word is 'other'; the step type is used only when none was read.
+        by_role = _contains(mapping.get('step_roles'), ' / '.join(v['awaiting_roles']), 'other') \
+            if v['awaiting_roles'] else None
         rows.append({'process': v['process'] or NO_PROCESS, 'instance': key(salt, v['instance'] or v['id'], 'i'),
                      'step': v['step'] or v['step_type'] or STEP_UNNAMED, 'step_order': _number(v['order']),
                      # roles, then the step type; a step label names a definition ("Finance step b"), not a role

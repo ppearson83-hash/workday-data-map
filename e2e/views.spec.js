@@ -48,10 +48,19 @@ test('every tab shows the same row counts as before the view registry', async ({
   expect(got['#hcount']).toBe(`${got['#hctable tr[data-id]']} checks`);
 });
 
+test('integration types page lists every type and opens one by URL', async ({ page }) => {
+  await openExplorer(page, 'integrations');
+  await expect(page.locator('#v-integrations .int-card').first()).toBeVisible();
+  expect(await page.locator('#v-integrations .int-card').count()).toBeGreaterThan(10);
+  await page.goto('/#integrations/eib_inbound');
+  await expect(page.locator('#int-eib_inbound')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#int-eib_inbound')).toContainText('Put, Submit or Import');
+});
+
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'sql', 'check', 'build', 'move', 'platform']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'integrations', 'sql', 'check', 'build', 'move', 'platform']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real

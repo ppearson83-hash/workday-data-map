@@ -271,6 +271,40 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   expect(ok).toBe(true);
 });
 
+test('MAP-040: the underground holds the ways in, most open first, linked up to the buildings', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="map"]').click();
+  const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
+  await expect.poll(async () => (await state()).underground).toBeGreaterThan(50);
+  expect((await state()).levels).toEqual(['Public REST APIs', 'Public SOAP web services', 'Reports and delivered connectors', 'Custom builds', 'Implementer-only services']);
+  expect(await page.evaluate(async () => (await import('./map.js')).undergroundInBands())).toBe(true);
+  // a station lights up the buildings it reaches and says who can use it
+  await page.evaluate(() => { location.hash = 'map/soap:human_resources'; });
+  await expect(page.locator('#mpanel')).toContainText('level 2 of 5');
+  await expect(page.locator('#mpanel')).toContainText('Get or Put access');
+  expect((await state()).station).toBe('soap:human_resources');
+  // the implementer-only level shows counts, never component names, on the public site
+  await page.evaluate(() => { location.hash = 'map/implementer:hcm_implementation_service'; });
+  await expect(page.locator('#mpanel')).toContainText('component names stay private');
+  // a building lists the routes under it
+  await page.evaluate(() => { location.hash = 'map/worker'; });
+  await expect(page.locator('#mpanel')).toContainText('Underground routes');
+  await page.locator('#mpanel a[data-s="soap:human_resources"]').click();
+  await expect.poll(async () => (await state()).station).toBe('soap:human_resources');
+  // search reaches stations and operations
+  await page.locator('#mq').fill('find_project');
+  await expect(page.locator('#mres .mr .mk', { hasText: 'Operation' }).first()).toBeVisible();
+  // from the universe view, a station link goes back to the street plan; switching to the universe drops it
+  await page.locator('#mlayout button[data-l="galaxy"]').click();
+  expect((await state()).station).toBe(null);
+  await page.evaluate(() => { location.hash = 'map/rest:projects'; });
+  await expect.poll(async () => (await state()).layout).toBe('city');
+  expect((await state()).station).toBe('rest:projects');
+  // the toggle hides it
+  await page.locator('#munder').uncheck();
+  await expect.poll(async () => (await state()).station).toBe(null);
+});
+
 test('MAP-003: coverage tab is module level by default and drills down to tables', async ({ page }) => {
   await openExplorer(page, 'coverage');
   await expect(page.locator('#covbanner')).toContainText('n_columns <= 3');

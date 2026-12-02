@@ -9,6 +9,9 @@
 //                   falls in a human_only family (hire, termination, pay, bank, role assignment, journals, invoices,
 //                   payments, revenue). Those must be done by a person in the Workday UI.
 //
+//   tenant_build_only  listed so both sides agree on the tier, but only Tenant Build's fixed builder sends it; the live
+//                   server refuses it (tenant_build_only).
+//
 // To add an operation: one entry, a tier, a reviewer and a date, in a reviewed PR. Keep the list short.
 // REST `path` patterns are segments after the tenant; `{id}` matches one id segment, nothing else is a wildcard.
 // REST entries also name their catalog `op_id` (kb/kb-contract.md), which the write record (AI-025) carries.
@@ -22,6 +25,7 @@ export default {
     { op: 'Professional_Services_Automation.Add_Update_Expense_Report', tier: 'draft_only', why: 'Expense report; Auto_Complete is forced false so approvals stay with people.', ...REVIEWED },
     { op: 'Resource_Management.Put_Project_Task', tier: 'rule_completed', why: 'Project plan task (setup data, no money, no business process).', ...REVIEWED },
     { op: 'Human_Resources.Put_Location', tier: 'rule_completed', why: 'Location setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
+    { op: 'Human_Resources.Add_Update_Organization', tier: 'rule_completed', why: 'Organisation setup data (supervisory, cost centre, location hierarchy) on a demo or sandbox tenant (no business process, no manager). Tenant Build only: the live server refuses it, because free-form request_xml could move organisations or change staffing models.', tenant_build_only: true, ...REVIEWED },
     { op: 'Human_Resources.Put_Job_Family', tier: 'rule_completed', why: 'Job family setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
     { op: 'Human_Resources.Put_Job_Family_Group', tier: 'rule_completed', why: 'Job family group setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
     { op: 'Human_Resources.Submit_Job_Profile', tier: 'draft_only', why: 'Job profile setup data; on this server Auto_Complete is forced false so people act on the Create Job Profile steps. (Tenant Build alone may complete it on a listed demo tenant, rule R-SETUP-002.)', ...REVIEWED },

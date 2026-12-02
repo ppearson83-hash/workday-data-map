@@ -9,7 +9,9 @@
     "nl2sql/guard.mjs",
     "architecture/arch.js",
     "architecture/modules.json",
-    "opmodel/operating_model.json"
+    "opmodel/operating_model.json",
+    "integrations/families.json",
+    "underground/routes.json"
   ],
   "dirs": {
     "data": [
@@ -47,11 +49,11 @@
     },
     "api/live.js": {
       "why": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data",
-      "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}"
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant_access/rules.mjs,tenant_access/read_rules.mjs}"
     },
     "api/health.js": {
       "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}"
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant_access/rules.mjs,tenant_access/read_rules.mjs,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}"
     }
   },
   "worker": {

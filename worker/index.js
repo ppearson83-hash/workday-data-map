@@ -2,11 +2,13 @@
 // Static files come from public/ (built by pipeline/publish.mjs, SEC-003) through the ASSETS binding;
 // only the paths in wrangler.jsonc assets.run_worker_first reach this code.
 //   /mcp                                  read-only map MCP (mcp/server.js)
-//   /live/mcp, /oauth/*, /.well-known/*   live tenant MCP and its OAuth proxy (mcp/live.js)
+//   /atlas/mcp, /live/mcp, /oauth/*,      Tenant Atlas connector (map first, history, live tenant) and its OAuth proxy
+//   /.well-known/*                        (mcp/live.js, mcp/atlas.js); /live/mcp is the older name of the same server
+//   /atlas/ingest                         signed daily history points from the timeline job (mcp/atlas.js, AI-040)
 //   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
-//   /connections, /connections/*          owner-only Tenant connections page behind Cloudflare Access (connections/server.mjs);
+//   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
 //                                         its Authorise sign-in also returns on /oauth/workday/callback
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';
@@ -18,6 +20,7 @@ import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { LedgerCore } from '../mcp/ledger.js';
 import { SessionCore } from '../mcp/sessions.js';
+import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
 
@@ -52,6 +55,19 @@ export class LiveSessions extends DurableObject {
   async list(filter) { return this.core.list(filter); }
 }
 
+// Durable Object behind the ATLAS_HISTORY binding (AI-040): Tenant Atlas history, counts per source per day from the
+// daily read-only snapshot (mcp/atlas.js). One object per tenant (idFromName('tenant:<name>')). Points only, no records.
+export class AtlasHistory extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new HistoryCore((q, ...args) => sql.exec(q, ...args).toArray());
+  }
+  async ingest(p) { return this.core.ingest(p); }
+  async list(filter) { return this.core.list(filter); }
+  async points(metric, since, limit) { return this.core.points(metric, since, limit); }
+}
+
 // Durable Object behind the TENANT_CONNECTIONS binding (CONN-001): the registry of Workday tenants this deployment can
 // connect to (connections/store.mjs). One object, idFromName('registry'). Each row's secrets are one sealed blob
 // (connections/seal.mjs) that this object cannot open; list() leaves the blob out.
@@ -66,6 +82,7 @@ export class TenantConnections extends DurableObject {
   async upsert(row, by) { return this.core.upsert(row, by); }
   async setCreds(id, binding, creds, status, by, action, expect) { return this.core.setCreds(id, binding, creds, status, by, action, expect); }
   async claimState(h, exp) { return this.core.claimState(h, exp); }
+  async isClaimed(h) { return this.core.isClaimed(h); }
   async markPerson(id, by) { return this.core.markPerson(id, by); }
   async recordTest(id, status, note, by, person, expect) { return this.core.recordTest(id, status, note, by, person, expect); }
   async setDefault(id, by) { return this.core.setDefault(id, by); }
@@ -80,7 +97,7 @@ for (const q of ['worker', 'er', 'hire']) callTool('find_object', { query: q });
 
 const BODY_MAX = 64_000, HEALTH_BODY_MAX = 200_000;
 const HEALTH = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
-const LIVE = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token', '/oauth/revoke': 'revoke' };
+const LIVE = { '/live/mcp': 'mcp', '/atlas/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token', '/oauth/revoke': 'revoke' };
 function liveRoute(p) {
   if (LIVE[p]) return LIVE[p];
   if (p.startsWith('/.well-known/oauth-authorization-server') || p === '/.well-known/openid-configuration') return 'as-metadata';
@@ -151,6 +168,10 @@ export default {
         const out = await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
         return send(out, request.method);
       }
+      if (p === '/atlas/ingest') {
+        const out = await handleIngest({ method: request.method, body: await readBody(request), headers: Object.fromEntries(request.headers) }, env);
+        return send(out, request.method);
+      }
       if (p === '/connections' || p === '/connections/' || p.startsWith('/connections/')) {
         const out = await handleConnections({ method: request.method, path: p, query: Object.fromEntries(url.searchParams), body: await readBody(request, 16_000), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
         return send(out, request.method);
@@ -165,14 +186,14 @@ export default {
           ? await connectionsCallback({ query, headers, ip }, ccfg)
           : route === 'callback' && isHealthState(cfg, query.state)
           ? await healthCallback({ query, headers, ip }, cfg)
-          : await handleLive({ method: request.method, route, query, body: await readBody(request), headers, ip }, cfgEnv);
+          : await handleLive({ method: request.method, route, path: p, query, body: await readBody(request), headers, ip }, cfgEnv);
         return send(out, request.method);
       }
     } catch (e) {
       console.error('worker handler error', p, e?.name); // never the message: it could quote tenant data
       return send(serverError, request.method);
     }
-    if (p.startsWith('/api/') || p.startsWith('/live/') || p.startsWith('/oauth/') || p.startsWith('/.well-known/')) return send(notFound, request.method);
+    if (p.startsWith('/api/') || p.startsWith('/live/') || p.startsWith('/atlas/') || p.startsWith('/oauth/') || p.startsWith('/.well-known/')) return send(notFound, request.method);
     return env.ASSETS.fetch(request);
   },
 };

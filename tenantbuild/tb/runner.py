@@ -5,7 +5,7 @@ For each step of the package that is ready (method api):
   2. read what the tenant holds for that object (every page of the Get_ operation)
   3. plan each row: create (key not in the tenant), update (some owned field differs), same (nothing to send), or
      blocked (would lose data the template does not own, or the write budget is spent)
-  4. build each request and check it against Workday's own schema (schemas/<operation>.xsd); a request that fails is
+  4. build each request and check it against Workday's own schema (fetched at run time, tb/schemas.py); a request that fails, or can't be checked, is
      blocked, never sent
   5. apply only: send each create or update once (never retried), then read that record back and compare every owned
      field with the plan. A record that does not match is reported as a failed verification and the step stops.
@@ -20,6 +20,7 @@ import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
 from . import template as T
 from .client import auto_complete_allowed, fault, write_ops
+from .schemas import SchemaUnavailable, load as schema_text
 from .xsd import Validator
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,10 @@ def diff(want, have):
 
 def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     svc, op = step["operation"].split(".")
-    xsd = Validator(open(os.path.join(HERE, "schemas", f"{step['operation']}.xsd")).read())
+    try:   # no schema, no write: a request that can't be checked is blocked, never sent (TB-012)
+        xsd, no_schema = Validator(schema_text(step["operation"])), None
+    except SchemaUnavailable as e:
+        xsd, no_schema = None, str(e)
     out = []
     for r in rows:
         v = r["values"]; key = T.row_key(tmpl, v)
@@ -91,11 +95,18 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
         if have is None:
             item["action"] = "create"
         else:
-            d = diff(want, {k: have.get(k) for k in want})
+            ro = getattr(adapter, "READBACK_ONLY", ())   # checked on read-back, never a reason to write (TB-007)
+            d = diff({k: x for k, x in want.items() if k not in ro}, {k: have.get(k) for k in want if k not in ro})
+            for k in ro:
+                if k in have and have[k] != want[k]:
+                    item["warnings"].append(f"in the tenant {k} is {have[k]}, not {want[k]}; Tenant Build does not change it")
             item["action"] = "update" if d else "same"
             if d:
                 item["changes"] = d
-            if d and have.get("_unowned") and not opts.get("allow_unowned_replace"):
+            why = d and getattr(adapter, "refuse_update", None) and adapter.refuse_update(key, have, want, opts)
+            if why:   # an update the adapter never sends (TB-007: a reorganisation stays with people)
+                item["action"], item["reason"] = "blocked", why
+            if item["action"] == "update" and have.get("_unowned") and not opts.get("allow_unowned_replace"):
                 item["action"] = "blocked"
                 item["reason"] = (f"An update sends the whole record, and this {tmpl['object']} also holds {sorted(have['_unowned'])} "
                                   "that the template does not carry, so they would be cleared. Rerun with allow_unowned_replace "
@@ -111,8 +122,10 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
             body = adapter.build(v, add_only=item["action"] == "create")
             if opts.get("_auto_complete"):   # R-SETUP-002: demo tenant only, checked again by the client
                 body = body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>", 1)
-            errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0])
-            if errs:
+            errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0]) if xsd else None
+            if no_schema:
+                item["action"], item["reason"] = "blocked", "Workday's schema is not available to check the request: " + no_schema
+            elif errs:
                 item["action"], item["reason"] = "blocked", "request fails Workday's schema: " + "; ".join(errs[:5])
             item["request"] = body
             item["want"] = want
@@ -220,8 +233,17 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             tmpl = T.load(step["template"])
             adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
             rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+            for col, val in (step.get("fixed") or {}).items():   # e.g. one organisation type per step
+                bad = [r for r in rows if r["values"].get(col) != val]
+                rows = [r for r in rows if r not in bad]
+                rejects = sorted(rejects + [{"line": r["line"], "key": T.row_key(tmpl, r["values"]),
+                                             "errors": [f"{col}: this step loads only {val}, not {r['values'].get(col)}"]} for r in bad],
+                                 key=lambda x: x.get("line", 0))
             svc = step["operation"].split(".")[0]
             existing, seen = read_all(client, svc, adapter)
+            if hasattr(adapter, "arrange"):   # parent first; a row whose parent can't exist is rejected with the reason
+                rows, more = adapter.arrange(rows, existing, {r.get("key") for r in rejects})
+                rejects = sorted(rejects + more, key=lambda x: x.get("line", 0))
             auto = auto_complete_allowed(step["operation"], req.get("tenant"))
             draft = ops[step["operation"]].get("tier") == "draft_only" and not auto
             items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto, "_draft": draft})
