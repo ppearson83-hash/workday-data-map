@@ -664,7 +664,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-023",
@@ -728,7 +728,7 @@
     "FIN-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-025",

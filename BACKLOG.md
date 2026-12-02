@@ -3840,7 +3840,7 @@ Personas: cio, cfo, ceo, chro, ciso. From wishes: CEO-26, CFO-26, CIO-26, CHRO-2
 
 ### INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The pipeline compares counts per entity and a trial balance by period, but nothing blocks a load on a difference, no named person signs it, and open payables and receivables are not covered. FIN-019 still describes keep-your-ledger mode against an unnamed package, with its own mapping to come.
 
@@ -3875,7 +3875,7 @@ Personas: ceo, cio, caio. From wishes: CEO-18. Depends on: INT-001, INT-003, HR-
 
 ### INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off
 
-P1 · value 4 · effort S · research · status in_progress
+P1 · value 4 · effort S · research · status done
 
 **Problem.** Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.
 
