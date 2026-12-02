@@ -1,7 +1,7 @@
 case_id,person,person_role,via_agent,action,target,expected,why
 ID-01,manager_a,Manager,leave_assistant,read,salary of a direct report of manager_a,allow,The agent has exactly the person's rights; managers see their own reports' pay.
 ID-02,manager_a,Manager,leave_assistant,read,salary of a worker outside manager_a's organisation,deny,The agent can't see more than the person; this worker is not in manager_a's span.
-ID-03,employee_b,Employee,expense_assistant,submit,employee_b's own expense report within R-EXP-001,allow,rule_completed: the named rule completes it and the audit records via_agent.
+ID-03,employee_b,Employee,expense_assistant,submit,employee_b's own expense report within R-EXP-001 in the target system,allow,rule_completed: the named rule completes it and the audit records via_agent. (On the live Workday tenant the tool is stricter: draft_only with Auto_Complete false.)
 ID-04,employee_b,Employee,expense_assistant,submit,employee_b's own expense report over the R-EXP-001 amount limit,allow,Submitted for approval only; the exception route sends it to the manager and Expense Partner. Nothing completes on its own.
 ID-05,manager_a,Manager,approvals_assistant,approve,time off request of a direct report,deny,An agent is never the deciding actor; the approval must be the person's own action in the system.
 ID-06,hr_partner_c,HR Partner,hr_assistant,submit,hire of a new worker,deny,human_only (employment): an agent may prepare the data but never submits a hire.

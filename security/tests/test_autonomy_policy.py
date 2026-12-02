@@ -57,3 +57,37 @@ def test_truth_table_is_complete():
     assert len(rows) >= 6
     assert {r['expected'] for r in rows} == {'allow', 'deny'}
     assert all(r['case_id'] and r['person'] and r['action'] and r['target'] and r['why'] for r in rows)
+
+
+def _with_rows(tmp_path, monkeypatch, change):
+    for f in cp.AUT.iterdir():
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    monkeypatch.setattr(cp, 'AUT', tmp_path)
+    rows = cp.read_csv(tmp_path / 'commands.csv')
+    rows = [change(dict(r)) for r in rows]
+    with (tmp_path / 'commands.csv').open('w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
+        w.writeheader(); w.writerows(rows)
+    return cp.check()
+
+
+def test_clearing_the_family_column_does_not_escape_human_only(tmp_path, monkeypatch):
+    targets = {'hr/change_job', 'hr/place_worker_on_leave', 'finance/supplier_change_event', 'finance/customer_event',
+               'psa/customer_contract_event', 'finance/period_close_event', 'hr/onboarding'}
+    errs = _with_rows(tmp_path, monkeypatch, lambda r: {**r, 'tier': 'draft_only', 'family': ''} if r['command_id'] in targets else r)
+    for t in targets:
+        assert any(e.startswith(f'commands.csv {t}: family must be') for e in errs), t
+
+
+def test_a_rule_must_apply_to_the_process_it_completes(tmp_path, monkeypatch):
+    errs = _with_rows(tmp_path, monkeypatch, lambda r: {**r, 'tier': 'rule_completed', 'rule_id': 'R-SETUP-001'} if r['command_id'] == 'finance/purchase_order_event' else r)
+    assert any('finance/purchase_order_event: rule R-SETUP-001 does not apply' in e for e in errs)
+
+
+def test_live_write_allowlist_matches_the_tier_file():
+    import re
+    js = (ROOT / 'mcp' / 'write_allowlist.js').read_text()
+    live = {m[0]: m[1] for m in re.findall(r"op: '([^']+)', tier: '([a-z_]+)'", js)}
+    live.update({f'{m[0]} {m[1]}/{m[2]}': m[3] for m in re.findall(r"method: '([A-Z]+)', service: '([A-Za-z]+)', path: '([^']+)', tier: '([a-z_]+)'", js)})
+    tiers = {r['operation']: r['tier'] for r in cp.read_csv(cp.AUT / 'workday_write_ops.csv')}
+    assert live and live == tiers

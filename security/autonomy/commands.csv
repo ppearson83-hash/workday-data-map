@@ -3,7 +3,7 @@ hr/create_job_requisition,hr,create_job_requisition,Create Job Requisition,draft
 hr/job_application,hr,job_application,Job Application,draft_only,,,Agent may draft; a person submits or decides in the system.
 hr/offer,hr,offer,Offer,human_only,employment,,SEC-002 human_only family: employment.
 hr/hire,hr,hire,Hire,human_only,employment,,SEC-002 human_only family: employment.
-hr/onboarding,hr,onboarding,Onboarding,draft_only,,,Agent may draft; a person submits or decides in the system.
+hr/onboarding,hr,onboarding,Onboarding,human_only,pay,,SEC-002 human_only family: pay.
 hr/contract_contingent_worker,hr,contract_contingent_worker,Contract Contingent Worker,human_only,employment,,SEC-002 human_only family: employment.
 hr/create_position,hr,create_position,Create Position,draft_only,,,Agent may draft; a person submits or decides in the system.
 hr/edit_position_restrictions,hr,edit_position_restrictions,Edit Position Restrictions,draft_only,,,Agent may draft; a person submits or decides in the system.
@@ -24,7 +24,7 @@ hr/place_worker_on_leave,hr,place_worker_on_leave,Place Worker on Leave,human_on
 hr/return_from_leave,hr,return_from_leave,Return from Leave,human_only,employment,,SEC-002 human_only family: employment.
 hr/benefit_change,hr,benefit_change,Benefit Change (Benefit Event),human_only,pay,,SEC-002 human_only family: pay.
 hr/open_enrollment_event,hr,open_enrollment_event,Open Enrollment Event,human_only,pay,,SEC-002 human_only family: pay.
-hr/change_personal_information,hr,change_personal_information,Change Personal Information,draft_only,,,Agent may draft; a person submits or decides in the system.
+hr/change_personal_information,hr,change_personal_information,Change Personal Information,human_only,identity_records,,SEC-002 human_only family: identity_records.
 hr/change_legal_name,hr,change_legal_name,Change Legal Name,human_only,identity_records,,SEC-002 human_only family: identity_records.
 hr/change_preferred_name,hr,change_preferred_name,Change Preferred Name,draft_only,,,Agent may draft; a person submits or decides in the system.
 hr/change_contact_information,hr,change_contact_information,Change Contact Information,draft_only,,,Agent may draft; a person submits or decides in the system.
@@ -119,7 +119,7 @@ finance/cash_sale_event,finance,cash_sale_event,Cash Sale Event,human_only,payme
 finance/cash_sale_intercompany_event,finance,cash_sale_intercompany_event,Cash Sale Intercompany Event,human_only,payments,,SEC-002 human_only family: payments.
 finance/customer_refund_event,finance,customer_refund_event,Customer Refund Event,human_only,payments,,SEC-002 human_only family: payments.
 finance/bad_debt_write_off_event,finance,bad_debt_write_off_event,Bad Debt Write off Event,human_only,journals,,SEC-002 human_only family: journals.
-finance/customer_dispute_collection_case,finance,customer_dispute_collection_case,Customer Dispute / Collection Case,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/customer_dispute_collection_case,finance,customer_dispute_collection_case,Customer Dispute / Collection Case,human_only,customer_invoices,,SEC-002 human_only family: customer_invoices.
 finance/settlement_run_event,finance,settlement_run_event,Settlement Run Event,human_only,payments,,SEC-002 human_only family: payments.
 finance/payment_release_event,finance,payment_release_event,Payment Release Event,human_only,payments,,SEC-002 human_only family: payments.
 finance/payment_printing_event,finance,payment_printing_event,Payment Printing Event,human_only,payments,,SEC-002 human_only family: payments.
@@ -156,7 +156,7 @@ finance/backorder_event,finance,backorder_event,Backorder Event,draft_only,,,Age
 finance/receipt,finance,receipt,Receipt,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/return_to_supplier,finance,return_to_supplier,Return to Supplier,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/procurement_card_transaction_verification_event,finance,procurement_card_transaction_verification_event,Procurement Card Transaction Verification Event,draft_only,,,Agent may draft; a person submits or decides in the system.
-finance/request_for_quote_event,finance,request_for_quote_event,Request for Quote Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/request_for_quote_event,finance,request_for_quote_event,Request for Quote Event,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/internal_service_delivery_event,finance,internal_service_delivery_event,Internal Service Delivery Event,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/create_project,finance,create_project,Project Event,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/project_budget_event,finance,project_budget_event,Project Budget Event,draft_only,,,Agent may draft; a person submits or decides in the system.
@@ -193,8 +193,8 @@ finance/bad_debt_writeoff_event,finance,bad_debt_writeoff_event,Bad Debt Writeof
 finance/budgetary_roll_forward_close_event,finance,budgetary_roll_forward_close_event,Budgetary Roll Forward Close Event,human_only,journals,,SEC-002 human_only family: journals.
 finance/cash_basis_accounting_event,finance,cash_basis_accounting_event,Cash Basis Accounting Event,human_only,journals,,SEC-002 human_only family: journals.
 finance/change_purchase_item_spend_category_request,finance,change_purchase_item_spend_category_request,Change Purchase Item Spend Category Request,draft_only,,,Agent may draft; a person submits or decides in the system.
-finance/create_change_order_from_contingent_worker_contract,finance,create_change_order_from_contingent_worker_contract,Create Change Order from Contingent Worker Contract,human_only,employment,,SEC-002 human_only family: employment.
-finance/create_purchase_order_from_contingent_worker_contract,finance,create_purchase_order_from_contingent_worker_contract,Create Purchase Order from Contingent Worker Contract,human_only,employment,,SEC-002 human_only family: employment.
+finance/create_change_order_from_contingent_worker_contract,finance,create_change_order_from_contingent_worker_contract,Create Change Order from Contingent Worker Contract,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/create_purchase_order_from_contingent_worker_contract,finance,create_purchase_order_from_contingent_worker_contract,Create Purchase Order from Contingent Worker Contract,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/create_supplier_contract_schedule_installments_for_receipt,finance,create_supplier_contract_schedule_installments_for_receipt,Create Supplier Contract Schedule Installments for Receipt,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/cta_run_event,finance,cta_run_event,CTA Run Event,human_only,journals,,SEC-002 human_only family: journals.
 finance/customer_refund_document_event,finance,customer_refund_document_event,Customer Refund Document Event,human_only,payments,,SEC-002 human_only family: payments.

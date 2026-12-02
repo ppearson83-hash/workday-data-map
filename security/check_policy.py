@@ -30,6 +30,29 @@ KB_BPS = [  # every file that names a business process the KB expects a system t
     ('finance', 'kb/snapshot/finance/business_processes/business_processes.csv'),
     ('finance', 'kb/snapshot/finance/security/bp_security.csv'),
 ]
+# The check holds the family rules itself, so a row can't leave human_only by clearing its own family column.
+# First match on bp_id wins; PINNED adds processes whose name doesn't show what they touch.
+FAMILY_RULES = [
+    ('employment', r'^(hire|offer|termination|end_contingent_worker_contract|offboarding|contract_contingent_worker|new_hire_provisioning|change_job|add_additional_job|end_additional_job|place_worker_on_leave|return_from_leave|mass_operation_management)$'),
+    ('identity_records', r'^(change_legal_name|edit_government_ids|change_personal_information)$'),
+    ('pay', r'compensation|one_time_payment|pay_group|payroll|on_demand_payment|payment_election|benefit|open_enrollment'),
+    ('bank_details', r'^(supplier_event|supplier_change_event|supplier_request_event|customer_event|customer_request_event|bank_account_event)$'),
+    ('payments', r'intercompany_receipt|payment|settlement|bank_|print_checks|refund|netting|deposit|cash_sale|receivable_repayment|stop_void'),
+    ('journals', r'journal|ledger|period_close|consolidation|allocation|accounting|revaluation|cta_run|equity_pickup|noncontrolling|cash_basis|depreciate|^asset_|interest_and_late_fee|bad_debt|write_off|writeoff|prepaid|receipt_accrual|form_1099|tax_declaration|reconciliation|account_certification|average_daily_balance|roll_forward_close|funding_source_reclass|project_transaction_adjustment|ad_hoc_project_transaction'),
+    ('customer_invoices', r'customer_invoice|billing|billable|customer_statement|dunning|consolidated_invoice|customer_dispute'),
+    ('supplier_invoices', r'supplier_invoice|recurring_supplier_invoice|supplier_accounts_match'),
+    ('revenue', r'revenue|percent_complete|deferred_cost|asset_liability_reclass|customer_contract|contract_rate_sheet|^quote_event$|^award_event|award_amendment|award_closeout|award_costing'),
+    ('role_assignment', r'assign_roles|security_group'),
+]
+PINNED = {'hr/onboarding': 'pay'}  # onboarding collects payment (bank) and withholding elections
+
+
+def expected_family(kb: str, bp_id: str) -> str:
+    if f'{kb}/{bp_id}' in PINNED:
+        return PINNED[f'{kb}/{bp_id}']
+    return next((f for f, rx in FAMILY_RULES if re.search(rx, bp_id)), '')
+
+
 # Names that put a command in a human_only family whatever its row says (same families as mcp/write_allowlist.js).
 HUMAN_ONLY_NAME = re.compile(
     r'hire|terminat|offboarding|compensation|salary|bonus|payroll|pay_group|payment|bank|settlement|refund|'
@@ -70,13 +93,22 @@ def check() -> list[str]:
             return
         if r.get('family') and r['family'] not in families:
             errs.append(f'{where} {key}: unknown family "{r["family"]}"')
-        if (r.get('family') or HUMAN_ONLY_NAME.search(key)) and tier != 'human_only':
-            errs.append(f'{where} {key}: in a human_only family ({r.get("family") or "by name"}) but tier is {tier}')
+        fam = expected_family(r['kb'], r['bp_id']) if r.get('bp_id') else ''
+        if fam and r.get('family') != fam:
+            errs.append(f'{where} {key}: family must be {fam} (the check derives it from the process name)')
+        if (fam or r.get('family') or HUMAN_ONLY_NAME.search(key)) and tier != 'human_only':
+            errs.append(f'{where} {key}: in a human_only family ({fam or r.get("family") or "by name"}) but tier is {tier}')
         if tier == 'rule_completed':
-            if r.get('rule_id') not in rules:
+            rule = rules.get(r.get('rule_id') or '')
+            if not rule:
                 errs.append(f'{where} {key}: rule_completed needs a rule_id from rules.csv (has "{r.get("rule_id")}")')
+            elif key_for_rule(where, key) not in [x.strip() for x in rule['applies_to'].split('|')]:
+                errs.append(f'{where} {key}: rule {rule["rule_id"]} does not apply to it (rules.csv applies_to)')
         elif r.get('rule_id'):
             errs.append(f'{where} {key}: only rule_completed rows name a rule')
+
+    def key_for_rule(where: str, key: str) -> str:
+        return key if where == 'commands.csv' else f'workday:{key}'
 
     rows = read_csv(AUT / 'commands.csv')
     seen: set[str] = set()

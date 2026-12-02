@@ -23,6 +23,8 @@ Every command has exactly one tier, and **an agent is never the deciding actor i
 | `security/autonomy/rules.csv` | Each rule: id, version, what it applies to, threshold, amount limit and currency, accountable role, exception route, review sample rate, kill switch. |
 | `security/autonomy/workday_write_ops.csv` | The tier of each Workday operation the live tenant MCP may send (SEC-024). Must match `mcp/write_allowlist.js`. |
 
+The check holds the family rules itself (by process name, plus a short pinned list such as onboarding, which collects bank and withholding elections), so a row can't leave human_only by editing its own family column. A rule_completed row must name a rule whose `applies_to` lists it. A test checks that `mcp/write_allowlist.js` carries the same tiers as `workday_write_ops.csv`. The PSA snapshot's `bp_security.csv` has 24 processes (the backlog item said 26); all are covered.
+
 `python security/check_policy.py` fails when a knowledge-base process has no tier, a tier is unknown, a row in a human_only family is anything but human_only, a rule_completed row names no rule or its rule misses a field, or the sign-off has no name and date. It runs in CI through `pytest` (`security/tests/`). When a knowledge base gains a process, the check fails until someone gives it a tier.
 
 ## Rules in force (version 1)
