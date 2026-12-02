@@ -1,33 +1,33 @@
 {
  "_about": "Data dictionary inputs. For every field the pipeline loads (config/pipeline.json): the blueprint (staging) column that holds the same value, or \"\" when the blueprint has no such column yet; a plain meaning; and the rule as the code applies it. tools/dictionary.mjs joins this with pipeline.json into DATA_DICTIONARY.md and fails if a field has no entry, a blueprint column does not exist, or a field's transform steps changed since the rule was written (ops_lock). 'planned' rows are designed but not built; their Workday fields are still to confirm.",
  "staging": {
-  "setup.accounts.number": ["finance.ledger_account.code", "Ledger account code", "Cut to 20 characters, upper case; required. Sent through the ledger map (same code unless the map says otherwise)."],
+  "setup.accounts.number": ["finance.ledger_account.code", "Ledger account code", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required. Sent through the ledger map (same code unless the map says otherwise)."],
   "setup.accounts.displayName": ["finance.ledger_account.name", "Ledger account name", "Trimmed, cut to 100 characters."],
-  "setup.accounts.type": ["finance.ledger_account.account_type", "Account type (Workday: Asset, Liability, Equity, Income, Expense)", "Required. Looked up in setup.accounts.categories to give the category and the Income/Balance flag; an unknown type rejects the account."],
-  "setup.dimension.cost_center.code": ["finance.dimension_value.code", "Cost centre code", "Cut to 20 characters, upper case; required."],
+  "setup.accounts.type": ["finance.ledger_account.account_type", "Account type (Workday: Asset, Liability, Equity, Income, Expense)", "Required. Looked up in setup.accounts.categories to give the category and the Income/Balance flag; an unknown type stops the setup."],
+  "setup.dimension.cost_center.code": ["finance.dimension_value.code", "Cost centre code", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required."],
   "setup.dimension.cost_center.displayName": ["finance.dimension_value.name", "Cost centre name", "Trimmed, cut to 50 characters."],
   "history._line": ["core.external_ref.external_id", "Workday id of one ledger line", "Required. Used to order lines and to stop a line being counted twice; not sent."],
-  "history.account": ["finance.journal_line.ledger_account_id", "Ledger account the line posts to", "Cut to 20 characters, upper case; required. Sent through the ledger map."],
-  "history.postingDate": ["finance.journal.accounting_date", "Accounting date", "Must be a date (YYYY-MM-DD)."],
+  "history.account": ["finance.ledger_account.code", "Ledger account the line posts to", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required. Sent through the ledger map."],
+  "history.postingDate": ["finance.journal.accounting_date", "Accounting date", "Must start with YYYY-MM-DD; anything after the date is dropped."],
   "history.journalKey": ["core.external_ref.external_id", "Workday id of the journal the line belongs to", "Required. Lines are grouped by it; kept as the external document number."],
   "history.documentNumber": ["", "Document number in Business Central", "Not taken from Workday: numbered per month as PREFIX-YYYYMM-NNNNN, ordered by first date then journal id (history.doc_sequence)."],
-  "history.description": ["", "Line memo", "Trimmed, cut to 100 characters. One line is sent per journal, account and cost centre, carrying the first memo of that group."],
-  "history.amount": ["finance.journal_line.base_amount", "Debit minus credit in the company's currency", "ledgerBudgetDebitAmount minus ledgerBudgetCreditAmount, summed per journal, account and cost centre."],
-  "history.dim:cost_center": ["finance.journal_line.dimensions", "Cost centre on the line", "Blank allowed; a blank sends no dimension."],
-  "vendor.number": ["core.party.party_number", "Supplier id", "Cut to 20 characters, upper case; required."],
+  "history.description": ["", "Line memo", "Trimmed, cut to 100 characters. One line is sent per journal, date, account and cost centre, carrying the first memo of that group."],
+  "history.amount": ["finance.journal_line.base_amount", "Debit minus credit in the company's currency", "ledgerBudgetDebitAmount minus ledgerBudgetCreditAmount, summed per journal, date, account and cost centre. A group that nets to zero is not sent."],
+  "history.dim:cost_center": ["finance.journal_line.dimensions", "Cost centre on the line", "Blank allowed; a blank sends no dimension. Otherwise made a code (upper case, at most 20 characters)."],
+  "vendor.number": ["core.party.party_number", "Supplier id", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required."],
   "vendor.displayName": ["core.party.name", "Supplier name", "Trimmed, cut to 100 characters."],
-  "vendor_ledger.number": ["core.party.party_number", "Supplier id, for suppliers seen only on ledger lines", "Cut to 20 characters, upper case; required. Rows with no supplier are skipped."],
+  "vendor_ledger.number": ["core.party.party_number", "Supplier id, for suppliers seen only on ledger lines", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required. Rows with no supplier are skipped."],
   "vendor_ledger.displayName": ["core.party.name", "Supplier name", "Trimmed, cut to 100 characters; required. Set only when the supplier is created, never changed afterwards."],
-  "customer.number": ["core.party.party_number", "Customer id (taken from ledger lines; the pipeline cannot read the customer list)", "Cut to 20 characters, upper case; required. Rows with no customer are skipped."],
+  "customer.number": ["core.party.party_number", "Customer id (taken from ledger lines; the pipeline cannot read the customer list)", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required. Rows with no customer are skipped."],
   "customer.displayName": ["core.party.name", "Customer name", "Trimmed, cut to 100 characters; required."],
-  "currency.code": ["core.currency.code", "Currency code", "Cut to 10 characters, upper case; required."],
+  "currency.code": ["core.currency.code", "Currency code", "Made a code: upper case, other characters become -, at most 10 characters (a longer value keeps a prefix plus a short hash); required."],
   "currency.displayName": ["core.currency.name", "Currency name", "Trimmed, cut to 30 characters."],
-  "open.party": ["finance.document.party_id", "Supplier or customer the invoice belongs to", "The Workday id is looked up to get the party's number; an unknown payee with a name is created as W- plus the id, one without is rejected."],
-  "open.document": ["finance.document.number", "Invoice number", "Cut to 20 characters, upper case; required, must be unique and must not look like a history document. Also sent as the external document number."],
+  "open.party": ["core.party.party_number", "Supplier or customer the invoice belongs to", "The Workday id is looked up to get the party's number. An unknown payee is created as W- plus the id only where the invoice source carries a payee name (supplier invoices today); otherwise the invoice is rejected."],
+  "open.document": ["finance.document.number", "Invoice number", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required, must be unique and must not look like a history document. Also sent as the external document number."],
   "open.date": ["finance.document.doc_date", "Invoice date", "First 10 characters, must be a date."],
   "open.amount": ["", "Amount still unpaid", "Absolute value, signed by ledger side (payables negative, receivables positive) and flipped for a credit note. Zero is rejected."],
   "open.signed_amount": ["finance.document.total", "Invoice total with its sign", "Only its sign is used: a negative total marks a credit note."],
-  "open.party_name": ["core.party.name", "Payee name", "Trimmed, cut to 100 characters. Used only to create a payee that is not in the supplier or customer list."]
+  "open.party_name": ["core.party.name", "Payee name", "Trimmed, cut to 100 characters. Used only to create a payee that is not in the supplier list."]
  },
  "open_targets": {
   "party": "journalLines.accountNumber",
@@ -35,7 +35,7 @@
   "date": "journalLines.postingDate",
   "amount": "journalLines.amount",
   "signed_amount": "journalLines.amount (sign only)",
-  "party_name": "displayName of a new payee (vendors or customers)"
+  "party_name": "vendors.displayName (new payees only)"
  },
  "planned": [
   ["People", "Worker", "employee id (to confirm)", "core.employment.worker_number", "employees.number", "Worker number"],
@@ -69,5 +69,6 @@
   "vendor.displayName": "[\"trim\",[\"truncate\",100]]",
   "vendor_ledger.number": "[[\"code\",20],[\"required\",\"supplier id\"]]",
   "vendor_ledger.displayName": "[\"trim\",[\"truncate\",100],[\"required\",\"supplier name\"]]"
- }
+ },
+ "config_lock": "{\"history.grain\":\"journal\",\"history.doc_sequence\":true,\"currency.create_only\":[],\"currency.skip_blank\":[],\"customer.create_only\":[],\"customer.skip_blank\":[\"id\",\"customer\"],\"vendor.create_only\":[],\"vendor.skip_blank\":[],\"vendor_ledger.create_only\":[\"displayName\"],\"vendor_ledger.skip_blank\":[\"id\",\"supplier\"],\"open.payables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"party_name\",\"signed_amount\"],\"open.receivables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"signed_amount\"]}"
 }
