@@ -178,7 +178,6 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | in_progress | yes |
 
 ## Integration engine
 

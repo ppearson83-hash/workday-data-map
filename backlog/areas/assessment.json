@@ -523,7 +523,7 @@
     "ASM-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-016",

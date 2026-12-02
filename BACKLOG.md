@@ -3413,7 +3413,7 @@ Personas: chro, cfo. From wishes: . Depends on: ASM-002. Evidence: /mnt/project-
 
 ### ASM-015 Model what-if scenarios: spans, range redesign, remediation budget
 
-P3 · value 2 · effort L · build · status in_progress
+P3 · value 2 · effort L · build · status done
 
 **Problem.** Leaders need to choose between fixes.
 
