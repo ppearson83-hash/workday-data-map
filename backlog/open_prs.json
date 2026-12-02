@@ -6,34 +6,16 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 189,
-  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
- },
- {
   "number": 196,
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 202,
-  "title": "MAP-019: API field layer for the essential migration operations",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
- },
- {
-  "number": 205,
-  "title": "MAP-009: migration field coverage report",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
  },
  {
   "number": 213,
@@ -46,5 +28,59 @@
   "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
+ },
+ {
+  "number": 215,
+  "title": "ASM-011 follow-up: catalogue read sources for BP and PSA event checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/215"
+ },
+ {
+  "number": 217,
+  "title": "FIN-021: route finance approvals to dated role holders on dimension values",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
+ },
+ {
+  "number": 219,
+  "title": "Change personal details only through events (HR-024)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
+ },
+ {
+  "number": 220,
+  "title": "PSA-004: approve time by rule, route exceptions with the reason",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
+ },
+ {
+  "number": 224,
+  "title": "Architecture view and agent health checks (ACT-003 view, ACT-004)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/224"
+ },
+ {
+  "number": 225,
+  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
+ },
+ {
+  "number": 226,
+  "title": "Architecture: Fabric module lists its workflow",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
+ },
+ {
+  "number": 227,
+  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
+ },
+ {
+  "number": 228,
+  "title": "USE-011: API diet (credits each integration fix would save)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/228"
  }
 ]
