@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 230,
-  "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
- },
- {
   "number": 261,
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
@@ -49,8 +43,8 @@
  },
  {
   "number": 318,
-  "title": "AI-040: free models only by default (core 0035)",
-  "state": "Draft",
+  "title": "AI-040: free models only by default (core 0034)",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/318"
  },
  {
