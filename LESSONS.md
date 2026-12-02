@@ -147,3 +147,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## Capturing the demo tenant before it expires (TH-018)
+- Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.
+- A replay must not guess: a call missing from the store is a check `error`, and the replay blocks sockets (`--no-network`) and reads no clock, so two runs are byte-identical.
+- The live MCP pages at 48 KB, so it can't copy 147k journal lines. Bulk reads go through a push-triggered Actions job (capture/bulk.py, token + GET only) that uploads a 7-day private artifact; capture/fetch_artifact.sh checks each part's sha256 and deletes the artifact once copied.
+- Actions skips the upload step when a job times out unless it has `if: always()`. Write the manifest after every item and stop starting new items before the timeout, or a long run loses everything.
+- New workflows must pin actions by 40-character SHA (copy the pins from an existing workflow on main).
+- Delivered exception audits (Security, Business Process, Integration, Journal Entry) have no API. Opening the report in the signed-in browser and fetching the same URL with `Accept: application/json` gives the full page model, with untruncated problem text; grids over 50 rows continue at `<chunkingUrl>.htmld?startRow=<last rowIndex>&numRows=100` (rowIndex starts at 1, so dedupe by it). The browser tool cuts long return values and blocks base64, so return arrays of short lines and check a checksum on both sides.
+- SOAP Get_ reads now work through the live MCP (Get_Business_Process_Delegations answered on 2026-12-01), unlike earlier notes.
