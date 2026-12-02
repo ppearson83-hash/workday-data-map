@@ -7,6 +7,12 @@ on:
     paths: ['engine/**', 'data/**', 'mcp/data/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 
+# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# get a group unique to their run, so they never cancel each other or a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('engine-pr-{0}', github.event.pull_request.number) || format('engine-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

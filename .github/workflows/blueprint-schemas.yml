@@ -10,6 +10,12 @@ on:
     paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
   workflow_dispatch:
 
+# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# get a group unique to their run, so they never cancel each other or a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('blueprint-schemas-pr-{0}', github.event.pull_request.number) || format('blueprint-schemas-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
