@@ -1,11 +1,5 @@
 [
  {
-  "number": 203,
-  "title": "TH-020: one tenant access layer; health checks read through it",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
- },
- {
   "number": 213,
   "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
   "state": "Draft",
@@ -62,7 +56,7 @@
  {
   "number": 283,
   "title": "HR-004: correct and rescind as one-step actions with an as-known timeline (core 0027)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/283"
  },
  {
