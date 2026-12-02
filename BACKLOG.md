@@ -2646,7 +2646,7 @@ Personas: cfo. From wishes: CFO-18. Depends on: FIN-005, PSA-005. Evidence: fina
 
 ### FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** The PSA schema has invoices and revenue installments but no ledger, and Workday's own journal structure is absent from the catalog. Without one immutable journal, sub-ledgers can drift from the books.
 
@@ -2682,7 +2682,7 @@ Personas: ceo, cio, ciso, cfo. From wishes: CEO-29. Depends on: nothing. Evidenc
 
 ### FIN-026 Link Finance operations to their business processes in the Finance chain
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Submit_Accounting_Journal, Import_Bank_Statement and Put_Customer_Payment exist in the Finance knowledge base but carry no related business process, so the chain cannot answer which operation posts a journal or loads a bank statement.
 
@@ -2716,7 +2716,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-12, CIO-11, CEO-02, CFO-21, CEO-19. De
 
 ### FIN-017 Capture request and response fields for the essential finance operations as a map layer
 
-P1 · value 4 · effort M · explore · status proposed
+P1 · value 4 · effort M · explore · status in_progress
 
 **Problem.** The catalog has no journal, ledger or balance tables and 75% of Finance tables are id-only stubs, so a migration field-coverage report built on catalog columns will show Finance as mostly unsourced, which is false. The real source side for journals, balances, assets and tax is what the API operations return, and nobody has recorded those fields.
 
@@ -2932,7 +2932,7 @@ Personas: cfo, employee. From wishes: CFO-11, EMP-03. Depends on: FIN-007, FIN-0
 
 ### FIN-027 Add the Payroll operations Finance needs to the Finance knowledge base
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Finance needs payroll balances and payroll accounting options to post payroll to the ledger, but the Finance knowledge base holds neither operation nor a payroll result object.
 
@@ -2948,7 +2948,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/fi
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
-P3 · value 3 · effort S · research · status proposed
+P3 · value 3 · effort S · research · status in_progress
 
 **Problem.** The CEO expects consolidation across companies, but the catalog objects for it are stubs, so the design would be almost entirely inferred. Building it before the single-company ledger works would be guesswork.
 
@@ -3963,7 +3963,7 @@ Personas: cio, caio, ciso. From wishes: CIO-18. Depends on: INT-001, MAP-001. Ev
 
 ### INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** The FDD and TDD are written for consultants; neither HR nor an employee can see in two minutes which personal fields a supplier receives.
 
@@ -3980,7 +3980,7 @@ Personas: employee, chro, ciso, ceo. From wishes: EMP-16, CHRO-21. Depends on: I
 
 ### INT-016 Fail the build when a mapping sends more than the supplier requires
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The test stage checks mandatory fields, lengths, codes and formats but not minimisation: PAPDIS sends optional National Insurance number, extra address lines, country and email because the format has a column for them.
 
