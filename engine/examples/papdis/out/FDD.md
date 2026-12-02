@@ -168,18 +168,20 @@ Decisions already taken (from `decisions.yaml`):
 - `opt_out_window_end_date`: {'kind': 'blank'}
 
 ## 7. Data protection
-The file carries personal data to a third party. Fields and the Workday security domains that guard them:
-- **Custom object domain (define with the custom object)**: ExitReasonCode, AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate
-- **Person Data: Date of Birth**: BirthDate
-- **Person Data: Government IDs**: NationalInsuranceNumber
-- **Person Data: Home Address**: Address1, Address2, Address3, Address4, Postcode, Country
-- **Person Data: Reporting Gender**: Gender
-- **Person Data: Work Email**: EmailAddress
-- **Public Reporting Items**: Title, Forename1, Forename2, Surname
-- **Reports: Pay Calculation Results for Worker (Results)**: EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount
-- **Worker Data: Current Staffing Information**: EmployeeId, EmploymentStartDate, ExitDate
+The file carries personal data to a third party (PAPDIS (UK workplace pension providers)). What it sends, by sensitivity class (SEC-004):
+- **public**: Forename1, Forename2, MessageFunctionCode, PAPDISVersion, Surname, Title
+- **internal**: ContributionDeductionDate, EmployerId, FrequencyCode, Group, PayPeriodEndDate, PayPeriodStartDate, TaxPeriod
+- **employment**: EmployeeId, EmploymentStartDate, ExitDate, ExitReasonCode
+- **contact**: Address1, Address2, Address3, Address4, Country, EmailAddress, Postcode
+- **compensation**: AEOptOutDate, AdditionalVoluntaryContributionsAmount, AssessmentCode, DeferralDate, EmployeeContributionsAmount, EmployerContributionsAmount, EventCode, EventDate, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount
+- **gov_id**: NationalInsuranceNumber
+- **special_category**: BirthDate, Gender
 
-Agree lawful basis, retention and the supplier's data processing terms before go-live. Transport must be encrypted (sftp).
+Workday domains that guard them (Get only): Person Data: Home Address, Reports: Pay Calculation Results for Worker (Results), Custom Object: UK Pension Enrolment, Public Reporting Items, Worker Data: Current Staffing Information, Worker Data: Terminations, Person Data: Work Email, Person Data: Government IDs, Person Data: Reporting Gender, Person Data: Date of Birth.
+Transport: sftp with pgp payload encryption (key owner: Payroll systems lead (holds the provider's public key; rotates on the provider's notice)).
+The machine-readable summary is `out/security/summary.json`.
+
+Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
 ## 8. Error handling (functional)
 - Workers missing a mandatory value are reported on the integration event with the field name; the file is still sent for everyone else unless the supplier rejects partial files.

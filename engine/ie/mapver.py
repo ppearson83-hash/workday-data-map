@@ -7,7 +7,7 @@ import functools, gzip, hashlib, json, os
 from .catalog import DATA, REPO
 
 BUNDLE = os.path.join(REPO, 'mcp', 'data', 'map.json.gz')
-READS = ('columns.parquet', 'tables.parquet', 'apis.parquet')   # what ie/catalog.py opens
+READS = ('columns.parquet', 'tables.parquet', 'apis.parquet', 'domains.parquet')   # what ie/catalog.py opens
 
 
 def sha256(path):

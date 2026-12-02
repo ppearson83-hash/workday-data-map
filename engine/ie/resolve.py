@@ -120,7 +120,7 @@ def resolve(spec, concepts, decisions=None):
             src = None
             if spec_src:
                 src, match = spec_src, 'spec'
-            elif d:
+            elif d and d.get('source'):   # an entry that only sets security or a transform keeps the resolved source
                 match = 'decision'
                 src = dict(d.get('source') or {})
                 if src.get('kind') == 'workday' and not src.get('table'):

@@ -283,7 +283,13 @@
        "account_number",
        "routing",
        "currency",
-       "is_default"
+       "is_default",
+       "valid_from",
+       "valid_to",
+       "created_by",
+       "created_at",
+       "approved_by",
+       "approved_at"
       ]
      }
     ]

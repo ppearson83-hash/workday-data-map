@@ -1,0 +1,87 @@
+{
+ "contract_version": "1.0",
+ "idempotency_key": "payroll_result:2b9e7d10-5c3a-4f8e-a1b2-7c6d5e4f3a21:v1",
+ "export_id": "FLZROCUPI33BDL",
+ "supersedes": null,
+ "header": {
+  "company_code": "DEMO-US",
+  "accounting_date": "2026-11-30",
+  "period": "2026-11",
+  "journal_source": "payroll",
+  "source_document": {
+   "kind": "pay_run",
+   "id": "2b9e7d10-5c3a-4f8e-a1b2-7c6d5e4f3a21",
+   "number": "PAY-2026-11-B"
+  },
+  "base_currency": "USD",
+  "memo": "Payroll cost, November pay run B (imported results, FIN-013)",
+  "reverses_export_id": null,
+  "posted_by_type": "integration"
+ },
+ "lines": [
+  {
+   "line_no": 1,
+   "account": "6000",
+   "debit": "50000.00",
+   "credit": "0.00",
+   "description": "Gross salaries",
+   "dimensions": {
+    "cost_center": "CC100"
+   }
+  },
+  {
+   "line_no": 2,
+   "account": "6000",
+   "debit": "30000.00",
+   "credit": "0.00",
+   "description": "Gross salaries",
+   "dimensions": {
+    "cost_center": "CC200"
+   }
+  },
+  {
+   "line_no": 3,
+   "account": "6010",
+   "debit": "3825.00",
+   "credit": "0.00",
+   "description": "Employer payroll taxes",
+   "dimensions": {
+    "cost_center": "CC100"
+   }
+  },
+  {
+   "line_no": 4,
+   "account": "6010",
+   "debit": "2295.00",
+   "credit": "0.00",
+   "description": "Employer payroll taxes",
+   "dimensions": {
+    "cost_center": "CC200"
+   }
+  },
+  {
+   "line_no": 5,
+   "account": "2100",
+   "debit": "0.00",
+   "credit": "60000.00",
+   "description": "Net pay payable",
+   "dimensions": {}
+  },
+  {
+   "line_no": 6,
+   "account": "2110",
+   "debit": "0.00",
+   "credit": "20000.00",
+   "description": "Employee withholdings payable",
+   "dimensions": {}
+  },
+  {
+   "line_no": 7,
+   "account": "2120",
+   "debit": "0.00",
+   "credit": "6120.00",
+   "description": "Employer payroll taxes payable",
+   "dimensions": {}
+  }
+ ]
+}
