@@ -270,3 +270,13 @@ test('masters: blank grouped rows are skipped and counted, half-filled rows are 
   assert.equal(ok.status, 'ok');
   assert.equal(ok.steps[0].applied.create, 1);
 });
+
+test('open items: sides, credit notes and rejects, with no values in the reject report', async () => {
+  const { planOpenItems } = await import('../src/openitems.js');
+  const kind = { account_type: 'Vendor', sign: -1, fields: { party: 'supplier.id', document: 'invoiceNumber', date: 'invoiceDate', amount: 'openAmount', signed_amount: 'invoiceAmountWithSign' } };
+  const row = (n, wid, open, signed, date = '2026-03-31') => ({ invoiceNumber: n, supplier: { id: wid, descriptor: 'Secret Name' }, invoiceDate: date, openAmount: { value: open }, invoiceAmountWithSign: { value: signed } });
+  const { lines, rejects } = planOpenItems(kind, [row('SINV-1', 'w1', '100.10', '500'), row('SADJ-2', 'w1', '40', '-40'), row('SINV-3', 'nobody', '5', '5'), row('SINV-1', 'w1', '1', '1'), row('SINV-4', 'w1', '0', '9'), row('SINV-5', 'w1', '9', '9', 'soon')], new Map([['w1', 'S-1']]), '2000');
+  assert.deepEqual(lines.map(l => [l.accountNumber, l.documentNumber, l.amountCents, l.control]), [['S-1', 'SINV-1', -10010, '2000'], ['S-1', 'SADJ-2', 4000, '2000']]);
+  assert.deepEqual(rejects, { unknown_party: 1, duplicate_document: 1, zero_open_amount: 1, bad_date: 1 });
+  assert.ok(!JSON.stringify(rejects).includes('Secret'));
+});

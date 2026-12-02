@@ -1,0 +1,96 @@
+// Open supplier and customer invoices: the unpaid items Workday still expects to settle.
+// The ledger history already carries their value on the payables and receivables control accounts, so each
+// open item is posted against its supplier or customer with the SAME control account as the balancing
+// account. The general ledger nets to zero and stays equal to Workday; the sub-ledgers gain the open items.
+import { extract } from './workday.js';
+import { getPath, code, cents } from './transforms.js';
+import { packageXml, packageFile, runPackage } from './setup.js';
+
+const blank = v => v == null || v === '';
+const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+const q = s => `'${String(s).replace(/'/g, "''")}'`;
+
+// Pure: turn source rows into journal lines, or reject them with a reason code. No values leave in rejects.
+export function planOpenItems(kind, rows, parties, controlAccount) {
+  const f = kind.fields, lines = [], rejects = {}, seen = new Set();
+  const reject = c => { rejects[c] = (rejects[c] || 0) + 1; };
+  for (const r of rows) {
+    const party = parties.get(String(getPath(r, f.party) ?? ''));
+    const doc = code(getPath(r, f.document), 20), date = String(getPath(r, f.date) ?? '').slice(0, 10);
+    let open, signed;
+    try { open = Math.abs(cents(getPath(r, f.amount))); signed = f.signed_amount ? cents(getPath(r, f.signed_amount)) : 1; } catch { reject('not_a_number'); continue; }
+    if (!party) { reject('unknown_party'); continue; }
+    if (blank(doc)) { reject('no_document_number'); continue; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { reject('bad_date'); continue; }
+    if (!open) { reject('zero_open_amount'); continue; }
+    if (seen.has(doc)) { reject('duplicate_document'); continue; }
+    seen.add(doc);
+    // kind.sign is the side of a normal invoice (-1 payable, +1 receivable); a credit note flips it.
+    lines.push({ accountType: kind.account_type, accountNumber: party, postingDate: date, documentNumber: doc, amountCents: kind.sign * (signed < 0 ? -1 : 1) * open, control: controlAccount });
+  }
+  return { lines, rejects };
+}
+
+async function postedDocs(bc, docs) {
+  const found = new Map();
+  for (const part of chunk(docs, 15)) {
+    const rows = await bc.list('generalLedgerEntries', { filter: part.map(d => `documentNumber eq ${q(d)}`).join(' or '), select: 'documentNumber,accountNumber,debitAmount,creditAmount' });
+    for (const e of rows) { const m = found.get(e.documentNumber) || { entries: 0, net: 0 }; m.entries++; m.net += cents(e.debitAmount) - cents(e.creditAmount); found.set(e.documentNumber, m); }
+  }
+  return found;
+}
+
+export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } = {}) {
+  const o = cfg.open_items;
+  if (!o?.kinds?.length) throw new Error('no open items are configured (open_items.kinds)');
+  await bc.useCompany();
+  const params = { ...(cfg.params || {}), ...extra };
+  const accounts = await extract(wd, cfg.setup.accounts.source, params);
+  const report = { mode: apply ? 'apply' : 'dry_run', kinds: [] };
+  const all = [], tables = [];
+  for (const kind of o.kinds) {
+    const step = { kind: kind.id };
+    report.kinds.push(step);
+    const control = accounts.filter(a => String(getPath(a, cfg.setup.accounts.name || 'accountName')).trim() === kind.control_account_name).map(a => code(getPath(a, cfg.setup.accounts.number || 'identifier'), 20));
+    if (control.length !== 1) { step.status = 'no_single_control_account'; step.matches = control.length; report.status = 'stopped'; return report; }
+    const partyRows = await extract(wd, kind.parties.source, params);
+    const parties = new Map(partyRows.filter(r => !blank(getPath(r, kind.parties.id)) && !blank(getPath(r, kind.parties.number))).map(r => [String(getPath(r, kind.parties.id)), code(getPath(r, kind.parties.number), 20)]));
+    const rows = await extract(wd, kind.source, params);
+    const { lines, rejects } = planOpenItems(kind, rows, parties, control[0]);
+    const inBc = new Set((await bc.list(kind.bc_resource, { select: 'number' })).map(p => p.number));
+    const notLoaded = lines.filter(l => !inBc.has(l.accountNumber)).length;
+    if (notLoaded) rejects.party_not_in_business_central = notLoaded;
+    Object.assign(step, { source: rows.length, lines: lines.length, open_total: lines.reduce((s, l) => s + Math.abs(l.amountCents), 0) / 100, rejects });
+    if (Object.keys(rejects).length) { step.status = 'rejected'; report.status = 'stopped'; return report; }
+    all.push(...lines);
+    const used = [...new Set(lines.map(l => l.accountNumber))];
+    tables.push({ id: kind.group_table.id, name: kind.group_table.name, rows: [{ Code: o.posting_group, [kind.group_table.account_field]: control[0] }] },
+      { id: kind.party_table.id, name: kind.party_table.name, rows: used.map(n => ({ 'No.': n, [kind.party_table.group_field]: o.posting_group })) });
+  }
+  const done = await postedDocs(bc, all.map(l => l.documentNumber));
+  const todo = all.filter(l => !done.has(l.documentNumber));
+  report.lines = all.length; report.already_posted = all.length - todo.length;
+  const verify = async () => { const p = await postedDocs(bc, all.map(l => l.documentNumber)); return { documents_posted: p.size, ledger_net: [...p.values()].reduce((s, m) => s + m.net, 0) / 100, wrong_entry_count: [...p.values()].filter(m => m.entries !== 2).length }; };
+  if (!todo.length) { report.check = await verify(); report.status = all.length ? 'already_posted' : 'empty'; return report; }
+  if (!apply) { report.status = 'would_post'; return report; }
+
+  report.package = await runPackage(bc, o.package_code, packageFile(packageXml(o.package_code, tables)));
+  if (report.package.import_status !== 'Completed' || report.package.apply_status !== 'Completed' || report.package.errors) { report.status = 'setup_failed'; return report; }
+  let journal = await bc.findByKey('journals', 'code', o.journal_code);
+  if (!journal) journal = await bc.create('journals', { code: o.journal_code, displayName: 'Workday open items' });
+  const stale = await bc.list(`journals(${journal.id})/journalLines`, { select: 'id' });
+  await bc.batch(stale.map(old => ({ method: 'DELETE', path: `journalLines(${old.id})` })));
+  await bc.batch(todo.map(l => ({ method: 'POST', path: `journals(${journal.id})/journalLines`, body: {
+    accountType: l.accountType, accountNumber: l.accountNumber, postingDate: l.postingDate, documentNumber: l.documentNumber, externalDocumentNumber: l.documentNumber,
+    amount: l.amountCents / 100, description: 'Workday open item', balanceAccountType: 'G/L Account', balancingAccountNumber: l.control,
+  } })));
+  // Last gate before posting, which cannot be undone: the batch must hold exactly what was planned.
+  const staged = await bc.list(`journals(${journal.id})/journalLines`, { select: 'accountNumber,amount,balancingAccountNumber' });
+  const sum = ls => ls.reduce((s, l) => s + l, 0);
+  if (staged.length !== todo.length || sum(staged.map(l => cents(l.amount))) !== sum(todo.map(l => l.amountCents)) || staged.some(l => !l.balancingAccountNumber)) { report.status = 'batch_differs'; report.staged = staged.length; return report; }
+  await bc.action('journals', journal.id, 'post');
+  report.posted = todo.length;
+  report.check = await verify();
+  report.status = report.check.documents_posted === all.length && report.check.ledger_net === 0 && !report.check.wrong_entry_count ? 'posted' : 'posted_differs';
+  return report;
+}
