@@ -156,3 +156,106 @@ def test_partial_month_and_stopped_history():
     hist = {m: 100 for m in model.months_back("2026-05", 17)}
     f = model.forecast(hist, "2026-11")
     assert f["level_shift"] and f["total"] < 600  # stopped six months ago, not still running
+
+
+# ---- Flex Credits (USE-009) ----
+from usage import credits
+
+
+@pytest.fixture(autouse=True)
+def _example_card(monkeypatch):
+    monkeypatch.delenv("USAGE_RATECARD", raising=False)
+    credits.load_card()
+
+
+def test_rate_card_api_rate_and_meters():
+    assert credits.CARD["illustrative"]  # Workday's card is private; tests use the example
+    assert credits.credits_for("api_requests", 25000) == 250  # example: 100 per 10,000
+    assert credits.credits_for("payroll_missing_data", 100) == 40  # example: 4 per 10 records
+    assert credits.meter_for("Recruiting Agent", {}) == "recruiting_grade"
+    assert credits.meter_for("Sample Expense Agent", {}) is None
+
+
+def test_credits_allowance_first_then_charged(cap):
+    m = model.build_model(cap, contract={"api_allowance_calls": 100000, "pool_credits": 1000})
+    c = m["credits"]
+    api = next(l for l in c["lines"] if l["meter"] == "api_requests")
+    calls = sum(api["units"])
+    assert calls > 100000
+    assert sum(api["point"]) == pytest.approx((calls - 100000) / 10000 * 100, rel=0.02)
+    assert api["point"][0] == 0  # first month fits in the allowance
+    assert c["api_allowance"]["basis"] == "contract"
+
+
+def test_burn_down_runout_and_alerts(cap):
+    m = model.build_model(cap, contract={"api_allowance_calls": 0, "pool_credits": 500, "price_per_credit": 2, "currency": "USD",
+                                         "agent_meters": {"Sample Expense Agent": "selfservice_action"}})
+    c = m["credits"]
+    assert c["runout"]["point"] and c["runout"]["high"] <= c["runout"]["point"]
+    assert [a["threshold"] for a in c["alerts"] if a["case"] == "point"] == [0.5, 0.8, 1.0]
+    assert c["money"]["year_point"] == c["year"]["point"] * 2
+    assert any(l["meter"] == "selfservice_action" for l in c["lines"]) and not c["unmapped_agents"]
+    assert "4. Flex Credits" in page.render(m)
+
+
+def test_credits_without_report_or_pool(cap):
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    c = model.build_model(c0)["credits"]
+    assert not any(l["meter"] == "api_requests" for l in c["lines"])
+    assert any("not in the plan" in n for n in c["notes"]) and any("No credit pool" in n for n in c["notes"])
+    assert c["unmapped_agents"][0]["agent"] == "Sample Expense Agent"
+
+
+def test_review_fixes_contract_edge_cases():
+    import copy
+    import pytest
+    from usage import synthetic
+    from usage.credits import plan
+    from usage.model import build_model
+    cap = copy.deepcopy(synthetic.build())
+    cap.pop("headcount", None)
+    m = build_model(cap, contract={"headcount": 100})
+    assert m["api"]["headcount"] == 100
+    # no API history at all: agents still planned over 12 months
+    m2 = build_model(copy.deepcopy(synthetic.build()))
+    m2["api"]["calls_forecast"] = None
+    m2["api"]["proxy_forecast"] = {"months": []}
+    from usage.credits import agent_monthly
+    agents = sorted(agent_monthly(m2))
+    assert agents
+    p = plan(m2, {"pool_credits": 1, "agent_meters": {agents[0]: "selfservice_action"}})
+    assert len(p["months"]) == 12 and p["year"]["point"] > 0
+    with pytest.raises(ValueError):
+        plan(m2, {"agent_meters": {agents[0]: "nope"}})
+    # explicit zero allowance is a contract figure, not unknown
+    p0 = plan(build_model(copy.deepcopy(synthetic.build())), {"api_allowance_calls": 0})
+    assert p0["api_allowance"] == {"calls": 0, "basis": "contract"}
+
+
+def test_build_refuses_contract_output_in_repo(tmp_path):
+    import pytest
+    from usage.build import ROOT, main
+    import json as _json
+    from usage import synthetic
+    c = tmp_path / "c.json"
+    c.write_text('{"pool_credits": 5}')
+    cap = tmp_path / "cap.json"
+    cap.write_text(_json.dumps(synthetic.build()))
+    with pytest.raises(SystemExit):
+        main([str(cap), "--out", str(ROOT / "docs/_x"), "--contract", str(c)])
+
+
+def test_private_card_loaded_and_page_marks_example(tmp_path, cap):
+    import json as _json
+    card = _json.loads(credits.EXAMPLE.read_text())
+    card.update(illustrative=False, version="vTEST")
+    card["meters"][0]["credits"] = 7
+    p = tmp_path / "card.json"
+    p.write_text(_json.dumps(card))
+    credits.load_card(p)
+    assert credits.credits_for("api_requests", 10000) == 7
+    html = page.render(model.build_model(cap))
+    assert "vTEST" in html and "Illustrative rates" not in html
+    credits.load_card()
+    assert "Illustrative rates" in page.render(model.build_model(cap))

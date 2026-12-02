@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-285 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+290 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4889,6 +4889,22 @@ P1 · value 5 · effort M · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: USE-001. Evidence: usage/README.md
 
+### USE-009 Flex Credit forecast and burn-down against the pool
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Customers cannot see how many Flex Credits their API calls and agents will use, or when their pool runs out.
+
+**Outcome.** usage/credits.py turns the API forecast (calls above the allowance) and agent use (each agent at its meter) into credits per month with a range, a burn-down against the pool, a run-out month, alerts at 50/80/100% and cost when a price is given. Workday's rate card is kept private and passed in with --ratecard; the repo holds only an illustrative example.
+
+**Acceptance criteria**
+
+- [ ] The page names the rate card version, and says when rates are illustrative
+- [ ] Pool, allowance and price come from a private contract file
+- [ ] Agent meters without a match are listed, not guessed
+
+Personas: cfo, cio, caio. From wishes: . Depends on: USE-005. Evidence: usage/README.md
+
 ### USE-004 Base use against AI use
 
 P1 · value 4 · effort S · build · status done
@@ -4918,6 +4934,34 @@ P1 · value 4 · effort S · build · status proposed
 
 Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.md
 
+### USE-010 Is this agent worth it: credits against time saved per agent
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.
+
+**Outcome.** For each available agent, yearly credits (process volume x meter rate) against time value from the levers, as a proposal per agent.
+
+**Acceptance criteria**
+
+- [ ] Each agent cites its meter and the process volume it uses
+
+Personas: caio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.md
+
+### USE-011 API diet: credits each integration fix would save
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** The biggest API users and failing reruns are invisible as credit cost.
+
+**Outcome.** Top API names and clients from the API Activity Report and integration runs, priced in credits, with the saving from change-only loads, less polling and fixing failing integrations.
+
+**Acceptance criteria**
+
+- [ ] Savings are ranges with a basis
+
+Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.md
+
 ### USE-007 Price idle modules from the order form
 
 P2 · value 4 · effort S · build · status proposed
@@ -4932,6 +4976,34 @@ P2 · value 4 · effort S · build · status proposed
 - [ ] Unmapped SKUs are listed
 
 Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
+
+### USE-012 Renewal pack: unused modules and the right credit pool
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** At renewal customers neither know what they do not use nor how big a pool to buy.
+
+**Outcome.** One page combining idle modules, falling areas and the credit forecast with a recommended pool size and its range.
+
+**Acceptance criteria**
+
+- [ ] Pool recommendation states the range and the case used
+
+Personas: cfo, ceo. From wishes: . Depends on: USE-009, USE-007. Evidence: usage/README.md
+
+### USE-013 Daily credit meter and spike alerts on the tenant timeline
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** Credit spikes (a new integration, an agent going live) are seen only at month end.
+
+**Outcome.** Daily credits used from the snapshots, month-on-month change, and an alert row on the tenant timeline when a meter jumps.
+
+**Acceptance criteria**
+
+- [ ] Alerts name the meter and the source rows
+
+Personas: cio, cfo. From wishes: . Depends on: USE-009, USE-006. Evidence: usage/README.md
 
 ### USE-008 Active users per area and report runs on the heat map
 
