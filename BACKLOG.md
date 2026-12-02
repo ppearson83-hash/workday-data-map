@@ -3060,7 +3060,7 @@ Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, CHRO-16. Depends on: n
 
 ### ASM-003 Enforce privacy controls for pay equity and special-category checks
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** Pay equity checks use gender and ethnicity; individual results must never be exposed.
 

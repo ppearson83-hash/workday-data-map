@@ -1663,7 +1663,7 @@
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
