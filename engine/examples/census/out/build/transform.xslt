@@ -65,7 +65,15 @@
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 6 AnnualSalary <- Total Base Pay Annualized - Amount -->
+      <!-- 6 Gender <- Gender -->
+      <xsl:call-template name="cell"><xsl:with-param name="v">
+          <xsl:variable name="v0" select="string((wd:gender/@wd:Descriptor | wd:gender[not(@wd:Descriptor)])[1])"/>
+          <xsl:variable name="v1" select="normalize-space($v0)"/>
+          <xsl:variable name="v2"><xsl:choose><xsl:when test="string($v1) = 'Male'"><xsl:value-of select="'M'"/></xsl:when><xsl:when test="string($v1) = 'M'"><xsl:value-of select="'M'"/></xsl:when><xsl:when test="string($v1) = 'Female'"><xsl:value-of select="'F'"/></xsl:when><xsl:when test="string($v1) = 'F'"><xsl:value-of select="'F'"/></xsl:when><xsl:otherwise><xsl:value-of select="''"/></xsl:otherwise></xsl:choose></xsl:variable>
+          <xsl:value-of select="$v2"/>
+        </xsl:with-param></xsl:call-template>
+      <xsl:value-of select="','"/>
+      <!-- 7 AnnualSalary <- Total Base Pay Annualized - Amount -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:annual_salary/@wd:Descriptor | wd:annual_salary[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>

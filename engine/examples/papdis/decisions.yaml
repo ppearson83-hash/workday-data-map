@@ -21,10 +21,7 @@ fields:
     transform:
       - {op: trim}
       - {op: map, values: {Male: M, Female: F, M: M, F: F}, else: ""}
-    note: >
-      Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday's Reporting Gender
-      exists for binary-only statutory reporting, so use it, falling back to Gender. Any other value is sent blank
-      and listed as an exception for HR to set Reporting Gender; the provider rejects that row until fixed.
+    note: "Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome)."
   exit_date:
     source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
     transform: [{op: date, to: YYYY-MM-DD}]

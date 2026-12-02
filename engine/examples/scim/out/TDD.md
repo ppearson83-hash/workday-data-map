@@ -109,6 +109,7 @@ Either (a) a report prompt such as 'changed since' fed with the job's stored las
 ## 9. Test results (automated, synthetic data)
 - Rows: 6; JSON output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **n/a (no XSLT for this format)**
+- DEC-004 (exception) on active: 1 of 6 people affected
 - row 4 · active: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.json`, `out/test/test_report.json`.
