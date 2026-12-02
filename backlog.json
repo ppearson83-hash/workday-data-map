@@ -3466,7 +3466,7 @@
     "TB-004"
    ],
    "evidence": "discovery run 46853947907: job reads not authorized",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -4130,7 +4130,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8652,7 +8652,7 @@
     "PSA-020"
    ],
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
