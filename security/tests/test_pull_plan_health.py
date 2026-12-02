@@ -98,6 +98,8 @@ QUERIES = [
     ({'tool': 'tenant_run_report', 'args': {'owner': 'someone', 'report': 'TH_Integration_Messages_RaaS'}},
      ['report:TH_Integration_Messages_RaaS']),
     ({'tool': 'tenant_rest_get', 'args': {'path': '/staffing/v6/workers'}}, ['rest:staffing/v6/workers']),
+    ({'tool': 'tenant_rest_get', 'args': {'service': 'staffing', 'version': 'v6', 'resource': 'workers'}},
+     ['rest:staffing/v6/workers']),
     (None, []),
 ]
 

@@ -30,6 +30,13 @@
       "reason": "MAP-004 provenance tag on the same Finance BP-type rows (source_note above): the contract value 'tenant' says the row exists because a tenant has that BP type. It carries no tenant value; the groups stay dropped. kb/provenance.check_published fails any tenant tag outside Finance."
     },
     {
+      "rule": "tenant_provenance",
+      "file": "*data/sod_matrix.*",
+      "field": "bp_source",
+      "match": "^(tenant|docs, tenant)$",
+      "reason": "SEC-009 provenance tag on the same Finance BP-type rows as data/processes (MAP-004): 'tenant' says a tenant has that Workday-delivered BP type. The matrix publishes no tenant group names: its groups come from Workday docs or are inferred (initiate_source, approve_source), and rows known only from a tenant have no groups."
+    },
+    {
       "rule": "row_count",
       "file": "*data/manifest.json",
       "field": "rows",

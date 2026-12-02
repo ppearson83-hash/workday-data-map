@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Read a migrate request's sealed result: migrate/tools/fetch_run.sh <run_id> <dir>
+# <run_id> is the migrate-run workflow's run (SEC-034), which starts after the branch push's migrate run.
 # Results can carry tenant records, so the workflow seals every one (timeline/seal.sh) and prints
 # it to the job log as base64. This unseals it with the private key (TIMELINE_KEY, kept in the private store,
 # default /mnt/project-files/tenant-captures/.keys/timeline_key.pem) into <dir>/result.json. Never commit the result.
