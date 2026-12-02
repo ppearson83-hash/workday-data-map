@@ -176,6 +176,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Map tab (macro to micro visual)
+- One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
+- A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
+- DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
+- Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
 ## Shared design system (AI-030, 2026-12-02)
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
@@ -240,6 +245,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets cap a file at 25 MiB, so DuckDB's 35 MB .wasm can't be self-hosted there: keep it on jsDelivr at a pinned URL and check its sha256 in the page before use. The module and worker are small enough to self-host (vendor/duckdb).
 - Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
 - In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
+
+## GitHub Actions minutes ran out (2026-12-02)
+
+- A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
+- When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Checks came back about six hours later, once the account owner fixed billing. Item AI-031 is the lasting fix.
+- Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
 
 ## Keeping real people out of sample files (SEC-022)
 
