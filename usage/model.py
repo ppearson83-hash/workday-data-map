@@ -123,7 +123,7 @@ def heat_map(cap: dict, n_months: int = 24) -> dict:
     # Processes whose type has no functional area still count, so the heat map does not hide work.
     for extra in sorted(set(counts) - set(names)):
         series = [counts[extra][m] for m in months]
-        out.append({"area": extra, "enabled": None, "status": "Not in functional area list", "description": "", "state": "in_use" if sum(series) else "idle",
+        out.append({"area": extra, "enabled": None, "status": "Not in functional area list", "description": "", "state": "in_use" if sum(series[-12:]) else "idle",
                     "series": series, "events_12m": sum(series[-12:]), "process_types": has_types.get(extra, 0), "types_used_12m": len(types_used[extra]),
                     "top_types": [t for t, _ in types_used[extra].most_common(5)], "usage_metrics_defined": 0})
     order = {"in_use": 0, "falling": 1, "idle": 2, "no_processes": 3, "off": 4}
@@ -172,7 +172,7 @@ def ai_usage(cap: dict, n_months: int = 24) -> dict:
     for r in rows(cap, "countOfAllAgentSessionsByDay"):
         m = month_of(r.get("agentSessionStartDate") or r.get("agentSessionStartTime"))
         if m:
-            sessions[m] += int(_num(r.get("countOfAgentSessions")) or 1)
+            sessions[m] += int(_num(r.get("countOfAgentSessions"))) if "countOfAgentSessions" in r else 1
             users[_d(r.get("agent"))] += int(_num(r.get("countOfUniqueUsers")))
     regs = {_d(r.get("agent")): r for r in rows(cap, "allAgentRegistrations")}
     agents = []
@@ -211,7 +211,8 @@ def forecast(history: dict[str, float], start: str, horizon: int = 12, z: float 
         return {"months": [], "point": [], "low": [], "high": [], "total": 0, "total_low": 0, "total_high": 0,
                 "confidence": "none", "method": "no history", "notes": ["No history to forecast from."]}
     # fill gaps with zero between first and last month
-    full = months_back(months[-1], (int(months[-1][:4]) - int(months[0][:4])) * 12 + int(months[-1][5:]) - int(months[0][5:]) + 1)
+    end = max(months[-1], start)  # months with no rows up to `start` are zero, not missing
+    full = months_back(end, (int(end[:4]) - int(months[0][:4])) * 12 + int(end[5:]) - int(months[0][5:]) + 1)
     y = [float(history.get(m) or 0) for m in full]
     n, notes = len(y), []
     seasonal = {i: 1.0 for i in range(1, 13)}
@@ -283,7 +284,7 @@ def api_usage(cap: dict) -> dict:
     for r in rows(cap, "PCCActivityMonthlyTotalAPICount"):
         ym = str(r.get("yearMonth") or "")
         m = re.match(r"(\d{4})-?(\d{2})", ym)
-        if m:
+        if m and f"{m[1]}-{m[2]}" <= last:  # the current month is partial
             auth[f"{m[1]}-{m[2]}"] = auth.get(f"{m[1]}-{m[2]}", 0) + _num(r.get("totalCount"))
     top_names = [{"rank": int(_num(r.get("rank"))), "api": r.get("APIName"), "transport": _d(r.get("transport")),
                   "requests": _num(r.get("requestCount"))} for r in rows(cap, "APIActivityReport_Top10APINames")]

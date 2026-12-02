@@ -134,3 +134,25 @@ def test_sources_and_levers_are_valid():
     assert {s["status"] for s in src["sources"]} <= {"verified", "empty_in_demo", "needs_parameter"}
     lev = json.loads((ROOT / "usage/levers.json").read_text())
     assert len({l["id"] for l in lev["levers"]}) == len(lev["levers"])
+
+
+def test_rolling_api_report_not_double_counted(tmp_path):
+    import gzip
+    dirs = []
+    for i, v in enumerate((500000, 520000)):
+        d = tmp_path / f"snap{i}"; d.mkdir()
+        with gzip.open(d / "api.jsonl.gz", "wt") as f:
+            f.write(json.dumps({"yearMonth": "2026-09", "totalCount": v}) + "\n")
+        (d / "manifest.json").write_text(json.dumps({"captured_at": f"2026-12-0{i + 1}T05:00:00Z", "items": [
+            {"name": "api_activity_monthly", "status": "ok", "file": "api.jsonl.gz"}]}))
+        dirs.append(d)
+    cap = collect(dirs)
+    assert model.api_usage(cap)["authoritative"] == {"2026-09": 520000}  # latest snapshot wins
+
+
+def test_partial_month_and_stopped_history():
+    cap = {"captured_at": "2026-12-02T00:00:00Z", "PCCActivityMonthlyTotalAPICount": {"rows": [{"yearMonth": "2026-12", "totalCount": 30}]}}
+    assert model.api_usage(cap)["authoritative"] == {}
+    hist = {m: 100 for m in model.months_back("2026-05", 17)}
+    f = model.forecast(hist, "2026-11")
+    assert f["level_shift"] and f["total"] < 600  # stopped six months ago, not still running

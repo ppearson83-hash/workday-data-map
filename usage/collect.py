@@ -18,6 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccountSignons", "WQLRaaSUsage_Daily",
           "countOfAllAgentSessionsByDay", "workdayUsageMetrics", "PCCActivityMonthlyTotalAPICount"}
+# Rolling sources re-report the same period in every snapshot: the latest snapshot wins per natural key.
+NATURAL_KEYS = {"PCCActivityMonthlyTotalAPICount": ("yearMonth",),
+                "WQLRaaSUsage_Daily": ("date", "source", "mode", "status", "environment"),
+                "countOfAllAgentSessionsByDay": ("agent", "agentSessionStartDate")}
 # daily snapshot names (timeline/requests/daily.json) -> source alias
 SNAPSHOT_NAMES = {"functional_areas": "allFunctionalAreas", "all_business_process_types": "allBusinessProcessTypes",
                   "bp_events": "businessProcessTransactions", "integration_events": "allIntegrationEvents", "sign_ons": "allSystemAccountSignons",
@@ -74,7 +78,12 @@ def collect(dirs: list[Path]) -> dict:
         man = json.loads((d / "manifest.json").read_text())
         stamps.append(man.get("captured_at") or max((i.get("captured_at") or "" for i in man.get("items", [])), default=""))
         for alias, rs in read_dir(d).items():
-            if alias in EVENTS and alias in cap:
+            if alias in NATURAL_KEYS:
+                key = lambda r: json.dumps([r.get(k) for k in NATURAL_KEYS[alias]], sort_keys=True)
+                merged = {key(r): r for r in (cap.get(alias) or {}).get("rows", [])}
+                merged.update({key(r): r for r in rs})
+                cap[alias] = {"rows": list(merged.values())}
+            elif alias in EVENTS and alias in cap:
                 seen = {(r.get("workdayID"), r.get("metricDate")) for r in cap[alias]["rows"]}
                 cap[alias]["rows"] += [r for r in rs if (r.get("workdayID"), r.get("metricDate")) not in seen or not r.get("workdayID")]
             else:
