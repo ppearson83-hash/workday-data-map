@@ -246,3 +246,27 @@ test('history guards: bad period ranges, documents without the prefix, and a bat
   const again = await loadPeriod(bc, '2021-10', lines, { grain: 'journal', doc_prefix: 'WD' }, { knownAccounts: new Set(['1000', '2000']) });
   assert.equal(again.status, 'posted'); assert.equal(fake.db.generalLedgerEntries.length, 2);
 });
+
+test('masters: blank grouped rows are skipped and counted, half-filled rows are rejected, reports hold no values', async () => {
+  const { masters } = await import('../src/run.js');
+  const entity = { id: 'customer', source: { kind: 'inline', skip_blank: ['id', 'customer'], rows: [
+    { debit: 1 }, { id: 'C-1', customer: { descriptor: 'Acme' } }, { customer: { descriptor: 'No Id Ltd' } },
+  ] }, target: { resource: 'customers', key: 'number' }, fields: [
+    { dst: 'number', src: 'id', ops: [['code', 20], ['required', 'customer id']] },
+    { dst: 'displayName', src: 'customer.descriptor', ops: ['trim'] },
+  ] };
+  const fake = fakeBc();
+  const bc = client(fake); bc.useCompany = async () => {};
+  const dry = await masters({ bc, wd: {} }, { entities: [entity] }, {});
+  assert.equal(dry.status, 'has_rejects');
+  assert.equal(dry.steps[0].skipped_blank, 1);
+  assert.deepEqual(dry.steps[0].source_fields, ['customer', 'id']);
+  assert.ok(!JSON.stringify(dry).includes('Acme'));
+  const stopped = await masters({ bc, wd: {} }, { entities: [entity] }, { apply: true });
+  assert.equal(stopped.status, 'stopped');
+  assert.equal(stopped.steps[0].source_fields, undefined);
+  entity.source.rows.pop();
+  const ok = await masters({ bc, wd: {} }, { entities: [entity] }, { apply: true });
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.steps[0].applied.create, 1);
+});

@@ -59,9 +59,17 @@ export async function inspect({ bc }, { samples = false } = {}) {
 
 // Metadata only: WQL data source names and field names matching a search term.
 export async function discover({ wd }, { search, fields }) {
-  const ds = await wd.wqlDataSources(search);
-  const out = { search, data_sources: ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) })) };
-  if (fields) out.fields = (await wd.wqlFields(fields)).map(f => ({ alias: f.alias, name: f.descriptor, type: f.type?.descriptor || f.type }));
+  const out = { status: 'ok', searches: {} };
+  for (const term of String(search || '').split(',').map(t => t.trim()).filter(Boolean)) {
+    const ds = await wd.wqlDataSources(term);
+    out.searches[term] = ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) }));
+  }
+  // Field lists and data source filters for named sources (ids from a search), still metadata only.
+  for (const id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
+    out.fields ||= {}; out.filters ||= {};
+    try { out.fields[id] = (await wd.wqlFields(id)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
+    try { out.filters[id] = (await wd.wqlFilters(id)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
+  }
   return out;
 }
 
@@ -70,14 +78,22 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
-    const rows = await extract(wd, e.source, params(cfg, extra));
+    let rows = await extract(wd, e.source, params(cfg, extra));
+    // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
+    // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.
+    const before = rows.length;
+    const blank = [].concat(e.source.skip_blank || []);
+    if (blank.length) rows = rows.filter(r => blank.some(p => { const v = getPath(r, p); return v != null && v !== ''; }));
     const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
+    if (blank.length) step.skipped_blank = before - rows.length;
+    // Field names of the source rows (never values), so a new source can be mapped without printing records.
+    if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
     if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
       const done = await applyPlan(e, plan, bc);
-      step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.error}`) };
+      step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
       step.reconcile = await reconcileCounts(bc, e, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
@@ -114,7 +130,7 @@ export async function periodLines(wd, cfg, period, extra = {}) {
 // History, oldest period first. Stops at the first period that does not load and reconcile.
 export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false } = {}) {
   await bc.useCompany();
-  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control, periods: [] };
+  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control?.verified, periods: [] };
   const knownAccounts = new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number));
   const dimensionIds = Object.fromEntries((await bc.list('dimensions', { select: 'id,code' })).map(d => [d.code, d.id]));
   for (const period of periodsBetween(from || h.from, to || h.to)) {
@@ -123,7 +139,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     const r = await loadPeriod(bc, period, lines, h, { dimensionIds, knownAccounts, dryRun: !apply });
     const row = { period, status: r.status, source_lines: r.source_lines, journal_lines: r.journal_lines, debit: r.debit, problems: summarise(r.problems || []), differences: (r.differences || []).length };
     if (detail) { row.problem_detail = (r.problems || []).slice(0, 20); row.difference_detail = (r.differences || []).slice(0, 20); }
-    if (apply && h.control && ['posted', 'already_posted'].includes(r.status)) {
+    if (apply && h.control?.verified && ['posted', 'already_posted'].includes(r.status)) {
       const rec = await control(bc, wd, cfg, period);
       row.trial_balance = { status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length };
       if (detail) row.trial_balance.difference_detail = rec.differences.slice(0, 20);
