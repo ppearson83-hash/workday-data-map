@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
  },
  {
-  "number": 45,
-  "title": "Shared design system: tokens, charts, insight pattern (AI-030)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
- },
- {
   "number": 50,
   "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
   "state": "Ready for review",
@@ -78,9 +72,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/61"
  },
  {
-  "number": 62,
-  "title": "Run Finance security and control checks over a tenant capture (ASM-016)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/62"
+  "number": 63,
+  "title": "Hold the anonymous map MCP to public metadata (SEC-017)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/63"
  }
 ]

@@ -35,7 +35,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 5 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | proposed | yes |
 | 6 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | proposed | yes |
 | 7 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | proposed | yes |
-| 8 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | waits on SEC-005, MAP-012, ASM-016 |
+| 8 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | waits on SEC-005, MAP-012 |
 | 9 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | waits on SEC-005, AI-008 |
 | 10 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | waits on MAP-004 |
 | 11 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-026 |
@@ -176,7 +176,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 2 | PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | P0 | proposed | waits on PSA-001, AI-002 |
 | 3 | PSA-018 Publish the project-side reporting line: who approves time and staffing for whom | P1 | proposed | yes |
 | 4 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-001, PSA-002, PSA-004 |
-| 5 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on PSA-002, SEC-006, SEC-009, HR-003, ASM-016 |
+| 5 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on PSA-002, SEC-006, SEC-009, HR-003 |
 | 6 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, FIN-010, HR-003, FIN-019, FIN-020 |
 | 7 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003, PSA-001, SEC-005, SEC-004, AI-009 |
 | 8 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-001, PSA-003 |
@@ -199,7 +199,7 @@ Owns: `health/`, `backlog/health/`.
 |---|---|---|---|---|
 | 1 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | in_progress | yes |
 | 2 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
-| 3 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | proposed | waits on ASM-016, TH-001 |
+| 3 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | proposed | waits on TH-001 |
 | 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-001, TH-002, TH-018 |
 | 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004, TH-002 |
 | 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on ASM-005, SEC-007, TH-001 |
@@ -222,25 +222,24 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | P0 | in_progress | yes |
+| 1 | ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset | P0 | in_progress | yes |
 | 2 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on ASM-005, SEC-020 |
-| 3 | ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset | P0 | proposed | yes |
-| 4 | ASM-005 Create a private snapshot store off the public site | P1 | proposed | yes |
-| 5 | ASM-007 Version the benchmark library with a source tag on every threshold | P1 | proposed | yes |
-| 6 | ASM-020 Produce a one-page team sheet for each manager from the same extract and rules | P1 | proposed | yes |
-| 7 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-010, SEC-021 |
-| 8 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003, ASM-007, ASM-018, HR-018 |
-| 9 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-007, ASM-008 |
-| 10 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | proposed | waits on MAP-003, MAP-004 |
-| 11 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | proposed | waits on MAP-007 |
-| 12 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 13 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on MAP-007, PSA-015 |
-| 14 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-008, ASM-020, ASM-022 |
-| 15 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
-| 16 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-005, ASM-003 |
-| 17 | ASM-013 Import customer market pay data | P3 | proposed | yes |
-| 18 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
-| 19 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
+| 3 | ASM-005 Create a private snapshot store off the public site | P1 | proposed | yes |
+| 4 | ASM-007 Version the benchmark library with a source tag on every threshold | P1 | proposed | yes |
+| 5 | ASM-020 Produce a one-page team sheet for each manager from the same extract and rules | P1 | proposed | yes |
+| 6 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-010, SEC-021 |
+| 7 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003, ASM-007, ASM-018, HR-018 |
+| 8 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-007, ASM-008 |
+| 9 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | proposed | waits on MAP-003, MAP-004 |
+| 10 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | proposed | waits on MAP-007 |
+| 11 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
+| 12 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on MAP-007, PSA-015 |
+| 13 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-008, ASM-020, ASM-022 |
+| 14 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
+| 15 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-005, ASM-003 |
+| 16 | ASM-013 Import customer market pay data | P3 | proposed | yes |
+| 17 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
+| 18 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
 
 ## Integration engine
 
