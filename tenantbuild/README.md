@@ -24,8 +24,14 @@ The integration user needs Get and Put on the domain behind each operation (loca
 Information), and the API client needs the matching functional areas in its scope (Organizations and Roles; Jobs &
 Positions; Integration for `Get_References`). A missing one shows as "The task submitted is not authorized".
 
-Runs happen in GitHub Actions (workflow `tenant-build`) with the migration pipeline's credentials, because a cloud
-session has no tenant credentials. Push a new file under `requests/` on a branch that is not main:
+Runs happen in GitHub Actions with the migration pipeline's credentials, because a cloud session has no tenant
+credentials. Push a new file under `requests/` on a branch that is not main. Two workflows run (SEC-032):
+
+1. `tenant-build-request` runs the branch's code with no credentials: it finds the request, runs the offline tests
+   and hands the request file over.
+2. `tenant-build` then runs from main's workflow and main's code (client, `ops.json`, `demo_tenants`, the SEC-002
+   rules) with the credentials, on that request only. So new object code, new writes, templates, packages and data CSVs
+   are used live only after they merge, and a branch can't change the guard. Use the `tenant-build` run's id with `fetch_run.sh`.
 
 ```json
 {"command": "plan", "tenant": "<fingerprint>", "package": "foundation", "steps": ["locations"]}
