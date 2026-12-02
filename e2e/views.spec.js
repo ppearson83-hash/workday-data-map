@@ -50,7 +50,7 @@ test('every tab shows the same row counts as before the view registry', async ({
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'coverage', 'health', 'blueprint', 'sql']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real

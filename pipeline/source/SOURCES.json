@@ -6,5 +6,9 @@
   "workday_api_operations.csv": {
     "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
     "export_date": "2026-12-01"
+  },
+  "task_cards.json": {
+    "description": "MAP-022: the manager tasks that get a printable card (task -> bp_ids and the groups a manager typically holds); hand-written list, card content is generated",
+    "export_date": "2026-12-02"
   }
 }

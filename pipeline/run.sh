@@ -19,6 +19,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/process_model.py data
 # MAP-008: Workday table -> blueprint table, from the HR, PSA and Finance crosswalks (Processes tab target table)
 "$PY" pipeline/targets.py data
+# MAP-022: printable manager task cards from the map (pipeline/source/task_cards.json lists the tasks)
+"$PY" pipeline/task_cards.py data
 # Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
 # sourced thresholds, and a version bump for every change (backlog/health/catalogue_lock.json)
 "$PY" pipeline/health_govern.py

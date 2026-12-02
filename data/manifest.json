@@ -1,7 +1,12 @@
 {
   "manifest_version": 1,
-  "export_date": "2026-12-01",
+  "export_date": "2026-12-02",
   "sources": {
+    "task_cards.json": {
+      "sha256": "0328b5f31cdfdcf72260f705a409b8c9e439e6b0fd68413646c91284d49faea2",
+      "description": "MAP-022: the manager tasks that get a printable card (task -> bp_ids and the groups a manager typically holds); hand-written list, card content is generated",
+      "export_date": "2026-12-02"
+    },
     "workday_api_operations.csv": {
       "sha256": "568f06da8a9b469f60d8947e251a50eaa6d7bb978075293632aeb02ff6e76a98",
       "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
@@ -47,7 +52,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "1be4dddabbf7bed6d6a8bc23a11059f49dad61da120aefc69d26c7a9e69eb5b4",
+    "code_sha256": "4f8f9a5d934a98ad6d06c90fdc6243d37c7bb40e1c70535ff4d36655f94dda36",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -55,6 +60,7 @@
       "pipeline/processes.py",
       "pipeline/process_model.py",
       "pipeline/targets.py",
+      "pipeline/task_cards.py",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
