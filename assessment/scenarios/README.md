@@ -10,10 +10,12 @@ engine, and says what the change would mean for the organisation as a whole.
 | `remediation GAP` | the target median pay gap per grade and job family | ASM-PE-02 style category gaps | the yearly budget to reach the target, and the headline gap before and after |
 
 ```
-python3 assessment/scenarios/scenario.py extract.tsv span 6 --annotations annotations.json
-python3 assessment/scenarios/scenario.py extract.tsv range 0.9 1.1
-python3 assessment/scenarios/scenario.py extract.tsv remediation 0.02 --format json
+python3 assessment/scenarios/scenario.py extract.tsv span 6 --annotations annotations.json --guard-store ~/wdmap-private
+python3 assessment/scenarios/scenario.py extract.tsv range 0.9 1.1 --guard-store ~/wdmap-private
+python3 assessment/scenarios/scenario.py extract.tsv remediation 0.02 --format json --guard-store ~/wdmap-private
 ```
+
+Every command-line run goes through the differencing guard ([ASM-026](../guard/README.md)), so a figure that differs from one already published for the same extract by fewer than 5 people is held back.
 
 Each report opens with **Key insights** that say why the result matters, then the table behind them.
 
