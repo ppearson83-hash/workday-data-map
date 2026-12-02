@@ -64,5 +64,11 @@
   "title": "USE-013: daily credit meter and spike alerts",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/243"
+ },
+ {
+  "number": 244,
+  "title": "ASM-026: differencing guard across scenario runs; ASM-023 first pull request and column diff",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/244"
  }
 ]
