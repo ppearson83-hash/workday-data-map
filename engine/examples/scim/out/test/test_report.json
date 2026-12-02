@@ -1,8 +1,26 @@
 {
+  "map_version": "map-4483e601a0",
   "rows": 6,
   "runtime_vs_xslt": "n/a (no XSLT for this format)",
+  "catalog_check": [],
   "validation": {
-    "issues": [],
-    "records": 6
-  }
+    "format": "json",
+    "status": "fail",
+    "records": 6,
+    "issues": [
+      {
+        "row": 4,
+        "field": "active",
+        "error": "mandatory field is blank"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "decision": "DEC-004",
+      "field": "active",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
 }

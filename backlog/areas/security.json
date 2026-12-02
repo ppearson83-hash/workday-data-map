@@ -3,14 +3,15 @@
  "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
  "open_questions_for_owner": [
   "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
-  "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
+  "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
+  "Live tenant writes: until SEC-024 is built, do the two write tools on /live/mcp stay on for the demo tenant or get switched off, and which tenants do you name on the non-production list (is any customer or partner implementation tenant ever allowed to receive a write)?"
  ],
  "items": [
   {
    "id": "SEC-001",
    "title": "Write up the agent identity decision: agents act as the signed-in person",
    "type": "research",
-   "problem": "Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice.",
+   "problem": "Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice. Iteration 3: the decision is recorded, so this is no longer a blocker; the two open points now have their own items (the server-set agent marker in SEC-028, unattended jobs in SEC-029) and what remains here is the knowledge base text and the truth table.",
    "outcome": "The decision record at backlog/decisions/SEC-001-agent-identity.md is completed with a truth table, the PSA knowledge base is edited to agree, and the audit and unattended-job points are settled.",
    "personas": [
     "caio",
@@ -27,23 +28,23 @@
    ],
    "value": 5,
    "effort": "S",
-   "priority": "P0",
+   "priority": "P1",
    "acceptance_criteria": [
     "The decision record states the chosen model (agent uses the signed-in person's session), the rejected alternative and why, and Phill's sign-off with date",
     "psa-kb/security/security.md section 3 is rewritten to the signed-in-person model and the contract validator still passes",
     "The record has a truth table of at least 6 cases (for example a manager's agent reading a non-report's salary), each with the expected allow or deny, written so it can be copied into the leak test suite (SEC-005) unchanged",
-    "The record states how a write made through an agent is marked in the audit trail (proposed: a via_agent column set by the tool layer)",
-    "The record states how an unattended job is identified and what it can never do (decide, read special category data, use the service-role key)"
+    "The record states how a write made through an agent is marked in the audit trail, and points at SEC-028 where the marker is set by the database and not by the caller",
+    "The record states how an unattended job is identified and what it can never do (decide, read special category data, use the service-role key), and points at the service account register in SEC-029"
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-002",
    "title": "Write up the autonomy policy: draft, rule-completed or human-only per command",
    "type": "research",
-   "problem": "Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding.",
+   "problem": "Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding. Iteration 3: the policy as written covers the target system only; the live tenant write tools are held to it by SEC-024, which needs the seed file from this item to cover Workday write operations too.",
    "outcome": "A one-page decision record and a seed autonomy_policy table with one row per known command. Proposed: three tiers. draft_only (agent may only draft); rule_completed (a named deterministic rule with a threshold may complete it, no model in the decision, logged with the rule id, sampled for human review, kill switch per process) for in-policy time entries, in-policy expenses, reminders and prefill; human_only for anything touching pay, hire or termination, bank details, role assignment, journals, payments, invoices sent to customers and revenue recognition. PSA auto-approval of invoices and revenue is rejected.",
    "personas": [
     "caio",
@@ -71,7 +72,7 @@
    "priority": "P0",
    "acceptance_criteria": [
     "A decision record exists listing the three tiers, the rule that an agent can never be the deciding actor in any tier, the KB passages that must change to agree, and how assessment check BP-04 tells a rule-completed step from a step with no control",
-    "A machine-readable seed file lists every command named in the HR and PSA KBs (at least the 26 PSA BPs in bp_security.csv and the HR staffing, comp and time-off BPs) with exactly one tier each; a script fails if a command has no tier",
+    "A machine-readable seed file lists every command named in the HR and PSA KBs (at least the 26 PSA BPs in bp_security.csv and the HR staffing, comp and time-off BPs) with exactly one tier each; a script fails if a command has no tier. The same file, or a sibling in the same format, gives a tier to each Workday write operation that the live tenant server is allowed to send (SEC-024)",
     "Every rule_completed row names its rule and version, its threshold including an amount limit, its accountable role, its exception route and its review sample rate",
     "No row touching pay, employment status, bank details, customer invoices, revenue or payments is anything other than human_only (checked by the script)",
     "Owner sign-off is recorded in the file (name and date)"
@@ -80,7 +81,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-003",
@@ -116,7 +117,7 @@
    "id": "SEC-004",
    "title": "Publish one sensitivity-class register for every column, enforced by CI",
    "type": "build",
-   "problem": "Workday secures fields, not tables (18,869 of 19,331 columns sit in a different domain from their table), and the replacement swaps about 1,000 domains for eight classes. Unless every target column carries exactly one class, RLS views, masking, embeddings and logging all rest on memory.",
+   "problem": "Workday secures fields, not tables (18,869 of 19,331 columns sit in a different domain from their table), and the replacement swaps about 1,000 domains for eight classes. Unless every target column carries exactly one class, RLS views, masking, embeddings and logging all rest on memory. Iteration 3: the shared core puts date of birth, gender, ethnicity and disability in one person_sensitive table under one class, with no source or dates. Payroll, pensions and pay reporting need date of birth and legal sex every month, so one class forces the payroll role to hold the special-category grant; the table has to be split before classes and policies are written on it.",
    "outcome": "One machine-readable register (public, internal, contact, employment, compensation, bank, special_category, gov_id) covering every column of the shared target schema, a crosswalk from Workday domain to class marked 'inferred, not read from tenant', and a CI check that fails any migration adding an untagged column. The same classes are the ones the integration engine and the assessment use to classify what leaves the system (SEC-023).",
    "personas": [
     "ciso",
@@ -128,7 +129,8 @@
     "CISO-01",
     "CISO-14",
     "EMP-15",
-    "CAIO-12"
+    "CAIO-12",
+    "CHRO-24"
    ],
    "value": 5,
    "effort": "M",
@@ -138,19 +140,20 @@
     "Adding a column without a class in a test migration makes CI fail with the column name in the message",
     "Each of the 438 HR domains, the 90 PSA-relevant domains and every domain in the Finance knowledge base maps to one class, with a source column (catalog, workday_docs, tenant, inferred)",
     "The 9 medical/special-category domains named in the HR KB (e.g. Access Healthcare Information, Worker Data: Leave of Absence) all map to special_category",
-    "The explorer or MCP can show the class for a given Workday domain (hand-off to data-map)"
+    "The explorer or MCP can show the class for a given Workday domain (hand-off to data-map)",
+    "A core migration splits person_sensitive: date of birth and legal sex sit in their own table with their own class and grant, and ethnicity, disability and gender identity stay in a separately granted special_category table; legal sex and gender identity are separate columns; every value carries who declared it, when, for what purpose and a 'prefer not to say' state, with history kept; a test shows a payroll role reads date of birth and legal sex and gets nothing from the special-category table"
    ],
    "depends_on": [
-    "hr: HR-001"
+    "HR-001"
    ],
-   "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012",
-   "status": "proposed"
+   "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012; blueprint/core/migrations/0002_person.sql (person_sensitive)",
+   "status": "in_progress"
   },
   {
    "id": "SEC-005",
    "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
    "type": "build",
-   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance.",
+   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.",
    "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
    "personas": [
     "ciso",
@@ -168,29 +171,32 @@
    ],
    "value": 5,
    "effort": "L",
-   "priority": "P1",
+   "priority": "P0",
    "acceptance_criteria": [
     "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
     "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
     "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
     "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
-    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result"
+    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result",
+    "The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover",
+    "The login role is linked to person.auth_user_id and an own-row policy is proven by a test",
+    "core_app can insert into event_log and use the core sequences through policies, proven by a test"
    ],
    "depends_on": [
     "SEC-001",
     "SEC-004",
-    "hr: HR-001",
-    "hr: HR-002",
-    "psa: PSA-001"
+    "HR-001",
+    "PSA-001",
+    "SEC-027"
    ],
    "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-006",
    "title": "Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch",
    "type": "safeguard",
-   "problem": "A policy that lives in a prompt is not a control. Every executive persona refuses an agent that can approve, pay, post, terminate or send an invoice, and wants that enforced server-side.",
+   "problem": "A policy that lives in a prompt is not a control. Every executive persona refuses an agent that can approve, pay, post, terminate or send an invoice, and wants that enforced server-side. Iteration 3: the schema-level part (the agent marker set by the database, decisions only through a function, no agent decision possible in bp_task) moves forward to SEC-028 because the grants are on main now; this item keeps the policy engine, the ceilings and the kill switch.",
    "outcome": "The autonomy_policy table from SEC-002 is read by triggers and the command layer: transitions to submitted, approved or posted are rejected when the actor is an agent unless the row is rule_completed and the named rule passed; every act tool declares scope and maximum rows and amount; per-agent rate and amount ceilings; instant revoke per agent and per process; a sample of rule completions is queued for human review.",
    "personas": [
     "ceo",
@@ -209,7 +215,9 @@
     "MGR-13",
     "EMP-11",
     "CAIO-14",
-    "CAIO-06"
+    "CAIO-06",
+    "EMP-27",
+    "CAIO-25"
    ],
    "value": 5,
    "effort": "L",
@@ -217,15 +225,16 @@
    "acceptance_criteria": [
     "A test using an agent token calls approve on each human_only command directly against the database and the API; all are rejected and each rejection is in the audit log",
     "A test shows an agent cannot approve its own draft through any second agent or a delegated token",
-    "A rule_completed time entry that breaks its rule is routed to a human; one that passes is completed with rule id and version in the event",
+    "A rule_completed time entry that breaks its rule is routed to a human; one that passes is completed with rule id and version in the event, and the employee who made the request sees 'decided by rule <id>, version, threshold' in place of an approver's name, with one action to ask for a human to look again",
     "Flipping the kill switch for a process stops all rule completions within one request and is itself audited",
     "An act call that exceeds its declared row or amount ceiling is rejected before any write"
    ],
    "depends_on": [
     "SEC-001",
     "SEC-002",
-    "ai-platform: AI-002",
-    "hr: HR-003"
+    "AI-002",
+    "HR-003",
+    "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
    "status": "proposed"
@@ -234,7 +243,7 @@
    "id": "SEC-007",
    "title": "Make the event log and audit log tamper-evident and exported out of reach",
    "type": "build",
-   "problem": "An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited.",
+   "problem": "An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited. Iteration 3: the live tenant write record (SEC-025) should land in the same out-of-reach store once this exists.",
    "outcome": "event_log and audit_log are append-only for every role including service keys, hash-chained, and continuously exported to storage the application cannot write to; each entry records actor, actor_type, on_behalf_of, via_agent, before/after, reason and task id; a verifier script and a read-only auditor role exist.",
    "personas": [
     "ciso",
@@ -260,8 +269,8 @@
    ],
    "depends_on": [
     "SEC-001",
-    "ai-platform: AI-011",
-    "finance: FIN-016"
+    "AI-011",
+    "FIN-016"
    ],
    "evidence": "psa-kb/security/security.md s2 principle 5 (append-only audit_log: actor, actor_type, on_behalf_of, action, before/after, reason); hr-kb/docs/ai-native-design.md event_log",
    "status": "proposed"
@@ -306,7 +315,7 @@
    "id": "SEC-009",
    "title": "Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report",
    "type": "build",
-   "problem": "In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process.",
+   "problem": "In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process. Also waits on the Finance role design for AP/AR and journals, which has no backlog item yet.",
    "outcome": "First slice (S, explore): a conflict matrix over psa-kb bp_security.csv, the HR BP policy data and the Finance business process policies captured in finance-kb (bp_security.csv) showing groups that can both initiate and approve, available in the explorer or MCP. Second slice: sod_rule as data, checked on every command and every role assignment, no self-approval, named toxic pairs, a logged time-limited override for small teams, and a report of every person or agent holding a conflicting combination.",
    "personas": [
     "cfo",
@@ -333,9 +342,7 @@
    "depends_on": [
     "SEC-002",
     "SEC-005",
-    "data-map: MAP-012",
-    "assessment: ASM-016",
-    "finance: role design for AP/AR and journals"
+    "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
    "status": "proposed"
@@ -371,8 +378,8 @@
    "depends_on": [
     "SEC-004",
     "SEC-005",
-    "ai-platform: AI-007",
-    "ai-platform: AI-008"
+    "AI-007",
+    "AI-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
    "status": "proposed"
@@ -406,8 +413,7 @@
    "depends_on": [
     "SEC-004",
     "SEC-007",
-    "SEC-008",
-    "SEC-015"
+    "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
    "status": "proposed"
@@ -441,8 +447,7 @@
    "depends_on": [
     "SEC-001",
     "SEC-005",
-    "ai-platform: AI-003",
-    "ai-platform: AI-008"
+    "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
    "status": "proposed"
@@ -472,17 +477,15 @@
     "A secret scan of the repo and its history reports no keys, and the scan runs on every push",
     "Changing one byte of a vendored or pinned script makes the page refuse to load it (demonstrated)"
    ],
-   "depends_on": [
-    "data-map: MAP-010"
-   ],
+   "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-014",
    "title": "Production gate: no real personal data without backups, a tested restore, separate environments and a named owner",
    "type": "safeguard",
-   "problem": "Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production.",
+   "problem": "Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.",
    "outcome": "An environment flag that cannot be set to production until checks pass: point-in-time recovery or an encrypted nightly dump, a restore drill within the last 30 days, separate dev / test / prod with no production data in lower environments, access log on sensitive classes switched on, service-role key absent from browser and agent contexts, named data region, signed DPA, admin MFA, and a named owner.",
    "personas": [
     "ceo",
@@ -510,9 +513,8 @@
    "depends_on": [
     "SEC-007",
     "SEC-008",
-    "ai-platform: quota and health dashboard",
-    "ai-platform: AI-012",
-    "finance: FIN-004"
+    "AI-012",
+    "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
    "status": "proposed"
@@ -547,7 +549,7 @@
     "SEC-005",
     "SEC-007",
     "SEC-011",
-    "hr: HR-001"
+    "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 hosting choices (Supabase + Vercel); psa-kb/README.md",
    "status": "proposed"
@@ -582,9 +584,8 @@
     "SEC-001",
     "SEC-005",
     "SEC-009",
-    "hr: HR-002",
-    "hr: HR-006",
-    "hr: HR-009"
+    "HR-002",
+    "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed"
@@ -593,7 +594,7 @@
    "id": "SEC-017",
    "title": "Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model",
    "type": "safeguard",
-   "problem": "The live /mcp endpoint has no sign-in, a rate limit kept in memory per server instance, CORS open to any origin with an Authorization header that nothing checks, and no request log. AI-001 shipped with its security lock-down review never done, and INT-007 plans to add engine tools that take a customer's spec on the same server.",
+   "problem": "The live /mcp endpoint has no sign-in, a rate limit kept in memory per server instance, CORS open to any origin with an Authorization header that nothing checks, and no request log. AI-001 shipped with its security lock-down review never done, and INT-007 plans to add engine tools that take a customer's spec on the same server. Iteration 3: this item covers the anonymous /mcp only; the signed-in /live/mcp endpoint is covered by SEC-024 to SEC-026.",
    "outcome": "A one-page rule and threat model in mcp/ (the anonymous server serves the committed public bundle only; any tool that accepts a document, an extract or tenant data lives on a separate signed-in server), a test that enforces the rule on every tool, a rate limit that holds across instances with a stated spend cap, and a recorded sign-off that closes the AI-001 review.",
    "personas": [
     "ciso",
@@ -619,7 +620,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/README.md ('No sign-in'; rate limit 'best-effort', counters in memory per instance); mcp/server.js RATE_LIMIT and CORS (Allow-Origin *, Authorization allowed); api/mcp.js (client key falls back to x-forwarded-for; 64,000 byte body cap; no request log); mcp/test/server.test.js 'exactly the six documented tools, all read-only, none takes SQL'; integration INT-007",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-018",
@@ -649,7 +650,7 @@
     "SEC-003"
    ],
    "evidence": ".github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-019",
@@ -677,8 +678,8 @@
    ],
    "depends_on": [
     "SEC-003",
-    "data-map: MAP-004",
-    "data-map: MAP-011"
+    "MAP-004",
+    "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
    "status": "proposed"
@@ -687,7 +688,7 @@
    "id": "SEC-020",
    "title": "Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first",
    "type": "safeguard",
-   "problem": "ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating.",
+   "problem": "ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.",
    "outcome": "A set of preconditions the tenant connector must meet before its first read, with the generators that make them cheap: a Get-only domain list derived from the chosen check pack, an integration user the customer creates and keeps, a tenant pinned by host name, a pull record the customer keeps, and a staff notice written from the run configuration with its issue date recorded.",
    "personas": [
     "ciso",
@@ -710,7 +711,8 @@
    ],
    "depends_on": [
     "SEC-001",
-    "assessment: ASM-001"
+    "ASM-001",
+    "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
    "status": "proposed"
@@ -741,9 +743,9 @@
    ],
    "depends_on": [
     "SEC-020",
-    "assessment: ASM-001",
-    "assessment: ASM-002",
-    "assessment: ASM-005"
+    "ASM-001",
+    "ASM-002",
+    "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
    "status": "proposed"
@@ -773,10 +775,10 @@
    ],
    "depends_on": [
     "SEC-003",
-    "integration: INT-001"
+    "INT-001"
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-023",
@@ -804,10 +806,214 @@
    ],
    "depends_on": [
     "SEC-004",
-    "integration: INT-001",
-    "integration: INT-003"
+    "INT-001",
+    "INT-003"
    ],
    "evidence": "integration-engine/PAPDIS_TDD.md section 6 (ISSG_INT_PAPDIS_1_1_Outbound, unconstrained; 'one domain per field chosen from the catalog; confirm in the tenant's domain policy'; 'ISU: password expiry off'; PGP keys held in a credential store); data/domains.parquet and the who_can_see MCP tool",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-024",
+   "title": "Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit",
+   "type": "safeguard",
+   "problem": "The live tenant server went on with writes on 2026-12-01: tenant_soap_call takes any of the catalogued operations (Put_, Submit_, Hire_Employee and so on) and tenant_rest_write takes POST, PUT, PATCH and DELETE. The only checks are the Workday user's own security, a client-side prompt from a tool annotation and a sentence in the server instructions; the tenant is whatever WORKDAY_TENANT_URL holds. SEC-002 makes pay, hire, termination, bank details, role assignment, journals and payments human_only, but that policy describes the target system and no tier is applied to these tools. No backlog item covered them. Split with the AI platform area: this item owns the policy (which operations are allowed, their tiers, which tenants may receive a write) and its tests; the tool-side guard in mcp/live.js is being proposed there as AI-024 and should be built once, against this policy.",
+   "outcome": "The server itself refuses any write that is not on a reviewed allow-list with a SEC-002 tier, refuses every write against a tenant not named on a written non-production list, and sends a write only after a server-issued preview has been confirmed.",
+   "personas": [
+    "caio",
+    "ceo",
+    "cfo",
+    "chro",
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CAIO-23",
+    "CEO-25",
+    "CFO-23",
+    "CHRO-25",
+    "CIO-23",
+    "CISO-25"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "An allow-list file in the repo names every operation the two write tools may send, each with one SEC-002 tier and the reviewer's name and date; a test calls an operation that is not on the list (and a REST DELETE on an unlisted path) and the server refuses before any request reaches Workday",
+    "A written list names the non-production tenants; with WORKDAY_TENANT_URL set to a host not on the list the write tools are absent from tools/list and a direct call is refused (test with a mock host). The default list is empty, so writes are off until a tenant is named",
+    "Operations tiered human_only (hire, termination, compensation, bank details, role assignment, journals, supplier invoices, payments) are refused on any tenant except one marked demo or sandbox on that list, shown by a test per family",
+    "A write needs two calls: a preview that returns the exact request, the target record and the worker or supplier affected with a server-issued single-use token, then a submit that carries the token and an idempotency key; a submit without a valid token, with an altered body or with a reused key sends nothing. Where Workday offers validate-only, the preview uses it",
+    "mcp/LIVE.md states these rules, and the tests run in CI on every push"
+   ],
+   "depends_on": [
+    "SEC-002"
+   ],
+   "evidence": "mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)",
+   "status": "done"
+  },
+  {
+   "id": "SEC-025",
+   "title": "Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs",
+   "type": "safeguard",
+   "problem": "Each live tenant write logs one JSON line to the Vercel runtime logs with a session hash that groups calls within one sign-in hour and does not name a person, and with no request body. Hosting stays on the free plan, where we do not set log retention. SEC-001 chose agents acting as the signed-in person, which only holds up if the trail can tell who acted and through which agent; today it names neither. Split with the AI platform area: the record itself is being proposed there as AI-025; this item owns what it must contain, where it may be kept and who may read it.",
+   "outcome": "For any change made through the live server, someone can answer months later who made it, through which agent, on which tenant and record, from a store that the application can add to and cannot rewrite.",
+   "personas": [
+    "ciso",
+    "ceo",
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [
+    "CISO-24",
+    "CEO-25",
+    "CFO-23",
+    "CHRO-25",
+    "CIO-23"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every write, whether sent or refused, produces one record with: a stable pseudonymous id of the signed-in Workday account that a named role can resolve to the person, the agent or client it came through, the tenant, the operation, the target record and worker or supplier reference, the outcome, the time and a hash of the request body; no request body or worker data is stored",
+    "The record goes to a store we control and not only to the runtime logs; a test shows the server's credential can add a record and fails to change or delete one",
+    "A write whose record cannot be stored is not sent (test with the store unavailable)",
+    "LIVE.md states where the record is kept, for how long, who may read it and how an id is resolved to a person; a reviewer can pick a write made on the demo tenant and find its record by worker reference",
+    "The record uses the same actor and via_agent field names as the core event_log so the two trails can be read together"
+   ],
+   "depends_on": [
+    "SEC-001",
+    "SEC-024"
+   ],
+   "evidence": "mcp/LIVE.md (audit line: session hash, 'does not name a person', Vercel runtime logs); backlog/decisions/SEC-001-agent-identity.md open point 1; blueprint/core/migrations/0005_events_and_processes.sql (actor_person_id, via_agent); backlog/ITERATION_3.md (free Vercel plan)",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-026",
+   "title": "Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation",
+   "type": "safeguard",
+   "problem": "The live endpoint advertises tenant.read and tenant.write but seals every token with both and always lists the write tools, so the scope is never enforced and every read-only use (ASM-004, TH-003, an eval run) carries write power. The sealing key is derived from WORKDAY_CLIENT_SECRET, nothing is stored on the server and the refresh token lasts 30 days, so one leaked refresh token is 30 days of read and write as that person with no way to cancel it short of signing everyone out. Split with the AI platform area: the separate sealing key and per-sign-in revocation are being proposed there as AI-026; this item owns the read-only default and the write grant, and the two should be built once.",
+   "outcome": "A sign-in gives read only unless the person asks for write; write sessions are shorter; one session can be ended without touching the others; rotating the Workday client secret and rotating the sealing key are separate acts.",
+   "personas": [
+    "caio",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CAIO-24",
+    "CISO-25"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A default sign-in returns a token with scope tenant.read only; tools/list for that token does not contain the write tools and a direct call to either is refused with insufficient_scope (test)",
+    "tenant.write is issued only when requested at sign-in and shown on the consent step; a refresh never widens the scope; the refresh lifetime for a write session is shorter than for a read session and both values are stated in LIVE.md",
+    "The sealing key is its own secret: a test seals with one key and shows a token is rejected after the sealing key changes while the Workday client secret is unchanged, and the other way round",
+    "One session can be revoked: after revocation its access and refresh tokens are refused within a stated time while a second session keeps working (test), and LIVE.md says who can revoke and how",
+    "ASM-004's criterion 'a test proves no write operation can be called' is met with a read-only token from this sign-in path"
+   ],
+   "depends_on": [
+    "SEC-024"
+   ],
+   "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-027",
+   "title": "Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables",
+   "type": "safeguard",
+   "problem": "HR-001 is on main. Migration 0007 grants core_app select, insert, update and delete on person, person_contact, person_identity (government id), person_sensitive (date of birth, gender, ethnicity, disability) and person_relationship, and the design note tells the reader to run 'grant core_app to authenticated' on Supabase, while row-level security waits for SEC-005, which has not started. Following the published steps gives every signed-in user the whole workforce's special-category data, and AI-002, HR-003, PSA-001 and FIN-005 are about to build on the schema as it stands. No real data is loaded yet; this is the small step that makes the published state safe until the SEC-005 policies exist.",
+   "outcome": "The schema as published denies everything to a signed-in user until a policy says otherwise, and a test stops any later table from shipping with grants and no row-level security.",
+   "personas": [
+    "ciso",
+    "employee",
+    "chro"
+   ],
+   "source_wishes": [
+    "CISO-26",
+    "EMP-23"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A migration 0008 enables (and forces) row-level security with no policies on every core table that holds or points at a person, at least person, person_contact, person_identity, person_sensitive, person_relationship, employment and assignment, and it runs before any instruction to grant core_app to a login role",
+    "A test in blueprint/core/tests signs in as one seeded person with the core_app role and gets zero rows from person_contact, person_identity, person_sensitive and person_relationship, for their own row and for the other 208",
+    "A test lists every table with a grant to core_app and fails when one has row-level security off, shown by adding a table without it",
+    "core_app no longer holds delete on person, person_identity or person_sensitive (checked from the catalog in a test)",
+    "blueprint/core/design.md no longer tells the reader to grant core_app to authenticated without stating that all reads are denied until the SEC-005 policies land"
+   ],
+   "depends_on": [
+    "HR-001"
+   ],
+   "evidence": "blueprint/core/migrations/0007_app_role.sql (grants; 'Row-level security policies come with SEC-005'); blueprint/core/design.md ('On Supabase, run grant core_app to authenticated; after migrating'); blueprint/core/tests/test_core.py",
+   "status": "done"
+  },
+  {
+   "id": "SEC-028",
+   "title": "Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables",
+   "type": "safeguard",
+   "problem": "SEC-001 made via_agent the only thing that tells a person from an agent, yet in the core schema actor_person_id, via_agent, decided_by, recorded_at and recorded_during are plain columns the caller fills in, and core_app may insert into event_log and update bp_task and bp_definition directly. A session an agent uses can therefore write an approval with via_agent left empty, back-date an event, decide its own draft, or change the bp_definition input schema that MCP tools are generated from. bp_task has no rule id, so a rule_completed step cannot say which rule decided. Inbox note from the core schema thread: core_app can still set recorded_during and event_log.recorded_at itself. This is the schema slice of SEC-006, brought forward because the grants are on main and AI-002 is about to fix the write contract on top of them. Split with the AI platform area: a migration 0008 for agent columns is being proposed there as AI-028; this item owns the rule that the actor, agent marker and timestamps are set by the server and its conformance tests. The migration number must be agreed with SEC-027.",
+   "outcome": "The audit columns are evidence: the database fills them from the session, a decision can only be made by a person through one function, and the process definitions cannot be changed by the application role.",
+   "personas": [
+    "caio",
+    "ciso",
+    "employee"
+   ],
+   "source_wishes": [
+    "CAIO-25",
+    "CISO-27",
+    "EMP-27"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "event_log.actor_person_id, bp_task.decided_by, via_agent, recorded_at and recorded_during are set by the database from the session (the signed-in user id, and an agent name set by the tool layer through a channel the caller cannot write to); core_app has no direct insert on event_log and writes through a function",
+    "A conformance test in blueprint/core/tests tries to insert an event as another person, back-dated, with via_agent left null from an agent session; each attempt fails or is overwritten with the true value",
+    "A bp_task approval step can only be decided through a function that refuses when the session is an agent session, and a check constraint rejects a decided approval row with via_agent set (test: an agent cannot decide its own draft)",
+    "bp_task carries the rule id and version for a step completed under the rule_completed tier, and a decided row has either a deciding person or a rule, never neither",
+    "core_app cannot insert, update or delete bp_definition; it changes only by migration or a named admin function (test), and the AI-002 write contract cites these functions as the only write path"
+   ],
+   "depends_on": [
+    "SEC-001",
+    "SEC-002",
+    "HR-001"
+   ],
+   "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-029",
+   "title": "Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision",
+   "type": "build",
+   "problem": "SEC-001 left unattended jobs open: scheduled work has no signed-in person. The core schema already ships event_log.actor_service as free text with no account table, owner or grant, so the schema has picked the answer without the controls. The outbox, the Workday to Business Central pipeline, continuous health checks and the finance jobs (bank statement import, payroll cost import, recurring journals, journal export) each need a non-person actor and will each invent a key unless the register exists first.",
+   "outcome": "Every unattended job runs as a registered service account that one named person answers for, limited to the tables and commands its job needs, and unable to run any human_only command.",
+   "personas": [
+    "cfo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CFO-25",
+    "CISO-28"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A service_account table exists (name, purpose, one named human owner, the commands and tables it may use, row and amount ceilings, expiry date, secret rotation date, last used) and event_log.actor_service references it; an event from an unregistered or expired account is rejected (test)",
+    "The database refuses any human_only command and any approval decision from a service account, and a service account has no interactive login and no read on special_category tables (tests)",
+    "A job that exceeds its row or amount ceiling is stopped before any write",
+    "Every event a job writes shows the account and its owner; a review report lists each account with owner, grants, last use and days to expiry, and flags a seeded account with no owner or an expired one",
+    "The SEC-001 decision record is updated to close open point 2 with this model"
+   ],
+   "depends_on": [
+    "SEC-001",
+    "SEC-002",
+    "SEC-028"
+   ],
+   "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
    "status": "proposed"
   }
  ]

@@ -1,26 +1,92 @@
 [
  {
-  "number": 22,
-  "title": "Workday to Business Central pipeline: core library, CLI and tests",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
+  "number": 29,
+  "title": "Show demo-tenant example rows in the local explorer only",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
  },
  {
-  "number": 23,
-  "title": "Tenant health: check packs, public checks tab and private score page",
+  "number": 39,
+  "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/23"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
  },
  {
-  "number": 24,
-  "title": "Shared core schema: person, organisation, employment, events (HR-001)",
+  "number": 43,
+  "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/24"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/43"
  },
  {
-  "number": 25,
-  "title": "HR and PSA knowledge bases conform to the KB contract (MAP-017)",
+  "number": 44,
+  "title": "Map tab: zoom the data map from districts down to columns (MAP-026)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
+ },
+ {
+  "number": 50,
+  "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
+ },
+ {
+  "number": 51,
+  "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
+ },
+ {
+  "number": 57,
+  "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/25"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/57"
+ },
+ {
+  "number": 58,
+  "title": "SEC-005: core access rules by position and scope, with a leak suite",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
+ },
+ {
+  "number": 65,
+  "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
+ },
+ {
+  "number": 68,
+  "title": "TH-001: production health score engine (versions, restatement, not-tested caps, parameter sets)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/68"
+ },
+ {
+  "number": 69,
+  "title": "FIN-024: Finance approving and viewing groups from Workday docs",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
+ },
+ {
+  "number": 70,
+  "title": "Private snapshot store off the public site (ASM-005)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/70"
+ },
+ {
+  "number": 72,
+  "title": "Keep real people out of sample files before a model reads them (SEC-022)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/72"
+ },
+ {
+  "number": 73,
+  "title": "Write contract and conformance kit for act tools (AI-002)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/73"
+ },
+ {
+  "number": 74,
+  "title": "Finance: close the control holes in the published schema (FIN-018)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  }
 ]

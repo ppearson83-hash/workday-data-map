@@ -2,8 +2,8 @@
 
 A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with six intent tools instead of raw SQL.
 
-- **URL:** `https://workday-data-map.vercel.app/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
-- **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.vercel.app/mcp`
+- **URL:** `https://workday-data-map.wdmap.workers.dev/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
+- **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.wdmap.workers.dev/mcp`
 - **Add it on claude.ai:** Settings, Connectors, Add custom connector, paste the URL.
 - **Live tenant data:** a sign-in-protected twin at `/live/mcp` adds seven read tools (WQL, REST GET, SOAP `Get_`, custom reports) and two write tools (any catalogue SOAP operation, REST POST/PUT/PATCH/DELETE) over the Workday demo tenant, acting as the signed-in user. See [LIVE.md](LIVE.md).
 
@@ -38,8 +38,46 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
 - **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
 - **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
-- **Rate limit:** 60 requests per minute per client IP, and 1,200 per minute per server instance in total. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. The client IP is taken from Vercel's `x-real-ip`. Counters live in memory per server instance, so the limit is best-effort; a Vercel firewall rule would make it global.
+- **Rate limit:** 60 requests per minute per client address, and 1,200 per minute for everyone together. Both are counted per Cloudflare location (per instance on Vercel), so they are approximate. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. See [Anonymous access](#anonymous-access-sec-017) for how the limits are counted.
 - **map_version** is a hash of the bundle, so it changes whenever the data does.
+
+## Anonymous access (SEC-017)
+
+`/mcp` has no sign-in. The rule that keeps that safe:
+
+> Every tool on the anonymous endpoint is a read-only lookup over public map metadata. It reads only `mcp/data/map.json.gz`. It takes no file, document or object, and no free text longer than 100 characters. Anything else belongs behind the sign-in at `/live/mcp`.
+
+CI holds the rule. `mcp/test/server.test.js` runs `anonToolViolations()` (in `server.js`) over every tool. The test fails when a tool is not read-only, reaches beyond the map (`openWorldHint`), takes an object or an open list, or takes a string with no `maxLength` or one over 100. It also fails when an argument's name suggests a file or a document. The test feeds in a dummy `spec` tool that takes a 50,000-character string, to show the check catches it. A second test reads `server.js` itself: it may import only Node built-ins, read one file (the map) and use no `fetch`, `process.env` or dynamic import. The server also caps strings at 100 characters, whatever a schema says.
+
+### Threat model
+
+| Threat | Control | Left over, and who accepts it |
+|---|---|---|
+| **Cost.** Someone runs up a bill. | The account is on Workers Free, which has no payment method and no paid usage, so the monthly spend cap is **$0**. Over 100,000 requests a day, Cloudflare returns error 1027 until midnight UTC; nothing is billed. Each request gets at most 10 ms CPU and returns at most 20,000 bytes. | A flood can use up the daily request allowance. That takes `/live/mcp` and `/health` down too, because they share the Worker, until midnight UTC. Accepted by Phill (owner) under the standing approval of 2026-12-01. Moving the map MCP to its own Worker is the fix if this happens. |
+| **Scraping.** Someone copies the whole map. | Rate limits (below). Paging with cursors and the 20 KB page cap make a full copy slow. | The map is public catalog metadata, and the same data is published on the site, so a copy exposes nothing new. Accepted by Phill (owner). |
+| **Forged client address.** A caller sends `X-Forwarded-For` to spread requests over many limit buckets. | `clientKey()` reads only the address the platform sets: `CF-Connecting-IP` on Cloudflare, `x-real-ip` / `x-vercel-forwarded-for` on Vercel. `X-Forwarded-For` is never read. Test: "a forged x-forwarded-for does not change the client key". | A caller with many real addresses (easy with IPv6) still gets 60 a minute from each one. The overall limit of 1,200 a minute caps that, but per Cloudflare location, so a caller spread over many locations gets more. At worst that uses up the daily request allowance, which the Cost row accepts. |
+| **Prompt injection through map text.** Catalog descriptions or KB notes carry text that tells an agent to do something. | That text comes back only in `untrusted_*` fields, listed in `untrusted_fields`, with a notice to treat it as data. Descriptions are cut to 400 characters. The tools here cannot write anything, so injected text cannot cause a change through this server. The map is built in this repo from the catalog and the KBs, and every change goes through a reviewed pull request. | An agent that also holds write tools elsewhere could still be steered. The live write tools need a preview, a confirm token and the signed-in person (SEC-024), so a write can't happen silently. |
+| **Tool scope grows.** A later change adds a tool that takes a document or reads tenant data. | The two rule tests above, the exact tool-list test, and a test that `initialize` offers only tools and every other MCP method (resources, prompts, completion) is refused, fail in CI on any such change. Tenant data lives only behind the sign-in at `/live/mcp`, and the public site is scanned for it (SEC-003). | A pull request can change the tests too. Reviewers treat any change to these tests as a security change. |
+| **Browser misuse.** A web page calls the endpoint from a visitor's browser. | CORS allows any origin but not `Authorization` or cookies (no credentials). The endpoint holds nothing per user, so a cross-site call learns only what anyone can ask. | None. |
+
+### Rate limits
+
+- **Shared counts (Cloudflare).** The Worker checks two [rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) set in `wrangler.jsonc`: `MCP_RATE_CLIENT` (60 a minute per client address) and `MCP_RATE_ALL` (1,200 a minute in total). All isolates in a Cloudflare location share these counts, so starting more instances doesn't reset them. Cloudflare counts each location separately and the counts are approximate, so a burst can go a little over. A strict global count would need a Durable Object; at this scale the approximate count is enough.
+- **Fallback.** The in-memory limiter in `server.js` still runs in every isolate, and on Vercel. If a binding is missing or fails, the request still gets that limit.
+
+### Logs
+
+- Each `/mcp` request writes one line: `{"event":"map_mcp","http":"POST","rpc":"tools/call","tool":"find_object","status":200}`. It never holds the client address, the arguments or any query text. An unknown method or tool name is logged as `other` or `unknown`, so caller text never reaches the log.
+- Cloudflare invocation logs are turned off (`observability.logs.invocation_logs: false`), so request metadata, which includes the client address, is not stored.
+- Workers Logs keeps these lines for **3 days** on the free plan, then deletes them. Count per tool in the dashboard (Workers, `workday-data-map`, Logs, filter `event = map_mcp`).
+
+### Lock-down review
+
+| Date | Reviewer | What was checked | Outcome |
+|---|---|---|---|
+| 2026-12-02 | Independent review agent, for the security module thread | SEC-017 acceptance criteria: rule and tests, client key, rate limits, CORS, logs, wrangler.jsonc | No blocking findings. Fixed before merge: the source test now reads every import form and bans other file and network calls; non-tool MCP methods are tested as refused; the log line keeps only fixed HTTP and JSON-RPC method names; the overall limit is described as per location; `/live` and `/health` on Vercel stop reading x-forwarded-for, and the live error log no longer keeps error text or caller tool names. Accepted by Phill (owner) under the standing approval of 2026-12-01 |
+
+AI-001 and any later anonymous tool depends on SEC-017: a new tool must pass the rule tests above.
 
 ## Ids (knowledge base contract v1.0)
 

@@ -1,0 +1,150 @@
+[
+ {
+  "key": "platform",
+  "name": "Platform and shared core",
+  "owns": [
+   "vercel.json",
+   "pipeline/publish.*",
+   ".github/",
+   "e2e/",
+   "local/",
+   "blueprint/core/",
+   "blueprint/check/",
+   "design/"
+  ],
+  "areas": [],
+  "items": [
+   "AI-022",
+   "AI-028",
+   "AI-029",
+   "AI-023",
+   "SEC-013",
+   "SEC-014",
+   "SEC-015",
+   "SEC-018",
+   "FIN-025",
+   "AI-030"
+  ],
+  "note": "Sole owner of the shared core schema. Other modules change blueprint/core only through a pull request this module reviews, and it hands out migration numbers."
+ },
+ {
+  "key": "security",
+  "name": "Security and trust",
+  "owns": [
+   "security/",
+   "backlog/decisions/"
+  ],
+  "areas": [
+   "security"
+  ],
+  "note": "Owns policies, registers and the tests that prove a control. Controls inside another module's folder are built by that module against this module's tests."
+ },
+ {
+  "key": "data-map",
+  "name": "Data map and knowledge bases",
+  "owns": [
+   "pipeline/ (except publish.*)",
+   "data/",
+   "kb/",
+   "tests/",
+   "index.html",
+   "app.js"
+  ],
+  "areas": [
+   "data-map"
+  ]
+ },
+ {
+  "key": "mcp-ai",
+  "name": "MCP and AI platform",
+  "owns": [
+   "mcp/",
+   "api/",
+   "evals/"
+  ],
+  "areas": [
+   "ai-platform"
+  ]
+ },
+ {
+  "key": "hr",
+  "name": "HR app",
+  "owns": [
+   "blueprint/hr/",
+   "apps/hr/"
+  ],
+  "areas": [
+   "hr"
+  ]
+ },
+ {
+  "key": "finance",
+  "name": "Finance app",
+  "owns": [
+   "blueprint/finance/",
+   "apps/finance/"
+  ],
+  "areas": [
+   "finance"
+  ]
+ },
+ {
+  "key": "psa",
+  "name": "PSA app",
+  "owns": [
+   "blueprint/psa/",
+   "apps/psa/"
+  ],
+  "areas": [
+   "psa"
+  ]
+ },
+ {
+  "key": "tenant-health",
+  "name": "Tenant health",
+  "owns": [
+   "health/",
+   "backlog/health/"
+  ],
+  "areas": [
+   "tenant-health"
+  ]
+ },
+ {
+  "key": "assessment",
+  "name": "Assessment",
+  "owns": [
+   "assessment/"
+  ],
+  "areas": [
+   "assessment"
+  ]
+ },
+ {
+  "key": "integration",
+  "name": "Integration engine",
+  "owns": [
+   "engine/"
+  ],
+  "areas": [
+   "integration"
+  ]
+ },
+ {
+  "key": "migration",
+  "name": "Dynamics migration",
+  "owns": [
+   "migrate/",
+   ".github/workflows/migrate.yml"
+  ],
+  "areas": [],
+  "items": [
+   "INT-021",
+   "INT-022",
+   "INT-023",
+   "INT-024",
+   "INT-025",
+   "INT-026"
+  ]
+ }
+]

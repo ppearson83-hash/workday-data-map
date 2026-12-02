@@ -3,10 +3,9 @@ name: blueprint-schemas
 # to an empty Postgres, alone and together,
 # and fail on a load error, a collision missing from the baseline, a stale baseline entry,
 # or a committed collision report that is out of date.
+# On main it runs inside deploy-cloudflare.yml (workflow_call), which deploys only when this passes (SEC-018).
 on:
-  push:
-    branches: [main]
-    paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
+  workflow_call:
   pull_request:
     paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
   workflow_dispatch:
@@ -21,7 +20,7 @@ jobs:
     services:
       postgres:
         # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
-        image: pgvector/pgvector:0.8.0-pg16
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
@@ -33,8 +32,8 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
       - name: Shared core (HR-001) - migrate twice, seed, and run its tests
@@ -44,10 +43,16 @@ jobs:
           blueprint/core/migrate.sh -d core_ci | tee "$RUNNER_TEMP/rerun.log"
           grep -q 'core migrations: 0 applied' "$RUNNER_TEMP/rerun.log"
           blueprint/core/seed.sh -d core_ci
-          pip install "$(grep -E '^pytest==' requirements.lock)"
+          pip install --require-hashes -r requirements.lock
           python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
+      - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance
+        run: |
+          if [ -f blueprint/psa/check_ownership.py ]; then
+            python3 blueprint/psa/check_ownership.py --load
+            git diff --exit-code -- blueprint/psa/load_check.md || { echo "::error::blueprint/psa/load_check.md is out of date. Run blueprint/psa/check_ownership.py --load and commit it."; exit 1; }
+          fi
       - name: Fail if the committed collision report is out of date
         run: |
           if ! git diff --quiet -- blueprint/check/; then

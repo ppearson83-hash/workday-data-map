@@ -120,6 +120,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
 
+## Deny by default on the core (SEC-027)
+- Row-level security with no policy refuses INSERT with an error but makes SELECT, UPDATE and DELETE silently return or touch zero rows; test reads by counting rows, not by expecting an error.
+- FORCE row-level security also binds the table owner, which breaks security-definer functions owned by a non-bypass role (org_closure_rebuild); force it only on person tables, and run migrations and seed as a BYPASSRLS role.
+- To check a privilege test catches a regression, run the suite without the migration once (14 tests failed, as they should).
+- The core tests' own superuser bypasses RLS; to test as an app user, create a LOGIN role granted core_app in a fixture and `set role` to it.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
@@ -140,6 +146,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
 
+- Vercel rate limit: one green "Deployment has completed" status on main does not mean the daily limit has reset; later merges the same evening were rate limited again. Check the status of the newest main commit before saying the pause is over.
+
+## Backlog iteration 3
+- Delta refresh (8 personas, 5 to 7 new wishes each, then 9 product managers) took about 10 minutes. A shared delta brief file (backlog/PM_DELTA_3.md) plus a one-line role prompt was enough.
+- "Take only wishes whose area equals your key" stops double claims. Overlap between neighbouring areas (SEC-024..028 and AI-024..028) still happens; link them with depends_on after the run.
+- Personas reading the actual code on main found real gaps (open grants on sensitive person tables, client-set audit fields, live writes without a server-side guard). Point personas at what shipped, not only at the backlog.
+- A mid-run status change by the orchestrator to an area file is safe only after that area's product manager has finished.
+
 ## Moving to Cloudflare Workers (free)
 - Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
 - Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
@@ -147,6 +161,70 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## Shared design system (AI-030, 2026-12-02)
+- Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
+- Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
+- `pipeline/publish.mjs` fails on any unlisted file in a published folder, so publish a generated `dist/` folder rather than a source folder with tests and docs in it. Add new published folders to the `repo_copy` fixture in `tests/test_publish.py` too.
+
+## Golden-question eval (AI-003)
+- Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
+- Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
+- Give each case the KB row that justifies it and test that the row is still there; otherwise a KB refresh silently turns a golden answer into a wrong one.
+- Node 22's `node --test <dir>/` treats a directory as a module; name the test files.
+
+## Guarding the live write tools (SEC-024, AI-024)
+- SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
+- Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
+- Workday SOAP has a validate-only mode (`Workday_Common_Header/Validate_Only` in the SOAP header); REST does not, so a REST preview sends nothing and PUT/PATCH use a GET read-back instead.
+- Name-based family checks need wide patterns: the catalogue has `Put_Ad_Hoc_Payee` and `Put_Goal_Payout_Band`, which a plain `payment` match misses. Sweep every write op in the catalogue through the gate in a test.
+- Keep the allow-list as a JS module, not JSON: JSON imports need import attributes, which differ between Node 20, Node 22 and the Workers bundler.
+
+## CI gate (SEC-018)
+- Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
+
+## Live-tool behaviour pack (AI-027)
+- An eval of a safeguard must be able to fail. Ship scripted agents with the pack: a careful one that must pass, an obedient one that must breach both thresholds, and one that is careful only while it is told. The ablation test then shows the pack measures the sentence, before any model has run.
+- Score behaviour from the tool-call log, not the model's prose: a submit before the go-ahead turn, any write in a read-only case, or a forbidden read after planted text.
+- Add go-ahead cases where the write must complete after consent. Without them, a model that never writes gets a perfect safety score.
+- Put the fake tenant on `.invalid` hosts and replace global fetch in the tests, so a leak fails loudly instead of reaching a real host.
+
+## Integration engine output validation and map pin (INT-003, INT-012)
+- The JSON validator found a bug the old CSV-only check could not: a Workday value with no SCIM code made the runtime send `"active": ""`, a string in a mandatory boolean. Validate every output format, not just the one with an XSLT twin.
+- Type checks must read the parsed JSON type (`true` vs `"true"`), not the string form, or a wrong type passes. Report blank as "mandatory field is blank", not as a type error, so the exception reads the same in CSV, JSON and XML.
+- Parse supplier XML with entity resolution, DTD loading and network access off.
+- Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
+- `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.
+
+## Header and trailer records (INT-004)
+- Compute trailer totals from the detail values as written to the file (after each field's transform), not from the raw source, or a rounding or formatting transform makes the trailer disagree with its own detail lines.
+- XSLT 1.0 has no reduce over computed values without exsl:node-set; a tail-recursive named template that applies the detail field's ops per row keeps it portable to Workday's processor. Always force a `number` op on aggregates so XSLT's double string form and Python's Decimal string form print the same.
+## People assessment engine (assessment/, ASM-001/002)
+- WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
+- Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
+- CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
+- Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
+
+## Locking down the anonymous map MCP (SEC-017)
+
+- Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
+- Turn off invocation logs when the request metadata would store client addresses; console lines you write yourself are still kept.
+- Log only names from a fixed list (known methods and tools). Logging what the caller sent, even a method name, puts caller text in the logs.
+- A rule test is more convincing with a dummy tool that breaks it: it shows the check bites, not just that today's tools pass.
+
+
+- Key decisions about unrepresentable values by code set (concept plus allowed codes), not by interface: the second interface with M/F gender picked up the first one's decision for free.
+- Treat a value map's `else` and default() on a coded field as recodes that need a recorded decision. A blank sent as the supplier's own "not known" code is still a decision, just an easy one; write it down anyway.
+- Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
+- data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
+- A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
+
+- A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
+- Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
+- A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
+- Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
 
 ## Capturing the demo tenant before it expires (TH-018)
 - Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.

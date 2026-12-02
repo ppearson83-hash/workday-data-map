@@ -30,7 +30,7 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 
 ## Cadence
 
-- Building is continuous, limited to three items in progress.
+- Building is continuous, with about six build threads in parallel (raised from three by the owner on 2026-12-01). Pick items that touch different files so merges do not clash.
 - A persona and product manager refresh every three finished items, not on a calendar. A calendar refresh with nothing new built only reshuffles the same wishes.
 - One short summary to Phill per finished item, and one "next three" proposal per refresh.
 
@@ -44,12 +44,12 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 
 ## Pushing and deploying
 
-Decided by the owner on 2026-12-01 after the free hosting plan's daily deployment limit was reached.
+Hosting moved to a Cloudflare Worker on the free plan on 2026-12-01 (see docs/HOSTING.md). There is no daily deployment limit.
 
-- Hosting stays on the free Vercel plan. Only `main` deploys. Working branches (`claude/*`) make no preview deployments (`git.deploymentEnabled` in `vercel.json`).
-- Test locally or in GitHub Actions, never by pushing to see a preview. Run `node pipeline/publish.mjs` and the tests for what you changed before pushing.
+- Only `main` deploys, through GitHub Actions. Working branches do not deploy.
+- Test locally or in GitHub Actions before pushing. Run `node pipeline/publish.mjs` and the tests for what you changed.
 - Batch pushes: push when a piece of work is ready for CI, not per commit.
-- Merge to `main` in small batches. Each merge is one production deployment, and the plan allows about 100 deployments a day across everything.
+- Merge to `main` in small batches, one item per pull request where possible.
 - Every new build thread is given these rules in its brief.
 
 ## Rerunning an iteration
@@ -64,3 +64,29 @@ python3 backlog/build_backlog.py
 #    outcome, lessons, next). Roles not names, and no secrets, client ids, tenant URLs, emails or account names.
 #    Then regenerate and republish the shareable build log page.
 ```
+
+## Modules
+
+Decided by the owner on 2026-12-01: delivery is split into modules so about eight build threads can run at once without clashing.
+
+- `backlog/modules.json` lists the modules, the folders each owns and which backlog items belong to it. `backlog/MODULES.md` is the generated queue per module, in build order.
+- One build thread per module at a time. A thread edits only its module's folders. A change in another module's folder goes in its own pull request that the owning module's thread reviews.
+- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
+- `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
+- Keep every module's queue moving (owner, 2026-12-02: "keep pushing everything through", up to about eight build threads). When a module's item merges, its thread takes the next row in `backlog/MODULES.md` that is proposed and ready, starts it, and tells the backlog thread, which marks it. It does not wait to be sent a pick.
+
+## Definition of done for every module
+
+Set by the owner on 2026-12-01: "really nice visuals on everything" and "insights", and "it's no good having a health check item if it doesn't have the why it's important".
+
+- **Insight, not raw data.** Every finding, check, score, chart and report line says what was found, why it matters (the risk or cost in plain words) and what to do next. A check with no "why it matters" and no "what to do" is not done.
+- **Good visuals.** Anything a person looks at uses the shared design system: one palette, one type scale, one chart style, light and dark. No unstyled tables or default chart colours in a finished item.
+- **One design system, owned by Platform and shared core.** It lives in `design/` (tokens, components, chart style); start at `design/README.md`. Each module moves its own pages onto the shared tokens. Other modules consume it and propose changes through pull requests.
+- A reviewer checks both points before a merge, alongside tests.
+
+## Rules that came from build threads
+
+- A pull request that changes the Parquet files the integration engine reads (columns, tables, apis) or the map version must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
+- Any new column in `blueprint/core/migrations` or `blueprint/{hr,finance,psa}/schema.sql` needs a row in `security/sensitivity/register.csv`, or CI fails naming the column. Run `python security/sensitivity/check_register.py` before pushing.
+- Any new anonymous tool on `/mcp` must pass `anonToolViolations()` in `mcp/server.js` once SEC-017 merges: read-only, string inputs of at most 100 characters, no objects or files.
+- When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.

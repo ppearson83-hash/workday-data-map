@@ -2,10 +2,9 @@
  "area": "data-map",
  "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. One knowledge base snapshot under one contract feeds the explorer, the MCP server, the assessment and the integration engine, and the explorer lets leaders, managers and employees read coverage, gaps and lifecycle chains without SQL.",
  "open_questions_for_owner": [
-  "Partial copies of the HR, PSA and Finance knowledge bases are now committed under pipeline/source/kb. Is this repo (and the live site) public or private, and is the repo snapshot or the /mnt/project-files copy the master? This decides MAP-011 and how strict the pre-publish leak check must be.",
-  "Will you grant Workday tenant consent to read HR and PSA business process definitions and security policies (currently WORKDAY_CONSENT_REQUIRED; only Finance has a demo-tenant capture)? Without it HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard.",
-  "Who gives the legal sign-off on publishing and selling content derived from Workday Education course manuals and from a partner demo or implementation tenant (MAP-020)? Until someone does, those rows are 'rights unknown' and the gate would block the Finance tenant capture from the public site."
+  "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
+  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
+  "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first."
  ],
  "items": [
   {
@@ -280,7 +279,7 @@
    "id": "MAP-009",
    "title": "Publish a migration field-coverage report: which target columns have no Workday source",
    "type": "explore",
-   "problem": "Target tables are mapped to Workday objects in prose, but nobody can see per column whether a web service operation, a custom report, a Data Lake table or nothing feeds it. Iteration 1 assumed catalog columns are the source side; the Finance KB shows that is wrong: journals, balances, assets and tax are API-only and 515 of 684 Finance catalog tables are id-only stubs, so a catalog-based report would show Finance as mostly unsourced, which is false.",
+   "problem": "Target tables are mapped to Workday objects in prose, but nobody can see per column whether a web service operation, a custom report, a Data Lake table or nothing feeds it. Iteration 1 assumed catalog columns are the source side; the Finance KB shows that is wrong: journals, balances, assets and tax are API-only and 515 of 684 Finance catalog tables are id-only stubs, so a catalog-based report would show Finance as mostly unsourced, which is false. PSA-015 (the PSA migration source map) is the hand-written form of this report for PSA and waits on it; agree one owner so the two do not diverge.",
    "outcome": "A generated data/migration_coverage.parquet (target_table, target_column, workday source object, feed type: web_service | raas_report | data_lake | none, op_id, response field, source, confidence) for the HR, PSA and Finance target schemas, measured against API response fields (MAP-019) where the catalog has no table, and an explorer view with per-table percentages and a 'needs custom report' worklist.",
    "personas": [
     "cio",
@@ -310,8 +309,7 @@
     "MAP-019",
     "HR-001",
     "PSA-001",
-    "FIN-005",
-    "psa: PSA-015 (PSA migration source map; this report is its generated form, agree one owner)"
+    "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
    "status": "proposed"
@@ -374,8 +372,7 @@
    ],
    "depends_on": [
     "MAP-002",
-    "SEC-003",
-    "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
+    "SEC-003"
    ],
    "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}; delivered in PR #11: explorer, MCP bundle and validator read kb/snapshot/ through kb/snapshot.py.",
    "status": "done"
@@ -443,7 +440,7 @@
    "id": "MAP-014",
    "title": "Diff two map versions and flag stale knowledge base facts on each Workday release",
    "type": "build",
-   "problem": "Nothing detects when a new catalog export or API operation list changes tables, columns or operations that the KBs cite, so counts and join keys rot between releases. The full scheduled-agent loop is too large to start with.",
+   "problem": "Nothing detects when a new catalog export or API operation list changes tables, columns or operations that the KBs cite, so counts and join keys rot between releases. The full scheduled-agent loop is too large to start with. INT-012 (engine pinned to a map version) is a consumer of this diff, not a prerequisite.",
    "outcome": "First slice: a diff command that compares two data manifests/builds and writes added, removed and changed tables, columns, operations and domains, plus the KB rows that reference anything removed or renamed. A scheduled agent that opens a pull request with this diff is the follow-on.",
    "personas": [
     "caio",
@@ -467,9 +464,7 @@
     "MAP-001",
     "MAP-002",
     "MAP-011",
-    "AI-003",
-    "AI-015",
-    "integration: engine pinned to map version (CIO-18, consumer of this diff)"
+    "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
    "status": "proposed"
@@ -509,7 +504,7 @@
    "id": "MAP-016",
    "title": "Derive a dependency-ordered extraction plan from the map",
    "type": "research",
-   "problem": "A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access.",
+   "problem": "A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access. INT-019 (the engine as migration extractor) is the runner that will consume this plan; it is not needed to produce it.",
    "outcome": "First slice only: data/extraction_plan.parquet listing read-only operations in dependency order (reference data, organisations, job profiles, positions, workers, then PSA contracts, projects, time), the tables each lands, and the FK reasons for the ordering. The runner that calls a tenant is not in this item.",
    "personas": [
     "cio",
@@ -531,8 +526,7 @@
    "depends_on": [
     "MAP-005",
     "MAP-009",
-    "HR-008",
-    "integration: engine as migration extractor (CIO-19, id pending)"
+    "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
    "status": "proposed"
@@ -566,13 +560,13 @@
     "MAP-011"
    ],
    "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "MAP-018",
    "title": "Put the assessment check catalogue and the integration concept library under the KB contract",
    "type": "build",
-   "problem": "check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code.",
+   "problem": "check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code. ASM-002 (the check engine) waits on this item and should adopt the keyed catalogue before check SQL is written.",
    "outcome": "Both files ship a kb_manifest.json and pass kb.validate: the check catalogue's data needs are table_id and column keys and its read sources are op_id (WQL and report sources get their own typed reference kind in the contract), map_support is computed by the validator, and conformance reports for both sit beside the three KB reports.",
    "personas": [
     "caio",
@@ -594,8 +588,7 @@
    "depends_on": [
     "MAP-002",
     "MAP-011",
-    "assessment: ASM-002 (should adopt the keyed catalogue before check SQL is written)",
-    "integration: INT-001 (owns concepts.yaml; engine is in draft PR #6)"
+    "INT-001"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
    "status": "proposed"
@@ -626,7 +619,7 @@
    "depends_on": [
     "MAP-002",
     "MAP-004",
-    "finance: FIN-002 (coverage and gap inventory names the operations that matter)"
+    "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
    "status": "proposed"
@@ -635,7 +628,7 @@
    "id": "MAP-021",
    "title": "Publish plain-language 'data about a worker' pages for employees",
    "type": "explore",
-   "problem": "Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk.",
+   "problem": "Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk. The tool half of EMP-22 (a worker-centred MCP answer wrapping who_can_see and trace_chain) has no ai-platform item yet; AI-009 is the nearest, and these pages do not wait for it.",
    "outcome": "First slice: a generated explorer view with one page per topic for about eight topics (pay, bank details, absence, home address, national id, performance, time entries, emergency contact). Each page says in plain words which objects hold the data, which security domains and groups can see it (marked inferred or tenant-read), and, once integration mappings are published, which built integrations send it out. Each page has a shareable link and no SQL.",
    "personas": [
     "employee",
@@ -660,8 +653,7 @@
     "MAP-004",
     "MAP-007",
     "MAP-013",
-    "ai-platform: worker-centred MCP answer wrapping who_can_see and trace_chain (EMP-22 tool half, id pending)",
-    "integration: published per-integration mapping (EMP-16, id pending)"
+    "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
    "status": "proposed"
@@ -670,8 +662,8 @@
    "id": "MAP-022",
    "title": "Publish manager task cards generated from the map",
    "type": "explore",
-   "problem": "A manager asked for 'what happens when I move someone to my team' as an answer and got a developer tool: everything needed (steps, who approves, data asked for, what they may not see) is in the map and served at /mcp, but only to people who can drive an MCP client.",
-   "outcome": "First slice: one static, printable card per task for five tasks (move someone to my team, change pay, approve a timesheet, raise a requisition, staff a project), generated at build time from the chain dataset: steps in order, who approves each step, the data the manager is asked for, and what the manager cannot see, with every inferred value marked. Cards for spend tasks follow once Finance is in the chain.",
+   "problem": "A manager asked for 'what happens when I move someone to my team' as an answer and got a developer tool: everything needed (steps, who approves, data asked for, what they may not see) is in the map and served at /mcp, but only to people who can drive an MCP client. Two iterations on, no card exists, and the spend cards were deferred 'until Finance is in the chain'; Finance is now in the chain but with no approver on any step, so a spend card would print a blank where the manager's one question is.",
+   "outcome": "First slice: one static, printable card per task for five tasks (move someone to my team, change pay, approve a timesheet, raise a requisition, staff a project), generated at build time from the chain dataset: steps in order, who approves each step, the data the manager is asked for, and what the manager cannot see, with every inferred value marked. The requisition card and the later spend cards (expense report, supplier invoice, budget amendment) print the documented approver where MAP-024 has sourced one and 'approver not documented' with the reason from MAP-023 where it has not; no step is left blank.",
    "personas": [
     "chro",
     "employee",
@@ -680,7 +672,8 @@
    "source_wishes": [
     "EMP-22",
     "MGR-12",
-    "MGR-16"
+    "MGR-16",
+    "MGR-29"
    ],
    "value": 4,
    "effort": "M",
@@ -690,15 +683,194 @@
     "Each of the five cards shows ordered steps, the approving group per step, the fields requested, and a 'you will not see' list taken from security domains the manager groups lack; each line shows its source.",
     "Every card carries a banner 'based on Workday as delivered and on inference, not on your company's configuration' unless the row is tenant-read, plus the map version it was built from.",
     "A card reads in under two minutes: it fits one printed page, and each has a shareable URL.",
-    "A test asserts every bp_id in the task file exists in processes.parquet and that every card has at least one step and one approver or an explicit 'not mapped'."
+    "A test asserts every bp_id in the task file exists in processes.parquet and that every step on every card has either at least one approver with a source or the explicit text 'approver not documented' with the MAP-023 reason; a Finance step with an empty approver cell fails the build."
    ],
    "depends_on": [
     "MAP-007",
     "MAP-004",
-    "MAP-013"
+    "MAP-013",
+    "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
    "status": "proposed"
+  },
+  {
+   "id": "MAP-023",
+   "title": "Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason",
+   "type": "safeguard",
+   "problem": "The Finance knowledge base validates with 0 contract errors and still cannot say who approves a journal: security/bp_security.csv has approving_groups filled on 0 of 176 processes, there is no view-groups column at all, and the documented approvers were left out because the master values were tenant reads. The validator checks shape and says nothing about absence, so the live who_can_see and trace_chain return an empty list that an agent or a role designer reads as 'nobody approves this', and AI-017 criterion 1 was written for data the map does not hold. The quickest way to close that criterion, copying the tenant-read approvers into kb/snapshot, would break SEC-003. The tool response shape lives in mcp/ (ai-platform, AI-017); this item owns the published data, the validator and the rule.",
+   "outcome": "kb.validate writes a coverage matrix per knowledge base and fact type (initiate, approve and view groups, process to operation, table to process, operation to table, domain to group) with row counts by source, and reports a fact type with no publishable rows as a named gap beside the error count. The snapshot and the MCP bundle carry a status per process and fact type (known, or not_known with a reason), which who_can_see, trace_chain and the explorer show in place of an empty list. A build rule keeps tenant-read approve and view groups out of kb/snapshot and the bundle.",
+   "personas": [
+    "caio",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [
+    "CAIO-29",
+    "CISO-29",
+    "MGR-29"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "kb/reports/hr, psa and finance (.md and .json) each contain a coverage matrix generated by `python3 -m kb.validate`: one line per fact type with rows by source; for Finance it shows approve groups 0 of 176 processes and initiate groups 92 of 176, matching the reviewer's own count of security/bp_security.csv in kb/snapshot/finance.",
+    "Each report's headline states the number of coverage gaps next to the number of contract errors, and Finance lists 'approve groups: no documentation source' and 'view groups: no documentation source' as gaps; CI fails when a fact type that had rows in the committed report drops to zero.",
+    "Calling the deployed who_can_see and trace_chain for 'Accounting Journal Event' and 'Requisition Event' returns, for approve and view, an explicit entry with status not_known and a reason (no_documentation_source or tenant_only_not_published), never an empty list or a missing key; a test over every business process in the bundle fails on any empty group list that has no status.",
+    "The explorer Processes tab shows 'not documented' with the same reason where a process has no approver, in place of a blank cell.",
+    "A test fails the build when any approve or view group in kb/snapshot or mcp/data has a tenant-only source; the reviewer checks it by adding one such row to a fixture and seeing the build go red."
+   ],
+   "depends_on": [
+    "MAP-002",
+    "MAP-011",
+    "MAP-017",
+    "SEC-003",
+    "AI-017"
+   ],
+   "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: approving_groups filled 0, initiating_groups filled 92, no view column); kb/reports/finance.md (0 errors, 6 warnings, no statement of absent fact types); mcp/README.md ('Finance publishes initiating groups and the policy domain only', test 'no tenant-read field reaches the bundle'); backlog/ITERATION_3.md and backlog/INBOX.md (AI-017 criterion 1 unmet)",
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-024",
+   "title": "Source Finance approver and viewer groups from documentation for the four spend tasks",
+   "type": "research",
+   "problem": "A manager asking who signs off the team's spend gets no answer for Finance: the approvers in the master knowledge base were read from one tenant and are rightly not published, and nobody has yet looked for them in documentation. Workday approval chains are set per tenant in the business process definition, so documentation can give the delivered default at best, and that has to be said on every row. Raised in backlog/INBOX.md by the thread 'Serve Finance from the map MCP'; it is the unmet half of AI-017 criterion 1 and what MAP-022's spend cards wait on.",
+   "outcome": "For requisition_event, expense_report_event, supplier_invoice_event and budget_amendment_event, the Finance knowledge base holds approving and viewing groups taken only from Workday documentation, each with a citation and the label 'delivered default, your tenant may differ', or an explicit 'not documented' with the documents that were searched. The remaining Finance processes stay marked not known under MAP-023.",
+   "personas": [
+    "manager",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [
+    "MGR-29",
+    "CISO-29"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "In kb/snapshot/finance/security/bp_security.csv each of the four processes has approving groups and viewing groups filled, or the status 'not documented' with a list of the documents searched; every filled value has source workday_docs and a citation (document title and section or URL) that the reviewer can open and find the group in.",
+    "No value comes from a tenant read: the MAP-023 tenant-source test passes, and the pull request touches no row whose source is tenant only.",
+    "Every new group id resolves in security/security_groups.csv, `python3 -m kb.validate` still reports 0 errors for Finance, and the coverage matrix shows the approve and view counts for Finance rising from 0 to the number stated in the pull request.",
+    "The deployed who_can_see for each of the four processes returns either the sourced groups with the 'delivered default' label or the explicit gap, so AI-017 criterion 1 can be judged on these four."
+   ],
+   "depends_on": [
+    "MAP-023",
+    "SEC-003",
+    "AI-017"
+   ],
+   "evidence": "kb/snapshot/finance/security/bp_security.csv rows requisition_event, expense_report_event, supplier_invoice_event, budget_amendment_event (initiating_groups filled from workday_docs, approving_groups empty); backlog/INBOX.md entry of 2026-12-01; AI-017 acceptance criteria 1 and 4",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-025",
+   "title": "Add an apps layer: the owner's Extend and integration apps, linked to operations and tables",
+   "type": "build",
+   "problem": "The map describes Workday as delivered and says nothing about what has been built on it. The Workday Developer CLI (wdcli v1.9.43) can now list the owner's Extend and integration apps and download their source, so the question 'which apps break if this table or operation changes' could be answered from the map. Raised in backlog/INBOX.md by the thread 'Get the Workday CLI installer'. App source and app names are the owner's own configuration, not Workday reference data, so they must not reach the public site by default.",
+   "outcome": "First slice: a script that reads `wdcli app list`, `info`, `versions` and `builds` into an apps dataset (app id, name, kind, version, build date, capture date, source 'wdcli'). Second slice: `wdcli app download` source is parsed for the operations each app calls, giving app to op_id to table_id links with contract ids, and the local viewer lists the apps that touch a chosen table.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Running the script against a signed-in wdcli writes the apps dataset with one row per app and a row count equal to `wdcli app list`; with wdcli absent or signed out it exits with a clear message and writes nothing.",
+    "No token, app source file or apps dataset is committed under the published folder: the SEC-003 allow-list test still passes and a test asserts no apps file exists in the public bundle or mcp/data.",
+    "For each downloaded app, every operation reference either resolves to an op_id in apis.parquet or appears in an 'unresolved' list with the file and line it came from; links carry source and confidence columns as in MAP-004.",
+    "In the local viewer, opening a table lists the apps that read or write it through a mapped operation, and the list for a reviewer-chosen app matches a text search of its downloaded source."
+   ],
+   "depends_on": [
+    "MAP-002",
+    "MAP-005",
+    "SEC-003"
+   ],
+   "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-026",
+   "title": "Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer",
+   "type": "build",
+   "problem": "The explorer shows tables and chains as lists, so nobody can see the whole of Workday at once or how a single field sits inside it. Asked for directly by the owner on 2026-12-01, not by a persona wish.",
+   "outcome": "A Map tab in the explorer with two views drawn from published data only: a street plan (areas as districts, tables as buildings, columns as rooms, relationships as roads) and a universe view, with processes as transit lines and overlays for API coverage, process coverage, security domains and coverage gaps.",
+   "personas": [
+    "ceo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "All 1,250 tables are drawn",
+    "Search reaches tables, columns, processes, security groups and domains and moves the view to the result",
+    "Zooming in reaches column level without a page change",
+    "Overlays show API coverage, process coverage, security domains and coverage gaps",
+    "A browser test covers the tab, and it uses published data only with no tenant data"
+   ],
+   "depends_on": [
+    "MAP-011"
+   ],
+   "evidence": "data/*.parquet, app.js",
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-027",
+   "title": "Give the explorer and Project status a visual polish pass on the shared design system",
+   "type": "build",
+   "problem": "The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.",
+   "outcome": "Both pages use the shared design system, lead with what matters, and explain each headline number in a sentence.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Both pages use the shared tokens and components from AI-030",
+    "Each headline number has a one-sentence meaning beside it",
+    "Both pages work at phone width with no horizontal scroll, in light and dark",
+    "The browser smoke tests still pass"
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "evidence": "index.html, app.js, backlog/status/index.html",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-028",
+   "title": "Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group",
+   "type": "build",
+   "problem": "Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.",
+   "outcome": "A Process map tab in the explorer: value chains at L1 down to task cards at L5, BPMN-style swimlanes with security groups as the lanes, hand-offs marked, and an insight on each process saying why it matters.",
+   "personas": [
+    "ceo",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every published business process appears at some level from L1 to L5",
+    "A process opens as swimlanes with one lane per security group and the hand-offs between them",
+    "Each process shows an insight: why it matters and what to look at",
+    "It uses published data only, with no tenant data, and a browser test covers the tab"
+   ],
+   "depends_on": [
+    "MAP-011"
+   ],
+   "evidence": "kb/snapshot/, data/processes",
+   "status": "in_progress"
   }
  ]
 }

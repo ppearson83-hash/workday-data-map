@@ -1,6 +1,6 @@
 # Technical Design: PAPDIS (UK workplace pension providers) interface
 
-Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · generated 2026-12-01 · DRAFT
+Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · map `map-4483e601a0` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.
@@ -115,7 +115,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 26 | EmploymentStartDate | `wd:employment_start_date` | date(to=YYYY-MM-DD) | hint | high |
 | 27 | ExitDate | `wd:exit_date` | date(to=YYYY-MM-DD) | decision | high |
 | 28 | ExitReasonCode | `wd:exit_reason_code` | trim | decision | medium |
-| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values); truncate(len=1) | decision | medium |
+| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values) | decision | medium |
 | 30 | EventCode | `wd:event_code` | trim; default(value=0) | decision | medium |
 | 31 | EventDate | `wd:event_date` | date(to=YYYY-MM-DD) | decision | medium |
 | 32 | DeferralDate | `wd:deferral_date` | date(to=YYYY-MM-DD) | decision | medium |
@@ -172,8 +172,11 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
-- Rows: 6; spec violations: 1
+- Rows: 6; CSV output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **identical**
+- DEC-001 (exception) on Gender: 1 of 6 people affected
+- DEC-002 (unknown) on AssessmentCode: 1 of 6 people affected
+- DEC-003 (default) on EventCode: 0 of 6 people affected
 - row 4 · Gender: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.

@@ -8,7 +8,22 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 5,
-   "fix_hint": "HRIS security admin disables accounts through the termination BP subprocess and adds an account-disable step with a 1-day SLA."
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 1 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOX 404 ITGC",
+    "ISO 27001 A.5.18",
+    "SOX 404"
+   ],
+   "fix_hint": "HRIS security admin disables accounts through the termination BP subprocess and adds an account-disable step with a 1-day SLA.",
+   "why_it_matters": "When someone leaves, their Workday login should stop working the same day. An account that stays open lets a former employee, or anyone who has their password, still see pay and personal data or approve transactions.",
+   "business_risk": "Unauthorised access by a leaver and a failed SOX leaver-access control, which auditors report as a deficiency.",
+   "affected": "IT security, HR operations, external auditors, CFO",
+   "next_step": "List the terminations of the last 90 days against their Workday accounts and disable any account still enabled, then confirm the Termination business process includes an account-disable step.",
+   "source": "SOX 404 IT general controls (logical access); SOC 2 CC6.2 and CC6.3; ISO 27001 A.5.18 Access rights",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-002",
@@ -16,7 +31,22 @@
    "pillar": "config",
    "domain": "security",
    "severity": 5,
-   "fix_hint": "The security lead removes implementation partner access from production after go-live, uses time-boxed firecall accounts, and enforces MFA in the authentication policy."
+   "frameworks": [
+    "SOX 404 ITGC privileged access",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.3",
+    "SOC 2 CC6.2",
+    "SOX 404 ITGC",
+    "ISO 27001 A.5.18",
+    "SOX 404 ITGC (privileged access)"
+   ],
+   "fix_hint": "The security lead removes implementation partner access from production after go-live, uses time-boxed firecall accounts, and enforces MFA in the authentication policy.",
+   "why_it_matters": "A small number of accounts can change how Workday is set up and also process transactions. Consultants' accounts left over from the project, and admin accounts nobody uses, are the ones attackers and auditors look for first.",
+   "business_risk": "Unmonitored changes to pay, payments or security by a powerful account, and a SOX privileged-access finding.",
+   "affected": "IT security, HRIS and finance systems owners, external auditors",
+   "next_step": "Run View Security Group for each administrator group, confirm every member with its owner, and set an expiry date on or disable any implementation partner account that is no longer needed.",
+   "source": "SOX 404 IT general controls (privileged access); SOC 2 CC6.1 and CC6.3; ISO 27001 A.8.2 Privileged access rights",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-003",
@@ -24,7 +54,21 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 5,
-   "fix_hint": "Covered by SEC-01 and backlog SEC-009; listed so the score includes it."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOX 404 business process controls",
+    "SOC 1 CO segregation of duties",
+    "SOC 2 CC6.1",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Covered by SEC-01 and backlog SEC-009; listed so the score includes it.",
+   "why_it_matters": "No single person should be able to both start and approve the same payment, journal or pay change. This check reads the security setup to find people or groups who could do both.",
+   "business_risk": "Payment or payroll fraud that no second person sees, and a segregation of duties finding in the SOX audit.",
+   "affected": "CFO, financial controller, payroll lead, external auditors",
+   "next_step": "Review the business process security policy for supplier invoices, payments, journals and payroll, and list every group that appears as both initiator and approver.",
+   "source": "SOX 404 (segregation of duties); COSO Internal Control Framework, control activities; ISO 27001 A.5.3 Segregation of duties",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-004",
@@ -32,7 +76,20 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 5,
-   "fix_hint": "The BP owner adds approval steps to payment and journal BPs, and the controller signs off threshold values each year."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "The BP owner adds approval steps to payment and journal BPs, and the controller signs off threshold values each year.",
+   "why_it_matters": "Approval steps are how the business proves a second person agreed before money moved or pay changed. If a process has no approval step, or a rule lets items skip it, that proof does not exist.",
+   "business_risk": "Payments, journals or pay changes go through unapproved, so errors and fraud are not stopped and the control fails its SOX test.",
+   "affected": "Financial controller, payroll lead, HR director, external auditors",
+   "next_step": "Open the business process definition for each payment, journal, payroll and compensation process and confirm there is an Approval step whose conditions cannot be bypassed.",
+   "source": "SOX 404 (authorisation controls); COSO Internal Control Framework, control activities; SOC 1 control objectives for authorisation",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-005",
@@ -40,7 +97,20 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "The control owner runs the review from the hashed extract that this check produces, so the auditor gets completeness and accuracy evidence for the review population."
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOC 2 CC4.1",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "The control owner runs the review from the hashed extract that this check produces, so the auditor gets completeness and accuracy evidence for the review population.",
+   "why_it_matters": "A periodic review of who has access is the main way a company notices access that should have been removed. If the review misses groups or nobody signs it off, it gives false comfort.",
+   "business_risk": "Auditors cannot rely on the access review, so the access control is judged ineffective for the whole period.",
+   "affected": "Control owners, IT security, internal audit, external auditors",
+   "next_step": "Produce the full list of in-scope security groups and their members, send it to each group owner, and keep their dated sign-off.",
+   "source": "SOX 404 IT general controls (periodic access review); SOC 2 CC6.2 and CC6.3; ISO 27001 A.5.18 Access rights",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-006",
@@ -48,7 +118,18 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "Security admin routes all grants through the assignment BP with a non-initiator approval step and turns off direct assignment for admins."
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "Security admin routes all grants through the assignment BP with a non-initiator approval step and turns off direct assignment for admins.",
+   "why_it_matters": "Every new permission should trace back to a request that someone other than the recipient approved. Access handed out directly leaves no record of why the person has it.",
+   "business_risk": "Excess or mistaken access goes unnoticed, and auditors treat every access grant in the period as untested.",
+   "affected": "IT security, HRIS administrators, external auditors",
+   "next_step": "Compare recent security group assignments with approved requests, then route all grants through the role assignment and user-based group assignment business processes with an approver.",
+   "source": "SOX 404 IT general controls (access provisioning); SOC 2 CC6.2 and CC6.3",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-007",
@@ -56,7 +137,18 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "Security admin separates the editor and activator roles, requires a ticket ID in the activation comment, and moves changes through Object Transporter from sandbox."
+   "frameworks": [
+    "SOX 404 ITGC change management",
+    "SOC 2 CC8.1",
+    "SOC 2 CC6.1"
+   ],
+   "fix_hint": "Security admin separates the editor and activator roles, requires a ticket ID in the activation comment, and moves changes through Object Transporter from sandbox.",
+   "why_it_matters": "Security policy changes decide who can see and change data across the whole system, and they only take effect when activated. If the same person edits and activates them, nobody independent has checked the change.",
+   "business_risk": "An unreviewed change opens pay, bank or personal data to the wrong people, and the change control fails audit.",
+   "affected": "IT security, external auditors, data protection officer",
+   "next_step": "Review the history of security policy activations, match each to a change ticket, and split the rights to edit policies and to run Activate Pending Security Policy Changes between two people.",
+   "source": "SOX 404 IT general controls (change management); SOC 2 CC8.1; ISO 27001 A.8.32 Change management",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-008",
@@ -64,7 +156,21 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "Change manager reviews each unmatched change, raises retrospective approval or reverses it, and restricts setup domains in production."
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 1 CC8.1",
+    "SOC 2 CC8.1",
+    "SOX 404 ITGC change management",
+    "SOC 2 CC7.2",
+    "SOX 404 (process-level controls)"
+   ],
+   "fix_hint": "Change manager reviews each unmatched change, raises retrospective approval or reverses it, and restricts setup domains in production.",
+   "why_it_matters": "Changes made straight in production skip the testing and sign-off that protect live payroll and finance processes. They are also the changes nobody remembers when something breaks.",
+   "business_risk": "An untested change breaks or weakens a live process, and auditors record a change-management deficiency.",
+   "affected": "HRIS and finance systems teams, change manager, external auditors",
+   "next_step": "Compare the configuration changes in the audit trail with approved change tickets, and restrict the setup domains in production to a small named group.",
+   "source": "SOX 404 IT general controls (change management); SOC 2 CC8.1; ISO 27001 A.8.32 Change management",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-009",
@@ -72,7 +178,19 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "The HRIS admin limits delegation to non-conflicting groups and sets a maximum 30-day duration in the delegation setup."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC6.1",
+    "SOX 404",
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "The HRIS admin limits delegation to non-conflicting groups and sets a maximum 30-day duration in the delegation setup.",
+   "why_it_matters": "Delegation lets a manager hand their inbox to someone else while away. An open-ended delegation, or one that hands approval back to the person who raised the request, quietly removes the second pair of eyes.",
+   "business_risk": "People approve their own transactions through a delegation, defeating segregation of duties with no security change to flag it.",
+   "affected": "Managers who delegate, finance and payroll approvers, external auditors",
+   "next_step": "List current delegations, end any with no end date or where the delegate can also start the same process, and restrict which processes may be delegated.",
+   "source": "SOX 404 (segregation of duties); SOC 2 CC6.3; common Workday implementation practice for delegation",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-010",
@@ -80,7 +198,17 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "The report owner locks key reports to a controlled owner group and re-validates after any change. This check records the new baseline hash once it is approved."
+   "frameworks": [
+    "SOX 404 IPE (PCAOB AS 1105)",
+    "SOC 1 CO completeness and accuracy"
+   ],
+   "fix_hint": "The report owner locks key reports to a controlled owner group and re-validates after any change. This check records the new baseline hash once it is approved.",
+   "why_it_matters": "Controls often depend on a report, for example a list of aged items or of who has access. If that report is edited after it was tested, the people relying on it may be looking at an incomplete list.",
+   "business_risk": "A control operates on wrong or partial data and auditors reject the report as evidence.",
+   "affected": "Control owners, report writers, internal and external auditors",
+   "next_step": "Keep a register of key reports, compare each report's last-updated date with its validation date, and re-test any that changed.",
+   "source": "PCAOB AS 1105 (information produced by the company); SOX 404 IT general controls",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-011",
@@ -88,7 +216,18 @@
    "pillar": "config",
    "domain": "security",
    "severity": 4,
-   "fix_hint": "Identity team enforces SSO with MFA in the authentication policy for every group except named break-glass accounts; SEC-016 is the target-system equivalent."
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "SOX 404 ITGC",
+    "NIST 800-63B"
+   ],
+   "fix_hint": "Identity team enforces SSO with MFA in the authentication policy for every group except named break-glass accounts; SEC-016 is the target-system equivalent.",
+   "why_it_matters": "Single sign-on with a second factor is the main defence against stolen passwords. Any account that can still sign in with only a Workday password is a way around it.",
+   "business_risk": "Account takeover through phishing or reused passwords, giving an outsider access to pay, bank and personal data.",
+   "affected": "IT security, all employees whose data is held, data protection officer",
+   "next_step": "Open Manage Authentication Policies and confirm every rule for production requires SSO with multi-factor authentication, keeping only named emergency accounts as exceptions.",
+   "source": "NIST SP 800-63B; SOC 2 CC6.1; ISO 27001 A.8.5 Secure authentication",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-012",
@@ -96,7 +235,19 @@
    "pillar": "config",
    "domain": "security",
    "severity": 2,
-   "fix_hint": "Security admin sets a 15-30 min default timeout and removes per-account overrides; password rules only matter for non-SSO accounts."
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.5",
+    "SOC 2 CC7.2",
+    "ISO 27001 A.8.16"
+   ],
+   "fix_hint": "Security admin sets a 15-30 min default timeout and removes per-account overrides; password rules only matter for non-SSO accounts.",
+   "why_it_matters": "Session timeouts and password rules limit how long a forgotten browser session or a stolen password stays useful. Patterns of failed sign-ins show when someone is guessing passwords.",
+   "business_risk": "An unattended or hijacked session is used to read or change sensitive data, and a password-guessing attack goes unseen.",
+   "affected": "IT security, employees who use shared or public devices",
+   "next_step": "Check the session timeout in Edit Tenant Setup - Security and the password rules in Maintain Password Rules, then review recent failed sign-on attempts.",
+   "source": "ISO 27001 A.8.5 Secure authentication; SOC 2 CC6.1; Workday security configuration guidance",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-013",
@@ -104,7 +255,17 @@
    "pillar": "config",
    "domain": "security",
    "severity": 4,
-   "fix_hint": "Security admin removes production proxy policies; use non-production tenants for testing as another user."
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "SOX 404 ITGC"
+   ],
+   "fix_hint": "Security admin removes production proxy policies; use non-production tenants for testing as another user.",
+   "why_it_matters": "Proxy access lets one user act as another, which is useful for testing and dangerous in the live system. Actions taken through a proxy look as if the other person did them.",
+   "business_risk": "Someone approves pay or reads confidential records as another person, and the audit trail no longer shows who really acted.",
+   "affected": "IT security, payroll and HR approvers, external auditors",
+   "next_step": "Open View Proxy Access Policy and confirm no policy applies to the production environment; remove any that does.",
+   "source": "Workday documentation: proxy access is intended for non-production environments; SOC 2 CC6.1",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-014",
@@ -112,7 +273,19 @@
    "pillar": "config",
    "domain": "security",
    "severity": 4,
-   "fix_hint": "Security lead keeps an approved-groups list per sensitive domain and removes extra Modify/Put, then activates changes."
+   "frameworks": [
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "GDPR Art 32",
+    "GDPR Art 5(1)(f)"
+   ],
+   "fix_hint": "Security lead keeps an approved-groups list per sensitive domain and removes extra Modify/Put, then activates changes.",
+   "why_it_matters": "The right to change pay, personal or bank data should sit with a few approved teams. Each extra group with that right is another route to alter pay or redirect a payment.",
+   "business_risk": "Unauthorised changes to pay or bank details, and exposure of personal data in breach of GDPR security duties.",
+   "affected": "Employees, payroll, data protection officer, external auditors",
+   "next_step": "For each sensitive domain, open its domain security policy, compare the groups with Modify rights to an approved list, and remove the extras.",
+   "source": "GDPR Art. 32 (security of processing) and Art. 5(1)(f); SOX 404 IT general controls; SOC 2 CC6.1",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-015",
@@ -120,7 +293,17 @@
    "pillar": "config",
    "domain": "security",
    "severity": 3,
-   "fix_hint": "Security lead replaces with role-based constrained groups assigned on supervisory or company orgs."
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "GDPR Art 25"
+   ],
+   "fix_hint": "Security lead replaces with role-based constrained groups assigned on supervisory or company orgs.",
+   "why_it_matters": "Some security groups see only their own part of the organisation and others see everyone. Using the see-everyone kind for local work gives a regional HR partner or analyst the whole company's records.",
+   "business_risk": "Staff view or change data for people outside their remit, a privacy breach under GDPR's data minimisation principle.",
+   "affected": "Employees, HR business partners, data protection officer",
+   "next_step": "List the unconstrained security groups with access to worker or pay data and replace each with a role-based group limited to the relevant organisation.",
+   "source": "GDPR Art. 25 (data protection by design and by default); SOC 2 CC6.3 (least privilege)",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-016",
@@ -128,7 +311,16 @@
    "pillar": "config",
    "domain": "security",
    "severity": 2,
-   "fix_hint": "Security lead retires or merges empty groups and converts person-shaped groups to role-based groups."
+   "frameworks": [
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "Security lead retires or merges empty groups and converts person-shaped groups to role-based groups.",
+   "why_it_matters": "Empty groups, groups built around one person and long lists of one-off assignments make the security model hard to read. When it is hard to read, real problems are missed in access reviews.",
+   "business_risk": "Access reviews take longer and miss inappropriate access hidden among the clutter.",
+   "affected": "IT security, access reviewers, HRIS administrators",
+   "next_step": "List security groups with no members or a single member and agree with their owners which to retire or merge.",
+   "source": "SOC 2 CC6.3; common Workday implementation practice for security group design",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-017",
@@ -136,7 +328,18 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "Workday admin enables user activity logging and schedules a daily export to the SIEM."
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "SOX 404 ITGC",
+    "GDPR Art 30"
+   ],
+   "fix_hint": "Workday admin enables user activity logging and schedules a daily export to the SIEM.",
+   "why_it_matters": "Activity logs are the record of who looked at or changed what. If logging is off, or the logs are not kept, an investigation after an incident has nothing to work from.",
+   "business_risk": "A data breach or fraud cannot be investigated or evidenced, and regulators and auditors see a missing monitoring control.",
+   "affected": "IT security, data protection officer, internal audit",
+   "next_step": "Open Edit Tenant Setup - System and confirm user activity logging is enabled, then check the logs are exported and kept for your retention period.",
+   "source": "ISO 27001 A.8.15 Logging; SOC 2 CC7.2; Workday documentation on user activity logging",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-018",
@@ -144,7 +347,17 @@
    "pillar": "config",
    "domain": "finance",
    "severity": 3,
-   "fix_hint": "Controller creates the next fiscal year and ledger periods and fixes the year-end close rule."
+   "frameworks": [
+    "SOX 404 (ITGC configuration)",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Controller creates the next fiscal year and ledger periods and fixes the year-end close rule.",
+   "why_it_matters": "Finance cannot post into a period that does not exist, and overlapping periods put entries in the wrong month. These gaps usually surface at year end, the worst possible time.",
+   "business_risk": "Postings fail or land in the wrong period at year end, delaying the close and risking misstated results.",
+   "affected": "Financial controller, general ledger team, FP&A",
+   "next_step": "Review the fiscal schedule and ledger periods for the next fiscal year and create any that are missing before the current year closes.",
+   "source": "Common Workday financials implementation practice (year-end readiness); COSO Internal Control Framework, control activities",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-C-019",
@@ -152,7 +365,17 @@
    "pillar": "config",
    "domain": "finance",
    "severity": 2,
-   "fix_hint": "FP&A owner sets the budget check to error for operating budgets and separates amendment initiator and approver."
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "FP&A owner sets the budget check to error for operating budgets and separates amendment initiator and approver.",
+   "why_it_matters": "A budget check that only warns lets spending carry on past the approved budget. If the person who asks to raise a budget can also approve it, the budget stops being a control.",
+   "business_risk": "Overspending against approved budgets is discovered only after the money is committed.",
+   "affected": "Budget holders, FP&A, CFO",
+   "next_step": "Review the budget check settings on each operating budget structure and change warnings to a hard stop where the business agrees.",
+   "source": "COSO Internal Control Framework, control activities; common Workday financials implementation practice",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-C-020",
@@ -160,7 +383,20 @@
    "pillar": "config",
    "domain": "hr_compliance",
    "severity": 3,
-   "fix_hint": "HRIS with DPO configures consent processing purposes per country."
+   "frameworks": [
+    "GDPR Art 6",
+    "GDPR Art 9",
+    "GDPR Art 30",
+    "EU Directive 2019/1152 Art 8",
+    "local labour law"
+   ],
+   "fix_hint": "HRIS with DPO configures consent processing purposes per country.",
+   "why_it_matters": "Each country has its own rules on consent, why personal data may be held, probation and notice. If the setup is missing for a country where you employ people, Workday cannot apply or evidence those rules.",
+   "business_risk": "Personal data is processed without a recorded lawful basis, exposing the company to GDPR complaints and fines.",
+   "affected": "Employees in the affected countries, HR compliance, data protection officer",
+   "next_step": "List the countries with active workers and confirm each has consent and processing purposes configured, starting with the largest populations.",
+   "source": "GDPR Art. 6 and Art. 9 (lawful basis and special categories); local employment law",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-C-021",
@@ -168,7 +404,17 @@
    "pillar": "config",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll and finance map each component to a ledger account; inactivate unused components."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll and finance map each component to a ledger account; inactivate unused components.",
+   "why_it_matters": "Every earning and deduction needs a rule that says which ledger account it posts to. Without one, payroll cost lands in a default account and finance has to find and move it by hand.",
+   "business_risk": "Payroll costs are misclassified in the accounts, distorting cost reporting and adding manual work at close.",
+   "affected": "Payroll, general ledger team, financial controller",
+   "next_step": "List the pay components used in recent pay runs and check each has a payroll posting rule to a ledger account.",
+   "source": "SOX 404 (accuracy of payroll accounting); common Workday payroll implementation practice",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-C-022",
@@ -176,7 +422,18 @@
    "pillar": "config",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll config generates periods for the next year in Q4."
+   "frameworks": [
+    "Wage payment laws",
+    "UK Working Time Regulations",
+    "EU Working Time Directive"
+   ],
+   "fix_hint": "Payroll config generates periods for the next year in Q4.",
+   "why_it_matters": "Payroll runs on a calendar of pay periods and public holidays that must be extended every year. If nobody generates next year's periods, the first pay run of the year cannot start.",
+   "business_risk": "The first payroll of the new year is late or paid on the wrong date.",
+   "affected": "Payroll team, every employee in the affected pay group",
+   "next_step": "Check each period schedule in use has periods generated through the end of next year, and that holiday calendars cover every work location.",
+   "source": "Common Workday payroll implementation practice (year-end readiness); local wage payment laws",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-C-023",
@@ -184,7 +441,17 @@
    "pillar": "config",
    "domain": "config_integrity",
    "severity": 2,
-   "fix_hint": "Report and integration owners replace deprecated fields in the preview tenant before the release goes live."
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "Report and integration owners replace deprecated fields in the preview tenant before the release goes live.",
+   "why_it_matters": "Workday retires fields and data sources over time and marks them 'Do Not Use' first. Reports and interfaces still using them will return blanks or stop after an update.",
+   "business_risk": "A report or interface silently sends incomplete data after a Workday release.",
+   "affected": "Report and integration owners, the teams and vendors that receive the data",
+   "next_step": "Search custom reports and integrations for fields marked 'Do Not Use' and replace them in the preview environment before the next release.",
+   "source": "Workday release notes and Community guidance on deprecated fields",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-C-024",
@@ -192,7 +459,17 @@
    "pillar": "config",
    "domain": "config_integrity",
    "severity": 2,
-   "fix_hint": "Reporting lead reassigns owners, archives dead reports after a notice period, and removes stale sharing."
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "GDPR Art 5(1)(c)"
+   ],
+   "fix_hint": "Reporting lead reassigns owners, archives dead reports after a notice period, and removes stale sharing.",
+   "why_it_matters": "Custom reports pile up over the years. Ones with no owner or no recent use still carry their old sharing lists, so people may see data they no longer need.",
+   "business_risk": "Sensitive data stays visible through forgotten reports, against GDPR data minimisation, and broken reports go unfixed.",
+   "affected": "Reporting lead, data protection officer, report users",
+   "next_step": "Run All Custom Reports, sort by owner and last run date, and reassign or retire reports whose owner has left or that nobody has run in a year.",
+   "source": "GDPR Art. 5(1)(c) (data minimisation); Workday delivered Custom Report Exception Audit",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-C-025",
@@ -200,7 +477,18 @@
    "pillar": "config",
    "domain": "security",
    "severity": 4,
-   "fix_hint": "Security administrator works the Workday solution text row by row and re-runs the audit."
+   "frameworks": [
+    "SOX 404 ITGC logical access",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "Security administrator works the Workday solution text row by row and re-runs the audit.",
+   "why_it_matters": "Workday ships its own audit of security setup problems. Unresolved critical rows mean the vendor's own check has found something wrong that nobody has dealt with.",
+   "business_risk": "Broken security configuration leaves access gaps or blocks users, and an auditor can run the same report.",
+   "affected": "IT security, HRIS administrators, external auditors",
+   "next_step": "Run the Security Exception Audit report and work through the critical rows first, following the solution text Workday gives for each.",
+   "source": "Workday delivered report: Security Exception Audit; SOC 2 CC6.1",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-026",
@@ -208,7 +496,17 @@
    "pillar": "config",
    "domain": "security",
    "severity": 3,
-   "fix_hint": "Security administrator applies the recommendation or records an accepted risk."
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.2"
+   ],
+   "fix_hint": "Security administrator applies the recommendation or records an accepted risk.",
+   "why_it_matters": "Workday publishes a recommended baseline for security settings and a report that compares your setup with it. Drift from that baseline usually happens one small exception at a time.",
+   "business_risk": "Weaker sign-in and session protection than the vendor recommends, raising the chance of account compromise.",
+   "affected": "IT security, CIO",
+   "next_step": "Run View Security Health Checkup and, for each item off baseline, either apply the recommendation or record why the risk is accepted.",
+   "source": "Workday delivered report: View Security Health Checkup",
+   "impact_area": "Security"
   },
   {
    "id": "HC-C-027",
@@ -216,7 +514,17 @@
    "pillar": "config",
    "domain": "sox_controls",
    "severity": 3,
-   "fix_hint": "BP configurator fixes the definition in a sandbox and migrates it under change control."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "BP configurator fixes the definition in a sandbox and migrates it under change control.",
+   "why_it_matters": "Business processes carry approvals for hires, pay changes and payments. A definition with broken routing or a missing role leaves items stuck or sends them to the wrong approver.",
+   "business_risk": "Approvals stall or reach the wrong person, delaying hires and payments and weakening approval controls.",
+   "affected": "Managers and employees waiting on approvals, HR and finance operations",
+   "next_step": "Run the Business Process Exception Audit and fix the critical rows, starting with pay, payment and hire processes.",
+   "source": "Workday delivered report: Business Process Exception Audit; SOX 404 (business process controls)",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-C-028",
@@ -224,7 +532,16 @@
    "pillar": "config",
    "domain": "config_integrity",
    "severity": 2,
-   "fix_hint": "Report writer or BP configurator repairs or retires the field or rule."
+   "frameworks": [
+    "SOX 404 ITGC change management"
+   ],
+   "fix_hint": "Report writer or BP configurator repairs or retires the field or rule.",
+   "why_it_matters": "Calculated fields and condition rules sit behind eligibility, approval routing and report figures. When one breaks, nothing errors; the answer just changes.",
+   "business_risk": "Wrong benefit eligibility, misrouted approvals or wrong report figures, with no visible error.",
+   "affected": "Report users, benefits and HR operations, business process owners",
+   "next_step": "Run the Calculated Field and Condition Rule exception audits and repair or retire each item flagged critical.",
+   "source": "Workday delivered exception audit reports for calculated fields and condition rules",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-C-029",
@@ -232,7 +549,16 @@
    "pillar": "config",
    "domain": "config_integrity",
    "severity": 2,
-   "fix_hint": "HRIS fixes the organisation, assignment rule or hierarchy."
+   "frameworks": [
+    "Workday DQ taxonomy"
+   ],
+   "fix_hint": "HRIS fixes the organisation, assignment rule or hierarchy.",
+   "why_it_matters": "Organisations drive who approves what, who can see whom and where costs go. A broken hierarchy or assignment rule affects all three at once.",
+   "business_risk": "Approvals go to the wrong manager, people see the wrong teams and costs post to the wrong place.",
+   "affected": "Managers, HR business partners, finance cost reporting",
+   "next_step": "Run the Organization Exception Audit and correct the organisations, assignments and hierarchies it flags.",
+   "source": "Workday delivered organisation exception audit reports; common Workday implementation practice",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-C-030",
@@ -240,7 +566,16 @@
    "pillar": "config",
    "domain": "config_integrity",
    "severity": 3,
-   "fix_hint": "Owning functional lead works each failed validation; re-run after each release."
+   "frameworks": [
+    "Workday delivery assurance practice"
+   ],
+   "fix_hint": "Owning functional lead works each failed validation; re-run after each release.",
+   "why_it_matters": "Workday provides a tool that tests the setup against its recommended configuration, and a report of setup records with data errors. Failures here are known problems waiting to cause an incident.",
+   "business_risk": "Processes fail or behave unexpectedly because of setup defects that were already reported but never worked.",
+   "affected": "Functional leads for HR, payroll and finance, CIO",
+   "next_step": "Run the Workday delivered configuration validations for each product in use and assign each failed validation to its functional lead.",
+   "source": "Workday delivered configuration validations; Workday delivery assurance practice",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-D-001",
@@ -248,7 +583,22 @@
    "pillar": "data",
    "domain": "sox_controls",
    "severity": 5,
-   "fix_hint": "The finance controller reviews each flagged event and fixes the design in AUD-HC-08. This check then serves as the detective control."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO segregation of duties",
+    "SOX 404",
+    "PCAOB AS 2201",
+    "SOC 1",
+    "SOX 404 business process controls (financial close)",
+    "PCAOB AS 2201 management override"
+   ],
+   "fix_hint": "The finance controller reviews each flagged event and fixes the design in AUD-HC-08. This check then serves as the detective control.",
+   "why_it_matters": "This looks at transactions that actually completed and finds the ones where the same person raised and approved them. It is evidence that a control gap was used, as opposed to merely being possible.",
+   "business_risk": "A self-approved journal, invoice or pay change is a reportable control deviation and a classic route for fraud or management override.",
+   "affected": "Financial controller, internal audit, external auditors, audit committee",
+   "next_step": "Pull the completed events where initiator and approver match, have the controller review each one, and document the outcome.",
+   "source": "SOX 404 (segregation of duties); PCAOB AS 2201 (management override of controls)",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-002",
@@ -256,7 +606,17 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 5,
-   "fix_hint": "Cash operations recovers the duplicate and adds a duplicate-payment rule to the settlement run."
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "Cash operations recovers the duplicate and adds a duplicate-payment rule to the settlement run.",
+   "why_it_matters": "Paying the same invoice twice is one of the most common ways companies lose cash, and recovery depends on the supplier's goodwill. Duplicates often slip through when an invoice is re-keyed with a slightly different number.",
+   "business_risk": "Cash paid out twice for one obligation, with recovery cost and possible write-off.",
+   "affected": "Accounts payable, treasury, CFO, suppliers",
+   "next_step": "Use Find Supplier Invoices to look for the same supplier, amount and date with different invoice numbers, and place suspected duplicates on hold before the next payment run.",
+   "source": "COSO Internal Control Framework, control activities; SOX 404 (procure-to-pay controls)",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-003",
@@ -264,7 +624,20 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 5,
-   "fix_hint": "The AP operations lead puts the supplier change BP behind an approval by someone other than the requester, with a mandatory call-back step on bank changes."
+   "frameworks": [
+    "SOX 404 business process controls (vendor master)",
+    "SOC 1 CO validity",
+    "SOX 404",
+    "COSO Control Activities",
+    "ACFE fraud indicators"
+   ],
+   "fix_hint": "The AP operations lead puts the supplier change BP behind an approval by someone other than the requester, with a mandatory call-back step on bank changes.",
+   "why_it_matters": "Fraudsters pose as a supplier and ask for the bank details to be changed, then collect the next payment. A bank change made without independent approval, or just before a payment, matches that pattern.",
+   "business_risk": "Payment fraud: a genuine invoice is paid into a criminal's account and is rarely recovered.",
+   "affected": "Accounts payable, treasury, CFO, suppliers",
+   "next_step": "List supplier bank detail changes in the period with who approved them, and call the supplier back on a known number for any change followed by a payment.",
+   "source": "ACFE guidance on vendor payment fraud; SOX 404 (supplier master data controls)",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-004",
@@ -272,7 +645,18 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 4,
-   "fix_hint": "Controller closes the period with Close Ledger Period, and the reopen task is restricted to the Accounting Operations Lead with a reason."
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities",
+    "SOC 1"
+   ],
+   "fix_hint": "Controller closes the period with Close Ledger Period, and the reopen task is restricted to the Accounting Operations Lead with a reason.",
+   "why_it_matters": "Once results are reported, the period should be closed so nothing more can be posted to it. Open prior periods and journals left unposted at period end both mean the reported numbers can still move.",
+   "business_risk": "Late or backdated entries change figures that have already been reported, risking a misstatement.",
+   "affected": "Financial controller, general ledger team, external auditors",
+   "next_step": "Review ledger period status for each company, close prior periods that are still open, and post or cancel journals left in progress.",
+   "source": "SOX 404 (financial close controls); COSO Internal Control Framework, control activities",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-005",
@@ -280,7 +664,18 @@
    "pillar": "data",
    "domain": "sox_controls",
    "severity": 4,
-   "fix_hint": "Controller assigns owners per account and enforces preparer and reviewer separation in the reconciliation definition."
+   "frameworks": [
+    "SOX 404",
+    "PCAOB AS 2201",
+    "SOC 1"
+   ],
+   "fix_hint": "Controller assigns owners per account and enforces preparer and reviewer separation in the reconciliation definition.",
+   "why_it_matters": "Reconciling balance sheet accounts, with a second person reviewing, is how finance proves each balance is real. Missing or late certifications mean balances were reported unchecked.",
+   "business_risk": "Errors in balance sheet accounts go undetected and a SOX key control fails.",
+   "affected": "Financial controller, account owners, external auditors",
+   "next_step": "List the accounts not certified by the deadline, assign an owner and reviewer to each, and complete high-risk accounts first.",
+   "source": "SOX 404 (account reconciliation key control); PCAOB AS 2201",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-006",
@@ -288,7 +683,17 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 3,
-   "fix_hint": "General ledger owner clears or reclasses each balance and fixes the posting rule that sends items to the default account."
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities"
+   ],
+   "fix_hint": "General ledger owner clears or reclasses each balance and fixes the posting rule that sends items to the default account.",
+   "why_it_matters": "Suspense and clearing accounts are meant to hold items for a short time until they are identified. Old balances there are amounts nobody has explained.",
+   "business_risk": "Unexplained balances hide misposted cash, unrecorded liabilities or fraud, and may need writing off.",
+   "affected": "General ledger team, financial controller, external auditors",
+   "next_step": "Run the Trial Balance for suspense and clearing accounts, age each balance, and assign an owner to clear anything older than a month.",
+   "source": "SOX 404 (financial close controls); COSO Internal Control Framework, control activities",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-007",
@@ -296,7 +701,17 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 3,
-   "fix_hint": "Group accounting matches and books the missing side, then fixes the intercompany profile or balancing rule."
+   "frameworks": [
+    "SOX 404",
+    "IFRS 10 / ASC 810 consolidation"
+   ],
+   "fix_hint": "Group accounting matches and books the missing side, then fixes the intercompany profile or balancing rule.",
+   "why_it_matters": "What one group company says it is owed by another should equal what the other says it owes. Differences have to be resolved before the group's accounts can be consolidated.",
+   "business_risk": "Consolidation is delayed and group results can be misstated by one-sided entries.",
+   "affected": "Group accounting, entity finance teams, external auditors",
+   "next_step": "Run the trial balance by intercompany affiliate, list the pairs that do not net to zero, and have both entities agree the missing entry.",
+   "source": "IFRS 10 and ASC 810 (elimination of intragroup balances on consolidation); SOX 404",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-008",
@@ -304,7 +719,18 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 3,
-   "fix_hint": "Supplier master data team merges or inactivates duplicates and requires a duplicate check on the Supplier Request BP."
+   "frameworks": [
+    "SOX 404",
+    "COSO Control Activities",
+    "ACFE fraud indicators"
+   ],
+   "fix_hint": "Supplier master data team merges or inactivates duplicates and requires a duplicate check on the Supplier Request BP.",
+   "why_it_matters": "The same supplier set up twice makes duplicate payments likely. Two suppliers sharing one bank account can indicate a fictitious supplier.",
+   "business_risk": "Duplicate or fraudulent supplier payments, and unreliable spend reporting by supplier.",
+   "affected": "Accounts payable, procurement, supplier master data team",
+   "next_step": "Run a duplicate supplier report, then compare active suppliers by tax ID and bank account and inactivate confirmed duplicates.",
+   "source": "ACFE guidance on fictitious vendor schemes; SOX 404 (supplier master data controls)",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-D-009",
@@ -312,7 +738,17 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 2,
-   "fix_hint": "AP lead clears holds and disputes; credit controller works the over-90 list and books the provision."
+   "frameworks": [
+    "SOX 404",
+    "IFRS 9 / ASC 326 expected credit loss"
+   ],
+   "fix_hint": "AP lead clears holds and disputes; credit controller works the over-90 list and books the provision.",
+   "why_it_matters": "Old unpaid supplier invoices point to disputes or processing delays. Old customer invoices may never be collected and should be provided for.",
+   "business_risk": "Receivables are overstated on the balance sheet, and late supplier payments cost discounts and goodwill.",
+   "affected": "Credit control, accounts payable, CFO, suppliers",
+   "next_step": "Run the supplier and customer aging reports and review every item over 90 days with its owner.",
+   "source": "IFRS 9 and ASC 326 (expected credit losses on receivables); SOX 404",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-010",
@@ -320,7 +756,17 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 2,
-   "fix_hint": "Accounting operations makes the worktag required on the account posting rule and fixes the open lines."
+   "frameworks": [
+    "SOX 404",
+    "COSO Information and Communication"
+   ],
+   "fix_hint": "Accounting operations makes the worktag required on the account posting rule and fixes the open lines.",
+   "why_it_matters": "Worktags such as cost centre and spend category are how Workday knows which budget a cost belongs to and who should approve it. Lines without them cannot be reported or budgeted properly.",
+   "business_risk": "Management reports and budget comparisons are wrong, and some spend bypasses the right approver.",
+   "affected": "Budget holders, FP&A, accounting operations",
+   "next_step": "Find recent journal and invoice lines with a blank cost centre or spend category and make the worktag required for those ledger accounts.",
+   "source": "Common Workday financials implementation practice (required worktags); COSO Internal Control Framework, information and communication",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-D-011",
@@ -328,7 +774,19 @@
    "pillar": "data",
    "domain": "sox_controls",
    "severity": 3,
-   "fix_hint": "The process owner turns repeatedly overridden warnings into critical errors, or adds an approval step that triggers when the warning fires."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO validity",
+    "SOX 404 business process controls (P2P)",
+    "SOC 1 CO accuracy"
+   ],
+   "fix_hint": "The process owner turns repeatedly overridden warnings into critical errors, or adds an approval step that triggers when the warning fires.",
+   "why_it_matters": "Workday warns users about things like a possible duplicate invoice or pay outside the grade range. A high rate of users clicking through those warnings means the built-in checks are not stopping anything.",
+   "business_risk": "Duplicate payments, over-budget spend or out-of-range pay go through even though the system flagged them.",
+   "affected": "Process owners in finance and HR, external auditors",
+   "next_step": "Report on the warnings overridden on submitted transactions, find the ones overridden most often, and decide for each whether it should block or need approval.",
+   "source": "SOX 404 (automated application controls); SOC 1 control objectives for validity and accuracy",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-012",
@@ -336,7 +794,17 @@
    "pillar": "data",
    "domain": "sox_controls",
    "severity": 2,
-   "fix_hint": "The BP owner limits rescindable_by and correctable_by to an admin group, and requires approval on the rescind subprocess for financial BPs."
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "The BP owner limits rescindable_by and correctable_by to an admin group, and requires approval on the rescind subprocess for financial BPs.",
+   "why_it_matters": "Rescinding or correcting a completed transaction changes a record after it was approved. A few are normal; a lot suggests poor data entry or people working around approvals.",
+   "business_risk": "Approved records are altered without fresh approval, undermining the audit trail.",
+   "affected": "HR and finance operations, process owners, external auditors",
+   "next_step": "Count rescinded and corrected events by process and by user, and review who is allowed to rescind or correct financial and pay processes.",
+   "source": "SOX 404 (business process controls); SOC 1 control objectives for validity and accuracy",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-D-013",
@@ -344,7 +812,16 @@
    "pillar": "data",
    "domain": "finance",
    "severity": 3,
-   "fix_hint": "General ledger owner corrects or reverses the journals before close."
+   "frameworks": [
+    "SOX 404 business process controls (financial close)"
+   ],
+   "fix_hint": "General ledger owner corrects or reverses the journals before close.",
+   "why_it_matters": "Workday provides its own report of journals with integrity problems, such as unbalanced or invalid entries. These should be cleared before the books close.",
+   "business_risk": "Faulty journals reach the ledger and distort the period's results.",
+   "affected": "General ledger team, financial controller",
+   "next_step": "Run the Journal Entry Exception Audit for each company before close and correct or reverse every critical row.",
+   "source": "Workday delivered report: Journal Entry Exception Audit; SOX 404 (financial close controls)",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-014",
@@ -352,7 +829,19 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 5,
-   "fix_hint": "HR Operations completes Section 2 via the Onboarding I-9 step; add an I-9 overdue alert to Hire."
+   "frameworks": [
+    "I-9 (8 CFR 274a.2)",
+    "IRCA",
+    "UK Immigration, Asylum and Nationality Act 2006",
+    "EU Employer Sanctions Directive 2009/52/EC"
+   ],
+   "fix_hint": "HR Operations completes Section 2 via the Onboarding I-9 step; add an I-9 overdue alert to Hire.",
+   "why_it_matters": "Employers must check and record each worker's right to work, in the US on Form I-9 within three business days of the start date. Missing evidence is a fineable offence for each worker.",
+   "business_risk": "Civil penalties per worker, and in the UK possible loss of the sponsor licence, after a government inspection.",
+   "affected": "HR operations, legal and compliance, the workers concerned",
+   "next_step": "List active workers hired without a completed Form I-9 or local right-to-work document and complete the oldest first.",
+   "source": "US 8 CFR 274a.2 (Form I-9 employment verification); UK Immigration, Asylum and Nationality Act 2006",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-015",
@@ -360,7 +849,18 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 4,
-   "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry."
+   "frameworks": [
+    "I-9 reverification",
+    "UK Immigration, Asylum and Nationality Act 2006 s15",
+    "EU Employer Sanctions Directive 2009/52/EC"
+   ],
+   "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry.",
+   "why_it_matters": "Visas and work permits expire. If nobody re-checks before the date, the person is working without permission and the employer is liable.",
+   "business_risk": "Illegal working penalties and, for sponsors, risk to the licence needed to employ overseas staff.",
+   "affected": "HR operations, global mobility, the workers concerned and their managers",
+   "next_step": "Report on visas and work permits expiring in the next 90 days and start renewal or reverification with each worker.",
+   "source": "US Form I-9 reverification rules (8 CFR 274a.2); UK Immigration, Asylum and Nationality Act 2006",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-016",
@@ -368,7 +868,19 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 4,
-   "fix_hint": "DPO owns the case queue; if DSRs are tracked outside Workday, record the source and mark the check manual."
+   "frameworks": [
+    "GDPR Art 12(3)",
+    "GDPR Art 15",
+    "GDPR Art 17",
+    "UK GDPR"
+   ],
+   "fix_hint": "DPO owns the case queue; if DSRs are tracked outside Workday, record the source and mark the check manual.",
+   "why_it_matters": "People have a legal right to see or erase the data held about them, and the company normally has one month to respond. Overdue requests are easy for a regulator to prove.",
+   "business_risk": "A GDPR breach that can lead to a complaint to the regulator and a fine.",
+   "affected": "Data protection officer, HR operations, the people who made the requests",
+   "next_step": "List open data subject requests by age and escalate any approaching one month to the data protection officer.",
+   "source": "GDPR Art. 12(3) (one-month response time), Art. 15 and Art. 17",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-017",
@@ -376,7 +888,18 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 3,
-   "fix_hint": "DPO approves the purge list; HRIS runs Workday's Purge Worker Data task per retention plan."
+   "frameworks": [
+    "GDPR Art 5(1)(e)",
+    "GDPR Art 17",
+    "UK GDPR"
+   ],
+   "fix_hint": "DPO approves the purge list; HRIS runs Workday's Purge Worker Data task per retention plan.",
+   "why_it_matters": "Personal data should not be kept longer than the purpose it was collected for. Records of former workers and unsuccessful candidates held past the retention period increase the damage of any breach.",
+   "business_risk": "A GDPR storage-limitation breach, and more personal data exposed if there is a security incident.",
+   "affected": "Data protection officer, HRIS, former employees and candidates",
+   "next_step": "List former workers and candidates past your retention period and agree a purge list with the data protection officer.",
+   "source": "GDPR Art. 5(1)(e) (storage limitation) and Art. 17",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-018",
@@ -384,7 +907,17 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 3,
-   "fix_hint": "Reward team fixes grades; HR Ops back-fills gender via Change Personal Information."
+   "frameworks": [
+    "UK Equality Act 2010 (Gender Pay Gap Information) Regulations 2017",
+    "EU Pay Transparency Directive 2023/970"
+   ],
+   "fix_hint": "Reward team fixes grades; HR Ops back-fills gender via Change Personal Information.",
+   "why_it_matters": "Pay gap reporting needs gender, grade and pay for every employee. Gaps in those fields make the published figures wrong, or impossible to produce.",
+   "business_risk": "A late or inaccurate statutory pay gap report, with regulatory and reputational consequences.",
+   "affected": "Reward team, HR compliance, the board, employees",
+   "next_step": "Report on active employees missing gender, grade or job level and correct the largest groups first.",
+   "source": "EU Pay Transparency Directive (EU) 2023/970; UK Equality Act 2010 (Gender Pay Gap Information) Regulations 2017",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-019",
@@ -392,7 +925,17 @@
    "pillar": "data",
    "domain": "data_quality",
    "severity": 3,
-   "fix_hint": "HRIS merges duplicates / corrects hire via Correct Hire; review Pre-Hire duplicate check settings."
+   "frameworks": [
+    "Workday DQ taxonomy",
+    "SOX 404"
+   ],
+   "fix_hint": "HRIS merges duplicates / corrects hire via Correct Hire; review Pre-Hire duplicate check settings.",
+   "why_it_matters": "The same person entered twice, or dates that cannot be right such as a termination before the hire date, lead to wrong headcount and can result in someone being paid twice.",
+   "business_risk": "Double payment of a worker and headcount figures that leaders cannot trust.",
+   "affected": "HRIS, payroll, workforce reporting",
+   "next_step": "Search for workers who share a name and date of birth or a national ID, and for termination dates earlier than hire dates, and correct them.",
+   "source": "GDPR Art. 5(1)(d) (accuracy); common Workday data quality practice",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-D-020",
@@ -400,7 +943,19 @@
    "pillar": "data",
    "domain": "data_quality",
    "severity": 2,
-   "fix_hint": "HRIS fixes via Change Job / Change Organization Assignments; make fields required in BP condition rules."
+   "frameworks": [
+    "SOX 404 (payroll costing)",
+    "Workday DQ taxonomy",
+    "FLSA (exempt status)",
+    "EU Pay Transparency Directive 2023/970"
+   ],
+   "fix_hint": "HRIS fixes via Change Job / Change Organization Assignments; make fields required in BP condition rules.",
+   "why_it_matters": "Fields such as manager, cost centre, location and job profile drive approvals, costing and statutory reports. A blank, or a link to something inactive, breaks whatever depends on it.",
+   "business_risk": "Approvals route nowhere, payroll costs post to the wrong place and statutory reports are incomplete.",
+   "affected": "HRIS, payroll, finance cost reporting, managers",
+   "next_step": "Report on active employees with a missing manager, cost centre, location or job profile, and fix the largest gap first.",
+   "source": "GDPR Art. 5(1)(d) (accuracy); common Workday data quality practice",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-D-021",
@@ -408,7 +963,17 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 2,
-   "fix_hint": "HR Ops chases approvers; add escalation/delegation on the step."
+   "frameworks": [
+    "SOX 404 (timely approvals)",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "HR Ops chases approvers; add escalation/delegation on the step.",
+   "why_it_matters": "Hires, terminations and pay changes sit in someone's inbox until approved. When they sit too long, a new starter is not paid, or a leaver keeps access and pay.",
+   "business_risk": "New hires are paid late, leavers are overpaid, and statutory deadlines for notices are missed.",
+   "affected": "New hires and leavers, their managers, HR operations, payroll",
+   "next_step": "List HR events awaiting action for more than a week, chase the approvers, and add an escalation to the steps that stall most often.",
+   "source": "Common Workday implementation practice (inbox ageing and escalation); SOX 404 (timely processing)",
+   "impact_area": "Employee experience"
   },
   {
    "id": "HC-D-022",
@@ -416,7 +981,18 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 3,
-   "fix_hint": "Managers record probation outcome; HR Ops extends or ends contracts via Change Contract / End Contingent Worker Contract."
+   "frameworks": [
+    "EU Fixed-Term Work Directive 1999/70/EC",
+    "EU Transparent and Predictable Working Conditions Directive 2019/1152",
+    "IR35 (contingent)"
+   ],
+   "fix_hint": "Managers record probation outcome; HR Ops extends or ends contracts via Change Contract / End Contingent Worker Contract.",
+   "why_it_matters": "Probation periods and fixed-term contracts have end dates that require a decision. If the date passes with nothing recorded, the law in many countries treats the employment as confirmed or permanent.",
+   "business_risk": "Unplanned permanent employment and stronger dismissal rights, limiting the company's options.",
+   "affected": "Managers, HR business partners, the workers concerned",
+   "next_step": "Report on probation periods and fixed-term contracts whose end date has passed with no outcome and ask each manager for a decision.",
+   "source": "EU Directive 1999/70/EC (fixed-term work); local employment law",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-023",
@@ -424,7 +1000,18 @@
    "pillar": "data",
    "domain": "hr_compliance",
    "severity": 3,
-   "fix_hint": "Managers book renewal; Learning admin sets expiration rules and retraining windows."
+   "frameworks": [
+    "SOC 2 CC1.4",
+    "OSHA / sector regulators",
+    "ISO 27001 A.6.3"
+   ],
+   "fix_hint": "Managers book renewal; Learning admin sets expiration rules and retraining windows.",
+   "why_it_matters": "Some roles legally require a current licence, certificate or safety training. Someone working with a lapsed one is a risk to themselves, to others and to the company's insurance cover.",
+   "business_risk": "Regulatory penalties, invalidated insurance and liability if an incident involves an unqualified worker.",
+   "affected": "Workers in regulated roles, their managers, health and safety, compliance",
+   "next_step": "Report on required certifications and mandatory training that have expired and stand down or renew the oldest cases first.",
+   "source": "Sector and health and safety regulations (for example OSHA in the US); SOC 2 CC1.4",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-024",
@@ -432,7 +1019,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 2,
-   "fix_hint": "Reward approves exceptions or corrects pay via Request Compensation Change."
+   "frameworks": [
+    "EU Pay Transparency Directive 2023/970",
+    "Equal Pay Act"
+   ],
+   "fix_hint": "Reward approves exceptions or corrects pay via Request Compensation Change.",
+   "why_it_matters": "Pay grades set the minimum and maximum for a job. Pay outside the range is either a mistake or an exception that should have been approved.",
+   "business_risk": "Unequal pay for equal work, which is harder to defend under equal pay and pay transparency rules.",
+   "affected": "Reward team, HR business partners, the employees concerned",
+   "next_step": "Report on employees whose pay sits below the minimum or above the maximum of their grade and confirm an approved exception exists for each.",
+   "source": "EU Pay Transparency Directive (EU) 2023/970; equal pay legislation",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-025",
@@ -440,7 +1037,18 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 5,
-   "fix_hint": "Payroll completes the pay calc and settlement team re-runs settlement; root cause logged."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "Wage payment laws"
+   ],
+   "fix_hint": "Payroll completes the pay calc and settlement team re-runs settlement; root cause logged.",
+   "why_it_matters": "A pay result has to be completed and then sent to the bank in a settlement run. Anything left in progress as pay day approaches means someone will not be paid on time.",
+   "business_risk": "Employees are paid late, which breaches wage payment laws and damages trust.",
+   "affected": "Employees in the affected pay run, payroll team",
+   "next_step": "Before each pay date, list pay results not yet complete or not included in a settlement run and resolve them the same day.",
+   "source": "Local wage payment laws; SOX 404 (payroll processing controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-026",
@@ -448,7 +1056,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 5,
-   "fix_hint": "Comp team raises pay before next pay date; payroll processes arrears back pay."
+   "frameworks": [
+    "FLSA",
+    "UK National Minimum Wage Act"
+   ],
+   "fix_hint": "Comp team raises pay before next pay date; payroll processes arrears back pay.",
+   "why_it_matters": "Paying below the legal minimum wage is unlawful even when it happens by accident, for example after a statutory rate rise that was not applied.",
+   "business_risk": "Back pay, statutory penalties and, in some countries, public naming of the employer.",
+   "affected": "Hourly-paid employees, payroll, reward team, HR compliance",
+   "next_step": "Compare each hourly worker's rate with the minimum wage for their location and age band, and correct any shortfall before the next pay run.",
+   "source": "US Fair Labor Standards Act; UK National Minimum Wage Act 1998",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-027",
@@ -456,7 +1074,20 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 5,
-   "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC6.1",
+    "SOX 404 business process controls (payroll)",
+    "SOC 1 CO authorisation"
+   ],
+   "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections.",
+   "why_it_matters": "The payment election says which bank account a worker's pay goes to. A change just before pay day, especially one made by somebody else, is how payroll diversion fraud works.",
+   "business_risk": "Payroll fraud: an employee's pay is sent to a criminal's account and the employer usually has to pay it again.",
+   "affected": "Employees, payroll team, IT security",
+   "next_step": "List payment election changes made since the last pay run and confirm each one directly with the worker before the payment is released.",
+   "source": "FBI IC3 advisories on payroll diversion (business email compromise); SOX 404 (payroll controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-028",
@@ -464,7 +1095,18 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Payroll team reviews each result, corrects inputs or deductions and runs an off-cycle before pay date."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "Wage payment laws"
+   ],
+   "fix_hint": "Payroll team reviews each result, corrects inputs or deductions and runs an off-cycle before pay date.",
+   "why_it_matters": "A net pay of zero or less usually means deductions exceeded earnings or an input was wrong. The worker receives nothing, or ends up owing the company money.",
+   "business_risk": "Employees go unpaid, and uncollected employee debts build up on the books.",
+   "affected": "The employees concerned, payroll team",
+   "next_step": "Filter the current pay results for net pay of zero or below and review each one before the pay run is completed.",
+   "source": "Common payroll control practice (pre-payment review); local wage payment laws",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-029",
@@ -472,7 +1114,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Payroll/BP admin adds an approval step to Request One-Time Payment and payroll input BPs; review the listed items."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll/BP admin adds an approval step to Request One-Time Payment and payroll input BPs; review the listed items.",
+   "why_it_matters": "Bonuses, one-time payments and manual payroll inputs change what someone is paid. Without a second person's approval, one user can add pay for themselves or a colleague.",
+   "business_risk": "Unauthorised or mistaken payments leave the business and are hard to recover.",
+   "affected": "Payroll lead, financial controller, external auditors",
+   "next_step": "List one-time payments and payroll inputs entered without an approval step and check the Request One-Time Payment process has an approver who is not the initiator.",
+   "source": "SOX 404 (payroll authorisation controls); COSO Internal Control Framework, control activities",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-030",
@@ -480,7 +1132,16 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "HR ops assigns the pay group on the hire/position; payroll checks the onboarding report each period."
+   "frameworks": [
+    "Wage payment laws"
+   ],
+   "fix_hint": "HR ops assigns the pay group on the hire/position; payroll checks the onboarding report each period.",
+   "why_it_matters": "Payroll only calculates pay for workers assigned to a pay group, and only pays those with a payment election. Anyone missing either is skipped without any error.",
+   "business_risk": "Active employees receive no pay on pay day.",
+   "affected": "New hires and transferred employees, payroll team, HR operations",
+   "next_step": "Report on active employees with no pay group or no payment election and fix them before the next pay calculation.",
+   "source": "Common Workday payroll implementation practice; local wage payment laws",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-031",
@@ -488,7 +1149,19 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Payroll emails the workers and enters default elections; onboarding makes the tax step mandatory."
+   "frameworks": [
+    "IRS W-4",
+    "HMRC RTI",
+    "CRA TD1",
+    "IRS / state tax withholding rules"
+   ],
+   "fix_hint": "Payroll emails the workers and enters default elections; onboarding makes the tax step mandatory.",
+   "why_it_matters": "Tax withholding depends on each worker's tax elections and on where they live and work. Missing or mismatched setup means tax is withheld at a default rate or for the wrong authority.",
+   "business_risk": "Employer penalties for incorrect withholding, and unexpected tax bills for employees at year end.",
+   "affected": "Employees, payroll tax team",
+   "next_step": "List active paid workers with no tax election, or whose tax location differs from their work or home address, and correct them before the next pay run.",
+   "source": "IRS Form W-4 and Publication 15 (employer withholding); HMRC PAYE Real Time Information rules",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-032",
@@ -496,7 +1169,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated.",
+   "why_it_matters": "Each worker's pay normally goes to their own account. Several workers paid into the same account can be innocent, such as a married couple, or can indicate a ghost employee.",
+   "business_risk": "Payroll fraud through fictitious employees or diverted pay.",
+   "affected": "Payroll team, internal audit, HR",
+   "next_step": "List bank accounts that receive pay for more than one worker and confirm the relationship for each with HR.",
+   "source": "ACFE guidance on ghost employee schemes; SOX 404 (payroll controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-033",
@@ -504,7 +1187,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Payroll runs Complete Payroll Accounting; finance confirms posting before closing the period."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll runs Complete Payroll Accounting; finance confirms posting before closing the period.",
+   "why_it_matters": "After each pay run, payroll cost and liabilities must be posted to the general ledger. If that step is missed, the accounts for the period leave out staff costs.",
+   "business_risk": "Staff costs and payroll liabilities are understated in the period's financial statements.",
+   "affected": "Payroll, general ledger team, financial controller",
+   "next_step": "For each completed pay run in the period, confirm a posted payroll accounting journal exists and run payroll accounting for any that are missing.",
+   "source": "SOX 404 (payroll-to-ledger reconciliation); accrual accounting under IFRS and US GAAP",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-D-034",
@@ -512,7 +1205,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll lead signs off a variance reconciliation per pay group before settlement."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll lead signs off a variance reconciliation per pay group before settlement.",
+   "why_it_matters": "Total pay should move in line with hires, leavers and known changes. A large unexplained swing between periods usually means an error or a group of people missed.",
+   "business_risk": "A large overpayment or underpayment is released before anyone notices.",
+   "affected": "Payroll lead, financial controller, employees",
+   "next_step": "Compare gross pay, net pay and headcount with the previous period for each pay group and explain any movement over the agreed tolerance before settlement.",
+   "source": "Common payroll control practice (period-over-period variance review); SOX 404 (payroll controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-035",
@@ -520,7 +1223,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll manager reviews root cause by type and tightens on-cycle cut-offs."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll manager reviews root cause by type and tightens on-cycle cut-offs.",
+   "why_it_matters": "Off-cycle and retroactive payments fix things the normal pay run got wrong. High volumes show the normal process is failing, and manual payments get less scrutiny.",
+   "business_risk": "Extra processing cost, more payment errors and an easier route for unapproved payments.",
+   "affected": "Payroll team, employees waiting for corrections, financial controller",
+   "next_step": "Count off-cycle and retro payments by reason for the last three periods and tackle the most common cause.",
+   "source": "Common payroll control practice; SOX 404 (payroll controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-D-036",
@@ -528,7 +1241,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll reviews protected earnings and catch-up rules and contacts the issuing authority."
+   "frameworks": [
+    "Federal CCPA wage garnishment",
+    "State garnishment laws"
+   ],
+   "fix_hint": "Payroll reviews protected earnings and catch-up rules and contacts the issuing authority.",
+   "why_it_matters": "Court-ordered deductions such as child support must be taken and passed on in full and on time. Arrears mean the order is not being honoured.",
+   "business_risk": "The employer becomes liable for the amounts not withheld, plus possible court penalties.",
+   "affected": "The employees concerned, payroll team, legal",
+   "next_step": "List withholding orders with an arrears balance and check the deduction and protected earnings setup for each.",
+   "source": "US Consumer Credit Protection Act, Title III (wage garnishment); state and local garnishment law",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-D-037",
@@ -536,7 +1259,17 @@
    "pillar": "data",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll team clears or explains every exception before pay is confirmed."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll team clears or explains every exception before pay is confirmed.",
+   "why_it_matters": "Workday's payroll audits flag results that look wrong, such as missing tax or unusually high amounts. They are designed to be reviewed before pay is finalised.",
+   "business_risk": "Known pay errors are paid out and have to be corrected afterwards.",
+   "affected": "Payroll team, employees in the pay run",
+   "next_step": "Run the payroll audit exception report for the open period and clear or explain every exception before completing the pay run.",
+   "source": "Workday delivered payroll audit reports; SOX 404 (payroll controls)",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-I-001",
@@ -544,7 +1277,20 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 4,
-   "fix_hint": "Integration lead triages failed events in Process Monitor, fixes root cause, re-runs; payroll/bank interfaces escalated same day."
+   "frameworks": [
+    "SOX 404 ITGC (computer operations)",
+    "SOC 1 CC7.2",
+    "SOC 2 CC7.2",
+    "SOC 2 CC7.3",
+    "SOX 404 ITGC computer operations"
+   ],
+   "fix_hint": "Integration lead triages failed events in Process Monitor, fixes root cause, re-runs; payroll/bank interfaces escalated same day.",
+   "why_it_matters": "Interfaces carry data from Workday to payroll providers, banks, benefits carriers and the ledger. When they fail repeatedly, those parties work from old or missing information.",
+   "business_risk": "An outage of a downstream system's data feed, leading to wrong pay, missed payments or lapsed cover.",
+   "affected": "Integration team, payroll, treasury, benefits, the vendors that receive the data",
+   "next_step": "Open Process Monitor, filter to failed integration events for the last two weeks, and take the interfaces with repeated failures first.",
+   "source": "SOX 404 IT general controls (computer operations); SOC 2 CC7.2",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-002",
@@ -552,7 +1298,18 @@
    "pillar": "integration",
    "domain": "payroll",
    "severity": 4,
-   "fix_hint": "Integration owner triages the error messages and reruns before the vendor cut-off."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Integration owner triages the error messages and reruns before the vendor cut-off.",
+   "why_it_matters": "Where payroll is run by an outside provider, an interface sends them every hire, leaver and pay change. If it fails before the provider's cut-off, their payroll runs on old data.",
+   "business_risk": "Employees are paid the wrong amount or not at all, and leavers continue to be paid.",
+   "affected": "Employees paid through the external provider, payroll team, the payroll vendor",
+   "next_step": "Check that the latest payroll interface run succeeded before the vendor cut-off and rerun or escalate any failure the same day.",
+   "source": "SOX 404 (interface completeness controls); SOC 1 reporting for outsourced payroll",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-I-003",
@@ -560,7 +1317,18 @@
    "pillar": "integration",
    "domain": "finance",
    "severity": 4,
-   "fix_hint": "Treasury and integration owner restore the bank feed and clear unreconciled lines."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Treasury and integration owner restore the bank feed and clear unreconciled lines.",
+   "why_it_matters": "Daily bank statements let finance match what the bank says happened to what Workday expected. If the feed stops, so does that check.",
+   "business_risk": "Failed, duplicate or fraudulent bank transactions go unnoticed and the cash position is unknown.",
+   "affected": "Treasury, cash management, financial controller",
+   "next_step": "Use Find Bank Statements to check the latest statement date for each bank account and chase any account without a statement for the last business day.",
+   "source": "SOX 404 (bank reconciliation key control); COSO Internal Control Framework, control activities",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-I-004",
@@ -568,7 +1336,18 @@
    "pillar": "integration",
    "domain": "finance",
    "severity": 4,
-   "fix_hint": "Cash operations reissues or cancels payments and the integration owner fixes the bank connection."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Cash operations reissues or cancels payments and the integration owner fixes the bank connection.",
+   "why_it_matters": "Workday marks a payment as paid when the file is produced, but the bank still has to accept it. Missing acknowledgements mean you cannot be sure the money moved.",
+   "business_risk": "Suppliers or employees are not paid although the books say they were, and a file altered in transit could redirect cash.",
+   "affected": "Treasury, accounts payable, suppliers, employees",
+   "next_step": "List recent settlement runs without a bank acknowledgement and confirm each with the bank before reissuing anything.",
+   "source": "SOX 404 (payment processing controls); bank file security good practice",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-I-005",
@@ -576,7 +1355,18 @@
    "pillar": "integration",
    "domain": "hr_compliance",
    "severity": 4,
-   "fix_hint": "Talent Acquisition holds Ready for Hire until the check clears; Integrations team fixes vendor feed."
+   "frameworks": [
+    "SOC 2 CC1.4",
+    "FCRA",
+    "BS 7858 / sector vetting rules"
+   ],
+   "fix_hint": "Talent Acquisition holds Ready for Hire until the check clears; Integrations team fixes vendor feed.",
+   "why_it_matters": "Many roles require a background check before the person starts. If the link to the screening vendor fails, or the step is skipped, the hire completes anyway.",
+   "business_risk": "An unscreened person starts in a sensitive role, breaching company policy and, in regulated sectors, the law.",
+   "affected": "Talent acquisition, hiring managers, compliance",
+   "next_step": "List hires completed in the period with no cleared background check result and follow each up with the screening vendor.",
+   "source": "SOC 2 CC1.4 (personnel screening); ISO 27001 A.6.1 Screening; US Fair Credit Reporting Act where applicable",
+   "impact_area": "Compliance"
   },
   {
    "id": "HC-I-006",
@@ -584,7 +1374,20 @@
    "pillar": "integration",
    "domain": "security",
    "severity": 4,
-   "fix_hint": "Security admin sets 'Do Not Allow UI Sessions' on every ISU and moves any human use to a named personal account."
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.6",
+    "SOX 404 ITGC privileged access"
+   ],
+   "fix_hint": "Security admin sets 'Do Not Allow UI Sessions' on every ISU and moves any human use to a named personal account.",
+   "why_it_matters": "Integration accounts are for machines, not people. If one can sign in through the screen, or has broad rights from any network address, a person can use it with no multi-factor check and nothing tying the activity to their name.",
+   "business_risk": "Anonymous access to sensitive data or payment processes that bypasses the controls applied to named users.",
+   "affected": "IT security, integration team, external auditors",
+   "next_step": "For each integration system user, open Edit Workday Account and tick Do Not Allow UI Sessions, then review which domains its security group can write to.",
+   "source": "Workday documentation on integration system users; SOC 2 CC6.1 and CC6.6",
+   "impact_area": "Security"
   },
   {
    "id": "HC-I-007",
@@ -592,7 +1395,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 4,
-   "fix_hint": "Integration lead renews the certificate with the counterparty and rotates it in Workday before expiry, with a calendar reminder at 60 days."
+   "frameworks": [
+    "SOC 2 CC7.1",
+    "SOC 2 A1.2"
+   ],
+   "fix_hint": "Integration lead renews the certificate with the counterparty and rotates it in Workday before expiry, with a calendar reminder at 60 days.",
+   "why_it_matters": "Certificates and passwords used by interfaces and single sign-on have fixed expiry dates. If nobody is tracking them, the connection stops working on that day.",
+   "business_risk": "A predictable outage of payroll, bank or sign-on connections on the day a certificate expires.",
+   "affected": "Integration team, IT security, payroll, treasury, every user if SSO is affected",
+   "next_step": "List x509 certificates and integration credentials with their expiry dates and schedule renewal for any within 60 days.",
+   "source": "SOC 2 availability criteria (A1); ISO 27001 A.8.24 Use of cryptography (key management)",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-008",
@@ -600,7 +1413,20 @@
    "pillar": "integration",
    "domain": "security",
    "severity": 3,
-   "fix_hint": "Security admin disables the ISU and removes it from its integration system security group after the integration owner confirms it is retired."
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.17"
+   ],
+   "fix_hint": "Security admin disables the ISU and removes it from its integration system security group after the integration owner confirms it is retired.",
+   "why_it_matters": "Integration accounts often outlive the interface they were created for. An unused account that still has access is a credential nobody is watching.",
+   "business_risk": "A forgotten account is used to read or change data without anyone noticing.",
+   "affected": "IT security, integration team",
+   "next_step": "List integration system users with no sign-on in 90 days, confirm with the integration owner that each is retired, and disable those accounts.",
+   "source": "SOC 2 CC6.2; ISO 27001 A.5.18 Access rights; SOX 404 IT general controls (logical access)",
+   "impact_area": "Security"
   },
   {
    "id": "HC-I-009",
@@ -608,7 +1434,17 @@
    "pillar": "integration",
    "domain": "security",
    "severity": 3,
-   "fix_hint": "Security admin splits integration system security groups per integration and trims to the domains the integration actually reads or writes (as SEC-023 designs require)."
+   "frameworks": [
+    "SOX 404 ITGC (least privilege)",
+    "SOC 2 CC6.3"
+   ],
+   "fix_hint": "Security admin splits integration system security groups per integration and trims to the domains the integration actually reads or writes (as SEC-023 designs require).",
+   "why_it_matters": "Each interface should have its own account with only the access it needs. Shared accounts and broad write access mean one leaked password exposes far more than one interface.",
+   "business_risk": "A single compromised integration credential can change bank, pay or security data across the system.",
+   "affected": "IT security, integration team",
+   "next_step": "List integration security groups with write (Put) access and the interfaces that use each, then split shared ones and remove access the interface does not use.",
+   "source": "SOC 2 CC6.3 (least privilege); ISO 27001 A.8.2 Privileged access rights",
+   "impact_area": "Security"
   },
   {
    "id": "HC-I-010",
@@ -616,7 +1452,18 @@
    "pillar": "integration",
    "domain": "security",
    "severity": 3,
-   "fix_hint": "Security admin sets a refresh token timeout, narrows scopes, and deletes clients whose vendor or project has ended."
+   "frameworks": [
+    "SOX 404 ITGC (logical access)",
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.6"
+   ],
+   "fix_hint": "Security admin sets a refresh token timeout, narrows scopes, and deletes clients whose vendor or project has ended.",
+   "why_it_matters": "API clients let other systems connect to Workday with a long-lived token. Tokens that never expire keep working after the project or vendor relationship has ended.",
+   "business_risk": "A former vendor, or anyone holding a leaked token, keeps access to data indefinitely.",
+   "affected": "IT security, integration team, vendor management",
+   "next_step": "Run View API Clients, remove clients whose vendor or project has ended, and set a refresh token timeout on the rest.",
+   "source": "OAuth 2.0 Security Best Current Practice (IETF RFC 9700); SOC 2 CC6.1",
+   "impact_area": "Security"
   },
   {
    "id": "HC-I-011",
@@ -624,7 +1471,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Integration owner reviews warnings, fixes source data or mapping, and ties file totals to source totals (see INT-017)."
+   "frameworks": [
+    "SOX 404 ITGC (computer operations)",
+    "SOC 1 completeness"
+   ],
+   "fix_hint": "Integration owner reviews warnings, fixes source data or mapping, and ties file totals to source totals (see INT-017).",
+   "why_it_matters": "An interface can finish 'successfully' while skipping some records. Those warnings are the only sign that the file sent was incomplete.",
+   "business_risk": "Some workers or transactions are silently left out of files sent to payroll, pension or bank providers.",
+   "affected": "Integration team, payroll, pensions and benefits, the receiving vendors",
+   "next_step": "Filter Process Monitor to integrations completed with warnings and review the messages on payroll, pension and bank files first.",
+   "source": "SOX 404 IT general controls (interface completeness); SOC 1 control objectives for completeness",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-I-012",
@@ -632,7 +1489,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Integration admin re-enables or re-creates the scheduled future process, or inactivates the integration system if it is retired."
+   "frameworks": [
+    "SOX 404 ITGC (job scheduling)",
+    "SOC 2 CC7.1"
+   ],
+   "fix_hint": "Integration admin re-enables or re-creates the scheduled future process, or inactivates the integration system if it is retired.",
+   "why_it_matters": "A scheduled interface that has been switched off or has stopped running raises no error. The data simply stops arriving, and it can be weeks before someone asks why.",
+   "business_risk": "A downstream system quietly goes out of date, affecting pay, benefits or ledger postings.",
+   "affected": "Integration team, the business owners of each interface",
+   "next_step": "Compare each active integration's last run date with its expected frequency and check the Scheduled Future Processes report for missing or suspended schedules.",
+   "source": "SOX 404 IT general controls (job scheduling and monitoring); SOC 2 CC7.1",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-013",
@@ -640,7 +1507,20 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Data load owner corrects the spreadsheet rows, re-runs the EIB, and closes the event with a note."
+   "frameworks": [
+    "SOX 404 ITGC (data migration / interfaces)",
+    "SOC 1 completeness and accuracy",
+    "SOX 404",
+    "SOC 2 CC6.1",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Data load owner corrects the spreadsheet rows, re-runs the EIB, and closes the event with a note.",
+   "why_it_matters": "Spreadsheet loads (EIBs) can apply some rows and reject others. Unless the errors are followed up, the system holds a half-finished change that looks complete.",
+   "business_risk": "Missing or partial records, such as hires, suppliers or journals, that people assume were loaded.",
+   "affected": "Data load owners in HR and finance, the teams relying on the loaded data",
+   "next_step": "Find recent EIB loads with errors in Process Monitor, correct the failed rows, reload them and note the resolution on the event.",
+   "source": "SOX 404 IT general controls (data loads and interfaces); SOC 1 control objectives for completeness and accuracy",
+   "impact_area": "Data quality"
   },
   {
    "id": "HC-I-014",
@@ -648,7 +1528,18 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Benefits/Integrations team reruns the feed and reconciles enrolments with the carrier."
+   "frameworks": [
+    "HIPAA (US)",
+    "ACA",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Benefits/Integrations team reruns the feed and reconciles enrolments with the carrier.",
+   "why_it_matters": "Benefits carriers learn who is enrolled from a regular file sent by Workday. If the file stops or fails, new joiners are not covered and leavers stay on the plan.",
+   "business_risk": "Employees find they have no cover when they claim, and the company pays premiums for people who have left.",
+   "affected": "Employees and their dependants, benefits team, insurance carriers",
+   "next_step": "Check the last successful run of each carrier feed and reconcile enrolments with the carrier for any feed more than a week old.",
+   "source": "Carrier contract and plan terms; ACA and HIPAA obligations for US health plans",
+   "impact_area": "Employee experience"
   },
   {
    "id": "HC-I-015",
@@ -656,7 +1547,17 @@
    "pillar": "integration",
    "domain": "payroll",
    "severity": 3,
-   "fix_hint": "Payroll and integration owner reconcile with the vendor audit file each period."
+   "frameworks": [
+    "SOX 404",
+    "SOC 1"
+   ],
+   "fix_hint": "Payroll and integration owner reconcile with the vendor audit file each period.",
+   "why_it_matters": "When payroll is outsourced, what Workday sent and what the vendor holds should be compared every period. Differences mean the two systems disagree about who is paid what.",
+   "business_risk": "Employees are paid on out-of-date details and the system of record no longer matches actual pay.",
+   "affected": "Payroll team, the payroll vendor, employees paid by the vendor",
+   "next_step": "Compare the latest payroll interface audit file with the vendor's acknowledgement and resolve every record that differs.",
+   "source": "SOX 404 (interface reconciliation controls); SOC 1 reporting for outsourced payroll",
+   "impact_area": "Payroll accuracy"
   },
   {
    "id": "HC-I-016",
@@ -664,7 +1565,17 @@
    "pillar": "integration",
    "domain": "finance",
    "severity": 2,
-   "fix_hint": "Finance systems lead adds mappings or inactivates retired source values and reclasses suspense postings."
+   "frameworks": [
+    "SOX 404 (accuracy of financial reporting)",
+    "SOC 1 completeness and accuracy"
+   ],
+   "fix_hint": "Finance systems lead adds mappings or inactivates retired source values and reclasses suspense postings.",
+   "why_it_matters": "Journals and invoices arriving from other systems use those systems' own codes, which Workday translates into cost centres and other worktags. A code with no translation is posted to a default.",
+   "business_risk": "Costs land in the wrong cost centre or in suspense and have to be reclassified by hand.",
+   "affected": "Finance systems team, general ledger team, budget holders",
+   "next_step": "Review the integration worktag mappings for each source system and add a mapping for any source value used in the last period that has none.",
+   "source": "SOX 404 (accuracy of financial reporting); common Workday financials implementation practice",
+   "impact_area": "Financial accuracy"
   },
   {
    "id": "HC-I-017",
@@ -672,7 +1583,18 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 2,
-   "fix_hint": "IT integration manager assigns a named owner per interface and records sign-off of the current mapping (INT-015)."
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 2 CC1.3",
+    "SOC 2 CC8.1"
+   ],
+   "fix_hint": "IT integration manager assigns a named owner per interface and records sign-off of the current mapping (INT-015).",
+   "why_it_matters": "Every interface needs a named owner who responds when it fails and approves changes to what it sends. Ownerless interfaces and outdated versions are fixed late or not at all.",
+   "business_risk": "Failures and data-sharing errors persist because nobody is responsible for the interface.",
+   "affected": "IT integration manager, the business owners of each interface",
+   "next_step": "List integration systems with their owner and last run date, and assign a named owner to each one that has none or whose owner has left.",
+   "source": "SOC 2 CC1.3 (assigned responsibility); ITIL service ownership practice",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-018",
@@ -680,7 +1602,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Integration owner moves the schedule to a named ISU and disables the personal schedule."
+   "frameworks": [
+    "SOX 404 ITGC computer operations",
+    "SOC 2 CC6.1"
+   ],
+   "fix_hint": "Integration owner moves the schedule to a named ISU and disables the personal schedule.",
+   "why_it_matters": "Production interfaces should run under a dedicated system account. One that runs under a consultant's or employee's own login stops when that person leaves and runs with that person's access.",
+   "business_risk": "Interfaces fail without warning when an individual's account is disabled, and automated jobs act with a person's rights.",
+   "affected": "Integration team, IT security, the teams that depend on each interface",
+   "next_step": "List scheduled integrations by the account that launches them and move any launched by a personal account to a dedicated integration system user.",
+   "source": "SOX 404 IT general controls (computer operations); common Workday integration practice",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-019",
@@ -688,7 +1620,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 3,
-   "fix_hint": "Integration owner fixes the definition and re-runs the audit."
+   "frameworks": [
+    "SOX 404 ITGC computer operations",
+    "SOC 2 CC7.2"
+   ],
+   "fix_hint": "Integration owner fixes the definition and re-runs the audit.",
+   "why_it_matters": "Workday provides an audit of integration definitions with broken parts, such as a missing service or parameter. These are failures waiting for the next run.",
+   "business_risk": "An interface fails or sends wrong data at its next scheduled run.",
+   "affected": "Integration team, the business owners of each interface",
+   "next_step": "Run the Integration Exception Audit and fix critical rows on payroll, bank and benefits interfaces first.",
+   "source": "Workday delivered report: Integration Exception Audit",
+   "impact_area": "Operational resilience"
   },
   {
    "id": "HC-I-020",
@@ -696,7 +1638,17 @@
    "pillar": "integration",
    "domain": "integration",
    "severity": 2,
-   "fix_hint": "Integration owner reassigns or cancels each schedule."
+   "frameworks": [
+    "SOX 404 ITGC job scheduling",
+    "SOC 2 CC7.1"
+   ],
+   "fix_hint": "Integration owner reassigns or cancels each schedule.",
+   "why_it_matters": "Scheduled data loads and report deliveries keep running under whoever set them up. If that person has left or was a consultant, the schedule may fail, or keep sending data nobody reviews.",
+   "business_risk": "Scheduled loads fail unnoticed, or reports containing personal data keep going to people who should no longer receive them.",
+   "affected": "Integration team, report owners, data protection officer",
+   "next_step": "Open the Scheduled Future Processes report, find schedules owned by inactive or implementation partner accounts, and transfer ownership or cancel each one.",
+   "source": "Workday delivered exception audits for scheduled processes; SOX 404 IT general controls (job scheduling)",
+   "impact_area": "Operational resilience"
   }
  ]
 }

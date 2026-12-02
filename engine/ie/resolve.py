@@ -45,7 +45,9 @@ def auto_transform(f, source_kind, ref=False):
         ops.append({'op': 'number', 'decimals': dec})
     elif t == 'integer':
         ops.append({'op': 'number', 'decimals': 0})
-    if f.get('max_length') and t in ('string', 'enum'):
+    # Never truncate a coded field: cutting 'Fluid' to 'F' would recode it silently (INT-013). The allowed codes
+    # already fit; anything else fails the spec check instead.
+    if f.get('max_length') and t in ('string', 'enum') and not f.get('allowed'):
         ops.append({'op': 'truncate', 'len': int(f['max_length'])})
     if f.get('default') not in (None, '') and not f.get('allowed'):
         ops.append({'op': 'default', 'value': str(f['default'])})
@@ -108,9 +110,17 @@ def resolve(spec, concepts, decisions=None):
                     if key in idx:
                         cid, match = idx[key], 'synonym'
                         break
+            # Values the supplier spec itself fixes (record type codes) or computes over the detail rows
+            # (trailer counts and control totals, INT-004): never looked up in Workday.
+            spec_src = ({'kind': 'aggregate', **f['aggregate'], 'confidence': 'high'} if f.get('aggregate') else
+                        {'kind': 'constant', 'value': f['value'], 'confidence': 'high'} if 'value' in f else None)
+            if spec_src:
+                cid = None
             row['concept'] = cid or f.get('concept')
             src = None
-            if d:
+            if spec_src:
+                src, match = spec_src, 'spec'
+            elif d:
                 match = 'decision'
                 src = dict(d.get('source') or {})
                 if src.get('kind') == 'workday' and not src.get('table'):

@@ -1,11 +1,10 @@
 name: engine
 # Rebuilds the spec-to-integration engine examples and checks both build targets agree and meet the supplier spec.
+# On main it runs inside deploy-cloudflare.yml (workflow_call), which deploys only when this passes (SEC-018).
 on:
-  push:
-    branches: [main]
-    paths: ['engine/**', 'data/**', '.github/workflows/engine.yml']
+  workflow_call:
   pull_request:
-    paths: ['engine/**', 'data/**', '.github/workflows/engine.yml']
+    paths: ['engine/**', 'data/**', 'mcp/data/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,13 +15,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: engine/requirements.lock
       - name: Install pinned packages
-        run: pip install -r engine/requirements.lock
+        run: pip install --require-hashes -r engine/requirements.lock
       - name: Build examples and test
+        # INT-003/INT-012: rebuilds both examples, validates CSV/JSON/XML output against the spec, checks every catalog
+        # column a spec relies on still exists, and checks the map_version pin in mapping.yaml, FDD and TDD.
         run: python -m pytest -q engine/tests
+      - name: Fail on stale example outputs
+        # A catalog refresh (data/ or mcp/data/) that changes what an example produces must be committed with it.
+        run: |
+          if ! git diff --quiet -- engine/examples; then
+            echo "::error::Rebuilt engine/examples/*/out differs from what is committed (map version or catalog changed). Run 'cd engine && python -m ie build examples/papdis examples/scim' with engine/requirements.lock and commit the results."
+            git diff --stat -- engine/examples
+            exit 1
+          fi
+          untracked=$(git ls-files --others --exclude-standard -- engine/examples)
+          if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi
