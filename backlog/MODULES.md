@@ -260,10 +260,9 @@ Owns: `usage/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
-| 2 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | yes |
-| 3 | USE-013 Daily credit meter and spike alerts on the tenant timeline | P2 | proposed | yes |
-| 4 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
+| 1 | USE-008 Active users per area and report runs on the heat map | P2 | in_progress | yes |
+| 2 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
+| 3 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
 
 ## Tenant connections
 

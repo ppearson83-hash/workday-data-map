@@ -5309,7 +5309,7 @@ Personas: cfo, ceo. From wishes: . Depends on: USE-009, USE-007. Evidence: usage
 
 ### USE-013 Daily credit meter and spike alerts on the tenant timeline
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Credit spikes (a new integration, an agent going live) are seen only at month end.
 
@@ -5323,7 +5323,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009, USE-006. Evidence: usage
 
 ### USE-008 Active users per area and report runs on the heat map
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Business process events miss areas that are mostly used by reading (reports, dashboards).
 
