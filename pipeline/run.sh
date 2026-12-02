@@ -38,6 +38,8 @@ fi
 "$PY" pipeline/chain.py data
 # L1 to L5 process model for the Process map tab (procmap.js): hierarchy, swimlanes, hand-offs, insights
 "$PY" pipeline/process_model.py data
+# MAP-022: printable manager task cards from the map (pipeline/manager_tasks.json lists the tasks)
+"$PY" pipeline/task_cards.py data
 # Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
 # sourced thresholds, and a version bump for every change (backlog/health/catalogue_lock.json)
 "$PY" pipeline/health_govern.py

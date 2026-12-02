@@ -20,3 +20,4 @@ data/security_groups.*
 data/setup_objects.*
 data/sod_matrix.*
 data/tables.*
+data/task_cards.*
