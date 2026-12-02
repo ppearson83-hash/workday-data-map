@@ -777,17 +777,17 @@ test('verify compares every loaded record field by field and finds a person by n
   assert.notEqual(nameHash('Ada Lin', 'k1'), nameHash('Ada Lin'));
   // Before the load every record is missing and the person is in the source only.
   const before = await verify({ bc, wd: {} }, one, { person: nameHash('Ada Lin') });
-  assert.deepEqual([before.status, before.steps[0].records.missing_in_target, before.steps[0].person], ['fail', 4, { in_source: 1, in_target: 0, every_compared_field_equal: false, same_name_only_in_target: 0, status: 'fail' }]);
+  assert.deepEqual([before.status, before.steps[0].records.missing_in_target, before.steps[0].person], ['fail', 4, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 0, every_compared_field_equal: false, same_name_only_in_target: 0, status: 'fail' }]);
   assert.equal((await masters({ bc, wd: {} }, one, { apply: true })).status, 'ok');
   const writes = fake.writes().length;
   const ro = client(fake);   // a read-only client is all verify needs
   const after = await verify({ bc: ro, wd: {} }, one, { person: nameHash('ada lin') });
   assert.deepEqual([after.status, after.steps[0].records, after.steps[0].person],
-    ['pass', { source_rows: 4, source: 4, rejected: 0, in_target: 4, missing_in_target: 0, every_compared_field_equal: 4, with_a_difference: 0, only_in_target: 0 }, { in_source: 1, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' }]);
+    ['pass', { source_rows: 4, source: 4, rejected: 0, in_target: 4, missing_in_target: 0, every_compared_field_equal: 4, with_a_difference: 0, only_in_target: 0 }, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' }]);
   assert.deepEqual([after.steps[0].fields.surname, after.steps[0].fields.jobTitle], [{ same: 4, different: 0, not_compared: 0 }, { same: 1, different: 0, not_compared: 0 }]);
   // A name the target had to shorten is still found by its full name; two people with one name are each checked.
-  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash(`${long} Okoro`) })).steps[0].person, { in_source: 1, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
-  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Bo Ng') })).steps[0].person, { in_source: 2, in_target: 2, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash(`${long} Okoro`) })).steps[0].person, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Bo Ng') })).steps[0].person, { keyed: false, in_source: 2, refused_in_source: 0, in_target: 2, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
   // With a key, only the keyed hash finds anyone.
   assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin', 'k1'), nameKey: 'k1' })).steps[0].person.status, 'pass');
   assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin'), nameKey: 'k1' })).steps[0].person.in_source, 0);
@@ -805,8 +805,12 @@ test('verify compares every loaded record field by field and finds a person by n
   fake.db.employees.find(r => r.number === '31001').jobTitle = 'Planner';
   fake.db.employees.push({ id: 'x', number: '39999', givenName: 'Old', surname: 'Entry' });
   const absent = await verify({ bc: ro, wd: {} }, one, { person: nameHash('No Body') });
-  assert.deepEqual([absent.steps[0].person, absent.steps[0].records.only_in_target, absent.status], [{ in_source: 0, in_target: 0, every_compared_field_equal: null, same_name_only_in_target: 0, status: 'fail' }, 1, 'pass']);
+  assert.deepEqual([absent.steps[0].person, absent.steps[0].records.only_in_target, absent.status], [{ keyed: false, in_source: 0, refused_in_source: 0, in_target: 0, every_compared_field_equal: null, same_name_only_in_target: 0, status: 'fail' }, 1, 'pass']);
   assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Old Entry') })).steps[0].person.same_name_only_in_target, 1);
+  // A row the load would refuse (no family name is fine here: the second row reuses a number) is never compared with another person's record.
+  const clash = { ...cfg, entities: [{ ...emp, source: { kind: 'inline', rows: [...people, { employeeID: '31001', legalName_FirstName: 'Cy', legalName_LastName: 'Roe', activeStatus: true }] } }] };
+  const cy = (await verify({ bc: ro, wd: {} }, clash, { person: nameHash('Cy Roe') })).steps[0].person;
+  assert.deepEqual([cy.in_source + cy.refused_in_source, cy.in_target <= cy.in_source, cy.status === 'pass' && cy.in_source === 0], [1, true, false]);
   // A name instead of a hash, the hash of nothing, an entity with no names, an unknown entity.
   await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: 'Ada Lin' }), e => e.code === 'person_not_a_hash' && !/Ada/.test(e.message));
   await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: nameHash('') }), e => e.code === 'person_not_a_hash');

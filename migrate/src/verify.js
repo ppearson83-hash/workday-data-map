@@ -46,11 +46,13 @@ export async function verify({ bc, wd }, cfg, { entities = ['employee'], person,
     if (person && nameSrc.every(Boolean)) {
       asked = true;
       const is = parts => nameHash(parts.map(p => p ?? '').join(' '), nameKey) === person;
-      const found = new Map();
-      for (const row of rows) { if (!is(nameSrc.map(p => getPath(row, p)))) continue; const one = transformAll(e, [row], ctx).records[0]; if (one) found.set(one.key, one); }
+      // A source row with that name counts only if it is the row the load would send: a row refused on its own, or
+      // one that lost its key to another row, is counted apart and never compared with someone else's record.
+      const found = new Map(), byKey = new Map(records.map(r => [r.key, r])); let refused = 0;
+      for (const row of rows) { if (!is(nameSrc.map(p => getPath(row, p)))) continue; const one = transformAll(e, [row], ctx).records[0]; if (one && byKey.get(one.key)?.hash === one.hash) found.set(one.key, one); else refused++; }
       for (const rec of records) if (is(NAME.map(f => rec.payload[f]))) found.set(rec.key, rec);
       const there = [...found.values()].filter(r => target.has(r.key));
-      step.person = { in_source: found.size, in_target: there.length, every_compared_field_equal: found.size ? there.length === found.size && there.every(r => compare(r, false)) : null,
+      step.person = { keyed: !!nameKey, in_source: found.size, refused_in_source: refused, in_target: there.length, every_compared_field_equal: found.size ? there.length === found.size && there.every(r => compare(r, false)) : null,
         same_name_only_in_target: held.filter(r => is(NAME.map(f => r[f])) && !found.has(String(r[t.key]))).length };
       step.person.status = found.size && step.person.every_compared_field_equal ? 'pass' : 'fail';
     }
