@@ -289,7 +289,7 @@ Personas: cio, caio. From wishes: CIO-04, CAIO-02. Depends on: MAP-002, MAP-004.
 
 ### MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement
 
-P1 · value 4 · effort M · research · status in_progress
+P1 · value 4 · effort M · research · status done
 
 **Problem.** The knowledge bases were built separately over the same catalog and overlap on worker, organisation, time, expense, supplier and security objects. Where they classify a table, name a BP or map a domain differently, the shared-core schema and the MCP will inherit the contradiction silently. Finance arrived after iteration 1 and is the only one with tenant-read security, so it will disagree with the inferred HR and PSA mappings.
 
@@ -582,7 +582,7 @@ Personas: cio, cfo. From wishes: . Depends on: MAP-009, MAP-019. Evidence: Propo
 
 ### MAP-031 Measure HR migration coverage column by column
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.
 

@@ -194,7 +194,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-007",
@@ -942,7 +942,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "MAP-032",
