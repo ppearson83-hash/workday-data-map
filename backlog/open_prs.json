@@ -74,7 +74,7 @@
  {
   "number": 48,
   "title": "Tenant health: why it matters, risk, who is affected, next step and source on all 87 checks",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/48"
  },
  {
@@ -92,7 +92,13 @@
  {
   "number": 51,
   "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
+ },
+ {
+  "number": 52,
+  "title": "Pin the evals workflow's actions to commit SHAs (SEC-018)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/52"
  }
 ]

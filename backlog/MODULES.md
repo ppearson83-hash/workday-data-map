@@ -226,10 +226,10 @@ Owns: `assessment/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | ASM-001 Build a synthetic test tenant extract seeded with known findings | P0 | in_progress | yes |
-| 2 | ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first) | P1 | in_progress | waits on ASM-001, ASM-016, MAP-018 |
-| 3 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on ASM-005, SEC-001, SEC-020 |
-| 4 | ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only | P1 | in_progress | waits on ASM-002, SEC-008, SEC-005 |
-| 5 | ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | P0 | proposed | yes |
+| 2 | ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | P0 | in_progress | yes |
+| 3 | ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first) | P1 | in_progress | waits on ASM-001, ASM-016, MAP-018 |
+| 4 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on ASM-005, SEC-001, SEC-020 |
+| 5 | ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only | P1 | in_progress | waits on ASM-002, SEC-008, SEC-005 |
 | 6 | ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset | P0 | proposed | yes |
 | 7 | ASM-005 Create a private snapshot store off the public site | P1 | proposed | yes |
 | 8 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on ASM-002, SEC-010, SEC-021 |
