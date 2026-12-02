@@ -1,11 +1,7 @@
 {
  "area": "ai-platform",
  "vision": "Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools that cover HR, PSA and Finance with one set of ids. Every agent write goes through one registry and one write contract, is measured by evals fed from real use, and stays affordable and optional.",
- "open_questions_for_owner": [
-  "How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as 'not known, set per tenant' and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant's approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: 'approver not known' plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.",
-  "Should the live tenant write tools stay switched on while the allow-list and dry run (AI-024) are built, or be turned off until it lands? Today they accept any operation, including Hire_Employee and a REST DELETE, with only a client prompt as the brake.",
-  "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice."
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "AI-001",
@@ -890,7 +886,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-030",

@@ -76,12 +76,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
-### Capture HR and PSA setup before the tenant expires (data-map#1)
-- **Blocks 50** (4 directly: ASM-005, ASM-006, MAP-003, TH-018)
-- **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
-
 ### Integration engine: product or migration tool (integration#1)
 - **Blocks 47** (3 directly: INT-002, INT-009, INT-019)
 - **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
@@ -100,12 +94,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
 
-### Finance approvers in the published map (ai-platform#1)
-- **Blocks 31** (4 directly: AI-017, FIN-024, MAP-024, SEC-019)
-- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
-
 ### Which tenants may ever receive a write (security#3)
 - **Blocks 31** (1 directly: SEC-026)
 - **Default**: Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.
@@ -118,14 +106,26 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
+### Finance approvers in the published map (ai-platform#1)
+- **Blocks 29** (4 directly: AI-017, FIN-024, MAP-024, SEC-019)
+- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
+
+### Capture HR and PSA setup before the tenant expires (data-map#1)
+- **Blocks 23** (3 directly: ASM-006, MAP-003, TH-018)
+- **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
+
 ### What 'covered' is measured against (data-map#2)
-- **Blocks 24** (2 directly: MAP-003, MAP-023)
+- **Blocks 21** (1 directly: MAP-003)
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
 ### Untested severity 5 checks (tenant-health#3)
-- **Blocks 16** (2 directly: TH-001, TH-016)
+- **Blocks 7** (1 directly: TH-016)
 - **Default**: Cap the score at 669 ('Fair') and say which untested check caused the cap and why it matters, as TH-001 proposed.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The cap rule is versioned (TH-001), so old scores can be restated.
@@ -148,12 +148,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Consent to read later only adds a source.
 
-### Undocumented Finance approvers (data-map#3)
-- **Blocks 3** (2 directly: MAP-023, MAP-024)
-- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Additive later.
-
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
@@ -165,6 +159,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing later is a release, and nothing has been shown yet.
+
+### Undocumented Finance approvers (data-map#3)
+- **Blocks 1** (1 directly: MAP-024)
+- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Additive later.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)

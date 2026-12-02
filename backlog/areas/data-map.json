@@ -1,11 +1,7 @@
 {
  "area": "data-map",
  "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. One knowledge base snapshot under one contract feeds the explorer, the MCP server, the assessment and the integration engine, and the explorer lets leaders, managers and employees read coverage, gaps and lifecycle chains without SQL.",
- "open_questions_for_owner": [
-  "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-  "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
-  "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first."
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "MAP-001",

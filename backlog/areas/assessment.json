@@ -1,11 +1,7 @@
 {
  "area": "assessment",
  "vision": "Find the insight or improvement before a consultancy is called: run a catalogue of setup and operating model checks against a tenant and return findings, their evidence, a priced verdict and the plan to fix them. Start where data already exists (the Finance setup capture and the 2026 pay transparency deadline), and report about organisations, never as a list of people.",
- "open_questions_for_owner": [
-  "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
-  "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
-  "May findings from the Finance tenant capture (an implementation tenant) be shown outside the project, with or without the tenant named, or are they internal proof only?"
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "ASM-001",

@@ -6,21 +6,13 @@
    "key": "data-map",
    "name": "Data map and explorer",
    "vision": "The data map is the single governed, versioned source of truth for Workday tables, business processes, operations and security, where every fact says where it came from and how sure we are. One knowledge base snapshot under one contract feeds the explorer, the MCP server, the assessment and the integration engine, and the explorer lets leaders, managers and employees read coverage, gaps and lifecycle chains without SQL.",
-   "open_questions_for_owner": [
-    "May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay 'inferred' on every scorecard.",
-    "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
-    "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first."
-   ]
+   "open_questions_for_owner": []
   },
   {
    "key": "ai-platform",
    "name": "AI/agent platform and MCP",
    "vision": "Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools that cover HR, PSA and Finance with one set of ids. Every agent write goes through one registry and one write contract, is measured by evals fed from real use, and stays affordable and optional.",
-   "open_questions_for_owner": [
-    "How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as 'not known, set per tenant' and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant's approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: 'approver not known' plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.",
-    "Should the live tenant write tools stay switched on while the allow-list and dry run (AI-024) are built, or be turned off until it lands? Today they accept any operation, including Hire_Employee and a REST DELETE, with only a client prompt as the brake.",
-    "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice."
-   ]
+   "open_questions_for_owner": []
   },
   {
    "key": "security",
@@ -28,8 +20,7 @@
    "vision": "Trust is a property of the schema and the tests, not of prompts or promises: every column has a class, every table has deny-by-default RLS proven by a leak suite, every agent is a named principal that can never see or decide more than the person it works for, and every claim has evidence an auditor or an employee can check. Before any real personal data arrives, the knowledge bases agree on one agent identity model and one autonomy policy, the public site and the anonymous /mcp endpoint are shown to serve cleared catalog metadata only, and nothing leaves a customer tenant or the integration engine without a named owner and a record.",
    "open_questions_for_owner": [
     "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
-    "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
-    "Live tenant writes: until SEC-024 is built, do the two write tools on /live/mcp stay on for the demo tenant or get switched off, and which tenants do you name on the non-production list (is any customer or partner implementation tenant ever allowed to receive a write)?"
+    "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?"
    ]
   },
   {
@@ -37,7 +28,6 @@
    "name": "HR system",
    "vision": "A small, event-sourced HR core (about 30 tables, one event log, business processes as data) that runs hire to retire for a 200 to 2,000 person organisation, where every change is previewed as a diff, approved by a named person and answerable as of any date. It is the shared person and organisation spine that Finance and PSA build on, and it can be loaded from Workday and reconciled to zero before anyone cuts over.",
    "open_questions_for_owner": [
-    "First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?",
     "Which identity provider and which payroll provider do we build against first (Entra ID or Google; which payroll bureau file format)? HR-009 and HR-010 cannot be accepted without one named target each.",
     "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store."
    ]
@@ -47,9 +37,7 @@
    "name": "PSA system",
    "vision": "A consultant logs time in a sentence, and that one approved entry flows through a single billable transaction hub to an invoice, recognised revenue and a live margin figure with no re-keying and no custom report. Agents draft time, staffing, invoices and contracts; named people approve, and every figure can be explained back to the rate and rule that produced it.",
    "open_questions_for_owner": [
-    "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
-    "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
-    "Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?"
+    "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006."
    ]
   },
   {
@@ -57,8 +45,6 @@
    "name": "Finance system",
    "vision": "A small, immutable double-entry ledger that every sub-ledger (PSA billing and revenue, AP, AR cash, payroll cost, bank) posts to through rules held as data, so the trial balance, the close and the budget a manager sees at approval are always derivable and explainable line by line; it can run first as a layer over the ledger a company already has. It is built from the Finance knowledge base, which shows the Workday catalog has no ledger tables at all, so every control is proven by a test on the schema itself, and it comes with an honest cost-of-running number instead of the word 'free'.",
    "open_questions_for_owner": [
-    "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
-    "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
     "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges."
    ]
   },
@@ -66,31 +52,21 @@
    "key": "assessment",
    "name": "Setup and operating model assessment",
    "vision": "Find the insight or improvement before a consultancy is called: run a catalogue of setup and operating model checks against a tenant and return findings, their evidence, a priced verdict and the plan to fix them. Start where data already exists (the Finance setup capture and the 2026 pay transparency deadline), and report about organisations, never as a list of people.",
-   "open_questions_for_owner": [
-    "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
-    "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
-    "May findings from the Finance tenant capture (an implementation tenant) be shown outside the project, with or without the tenant named, or are they internal proof only?"
-   ]
+   "open_questions_for_owner": []
   },
   {
    "key": "tenant-health",
    "name": "Tenant health",
    "vision": "Give every Workday tenant owner one honest, evidenced number (the Tenant Health Score, 300 to 850) built from read-only checks across data, configuration and integrations, so they can watch health improve extract by extract and show an auditor why it moved. Reuse the assessment engine, Workday's own delivered audits and the map, and keep every snapshot private, hash-chained and free of personal data.",
    "open_questions_for_owner": [
-    "May the demo tenant's health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday's native audits from day one, were taken as proposed on 2026-12-01 under the owner's standing approval.)",
-    "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-    "When a severity 5 check could not be tested, should the score be capped at 669 ('Fair', as proposed in TH-001) or withheld as 'Not scored'?"
+    "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?"
    ]
   },
   {
    "key": "integration",
    "name": "Integration build engine",
    "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
-   "open_questions_for_owner": [
-    "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-    "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
-    "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?"
-   ]
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
@@ -1459,7 +1435,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },

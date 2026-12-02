@@ -2,8 +2,6 @@
  "area": "finance",
  "vision": "A small, immutable double-entry ledger that every sub-ledger (PSA billing and revenue, AP, AR cash, payroll cost, bank) posts to through rules held as data, so the trial balance, the close and the budget a manager sees at approval are always derivable and explainable line by line; it can run first as a layer over the ledger a company already has. It is built from the Finance knowledge base, which shows the Workday catalog has no ledger tables at all, so every control is proven by a test on the schema itself, and it comes with an honest cost-of-running number instead of the word 'free'.",
  "open_questions_for_owner": [
-  "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
-  "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
   "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges."
  ],
  "items": [
