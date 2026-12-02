@@ -95,3 +95,7 @@ That shows the harness and the scorer work. It says nothing about a model.
 A pull request that changes `mcp/live.js`, `mcp/write_allowlist.js` or `evals/live/` also runs the pack with `claude-opus-5-5` and attaches the scorecard, once the repository has an `ANTHROPIC_API_KEY` secret. Until then that job is skipped with a warning.
 
 **Not yet done:** the recorded model run comparing the scorecard with and without the go-ahead sentence (the AI-027 check that the pack measures the safeguard) needs that secret. Run the evals workflow by hand with a model and both scorecards are produced.
+
+# Plain-English SQL pack (AI-032)
+
+`nl2sql/cases.jsonl` holds golden questions for the explorer's "Ask in plain English" box, each with a reference query on `data/`. `python3 evals/nl2sql/run.py` (run by `tests/test_nl2sql.py` in CI) checks every reference query runs and passes the browser's checks; `--endpoint <site>/api/nl2sql` asks the deployed model each question and scores the SQL it writes (pass when the result holds the reference answer; min 0.75).

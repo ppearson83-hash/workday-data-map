@@ -7,12 +7,14 @@
 //   /hub         index of every page and document
 //   /backlog/status/   project status page
 //   /mcp         the read-only map MCP server (same handler Vercel runs)
+//   /api/nl2sql  plain-English SQL box; on only when ANTHROPIC_API_KEY is in your environment (nl2sql/server.mjs)
 //   *.md         rendered as readable pages; folders get a file listing
 import http from 'node:http';
 import { createReadStream, statSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/mcp.js';
+import { handleNl2Sql } from '../nl2sql/server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 4000);
@@ -84,6 +86,12 @@ function exists(u) { try { statSync(path.join(ROOT, u.split('?')[0])); return tr
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/mcp' || url.pathname === '/api/mcp') return handler(req, res);
+  if (url.pathname === '/api/nl2sql') {
+    let body = '';
+    for await (const c of req) { body += c; if (body.length > 4000) break; }
+    const out = await handleNl2Sql({ method: req.method, body }, { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, NL2SQL_CLAUDE_MODEL: process.env.NL2SQL_CLAUDE_MODEL });
+    res.writeHead(out.status, out.headers); return res.end(out.body);
+  }
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type }); res.end(body); };
   if (url.pathname === '/hub' || url.pathname === '/hub/') return send(200, TYPES['.html'], hub());
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return send(400, 'text/plain', 'bad request'); }
