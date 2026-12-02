@@ -24,18 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  },
  {
-  "number": 169,
-  "title": "FIN-015: multi-company design note and reserved columns",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/169"
- },
- {
-  "number": 173,
-  "title": "INT-015: no live run without a named owner sign-off on the current mapping",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
- },
- {
   "number": 175,
   "title": "Architecture tab: diagram of every module and the AI models in use",
   "state": "Draft",
@@ -52,5 +40,17 @@
   "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
+ },
+ {
+  "number": 180,
+  "title": "FIN-017: request and response fields of the essential Finance operations",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
+ },
+ {
+  "number": 181,
+  "title": "Tenant Build: R-SETUP-002 follow-ups (kill switch, cross-check, ledger, expiry)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/181"
  }
 ]
