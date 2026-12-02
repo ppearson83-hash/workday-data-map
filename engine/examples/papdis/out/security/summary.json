@@ -52,6 +52,9 @@
       "class_from": "crosswalk",
       "exposes_columns": 618,
       "columns_per_mapped_field": 206.0,
+      "calculated_field_inputs": [
+        "Address2 (its calculated field also reads address.city)"
+      ],
       "warning": "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
@@ -66,6 +69,9 @@
       "class_from": "crosswalk",
       "exposes_columns": 86,
       "columns_per_mapped_field": 28.7,
+      "calculated_field_inputs": [
+        "ExitReasonCode (its calculated field also reads worker.termination_date)"
+      ],
       "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
@@ -114,6 +120,18 @@
       "class_from": "crosswalk",
       "exposes_columns": 3,
       "columns_per_mapped_field": 3.0
+    },
+    {
+      "domain": "Person Data: Gender",
+      "permission": "Get",
+      "fields": [],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 4,
+      "columns_per_mapped_field": null,
+      "calculated_field_inputs": [
+        "Gender (its calculated field also reads worker.gender)"
+      ]
     }
   ],
   "permission": "Get only",

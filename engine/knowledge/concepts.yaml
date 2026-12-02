@@ -167,6 +167,7 @@ person.gender:
   transform_hint: reference to 'gender' (display_id only in catalog, no code column); map Workday gender reference ID to supplier code (M/F/U)
   notes: Supplier codes (M/F/U, 1/2/9) need a lookup map from Workday gender reference IDs (e.g. Male/Female/Not_Declared). gender_identity is a separate self-identified concept.
 person.reporting_gender_or_gender:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Reporting gender, or gender when none is recorded
   group: person
   type: code
@@ -177,6 +178,7 @@ person.reporting_gender_or_gender:
     column: reporting_gender
     raas_field: Reporting Gender
     calculated_field: "CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender"
+    also_reads: [{table: worker, column: gender}]
     confidence: high
   notes: For statutory files that carry only male or female (UK pension and payroll files). Reporting Gender exists for this case; see decision DEC-001. Hint it in the spec; it has no synonyms so it is
     never matched by name.
@@ -450,6 +452,7 @@ address.line2:
   transform_hint: trim; truncate to supplier max (UK pensions often 35/50 chars); collapse blank lines upward if supplier requires contiguous lines
   notes: Home address. worker.primary_address_* fields return the WORK address override when one exists; prefer address.* via worker.primary_home_address. Join worker.primary_home_address -> address.
 address.line2_or_town:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Home address line 2, or town when there is no line 2
   group: address
   type: string
@@ -458,7 +461,8 @@ address.line2_or_town:
   - table: address
     column: address_line_2
     raas_field: Address Line 2
-    calculated_field: "CF_Address_Line2_Or_Town: Address Line 2 if not blank, else Municipality (city)"
+    calculated_field: "CF_Address_Line2_Or_Town: Address Line 2 if not blank, else City"
+    also_reads: [{table: address, column: city}]
     confidence: high
   notes: For files that make a second address line mandatory (UK pension and payroll files); many UK addresses have one line, and the town then fills line 2. Hint it in the spec; it has no synonyms so it is
     never matched by name.
@@ -1352,6 +1356,7 @@ pension.scheme:
 # ---- INT-010: pay result lines, UK auto-enrolment and benefit election detail. These sit outside the core catalog, so
 # each concept names the operation or report that returns it under `read:` (see engine/schemas/concepts.md).
 pension.scheme_exit_date:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Pension scheme exit date
   group: pension
   type: date
@@ -1364,6 +1369,7 @@ pension.scheme_exit_date:
     confidence: high
   notes: Only leavers in or before the period are reported, so a future-dated termination does not close the membership early.
 pension.exit_reason_code:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Pension scheme exit reason
   group: pension
   type: code
@@ -1373,6 +1379,7 @@ pension.exit_reason_code:
     column: termination_reason
     raas_field: Termination Reason
     calculated_field: "CF_Pension_Exit_Reason: when CF_Pension_Exit_Date is set, the termination reason mapped to the provider's code (death is its own code); else blank"
+    also_reads: [{table: worker, column: termination_date}]
     confidence: medium
   notes: Ceasing membership while still employed is a pension event, not a termination; it comes from the auto-enrolment opt-out (pension.opt_out_date).
 pension.assessment_category:
@@ -1397,6 +1404,7 @@ pension.assessment_category:
   notes: Workday Payroll for the UK assesses workers each pay run. The web service returns the assessment history (worker type, assessment date, deferral, opt in and opt out dates); the report reads the assessment
     Workday ran itself. Clients on a third-party payroll get the category back from that payroll (Payroll Interface) or hold it on a custom object.
 pension.enrolment_event_code:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Auto-enrolment event code
   group: pension
   type: code
@@ -1416,6 +1424,7 @@ pension.enrolment_event_code:
     confidence: medium
   notes: Automatic enrolment comes from the assessment (pension.assessment_category); a worker's own opt in is the Opt_In flag on the details effective in the period. No event is the provider's 'none' code.
 pension.enrolment_event_date:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Auto-enrolment event date
   group: pension
   type: date
@@ -1493,7 +1502,7 @@ pension.employee_contribution_amount:
   label: Employee contribution amount
   group: pension
   type: decimal
-  synonyms: ['employee contribution', 'employee contributions', 'ee contribution', 'ee contrib', 'member contribution', 'emplcontribution', 'employee deduction', 'employee amount']
+  synonyms: ['employee contribution', 'employee contributions', 'ee contribution', 'ee contrib', 'member contribution', 'emplcontribution', 'employee deduction']
   workday: []
   read:
   - object: Payroll Result Line
@@ -1821,10 +1830,11 @@ benefits.beneficiary:
   workday: []
   notes: beneficiary table is a stub; not linked from worker in catalog.
 benefits.election_status:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Benefit election status
   group: benefits
   type: code
-  synonyms: ['benefit election status', 'election status']
+  synonyms: ['benefit election status']
   workday: []
   read:
   - object: Benefit Election
@@ -1838,10 +1848,11 @@ benefits.election_status:
     confidence: medium
   notes: Current, Prior or Future. The same Benefit_Election_Data sits under every coverage type (health care, insurance, retirement savings, spending and health savings accounts, additional benefits).
 benefits.deduction_start_date:
+  index_name: false   # matched by its synonyms or a spec hint only
   label: Benefit deduction start date
   group: benefits
   type: date
-  synonyms: ['benefit deduction start date', 'deduction begin date']
+  synonyms: ['benefit deduction start date']
   workday: []
   read:
   - object: Benefit Election

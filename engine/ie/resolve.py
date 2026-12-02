@@ -16,7 +16,9 @@ def norm(s):
 def concept_index(concepts):
     idx = {}
     for cid, c in concepts.items():
-        for s in [cid.split('.')[-1], c.get('label', '')] + list(c.get('synonyms') or []):
+        # index_name: false keeps a narrow concept from being matched by its id or label (only its synonyms or a hint)
+        names = [] if c.get('index_name') is False else [cid.split('.')[-1], c.get('label', '')]
+        for s in names + list(c.get('synonyms') or []):
             idx.setdefault(norm(s), cid)
     return idx
 
@@ -116,6 +118,8 @@ def workday_source(concept_id, concept, selectors=None, review=None):
             if cf:
                 src['calculated_field'] = cf
                 review.append('source is a calculated field from the concept library; build and confirm in tenant')
+                if s.get('also_reads'):
+                    src['also_reads'] = [dict(x) for x in s['also_reads']]
             return src
     # INT-010: concepts outside the core catalog (pay result lines, UK auto-enrolment, benefit election detail) name
     # the operation or report that returns them, the public definition they were read from, and their domain and class.

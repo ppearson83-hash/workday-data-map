@@ -134,6 +134,16 @@ def design(spec, mapping, decisions, name):
         row['override_class'] = override.get('class')
         row['concept_class'] = r['source'].get('class') if kind == 'workday' else None
         rows.append(row)
+        # A calculated field is limited by the security of every field it reads, so each extra column it reads needs
+        # its own domain in the group, in addition to the one for its main column (review of #191).
+        for extra in (r['source'].get('also_reads') or []) if kind == 'workday' else []:
+            cand = candidates({'table': extra['table'], 'column': extra['column']})
+            label = f"{r['name']} (its calculated field also reads {extra['table']}.{extra['column']})"
+            if not cand:
+                problems.append(f"{label}: no security domain in the catalog")
+            rows.append({'key': (r['record'], f"{r['field_id']}>{extra['table']}.{extra['column']}"), 'record': r['record'],
+                         'field_id': r['field_id'], 'name': label, 'kind': 'workday', 'candidates': cand,
+                         'override_class': None, 'concept_class': None, 'helper': True})
     chosen, assign, cost = cover([x for x in rows if x['candidates']], xwalk)
     for x in rows:
         if x['kind'] == 'workday' and x['key'] in assign:
@@ -188,16 +198,19 @@ def design(spec, mapping, decisions, name):
     # ---- domains
     domains = []
     for d in chosen:
-        fs = [x['name'] for x in rows if x.get('domain') == d]
+        fs = [x['name'] for x in rows if x.get('domain') == d and not x.get('helper')]
+        inputs = [x['name'] for x in rows if x.get('domain') == d and x.get('helper')]
         in_catalog = cost[d] > 0
         exposed = cost[d] if in_catalog else None   # a custom or calculated-field domain: not in the catalog
         ratio = round(exposed / len(fs), 1) if fs and in_catalog else None
-        dclass = xwalk.get(d) or max((x['class'] for x in rows if x.get('domain') == d and x.get('class')),
-                                     key=lambda c: RANK[c], default=None)
+        dclass = max([c for c in [xwalk.get(d)] + [x['class'] for x in rows if x.get('domain') == d] if c in RANK],
+                     key=lambda c: RANK[c], default=None)   # never below the class of a field it serves
         entry = {'domain': d, 'permission': 'Get', 'fields': fs, 'class': dclass, 'class_from': 'crosswalk' if d in xwalk else
                  ('concept library' if all(src_of_class.get(x['key']) == 'concept library' for x in rows if x.get('domain') == d)
                   else 'decisions.yaml'),
                  'exposes_columns': exposed, 'columns_per_mapped_field': ratio}
+        if inputs:
+            entry['calculated_field_inputs'] = inputs   # read by a calculated field, not sent as a field of their own
         if ratio is not None and ratio > EXPOSURE_RATIO:
             entry['warning'] = (f'{d} exposes {exposed} catalog columns for {len(fs)} mapped field(s), more than '
                                 f'{EXPOSURE_RATIO} per field: check whether a narrower domain or a calculated field can serve them')
@@ -246,10 +259,11 @@ def design(spec, mapping, decisions, name):
     if problems:
         raise SecurityIncomplete(f"{name}: build stopped, security design incomplete:\n- " + '\n- '.join(problems))
     classes = {}
-    for x in rows:
+    sent = [x for x in rows if not x.get('helper')]
+    for x in sent:
         classes.setdefault(x['class'], []).append(x['name'])
     fields = [{'record': x['record'], 'field_id': x['field_id'], 'name': x['name'], 'source': x['kind'],
-               'domain': x.get('domain'), 'class': x['class']} for x in rows]
+               'domain': x.get('domain'), 'class': x['class']} for x in sent]
     return {
         'integration': name, 'spec': spec['spec_id'], 'direction': spec.get('direction', 'outbound'),
         'recipient': (spec.get('supplier') or {}).get('name'),

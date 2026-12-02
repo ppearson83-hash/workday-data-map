@@ -103,3 +103,17 @@ def test_papdis_gender_reads_reporting_gender_under_the_gender_decision():
     r = next(r for r in papdis_mapping()['fields'] if r['field_id'] == 'gender')
     assert r['source']['column'] == 'reporting_gender' and 'else Gender' in r['source']['calculated_field']
     assert r['code_set_of'] == 'person.gender' and 'DEC-001' in r['note']
+
+
+def test_calculated_field_inputs_get_their_own_domain():
+    """A calculated field is limited by the security of everything it reads (review of #191): Reporting Gender falling
+    back to Gender needs the Gender domain as well."""
+    spec, dec = load('spec.yaml'), load('decisions.yaml')
+    sec = security.design(spec, resolve.resolve(spec, CONCEPTS, dec), dec, 'PAPDIS')
+    doms = {d['domain'] for d in sec['domains']}
+    assert {'Person Data: Reporting Gender', 'Person Data: Gender'} <= doms
+    assert not [f for f in sec['fields'] if '>' in f['field_id'] or 'also reads' in f['name']]
+    for c in CONCEPTS.values():
+        for s in c.get('workday') or []:
+            for x in s.get('also_reads') or []:
+                assert catalog.column(x['table'], x['column']), x

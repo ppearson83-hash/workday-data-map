@@ -368,6 +368,9 @@ fields:
     confidence: high
     path: Worker
     calculated_field: 'CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender'
+    also_reads:
+    - table: worker
+      column: gender
   transform:
   - op: trim
   - op: map
@@ -450,7 +453,10 @@ fields:
     domain: 'Person Data: Home Address'
     confidence: high
     path: Worker > Primary Home Address
-    calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else Municipality (city)'
+    calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else City'
+    also_reads:
+    - table: address
+      column: city
   transform:
   - op: trim
   - op: truncate
@@ -638,6 +644,9 @@ fields:
     path: Worker
     calculated_field: 'CF_Pension_Exit_Reason: when CF_Pension_Exit_Date is set, the termination reason mapped to the provider''s code (death
       is its own code); else blank'
+    also_reads:
+    - table: worker
+      column: termination_date
   transform:
   - op: trim
   class: employment

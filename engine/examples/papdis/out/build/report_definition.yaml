@@ -74,7 +74,7 @@ columns:
   catalog: address.address_line_2
   path: Worker > Primary Home Address
   reference_field: false
-  calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else Municipality (city)'
+  calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else City'
   domain: 'Person Data: Home Address'
 - xml_alias: postcode
   field: Postal Code

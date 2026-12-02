@@ -63,7 +63,8 @@ def test_domain_set_is_no_larger_than_one_domain_per_resolved_domain(name):
     resolved = {f['source'].get('domain') for f in m['fields'] if f['source']['kind'] == 'workday' and f['source'].get('domain')}
     dec = yaml.safe_load(open(os.path.join(EX, name, 'decisions.yaml')))
     named = {(v.get('security') or {}).get('domain') for v in (dec.get('fields') or {}).values()} - {None}
-    assert len(s['domains']) <= len(resolved | named)
+    inputs = sum(len(f['source'].get('also_reads') or []) for f in m['fields'] if f['source']['kind'] == 'workday')
+    assert len(s['domains']) <= len(resolved | named) + inputs   # a calculated field's other inputs may add a domain
     for f in m['fields']:
         if f['source']['kind'] == 'workday' and f['source'].get('table'):
             assert f['security_domain'] in security.candidates(f['source'])
