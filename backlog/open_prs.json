@@ -66,9 +66,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/128"
  },
  {
-  "number": 130,
-  "title": "TH-001: credit-report Tenant health page (factors, what-if, next best fix, streaks)",
+  "number": 131,
+  "title": "FIN-023: only the database sets recorded time, except inside a logged load (core 0013)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/130"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/131"
+ },
+ {
+  "number": 132,
+  "title": "TH-018: run each capture request once",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
+ },
+ {
+  "number": 133,
+  "title": "TH-003: first scored Tenant Health snapshot from the offline capture",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/133"
  }
 ]
