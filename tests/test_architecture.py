@@ -54,7 +54,7 @@ def test_ai_evidence_is_in_the_code(aid):
             assert ev['match'] in text, f"{aid}: {ev['file']} no longer contains {ev['match']!r}; update architecture/modules.json"
         else:  # build agents: commit trailers. Skipped in shallow clones (CI checks out one commit).
             try:
-                log = subprocess.run(['git', '-C', ROOT, 'log', '-400', '--format=%(trailers:key=Co-Authored-By,valueonly)'],
+                log = subprocess.run(['git', '-C', ROOT, 'log', '--format=%(trailers:key=Co-Authored-By,valueonly)'],
                                      capture_output=True, text=True, timeout=30).stdout
             except Exception:
                 log = ''
@@ -82,7 +82,7 @@ def _code_files(path):
                 yield os.path.join(d, f)
 
 
-@pytest.mark.parametrize('mid', [m['id'] for m in A['modules'] if m.get('ai') == [] and m.get('status') != 'in_review'])
+@pytest.mark.parametrize('mid', [m['id'] for m in A['modules'] if m.get('ai', []) == [] and not m.get('kind') and m.get('status') != 'in_review'])
 def test_model_free_modules_call_no_model(mid):
     hits = []
     for p in MODS[mid].get('paths', []):

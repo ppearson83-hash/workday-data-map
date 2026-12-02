@@ -16,7 +16,7 @@ ${Object.entries(LAYER_SLOT).map(([l, n]) => `#v-arch .ar-l-${l}{--ar-c:var(--se
 #v-arch .ar-stats{margin:0 0 16px}
 #v-arch .ar-diagram{position:relative;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);padding:12px}
 #v-arch .ar-layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:14px 0;border-bottom:1px dashed var(--line)}
-#v-arch .ar-layer:last-of-type{border-bottom:0}
+#v-arch .ar-layer:nth-last-child(2){border-bottom:0}
 #v-arch .ar-lname{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink)}
 #v-arch .ar-lname span{display:block;font-weight:var(--fw-regular);color:var(--ink-3);font-size:var(--fs-xs);margin-top:2px}
 #v-arch .ar-nodes{display:flex;flex-wrap:wrap;gap:22px 14px;position:relative;z-index:1}
@@ -29,7 +29,7 @@ ${Object.entries(LAYER_SLOT).map(([l, n]) => `#v-arch .ar-l-${l}{--ar-c:var(--se
 #v-arch .ar-node.actor{border-radius:var(--radius-pill);border-left-width:1px;padding-left:14px}
 #v-arch .ar-node.ext{border-style:dashed;border-left-style:solid;background:var(--surface)}
 #v-arch .ar-node .ar-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
-#v-arch .ar-pill{font:var(--fw-semibold) 10.5px/1 var(--font-sans);border-radius:var(--radius-pill);padding:3px 6px;background:var(--neutral-soft);color:var(--neutral-ink)}
+#v-arch .ar-pill{font:var(--fw-semibold) var(--fs-xs)/1 var(--font-sans);border-radius:var(--radius-pill);padding:3px 6px;background:var(--neutral-soft);color:var(--neutral-ink)}
 #v-arch .ar-pill.ai{background:var(--info-soft);color:var(--info-ink)}
 #v-arch .ar-pill.wip{background:var(--warning-soft);color:var(--warning-ink)}
 #v-arch .ar-cross{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;position:relative;z-index:1}
@@ -78,7 +78,10 @@ function setup() {
   sec.innerHTML = '<p class="desc">Loading the architecture…</p>';
   $('main').appendChild(sec);
   window.addEventListener('hashchange', route);
-  window.addEventListener('resize', () => { if (A && sec.classList.contains('on')) drawEdges(); });
+  // Redraw when anything changes box sizes: window resize, the web font swapping in, a theme change.
+  const ro = new ResizeObserver(() => { if (A && sec.classList.contains('on')) drawEdges(); });
+  ro.observe(sec);
+  document.fonts?.ready.then(() => { if (A && sec.classList.contains('on')) drawEdges(); });
   route();
 }
 
@@ -101,12 +104,15 @@ const gh = (p) => `${A.repo}/${/\.[a-z]+$/i.test(p) ? 'blob' : 'tree'}/main/${p.
 const wf = (file) => `${A.repo}/blob/main/.github/workflows/${encodeURIComponent(file)}.yml`;
 const aiOf = (m) => (m.ai || []).map(id => A.ai.find(a => a.id === id)).filter(Boolean);
 const runtimeAi = (m) => aiOf(m).some(a => /run time/.test(a.phase));
+const usesAi = (m) => aiOf(m).some(a => a.phase !== 'observed');
+const link = (m, p) => m.status === 'in_review' ? `${A.repo}/pull/${m.pr}` : gh(p);
 
 function nodeHtml(m) {
-  const cls = ['ar-node', `ar-l-${m.layer}`, m.kind === 'actor' ? 'actor' : '', m.kind === 'external' ? 'ext' : ''].filter(Boolean).join(' ');
+  const cls = ['ar-node', `ar-l-${esc(m.layer)}`, m.kind === 'actor' ? 'actor' : '', m.kind === 'external' ? 'ext' : ''].filter(Boolean).join(' ');
   const tags = [];
   if (m.status === 'in_review') tags.push(`<span class="ar-pill wip">In review</span>`);
-  if (aiOf(m).length && m.layer !== 'external') tags.push(`<span class="ar-pill ai" title="${esc(aiOf(m).map(a => a.model).join('; '))}">AI${runtimeAi(m) ? '' : ' (not at run time)'}</span>`);
+  if (m.layer !== 'external' && aiOf(m).length && !usesAi(m)) tags.push(`<span class="ar-pill">Observes AI</span>`);
+  if (m.layer !== 'external' && usesAi(m)) tags.push(`<span class="ar-pill ai" title="${esc(aiOf(m).map(a => a.model).join('; '))}">AI${runtimeAi(m) ? '' : ' (not at run time)'}</span>`);
   const sub = m.layer === 'crosscutting' ? `<small>${esc(A.crosscutting.find(c => c.id === m.id)?.about || '')}</small>` : '';
   return `<button type="button" class="${cls}" data-id="${esc(m.id)}" aria-pressed="false">${esc(m.name)}${sub}${tags.length ? `<span class="ar-tags">${tags.join('')}</span>` : ''}</button>`;
 }
@@ -122,7 +128,7 @@ function render() {
     <div class="ds-grid ds-grid--stats ar-stats">
       ${statTile({ label: 'Modules', value: mods.length, note: `${live} on main, ${mods.length - live} in review` })}
       ${statTile({ label: 'Connections drawn', value: A.edges.length, note: 'Arrows point from the caller to what it reads or writes' })}
-      ${statTile({ label: 'AI models at run time', value: new Set(rt.map(a => a.model)).size, note: `Called from: ${[...new Set(rt.map(a => a.where))].join('; ')}` })}
+      ${statTile({ label: 'AI models that can run live', value: new Set(rt.map(a => a.model)).size, note: `One at a time, from: ${[...new Set(rt.map(a => a.where))].join('; ')}. Claude only when a key is set` })}
       ${statTile({ label: 'Workflows in this view', value: wfs.size, note: 'GitHub Actions jobs named on the modules' })}
     </div>
     <div class="ar-diagram" id="ar-diagram">
@@ -177,9 +183,9 @@ function detail(m) {
     conn.length && ['Connections', `<ul>${conn.map(c => `<li>${c}</li>`).join('')}</ul>`],
     ['AI', ai.length ? `<ul>${ai.map(a => `<li><span class="ds-mono">${esc(a.model)}</span> (${esc(a.provider)}): ${esc(a.when)}</li>`).join('')}</ul>`
       : m.kind ? '' : 'No model at run time'],
-    m.paths?.length && ['Code', `<span class="ar-links">${m.paths.map(p => `<a href="${esc(gh(p))}" target="_blank" rel="noopener"><span class="ds-mono">${esc(p)}</span></a>`).join(' ')}</span>`],
+    m.paths?.length && ['Code', `<span class="ar-links">${m.paths.map(p => `<a href="${esc(link(m, p))}" target="_blank" rel="noopener"><span class="ds-mono">${esc(p)}</span></a>`).join(' ')}</span>`],
     m.workflows?.length && ['Checks and runs', `<span class="ar-links">${m.workflows.map(w => `<a href="${esc(wf(w))}" target="_blank" rel="noopener">${esc(w)}</a>`).join(' ')}</span>`],
-    m.docs && ['Read more', `<a href="${esc(gh(m.docs))}" target="_blank" rel="noopener"><span class="ds-mono">${esc(m.docs)}</span></a>`],
+    m.docs && ['Read more', `<a href="${esc(link(m, m.docs))}" target="_blank" rel="noopener"><span class="ds-mono">${esc(m.docs)}</span></a>`],
     m.backlog && ['Backlog area', `<span class="ds-mono">${esc(m.backlog)}</span>`],
   ].filter(r => r && r[1]);
   const status = m.status === 'in_review' ? badge('warning', `In review, pull request #${m.pr}`) : m.kind ? '' : badge('good', 'On main');
