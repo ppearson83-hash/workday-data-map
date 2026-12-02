@@ -125,6 +125,8 @@ begin
 end $$;
 create trigger sod_audit_append_only before update or delete on sod_audit
   for each row execute function sod_audit_refuse();
+create trigger sod_audit_no_truncate before truncate on sod_audit
+  for each statement execute function sod_audit_refuse();
 
 -- People holding a position at some time in p_during.
 create function sod_position_holders(p_position uuid, p_during daterange) returns setof uuid
@@ -201,11 +203,60 @@ end $$;
 create trigger assignment_sod after insert or update on assignment
   for each row execute function sod_check_assignment();
 
+-- A person becoming active again (pre-hire to active, a rehire) or an employment moving to another person: check
+-- every position they hold from today.
+create function sod_check_employment() returns trigger language plpgsql security definer as $$
+begin
+  if new.status in ('active', 'on_leave')
+     and (old.status is distinct from new.status or old.person_id is distinct from new.person_id) then
+    perform sod_assert_person(new.person_id, daterange(current_date, null), 'employment ' || new.id || ' becoming ' || new.status);
+  end if;
+  return null;
+end $$;
+create trigger employment_sod after update on employment
+  for each row execute function sod_check_employment();
+
+-- Rules and mappings can be added or switched on from the app (the report then lists existing holders at once),
+-- but never weakened there: switching a rule off, changing its duties, or deleting a rule, duty or mapping is a
+-- reviewed migration, so a security admin cannot drop a rule, give themselves a role and switch it back on.
+create function sod_refuse_weakening() returns trigger language plpgsql security definer as $$
+begin
+  if core_writer_kind() <> 'app' then
+    return coalesce(new, old);
+  end if;
+  if tg_op = 'DELETE' or tg_table_name <> 'sod_rule' then
+    raise exception 'segregation of duties: % on % would weaken the rules; that is a reviewed migration, not an app change',
+      lower(tg_op), tg_table_name using errcode = 'insufficient_privilege';
+  end if;
+  -- sod_rule update: switching on and rewording are fine; anything else weakens or swaps the rule.
+  if (old.active and not new.active) or new.duty_a is distinct from old.duty_a or new.duty_b is distinct from old.duty_b
+     or new.kind is distinct from old.kind or new.code is distinct from old.code then
+    raise exception 'segregation of duties: update on sod_rule would weaken the rules; that is a reviewed migration, not an app change'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger sod_rule_no_weakening before update or delete on sod_rule
+  for each row execute function sod_refuse_weakening();
+create trigger sod_role_duty_no_weakening before update or delete on sod_role_duty
+  for each row execute function sod_refuse_weakening();
+create trigger sod_duty_no_weakening before update or delete on sod_duty
+  for each row execute function sod_refuse_weakening();
+
 -- Overrides: the approver is the signed-in person and never the beneficiary (or the agent's owner); an override
 -- cannot be deleted or shortened while the roles it covers would still be in conflict.
 create function sod_override_stamp() returns trigger language plpgsql security definer as $$
 begin
-  if core_in_session() then
+  if tg_op = 'UPDATE' then
+    -- An override keeps its approver, beneficiary and rule; an edit may only shorten it or reword the reason.
+    new.approved_by_person_id := old.approved_by_person_id;
+    new.created_at := old.created_at;
+    if new.rule_code is distinct from old.rule_code or new.person_id is distinct from old.person_id
+       or new.agent is distinct from old.agent or not (old.valid_during @> new.valid_during) then
+      raise exception 'segregation of duties: an override can only be shortened; approve a new one instead'
+        using errcode = 'check_violation';
+    end if;
+  elsif core_in_session() then
     new.approved_by_person_id := core_person_id();
     new.created_at := now();
   end if;
@@ -337,7 +388,8 @@ do $$ declare f text; begin
   foreach f in array array['sod_position_holders(uuid, daterange)', 'sod_person_violations(uuid, daterange)',
                            'sod_assert_person(uuid, daterange, text)', 'sod_check_role_assignment()', 'sod_check_assignment()',
                            'sod_override_stamp()', 'sod_override_release()', 'sod_audit_write()', 'sod_conflict_report()',
-                           'sod_check_agent_duty()', 'sod_check_self_approval()'] loop
+                           'sod_check_agent_duty()', 'sod_check_self_approval()', 'sod_check_employment()',
+                           'sod_refuse_weakening()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
 end $$;

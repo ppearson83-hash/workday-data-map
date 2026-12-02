@@ -165,7 +165,7 @@ def test_the_report_lists_seeded_holders_including_an_agent_and_drops_expired_ov
     d = lambda k: q(f"select current_date + {k}")
     assert rows == sorted([f"agent payroll-export bank_and_payroll {d(13)}",
                            f"person {p(201)} rate_card_and_invoice {d(25)}",
-                           f"person {p(203)} roles_and_hr_data none"])
+                           f"person {p(203)} roles_and_time none"])
     # Person 205's override and the roles it allowed ended ten days ago: not listed.
     # An agent cannot be granted a toxic pair without an override either.
     q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('invoice-bot', {uid('person', 204)}, 'create_rate_card')")
@@ -178,7 +178,7 @@ def test_a_new_toxic_pair_is_rows_not_a_deployment(db):
     q(role(30, 'billing_admin'))
     q(role(31, 'project_manager'))
     versions = q("select count(*) from core_schema_migration")
-    q("insert into sod_duty values ('run_projects', 'Run projects and approve their time')")
+    q("insert into sod_duty values ('run_projects', 'Run projects')")
     q("insert into sod_role_duty values ('project_manager', 'run_projects')")
     q("insert into sod_rule (code, kind, duty_a, duty_b, description) values "
       "('rate_card_and_projects', 'toxic_pair', 'create_rate_card', 'run_projects', 'Price a contract and run its projects')")
@@ -235,9 +235,7 @@ def test_payroll_reads_bank_details_but_does_not_change_them(db):
 def test_an_override_is_approved_by_the_signed_in_person_never_the_beneficiary_and_every_change_is_audited(db):
     # H2: a security admin (person 50, given the role while the rule is off) cannot approve an override for themselves,
     # whatever approver they type, and every change they make to the rules is in the audit.
-    q("update sod_rule set active = false where code = 'roles_and_hr_data'")
     q(role(50, 'security_admin'))
-    q("update sod_rule set active = true where code = 'roles_and_hr_data'")
     r = session(50, f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
                     f"('bank_and_payroll', {uid('person', 50)}, 'self', {uid('person', 2)}, daterange(current_date, current_date + 5))")
     assert r.returncode != 0 and 'someone other than' in r.stderr, r.stderr
@@ -245,20 +243,45 @@ def test_an_override_is_approved_by_the_signed_in_person_never_the_beneficiary_a
                     f"('bank_and_payroll', {uid('person', 51)}, 'cover', {uid('person', 2)}, daterange(current_date, current_date + 5))")
     assert r.returncode == 0, r.stderr
     assert q(f"select approved_by_person_id from sod_override where person_id = {uid('person', 51)}") == q(f"select {uid('person', 50)}")
-    r = session(50, "update sod_rule set active = false where code = 'rate_card_and_invoice'")
+    # Editing the override keeps its approver and may only shorten it.
+    r = session(50, f"update sod_override set reason = 'cover, reworded', valid_during = daterange(current_date, current_date + 3) "
+                    f"where person_id = {uid('person', 51)}")
     assert r.returncode == 0, r.stderr
-    assert q(f"select count(*) from sod_audit where table_name = 'sod_rule' and op = 'UPDATE' "
-             f"and actor_person_id = {uid('person', 50)} and new_row ->> 'active' = 'false'") == '1'
-    q("update sod_rule set active = true where code = 'rate_card_and_invoice'")
+    assert q(f"select approved_by_person_id from sod_override where person_id = {uid('person', 51)}") == q(f"select {uid('person', 50)}")
+    q(f"update sod_override set approved_by_person_id = {uid('person', 2)}, reason = 'owner edit' where person_id = {uid('person', 51)}")
+    assert q(f"select approved_by_person_id from sod_override where person_id = {uid('person', 51)}") == q(f"select {uid('person', 50)}")
+    refused(f"update sod_override set valid_during = daterange(current_date, current_date + 30) where person_id = {uid('person', 51)}",
+            'only be shortened')
+    # Strengthening from the app is allowed and audited; weakening is not (switch off, delete a rule or a mapping).
+    r = session(50, "insert into sod_rule (code, kind, duty_a, duty_b, description) values "
+                    "('invoice_and_roles', 'toxic_pair', 'approve_invoice', 'assign_roles', 'Approve invoices and assign roles')")
+    assert r.returncode == 0, r.stderr
+    assert q(f"select count(*) from sod_audit where table_name = 'sod_rule' and op = 'INSERT' "
+             f"and actor_person_id = {uid('person', 50)} and new_row ->> 'code' = 'invoice_and_roles'") == '1'
+    for sql in ("update sod_rule set active = false where code = 'roles_and_hr_data'",
+                "delete from sod_rule where code = 'invoice_and_roles'",
+                "delete from sod_role_duty where role_code = 'hr_admin' and duty_code = 'hold_hr_data'",
+                "update sod_role_duty set role_code = 'manager' where role_code = 'hr_partner'"):
+        r = session(50, sql)
+        assert r.returncode != 0 and 'reviewed migration' in r.stderr, (sql, r.stderr)
     refused("delete from sod_audit", 'append-only')
+    refused("truncate sod_audit", 'append-only')
+
+
+@db_test
+def test_a_person_becoming_active_is_checked(db):
+    # A position given both roles of a pair while its holder is pre-hire, then the holder starts.
+    emp = q(f"select id from employment where person_id = {uid('person', 70)}")
+    q(f"update employment set status = 'pre_hire' where id = '{emp}'")
+    q(role(70, 'billing_admin'))
+    q(role(70, 'invoice_approver'))
+    refused(f"update employment set status = 'active' where id = '{emp}'", 'rate_card_and_invoice')
 
 
 @db_test
 def test_the_security_admin_sees_the_report_and_nobody_else_does(db):
     # H3: the report joins row-level secured people and positions; it reads as the owner, for security_admin only.
-    q("update sod_rule set active = false where code = 'roles_and_hr_data'")
     q(role(52, 'security_admin'))
-    q("update sod_rule set active = true where code = 'roles_and_hr_data'")
     r = session(52, "select count(*) from v_sod_conflict")
     assert r.returncode == 0 and int(r.stdout.split()[-1]) >= 3, r.stderr + r.stdout
     r = session(53, "select count(*) from v_sod_conflict")
