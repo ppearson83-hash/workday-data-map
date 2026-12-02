@@ -34,5 +34,11 @@
   "title": "ASM-017: Finance controls pack with read paths from the Finance KB",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/185"
+ },
+ {
+  "number": 186,
+  "title": "SEC-032: Tenant Build credentials run main's code only",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/186"
  }
 ]
