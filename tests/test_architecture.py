@@ -120,9 +120,24 @@ def test_coverage_check_names_the_entry_to_add(tmp_path):
     spec.loader.exec_module(mod)
     os.makedirs(tmp_path / 'architecture'); os.makedirs(tmp_path / '.github' / 'workflows')
     shutil.copy(os.path.join(ROOT, 'architecture', 'modules.json'), tmp_path / 'architecture' / 'modules.json')
-    (tmp_path / 'newmod').mkdir(); (tmp_path / 'newmod' / 'x.py').write_text("MODEL = 'claude-opus-9-9'\n")
-    (tmp_path / '.github' / 'workflows' / 'newflow.yml').write_text('name: x\n')
+    files = {
+        'newmod/x.py': "MODEL = 'claude-opus-9-9'\n",                           # new folder, unknown model
+        'mcp/newthing/y.py': "x = 1\n",                                       # new subfolder of a partly owned folder
+        'usage/call.py': "import anthropic\n",                                # model call in a module with no AI
+        'migrate/m.py': "MODEL = 'claude-opus-5-5'\n",                       # known model, module does not list it
+        'tests/fixture_model.py': "MODEL = 'claude-opus-9-9'\n",             # allow-listed folder: ignored
+        '.github/workflows/newflow.yml': "run: x --model claude-opus-9-8\n",  # unlisted workflow, unquoted id
+        'evals/lib.mjs': "export const PRICES = { 'claude-haiku-5-5': [1, 2] };\n",  # exempt line
+    }
+    for rel, text in files.items():
+        os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
+        (tmp_path / rel).write_text(text)
     found = '\n'.join(mod.problems(str(tmp_path)))
-    assert 'add "newmod" to the "paths"' in found
+    assert 'add "newmod/x.py" (or its folder)' in found
+    assert 'add "mcp/newthing" (or its folder)' in found
     assert 'add "newflow" to the "workflows"' in found
     assert 'model claude-opus-9-9 is named in newmod/x.py' in found
+    assert 'model claude-opus-9-8 is named in .github/workflows/newflow.yml' in found
+    assert 'usage/call.py calls a model but no module with an "ai" entry owns it' in found
+    assert 'model claude-opus-5-5 is used in migrate/m.py, but its module (migrate) does not list it' in found
+    assert 'tests/' not in found and 'claude-haiku-5-5' not in found
