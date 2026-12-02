@@ -45,9 +45,9 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | in_progress | yes |
 | 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
-| 3 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | in_progress | waits on MAP-005, MAP-019 |
-| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 3 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | in_progress | yes |
+| 4 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | in_progress | waits on MAP-005, MAP-019 |
+| 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 6 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
 | 7 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
 | 8 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
@@ -119,7 +119,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 1 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | in_progress | yes |
 | 2 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on HR-008 |
 | 3 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
-| 4 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
+| 4 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004 |
 | 5 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on HR-003, SEC-009 |
 | 6 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on PSA-005, PSA-007, AI-005, SEC-009 |
 | 7 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-007, FIN-012, PSA-008, HR-003 |
@@ -192,12 +192,11 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | in_progress | yes |
-| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, FIN-013 |
-| 3 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
-| 4 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 5 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 6 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 1 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
+| 2 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
+| 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
+| 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

@@ -430,7 +430,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-014",

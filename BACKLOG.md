@@ -410,7 +410,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
-P1 · value 3 · effort S · build · status proposed
+P1 · value 3 · effort S · build · status in_progress
 
 **Problem.** app.js is one 301-line module with six views wired inline (overview, tables, security, processes, blueprint, SQL); coverage, migration, security-crosswalk, task-card and worker-data views are all queued behind it and will collide if added ad hoc.
 
@@ -4529,7 +4529,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence:
 
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 
-P2 · value 3 · effort M · explore · status in_progress
+P2 · value 3 · effort M · explore · status done
 
 **Problem.** These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.
 

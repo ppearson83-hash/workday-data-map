@@ -6685,7 +6685,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -9117,7 +9117,7 @@
     "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
