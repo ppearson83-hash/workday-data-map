@@ -66,12 +66,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/243"
  },
  {
-  "number": 244,
-  "title": "ASM-026: differencing guard across scenario runs; ASM-023 first pull request and column diff",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/244"
- },
- {
   "number": 245,
   "title": "SEC-035: keep the raw Workday exports out of the repository",
   "state": "Draft",
