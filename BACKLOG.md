@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-01 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 223 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -29,7 +29,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
-| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | picked |
+| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
@@ -1610,7 +1610,7 @@ Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05,
 
 ### HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** After three iterations 9 of 183 items are done and all of them are plumbing; nobody can use anything. HR-001 is on main with 209 seeded people, so one thin end-to-end slice is possible now, and without a named one HR-003 and HR-005 will each start wide. The CEO also asks for a limit on work in progress until it is live: no other HR build item should be picked before this one is done.
 

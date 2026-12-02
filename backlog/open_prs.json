@@ -40,5 +40,11 @@
   "title": "Finance running cost model by headcount band (FIN-004)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/38"
+ },
+ {
+  "number": 39,
+  "title": "First usable slice: leave request to manager approval (HR-021)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
  }
 ]

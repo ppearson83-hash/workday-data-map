@@ -117,7 +117,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | P0 | picked | yes |
+| 1 | HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | P0 | in_progress | yes |
 | 2 | HR-003 Build the unified approvals inbox with dated delegation | P0 | proposed | waits on HR-021, HR-026, SEC-009, SEC-002, AI-004 |
 | 3 | HR-022 Make employment status, hire date and termination date answerable as-of and as-known | P1 | proposed | yes |
 | 4 | HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject | P1 | proposed | yes |

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01",
+ "generated": "2026-12-02",
  "iteration": 3,
  "areas": [
   {
@@ -810,7 +810,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations 0001 to 0007 and blueprint/core/design.md (bp_task, event_log, assignment, next steps for HR-003); blueprint/core/seed/seed.sql (209 people, one bp_definition); BACKLOG.md 'Suggested first picks' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed).",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": true
   },
