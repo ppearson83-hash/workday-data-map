@@ -197,7 +197,8 @@
        "bp_instance_id",
        "parent_event_id",
        "corrects_event_id",
-       "rescinds_event_id"
+       "rescinds_event_id",
+       "load_batch_id"
       ]
      }
     ],
