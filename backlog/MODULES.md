@@ -28,29 +28,28 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | P0 | in_progress | yes |
-| 2 | SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command | P0 | in_progress | waits on SEC-001 |
-| 3 | SEC-001 Write up the agent identity decision: agents act as the signed-in person | P1 | in_progress | yes |
+| 1 | SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command | P0 | in_progress | waits on SEC-001 |
+| 2 | SEC-001 Write up the agent identity decision: agents act as the signed-in person | P1 | in_progress | yes |
+| 3 | SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | P0 | picked | waits on SEC-001, SEC-004, HR-002, PSA-001 |
 | 4 | SEC-004 Publish one sensitivity-class register for every column, enforced by CI | P1 | proposed | yes |
 | 5 | SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model | P1 | proposed | yes |
 | 6 | SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed | P1 | proposed | yes |
 | 7 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | proposed | yes |
-| 8 | SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | P1 | proposed | waits on SEC-001, SEC-004, HR-002, PSA-001, SEC-027 |
-| 9 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | waits on SEC-002, SEC-005, MAP-012, ASM-016 |
-| 10 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | waits on SEC-001, SEC-005, AI-008 |
-| 11 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | waits on MAP-004 |
-| 12 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-001, ASM-001, SEC-026 |
-| 13 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020, ASM-001, ASM-002, ASM-005 |
-| 14 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | proposed | waits on SEC-001 |
-| 15 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | proposed | waits on SEC-001, SEC-002 |
-| 16 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | proposed | waits on SEC-004, INT-003 |
-| 17 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | waits on SEC-001, SEC-002, SEC-028 |
-| 18 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | waits on SEC-001, SEC-002, AI-002, HR-003, SEC-028 |
-| 19 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on SEC-001, AI-011, FIN-016 |
-| 20 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on SEC-004, SEC-005, AI-007, AI-008 |
-| 21 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-004, SEC-007, SEC-008, SEC-015 |
-| 22 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-004, SEC-005, SEC-007 |
-| 23 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on SEC-001, SEC-005, SEC-009, HR-002, HR-006, HR-009 |
+| 8 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | waits on SEC-002, SEC-005, MAP-012, ASM-016 |
+| 9 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | waits on SEC-001, SEC-005, AI-008 |
+| 10 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | waits on MAP-004 |
+| 11 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-001, ASM-001, SEC-026 |
+| 12 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020, ASM-001, ASM-002, ASM-005 |
+| 13 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | proposed | waits on SEC-001 |
+| 14 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | proposed | waits on SEC-001, SEC-002 |
+| 15 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | proposed | waits on SEC-004, INT-003 |
+| 16 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | waits on SEC-001, SEC-002, SEC-028 |
+| 17 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | waits on SEC-001, SEC-002, AI-002, HR-003, SEC-028 |
+| 18 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on SEC-001, AI-011, FIN-016 |
+| 19 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on SEC-004, SEC-005, AI-007, AI-008 |
+| 20 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-004, SEC-007, SEC-008, SEC-015 |
+| 21 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-004, SEC-005, SEC-007 |
+| 22 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on SEC-001, SEC-005, SEC-009, HR-002, HR-006, HR-009 |
 
 ## Data map and knowledge bases
 

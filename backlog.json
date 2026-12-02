@@ -369,7 +369,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0007_app_role.sql (grants; 'Row-level security policies come with SEC-005'); blueprint/core/design.md ('On Supabase, run grant core_app to authenticated; after migrating'); blueprint/core/tests/test_core.py",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": true
   },
@@ -1205,6 +1205,52 @@
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'; delivered in PR #6 (engine run end to end on a UK pension file spec and SCIM).",
    "status": "done",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "SEC-005",
+   "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
+   "type": "build",
+   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.",
+   "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
+   "personas": [
+    "ciso",
+    "manager",
+    "caio",
+    "employee",
+    "chro"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "CISO-03",
+    "MGR-14",
+    "CAIO-13",
+    "EMP-09"
+   ],
+   "value": 5,
+   "effort": "L",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
+    "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
+    "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
+    "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
+    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result",
+    "The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover",
+    "The login role is linked to person.auth_user_id and an own-row policy is proven by a test",
+    "core_app can insert into event_log and use the core sequences through policies, proven by a test"
+   ],
+   "depends_on": [
+    "SEC-001",
+    "SEC-004",
+    "HR-001",
+    "HR-002",
+    "PSA-001",
+    "SEC-027"
+   ],
+   "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
+   "status": "picked",
+   "area": "security",
    "recommended": false
   },
   {
@@ -3575,49 +3621,6 @@
    "evidence": "psa-kb/api_design_ai_native.md find_available_people, propose_staffing ('Workday has no op for this'), assign_resource, /resource-requests :assign :release; lifecycle.md section 3 (Project Resource Request, unnamed_resource, project_booking_status)",
    "status": "proposed",
    "area": "psa",
-   "recommended": false
-  },
-  {
-   "id": "SEC-005",
-   "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
-   "type": "build",
-   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in.",
-   "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
-   "personas": [
-    "ciso",
-    "manager",
-    "caio",
-    "employee",
-    "chro"
-   ],
-   "source_wishes": [
-    "CISO-02",
-    "CISO-03",
-    "MGR-14",
-    "CAIO-13",
-    "EMP-09"
-   ],
-   "value": 5,
-   "effort": "L",
-   "priority": "P1",
-   "acceptance_criteria": [
-    "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
-    "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
-    "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
-    "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
-    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result"
-   ],
-   "depends_on": [
-    "SEC-001",
-    "SEC-004",
-    "HR-001",
-    "HR-002",
-    "PSA-001",
-    "SEC-027"
-   ],
-   "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "proposed",
-   "area": "security",
    "recommended": false
   },
   {

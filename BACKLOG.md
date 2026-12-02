@@ -17,7 +17,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | in_progress |
-| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
+| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
@@ -41,6 +41,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | in_progress |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
+| SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | in_progress |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | in_progress |
@@ -1065,7 +1066,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** HR-001 is on main. Migration 0007 grants core_app select, insert, update and delete on person, person_contact, person_identity (government id), person_sensitive (date of birth, gender, ethnicity, disability) and person_relationship, and the design note tells the reader to run 'grant core_app to authenticated' on Supabase, while row-level security waits for SEC-005, which has not started. Following the published steps gives every signed-in user the whole workforce's special-category data, and AI-002, HR-003, PSA-001 and FIN-005 are about to build on the schema as it stands. No real data is loaded yet; this is the small step that makes the published state safe until the SEC-005 policies exist.
 
@@ -1116,6 +1117,27 @@ P0 · value 5 · effort M · safeguard · status done
 - [ ] mcp/LIVE.md states these rules, and the tests run in CI on every push
 
 Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23, CHRO-25, CIO-23, CISO-25. Depends on: SEC-002. Evidence: mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)
+
+### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
+
+P0 · value 5 · effort L · build · status picked
+
+**Problem.** Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.
+
+**Outcome.** First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.
+
+**Acceptance criteria**
+
+- [ ] A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added
+- [ ] The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact
+- [ ] A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate
+- [ ] Moving a person out of a position removes their access and the successor gains it with no role edit (test)
+- [ ] explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result
+- [ ] The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover
+- [ ] The login role is linked to person.auth_user_id and an own-row policy is proven by a test
+- [ ] core_app can insert into event_log and use the core sequences through policies, proven by a test
+
+Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, HR-002, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
 
 ### SEC-001 Write up the agent identity decision: agents act as the signed-in person
 
@@ -1314,24 +1336,6 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] core_app cannot insert, update or delete bp_definition; it changes only by migration or a named admin function (test), and the AI-002 write contract cites these functions as the only write path
 
 Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends on: SEC-001, SEC-002, HR-001. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md
-
-### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
-
-P1 · value 5 · effort L · build · status proposed
-
-**Problem.** Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in.
-
-**Outcome.** First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.
-
-**Acceptance criteria**
-
-- [ ] A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added
-- [ ] The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact
-- [ ] A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate
-- [ ] Moving a person out of a position removes their access and the successor gains it with no role edit (test)
-- [ ] explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result
-
-Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, HR-002, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 

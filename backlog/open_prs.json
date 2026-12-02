@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/32"
  },
  {
-  "number": 33,
-  "title": "SEC-027: deny by default on the shared core",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/33"
- },
- {
   "number": 34,
   "title": "Engine: validate JSON and XML output, pin to map version, run examples in CI (INT-003, INT-012)",
   "state": "Ready for review",
