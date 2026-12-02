@@ -1308,7 +1308,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": true
   },
@@ -1340,7 +1340,7 @@
     "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": true
   },
@@ -4848,7 +4848,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },

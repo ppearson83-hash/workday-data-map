@@ -42,7 +42,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 12 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020, ASM-001, ASM-002, ASM-005 |
 | 13 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | proposed | waits on SEC-001 |
 | 14 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | proposed | waits on SEC-001, SEC-002 |
-| 15 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | proposed | waits on SEC-004, INT-003 |
+| 15 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | proposed | waits on SEC-004 |
 | 16 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | waits on SEC-001, SEC-002, SEC-028 |
 | 17 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | waits on SEC-001, SEC-002, AI-002, HR-003, SEC-028 |
 | 18 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on SEC-001, AI-011, FIN-016 |
@@ -130,7 +130,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 15 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | waits on HR-022, HR-026 |
 | 16 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, HR-022, SEC-014, MAP-016 |
 | 17 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, INT-014, INT-015, SEC-016, SEC-001 |
-| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-003, INT-004, INT-018, INT-017, INT-015, INT-013, SEC-010, SEC-008 |
+| 18 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-004, INT-018, INT-017, INT-015, INT-013, SEC-010, SEC-008 |
 | 19 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-005, SEC-010, FIN-014 |
 | 20 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-002, ASM-003, ASM-009, SEC-010, SEC-008 |
 | 21 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-004, SEC-010, INT-013 |
@@ -254,25 +254,23 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-003 Validate JSON and XML output against the spec | P0 | in_progress | yes |
-| 2 | INT-012 Pin the engine to a map version and run its examples in CI | P0 | in_progress | yes |
-| 3 | INT-004 Support header and trailer records in the XSLT compiler | P1 | proposed | yes |
-| 4 | INT-013 Keep a decision register and never recode a value the supplier format cannot carry | P1 | proposed | yes |
-| 5 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
-| 6 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
-| 7 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014, INT-013 |
-| 8 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on INT-003, SEC-004 |
-| 9 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-004, INT-010, INT-015, FIN-012, FIN-013 |
-| 10 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | proposed | waits on INT-003 |
-| 11 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on INT-012, MAP-009, HR-008 |
-| 12 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
-| 13 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
-| 14 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | waits on INT-013 |
-| 15 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on INT-012, SEC-017, SEC-001 |
-| 16 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | waits on SEC-002 |
-| 17 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 18 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 19 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-004, INT-017 |
+| 1 | INT-004 Support header and trailer records in the XSLT compiler | P1 | in_progress | yes |
+| 2 | INT-018 Build a second target from the same spec: source fields from the blueprint schema | P1 | proposed | yes |
+| 3 | INT-013 Keep a decision register and never recode a value the supplier format cannot carry | P1 | proposed | yes |
+| 4 | INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs | P1 | proposed | waits on SEC-022 |
+| 5 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-004, SEC-023 |
+| 6 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014, INT-013 |
+| 7 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | waits on SEC-004 |
+| 8 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-004, INT-010, INT-015, FIN-012, FIN-013 |
+| 9 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009, HR-008 |
+| 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
+| 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
+| 12 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | waits on INT-013 |
+| 13 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017, SEC-001 |
+| 14 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | waits on SEC-002 |
+| 15 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 16 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 17 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-004, INT-017 |
 
 ## Dynamics migration
 

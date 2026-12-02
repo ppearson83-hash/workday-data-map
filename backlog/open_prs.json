@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/32"
  },
  {
-  "number": 34,
-  "title": "Engine: validate JSON and XML output, pin to map version, run examples in CI (INT-003, INT-012)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
- },
- {
   "number": 38,
   "title": "Finance: running-cost model by headcount band (FIN-004)",
   "state": "Ready for review",
@@ -60,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
  },
  {
-  "number": 47,
-  "title": "Publish the autonomy policy and agent identity (SEC-002, SEC-001)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/47"
- },
- {
   "number": 48,
   "title": "Tenant health: why it matters, risk, who is affected, next step and source on all 87 checks",
   "state": "Ready for review",
@@ -94,5 +82,17 @@
   "title": "Regenerate PSA load check after core migration 0008",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/54"
+ },
+ {
+  "number": 55,
+  "title": "Engine: header and trailer records with computed counts and control totals (INT-004)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/55"
+ },
+ {
+  "number": 56,
+  "title": "Sensitivity register for every target column, enforced by CI (SEC-004)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/56"
  }
 ]

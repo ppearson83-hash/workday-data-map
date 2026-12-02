@@ -43,8 +43,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
-| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | in_progress |
-| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | in_progress |
+| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | done |
+| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
 
@@ -3648,7 +3648,7 @@ Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/
 
 ### INT-003 Validate JSON and XML output against the spec
 
-P0 · value 4 · effort S · build · status in_progress
+P0 · value 4 · effort S · build · status done
 
 **Problem.** Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.
 
@@ -3664,7 +3664,7 @@ Personas: cio, ciso, employee. From wishes: . Depends on: INT-001. Evidence: eng
 
 ### INT-012 Pin the engine to a map version and run its examples in CI
 
-P0 · value 4 · effort S · build · status in_progress
+P0 · value 4 · effort S · build · status done
 
 **Problem.** The engine reads data/*.parquet directly with no recorded map version and CI does not know engine/ exists, so a catalog refresh can silently make a delivered integration stale.
 
@@ -3875,7 +3875,7 @@ Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Bank and payroll files need header and trailer records with counts and control totals.
 
