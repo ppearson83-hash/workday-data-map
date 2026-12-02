@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-327 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+328 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1979,6 +1979,23 @@ P2 · value 3 · effort S · safeguard · status done
 - [ ] The rights README is updated.
 
 Personas: ciso. From wishes: . Depends on: SEC-035, SEC-019. Evidence: 
+
+### SEC-043 Decide whether gated pulls may read the security group each process step was routed to
+
+P2 · value 3 · effort S · decision · status proposed
+
+**Problem.** The pull plan for business process step history names step and step type but not the security group a step was routed to, and a gated read selects only plan fields. So a customer pull cannot show who really does each step, and the operating model overlay (OPM-002) reports the who columns as not read.
+
+**Outcome.** Security decides, with a recommended option, whether the routed security group joins the pull plan and the staff notice. If yes, the plan, the notice and the sensitivity entry are updated and the overlay shows teams from a gated pull.
+
+**Acceptance criteria**
+
+- [ ] The decision and its reasons are recorded, including whether a group name routed to one person can identify that person
+- [ ] If the field is added, it is in the pull plan, the staff notice and the sensitivity register before any pull reads it
+- [ ] Group names stay tenant data: private store only, never the repository or the public site (SEC-003)
+- [ ] The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not
+
+Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02
 
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
@@ -5745,7 +5762,7 @@ Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidenc
 
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.
 

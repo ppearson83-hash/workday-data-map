@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 327,
+  "items": 328,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -9373,7 +9373,7 @@
     "ASM-004"
    ],
    "evidence": "Asked for by the coordinator on the owner's operating model thread, 2026-12-02",
-   "status": "proposed",
+   "status": "done",
    "area": "operating-model",
    "recommended": false
   },
@@ -9925,6 +9925,35 @@
     "SEC-019"
    ],
    "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-043",
+   "title": "Decide whether gated pulls may read the security group each process step was routed to",
+   "type": "decision",
+   "problem": "The pull plan for business process step history names step and step type but not the security group a step was routed to, and a gated read selects only plan fields. So a customer pull cannot show who really does each step, and the operating model overlay (OPM-002) reports the who columns as not read.",
+   "outcome": "Security decides, with a recommended option, whether the routed security group joins the pull plan and the staff notice. If yes, the plan, the notice and the sensitivity entry are updated and the overlay shows teams from a gated pull.",
+   "personas": [
+    "ciso",
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The decision and its reasons are recorded, including whether a group name routed to one person can identify that person",
+    "If the field is added, it is in the pull plan, the staff notice and the sensitivity register before any pull reads it",
+    "Group names stay tenant data: private store only, never the repository or the public site (SEC-003)",
+    "The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not"
+   ],
+   "depends_on": [
+    "OPM-002"
+   ],
+   "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
+   "status": "proposed",
    "area": "security",
    "recommended": false
   },
