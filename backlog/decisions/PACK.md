@@ -16,12 +16,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
 
-### Integration engine: product or migration tool (integration#1)
-- **Blocks 35** (1 directly: INT-019)
-- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The engine stays general; only priorities change.
-
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
@@ -153,6 +147,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
+
+### Integration engine: product or migration tool (integration#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Legal sign-off to publish Workday-derived material (security#2)
 - **Blocks 0** (0 directly: none)

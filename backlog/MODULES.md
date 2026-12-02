@@ -93,7 +93,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 1 | HR-007 Publish governed people analytics views with written definitions | P1 | picked | yes |
 | 2 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | picked | yes |
 | 3 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | picked | yes |
-| 4 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007, INT-019 |
+| 4 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007 |
 | 5 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 6 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-017 |
 | 7 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-012, SEC-014, MAP-016 |
@@ -141,7 +141,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 10 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
 | 11 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011 |
 | 12 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007 |
-| 13 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
+| 13 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008 |
 
 ## Tenant health
 
@@ -188,12 +188,11 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | in_progress | yes |
+| 1 | INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load | P1 | in_progress | yes |
 | 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 5 | INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load | P1 | proposed | waits on INT-019 |
-| 6 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 
@@ -206,7 +205,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 3 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
 | 5 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
-| 6 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, MAP-016 |
+| 6 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on MAP-016 |
 | 7 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023, HR-008 |
 | 8 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
 
