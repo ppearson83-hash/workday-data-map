@@ -43,6 +43,10 @@ staging run (Parquet + manifest)
   hides who is in it. Above Viewer only the deploy app and the Entra object ids in the `fabric` environment secret
   `FABRIC_ADMIN_OBJECT_IDS`. Deploy checks this before loading, after the lock and at the end, and prints counts only.
   Readers will get item-level Read on the Workforce model only (FAB-007), never the lakehouse or its SQL endpoint.
+- **Model shares (N6)**: at the end of each deploy the Power BI API lists everyone with access to the Workforce model
+  (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
+  UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
+  Until FAB-007 the model has no readers, so the list holds only the admin and the app.
 - **Who holds what** (from the allow-list, counts only): Admin, 1 named admin; Member, the deploy app "Workday Fabric
   Deploy" (Member because only Admin or Member may manage OneLake security); Viewer, none.
 - **Portal-only settings** (no API to set or read them; re-check after any change to the endpoint):

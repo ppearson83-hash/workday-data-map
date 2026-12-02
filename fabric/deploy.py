@@ -58,9 +58,14 @@ class Api:
             if r.status_code != 429:
                 break
             time.sleep(int(r.headers.get('Retry-After', '30')))
-        if r.status_code not in ok:
-            sys.exit(f'{method} {what(url)} -> {r.status_code} {error_code(r)}')
-        return r
+        return check_status(method, url, r, ok)
+
+
+def check_status(method, url, r, ok):
+    """The one place a bad status becomes an exit, shared with the test fakes (M5)."""
+    if r.status_code not in ok:
+        sys.exit(f'{method} {what(url)} -> {r.status_code} {error_code(r)}')
+    return r
 
 
 GUID = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
@@ -273,9 +278,13 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
         sys.exit('workspace role assignments came back empty; refusing to pass an empty read')
     problems = []
     holders = set()
+    names = set()  # how the Power BI API names the same principals: UPN for people, app id for apps
     for a in got:
         p = a.get('principal') or {}
         pid, kind, role = (p.get('id') or '').lower() or None, p.get('type'), a.get('role')
+        upn = ((p.get('userDetails') or {}).get('userPrincipalName') or '').lower()
+        app = ((p.get('servicePrincipalDetails') or {}).get('aadAppId') or '').lower()
+        names |= {x for x in (pid, upn, app) if x}
         if not pid or role not in ('Admin', 'Member', 'Contributor', 'Viewer'):
             problems.append('an assignment without a principal id or a known role')
             continue
@@ -293,6 +302,31 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
     print(f'workspace roles: {len(got)} assignment(s) checked')
     if problems:
         sys.exit('workspace roles fail SEC-041:\n  ' + '\n  '.join(sorted(set(problems))))
+    return names
+
+
+def check_model_shares(api, ws, model, role_names: set):
+    """N6: nobody reaches the semantic model except through a checked workspace role. A direct item share
+    (Read, Build, Reshare) would let a person past the workspace check, so any principal on the model that is not
+    one of the checked role holders fails. Groups always fail. Prints counts only."""
+    scope = 'https://analysis.windows.net/powerbi/api/.default'
+    r = api.call('GET', f'{POWERBI}/groups/{ws}/datasets/{model}/users', scope)
+    try:
+        got = r.json()['value']
+        assert isinstance(got, list)
+    except (ValueError, KeyError, TypeError, AssertionError):
+        sys.exit('semantic model users came back without a value list; refusing to pass')
+    problems = []
+    for u in got:
+        ident = (u.get('identifier') or '').lower()
+        kind = u.get('principalType')
+        if kind == 'Group':
+            problems.append('a group has access to the semantic model')
+        elif not ident or ident not in role_names:
+            problems.append(f'a principal without a checked workspace role has {u.get("datasetUserAccessRight") or "access"} on the model')
+    print(f'semantic model: {len(got)} principal(s) checked')
+    if problems:
+        sys.exit('semantic model shares fail SEC-041:\n  ' + '\n  '.join(sorted(set(problems))))
 
 
 def main(argv=None):
@@ -337,7 +371,8 @@ def main(argv=None):
     if not args.skip_load:
         refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
     lock_lakehouse(api, ws, lh, apply=False)         # re-publishing must not have reset it
-    check_workspace_roles(api, ws, allowed, sp)
+    names = check_workspace_roles(api, ws, allowed, sp)
+    check_model_shares(api, ws, item_id(api, ws, 'SemanticModel', MODEL), names)
     print(f'done: run {run_id} is in the workspace')
 
 
