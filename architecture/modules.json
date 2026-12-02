@@ -64,7 +64,7 @@
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
-      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store"],
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate"],
       "paths": ["health", "backlog/health"],
       "ai": [],
       "docs": "health/README.md"
@@ -193,6 +193,14 @@
       "docs": "staging"
     },
     {
+      "id": "tenant_access", "layer": "foundation", "section": "platform", "name": "Tenant access layer", "backlog": "tenant-health", "status": "in_review", "pr": 203,
+      "summary": "The one place that holds the read-only rules for reading a Workday system, and the Python path that sends each read through the pull gate with a signed pull record.",
+      "does": ["One rules file for WQL, REST GET, SOAP Get_ and report reads, checked by the live MCP and by Python", "Health checks read a Workday system only through it, through the pull gate", "Adoption note for the modules that still have their own client"],
+      "paths": ["tenant_access"],
+      "ai": [],
+      "docs": "tenant_access/ADOPTION.md"
+    },
+    {
       "id": "wd_public", "layer": "external", "name": "Workday catalogue and docs", "kind": "external",
       "summary": "Public metadata: the Core Workday Catalog, the public API directory and Workday documentation. The map is built from these."
     },
@@ -245,6 +253,9 @@
     }
   ],
   "edges": [
+    { "from": "health", "to": "tenant_access", "label": "live reads, gated" },
+    { "from": "live_mcp", "to": "tenant_access", "label": "shared read-only rules" },
+    { "from": "tenant_access", "to": "wd_system", "label": "GET and SOAP Get_ only, signed pull record" },
     { "from": "users", "to": "explorer", "label": "browse, SQL" },
     { "from": "users", "to": "health", "label": "private /health page, own Workday sign-in" },
     { "from": "agents", "to": "map_mcp", "label": "MCP tools, no sign-in" },
