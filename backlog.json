@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 318,
+  "items": 319,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1210,7 +1210,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -2715,7 +2715,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -2829,7 +2829,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -5203,7 +5203,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -6770,7 +6770,7 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },
@@ -6839,7 +6839,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -6899,7 +6899,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },
@@ -7837,7 +7837,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -7863,7 +7863,7 @@
     "USE-009",
     "USE-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -10705,6 +10705,31 @@
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {
