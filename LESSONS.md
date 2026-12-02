@@ -48,6 +48,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
 - SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
 
+- One chain dataset (MAP-007): data/chain.parquet is the bundle's chain rows (origin kb_chain) plus the process links the KBs give outside their chain files (origin process_link). process_tables and process_apis are rewritten as its distinct pairs, so they can't drift. That is why pipeline/run.sh runs mcp/build_bundle.py right after processes.py (the bundle reads no process_* file) and pipeline/chain.py next.
+- The KBs' index.json chain counts are stale (PSA says 349, the file has 343 after kb.conform deduped rows; Finance says 2,225 vs 2,156). Test against kb_manifest.json rows, not index.json.
+- A link from one KB to a process another KB tagged `tenant` must take the process hop from its own KB. Otherwise a PSA row inherits Finance's tenant tag and fails the MAP-004 rule.
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
@@ -330,6 +334,25 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Core migration PRs race main all day: each merge of main needs pipeline/run.sh, the engine examples, `blueprint/psa/check_ownership.py --load` and `security/sensitivity/check_register.py` rerun, so script the rebuild rather than hand-resolving generated files.
 - `SET search_path FROM CURRENT` on a SECURITY DEFINER function is not safe: the saved path omits `pg_temp`, and Postgres then searches temporary tables first, so a caller's `create temp table approval_setting` redirected approvals. Pin `search_path = <schema>, pg_temp` (pg_temp last), as `org_closure_rebuild()` does. A fresh reviewer found this; the unit tests did not.
 
+
+## Capturing the demo tenant before it expires (TH-018)
+- Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.
+- A replay must not guess: a call missing from the store is a check `error`, and the replay blocks sockets (`--no-network`) and reads no clock, so two runs are byte-identical.
+- The live MCP pages at 48 KB, so it can't copy 147k journal lines. Bulk reads go through a push-triggered Actions job (capture/bulk.py, token + GET only) that uploads a 7-day private artifact; capture/fetch_artifact.sh checks each part's sha256 and deletes the artifact once copied.
+- Actions skips the upload step when a job times out unless it has `if: always()`. Write the manifest after every item and stop starting new items before the timeout, or a long run loses everything.
+- New workflows must pin actions by 40-character SHA (copy the pins from an existing workflow on main).
+- Delivered exception audits (Security, Business Process, Integration, Journal Entry) have no API. Opening the report in the signed-in browser and fetching the same URL with `Accept: application/json` gives the full page model, with untruncated problem text; grids over 50 rows continue at `<chunkingUrl>.htmld?startRow=<last rowIndex>&numRows=100` (rowIndex starts at 1, so dedupe by it). The browser tool cuts long return values and blocks base64, so return arrays of short lines and check a checksum on both sides.
+- SOAP Get_ reads now work through the live MCP (Get_Business_Process_Delegations answered on 2026-12-01), unlike earlier notes.
+- `gzip.open()` has no `mtime` argument; use `gzip.GzipFile(fileobj=..., mtime=0)`. A first bulk run spent 90 minutes and lost every item to that one line at the write step, so test the write path offline with a fake client before a long run.
+- Many WQL fields need parameters ("Parms are required"), and some sources need them for every field. Record field errors and pass them as `skip_fields` on the next run instead of paying one call per field again.
+- The repo is public, so Actions artifacts are downloadable by any GitHub user while they exist: fetch each capture artifact straight away (fetch_artifact.sh deletes it), and log only names and counts. The artifact blob host (productionresultssa31.blob.core.windows.net) had to be allowed in the cloud environment.
+
+## Tenant timeline (TH-024, 2026-12-02)
+
+- A public repository makes Actions artifacts and run logs readable by any signed-in GitHub user. Anything from the tenant is sealed (timeline/seal.sh, CMS to a committed certificate) before upload, and logs carry source names and status only.
+- WQL sign-ons need the range filter: `FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = "...Z", toMoment = "...Z")`. Workday keeps sign-on history only for a limited window, so capture it every day.
+- All-field WQL reads come back in column chunks that share workdayID; merge by key before diffing or every row looks changed.
+- Record `not_compared` when a source failed on either side of a diff, so a gap never reads as "no change".
 ## Agents and activity (ACT-001)
 - Workday exposes agents as WQL sources: allAgentDefinitions (what exists, who built it, skills) and allAgentRegistrations (what the customer switched on; skillConfiguration descriptors end in "(Enabled)" or "(Disabled)"). Search data sources for "agent" and "adoption", not "AI".
 - Delegated agents are visible in oAuth20RefreshTokenDataSource: each descriptor reads "Refresh Token belonging to <account> for <API client>". Our own map MCP and the migration pipeline appear there exactly as a customer's AI agent would, which made a good live test.

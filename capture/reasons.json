@@ -1,0 +1,584 @@
+{
+ "_comment": "TH-018: why a catalogue check has no pack capture, and which bulk sources hold its raw data. capture_list.py reads this.",
+ "checks": {
+  "HC-C-001": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-C-002": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-C-003": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-004": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": [
+    "business_process_definitions",
+    "all_business_process_types"
+   ]
+  },
+  "HC-C-005": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": [
+    "all_security_groups"
+   ]
+  },
+  "HC-C-006": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "all_security_groups"
+   ]
+  },
+  "HC-C-007": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-C-008": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "needs REST resources outside the signed-in API client's scopes (403/401)",
+   "raw": []
+  },
+  "HC-C-009": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-010": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-C-011": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-C-012": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-C-013": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-C-014": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": [
+    "all_domain_security_policies",
+    "domain_security_policies"
+   ]
+  },
+  "HC-C-015": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_security_groups"
+   ]
+  },
+  "HC-C-016": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-C-017": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "needs REST resources outside the signed-in API client's scopes (403/401)",
+   "raw": []
+  },
+  "HC-C-018": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-019": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-020": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-021": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-022": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-C-023": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "needs REST resources outside the signed-in API client's scopes (403/401)",
+   "raw": [
+    "wql_data_sources_catalog"
+   ]
+  },
+  "HC-C-024": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-C-025": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-C-026": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-C-027": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-C-028": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-C-029": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-C-030": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-D-001": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-002": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-003": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-D-004": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-005": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-006": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-D-007": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-D-008": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-009": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-D-010": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-D-011": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-D-012": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "business_process_transactions"
+   ]
+  },
+  "HC-D-013": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-D-014": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_workers"
+   ]
+  },
+  "HC-D-015": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-016": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-D-017": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-018": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_active_employees",
+    "all_positions"
+   ]
+  },
+  "HC-D-019": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_workers"
+   ]
+  },
+  "HC-D-020": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_active_employees"
+   ]
+  },
+  "HC-D-021": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "business_process_transactions"
+   ]
+  },
+  "HC-D-022": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-023": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-D-024": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_positions"
+   ]
+  },
+  "HC-D-025": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "settlement_runs"
+   ]
+  },
+  "HC-D-026": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-027": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-028": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-029": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-030": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": [
+    "all_workers"
+   ]
+  },
+  "HC-D-031": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-032": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet",
+   "raw": []
+  },
+  "HC-D-033": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "journal_lines"
+   ]
+  },
+  "HC-D-034": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-035": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-036": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-D-037": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": [
+    "payroll_audit_exceptions"
+   ]
+  },
+  "HC-I-001": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-002": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "all_integration_events_90d"
+   ]
+  },
+  "HC-I-003": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-004": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-005": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "all_integration_events_90d"
+   ]
+  },
+  "HC-I-006": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-007": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-I-008": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-009": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": [
+    "domain_security_policies",
+    "all_integration_systems_audited"
+   ]
+  },
+  "HC-I-010": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "needs REST resources outside the signed-in API client's scopes (403/401)",
+   "raw": []
+  },
+  "HC-I-011": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-012": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-013": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-014": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "all_integration_events_90d",
+    "all_integration_systems_audited"
+   ]
+  },
+  "HC-I-015": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-016": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": []
+  },
+  "HC-I-017": {
+   "status": "needs consent",
+   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "raw": []
+  },
+  "HC-I-018": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet: SOAP Get_ reads work (Get_Business_Process_Delegations answered on 2026-12-01) but no pack turns this check into calls and a threshold",
+   "raw": [
+    "all_integration_events_90d",
+    "all_workday_accounts"
+   ]
+  },
+  "HC-I-019": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  },
+  "HC-I-020": {
+   "status": "cannot be captured from the demo tenant",
+   "why": "delivered audit report is task-based, not web-service enabled; no read tool can run it (a RaaS copy would be a tenant change)",
+   "raw": []
+  }
+ },
+ "consumers": {
+  "migration pipeline (INT-019, PR #22)": {
+   "needs": [
+    {
+     "what": "journal lines, all companies and statuses, 2020-2027 (replaces per-month WQL)",
+     "bulk": "journal_lines"
+    },
+    {
+     "what": "chart of accounts (ledgerAccounts)",
+     "bulk": "ledger_accounts"
+    },
+    {
+     "what": "cost centers",
+     "bulk": "cost_centers"
+    },
+    {
+     "what": "suppliers (suppliers1)",
+     "bulk": "suppliers"
+    },
+    {
+     "what": "payments",
+     "bulk": "payments"
+    },
+    {
+     "what": "companies with currency",
+     "bulk": "companies"
+    },
+    {
+     "what": "currencies",
+     "bulk": "currencies"
+    },
+    {
+     "what": "customers",
+     "bulk": "customers"
+    },
+    {
+     "what": "customer invoices",
+     "bulk": "customer_invoices"
+    },
+    {
+     "what": "supplier invoices",
+     "bulk": "supplier_invoices"
+    },
+    {
+     "what": "fiscal years and periods",
+     "bulk": "fiscal_years"
+    }
+   ]
+  },
+  "live tenant MCP demo": {
+   "needs": [
+    {
+     "what": "every health pack call (tenant_wql_query, tenant_run_report, tenant_soap_get)",
+     "file": "tenant-captures/2026-12-01/calls"
+    },
+    {
+     "what": "WQL data source catalogue",
+     "bulk": "wql_data_sources_catalog"
+    },
+    {
+     "what": "integration messages report, no prompts",
+     "bulk": "th_integration_messages_raas"
+    },
+    {
+     "what": "active workers (worker lookups in the demo)",
+     "bulk": "all_active_employees"
+    }
+   ]
+  },
+  "knowledge bases (earlier tenant reads, already private)": {
+   "needs": [
+    {
+     "what": "Finance KB tenant BP definitions, policies, security groups, domain permissions",
+     "file": "finance-kb/tenant"
+    },
+    {
+     "what": "HR KB tenant BP types, policies, security groups, domain permissions",
+     "file": "hr-kb/data/tenant_bp_policies.csv"
+    },
+    {
+     "what": "PSA KB tenant verification (BP types, steps, domains)",
+     "file": "psa-kb/tenant_verification"
+    }
+   ]
+  },
+  "people assessment": {
+   "needs": [
+    {
+     "what": "79-worker people extract",
+     "file": "assessment-private/demo_extract_2026-12-01.tsv"
+    }
+   ]
+  }
+ }
+}
