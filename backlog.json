@@ -3531,7 +3531,7 @@
     "SEC-032"
    ],
    "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8879,7 +8879,7 @@
     "TH-004"
    ],
    "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

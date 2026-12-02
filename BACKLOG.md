@@ -1396,7 +1396,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.
 
@@ -1664,7 +1664,7 @@ Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC
 
 ### SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.
 
