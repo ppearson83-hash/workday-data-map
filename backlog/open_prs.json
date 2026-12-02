@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
  },
  {
-  "number": 65,
-  "title": "Owner decision pack (AI-029), plus design system DOM variants for /health",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
- },
- {
   "number": 69,
   "title": "FIN-024: Finance approving and viewing groups from Workday docs",
   "state": "Ready for review",
