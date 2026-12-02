@@ -1240,6 +1240,8 @@ def test_the_period_closes_template_reads_the_lookups_then_once_per_company_and_
     assert len(tsv.strip().split('\n')) - 1 == 13 * (len(companies) - len(missing)) and not re.search(r'\b[0-9a-f]{32}\b', tsv)
     failed = sorted(p.parent.name for p in (out / 'pulls').glob('read-*/failed.txt'))
     assert len(failed) == len(missing), 'a failed company read is kept private'
+    assert (evx.PARTIAL_NOTE in (res[evx.FIN03].get('note') or '')) == bool(missing), 'a figure on part of the companies says so'
+    assert not list((out / 'pulls' / 'lookup-company').glob('extract/*')), 'the company ids are used, not kept as rows'
     assert json.loads((out / 'pulls' / 'lookup-company' / 'ids.json').read_text()) == {'ids': len(companies), 'capped_at_max_values': False}
     cfg = json.loads((out / 'run.json').read_text())
     notice = (out / 'notice.md').read_text()
@@ -1249,3 +1251,53 @@ def test_the_period_closes_template_reads_the_lookups_then_once_per_company_and_
     for p in (out / 'pulls').glob('*/pull_record.json'):
         assert json.loads(p.read_text())['notice_sha256'] == cfg['notice']['notice_sha256'], 'every read runs under the one notice'
     assert (out / 'pull_record.json').is_file() and (out / 'extract' / 'fiscalPeriods.jsonl').is_file()
+
+
+class _Expiring(cx.ReplayTransport):
+    """A tenant that answers one company's read the way an expired token looks (a 401): it can depend on the company."""
+
+    def __init__(self, folder, bad):
+        super().__init__(folder)
+        self.bad = bad
+
+    def __call__(self, method, url, body=None, headers=None):
+        if method == 'GET' and self.bad in url:
+            self.requests.append((method, url))
+            raise cx.TokenExpired(cx.ENV_EXPIRED.format(code=401))
+        return super().__call__(method, url, body, headers)
+
+
+@pytest.mark.parametrize('companies,missing,expired', [([], (), None), (['one'], ('one',), None), (['one', 'two'], (), 'two')])
+def test_no_company_a_failed_one_or_an_expired_looking_one_changes_neither_the_exit_code_nor_the_lookup_lines(
+        tmp_path, workers, fiscal_rows, companies, missing, expired):
+    _replay_period_closes(tmp_path / 'replay', companies, fiscal_rows, workers, missing)
+    tr = _Expiring(tmp_path / 'replay', wid(expired)) if expired else cx.ReplayTransport(tmp_path / 'replay')
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-period-closes', 'reason': 'test'}, '0005-closes.json', out, env=ENV,
+                        transport=tr, today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    assert 'lookup reads done: fiscalPeriods, companies' in said and 'events pack: ok' in said
+    assert not [x for x in said if x.startswith(('FAILED', 'REFUSED'))] and 'TokenExpired' not in '\n'.join(said)
+    assert (out / 'pull_record.json').is_file(), 'a signed record at the top whatever the reads gave'
+    res = {r['id']: r for r in json.loads((out / 'results' / 'events.json').read_text())['results']}
+    if expired:
+        assert res[evx.FIN03]['metric'] is not None and evx.PARTIAL_NOTE in res[evx.FIN03].get('note', '')
+    else:
+        assert res[evx.FIN03]['status'] == 'not_assessable'
+
+
+def test_a_prompt_value_is_matched_whole_and_a_period_with_no_label_is_never_named_by_its_id(workers, fiscal_rows):
+    m = CLOSES['period_close']
+    with pytest.raises(evx.Refused):
+        evx.query(m, values={'company': 'a' * 32 + '\n'})
+    lk = evx.load_lookups()
+    assert evx.read_lookup([{'workdayID': 'a' * 32 + '\n'}], lk['company']) == (['a' * 32], False), 'stripped text, whole match'
+    rows = [dict(r, fiscalPeriod={'id': r['fiscalPeriod']['id']}) for r in company_closes(workers, 'one')]
+    joins = {'fiscal_period_end': evx.read_lookup(fiscal_rows, lk['fiscal_period_end'])}
+    tables, _ = evx.shape({'period_close': rows}, CLOSES, SALT, joins=joins)
+    assert tables['period_close'] and not re.search(r'[0-9a-f]{32}', json.dumps(tables['period_close']))
+    # a journal mapping beside the close shape does not trip over the close shape's join
+    jm = copy.deepcopy(PRIMARY['journal'])
+    for role in jm['fields']:
+        jm['fields'][role]['field'] = jm['fields'][role].get('field') or f'f_{role}'
+    evx.shape({'period_close': rows, 'journal': []}, {**CLOSES, 'journal': jm}, SALT, joins=joins)

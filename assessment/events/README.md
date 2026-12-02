@@ -175,10 +175,15 @@ company's `workdayID` (at most `max_values`, 100), and the mapping's `prompt_loo
 Only instance ids (32 hex characters) and plain dates are taken from a lookup.
 
 Each lookup and each prompted read is its own gated pull under the one staff notice (`demo_pull.pull_with_lookups`):
-the fiscal periods, the company ids, then `periodCloses` once per company. The public job log prints the same lines
-whatever the tenant holds: never how many companies there are, how many reads were made, or whether one company's
-read failed. Those are in the sealed artifact (`pulls/<read>/`). Only a failed lookup ends the run, as a failed
-single read always has. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
+the fiscal periods, the company ids, then `periodCloses` once per company. The lines this adds to the public job
+log are fixed: never how many companies there are, how many reads were made, or whether one company's read failed,
+whatever the failure (a 401 or an "expired" answer on one company's read included, since that can depend on the
+company; a dead refresh token has already failed the lookups). Those are in the sealed artifact (`pulls/<read>/`),
+and FIN-03 says when it was measured on part of the companies. Only a failed lookup ends the run, as a failed single
+read always has. The table states every event template prints (shaped or not) still show whether any row was shaped.
+The company ids stay in the sealed pull and the private store (each read's own read list) until the deletion date;
+the raw company rows are not kept. Known channel, not closed here: the sealed artifact's size and the job's duration
+grow with the number of companies; padding the sealed artifact is a security follow-up. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
 item that depends on tenant data leaks one bit per item through the log.
 
 **Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row

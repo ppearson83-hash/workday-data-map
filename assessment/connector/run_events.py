@@ -49,6 +49,7 @@ import run_local  # noqa: E402
 
 Refused, storemod = run_local.Refused, run_local.storemod
 PACK = HERE.parent / 'packs' / 'events.json'
+PARTIAL = 'events_partial.json'     # written by demo_pull.pull_with_lookups when a read failed or the lookup was capped
 WHO = {c['id']: c.get('who_can_fix') for c in json.loads(PACK.read_text())['checks']}    # roles, never names
 
 
@@ -180,7 +181,8 @@ def run(store_dirs, mappings_dir=None, today=None):
     try:
         # read back from the files, so the run is on exactly what the store holds
         extra = {t: evx.read_table(store / 'events' / f'{t}.tsv') for t in tables}
-        res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed)
+        res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed,
+                          partial={'period_close'} if any((s / PARTIAL).is_file() for s in stores) else ())
         out('results/events.json', json.dumps(res, indent=1) + '\n')
         out('results/events_report.md', render(res, status['tables']))
     except Exception as e:  # noqa: BLE001 - the message may hold a tenant value, so it goes to the store, not the screen

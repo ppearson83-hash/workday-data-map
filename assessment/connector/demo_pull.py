@@ -143,7 +143,8 @@ def lookup_scope(mapping):
     for alias, name in (mapping.get('prompt_lookups') or {}).items():
         src = mapping['data_source'].split('(')[0]
         out.append(f"{src} is read once for each id the {lks[name]['data_source']} read gave, prompted with {alias} "
-                   f"(not selected), at most {lks[name]['max_values']} reads; the ids are used inside this run only.")
+                   f"(not selected), at most {lks[name]['max_values']} reads; the ids stay in the sealed pull and the "
+                   'private store until the deletion date, never in a table, this repository or the job log.')
     return out
 
 
@@ -181,10 +182,13 @@ def pull_with_lookups(cfg, plan, mapping, lookups, cred, granted, transport, out
     and every company's rows to the one extract file of the source, for run_events.py. The ids stay in this process
     and the private folder.
 
-    The public job log gets the same fixed lines whatever the tenant holds: never how many ids were read, how many
-    reads were made, or whether one company's read failed (that is written to the pull's folder, failed.txt). Only
-    a failure of a lookup, which every run makes the same way, ends the run, as a failed single read always has."""
-    pf, lks, values = set(plan['fields']), evx.load_lookups(), {}
+    The lines this adds to the public job log are fixed: never how many ids were read, how many reads were made, or
+    whether one company's read failed (that is written to the read's folder, failed.txt, and the results note that
+    FIN-03 is on part of the companies). Only a failure of a lookup, which every run makes the same way, ends the run,
+    as a failed single read always has. The table states run_events prints (shaped or not) are the same lines every
+    event template prints. The signed record at the top of the folder is the last good read's, else the last
+    lookup's. Each read's own read list, record and log stay in pulls/<read>/ of the sealed artifact."""
+    pf, lks, values, capped = set(plan['fields']), evx.load_lookups(), {}, False
     (out / 'extract').mkdir(mode=0o700, parents=True, exist_ok=True)
     for name in lookups:
         lk = lks[name]
@@ -196,26 +200,30 @@ def pull_with_lookups(cfg, plan, mapping, lookups, cred, granted, transport, out
         else:
             ids, capped = evx.read_lookup(rows, lk)
             values[name] = ids
+            (dest / 'extract').exists() and shutil.rmtree(dest / 'extract')    # the ids are used, not kept
             cx._private_write(dest / 'ids.json', json.dumps({'ids': len(ids), 'capped_at_max_values': capped}) + '\n')
-    alias, name = next(iter((mapping.get('prompt_lookups') or {}).items()))     # one prompt answered from a lookup
-    rows, first = [], None
-    for n, wid in enumerate(values[name], 1):
-        reads = build_reads(cfg, plan, mapping, evx.query(mapping, pf, today, {alias: wid}), evx.fields(mapping, pf),
-                            SKIP_EVENTS)
-        first = first or reads
+        shutil.copyfile(dest / 'pull_record.json', out / 'pull_record.json')    # replaced by a later read's
+    prompted = list((mapping.get('prompt_lookups') or {}).items())
+    if len(prompted) > 1:
+        raise ValueError('a mapping may answer one prompt from a lookup')
+    # one read per id of the prompt lookup; with no prompt lookup, the one read with no run value
+    each = [{prompted[0][0]: v} for v in values[prompted[0][1]]] if prompted else [{}]
+    rows, partial = [], bool(prompted and capped)
+    for n, given in enumerate(each, 1):
+        reads = build_reads(cfg, plan, mapping, evx.query(mapping, pf, today, given), evx.fields(mapping, pf), SKIP_EVENTS)
         try:
-            dest, record = _one_pull(f'read-{n:03d}', cfg, cred, granted, reads, transport, out, work, key, today, now)
-        except cx.TokenExpired:
-            raise
-        except Exception as e:  # noqa: BLE001 - one company's read: kept private, never in the log
+            dest, _ = _one_pull(f'read-{n:03d}', cfg, cred, granted, reads, transport, out, work, key, today, now)
+        except Exception as e:  # noqa: BLE001 - one company's read, whatever failed (a 401 or "expired" included: it
+            # can depend on the company, and a dead refresh token already failed the lookups): private, never logged
             cx._private_write(out / 'pulls' / f'read-{n:03d}' / 'failed.txt', f'{type(e).__name__}: {e}\n')
+            partial = True
             continue
         rows += _rows(dest, reads)
         shutil.copyfile(dest / 'pull_record.json', out / 'pull_record.json')    # the run date is the last read's
     src = mapping['data_source'].split('(')[0]
     cx._private_write(out / 'extract' / f'{src}.jsonl', ''.join(json.dumps(r) + '\n' for r in rows))
-    if first:
-        cx._private_write(out / 'reads.json', json.dumps(first, indent=1) + '\n')
+    if partial:     # private: the results say FIN-03 was measured on part of the companies
+        cx._private_write(out / run_events.PARTIAL, json.dumps({'partial': True}) + '\n')
     return ['lookup reads done: ' + ', '.join(lks[n]['data_source'] for n in lookups),
             f'{src} reads done, one for each id of the lookup (how many, and each read\'s status, are in the sealed artifact)']
 

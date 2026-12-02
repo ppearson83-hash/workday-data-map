@@ -174,11 +174,15 @@ VARIANT_LIMITS = {
         'The close date is the completion date of a complete close event; an incomplete one is open. Days are '
         'calendar days from the fiscal period end to that date.',
         'A status counts as complete only when it equals a closed status of the mapping exactly.',
-        'The days from the expected completion date to completion are counted as context in the private detail file '
-        'only: lateness against the organisation\'s own plan, not the close cycle time, and given no colour.',
+        'When the read selects the expected completion date (a gated read does not: no plan field stands for it), the '
+        'days from it to completion are counted as context in the private detail file only: lateness against the '
+        'organisation\'s own plan, not the close cycle time, and given no colour.',
+        'A gated read selects neither the company nor the close type, so two close events of one period are named by '
+        'the period and a short salted key.',
         'The source answers only when prompted with a company. The run reads every company\'s id first (the '
         'company lookup) and reads the source once per company, up to the lookup\'s limit; no id is in this '
-        'repository, a request file or the job log. A company whose read fails is missing from the rows.',
+        'repository, a request file, a shaped table or the job log. A company whose read fails is missing from the '
+        'rows, and FIN-03 then says it was measured on part of the companies.',
     ],
 }
 INSTANCE_ONLY = ('the business process rows are instance level: the awaiting step and its assignment date were not '
@@ -203,6 +207,8 @@ NO_PERIOD_END = ('the source read for period close has no period end date field,
                  'completion date; a fiscal period source with an end date has to be read and joined first')
 NO_JOINED_END = ('no period close event read has a fiscal period that is in the fiscal period read, so no period end '
                  'could be joined and the close cycle time cannot be measured')
+PARTIAL_NOTE = ('measured on part of the companies: a company\'s read of the period close source failed, or there were '
+                'more companies than the company lookup reads')
 NO_FISCAL_PERIODS = ('the period close source has no period end date of its own, and the fiscal period read that gives '
                      'each period its end date is not in the pull; no period end is made up, so the close cycle time '
                      'cannot be measured')
@@ -335,8 +341,8 @@ def lookup_query(lk):
 
 def lookup_scope(lk):
     """The read of a lookup in plain sentences, for the staff notice and the preview."""
-    use = ('the key the other read is joined on, never stored on its own' if lk['kind'] == 'join' else
-           f"used as the prompt of the next read, once each and at most {lk['max_values']}, never stored")
+    use = ('the key the other read is joined on, never written to a table' if lk['kind'] == 'join' else
+           f"used as the prompt of the next read, once each and at most {lk['max_values']}, never written to a table")
     named = [f"{lk['key']} (Workday's id of the record, {use})"] + lookup_fields(lk)[1:]
     return [f"Workday data source {lk['data_source']}: {lk['scope']}.", f"Fields selected, and no others: {', '.join(named)}."]
 
@@ -348,10 +354,10 @@ def read_lookup(rows, lk):
         out = {}
         for r in rows:
             k, v = _text(r.get(lk['key'])), _date(r.get(lk['value']))
-            if k and RUN_VALUE.match(k) and v:
+            if k and RUN_VALUE.fullmatch(k) and v:
                 out[k] = v
         return out
-    ids = sorted({k for k in (_text(r.get(lk['key'])) for r in rows) if k and RUN_VALUE.match(k)})
+    ids = sorted({k for k in (_text(r.get(lk['key'])) for r in rows) if k and RUN_VALUE.fullmatch(k)})
     return ids[:lk['max_values']], len(ids) > lk['max_values']
 
 
@@ -396,7 +402,7 @@ def prompts(mapping, today=None, values=None):
             value = f"{(today or dt.date.today()) + dt.timedelta(days=1)}T00:00:00Z"
         else:
             value = str((values or {}).get(alias, ''))
-            if not RUN_VALUE.match(value):
+            if not RUN_VALUE.fullmatch(value):
                 raise Refused(f'the data source needs a value for its prompt {alias}: an instance id of the tenant, '
                               'which the run supplies and no file of the repository holds')
         out.append((alias, value))
@@ -751,7 +757,9 @@ def shape_period_closes(raw_rows, mapping, salt, joins=None):
         if not v['period_end']:
             rd.drop('no_period_end' if ends is None else 'period_not_in_the_fiscal_period_read')
             continue
-        name = ' / '.join(x for x in (v['company'], v['close_type'], v['period'][1] or v['period'][0]) if x)
+        # a period with no label is named by a salted key of its id, never by the id
+        label = v['period'][1] or key(salt, v['period'][0], 'p')
+        name = ' / '.join(x for x in (v['company'], v['close_type'], label) if x)
         k = (v['company'] or '', v['close_type'] or '', v['period'][0] or '', v['period'][1] or '', v['id'] or '')
         if k in seen:
             rd.drop('repeated_period')
@@ -764,6 +772,8 @@ def shape_period_closes(raw_rows, mapping, salt, joins=None):
     for r, k in zip(rows, seen):                 # two closes with one label stay two rows
         if names.count(r['period']) > 1:
             r['period'] = f"{r['period']} #{key(salt, '|'.join(k), 'p')[2:10]}"
+        if k[2]:
+            rd.names.setdefault(k[2], r['period'])     # a journal's period, looked up by id (one name per period)
     return rows, rd
 
 
@@ -849,6 +859,7 @@ def shape(extracts, mappings, salt, worker_ids=(), joins=None):
                 if o['grain'] == 'close':            # what the source does hold, for the private detail file only
                     o['reader'] = shape_period_closes(extracts[table], m, salt)[1]
             continue
+        extra = {}
         if table == 'journal':
             if 'period_close' not in tables:
                 o.update(state='not shaped', reason='period_close was not shaped, and every journal needs its period there')
@@ -859,7 +870,7 @@ def shape(extracts, mappings, salt, worker_ids=(), joins=None):
             rows, rd = SHAPERS[table, m.get('shape')](extracts[table], m, salt, **extra)
         o['reader'] = rd
         why = rd.problem() or (None if rows else 'no row of the extract could be shaped')
-        if why and extra and not rd.filled['period_end'] and rd.filled['period']:
+        if extra and why == "the extract holds nothing for: period_end" and rd.filled['period']:
             why = NO_JOINED_END
         if why:
             o.update(state='not shaped', reason=why)
@@ -921,7 +932,7 @@ def _not_assessable(r, why):
         r.pop(k, None)
 
 
-def qualify(res, observed, windowed=()):
+def qualify(res, observed, windowed=(), partial=()):
     """Mark in the pack's results what the shaped rows cannot support. On instance-level rows BP-02 is not
     assessable: its thresholds are for a wait on a step, and an end-to-end duration against them would be a false
     red, amber or green. BP-06 counts instances and stands. On step-level rows (event records) it is the other way
@@ -933,6 +944,10 @@ def qualify(res, observed, windowed=()):
         for r in res['results']:
             if r['id'] == FIN03:
                 _not_assessable(r, pc.get('reason') or NO_PERIOD_END)
+    elif pc.get('state') == 'shaped' and 'period_close' in partial:
+        for r in res['results']:
+            if r['id'] == FIN03:
+                r['note'] = '; '.join(x for x in (r.get('note'), PARTIAL_NOTE) if x)
     o = observed.get('bp_step') or {}
     if o.get('state') != 'shaped':
         return res
