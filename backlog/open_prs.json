@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 319,
-  "title": "SEC-030: bank accounts in the core, the segment scope, pay and bank leak cases",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/319"
- },
- {
   "number": 320,
   "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
   "state": "Draft",
@@ -38,7 +32,7 @@
  {
   "number": 327,
   "title": "enter_time's rule step says time was submitted, not approved",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/327"
  },
  {
@@ -46,5 +40,11 @@
   "title": "Upgrade check: skip the policy tables reloaded from repo files",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/328"
+ },
+ {
+  "number": 329,
+  "title": "PSA-003: billable transaction hub (rating, explain_rate, get_unbilled, hold and write-off, WIP)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/329"
  }
 ]
