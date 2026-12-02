@@ -3,7 +3,9 @@
 Usage: python pipeline/health_modules.py [--check]
 
 - health/packs/index.mjs: every runnable pack (health/packs/*.json except example.json), sorted by file name.
-- health/catalogue.mjs: health/catalogue.json (the trimmed, scrubbed catalogue pipeline/health_checks.py writes).
+- health/catalogue.mjs: health/catalogue.json (the trimmed, scrubbed catalogue pipeline/health_checks.py writes; each
+  check keeps id, title, pillar, domain, severity, fix_hint and the six "why" fields: why_it_matters, business_risk,
+  affected, next_step, source, impact_area).
 
 The function runs on hosts without a file system (Cloudflare Workers), so health/server.mjs imports these modules.
 Each module is `export default <the JSON, as written by json.dumps>`, a pure function of the JSON files, so
