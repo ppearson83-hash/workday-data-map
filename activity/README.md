@@ -45,6 +45,10 @@ python -m activity.build <private capture.json> --out <private folder>          
 python -m activity.build <private store> --out <private folder>                         # daily ledger (ACT-003)
 ```
 
+To view it next to the other local pages, run `ACTIVITY_SOURCE=<private store or capture.json> npm run local` and open
+http://localhost:4000/private/activity. The local viewer rebuilds the page on each load into a temp folder. It binds to
+127.0.0.1 only, and `pipeline/publish.json` names nothing under activity/, so the page never reaches the public site (ACT-005).
+
 Given a folder, `activity/ledger.py` reads the tenant timeline's daily snapshots (`<store>/daily/snapshots/*/`): event sources are
 merged across days without duplicates, configuration sources come from the newest snapshot, and a refresh token that disappears
 between snapshots becomes an "access removed" event on that person's timeline.
