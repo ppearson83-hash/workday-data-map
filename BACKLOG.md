@@ -32,8 +32,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
-| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
-| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | in_progress |
+| MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | in_progress |
+| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | done |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | in_progress |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
@@ -120,7 +120,7 @@ Personas: caio, cio. From wishes: CAIO-03, CIO-06, CIO-08. Depends on: MAP-001. 
 
 ### MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** The explorer's process datasets carry one free-text source per process and an often empty confidence, and the MCP bundle tags all 1,008 chain rows 'inferred' because a row takes the weakest source of its hops and table_to_bp is always inferred. A tag with one value across a whole dataset carries no information: a documented process-to-operation link reads the same as a name-match guess.
 
@@ -138,7 +138,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason
 
-P0 · value 5 · effort M · safeguard · status in_progress
+P0 · value 5 · effort M · safeguard · status done
 
 **Problem.** The Finance knowledge base validates with 0 contract errors and still cannot say who approves a journal: security/bp_security.csv has approving_groups filled on 0 of 176 processes, there is no view-groups column at all, and the documented approvers were left out because the master values were tenant reads. The validator checks shape and says nothing about absence, so the live who_can_see and trace_chain return an empty list that an agent or a role designer reads as 'nobody approves this', and AI-017 criterion 1 was written for data the map does not hold. The quickest way to close that criterion, copying the tenant-read approvers into kb/snapshot, would break SEC-003. The tool response shape lives in mcp/ (ai-platform, AI-017); this item owns the published data, the validator and the rule.
 
