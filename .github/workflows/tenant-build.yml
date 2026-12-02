@@ -56,6 +56,7 @@ jobs:
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           REQ: ${{ steps.req.outputs.file }}
+          AUTONOMY_OFF_R_SETUP_002: ${{ vars.AUTONOMY_OFF_R_SETUP_002 }}  # kill switch for rule R-SETUP-002
         run: python3 -m tb "../$REQ" ../out
       - name: Seal
         if: always() && steps.req.outputs.file != ''
