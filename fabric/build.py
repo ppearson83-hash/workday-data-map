@@ -1,0 +1,431 @@
+"""Generate the Microsoft Fabric workspace items from the data model and a staging run (FAB-001).
+
+    python3 fabric/build.py --staging <staging run folder> [--check]
+
+Reads
+  - a staging run (staging/writer.py: <run>/manifest.json and <run>/<schema>/<table>.parquet)
+  - fabric/gold/*.sql        gold tables, in a SQL subset that runs in both Spark SQL and DuckDB
+  - fabric/model/*.csv       gold column lineage and descriptions, relationships, DAX measures
+  - security/sensitivity/register.csv   the class of every source column
+  - the run's role_definition and role_class_grant tables (the core access model, SEC-005)
+
+Writes (all generated; never edit by hand)
+  - fabric/workspace/  items that fabric-cicd publishes: WorkdayLakehouse.Lakehouse, LoadStaging.Notebook,
+                       Workforce.SemanticModel (TMDL, Direct Lake), plus parameter.yml
+  - fabric/out/model.json      tables, columns, classes, row counts on the run, and what each role can see
+  - fabric/out/lineage.csv     gold column -> source column -> sensitivity class
+
+It also runs the gold SQL in DuckDB against the run, so a SQL error, a column missing from model/columns.csv or a
+column without a class fails here, not in Fabric. --check fails if the committed outputs differ from a fresh build.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import filecmp
+import json
+import re
+import shutil
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+HERE = ROOT / 'fabric'
+NS = uuid.UUID('6f1c4a52-9a57-4b8e-9d0e-1f0a3c7e2b11')  # lineage tags and logical ids are uuid5 under this
+LAKEHOUSE, NOTEBOOK, MODEL = 'WorkdayLakehouse', 'LoadStaging', 'Workforce'
+EXPRESSION = f'DirectLake - {LAKEHOUSE}'
+# Placeholders that parameter.yml swaps for the real ids at deploy time (fabric-cicd dynamic replacement).
+WS_PLACEHOLDER = '00000000-0000-0000-0000-00000000f001'
+LH_PLACEHOLDER = '00000000-0000-0000-0000-00000000f002'
+CLASSES = ['public', 'internal', 'contact', 'employment', 'compensation', 'bank', 'statutory', 'special_category', 'gov_id']
+PLATFORM_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json'
+
+
+def tag(*parts) -> str:
+    return str(uuid.uuid5(NS, '/'.join(parts)))
+
+
+def render(sql: str, dialect: str, as_of: str | None = None) -> str:
+    """Two macros: {{date_add(d, n)}} (the one dialect difference) and {{as_of}}, the run's as_of date. With as_of
+    None the {{as_of}} macro stays, and the notebook fills it from the manifest at load time."""
+    def date_add(m):
+        a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
+        return f'date_add({a}, {b})' if dialect == 'spark' else f'({a} + {b})'
+    sql = re.sub(r'\{\{date_add\((.*?)\)\}\}', date_add, sql)
+    if as_of is not None:
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', as_of):
+            raise SystemExit(f'as_of {as_of!r} is not a date')
+        sql = sql.replace('{{as_of}}', f"date '{as_of}'")
+    return sql
+
+
+def gold_specs():
+    out = []
+    for f in sorted((HERE / 'gold').glob('*.sql')):
+        name = f.stem.split('_', 1)[1]
+        out.append((name, f.read_text()))
+    return out
+
+
+def read_csv(path: Path):
+    with path.open(newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def register():
+    return {(r['area'], r['table'], r['column']): r['sensitivity_class']
+            for r in read_csv(ROOT / 'security/sensitivity/register.csv')}
+
+
+def load_run(con, run: Path):
+    manifest = json.loads((run / 'manifest.json').read_text())
+    for schema, s in manifest['schemas'].items():
+        for t, e in s['tables'].items():
+            con.execute(f"create view {schema}_{t} as select * from read_parquet('{(run / e['file']).as_posix()}')")
+    return manifest
+
+
+def tmdl_type(duck_type: str) -> str:
+    t = duck_type.upper()
+    if t.startswith('DECIMAL'):
+        return 'decimal'
+    if t in ('VARCHAR', 'UUID'):
+        return 'string'
+    if t in ('BIGINT', 'INTEGER', 'SMALLINT', 'TINYINT', 'HUGEINT'):
+        return 'int64'
+    if t in ('DOUBLE', 'FLOAT', 'REAL'):
+        return 'double'
+    if t == 'BOOLEAN':
+        return 'boolean'
+    if t == 'DATE' or t.startswith('TIMESTAMP'):
+        return 'dateTime'
+    raise SystemExit(f'no Power BI type for DuckDB type {duck_type}')
+
+
+def q(name: str) -> str:
+    return name if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name) else "'" + name.replace("'", "''") + "'"
+
+
+def build(run: Path, dest: Path):
+    con = duckdb.connect()
+    manifest = load_run(con, run)
+    reg = register()
+    spec = {(r['table'], r['column']): r for r in read_csv(HERE / 'model/columns.csv')}
+    rels = read_csv(HERE / 'model/relationships.csv')
+    measures = read_csv(HERE / 'model/measures.csv')
+    errors = []
+
+    # 1. Gold tables in DuckDB: proves the SQL, gives types and row counts.
+    tables = {}
+    for name, sql in gold_specs():
+        con.execute(f'create table {name} as {render(sql, "duckdb", manifest["as_of"])}')
+        cols = [(r[0], r[1]) for r in con.execute(f'describe {name}').fetchall()]
+        rows = con.execute(f'select count(*) from {name}').fetchone()[0]
+        tables[name] = {'rows': rows, 'columns': []}
+        for col, typ in cols:
+            s = spec.get((name, col))
+            if s is None:
+                errors.append(f'{name}.{col}: add a row to fabric/model/columns.csv (source, description)')
+                continue
+            cls = s['class']
+            if not cls and s['source'] != 'derived':
+                area, tbl, src_col = s['source'].split('.')
+                cls = reg.get((area, tbl, src_col))
+                if cls is None:
+                    errors.append(f'{name}.{col}: source {s["source"]} has no class in security/sensitivity/register.csv')
+            if cls not in CLASSES:
+                errors.append(f'{name}.{col}: unknown or missing class {cls!r}')
+            tables[name]['columns'].append({'name': col, 'type': tmdl_type(typ), 'class': cls, 'source': s['source'],
+                                            'hidden': s['hidden'] == 'true', 'description': s['description']})
+    for (t, c) in spec:
+        if t not in tables or c not in [x['name'] for x in tables[t]['columns']]:
+            errors.append(f'{t}.{c}: listed in fabric/model/columns.csv but not produced by fabric/gold')
+    for r in rels:
+        for t, c in ((r['from_table'], r['from_column']), (r['to_table'], r['to_column'])):
+            if (t, c) not in spec:
+                errors.append(f'relationship column {t}.{c} does not exist')
+    if errors:
+        raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
+
+    # 2. Roles from the core access model in the run: one Power BI role per core role.
+    grants = con.execute('select role_code, class from core_role_class_grant').fetchall()
+    roles_def = con.execute('select code, implicit_scope, description from core_role_definition order by code').fetchall()
+    visible = {code: {'public'} for code, _, _ in roles_def}
+    for role, cls in grants:
+        visible.setdefault(role, {'public'}).add(cls)
+    rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
+    roles = []
+    for code, implicit, desc in roles_def:
+        hidden_cols, hidden_tables = {}, []
+        for t, tb in tables.items():
+            if t == 'sec_scope':
+                continue
+            # Keys stay visible: they are hidden from report authors anyway, carry no personal detail beyond an
+            # opaque id, and relationships need them. Everything else follows the role's class grants.
+            secured = [c['name'] for c in tb['columns']
+                       if c['class'] not in visible[code] and not (c['hidden'] and c['name'].endswith('_id'))]
+            if secured and len(secured) == len([c for c in tb['columns'] if not (c['hidden'] and c['name'].endswith('_id'))]):
+                hidden_tables.append(t)
+            elif secured:
+                hidden_cols[t] = secured
+        for t, cols in hidden_cols.items():
+            for c in cols:
+                if (t, c) in rel_cols:
+                    errors.append(f'role {code} hides {t}.{c}, which a relationship uses: relate on an _id key instead')
+        if implicit == 'all' or 'dim_worker' in hidden_tables:
+            row_filter = None
+        else:
+            row_filter = ('[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), '
+                          f'sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "{code}" )')
+        n_viewers = con.execute('select count(distinct viewer_email) from sec_scope where role_code = ?', [code]).fetchone()[0]
+        roles.append({'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
+                      'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
+                      'viewers_in_run': None if implicit == 'all' else n_viewers})
+    if errors:
+        raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
+
+    # 3. Write the items.
+    ws = dest / 'workspace'
+    if ws.exists():
+        shutil.rmtree(ws)
+    write_lakehouse(ws)
+    write_notebook(ws)
+    write_model(ws, tables, rels, measures, roles)
+    (ws / 'parameter.yml').write_text(PARAMETER_YML)
+    out = dest / 'out'
+    out.mkdir(parents=True, exist_ok=True)
+    model = {'run_id': manifest['run_id'], 'as_of': manifest['as_of'],
+             'tables': {t: {'rows': tb['rows'], 'columns': {c['name']: c['class'] for c in tb['columns']}}
+                        for t, tb in tables.items()},
+             'roles': roles}
+    (out / 'model.json').write_text(json.dumps(model, indent=1, sort_keys=True) + '\n')
+    with (out / 'lineage.csv').open('w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['gold_table', 'gold_column', 'source', 'sensitivity_class'])
+        for t, tb in tables.items():
+            for c in tb['columns']:
+                w.writerow([t, c['name'], c['source'], c['class']])
+    return model
+
+
+def platform(item_type: str, name: str, description: str) -> str:
+    return json.dumps({'$schema': PLATFORM_SCHEMA,
+                       'metadata': {'type': item_type, 'displayName': name, 'description': description},
+                       'config': {'version': '2.0', 'logicalId': tag('item', item_type, name)}}, indent=2) + '\n'
+
+
+def write_lakehouse(ws: Path):
+    d = ws / f'{LAKEHOUSE}.Lakehouse'
+    d.mkdir(parents=True)
+    (d / '.platform').write_text(platform('Lakehouse', LAKEHOUSE, 'Workday data map: bronze files, silver staging tables, gold star schema.'))
+    (d / 'lakehouse.metadata.json').write_text('{}\n')
+
+
+NOTEBOOK_HEAD = '''# Fabric notebook source
+
+# METADATA ********************
+
+# META {
+# META   "kernel_info": {
+# META     "name": "synapse_pyspark"
+# META   },
+# META   "dependencies": {
+# META     "lakehouse": {
+# META       "default_lakehouse": "%(lh)s",
+# META       "default_lakehouse_name": "%(name)s",
+# META       "default_lakehouse_workspace_id": "%(ws)s"
+# META     }
+# META   }
+# META }
+'''
+CELL_META = '''
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+'''
+
+NOTEBOOK_PARAMS = '''# Parameters: the deploy passes run_id (the staging folder under Files/staging/).
+run_id = "demo-seed"
+'''
+
+NOTEBOOK_BODY = '''# Generated by fabric/build.py (FAB-001). Do not edit in Fabric: change fabric/gold/*.sql or fabric/build.py.
+# Silver: every table in the staging run's manifest becomes a Delta table <schema>_<table>, after checking each file's
+# sha256 against the manifest. Gold: the star schema from fabric/gold, rebuilt in order. Then one audit row.
+import datetime, hashlib, json
+
+base = f"/lakehouse/default/Files/staging/{run_id}"
+with open(f"{base}/manifest.json") as f:
+    manifest = json.load(f)
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+loaded = {}
+for schema, s in manifest["schemas"].items():
+    for table, e in s["tables"].items():
+        got = sha256(f"{base}/{e['file']}")
+        if got != e["sha256"]:
+            raise ValueError(f"{e['file']}: sha256 {got} does not match the manifest")
+        df = spark.read.parquet(f"Files/staging/{run_id}/{e['file']}")
+        if df.count() != e["rows"]:
+            raise ValueError(f"{e['file']}: row count does not match the manifest")
+        df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(f"{schema}_{table}")
+        loaded[f"{schema}_{table}"] = e["rows"]
+
+import re
+if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", manifest["as_of"]):
+    raise ValueError(f"manifest as_of {manifest['as_of']!r} is not a date")
+GOLD = %(gold)s
+gold_rows = {}
+for name, sql in GOLD:
+    df = spark.sql(sql.replace("{{as_of}}", f"date '{manifest['as_of']}'"))
+    df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(name)
+    gold_rows[name] = spark.table(name).count()
+
+audit = [(run_id, manifest["as_of"], datetime.datetime.utcnow().isoformat() + "Z", json.dumps(loaded), json.dumps(gold_rows))]
+spark.createDataFrame(audit, "run_id string, as_of string, loaded_at string, silver_rows string, gold_rows string") \\
+    .write.mode("append").format("delta").saveAsTable("etl_load_run")
+print(json.dumps({"run_id": run_id, "silver_tables": len(loaded), "gold_rows": gold_rows}))
+'''
+
+
+def write_notebook(ws: Path):
+    d = ws / f'{NOTEBOOK}.Notebook'
+    d.mkdir(parents=True)
+    (d / '.platform').write_text(platform('Notebook', NOTEBOOK, 'Load a staging run into silver Delta tables and rebuild the gold star schema.'))
+    gold = '[\n' + ''.join(f'    ({name!r}, {render(sql, "spark")!r}),\n' for name, sql in gold_specs()) + ']'
+    text = (NOTEBOOK_HEAD % {'lh': LH_PLACEHOLDER, 'name': LAKEHOUSE, 'ws': WS_PLACEHOLDER}
+            + '\n# PARAMETERS CELL ********************\n\n' + NOTEBOOK_PARAMS + CELL_META
+            + '\n# CELL ********************\n\n' + NOTEBOOK_BODY % {'gold': gold} + CELL_META)
+    (d / 'notebook-content.py').write_text(text)
+
+
+def write_model(ws: Path, tables, rels, measures, roles):
+    d = ws / f'{MODEL}.SemanticModel'
+    (d / 'definition/tables').mkdir(parents=True)
+    (d / 'definition/roles').mkdir(parents=True)
+    (d / '.platform').write_text(platform('SemanticModel', MODEL, 'Workforce analytics on the gold tables (Direct Lake), with roles from the core access model.'))
+    (d / 'definition.pbism').write_text(json.dumps({'version': '4.0', 'settings': {}}, indent=2) + '\n')
+    (d / 'definition/database.tmdl').write_text('database\n\tcompatibilityLevel: 1604\n')
+    model = ['model Model', '\tculture: en-GB', '\tdefaultPowerBIDataSourceVersion: powerBI_V3',
+             '\tsourceQueryCulture: en-GB', '\tdataAccessOptions', '\t\tlegacyRedirects', '\t\treturnErrorValuesAsNull', '']
+    model += [f'ref table {t}' for t in tables] + [''] + [f'ref role {r["code"]}' for r in roles] + ['']
+    (d / 'definition/model.tmdl').write_text('\n'.join(model))
+    (d / 'definition/expressions.tmdl').write_text(
+        f"expression '{EXPRESSION}' =\n\t\tlet\n"
+        f'\t\t    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/{WS_PLACEHOLDER}/{LH_PLACEHOLDER}", '
+        '[HierarchicalNavigation=true])\n\t\tin\n\t\t    Source\n'
+        f'\tlineageTag: {tag("expression", EXPRESSION)}\n')
+    by_table = {}
+    for m in measures:
+        by_table.setdefault(m['table'], []).append(m)
+    for t, tb in tables.items():
+        lines = [f'/// {t} (gold). {tb["rows"]} rows in the run this was built from.', f'table {t}',
+                 f'\tlineageTag: {tag("table", t)}']
+        if t == 'sec_scope':
+            lines.append('\tisHidden')
+        lines.append('')
+        for m in by_table.get(t, []):
+            lines += [f'\tmeasure {q(m["name"])} = {m["expression"]}', f'\t\tformatString: {m["format"]}',
+                      f'\t\tlineageTag: {tag("measure", t, m["name"])}', '']
+        for c in tb['columns']:
+            lines.append(f'\t/// {c["description"]} Class: {c["class"]}. Source: {c["source"]}.')
+            lines += [f'\tcolumn {q(c["name"])}', f'\t\tdataType: {c["type"]}']
+            if c['hidden']:
+                lines.append('\t\tisHidden')
+            if c['type'] == 'dateTime':
+                lines.append('\t\tformatString: yyyy-mm-dd')
+            lines += [f'\t\tlineageTag: {tag("column", t, c["name"])}', '\t\tsummarizeBy: none',
+                      f'\t\tsourceColumn: {c["name"]}', '',
+                      f'\t\tannotation SensitivityClass = {c["class"]}', '']
+        lines += [f'\tpartition {t} = entity', '\t\tmode: directLake', '\t\tsource',
+                  f'\t\t\tentityName: {t}', f"\t\t\texpressionSource: '{EXPRESSION}'", '']
+        (d / f'definition/tables/{t}.tmdl').write_text('\n'.join(lines))
+    rl = []
+    for r in rels:
+        rl += [f'relationship {tag("rel", r["from_table"], r["from_column"], r["to_table"], r["to_column"])}']
+        if r['state'] == 'inactive':
+            rl.append('\tisActive: false')
+        rl += [f'\tfromColumn: {r["from_table"]}.{r["from_column"]}', f'\ttoColumn: {r["to_table"]}.{r["to_column"]}', '']
+    (d / 'definition/relationships.tmdl').write_text('\n'.join(rl))
+    for r in roles:
+        lines = [f'/// {r["description"]}. Classes it can see: {", ".join(r["classes"])}. Generated from the core access model.',
+                 f'role {r["code"]}', '\tmodelPermission: read', '']
+        perms = {}
+        if r['row_filter'] and 'dim_worker' not in r['hidden_tables']:
+            perms['dim_worker'] = {'filter': r['row_filter']}
+        perms['sec_scope'] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
+        for t in r['hidden_tables']:
+            perms.setdefault(t, {})['table_none'] = True
+        for t, cols in r['hidden_columns'].items():
+            perms.setdefault(t, {})['cols'] = cols
+        for t in sorted(perms):
+            p = perms[t]
+            lines.append(f'\ttablePermission {t}' + (f' = {p["filter"]}' if p.get('filter') else ''))
+            if p.get('table_none'):
+                lines.append('\t\tmetadataPermission: none')
+            for c in p.get('cols', []):
+                lines.append(f'\t\tcolumnPermission {c} = none')
+            lines.append('')
+        lines += [f'\tannotation ClassesVisible = {",".join(r["classes"])}', '']
+        (d / f'definition/roles/{r["code"]}.tmdl').write_text('\n'.join(lines))
+
+
+PARAMETER_YML = f'''# fabric-cicd find/replace (FAB-001). The generated items carry placeholder ids; at deploy fabric-cicd swaps them
+# for the target workspace id and the id of the lakehouse it just published. Environment name: demo.
+find_replace:
+  - find_value: "{WS_PLACEHOLDER}"
+    replace_value:
+      demo: "$workspace.$id"
+  - find_value: "{LH_PLACEHOLDER}"
+    replace_value:
+      demo: "$items.Lakehouse.{LAKEHOUSE}.$id"
+'''
+
+
+def same_tree(a: Path, b: Path) -> list[str]:
+    diffs = []
+    cmp = filecmp.dircmp(a, b)
+    def walk(c, prefix=''):
+        diffs.extend(prefix + x for x in c.left_only + c.right_only + c.diff_files)
+        diffs.extend(prefix + x for x in c.funny_files)
+        for name, sub in c.subdirs.items():
+            walk(sub, prefix + name + '/')
+    walk(cmp)
+    return diffs
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--staging', required=True, type=Path)
+    ap.add_argument('--check', action='store_true', help='fail if fabric/workspace or fabric/out are stale')
+    args = ap.parse_args(argv)
+    if args.check:
+        with tempfile.TemporaryDirectory() as tmp:
+            build(args.staging, Path(tmp))
+            stale = [f'workspace/{x}' for x in same_tree(HERE / 'workspace', Path(tmp) / 'workspace')]
+            for f in ('model.json', 'lineage.csv'):
+                if not (HERE / 'out' / f).exists() or (HERE / 'out' / f).read_bytes() != (Path(tmp) / 'out' / f).read_bytes():
+                    stale.append(f'out/{f}')
+            if stale:
+                sys.exit('fabric outputs are stale; run staging/fixture/build.sh then fabric/build.py --staging <run>:\n  '
+                         + '\n  '.join(stale))
+            print('fabric outputs are up to date')
+            return
+    model = build(args.staging, HERE)
+    print(f"fabric: {len(model['tables'])} gold tables, {len(model['roles'])} roles -> fabric/workspace")
+
+
+if __name__ == '__main__':
+    main()

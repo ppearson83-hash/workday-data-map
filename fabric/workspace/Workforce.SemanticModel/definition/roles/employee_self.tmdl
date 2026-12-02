@@ -1,0 +1,9 @@
+/// Every worker, on their own record. Classes it can see: bank, compensation, contact, employment, gov_id, internal, public, special_category, statutory. Generated from the core access model.
+role employee_self
+	modelPermission: read
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "employee_self" )
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = bank,compensation,contact,employment,gov_id,internal,public,special_category,statutory

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-273 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+280 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4858,4 +4858,122 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] Each layer names its source and retention
 
 Personas: cio. From wishes: . Depends on: USE-006. Evidence: usage/README.md
+
+
+## Fabric and analytics
+
+Any staging run of the data model becomes a Microsoft Fabric workspace by API: a lakehouse with the blueprint tables as silver Delta, a gold star schema, and Direct Lake Power BI models whose roles come from the core access model. Design: https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm
+
+### FAB-002 Deploy to a Fabric workspace and load a synthetic run by API only
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** A model nobody can deploy repeatably is a demo, and portal clicks cannot be reviewed or rerun.
+
+**Outcome.** fabric/deploy.py publishes with fabric-cicd, uploads the run to OneLake, runs the notebook and refreshes the model; a manual workflow on main runs it in the fabric environment.
+
+**Acceptance criteria**
+
+- [ ] One manual run of the fabric workflow on main deploys to an empty trial workspace and the Workforce model answers Headcount = 209 for the demo run
+- [ ] deploy.py refuses a staging run whose schema or table sources are not synthetic (SEC-003)
+- [ ] The one-time owner steps are listed in fabric/README.md and nothing else needs the portal
+
+Personas: cio, ciso. From wishes: . Depends on: FAB-001. Evidence: 
+
+### FAB-001 Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** Customers who report in Microsoft want our data model in Fabric, and hand-built Power BI models drift from the schema and its security. It reads the shared staging contract (INT-029, staging/), which lands in the same pull request.
+
+**Outcome.** fabric/build.py turns a staging run into fabric-cicd items: WorkdayLakehouse, a LoadStaging notebook (silver Delta, gold star schema) and a Direct Lake Workforce model with one role per core role.
+
+**Acceptance criteria**
+
+- [ ] The gold SQL runs in DuckDB in CI on the synthetic run and in Spark in the notebook, from one source
+- [ ] Every gold column has a sensitivity class traced to its source column, or the build fails
+- [ ] Each core role becomes a Power BI role: columns hidden by role_class_grant, rows filtered by a sec_scope table that mirrors core_access_chain as of the run
+- [ ] CI fails if the committed fabric/workspace or fabric/out differ from a fresh build
+
+Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence: 
+
+### FAB-004 Finance gold layer and model from the Finance blueprint
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Finance leaders need trial balance, AP and AR ageing and close status in the same lakehouse.
+
+**Outcome.** fabric/gold/finance SQL and a Finance semantic model built from blueprint/finance/schema.sql staging tables, with roles from the core access model.
+
+**Acceptance criteria**
+
+- [ ] A finance staging run loads to silver finance_* tables
+- [ ] Trial balance by period in the model equals the sum of journal lines in staging
+- [ ] Every gold column has a class from the register
+
+Personas: cfo, auditor. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-007 Map each Power BI role to an Entra group at deploy
+
+P2 · value 3 · effort S · safeguard · status proposed
+
+**Problem.** Roles without members show nothing, and members added by hand are invisible to review.
+
+**Outcome.** parameter.yml or a post-publish API call sets each role's Entra group per environment; a viewer is in exactly one role per model.
+
+**Acceptance criteria**
+
+- [ ] Role membership is set by the deploy, not in the portal
+- [ ] A check fails if one Entra group is mapped to two roles of the same model
+- [ ] The README says why a viewer gets one role per model (Power BI refuses RLS and OLS from different roles)
+
+Personas: ciso, security_admin. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-003 Workforce report pages generated as a Power BI project report
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** A semantic model alone does not show a CHRO anything.
+
+**Outcome.** A generated report (PBIR) on the Workforce model with headcount and FTE over time, hires and leavers, leave, by org, job and location.
+
+**Acceptance criteria**
+
+- [ ] The report is generated from the repo and published by the same deploy
+- [ ] Opened as a manager role it shows only that manager's org tree
+- [ ] No visual uses a column the viewer's role hides
+
+Personas: chro, manager. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-005 PSA gold layer and model
+
+P3 · value 3 · effort M · build · status proposed
+
+**Problem.** Utilisation, billable hours and project margin are the questions PSA leaders ask first.
+
+**Outcome.** fabric/gold/psa SQL and a PSA semantic model from blueprint/psa/schema.sql staging tables.
+
+**Acceptance criteria**
+
+- [ ] A PSA staging run loads to silver psa_* tables
+- [ ] Utilisation by person and month matches recorded time in staging
+- [ ] Roles hide compensation and rates from project managers
+
+Personas: ceo, cfo. From wishes: . Depends on: FAB-004. Evidence: 
+
+### FAB-006 Tenant health score and usage models in a private workspace
+
+P3 · value 3 · effort M · build · status proposed
+
+**Problem.** Health scores and usage come from tenant captures, which must never pass through the public repository.
+
+**Outcome.** A private deploy path that loads health snapshots and the activity ledger from /mnt/project-files into a separate private Fabric workspace.
+
+**Acceptance criteria**
+
+- [ ] Nothing tenant-derived is committed or uploaded by the public repo's Actions (SEC-003)
+- [ ] The health model shows the 300 to 850 score by area with each failing check's why and what to do
+- [ ] The private workspace is separate from the demo workspace
+
+Personas: cio, ciso. From wishes: . Depends on: FAB-002. Evidence: 
 

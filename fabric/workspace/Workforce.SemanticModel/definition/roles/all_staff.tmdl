@@ -1,0 +1,26 @@
+/// Every signed-in person: the directory. Classes it can see: internal, public. Generated from the core access model.
+role all_staff
+	modelPermission: read
+
+	tablePermission dim_worker
+		columnPermission worker_number = none
+		columnPermission worker_type = none
+		columnPermission employment_status = none
+		columnPermission hire_date = none
+		columnPermission original_hire_date = none
+		columnPermission termination_date = none
+		columnPermission is_primary = none
+		columnPermission date_of_birth = none
+		columnPermission legal_sex = none
+		columnPermission time_type = none
+		columnPermission fte = none
+
+	tablePermission fact_assignment
+		metadataPermission: none
+
+	tablePermission fact_leave_request
+		metadataPermission: none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = internal,public

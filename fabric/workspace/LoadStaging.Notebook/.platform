@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "LoadStaging",
+    "description": "Load a staging run into silver Delta tables and rebuild the gold star schema."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "bccaed10-fdae-56b5-b102-207d12bc6c7f"
+  }
+}
