@@ -58,13 +58,14 @@ export class ActError extends Error {
   constructor(code, message, detail) { super(message || ERROR_CODES[code] || code); this.code = code; this.detail = detail; }
 }
 
-// AI-034: how a rule's "yes" is worded and recorded. A command may set `rule_completion: { verb, task_status, after }`
-// when the rule completes something other than an approval. verb starts the statement ("<verb> by rule R, not by a
+// AI-034: how a rule's "yes" is worded and recorded. A command may set `rule_completion: { verb, task_status, after }`,
+// or a function of the plan returning one, when the rule completes something other than an approval. verb starts the statement ("<verb> by rule R, not by a
 // person"); task_status is the closed system task's status (the core guard allows approved or done); after is one
 // sentence saying what happens next.
 const RULE_TASK_STATUSES = new Set(['approved', 'done']);
-export function ruleCompletion(cmd) {
-  const rc = { verb: 'Approved', task_status: 'approved', after: '', ...(cmd.rule_completion || {}) };
+export function ruleCompletion(cmd, plan) {
+  const own = typeof cmd.rule_completion === 'function' ? cmd.rule_completion(plan) : cmd.rule_completion;
+  const rc = { verb: 'Approved', task_status: 'approved', after: '', ...(own || {}) };
   if (!rc.verb || !RULE_TASK_STATUSES.has(rc.task_status)) throw new Error(`${cmd.id}: rule_completion needs a verb and a status of approved or done`);
   return rc;
 }
@@ -184,7 +185,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         : (verdict?.reasons?.length ? verdict.reasons : [`Outside rule ${r.id}.`]);
       rule = { id: r.id, version: r.version, verdict: pass ? 'approve' : 'route', reasons, threshold: r.threshold, accountable_role: r.accountable_role };
       outcome = pass ? 'completed' : 'awaiting_approval';
-      if (!pass) reason = `Rule ${r.id} did not approve this: ${reasons.join(' ')} ${r.exception_route}`.trim();
+      if (!pass) reason = `Outside rule ${r.id}: ${reasons.join(' ')} ${r.exception_route}`.trim();   // AI-034: not every rule approves
     } else {
       outcome = actor.via_agent ? 'draft_saved' : 'awaiting_approval';
     }
@@ -303,7 +304,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       const { outcome, rule, approver } = routing;
       // AI-034: what the rule's yes means for this command. Most commands are approved by it; a command whose rule only
       // records a submission (psa/enter_time, approved later by the PSA time rule or a person) says so instead.
-      const rc = ruleCompletion(cmd);
+      const rc = ruleCompletion(cmd, plan);
       const completed_by = outcome === 'completed' ? {
         kind: 'rule', rule_id: rule.id, rule_version: rule.version,
         statement: `${rc.verb} by rule ${rule.id}, not by a person. Rule ${rule.id} version ${rule.version}: ${rule.threshold}.${rc.after ? ' ' + rc.after : ''}`,

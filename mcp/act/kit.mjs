@@ -218,8 +218,10 @@ const CHECKS = [
         k.expect(pol.tier === 'rule_completed', `a ${pol.tier} command completed without approval`);
         const cb = s.completed_by || {};
         k.expect(cb.kind === 'rule' && cb.rule_id === pol.rule?.id, `completed_by must name rule ${pol.rule?.id}`);
-        const verb = command.rule_completion?.verb ?? 'Approved';
-        k.expect(new RegExp(`^${verb} by rule ${cb.rule_id}, not by a person`, 'i').test(cb.statement || ''), `completed_by.statement must say '${verb} by rule R, not by a person.'`);
+        // AI-034: the command's own wording; a wording that depends on the plan is checked for the rule and the person only.
+        const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const verb = typeof command.rule_completion === 'function' ? '[A-Z][^.]*' : esc(command.rule_completion?.verb ?? 'Approved');
+        k.expect(new RegExp(`^${verb} by rule ${esc(cb.rule_id)}, not by a person`, 'i').test(cb.statement || ''), "completed_by.statement must say '<the command's verb> by rule R, not by a person.'");
         k.expect(cb.ask_for_human?.tool && cb.ask_for_human?.arguments?.event_id === s.event_id, 'completed_by.ask_for_human must be one call naming this event');
         const h = cb.ask_for_human && await f.server.requestHuman(f.session, cb.ask_for_human.arguments);
         k.expect(h && !h.error && h.task_id && h.assignee_person_id, `asking for a human failed: ${JSON.stringify(h?.error ?? h)}`);

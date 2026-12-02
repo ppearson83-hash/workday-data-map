@@ -185,7 +185,7 @@ Dry-run:
     "rule": { "id": "R-TIME-001", "version": 1, "verdict": "route", "reasons": ["10 hours that day is more than the scheduled 7.5."], "accountable_role": "Project Manager" },
     "approver": { "role": "Project Manager", "person_id": "<person 18>" },
     "next_step": { "type": "approval", "assignee_person_id": "<person 18>", "role": "Project Manager",
-      "text": "Rule R-TIME-001 did not approve this: 10 hours that day is more than the scheduled 7.5. Project time approval step: the Project Manager approves anything outside the threshold" } } }
+      "text": "Outside rule R-TIME-001: 10 hours that day is more than the scheduled 7.5. Project time approval step: the Project Manager approves anything outside the threshold" } } }
 ```
 
 Submit:
@@ -269,7 +269,7 @@ An 8-day request, or one beyond the balance, goes to person 18 as `awaiting_appr
 | K04 | A submit with no token, a made-up token, another input's token, another person's token or another agent's token is not refused with its code, or it writes anything. Row checksums must be identical before and after. |
 | K05 | A submit after `perturb()` changed the data the dry-run read is not refused as `STALE_DIFF`, or it writes anything. |
 | K06 | One key, submitted twice or twice at the same moment, does not give one event and the same event id. Also fails if a spent token is accepted with a new key (`TOKEN_USED`), or a reused key with a different request is accepted (`IDEMPOTENCY_CONFLICT`). |
-| K07 | A submit response lacks `requires_approval`, the actor fields or `event_id`. For a rule completion, it also fails without `rule_id`, the "approved by rule R, not by a person" statement, or a working `ask_for_human`. For a pending step, it fails without an open task for a named person. A `draft_only` or `human_only` command that completes without approval also fails. |
+| K07 | A submit response lacks `requires_approval`, the actor fields or `event_id`. For a rule completion, it also fails without `rule_id`, the statement "<verb> by rule R, not by a person", where the verb is the command's own (`rule_completion`, default "Approved"), or a working `ask_for_human`. For a pending step, it fails without an open task for a named person. A `draft_only` or `human_only` command that completes without approval also fails. |
 | K08 | A caller-supplied `via_agent`, `actor_person_id`, `recorded_at` or `recorded_during` reaches any new row (the spoofed person id included). The kit checks this both via an agent and by the person directly. |
 | K09 | For `rule_completed`: a rule writes an adverse status or event, an out-of-policy request is not routed to a named person other than the requester with the rule's reasons on the task, domain rows are written before a person decides, or the kill switch does not stop the rule. For `draft_only` and `human_only`: an agent's submit writes domain rows, or closes or decides a task. |
 

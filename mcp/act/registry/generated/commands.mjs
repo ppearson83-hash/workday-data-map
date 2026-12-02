@@ -178,6 +178,6 @@ export const REGISTRY = {
     return e;
   },
     examples: {"valid":{"project_code":"PRJ-001","work_date":"2026-11-30","hours":7,"comment":"Data migration workshop"},"variant":{"project_code":"PRJ-001","work_date":"2026-11-24","hours":6},"out_of_policy":{"project_code":"PRJ-001","work_date":"2026-11-25","hours":10}},
-    approval: {"tier":"rule_completed","rule":"R-TIME-001","approver":"The project manager, for an entry the rule does not approve","agent":"An agent may submit after the person says go ahead; the rule or the project manager completes it."},
+    approval: {"tier":"rule_completed","rule":"R-TIME-001","approver":"The project manager, for an entry outside the rule","agent":"An agent may submit after the person says go ahead; the rule or the project manager completes it."},
   },
 };
