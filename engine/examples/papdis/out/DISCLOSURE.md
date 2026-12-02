@@ -7,7 +7,7 @@
 | Frequency | per pay period (one file per recipient per pay period; aggregate multiple pay runs in a tax period) |
 | Delivery | sftp |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-afa96ce69a` |
+| Map version | `map-7a9140edbb` |
 
 ## Personal fields sent (22)
 

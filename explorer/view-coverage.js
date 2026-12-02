@@ -55,6 +55,7 @@ async function initCoverage() {
   });
   try { await renderSetupLayer(); } catch (e) { console.error(e); $('#covsetup').innerHTML = ''; }
   try { await renderMigration(); } catch (e) { console.error(e); $('#covmig').innerHTML = ''; }
+  try { await initUnmapped(); } catch (e) { console.error(e); $('#opwork').innerHTML = ''; }
   let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
   // Module and kind live in the URL (#coverage/<area>:<kind>, area 'all' for every module) so reloads keep them.
   for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', () => goModule($('#covarea').value || ALL, $('#covkind').value));
@@ -120,6 +121,29 @@ function showModule(area, kind = '') {
   loadCoverage();
 }
 // ASM-006: how many assessment checks the map supports before and after the setup layer is read.
+/* MAP-005: operations with no table link, by segment */
+const UNMAPPED_REASON = {no_table_name: 'No table name in the operation name', weak_name_match: 'Weak name match to confirm'};
+let opworkSeq = 0;
+async function initUnmapped() {
+  if (!window.HAS_UNMAPPED) { $('#opwork').innerHTML = '<p class="desc">The unmapped operations worklist is not in this build.</p>'; return; }
+  const [{n}] = await q(`select count(*)::int n from op_unmapped`);
+  const segs = await q(`select segment, any_value(area) area, count(*)::int operations, sum((reason = 'weak_name_match')::int)::int weak_candidates
+    from op_unmapped group by 1 order by operations desc, segment`);
+  $('#opworkcount').textContent = `${n.toLocaleString()} operations in ${segs.length} segments`;
+  $('#opwork').innerHTML = `<table class="data" id="opworksegs"><thead><tr><th>Segment</th><th>Area</th><th>Operations</th><th>Weak candidates</th></tr></thead><tbody>${segs.map(s =>
+    `<tr data-seg="${esc(s.segment)}"><td><button class="linkish" data-seg="${esc(s.segment)}">${esc(s.segment)}</button></td><td>${esc(s.area)}</td><td>${s.operations}</td><td>${s.weak_candidates}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td></td><td>${segs.reduce((a, s) => a + s.operations, 0)}</td><td>${segs.reduce((a, s) => a + s.weak_candidates, 0)}</td></tr></tfoot></table><div id="opworkops"></div>`;
+  $('#opwork').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-seg]'); if (!b) return;
+    const seq = ++opworkSeq;
+    const rows = await q(`select name operation, reason, coalesce(candidate_table, '') candidate_table, coalesce(candidate_score::varchar, '') score
+      from op_unmapped where segment = ? order by reason, name`, [b.dataset.seg]);
+    if (seq !== opworkSeq) return;  // a later click has already started
+    $('#opworkops').innerHTML = `<h3>${esc(b.dataset.seg)}: ${rows.length} operations</h3>` +
+      dataTable(rows, {reason: v => esc(UNMAPPED_REASON[v] || v), candidate_table: v => v ? tableLink(v) : ''});
+  });
+}
+
 async function renderSetupLayer() {
   if (!window.HAS_SETUP) { $('#covsetup').innerHTML = ''; return; }
   const [n] = await q(`select count(*)::int checks,

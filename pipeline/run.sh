@@ -29,6 +29,10 @@ elif [ "$state" = 3 ]; then
 else
   exit 1
 fi
+# Operation -> table links, scored and sourced (MAP-005): data/op_table_map.parquet, the data/op_unmapped.parquet
+# worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback).
+# It reads only apis.parquet's own columns (name, segment, object, ...), so it runs the same with or without the first stage.
+"$PY" pipeline/op_table_map.py data
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
 # MCP server bundle (mcp/data/map.json.gz): reads tables, columns, relationships, domains, apis and the snapshot
