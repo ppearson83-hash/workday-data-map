@@ -7,8 +7,9 @@
 --    (0022): it checks the bank write grant (the worker and the HR administrator; payroll reads only, separation of
 --    duties 0021), refuses an agent session (SEC-002: bank_details is human only), writes a person_detail event with
 --    no values in it, and keeps every version in person_bank_account_history (class bank, append-only). One account
---    per person per day (exclusion constraint). person_detail_restore does not restore bank details: a person sets
---    the account again.
+--    per person per day (exclusion constraint). person_cancel_bank_change takes back a planned or same-day account (a
+--    wrong or fraudulent one). person_detail_restore does not restore bank details (the table has no generic
+--    history, so it finds no version; a test holds this): a person sets the account again.
 -- 2. Scope 'segment' in role_assignment opens data for reading. A people segment names worker attributes and the
 --    values it covers, for example {"management_level": ["Executive"]} or {"pay_grade": ["E1"], "location": ["LOC-UK"]}.
 --    A person is in it when one of their current employments matches every key (any listed value per key); like the
@@ -26,19 +27,32 @@
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 1. Bank accounts. A database that ran an older blueprint/hr/schema.sql already has the table: it is brought up to
--- this shape rather than created.
+-- this shape rather than created. Rows the new rules cannot hold stop the upgrade with a list of them; accounts that
+-- overlap (the old table never ended one) are ended where the next one starts.
 create table if not exists person_bank_account (
   id uuid primary key default gen_random_uuid(),
-  person_id uuid not null references person,
+  person_id uuid references person,
   iban text, sort_code text, account_no text,
   valid_during daterange not null);
+do $$ declare bad text; begin
+  select string_agg(id::text, ', ') into bad from person_bank_account
+   where person_id is null or (iban is null and account_no is null) or valid_during is null;
+  if bad is not null then
+    raise exception 'person_bank_account: rows % have no person, no account number or no dates; fix or remove them before this migration (SEC-030)', bad
+      using errcode = 'check_violation';
+  end if;
+end $$;
+update person_bank_account b set valid_during = daterange(lower(b.valid_during), n.next_from)
+from (select id, lead(lower(valid_during)) over (partition by person_id order by lower(valid_during), id) as next_from
+      from person_bank_account) n
+where n.id = b.id and n.next_from is not null and (upper_inf(b.valid_during) or upper(b.valid_during) > n.next_from);
 alter table person_bank_account alter column person_id set not null;
 alter table person_bank_account add column if not exists event_id bigint references event_log;
 alter table person_bank_account add constraint person_bank_account_number check (iban is not null or account_no is not null);
 alter table person_bank_account add constraint person_bank_account_one_at_a_time
   exclude using gist (person_id with =, valid_during with &&);
 create index if not exists person_bank_account_person on person_bank_account (person_id);
-comment on table person_bank_account is 'A person''s own pay account, one at a time (owner: HR; class: bank). Moved from blueprint/hr/schema.sql by SEC-030; written only by person_set_bank_account. Finance party_bank_account holds counterparty accounts.';
+comment on table person_bank_account is 'A person''s own pay account, one at a time (owner: HR; class: bank). Moved from blueprint/hr/schema.sql by SEC-030; written only by person_set_bank_account and person_cancel_bank_change. Finance party_bank_account holds counterparty accounts.';
 comment on column person_bank_account.event_id is 'The event that made these values (SEC-030, as HR-024).';
 insert into sensitivity_register (table_name, class, person_column) values ('person_bank_account', 'bank', 'person_id')
   on conflict (table_name) do nothing;
@@ -56,6 +70,20 @@ create index person_bank_account_history_person on person_bank_account_history (
 comment on table person_bank_account_history is 'Every version of person_bank_account, append-only (owner: HR; class: bank). SEC-030.';
 insert into sensitivity_register (table_name, class, person_column) values ('person_bank_account_history', 'bank', 'person_id');
 
+-- Rows that were there before this migration: one load event each (as 0022 did) and a first version.
+do $$ declare r record; ev bigint; begin
+  for r in select * from person_bank_account loop
+    insert into event_log (event_type, subject_type, subject_id, payload, actor_service)
+    values ('person.detail.changed', 'person_detail', r.person_id,
+            jsonb_build_object('table', 'person_bank_account', 'key', '{}'::jsonb, 'change', 'insert', 'fields', '[]'::jsonb,
+                               'backfill', true), 'load')
+    returning id into ev;
+    update person_bank_account set event_id = ev where id = r.id;
+    insert into person_bank_account_history (person_id, account_id, iban, sort_code, account_no, valid_during, change, event_id)
+    values (r.person_id, r.id, r.iban, r.sort_code, r.account_no, r.valid_during, 'insert', ev);
+  end loop;
+end $$;
+
 -- Events come from 0022's trigger (subject person_detail, field names only); the version is kept here.
 create function core_person_bank_account_keep() returns trigger language plpgsql security definer as $$
 declare r person_bank_account := case when tg_op = 'DELETE' then old else new end;
@@ -64,7 +92,12 @@ begin
     return null;
   end if;
   insert into person_bank_account_history (person_id, account_id, iban, sort_code, account_no, valid_during, change, event_id)
-  values (r.person_id, r.id, r.iban, r.sort_code, r.account_no, r.valid_during, lower(tg_op), r.event_id);
+  values (r.person_id, r.id, r.iban, r.sort_code, r.account_no, r.valid_during, lower(tg_op),
+          case when tg_op = 'DELETE' then
+            (select e.id from event_log e where e.event_type = 'person.detail.changed' and e.subject_id = r.person_id
+               and e.payload ->> 'table' = 'person_bank_account' and e.payload ->> 'change' = 'remove'
+             order by e.id desc limit 1)
+          else r.event_id end);
   return null;
 end $$;
 create trigger person_bank_account_detail_event before insert or update or delete on person_bank_account
@@ -75,9 +108,6 @@ create trigger person_bank_account_history_no_change before update or delete on 
   for each row execute function core_history_append_only();
 create trigger person_bank_account_history_no_truncate before truncate on person_bank_account_history
   for each statement execute function core_history_append_only();
--- Rows that were there before this migration get a first version.
-insert into person_bank_account_history (person_id, account_id, iban, sort_code, account_no, valid_during, change, event_id)
-select person_id, id, iban, sort_code, account_no, valid_during, 'insert', event_id from person_bank_account;
 
 alter table person_bank_account enable row level security;
 alter table person_bank_account force row level security;
@@ -91,6 +121,21 @@ create policy person_bank_account_read on person_bank_account for select to core
 create policy person_bank_account_history_read on person_bank_account_history for select to core_app
   using (core_can(person_id, 'bank'));
 
+-- The checks both bank commands make: a signed-in person with the bank write grant, never an agent (SEC-002), and
+-- never the past.
+create function core_bank_writer(p_person uuid, p_from date, p_what text) returns void language plpgsql stable
+security definer as $$
+begin
+  perform core_detail_writer(p_person, 'bank', p_what);
+  if core_via_agent() is not null then
+    raise exception '%: an agent session cannot change bank details; the person does it themselves', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_from is null or p_from < current_date then
+    raise exception '%: the change starts today or later', p_what using errcode = 'invalid_parameter_value';
+  end if;
+end $$;
+
 -- Set the account a person is paid into from p_from (today or later). The account that covers p_from ends the day
 -- before; a change already planned from p_from or later is refused rather than overwritten.
 create function person_set_bank_account(p_person uuid, p_iban text, p_sort_code text, p_account_no text,
@@ -98,16 +143,9 @@ create function person_set_bank_account(p_person uuid, p_iban text, p_sort_code 
 returns bigint language plpgsql volatile security definer as $$
 declare ev bigint;
 begin
-  perform core_detail_writer(p_person, 'bank', 'person_set_bank_account');
-  if core_via_agent() is not null then
-    raise exception 'person_set_bank_account: an agent session cannot change bank details; the person does it themselves'
-      using errcode = 'insufficient_privilege';
-  end if;
-  if p_from is null or p_from < current_date then
-    raise exception 'person_set_bank_account: the new account starts today or later' using errcode = 'invalid_parameter_value';
-  end if;
+  perform core_bank_writer(p_person, p_from, 'person_set_bank_account');
   if exists (select 1 from person_bank_account where person_id = p_person and lower(valid_during) >= p_from) then
-    raise exception 'person_set_bank_account: a change from % or later is already set; end it first', p_from
+    raise exception 'person_set_bank_account: a change from % or later is already set; cancel it with person_cancel_bank_change first', p_from
       using errcode = 'invalid_parameter_value';
   end if;
   update person_bank_account set valid_during = daterange(lower(valid_during), p_from)
@@ -119,6 +157,29 @@ begin
 end $$;
 comment on function person_set_bank_account(uuid, text, text, text, date) is
   'SEC-030: set a person''s pay account from a date. Needs the bank write grant; refuses agent sessions (SEC-002). Writes a person_detail event and a history version.';
+
+-- Take back a change that has not started yet, or that started today (a wrong or fraudulent account): the accounts
+-- from p_from on are removed, each with its own event and history version, and the account before them runs on.
+-- An account that started before today is replaced with person_set_bank_account instead, so pay history stays true.
+create function person_cancel_bank_change(p_person uuid, p_from date default current_date)
+returns int language plpgsql volatile security definer as $$
+declare n int; prev uuid;
+begin
+  perform core_bank_writer(p_person, p_from, 'person_cancel_bank_change');
+  delete from person_bank_account where person_id = p_person and lower(valid_during) >= p_from;
+  get diagnostics n = row_count;
+  if n = 0 then
+    raise exception 'person_cancel_bank_change: no account starts on % or later', p_from using errcode = 'invalid_parameter_value';
+  end if;
+  select id into prev from person_bank_account where person_id = p_person and upper(valid_during) = p_from
+  order by lower(valid_during) desc limit 1;
+  if prev is not null then
+    update person_bank_account set valid_during = daterange(lower(valid_during), null) where id = prev;
+  end if;
+  return n;
+end $$;
+comment on function person_cancel_bank_change(uuid, date) is
+  'SEC-030: remove bank account changes starting on p_from (today or later) and let the previous account run on. Same checks as person_set_bank_account; one event and history version per row.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 2. The segment scope.
@@ -260,7 +321,8 @@ do $$ declare f text; begin
   foreach f in array array['core_segment_match(uuid, jsonb)', 'core_my_segment_grants()', 'core_read_chain(uuid, text)',
                            'core_can_read(uuid, text, boolean)', 'core_can_employment_read(uuid, text, boolean)',
                            'explain_access(uuid, text)', 'core_person_bank_account_keep()',
-                           'person_set_bank_account(uuid, text, text, text, date)'] loop
+                           'core_bank_writer(uuid, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
+                           'person_cancel_bank_change(uuid, date)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
 end $$;
@@ -268,8 +330,9 @@ end $$;
 -- segment and learn their grade, job and location: only the definer functions above call them.
 revoke execute on function core_segment_match(uuid, jsonb), core_my_segment_grants(), core_read_chain(uuid, text),
   core_can_read(uuid, text, boolean), core_can_employment_read(uuid, text, boolean),
-  core_person_bank_account_keep(), person_set_bank_account(uuid, text, text, text, date) from public;
+  core_person_bank_account_keep(), core_bank_writer(uuid, date, text), person_set_bank_account(uuid, text, text, text, date),
+  person_cancel_bank_change(uuid, date) from public;
 -- The policies run as the caller, so the caller needs these two. They answer only yes or no for a class the caller
 -- may read, which the row policy answers anyway.
 grant execute on function core_can_read(uuid, text, boolean), core_can_employment_read(uuid, text, boolean),
-  person_set_bank_account(uuid, text, text, text, date) to core_app;
+  person_set_bank_account(uuid, text, text, text, date), person_cancel_bank_change(uuid, date) to core_app;
