@@ -1,0 +1,4 @@
+bp_id,bp_name,functional_area,initiating_groups,approval_or_action_groups,has_definition,initiating_actions,action_steps,approve_groups,view_all_groups,source
+accounting_journal_event,Accounting Journal Event,Financial Accounting,Accountant | Integration,Accountant | Controller,,Create Journal,,Accountant | Controller,Auditor,synthetic
+supplier_invoice_event,Supplier Invoice Event,Supplier Accounts,G1 | G2 | G3 | G4 | G5 | G6 | G7 | G8 | G9 | G10 | G11,AP Lead,,Create Supplier Invoice,,AP Lead,Auditor,synthetic
+customer_refund_event,Customer Refund Event,Customer Accounts,AR Clerk,,,Create Refund,,,Auditor,synthetic
