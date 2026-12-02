@@ -140,8 +140,9 @@ Fields from RFC 7643 section 4.1 (User) and 4.3 (Enterprise User extension). The
 Automated run on synthetic data: 6 rows, 1 spec violations, runtime and in-Workday transform outputs n/a (no XSLT for this format).
 
 ## 11. Sign-off
-| Role | Name | Date |
-|---|---|---|
-| Business owner | | |
-| Functional lead | | |
-| Supplier | | |
+Status: **unsigned** for mapping `8f11c66ea526` (INT-015). The runtime refuses a live run until hr_owner sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. 
+
+| Role | Signed on |
+|---|---|
+| hr_owner |  |
+| Supplier (format acceptance) | |

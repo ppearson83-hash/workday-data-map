@@ -32,4 +32,5 @@ security:
   - 'Person Data: Date of Birth'
   - 'Person Data: Gender'
   summary: security/summary.json
-runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)

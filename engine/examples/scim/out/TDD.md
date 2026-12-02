@@ -126,6 +126,7 @@ Either (a) a report prompt such as 'changed since' fed with the job's stored las
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.json`, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `8f11c66ea526`; needs hr_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 4. Configure the Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job integration system, launch parameters and transport.
