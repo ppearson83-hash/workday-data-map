@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-299 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+303 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5291,4 +5291,76 @@ P3 · value 3 · effort M · build · status proposed
 - [ ] The private workspace is separate from the demo workspace
 
 Personas: cio, ciso. From wishes: . Depends on: FAB-002. Evidence: 
+
+
+## Tenant connections
+
+One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.
+
+### CONN-001 Tenant connections page: choose a tenant and authorise it
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** Tenant details and credentials are spread across repository secrets and settings, so pointing the tools at another tenant means editing secrets by hand.
+
+**Outcome.** A protected page lists tenant connections, lets the owner add one and authorise it with Workday sign-in, an API client with refresh token, or an integration user, and tests the connection. Secrets are sealed and never shown, logged or put in a link.
+
+**Acceptance criteria**
+
+- [ ] The page sits behind Cloudflare Access and an owners list, and fails closed with a clear message when a setting is missing
+- [ ] Each connection's secrets are stored sealed and bound to its tenant and hosts; changing the tenant or hosts clears them
+- [ ] Test connection reports success or a fixed error code only
+- [ ] Security has reviewed the storage and access design before merge
+- [ ] The architecture view lists the connections module
+
+Personas: cio, ciso. From wishes: . Depends on: nothing. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
+
+### CONN-002 Token broker so Actions jobs get short-lived tokens
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.
+
+**Outcome.** Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.
+
+**Acceptance criteria**
+
+- [ ] The broker accepts only this repository's identity tokens from main and the tenant-write environment
+- [ ] Tokens are short-lived and scoped to one connection
+- [ ] capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret
+- [ ] The owner gets the list of GitHub secrets that can then be deleted
+
+Personas: cio, ciso. From wishes: . Depends on: CONN-001, SEC-034. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
+
+### CONN-003 Tenant picker for the live tenant tools and tenant health
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The live tenant tools and the health checks are wired to one tenant.
+
+**Outcome.** The signed-in person picks which connected tenant the live tools and health checks use, and still acts as themselves on that tenant.
+
+**Acceptance criteria**
+
+- [ ] The live tools and health checks read the tenant from the chosen connection
+- [ ] A person only sees connections they are allowed to use
+- [ ] Write tools keep their existing guards on every tenant, and no tenant data reaches the public site
+
+Personas: cio, ciso. From wishes: . Depends on: CONN-001. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
+
+### CONN-004 Assessment connector reads through a chosen connection and the pull gate
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The assessment connector takes its tenant access from job settings rather than from a connection the owner chose.
+
+**Outcome.** A gated assessment pull runs against a named connection, still read-only and still through the pull gate.
+
+**Acceptance criteria**
+
+- [ ] The connector takes a connection id and gets its token from the broker
+- [ ] Every read still passes the pull gate with its source name
+- [ ] Results stay in the private store
+
+Personas: cio, ciso. From wishes: . Depends on: CONN-002, ASM-004. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
 

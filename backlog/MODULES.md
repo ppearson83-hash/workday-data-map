@@ -263,3 +263,14 @@ Owns: `usage/`.
 | 4 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
 | 5 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | waits on USE-006 |
 | 6 | USE-013 Daily credit meter and spike alerts on the tenant timeline | P2 | proposed | waits on USE-006 |
+
+## Tenant connections
+
+Owns: `connections/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | CONN-001 Tenant connections page: choose a tenant and authorise it | P1 | in_progress | yes |
+| 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | waits on CONN-001 |
+| 3 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | proposed | waits on CONN-001 |
+| 4 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
