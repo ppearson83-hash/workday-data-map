@@ -96,8 +96,26 @@ test('calendar events are drafts marked calendar, count toward the forecast, and
   rows = await weekRows(db, w.worker_number);
   assert.equal(rows.filter((r) => r.source === 'calendar').length, 0);
   assert.equal(sum(rows), w.planned - 3.5, 'removing calendar drafts touched other entries');
+  // Reading the calendar again drafts each event once.
+  await go(server, me, 'psa/prefill_week', { week_of: WEEK, as_of: AS_OF, calendar_events: events.slice(0, 1) });
+  const twice = await server.dryRun(me, { command: 'psa/prefill_week', input: { week_of: WEEK, as_of: AS_OF, calendar_events: events.slice(0, 1) } });
+  assert.ok(twice.error || twice.warnings.some((x) => x.code === 'EVENT_ALREADY_DRAFTED'), JSON.stringify(twice));
+  assert.equal((await weekRows(db, w.worker_number)).filter((r) => r.source === 'calendar').length, 1);
+  await go(server, me, 'psa/prefill_week', { week_of: WEEK, remove: 'calendar' });
   const none = await server.dryRun(me, { command: 'psa/prefill_week', input: { week_of: WEEK, remove: 'calendar' } });
   assert.match(none.error?.message ?? '', /no calendar drafts/);
+});
+
+test('days the worker is away are not filled, and an event after as_of is left for later', async () => {
+  const { db, server } = await demo();
+  const w = await fullyBooked(db);
+  await db.query(`insert into worker_unavailability (employment_id, start_date, end_date, reason)
+    select id, date '2026-11-23', date '2026-11-24', 'holiday' from employment where worker_number = $1`, [w.worker_number]);
+  const { d } = await go(server, consultant(w.n), 'psa/prefill_week', { week_of: WEEK, as_of: '2026-11-26',
+    calendar_events: [{ date: '2026-11-27', hours: 1, title: 'Retro', project_code: w.code }] });
+  assert.ok(d.warnings.some((x) => /after 2026-11-26/.test(x.message)));
+  const rows = await weekRows(db, w.worker_number);
+  assert.deepEqual(rows.map((r) => [r.d, r.h]), [['2026-11-25', 7.5], ['2026-11-26', 7.5]]);
 });
 
 test('the missing-time list for a period is the assigned workers with no submitted timesheet', async () => {
@@ -132,4 +150,15 @@ test('the missing-time list for a period is the assigned workers with no submitt
   const after = await listed(WEEK);
   assert.deepEqual(after, before.filter((k) => !k.startsWith(`${w.worker_number} `)));
   assert.deepEqual(after, await expected(WEEK));
+  // A week sent but waiting for the project manager (here: its project went on hold after the time was logged) is not
+  // missing either.
+  const other = (await db.query(`select e.worker_number, p.code from missing_time($1, $1::date + 6) m join employment e on e.id = m.employment_id
+    join project p on p.id = m.project_id where e.worker_number <> $2 order by 1 limit 1`, [WEEK, w.worker_number])).rows[0];
+  const me = consultant(Number(other.worker_number.slice(4)));
+  await go(server, me, 'psa/log_time', { entries: ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']
+    .map((d) => ({ project_code: other.code, work_date: d, hours: 7.5 })) });
+  await db.query(`update project set status = 'on_hold' where code = $1`, [other.code]);
+  const sent = await go(server, me, 'psa/submit_timesheet', { week_of: WEEK });
+  assert.equal(sent.s.status, 'awaiting_approval');
+  assert.ok(!(await listed(WEEK)).some((k) => k.startsWith(`${other.worker_number} `)), 'a week waiting for the PM was listed as missing');
 });

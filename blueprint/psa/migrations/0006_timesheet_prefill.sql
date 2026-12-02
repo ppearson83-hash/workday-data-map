@@ -48,8 +48,9 @@ GRANT SELECT, INSERT ON time_draft_removal TO core_app;
 
 -- Who is expected to send time for a week: a confirmed (hard) booking on a project with a customer that is active or on
 -- hold and whose dates overlap the week, where the booking has forecast hours that week or no forecast at all, and
--- the worker's employment overlaps the week. The project manager is not listed against their own project. A week is
--- sent when its timesheet is submitted or approved. Status is today's value, as in project_span (0005).
+-- the worker's employment overlaps the week and they are not away (a full-day unavailability) every working day. The
+-- project manager is not listed against their own project. A week is sent when its timesheet is submitted or approved,
+-- or its submission is waiting for the project manager. Status is today's value, as in project_span (0005).
 CREATE FUNCTION missing_time(period_start date, period_end date)
   RETURNS TABLE (manager_person_id uuid, project_id uuid, project_code text, employment_id uuid, worker_number text, week_start date)
   LANGUAGE sql STABLE SET search_path FROM CURRENT AS $f$
@@ -70,6 +71,15 @@ CREATE FUNCTION missing_time(period_start date, period_end date)
                      AND al.period_start BETWEEN wk.ws AND wk.we AND al.hours > 0))
     AND NOT EXISTS (SELECT 1 FROM timesheet t WHERE t.employment_id = e.id AND t.period_start = wk.ws
                      AND t.status IN ('submitted', 'approved'))
+    -- a submission waiting for the project manager has been sent (it lives in bp_instance until they decide)
+    AND NOT EXISTS (SELECT 1 FROM bp_instance b CROSS JOIN LATERAL jsonb_array_elements(coalesce(b.input->'planned_changes', '[]')) c
+                     WHERE b.bp_type = 'enter_time' AND b.subject_type = 'employment' AND b.subject_id = e.id
+                       AND b.status IN ('draft', 'in_progress') AND c->>'table' = 'timesheet_submission'
+                       AND (c->'row'->>'period_start')::date = wk.ws)
+    -- nor is anyone away for every working day of the week
+    AND EXISTS (SELECT 1 FROM generate_series(wk.ws, wk.ws + 4, interval '1 day') d
+                 WHERE NOT EXISTS (SELECT 1 FROM worker_unavailability u WHERE u.employment_id = e.id
+                                    AND d::date BETWEEN u.start_date AND u.end_date AND u.hours_per_day IS NULL))
 $f$;
 COMMENT ON FUNCTION missing_time(date, date) IS 'PSA-013: per project manager, the assigned workers with no submitted or approved timesheet for a week in the period (one row per project, worker and week).';
 GRANT EXECUTE ON FUNCTION missing_time(date, date) TO core_app;
