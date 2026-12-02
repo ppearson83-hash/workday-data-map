@@ -5,7 +5,7 @@ engine, and says what the change would mean for the organisation as a whole.
 
 | Scenario | Changes | Recomputes | Adds |
 |---|---|---|---|
-| `span TARGET` | the target span of control | ASM-ORG-01 (narrow spans) | teams below the target by layer, after project span and annotations |
+| `span TARGET` | the target span of control | ASM-ORG-01 (narrow spans) | teams below the target by layer, after project span |
 | `range LOW HIGH` | the compa-ratio range | ASM-RW-01 (pay outside range) | the yearly cost of lifting everyone to the new floor, by grade |
 | `remediation GAP` | the target median pay gap per grade and job family | ASM-PE-02 style category gaps | the yearly budget to reach the target, and the headline gap before and after |
 
@@ -24,21 +24,20 @@ Each report opens with **Key insights** that say why the result matters, then th
   to remove.
 - **Minimum cohort.** Every group goes through the engine, so groups under 5 people are suppressed with secondary
   suppression, exactly as in a normal run.
-- **Costs.** A cost is shown only where at least 5 people share it, rounded to the nearest thousand. When some
-  costs are held back, the smallest shown costs are hidden too until the people behind every hidden cost number at
-  least 5, so the total minus the shown rows never isolates a small group. If that is not possible the total is held
-  back. A count of women raised is shown only beside its cost.
+- **Costs.** A grade's or category's cost is shown only where at least 5 people share it, rounded to the nearest
+  thousand. Every total is the sum of the shown rows only; held-back rows are reported as a count of rows, never
+  folded into a total, so nothing can be worked out by subtraction or by comparing two runs. A count of women raised
+  is shown only beside its cost.
 - **A coarse grid of inputs.** Range bounds move in steps of 0.05 and the target gap in steps of 0.01, so two runs a
   hair apart cannot be differenced to work out one person's pay. Scenario findings carry no red, amber or green
   status, because the thresholds were set for the baseline definitions.
 - **Remediation.** A category with fewer than 5 women or 5 men is not assessed. The headline gap after remediation
-  is shown only when the budget is, so a raise to fewer than 5 women never shows through it.
-- **Annotations and project span.** A manager whose project span or combined span reaches the target is not counted
-  below it. Annotated teams (task-based, player-coach, interim) are counted apart only for the organisation as a
-  whole, and only when at least 5 of them sit below the target; otherwise they stay in the figures, so annotating one
-  team and rerunning cannot reveal its span. The by-layer table is always before annotations.
-- **Unpriced people.** People with a compa-ratio but no usable base pay are left out of every range figure and
-  reported as a count (from 5).
+  applies the raises in the shown categories only.
+- **Project span and annotations.** A manager whose project span or combined span reaches the target is not counted
+  below it. Team annotations explain a team but never change a figure (the engine's rule): counting annotated teams
+  apart would let whoever writes the annotations step the target and learn one team's span.
+- **Population.** The range scenario counts the same people as ASM-RW-01 (everyone with a compa-ratio). People
+  without usable base pay are counted but not costed, and reported as a number only from 5.
 
 ## Reading the remediation result
 

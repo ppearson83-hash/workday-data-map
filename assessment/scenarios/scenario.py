@@ -45,23 +45,6 @@ def _run(db, chk, as_of, log, k):
     return engine.run_check(db, chk, as_of, "scenario", None, k, None, log)
 
 
-def _complement(rows, count_key, cost_key, total, k, log, check):
-    """Costs held back for small groups (or groups the engine suppressed whole) must not be recoverable as the total
-    minus the shown rows: hide the smallest shown costs until the people behind every hidden cost number at least k.
-    Returns False when even that is not enough, so the total must be held back too."""
-    held = (total or 0) - sum(r[count_key] or 0 for r in rows if r.get(cost_key) is not None)
-    shown = sorted((r for r in rows if r.get(cost_key) is not None and r[count_key]), key=lambda r: r[count_key])
-    extra = 0
-    while 0 < held < k and shown:
-        r = shown.pop(0)
-        r[cost_key] = None
-        held += r[count_key]
-        extra += 1
-    if extra:
-        log.append({"check": check, "reason": "secondary suppression: a cost hidden so the held-back costs cannot be worked out", "groups": extra})
-    return not (0 < held < k)
-
-
 def _finding(r, status=True):
     keys = ("id", "title", "status", "metric", "population", "note", "suppressed_groups")
     return {k: r.get(k) for k in keys if r.get(k) is not None and (status or k != "status")}
@@ -85,18 +68,14 @@ COST_ROUND = -3  # costs to the nearest thousand: a coarse figure cannot be diff
 # ---------- span ----------
 
 def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.MIN_COHORT):
-    """Teams below a target span, on line span and project span together. Annotated teams are counted apart at
-    organisation level only, and only when at least min_cohort of them sit below the target."""
+    """Teams below a target span, on line span and project span together. Team annotations explain a team but never
+    change a figure: counting them apart would let whoever writes them learn where an annotated team sits."""
     if isinstance(target, bool) or not isinstance(target, int) or not 2 <= target <= 50:
         raise ValueError("the target span is a whole number from 2 to 50")
     db, _, anns = _db(rows, as_of, annotations)
     log = []
     core = (f"span > 0 AND span < {target} AND COALESCE(project_span, 0) < {target} AND COALESCE(combined_span, 0) < {target}")
-    n_ann = db.execute(f"SELECT COUNT(*) FROM worker WHERE {core} AND id IN (SELECT team FROM annotated)").fetchone()[0]
-    apply_ann = n_ann >= min_cohort
-    if 0 < n_ann < min_cohort:
-        log.append({"check": "SCN-SPAN", "reason": f"annotations not applied: fewer than {min_cohort} annotated teams sit below the target"})
-    below = core + (" AND id NOT IN (SELECT team FROM annotated)" if apply_ann else "")
+    below = core  # an annotation explains a team, it never excuses it: annotations do not change any figure
     base = _run(db, _check("ASM-ORG-01"), as_of, log, min_cohort)
     scen = _run(db, _check("ASM-ORG-01", id="SCN-SPAN", title=f"Teams below a span of {target}",
                            metric_sql=f"SELECT 1.0 * SUM({below}) / NULLIF(SUM(span > 0), 0) AS metric, SUM(span > 0) AS population FROM worker",
@@ -109,8 +88,7 @@ def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.M
     has_project = db.execute("SELECT COUNT(project_span) FROM worker").fetchone()[0] > 0
     return {"scenario": "span", "target_span": target, "as_of": as_of,
             "baseline": _finding(base), "scenario_finding": _finding(scen, status=False), "by_layer": scen["detail"],
-            "annotated_below_target": n_ann if apply_ann else None, "annotations_applied": apply_ann,
-            "annotations_given": bool(anns), "project_span_in_extract": has_project,
+            "annotations_given": len(anns), "project_span_in_extract": has_project,
             "note": None if has_project else engine.NO_PROJECT_SPAN, "suppression_log": log}
 
 
@@ -127,32 +105,35 @@ def pay_range(rows, low, high, as_of="2026-12-01", min_cohort=engine.MIN_COHORT)
     db, _, _ = _db(rows, as_of)
     log = []
     base = _run(db, _check("ASM-RW-01"), as_of, log, min_cohort)
-    cost = f"CASE WHEN compa_ratio < {low} THEN ({low} - compa_ratio) * base_pay / compa_ratio ELSE 0 END"
+    # counts use the same population as RW-01 (everyone with a compa-ratio); costs only the people who can be priced
+    cost = f"CASE WHEN compa_ratio < {low} AND {PRICED} THEN ({low} - compa_ratio) * base_pay / compa_ratio ELSE 0 END"
+    priced_below = f"compa_ratio < {low} AND COALESCE({PRICED}, 0)"
     scen = _run(db, _check("ASM-RW-01", id="SCN-RANGE", title=f"Pay outside a {low:.2f}-{high:.2f} compa-ratio range",
-                           metric_sql=f"SELECT 1.0 * SUM(compa_ratio < {low} OR compa_ratio > {high}) / COUNT(*) AS metric, COUNT(*) AS population FROM worker WHERE {PRICED}",
+                           metric_sql=f"SELECT 1.0 * SUM(compa_ratio < {low} OR compa_ratio > {high}) / COUNT(*) AS metric, COUNT(*) AS population FROM worker WHERE compa_ratio IS NOT NULL",
                            detail_sql=(f"SELECT grade, COUNT(*) AS n, SUM(compa_ratio < {low}) AS below_floor, SUM(compa_ratio > {high}) AS above_ceiling, "
-                                       f"SUM({cost}) AS cost_to_floor FROM worker WHERE {PRICED} GROUP BY grade ORDER BY grade")),
+                                       f"SUM({priced_below}) AS priced, SUM({cost}) AS cost_to_floor "
+                                       "FROM worker WHERE compa_ratio IS NOT NULL GROUP BY grade ORDER BY grade")),
                 as_of, log, min_cohort)
+    total, people, held = 0.0, 0, 0
     for d in scen["detail"]:
-        n = d.get("below_floor") or 0
-        c = d.get("cost_to_floor")
-        d["cost_to_floor"] = 0 if n == 0 else round(c, COST_ROUND) if n >= min_cohort and c is not None else None
-    n_below, total = db.execute(f"SELECT SUM(compa_ratio < {low}), SUM({cost}) FROM worker WHERE {PRICED}").fetchone()
+        n, c = d.pop("priced", None) or 0, d.get("cost_to_floor")
+        if n >= min_cohort and c is not None:
+            d["cost_to_floor"] = round(c, COST_ROUND)
+            total, people = total + c, people + n
+        else:
+            d["cost_to_floor"] = 0 if not (d.get("below_floor") or 0) else None
+            held += bool(d.get("below_floor"))
     unpriced = db.execute(f"SELECT COUNT(*) FROM worker WHERE compa_ratio IS NOT NULL AND NOT COALESCE({PRICED}, 0)").fetchone()[0]
     bill = db.execute("SELECT SUM(base_pay) FROM worker WHERE base_pay > 0").fetchone()[0] or 0
-    whole = _complement(scen["detail"], "below_floor", "cost_to_floor", n_below, min_cohort, log, "SCN-RANGE")
-    if (n_below or 0) >= min_cohort and whole:
-        budget = {"cost_to_floor": round(total, COST_ROUND), "share_of_base_pay_bill": round(total / bill, 4) if bill else None,
-                  "people_below_floor": n_below}
-    else:
-        budget = {"note": (f"fewer than {min_cohort} people sit below the new floor, so the cost is not shown"
-                           if (n_below or 0) < min_cohort else
-                           "the cost is held back so that no small group's cost can be worked out from it")}
-        log.append({"check": "SCN-RANGE", "reason": "cost to floor held back"})
-    if unpriced:
-        budget["unpriced"] = (f"{unpriced} people have a compa-ratio but no usable base pay and are left out of these figures"
-                              if unpriced >= min_cohort else
-                              f"fewer than {min_cohort} people have a compa-ratio but no usable base pay and are left out of these figures")
+    # the total is the sum of the shown grades only, so no held-back grade can be worked out from it
+    budget = ({"cost_to_floor": round(total, COST_ROUND), "share_of_base_pay_bill": round(total / bill, 4) if bill else None,
+               "people_priced": people} if people else
+              {"note": f"no grade has {min_cohort} or more priced people below the new floor, so no cost is shown"})
+    if held:
+        budget["grades_held_back"] = held
+        log.append({"check": "SCN-RANGE", "reason": f"grade cost held back: fewer than {min_cohort} priced people below the floor", "groups": held})
+    if unpriced >= min_cohort:
+        budget["unpriced"] = f"{unpriced} people have a compa-ratio but no usable base pay, so they are counted but not costed"
     return {"scenario": "range", "low": low, "high": high, "as_of": as_of, "baseline": _finding(base),
             "scenario_finding": _finding(scen, status=False), "by_grade": scen["detail"], "budget": budget, "suppression_log": log}
 
@@ -170,7 +151,7 @@ def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", mi
     groups = {}
     for r in db.execute(f"SELECT id, {', '.join(by)}, gender, pay_fte, fte FROM worker WHERE gender IN ('F', 'M') AND pay_fte > 0"):
         groups.setdefault(tuple(str(r[c]) for c in by), {"F": [], "M": []})[r["gender"]].append(dict(r))
-    raised, cats, skipped, total, people = {}, [], 0, 0.0, 0
+    cats, skipped = [], 0
     for key, g in sorted(groups.items()):
         if min(len(g["F"]), len(g["M"])) < min_cohort:
             skipped += 1
@@ -180,11 +161,8 @@ def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", mi
             continue
         up = [r for r in g["F"] if r["pay_fte"] < line]
         cost = sum((line - r["pay_fte"]) * (r["fte"] or 1) for r in up)
-        for r in up:
-            raised[r["id"]] = line
-        total += cost
-        people += len(up)
-        row = {"category": " / ".join(key), "n": len(g["F"]) + len(g["M"]), "women_raised": len(up)}
+        row = {"category": " / ".join(key), "n": len(g["F"]) + len(g["M"]), "women_raised": len(up),
+               "_raw": cost, "_ids": {r["id"]: line for r in up}}
         if len(up) >= min_cohort:
             row["cost"] = round(cost, COST_ROUND)
         else:
@@ -194,22 +172,27 @@ def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", mi
     if skipped:
         log.append({"check": "SCN-REMEDIATION", "reason": f"category with fewer than {min_cohort} women or {min_cohort} men", "groups": skipped})
     bill = db.execute("SELECT SUM(base_pay) FROM worker WHERE base_pay > 0").fetchone()[0] or 0
-    whole = _complement(cats, "women_raised", "cost", people, min_cohort, log, "SCN-REMEDIATION")
-    for row in cats:  # a count goes with its cost, so the total minus the shown counts never isolates a small group
+    # totals and the after gap use the shown categories only, so a held-back category never shows through them
+    shown = [c for c in cats if c["cost"] is not None]
+    held = len(cats) - len(shown)
+    for row in cats:
         if row["cost"] is None:
             row["women_raised"] = None
-    publish = people >= min_cohort and whole
+    total = sum(c["_raw"] for c in shown)
+    people = sum(c["women_raised"] for c in shown)
+    ups = {i: v for c in shown for i, v in c["_ids"].items()}
+    for c in cats:
+        c.pop("_raw"), c.pop("_ids")
     before = engine.headline_gap(db, {"min_cohort": min_cohort})
-    db.executemany("UPDATE worker SET pay_fte = ? WHERE id = ?", [(v, k) for k, v in raised.items()])
-    after = engine.headline_gap(db, {"min_cohort": min_cohort}) if publish or not raised else before
+    db.executemany("UPDATE worker SET pay_fte = ? WHERE id = ?", [(v, k) for k, v in ups.items()])
+    after = engine.headline_gap(db, {"min_cohort": min_cohort}) if ups else before
     budget = ({"budget": round(total, COST_ROUND), "share_of_base_pay_bill": round(total / bill, 4) if bill else None,
-               "women_raised": people} if publish else
-              {"note": (f"fewer than {min_cohort} women would be raised, so the budget is not shown" if people < min_cohort else
-                        "the budget is held back so that no small group's cost can be worked out from it"),
-               "women_raised": None})
+               "women_raised": people} if shown else
+              {"note": f"no category raises {min_cohort} or more women, so no budget is shown", "women_raised": None})
+    if held:
+        budget["categories_held_back"] = held
     return {"scenario": "remediation", "target_gap": target_gap, "category": list(by), "as_of": as_of,
-            "headline_median_gap": {"before": before.get("signed_metric"),
-                                    "after": after.get("signed_metric") if publish or not raised else None},
+            "headline_median_gap": {"before": before.get("signed_metric"), "after": after.get("signed_metric")},
             "categories_adjusted": len(cats), "categories_not_assessed": skipped, "min_cohort": min_cohort,
             "by_category": cats, **budget, "suppression_log": log}
 
@@ -242,19 +225,16 @@ def render_md(s):
                 f"{t} would ask for.",
                 "- **This is a team count, not a list.** It says how many teams sit below the target and how many reports they "
                 "are short of it, so leaders can choose where to merge teams or widen roles; it never names a team, a manager or a role."]
-        if s["annotations_applied"]:
-            out.append(f"- **{s['annotated_below_target']} annotated teams below the target are counted apart**: task-based, "
-                       "player-coach and interim teams are kept as they are, never folded into the target.")
-        elif s["annotations_given"]:
-            out.append(f"- **Annotations are not applied.** Too few annotated teams sit below this target to count them apart "
-                       "without singling them out, so they are included in the figures.")
+        if s["annotations_given"]:
+            out.append(f"- **{s['annotations_given']} team annotation{'s' if s['annotations_given'] > 1 else ''} given.** An annotation "
+                       "explains a team (task-based, player-coach, interim) but never changes a figure, so read the annotated teams "
+                       "alongside this count rather than out of it.")
         if s["note"]:
             out.append(f"- **No project span in this extract.** {s['note']}")
         out += ["", "| Layer | Line managers | Below on line span | Lifted by project span | Below target | Reports short of target | Average line span |",
                 "|---|---|---|---|---|---|---|"]
         out += [f"| {d['layer']} | {d['n']} | {d['below_on_line_span']} | {d['lifted_by_project_span']} | {d['below_target']} | {d['reports_short_of_target']} | {d['avg_line_span']} |"
                 for d in s["by_layer"]]
-        out += ["", "The by-layer figures are before annotations; annotated teams are counted apart only for the organisation as a whole."]
     elif s["scenario"] == "range":
         b, n, bud = s["baseline"], s["scenario_finding"], s["budget"]
         out += [f"# Scenario: a {s['low']:.2f}-{s['high']:.2f} compa-ratio range", "", "## Key insights", "",
@@ -263,7 +243,9 @@ def render_md(s):
                 "cost a premium that buys nothing extra, so a tighter range is a promise the organisation has to fund.",
                 (f"- **Lifting everyone to the new floor costs about {bud['cost_to_floor']:,.0f}** a year in base pay, "
                  f"{pct(bud['share_of_base_pay_bill'])} of the base pay bill. Set that against the cost of replacing the people "
-                 "most at risk of leaving." if "cost_to_floor" in bud else f"- **{bud['note'][0].upper()}{bud['note'][1:]}.**")]
+                 "most at risk of leaving." + (f" {bud['grades_held_back']} more grade{'s' if bud.get('grades_held_back', 0) > 1 else ''} "
+                 f"with fewer than {engine.MIN_COHORT} people to lift {'are' if bud.get('grades_held_back', 0) > 1 else 'is'} held back and not in this total."
+                 if bud.get("grades_held_back") else "") if "cost_to_floor" in bud else f"- **{bud['note'][0].upper()}{bud['note'][1:]}.**")]
         if bud.get("unpriced"):
             out.append(f"- **{bud['unpriced'][0].upper()}{bud['unpriced'][1:]}.**")
         out += ["", "| Grade | People | Below floor | Above ceiling | Cost to floor |", "|---|---|---|---|---|"]
@@ -274,9 +256,11 @@ def render_md(s):
     else:
         g, k = s["headline_median_gap"], s["min_cohort"]
         out += [f"# Scenario: a pay equity remediation budget for a {pct(s['target_gap'])} gap", "", "## Key insights", "",
-                (f"- **About {s['budget']:,.0f} a year** ({pct(s['share_of_base_pay_bill'])} of the base pay bill) brings every assessed "
-                 f"category's median gap to {pct(s['target_gap'])} or less, by raising {s['women_raised']} women to the line. "
+                (f"- **About {s['budget']:,.0f} a year** ({pct(s['share_of_base_pay_bill'])} of the base pay bill) brings the median gap "
+                 f"in the categories shown to {pct(s['target_gap'])} or less, by raising {s['women_raised']} women to the line. "
                  "Unequal pay for like work is a legal exposure as well as a fairness one, so this is the price of closing it."
+                 + (f" {s['categories_held_back']} more categor{'ies' if s['categories_held_back'] > 1 else 'y'} with fewer than {k} "
+                    "women to raise are held back and not in this total; review them by hand." if s.get("categories_held_back") else "")
                  if "budget" in s else f"- **{s['note'][0].upper()}{s['note'][1:]}.**")]
         if g["after"] is not None and g["before"] != g["after"]:
             out.append(f"- **The headline median gap moves from {gap(g['before'])} to {gap(g['after'])}.** Category fixes do not "

@@ -37,30 +37,6 @@ def _annotate(managers):
 DERIVED = engine.derive(engine.normalise(ROWS))
 
 
-def test_span_honours_project_span_and_annotations():
-    s = scenario.span(ROWS, 8)
-    assert s["project_span_in_extract"] and s["note"] is None
-    assert sum(d["lifted_by_project_span"] or 0 for d in s["by_layer"]) > 0
-    for d in s["by_layer"]:
-        assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
-    managers = [r for r in DERIVED if 0 < (r.get("span") or 0) < 8 and (r.get("project_span") or 0) < 8
-                and (r.get("combined_span") or 0) < 8]
-    t = scenario.span(ROWS, 8, annotations=_annotate(managers))
-    assert t["annotations_applied"] and t["annotated_below_target"] == len(managers) >= engine.MIN_COHORT
-    assert t["scenario_finding"]["metric"] < s["scenario_finding"]["metric"]
-    assert t["by_layer"] == s["by_layer"]  # annotations never show per layer
-
-
-def test_too_few_annotated_teams_are_not_applied_so_one_team_cannot_be_singled_out():
-    one = [r for r in DERIVED if 0 < (r.get("span") or 0) < 8 and (r.get("project_span") or 0) < 8
-           and (r.get("combined_span") or 0) < 8][:1]
-    plain, ann = scenario.span(ROWS, 8), scenario.span(ROWS, 8, annotations=_annotate(one))
-    assert not ann["annotations_applied"] and ann["annotated_below_target"] is None
-    assert ann["scenario_finding"]["metric"] == plain["scenario_finding"]["metric"]
-    assert ann["by_layer"] == plain["by_layer"]
-    assert "not applied" in scenario.render_md(ann)
-
-
 def test_scenario_findings_carry_no_status_from_the_old_thresholds():
     for s in (scenario.span(ROWS, 7), scenario.pay_range(ROWS, 0.9, 1.1)):
         assert "status" not in s["scenario_finding"] and "status" in s["baseline"]
@@ -83,15 +59,6 @@ def test_costs_are_rounded_to_thousands():
     assert s["budget"].get("cost_to_floor", 0) % 1000 == 0
 
 
-def test_unpriced_people_are_reported_and_filters_agree():
-    rows = [dict(r) for r in ROWS] + [dict(ROWS[-1], id=f"NP{i}", manager=None, compa_ratio=0.7, base_pay=None)
-                                       for i in range(6)]
-    s = scenario.pay_range(rows, 0.9, 1.1)
-    assert "6 people have a compa-ratio but no usable base pay" in s["budget"]["unpriced"]
-    base = scenario.pay_range(ROWS, 0.9, 1.1)
-    assert s["scenario_finding"]["metric"] == base["scenario_finding"]["metric"]
-
-
 def test_scenarios_are_organisation_level_with_no_ids_or_roles():
     for s in (scenario.span(ROWS, 5), scenario.pay_range(ROWS, 0.95, 1.05), scenario.remediation(ROWS, 0.02)):
         _no_people(s)
@@ -99,36 +66,6 @@ def test_scenarios_are_organisation_level_with_no_ids_or_roles():
     md = scenario.render_md(scenario.span(ROWS, 5))
     assert md.index("## Key insights") < md.index("| Layer")
     assert "never names a team, a manager or a role" in md
-
-
-def test_range_recomputes_and_holds_back_small_costs():
-    wide, narrow = scenario.pay_range(ROWS, 0.8, 1.2), scenario.pay_range(ROWS, 0.95, 1.05)
-    assert narrow["scenario_finding"]["metric"] > wide["scenario_finding"]["metric"]
-    for d in narrow["by_grade"]:
-        if d["below_floor"] == 0:
-            assert d["cost_to_floor"] == 0
-        elif d.get("cost_to_floor") is not None:
-            assert d["below_floor"] >= engine.MIN_COHORT
-    shown = sum(d["cost_to_floor"] or 0 for d in narrow["by_grade"])
-    if "cost_to_floor" in narrow["budget"]:
-        held = narrow["budget"]["people_below_floor"] - sum(d["below_floor"] for d in narrow["by_grade"] if d.get("cost_to_floor"))
-        assert held == 0 or held >= engine.MIN_COHORT  # total minus shown never isolates a small group
-    assert shown <= narrow["budget"].get("cost_to_floor", shown)
-    with pytest.raises(ValueError):
-        scenario.pay_range(ROWS, 1.1, 1.2)
-
-
-def test_the_complement_never_isolates_a_small_group():
-    log = []
-    rows = [{"n": 3, "cost": None}, {"n": 6, "cost": 100}, {"n": 9, "cost": 200}]
-    assert scenario._complement(rows, "n", "cost", 18, 5, log, "T")
-    assert rows[1]["cost"] is None and rows[2]["cost"] == 200 and log
-    rows = [{"n": 3, "cost": None}, {"n": 6, "cost": 100}]
-    assert not scenario._complement(rows, "n", "cost", 10, 5, [], "T") or rows[1]["cost"] is None
-    # a group the engine suppressed whole (absent from the rows) still counts as held back
-    rows = [{"n": 6, "cost": 100}, {"n": 7, "cost": 200}]
-    assert scenario._complement(rows, "n", "cost", 15, 5, [], "T")
-    assert rows[0]["cost"] is None
 
 
 def _gap_rows(n=12, gap=0.1):
@@ -180,19 +117,6 @@ def test_the_total_count_never_isolates_a_small_category():
         assert (c["women_raised"] is None) == (c["cost"] is None)
 
 
-def test_the_after_gap_is_held_back_with_the_budget():
-    rows = _gap_rows(12, 0.4)
-    s = scenario.remediation(rows, 0.02, min_cohort=5)
-    assert s["women_raised"] == 6 and s["headline_median_gap"]["after"] is not None
-    few = [dict(r) for r in rows]
-    for r in few:
-        if r["gender"] == "F" and r["id"] in ("W1", "W3", "W5"):
-            r["base_pay"] = 50000  # three women already at the line, three far below it: three raised
-    t = scenario.remediation(few, 0.02)
-    assert "budget" not in t and t["headline_median_gap"]["after"] is None
-    assert "moves from" not in scenario.render_md(t)
-
-
 def test_the_cli_writes_markdown_and_json(tmp_path, capsys):
     path = tmp_path / "x.tsv"
     with open(path, "w") as f:
@@ -207,3 +131,64 @@ def test_the_cli_writes_markdown_and_json(tmp_path, capsys):
                 ["range", "0.9", "1.1", "--annotations", "x.json"]):
         with pytest.raises(SystemExit):
             scenario.main([str(path)] + bad)
+
+
+def test_span_counts_project_span_and_annotations_never_change_a_figure():
+    s = scenario.span(ROWS, 8)
+    assert s["project_span_in_extract"] and s["note"] is None
+    assert sum(d["lifted_by_project_span"] or 0 for d in s["by_layer"]) > 0
+    for d in s["by_layer"]:
+        assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
+    below = [r for r in DERIVED if 0 < (r.get("span") or 0) < 8 and (r.get("project_span") or 0) < 8
+             and (r.get("combined_span") or 0) < 8]
+    for anns in (below[:1], below):  # one team or many: stepping the target cannot reveal where an annotated team sits
+        for t in (6, 8, 10):
+            a, p = scenario.span(ROWS, t, annotations=_annotate(anns)), scenario.span(ROWS, t)
+            assert a["scenario_finding"] == p["scenario_finding"] and a["by_layer"] == p["by_layer"]
+            assert a["annotations_given"] == len(anns)
+    assert "never changes a figure" in scenario.render_md(scenario.span(ROWS, 8, annotations=_annotate(below[:1])))
+
+
+def test_range_uses_the_rw01_population_and_costs_only_whole_grades():
+    wide, narrow = scenario.pay_range(ROWS, 0.8, 1.2), scenario.pay_range(ROWS, 0.95, 1.05)
+    assert wide["scenario_finding"]["metric"] == wide["baseline"]["metric"]  # same definition, same population
+    assert wide["scenario_finding"]["population"] == wide["baseline"]["population"]
+    assert narrow["scenario_finding"]["metric"] > wide["scenario_finding"]["metric"]
+    shown = [d for d in narrow["by_grade"] if d["cost_to_floor"]]
+    assert all(d["below_floor"] >= engine.MIN_COHORT for d in shown)
+    assert narrow["budget"].get("cost_to_floor", 0) == pytest.approx(sum(d["cost_to_floor"] for d in shown), abs=1000)
+    with pytest.raises(ValueError):
+        scenario.pay_range(ROWS, 1.1, 1.2)
+
+
+def test_unpriced_people_change_no_population_and_are_counted_from_k():
+    plus = lambda n: [dict(r) for r in ROWS] + [dict(ROWS[-1], id=f"NP{i}", manager=None, compa_ratio=0.7, base_pay=None)
+                                               for i in range(n)]
+    one, six = scenario.pay_range(plus(1), 0.9, 1.1), scenario.pay_range(plus(6), 0.9, 1.1)
+    assert one["scenario_finding"]["population"] == one["baseline"]["population"]
+    assert "unpriced" not in one["budget"]
+    assert "6 people have a compa-ratio but no usable base pay" in six["budget"]["unpriced"]
+
+
+def test_held_back_categories_stay_out_of_every_total():
+    for gapv in (0.02, 0.03, 0.05):
+        s = scenario.remediation(_two_cats(3, 7), gapv)  # category GA raises 3 women, GB raises 7
+        shown = [c for c in s["by_category"] if c["cost"] is not None]
+        assert all(c["women_raised"] >= engine.MIN_COHORT for c in shown)
+        assert s.get("women_raised") in (None, sum(c["women_raised"] for c in shown))
+        assert s.get("budget", 0) == pytest.approx(sum(c["cost"] for c in shown), abs=1000)
+        held = [c for c in s["by_category"] if c["cost"] is None]
+        assert all(c["women_raised"] is None for c in held)
+        assert s.get("categories_held_back", 0) == len(held)
+
+
+def test_the_after_gap_moves_only_with_shown_categories():
+    rows = _gap_rows(12, 0.4)
+    assert scenario.remediation(rows, 0.02)["headline_median_gap"]["after"] < 0.4
+    few = [dict(r) for r in rows]
+    for r in few:
+        if r["id"] in ("W1", "W3", "W5"):
+            r["base_pay"] = 50000  # three women at the line, three far below it: three raised, held back
+    t = scenario.remediation(few, 0.02)
+    assert "budget" not in t and t["headline_median_gap"]["after"] == t["headline_median_gap"]["before"]
+    assert "moves from" not in scenario.render_md(t)
