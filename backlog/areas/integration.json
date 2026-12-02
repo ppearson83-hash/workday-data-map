@@ -1,9 +1,10 @@
 {
  "area": "integration",
- "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and the same engine produces the migration extracts.",
+ "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
  "open_questions_for_owner": [
   "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-  "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?"
+  "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
+  "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?"
  ],
  "items": [
   {
@@ -57,7 +58,7 @@
    ],
    "depends_on": [
     "INT-001",
-    "security: ingest rejection of real data (CISO-21)"
+    "SEC-022"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -86,7 +87,7 @@
     "INT-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-004",
@@ -137,7 +138,7 @@
    ],
    "depends_on": [
     "INT-001",
-    "assessment: ASM-005",
+    "ASM-005",
     "INT-020"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
@@ -177,7 +178,7 @@
    "id": "INT-007",
    "title": "Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint",
    "type": "build",
-   "problem": "The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only.",
+   "problem": "The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.",
    "outcome": "MCP tools for resolve, pick pattern, compile and validate on a server with sign-in and an audit trail, so an agent can build an integration in conversation without a spec or decisions file passing through the public endpoint.",
    "personas": [
     "caio",
@@ -200,9 +201,8 @@
    "depends_on": [
     "INT-001",
     "INT-012",
-    "security: anonymous /mcp stays metadata-only rule (CAIO-21, CISO-17)",
-    "ai-platform: signed-in MCP server host",
-    "security: SEC-001"
+    "SEC-017",
+    "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -257,7 +257,7 @@
    ],
    "depends_on": [
     "INT-001",
-    "security: SEC-002"
+    "SEC-002"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -286,7 +286,7 @@
    ],
    "depends_on": [
     "INT-001",
-    "assessment: ASM-006"
+    "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
    "status": "proposed"
@@ -345,10 +345,10 @@
    ],
    "depends_on": [
     "INT-001",
-    "data-map: MAP-001"
+    "MAP-001"
    ],
    "evidence": "ENGINE_README.md Run section (unpinned pip install, reads ../data/*.parquet); data/manifest.json; mcp/server.js map_version; .github/workflows/pipeline.yml",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-013",
@@ -408,8 +408,8 @@
    ],
    "depends_on": [
     "INT-001",
-    "security: SEC-004",
-    "security: least-privilege generated security design (CISO-22)"
+    "SEC-004",
+    "SEC-023"
    ],
    "evidence": "ENGINE_README.md stage 6 DOCUMENT; PAPDIS_FDD.md section 4 (55 fields, 28 from Workday, 18 agreed blank)",
    "status": "proposed"
@@ -473,7 +473,7 @@
    "depends_on": [
     "INT-001",
     "INT-003",
-    "security: SEC-004"
+    "SEC-004"
    ],
    "evidence": "PAPDIS_FDD.md: NationalInsuranceNumber (O), Address3/4 (O), Country (O), EmailAddress (O) sourced from Workday; ENGINE_README.md stage 5 TEST",
    "status": "proposed"
@@ -482,7 +482,7 @@
    "id": "INT-017",
    "title": "Tie payroll, pension and bank files to source totals and refuse a duplicate period",
    "type": "safeguard",
-   "problem": "Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice.",
+   "problem": "Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice. This covers files, not ledger balances; the balance reconciliation for a ledger migration is INT-024.",
    "outcome": "Each run of a money-carrying interface writes a run record with record count and amount totals reconciled to a declared source total, refuses a period already produced unless explicitly re-issued, and masks bank and National Insurance values in test output.",
    "personas": [
     "cfo",
@@ -506,8 +506,8 @@
     "INT-004",
     "INT-010",
     "INT-015",
-    "finance: FIN-012",
-    "finance: FIN-013"
+    "FIN-012",
+    "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
    "status": "proposed"
@@ -538,7 +538,7 @@
    "depends_on": [
     "INT-001",
     "INT-003",
-    "hr: HR-001"
+    "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
    "status": "proposed"
@@ -547,7 +547,7 @@
    "id": "INT-019",
    "title": "Use the engine as the migration extractor: target table in, Workday extract out",
    "type": "build",
-   "problem": "Migration loads are planned in HR, PSA and the map without the engine, and hr-kb target_schema_mapping.csv is a second hand-kept mapping of the same thing.",
+   "problem": "Migration loads are planned in HR, PSA and the map without the engine, and hr-kb target_schema_mapping.csv is a second hand-kept mapping of the same thing. The Workday to Business Central pipeline (pull request 22) now carries its own extract client as well, so there are two extractors in sight; INT-023 settles how they share one staged extract.",
    "outcome": "First slice: one blueprint HR table (person or employment) expressed as an interface spec, giving its mapping, report definition, synthetic extract test and mapping document from the normal resolve, build and test stages, with unresolved target columns listed.",
    "personas": [
     "cio",
@@ -556,7 +556,8 @@
     "cfo"
    ],
    "source_wishes": [
-    "CIO-19"
+    "CIO-19",
+    "CIO-26"
    ],
    "value": 5,
    "effort": "M",
@@ -565,13 +566,14 @@
     "An adapter turns a table in blueprint/hr/schema.sql into a spec.yaml that passes the spec validator",
     "The build produces a report definition and a load file whose columns and types match the table, tested on synthetic data",
     "Every target column is marked sourced, constant, derived or no Workday source, and the result is compared with the matching rows of target_schema_mapping.csv with differences listed",
-    "No tenant extract is committed; the example runs on seeded data only"
+    "No tenant extract is committed; the example runs on seeded data only",
+    "The extract is written to the staged layout defined in INT-023, not to a format of its own"
    ],
    "depends_on": [
     "INT-001",
     "INT-012",
-    "data-map: MAP-009",
-    "hr: HR-008"
+    "MAP-009",
+    "HR-008"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
    "status": "proposed"
@@ -580,7 +582,7 @@
    "id": "INT-020",
    "title": "Decide where generated integrations run, and price it",
    "type": "research",
-   "problem": "integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file.",
+   "problem": "integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file. The Workday Developer CLI (wdcli app validate, deploy and promote) is a possible route for Workday-side artefacts if the blueprint ever ships an Extend app (inbox, 2026-12-01).",
    "outcome": "A short decision paper and a reference deployment: scheduler, secret store for SFTP and HTTPS credentials, private snapshot storage, run log and alerting, with monthly cost per integration, and the SCIM or PAPDIS example running on it against synthetic data.",
    "personas": [
     "cio",
@@ -598,15 +600,206 @@
     "The paper compares at least two hosts (one customer-owned, one hosted by us) on cost per integration per month, secret handling and where worker data rests",
     "One example runs on a schedule on the chosen host from a clean checkout, with credentials read from a secret store and none in the repo",
     "A failed run raises an alert and leaves a run log entry; the log holds counts and hashes, not personal data",
-    "The cost figure is fed to the running-cost model so integration runs are counted there"
+    "The cost figure is fed to the running-cost model so integration runs are counted there",
+    "The paper says whether Workday-side artefacts or an Extend app would be validated, deployed and promoted from CI with wdcli, and that any tenant token comes from the secret store and is never committed"
    ],
    "depends_on": [
     "INT-001",
-    "assessment: ASM-005",
-    "finance: FIN-004",
-    "ai-platform: AI-012"
+    "ASM-005",
+    "FIN-004",
+    "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-021",
+   "title": "Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions",
+   "type": "build",
+   "problem": "A pipeline that copies a Workday company into Dynamics 365 Business Central sits in draft pull request 22 (migrate/ on its branch) with no backlog item, owner or acceptance criteria. Its Workday sources are placeholders marked verified: false, nothing has run against a real tenant, its workflow runs a command for each request file pushed, and the demo tenant it would be proved on expires on 8 December 2026.",
+   "outcome": "The pipeline is on main as a named, owned component: a README stating what it moves and what it does not, its tests in CI, every write to Business Central behind the dry-run default, the write switch and an allow-listed environment, and each Workday source either verified against the tenant or listed as unverified and blocked from apply.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ceo",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CEO-26",
+    "CFO-26",
+    "CIO-26",
+    "CHRO-29"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Pull request 22 is merged, or closed with the reason recorded, and migrate/README.md lists each entity moved, each entity not moved and the state of the three parts the pull request says are missing (configuration packages, hosted function and state store, verified sources)",
+    "node --test migrate/test/migrate.test.js runs in CI on any change under migrate/ and a failing test blocks the merge",
+    "A run without --apply, without the write switch or against an environment not on the allow list makes no write to Business Central; a test covers each of the three cases",
+    "An apply run stops with the source named if any source it uses in config/pipeline.json is still marked verified: false",
+    "The migrate workflow cannot run an apply from a pushed request file without a named person approving it, and no tenant data, credential or extract is committed under migrate/"
+   ],
+   "depends_on": [],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); backlog/ITERATION_3.md; backlog/waiting.json (demo tenant expires 8 December 2026)",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-022",
+   "title": "Decide what the Business Central route is for and place it on the adoption ladder, or take it off",
+   "type": "research",
+   "problem": "Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.",
+   "outcome": "One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.",
+   "personas": [
+    "ceo",
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [
+    "CEO-26"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page names one of the three purposes, or a fourth, and the owner's decision is recorded in backlog/decisions/",
+    "It states the buyer, what we charge or do not charge for, and what we will not support",
+    "It lists the effect on INT-018, INT-019, INT-023, INT-024 and FIN-019: unchanged, changed or dropped",
+    "BACKLOG.md and the adoption ladder show the route where the decision puts it, or not at all"
+   ],
+   "depends_on": [],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-023",
+   "title": "Share one staged Workday extract between the Business Central loader and the blueprint loaders",
+   "type": "build",
+   "problem": "The Business Central pipeline has its own extract client (WQL, REST, RaaS and SOAP Get), INT-019 plans the engine as the migration extractor, and HR-008 and PSA-016 plan their own loads, so two or more extractors would each hold their own idea of a worker, a company and a journal line.",
+   "outcome": "First slice: a written staging layout (entities, keys, types and the extract manifest) and one entity, company or chart of accounts, extracted once into it and read by both the Business Central loader and a blueprint loader, with the same reconciliation report shape for each.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CIO-26"
+   ],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A staging layout document names each staged entity, its key and the Workday source it comes from, and both loaders read only from the staged copy",
+    "One extract of synthetic data feeds a Business Central dry-run plan and a blueprint load, and both reconciliation reports show the same source counts",
+    "There is one extract client in the repository for migration; the second is removed or wraps the first, with the choice recorded",
+    "The staged copy is kept in the private snapshot store (ASM-005), and a run fails if staging points inside the repository or the public site"
+   ],
+   "depends_on": [
+    "INT-021",
+    "INT-019",
+    "ASM-005",
+    "MAP-016"
+   ],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/workday.js, src/plan.js, src/reconcile.js); INT-019; HR-008; PSA-016; MAP-016; FIN-019",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-024",
+   "title": "Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode",
+   "type": "safeguard",
+   "problem": "The pipeline compares counts per entity and a trial balance by period, but nothing blocks a load on a difference, no named person signs it, and open payables and receivables are not covered. FIN-019 still describes keep-your-ledger mode against an unnamed package, with its own mapping to come.",
+   "outcome": "Each migration run writes a reconciliation by company, account and period (Workday trial balance, loaded balance, difference) plus open payables and receivables item counts and totals; apply is refused while any difference is neither zero nor signed off by a named person; and the account and dimension mapping is one file used by both the pipeline and the FIN-019 journal export, with Business Central as the named package.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-26"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A run on synthetic data produces a reconciliation file with one row per company, account and period showing source balance, loaded balance and difference, and totals for open payables and receivables items",
+    "A seeded one-unit difference makes the next period's apply fail with the company, account and period named; it passes only after a sign-off naming a person, the difference and a reason is recorded",
+    "The person who signs off a difference is recorded in the run record and cannot be the same account that ran the load",
+    "The account and dimension mapping file is read by both the pipeline and the FIN-019 export contract; a test fails if the two resolve an account differently",
+    "The reconciliation holds balances and counts only, with no supplier, customer or worker names"
+   ],
+   "depends_on": [
+    "INT-021",
+    "FIN-019",
+    "FIN-016"
+   ],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-025",
+   "title": "Publish the people-data scope of the Business Central migration and enforce the exclusions",
+   "type": "safeguard",
+   "problem": "A finance-led migration moves worker data to a new recipient, and nothing states which worker fields go, which are excluded, or which system is the HR system of record on the day finance leaves Workday. The pull request's Workday sources are still placeholders, so the scope is cheapest to fix now.",
+   "outcome": "A people-data scope beside the pipeline: an allow list of worker fields it may move (name, worker number, company, cost centre and payee details at most), a hard exclusion of special-category, identity and compensation history fields checked against the SEC-004 class register, a disclosure record for Business Central as recipient from INT-014, and a plain statement of where hire, leave and pay history live after cutover.",
+   "personas": [
+    "chro",
+    "employee",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CHRO-29"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "migrate/ holds a field allow list for every person-related entity, and a run fails with the field named if config/pipeline.json maps a worker field not on it",
+    "A seeded mapping that sends date of birth, a government id or a salary amount fails the test run; the check reads sensitivity classes from the SEC-004 register and treats an unclassified field as excluded",
+    "A disclosure record and staff sheet for Business Central are generated by the INT-014 step and list exactly the allow-listed fields",
+    "The scope page states which system is the HR system of record after finance leaves Workday, and is marked undecided with the owner question named until that is decided",
+    "No apply run that includes a person-related entity is allowed until the scope has a named HR owner's sign-off"
+   ],
+   "depends_on": [
+    "INT-021",
+    "SEC-004",
+    "INT-014"
+   ],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
+   "status": "proposed"
+  },
+  {
+   "id": "INT-026",
+   "title": "At cutover, list each manager's in-flight approvals and delegations and say what happened to each",
+   "type": "build",
+   "problem": "The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.",
+   "outcome": "A cutover report per manager of what was open in Workday on cutover day, each line marked carried, must be re-raised or closed, with carried items landing as bp_instance and bp_task rows where the target is the blueprint and as a re-raise list where it is Business Central.",
+   "personas": [
+    "manager",
+    "employee",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [
+    "MGR-28"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "On seeded data with open items of each kind (requisition, expense report, supplier invoice, job change, delegation), every open item appears on exactly one manager's list with one of the three outcomes",
+    "The count of open items extracted equals the count across all lists, and the report shows both",
+    "A manager's list shows only items awaiting that manager or delegated by or to them; a test checks one manager cannot see another's",
+    "An item already approved in Workday before cutover is never listed as must be re-raised",
+    "The lists are kept in the private snapshot store and none is committed or published"
+   ],
+   "depends_on": [
+    "INT-021",
+    "INT-023",
+    "HR-008"
+   ],
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
    "status": "proposed"
   }
  ]

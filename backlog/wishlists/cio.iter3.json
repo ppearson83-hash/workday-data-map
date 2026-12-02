@@ -1,0 +1,74 @@
+[
+  {
+    "id": "CIO-23",
+    "persona": "CIO",
+    "title": "Put guardrails on live tenant writes: named tenant, operation allow-list and an audit that names the person",
+    "story": "As a CIO, I want the live tenant MCP to write only to a tenant that is listed by name as non-production, only through an allow-list of operations that someone reviewed, and to keep a durable audit record that names who made each change, so that switching on \"full read and write\" does not mean any signed-in person can run any of the catalogued operations against whatever tenant the environment variables point at.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md: tenant_soap_call accepts \"any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)\" and tenant_rest_write sends POST, PUT, PATCH or DELETE; the only write audit is one JSON line in the Vercel runtime logs with a session hash that \"does not name a person\" and no request body; the tenant is whatever WORKDAY_TENANT_URL holds. The only human check is the client-side prompt from destructiveHint. No BACKLOG.md item covers the live endpoint: SEC-017 covers the anonymous /mcp only and SEC-020 covers tenant pulls, not writes.",
+    "value": 5,
+    "why_now": "Writes went live on 2026-12-01 by an owner decision with no backlog item behind it, so this is the one thing in the repo that can change real records today and has no acceptance criteria.",
+    "reacts_to": "SEC-001, SEC-017, SEC-020"
+  },
+  {
+    "id": "CIO-24",
+    "persona": "CIO",
+    "title": "Give the live tenant endpoint its own deployment, its own sealing key and an off switch for writes",
+    "story": "As a CIO, I want the signed-in tenant endpoint released separately from the public explorer, with a sealing key that is not the Workday client secret, key versions that allow rotation without signing everyone out, a way to revoke one sign-in, and a single setting that turns writes off, so that a change to a static page cannot redeploy the write path and an incident does not force a choice between leaving a token alive for 30 days and locking out every user.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "vercel.json serves the static site, api/mcp.js and api/live.js (with the /oauth/* routes) from one project, and ITERATION_3.md says only main deploys, so every merge ships all three. mcp/LIVE.md: \"Nothing is stored server-side\", the sealing key is derived from WORKDAY_CLIENT_SECRET so \"rotating the client secret signs everyone out\", refresh tokens last 30 days, and there is no revocation list or write flag (the endpoint is either configured or answers 503).",
+    "value": 4,
+    "why_now": "AI-022 gates the anonymous map server on CI; the endpoint that holds tenant tokens was added after that item was written and inherits none of it.",
+    "reacts_to": "AI-022, CIO-21"
+  },
+  {
+    "id": "CIO-25",
+    "persona": "CIO",
+    "title": "Test core upgrades with data in place, and run the core on Supabase before anything builds on it",
+    "story": "As a CIO, I want CI to load the previous released core with the seed data, apply the new migrations on top and re-run the tests, and to run the same migrations and tests once on a Supabase stack, so that I know migration 0008 will not break a database that already holds people and events, and that the claim \"needs nothing that only Supabase has\" also means \"works on Supabase as it is configured\".",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "blueprint/core/design.md: version 1 is migrations 0001 to 0007, \"tested on 16\", using btree_gist, pgcrypto, security_invoker views and a core_app role. .github/workflows/blueprint-schemas.yml only migrates an empty pgvector/pgvector Postgres twice, then seeds. blueprint/core/migrate.sh is forward-only with a checksum guard and no upgrade-from-previous run. The brief names Supabase as the target, where the application connects through Supabase's own roles and not through core_app.",
+    "value": 4,
+    "why_now": "HR-001 unblocks AI-002, HR-003, PSA-001 and FIN-005 at once; the first change request to a core table will arrive from four directions and there is no test that an upgrade keeps existing rows valid.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "CIO-26",
+    "persona": "CIO",
+    "title": "Decide the migration shape once: one staged Workday extract, with Business Central and the blueprint as two loaders",
+    "story": "As a CIO, I want the Workday to Business Central pipeline and the planned Workday to blueprint loads to share one extraction and one staged, reconciled copy of the data, each with its own loader and the same reconciliation report, so that we do not maintain two extractors with two ideas of what a worker, a company or a journal line is, and so that a customer who keeps Business Central as the ledger is a supported route and not a side project.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "backlog/open_prs.json: pull request 22 \"Workday to Business Central pipeline: core library, CLI and tests\" is in draft, and BACKLOG.md does not mention Business Central anywhere. INT-019 already plans to use the integration engine as the migration extractor, HR-008 and PSA-016 plan their own loads, MAP-016 plans the extraction order, and FIN-019 defines keep-your-ledger mode with a journal export to an existing accounting system, which is the case Business Central is.",
+    "value": 4,
+    "why_now": "The pull request is still a draft, so agreeing the shared staging layer costs a review now and a rewrite later.",
+    "reacts_to": "INT-019, FIN-019, CIO-19"
+  },
+  {
+    "id": "CIO-27",
+    "persona": "CIO",
+    "title": "Build one tenant access layer and make every tool that reads a tenant go through it",
+    "story": "As a CIO, I want one module that signs in to a tenant, pages WQL, REST, SOAP Get and report calls, applies the read-only rules and writes the pull record, used by the live MCP, the health checks, the assessment connector, the migration extractor and local pipeline runs, so that I approve one credential pattern and one set of read-only checks and not five.",
+    "area": "tenant-health",
+    "kind": "build",
+    "evidence": "mcp/live.js already has the read-only rules for WQL, REST, SOAP Get_ and reports, with tests in mcp/test/live.test.js. backlog/health/checks.json holds 87 checks whose queries are typed WQL, RaaS, SOAP Get or REST. ASM-004 plans a separate read-only tenant connector with a customer API client, INT-019 and pull request 22 need their own extract path, and backlog/INBOX.md proposes a fourth route, a short-lived token from wdcli tenant token for pipeline runs. SEC-020 asks for a signed pull record on every pull but there is no single place to write one.",
+    "value": 4,
+    "why_now": "TH-003, the first scored snapshot, is the next consumer; if it writes its own client, the pattern is set.",
+    "reacts_to": "ASM-004, SEC-020, TH-003"
+  },
+  {
+    "id": "CIO-28",
+    "persona": "CIO",
+    "title": "Publish a component register with an owner, a support level and a stop rule for each part",
+    "story": "As a CIO, I want one generated page that lists every component (explorer, map MCP, live tenant MCP, integration engine, tenant health score, local viewer, blueprint core, Business Central pipeline) with its runtime, its secrets, the class of data it touches, the workflow that tests it, whether it is a prototype or supported, and who owns it, so that I can see what we have promised to keep running, and so that product code stops living in planning folders.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "ITERATION_3.md lists eight things that now exist, four of them added outside the backlog (\"a live tenant MCP ..., a spec-to-integration engine, a tenant health check catalogue with a score design, and a local viewer also exist\"). The repo root holds api/, mcp/, engine/, local/, pipeline/, blueprint/ and kb/ side by side, with four workflows in .github/workflows (pipeline, e2e, engine, blueprint-schemas) and none for mcp/live.js on its own. The health score reference implementation is at backlog/health/score.py, inside the planning folder, kept off the public site only by the allow-list in pipeline/publish.json.",
+    "value": 3,
+    "why_now": "What we got wrong this round is breadth: the target system still has no running slice, while the number of things that need patching, secrets and review doubled in one iteration.",
+    "reacts_to": "AI-023, SEC-003"
+  }
+]
