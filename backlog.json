@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 339,
+  "items": 340,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4995,7 +4995,7 @@
     "SEC-044"
    ],
    "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6605,6 +6605,33 @@
     "INT-019"
    ],
    "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-036",
+   "title": "Integration types page: connector types, what each maps to, and a private tenant inventory",
+   "type": "build",
+   "problem": "There is no single view of the kinds of Workday integration (EIBs, connectors, Studio and the rest), what each one maps to in the data map, or which version each runs on in a tenant.",
+   "outcome": "A public page lists our own catalogue of integration types with how to recognise each, what it maps to and the engine pattern for it. A private build reads a tenant capture and writes an inventory of that tenant's integrations with type, direction, operations, linked tables and processes, run-as account, schedule and versions.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The public page holds integration types only, in our own words; no tenant data (SEC-003)",
+    "The tenant inventory is written to the private store and never committed or published",
+    "Each integration is linked to the operations, tables and business processes it reaches, and old or unreadable versions are flagged with why it matters",
+    "The page is in the publish list, the rights register, the architecture view and the e2e views list"
+   ],
+   "depends_on": [],
+   "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },

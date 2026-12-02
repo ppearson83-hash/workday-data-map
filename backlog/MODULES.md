@@ -28,7 +28,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 3 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | in_progress | yes |
 | 4 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 5 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 6 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044, INT-035, TH-034 |
+| 6 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044, TH-034 |
 | 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
 | 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
 | 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
@@ -194,7 +194,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | in_progress | yes |
-| 2 | INT-035 Validate inbound time-off messages without the copied Workday schema file | P1 | in_progress | waits on SEC-044 |
+| 2 | INT-036 Integration types page: connector types, what each maps to, and a private tenant inventory | P1 | in_progress | yes |
 | 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 4 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 5 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |

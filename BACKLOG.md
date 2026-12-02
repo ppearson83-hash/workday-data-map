@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-339 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+340 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4834,7 +4834,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029, INT-024. Evidence:
 
 ### INT-035 Validate inbound time-off messages without the copied Workday schema file
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.
 
@@ -4968,6 +4968,23 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] Sensitive columns follow the sensitivity register.
 
 Personas: cio, chro. From wishes: . Depends on: INT-019. Evidence: 
+
+### INT-036 Integration types page: connector types, what each maps to, and a private tenant inventory
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** There is no single view of the kinds of Workday integration (EIBs, connectors, Studio and the rest), what each one maps to in the data map, or which version each runs on in a tenant.
+
+**Outcome.** A public page lists our own catalogue of integration types with how to recognise each, what it maps to and the engine pattern for it. A private build reads a tenant capture and writes an inventory of that tenant's integrations with type, direction, operations, linked tables and processes, run-as account, schedule and versions.
+
+**Acceptance criteria**
+
+- [ ] The public page holds integration types only, in our own words; no tenant data (SEC-003)
+- [ ] The tenant inventory is written to the private store and never committed or published
+- [ ] Each integration is linked to the operations, tables and business processes it reaches, and old or unreadable versions are flagged with why it matters
+- [ ] The page is in the publish list, the rights register, the architecture view and the e2e views list
+
+Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Asked for by the owner, 2026-12-02; pull request 291
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 
