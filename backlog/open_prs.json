@@ -66,27 +66,27 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/245"
  },
  {
-  "number": 246,
-  "title": "INT-029: target adapter of five calls, proven with a stub second target",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/246"
- },
- {
   "number": 247,
   "title": "Connections: job eligibility and small hardening before the token broker (CONN-001, Security round 2)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/247"
  },
  {
-  "number": 249,
-  "title": "Fabric: load the full data model (137 tables) as silver",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/249"
- },
- {
   "number": 250,
   "title": "USE-008: heat map layers (sign-ins, report runs, usage metrics)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/250"
+ },
+ {
+  "number": 251,
+  "title": "ASM-024: board pack and team sheets on the real pull, with who can fix each finding",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/251"
+ },
+ {
+  "number": 252,
+  "title": "INT-030: verify a load field by field, and confirm a named person by hash",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/252"
  }
 ]
