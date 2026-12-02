@@ -82,5 +82,11 @@
   "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
+ },
+ {
+  "number": 228,
+  "title": "USE-011: API diet (credits each integration fix would save)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/228"
  }
 ]
