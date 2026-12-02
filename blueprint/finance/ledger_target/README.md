@@ -161,6 +161,8 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-023 | Event log back-dating and migration role | needed | Mode-independent. |
 | FIN-024 | Approving and viewing groups in the Finance KB | needed | Mode-independent. |
 | FIN-025 | Events that end free hosting | needed | Done. |
+| FIN-026 | Link Finance operations to their business processes in the chain | needed | Mode-independent: knowledge base work. |
+| FIN-027 | Payroll operations Finance needs in the knowledge base | needed | Mode-independent: knowledge base work. It feeds the payroll cost journal (FIN-013). |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 

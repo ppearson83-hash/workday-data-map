@@ -73,3 +73,9 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
   - A line is limited to 1e12, and `txn_amount` gets the same finite-number checks.
   - `supersedes` must name a lower version that no other record has superseded.
   - People post manual, allocation and revaluation journals, and loads post manual and payroll journals. Other sub-ledger sources wait for the FIN-007 feeds.
+
+## Multi-company (FIN-015)
+
+The design is in `multi_company.md`: one company per journal, intercompany as linked journals, and consolidation and translation derived from posted lines. `journal_line.company_id` is set from the journal. `journal.intercompany_group_id` and `journal_line.intercompany_company_id` are reserved.
+- Consolidation is derived from posted journals: there are no consolidation tables (KG-06).
+- Bank balances are derived from statement lines (statement balance) and the bank account's ledger lines (book balance): there is no bank balance table (KG-07).
