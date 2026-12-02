@@ -34,10 +34,11 @@ def test_each_target_column_exactly_once(con):
     psa = mc.sql_tables(open(mc.PSA_SQL, encoding='utf-8').read(), upper=True)
     assert len(psa) == len(re.findall(r'CREATE TABLE', open(mc.PSA_SQL, encoding='utf-8').read()))
     assert keys(con, 'psa') == {(t, c) for t, cs in psa.items() for c in cs}
-    with open(mc.HR_MAP, newline='', encoding='utf-8') as f:
-        firsts = {re.match(r'[a-z_]+(?:/[a-z_]+)?', r['target_table']).group(0) for r in csv.DictReader(f)}
-    hr = keys(con, 'hr')
-    assert {c for _, c in hr} == {'*'} and firsts <= {t for t, _ in hr}
+    hr = mc.hr_tables()
+    assert keys(con, 'hr') == {(t, c) for t, cs in hr.items() for c in cs}
+    # MAP-031: the shared core migrations and the HR module schema, including columns added by later migrations
+    assert {'person', 'employment', 'assignment', 'time_off_request', 'bp_task'} <= set(hr)
+    assert 'fallback_reason' in hr['bp_task'] and 'preferred_given_name' in hr['person']
 
 
 def test_allowed_values(con):
@@ -77,14 +78,18 @@ def test_sql_parser_handles_nested_parens():
     assert cols == {'t': ['a', 'b']}
 
 
-def test_finance_migration_map_rows_are_real(con):
-    """MAP-030: every hand-map row names a real target column and a real Workday field or Data Lake column."""
-    fin = mc.sql_tables(open(mc.FIN_SQL, encoding='utf-8').read(), upper=False)
-    with open(mc.FIN_MIG, newline='', encoding='utf-8') as f:
+@pytest.mark.parametrize('area', ['finance', 'hr'])
+def test_migration_map_rows_are_real(con, area):
+    """MAP-030, MAP-031: every hand-map row names a real target column and a real Workday field or Data Lake column."""
+    fin = mc.sql_tables(open(mc.FIN_SQL, encoding='utf-8').read(), upper=False) if area == 'finance' else mc.hr_tables()
+    with open(mc.FIN_MIG if area == 'finance' else mc.HR_MIG, newline='', encoding='utf-8') as f:
         rows = list(csv.DictReader(f))
     assert rows
+    assert len({(r['target_table'], r['target_column']) for r in rows}) == len(rows)
     for r in rows:
-        assert r['feed_type'] in mc.FEEDS and r['feed_type'] != 'none', r
+        assert r['feed_type'] in mc.FEEDS, r
+        # 'none' only to record a checked gap that a name match would otherwise fill wrongly
+        assert r['feed_type'] != 'none' or r['note'].startswith('Checked:'), r
         assert r['target_table'] in fin, r
         assert r['target_column'] == '*' or r['target_column'] in fin[r['target_table']], r
         if r['feed_type'] == 'web_service':
@@ -101,3 +106,15 @@ def test_no_finance_table_under_half_covered(con):
     low = con.execute("""select target_table, count(*) filter (where feed_type not in ('none', 'defaulted')) / count(*) pct from mig
         where area = 'finance' and not generated and feed_type <> 'defaulted' group by 1 having pct < 0.5""").fetchall()
     assert low == []
+
+
+def test_hr_per_table_percentage(con):
+    """MAP-031: HR is column level, so the per-table percentage the Coverage view shows exists for every HR table that
+    needs a Workday source."""
+    rows = con.execute("""select target_table, count(*) filter (where feed_type not in ('none', 'defaulted')) fed,
+        count(*) filter (where feed_type <> 'defaulted') need from mig where area = 'hr' and not generated group by 1""").fetchall()
+    assert len(rows) >= 70 and con.execute("select count(*) from mig where area = 'hr' and target_column = '*'").fetchone()[0] == 0
+    core = {t: (fed, need) for t, fed, need in rows}
+    for t in ('person', 'employment', 'assignment', 'org_unit', 'position', 'job_profile', 'compensation'):
+        fed, need = core[t]
+        assert need and fed / need >= 0.5, (t, fed, need)
