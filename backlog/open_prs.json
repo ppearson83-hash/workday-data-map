@@ -49,7 +49,7 @@
  },
  {
   "number": 65,
-  "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
+  "title": "Owner decision pack (AI-029), plus design system DOM variants for /health",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
  },
@@ -94,5 +94,17 @@
   "title": "Benchmark library with a source on every threshold (ASM-007)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/78"
+ },
+ {
+  "number": 79,
+  "title": "Tenant health: /health on the shared design system, and TH-002 native exception audits as findings",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/79"
+ },
+ {
+  "number": 80,
+  "title": "TH-018: capture the demo tenant and replay the health score offline",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
  }
 ]
