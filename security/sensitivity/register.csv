@@ -895,3 +895,36 @@ psa,worker_unavailability,hours_per_day,employment,Worker availability.,blueprin
 psa,worker_unavailability,reason,special_category,Free-text reason can reveal health.,blueprint/psa/schema.sql
 psa,worker_unavailability,created_at,employment,Worker availability.,blueprint/psa/schema.sql
 psa,worker_unavailability,updated_at,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_skill,last_confirmed_at,employment,One worker's skills and who last changed them.,blueprint/psa/schema.sql
+psa,worker_skill,changed_by_person_id,employment,One worker's skills and who last changed them.,blueprint/psa/schema.sql
+psa,staffing_role,person_id,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,role,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,created_at,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,staffing_role,updated_at,internal,Who holds the resource manager role.,blueprint/psa/schema.sql
+psa,project_skill,project_id,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,skill_id,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,proficiency,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,created_at,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,project_skill,updated_at,internal,Skills a project used; no personal data.,blueprint/psa/schema.sql
+psa,skill_suggestion,id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,employment_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,skill_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,proficiency,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,project_id,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,reason,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,status,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,decided_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,created_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,skill_suggestion,updated_at,employment,A skill suggested to one worker from their project work.,blueprint/psa/schema.sql
+psa,staffing_ranking,id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,resource_request_id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,employment_id,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,rank,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,score,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,skill_factor,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,availability_factor,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,factors,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,ranked_by,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,ranked_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,created_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
+psa,staffing_ranking,updated_at,employment,How one worker scored for a staffing request (skills and availability).,blueprint/psa/schema.sql
