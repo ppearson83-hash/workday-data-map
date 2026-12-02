@@ -24,15 +24,14 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | in_progress | yes |
-| 2 | SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register | P1 | in_progress | yes |
-| 3 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044 |
-| 5 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on FIN-016 |
-| 6 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 7 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 8 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 9 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
-| 10 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
+| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
+| 4 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on FIN-016 |
+| 5 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 6 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 7 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 8 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
+| 9 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -45,8 +44,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 3 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
 | 4 | MAP-030 Work the Finance migration coverage worklist | P2 | in_progress | yes |
 | 5 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
-| 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 7 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | waits on SEC-044 |
+| 6 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | yes |
+| 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 | 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
 | 9 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | yes |
 | 10 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |

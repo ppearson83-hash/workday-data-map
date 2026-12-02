@@ -1859,7 +1859,7 @@ Personas: ciso, chro, employee. From wishes: CISO-02, EMP-09. Depends on: SEC-00
 
 ### SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.
 
