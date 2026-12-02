@@ -38,7 +38,7 @@ company, currency, fiscal_period, ledger_account (+ account_set hierarchy), dime
 
 ## Foundation (FIN-005)
 The settled base that posting code builds on, in `schema.sql` (foundation section), with `crosswalk.csv` naming the Workday KB table and column behind every foundation column, and `seed/seed.sql` (one company, a starter chart, twelve periods).
-- **Shared, not copied.** Company, currency, org_unit, person and employment come from the shared core. `party` (supplier, customer, payee) moved into the core in migration `0012_party.sql`, so a customer is one row for Finance and PSA.
+- **Shared, not copied.** Company, currency, org_unit, person and employment come from the shared core. `party` (supplier, customer, payee) moved into the core in migration `0016_party.sql`, so a customer is one row for Finance and PSA.
 - **Fiscal calendar.** `fiscal_year` and `fiscal_period` reject overlapping dates for one company (exclusion constraints), and a period must lie inside its year.
 - **Chart of accounts.** Every account has a type. Summary accounts (`is_posting` false) replace Workday's account summaries, and a journal line on a summary account, or on an account outside its valid dates, is refused.
 - **Dimensions.** A dimension value that is a core object points at it: cost center to `org_unit`, worker to `employment`, customer and supplier to `party`. A project points at PSA's project (no foreign key, because Finance loads without PSA). Approval routing will read dated role holders on the org_unit (FIN-021), so `dimension_value` has no manager column.

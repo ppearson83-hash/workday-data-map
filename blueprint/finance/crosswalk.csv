@@ -63,7 +63,7 @@ dimension_rule,applies_to,,,"new, no Workday source"
 dimension_rule,applies_to_id,,,"new, no Workday source"
 dimension_rule,dimension_type,,,"new, no Workday source"
 dimension_rule,requirement,,,"new, no Workday source"
-party,*,customer,,"shared core (0012_party.sql), owner Finance; also supplier and ad_hoc_payee (not in the Finance KB tables)"
+party,*,customer,,"shared core (0016_party.sql), owner Finance; also supplier and ad_hoc_payee (not in the Finance KB tables)"
 party,id,customer,id,
 party,party_number,customer,customer_id,
 party,name,customer,display_id,

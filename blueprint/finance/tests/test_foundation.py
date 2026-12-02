@@ -112,7 +112,7 @@ def test_foundation_tables_and_columns_have_comments(db):
 
 def schema_columns():
     """Foundation columns as written in schema.sql and the core party migration (no database needed)."""
-    text = (FIN / 'schema.sql').read_text() + (CORE / 'migrations' / '0012_party.sql').read_text()
+    text = (FIN / 'schema.sql').read_text() + (CORE / 'migrations' / '0016_party.sql').read_text()
     return set(re.findall(r"comment on column (\w+)\.(\w+) is", text))
 
 
@@ -131,3 +131,11 @@ def test_crosswalk_covers_every_foundation_column_and_cites_real_kb_columns():
             assert (r['workday_kb_table'], r['workday_kb_column']) in kb, r
         elif r['column'] != '*':
             assert r['note'], r  # a column with no Workday source says why
+
+
+def test_core_app_cannot_write_party_created_at(db):
+    """created_at is server-set evidence (SEC-028): no insert or update grant on it, and no delete at all."""
+    assert val(db, "select has_column_privilege('core_app', 'party', 'created_at', 'INSERT')") == 'f'
+    assert val(db, "select has_column_privilege('core_app', 'party', 'created_at', 'UPDATE')") == 'f'
+    assert val(db, "select has_column_privilege('core_app', 'party', 'name', 'UPDATE')") == 't'
+    assert val(db, "select has_table_privilege('core_app', 'party', 'DELETE')") == 'f'

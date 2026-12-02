@@ -1,4 +1,4 @@
--- FIN-005 shared core, migration 0012: party moves into the core.
+-- FIN-005 shared core, migration 0016: party moves into the core.
 -- A party is anyone the business trades with or pays: supplier, customer, worker-as-payee or one-off payee.
 -- Finance owns it; PSA points its customers at it (psa.customer is transitional, ownership.csv), and the Finance
 -- dimension 'customer' and 'supplier' values point at it, so a customer is one row in every area.
@@ -25,7 +25,7 @@ create index party_person on party (person_id) where person_id is not null;
 comment on table party is 'Supplier, customer, worker-as-payee or one-off payee, one row per counterparty (owner: Finance). Workday: supplier, customer, ad_hoc_payee. FIN-005.';
 comment on column party.id is 'Surrogate key.';
 comment on column party.party_number is 'Human-readable party number, e.g. S-000107 or C-000042.';
-comment on column party.name is 'Legal or trading name.';
+comment on column party.name is 'Legal or trading name. For a one-off payee who is a private individual with no person link, this is a private person''s name, so the SEC-005 policy limits who reads payee rows.';
 comment on column party.roles is 'What the party is to us: supplier, customer, worker, payee. A party can hold several roles.';
 comment on column party.status is 'prospect, active, inactive or blocked (blocked: no new documents or payments).';
 comment on column party.tax_id is 'Tax registration number (class gov_id when the party is a person).';
@@ -38,7 +38,12 @@ comment on column party.valid_during is 'Business dates the party may be used on
 comment on column party.created_at is 'When the row was written.';
 
 -- Deny by default (SEC-027): row-level security on and forced, because a party can point at a person; no policy
--- until SEC-005 adds Finance's. Deletes are never granted: an unused party becomes inactive.
-grant select, insert, update on party to core_app;
+-- until SEC-005 adds Finance's. Deletes are never granted: an unused party becomes inactive. created_at is
+-- server-set evidence (SEC-028): core_app can neither insert nor update it, so it always comes from the default.
+grant select on party to core_app;
+grant insert (id, party_number, name, roles, status, tax_id, country, default_currency, payment_terms_days, person_id,
+              company_id, valid_during) on party to core_app;
+grant update (party_number, name, roles, status, tax_id, country, default_currency, payment_terms_days, person_id,
+              company_id, valid_during) on party to core_app;
 alter table party enable row level security;
 alter table party force row level security;

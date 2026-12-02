@@ -44,7 +44,7 @@ The core person is a human (HR-001). The core party (FIN-005, owner Finance) is 
 
 An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).
 
-- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason
+- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason, rule_id, rule_version
 - hr: no table
 - finance: no table
 - psa: no table

@@ -167,7 +167,7 @@ comment on column dimension_rule.dimension_type is 'The dimension the rule is ab
 comment on column dimension_rule.requirement is 'required, optional or not_allowed.';
 
 -- ---------- parties ----------
--- party is in the shared core (0012_party.sql). Worker payees are parties with the worker role and a person_id;
+-- party is in the shared core (0016_party.sql). Worker payees are parties with the worker role and a person_id;
 -- their pay account is HR's person_bank_account, so party_bank_account below holds counterparty accounts only.
 -- Bank details are a fraud target (FIN-018): each version has validity dates, who entered it and who approved it
 -- (never the same person), changing the details clears the approval, and every earlier version is kept.
