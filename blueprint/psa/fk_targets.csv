@@ -89,6 +89,8 @@ time_entry,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
 time_entry,timesheet_id,psa.timesheet,psa.timesheet.id (unchanged),PSA-017
 timesheet,approved_by_person_id,core.person,core.person.id (unchanged),PSA-001
 timesheet,employment_id,core.employment,core.employment.id (unchanged),PSA-001
+timesheet_submission,employment_id,core.employment,core.employment.id (unchanged),PSA-002
+timesheet_submission,timesheet_id,psa.timesheet,psa.timesheet.id (unchanged),PSA-002
 worker_profile,cost_currency,core.currency,core.currency.id (unchanged),HR-001
 worker_profile,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_skill,changed_by_person_id,core.person,core.person.id (unchanged),PSA-001
