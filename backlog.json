@@ -7588,7 +7588,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "in_progress",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -9112,7 +9112,7 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "agents-activity",
    "recommended": false
   },
