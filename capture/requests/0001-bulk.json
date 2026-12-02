@@ -1,0 +1,152 @@
+{
+ "purpose": "TH-018 bulk capture 1",
+ "items": [
+  {
+   "name": "journal_lines",
+   "query": "SELECT workdayID, journal, accountingDate, cf_RPTLRVJournalLineLedgerAccountID, ledgerBudgetDebitAmount, ledgerBudgetCreditAmount, lineMemo, journalSource, cf_RPTLRVJournalLineCostCenterRefID, company, journalStatus, ledgerAccount, ledgerAccountType FROM journalLines(dataSourceFilter=journalLinesForBusinessView) ORDER BY accountingDate ASC, workdayID ASC"
+  },
+  {
+   "name": "ledger_accounts",
+   "source": "ledgerAccounts",
+   "fields": "*"
+  },
+  {
+   "name": "cost_centers",
+   "source": "costCenters",
+   "fields": "*"
+  },
+  {
+   "name": "suppliers",
+   "source": "suppliers1",
+   "fields": "*",
+   "filter": "dataSourceFilter = defaultFilter"
+  },
+  {
+   "name": "payments",
+   "source": "payments",
+   "fields": "*"
+  },
+  {
+   "name": "companies",
+   "source": "companies",
+   "fields": "*"
+  },
+  {
+   "name": "currencies",
+   "source": "currencies",
+   "fields": "*"
+  },
+  {
+   "name": "all_workday_accounts",
+   "source": "allWorkdayAccounts",
+   "fields": "*"
+  },
+  {
+   "name": "all_security_groups",
+   "source": "allSecurityGroups",
+   "fields": "*"
+  },
+  {
+   "name": "all_domain_security_policies",
+   "source": "allDomainSecurityPolicies",
+   "fields": "*"
+  },
+  {
+   "name": "domain_security_policies",
+   "source": "domainSecurityPolicies",
+   "fields": "*"
+  },
+  {
+   "name": "all_integration_events_90d",
+   "source": "allIntegrationEvents",
+   "fields": "*",
+   "where": "sentOn >= \"2026-09-02\""
+  },
+  {
+   "name": "all_certificates",
+   "source": "allCertificates",
+   "fields": "*"
+  },
+  {
+   "name": "all_integration_systems_audited",
+   "source": "allIntegrationSystemsAudited",
+   "fields": "*"
+  },
+  {
+   "name": "scheduled_future_reports_with_exceptions",
+   "source": "scheduledFutureReportsWithExceptions",
+   "fields": "*"
+  },
+  {
+   "name": "scheduled_future_eibs_with_exceptions",
+   "source": "scheduledFutureEIBsWithExceptions",
+   "fields": "*"
+  },
+  {
+   "name": "payroll_audit_exceptions",
+   "source": "payrollAuditExceptions",
+   "fields": "*"
+  },
+  {
+   "name": "time_exceptions_for_a_period",
+   "source": "timeExceptionsForAPeriod",
+   "fields": "*"
+  },
+  {
+   "name": "workers_with_country_exception",
+   "source": "workersWithCountryException",
+   "fields": "*"
+  },
+  {
+   "name": "role_based_security_audit_log_lite",
+   "source": "roleBasedSecurityAuditLogLite",
+   "fields": "*"
+  },
+  {
+   "name": "workers_multiple_jobs_diff_org",
+   "source": "audit_WorkersWithMultipleJobsHavingDifferentOrganizationAssignments",
+   "fields": "*"
+  },
+  {
+   "name": "all_terminated_employees",
+   "source": "allTerminatedEmployees",
+   "fields": "*"
+  },
+  {
+   "name": "all_active_employees",
+   "source": "allActiveEmployees",
+   "fields": "*"
+  },
+  {
+   "name": "business_process_definitions",
+   "source": "businessProcessDefinitions",
+   "fields": "*"
+  },
+  {
+   "name": "all_business_process_types",
+   "source": "allBusinessProcessTypes",
+   "fields": "*"
+  },
+  {
+   "name": "all_constrained_user_proxy_policies",
+   "source": "allConstrainedUserProxyPolicies",
+   "fields": "*"
+  },
+  {
+   "name": "th_integration_messages_raas",
+   "report": "wd-implementer01/TH_Integration_Messages_RaaS",
+   "params": {}
+  },
+  {
+   "name": "business_process_transactions",
+   "source": "businessProcessTransactions",
+   "fields": "*",
+   "chunk": 25
+  },
+  {
+   "name": "audit_entries",
+   "source": "auditEntries",
+   "fields": "*"
+  }
+ ]
+}
