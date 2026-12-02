@@ -86,7 +86,7 @@
       "blueprint": "bound",
       "expr": "to_char(ps.date_of_birth, 'YYYY-MM-DD')",
       "columns": [
-        "person_sensitive.date_of_birth"
+        "person_statutory.date_of_birth"
       ],
       "confidence": "high"
     },
@@ -97,9 +97,9 @@
       "concept": "person.gender",
       "workday_source": "workday",
       "blueprint": "bound",
-      "expr": "ps.gender",
+      "expr": "initcap(nullif(ps.legal_sex, 'not_known'))",
       "columns": [
-        "person_sensitive.gender"
+        "person_statutory.legal_sex"
       ],
       "confidence": "high"
     },

@@ -99,7 +99,9 @@ create table person (
   created_at timestamptz not null default now());
 create table person_contact   (person_id uuid primary key references person, home_address jsonb, personal_email text, phone text);           -- class: contact
 create table person_identity  (person_id uuid references person, id_type text, id_value text, country char(2), primary key (person_id,id_type)); -- class: gov_id
-create table person_sensitive (person_id uuid primary key references person, date_of_birth date, gender text, ethnicity text, disability jsonb); -- class: special_category
+create table person_statutory (person_id uuid primary key references person, date_of_birth date, legal_sex text, source text, declared_by uuid, declared_at timestamptz); -- class: statutory (payroll reads it)
+create table person_special_category (person_id uuid references person, category text, value jsonb, prefer_not_to_say boolean, purpose text, declared_by uuid, declared_at timestamptz, primary key (person_id, category)); -- ethnicity|disability|gender_identity, class: special_category
+-- (SEC-031, migration 0019: both keep every version in an append-only *_history table)
 create table person_relationship (person_id uuid references person, related_person_id uuid references person, rel_type text, valid_during daterange, primary key (person_id, related_person_id, rel_type)); -- dependent|beneficiary|emergency_contact
 create table external_ref (system text, object text, external_id text, internal_id uuid not null, primary key (system, object, external_id)); -- Workday WIDs / reference ids
 create table bank_account     (id uuid primary key default gen_random_uuid(), person_id uuid references person, iban text, sort_code text, account_no text, valid_during daterange not null); -- class: bank

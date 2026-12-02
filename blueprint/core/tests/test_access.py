@@ -19,16 +19,17 @@ CLASSES = {
     'contact': ('person_contact', 'person_id'),
     'employment': ('employment', 'person_id'),
     'gov_id': ('person_identity', 'person_id'),
-    'special_category': ('person_sensitive', 'person_id'),
+    'statutory': ('person_statutory', 'person_id'),
+    'special_category': ('person_special_category', 'person_id'),
 }
 # role -> classes it may read. Implicit roles: employee_self (self) and all_staff (everyone, directory).
 EXPECTED_GRANTS = {
-    'employee_self': {'internal', 'contact', 'employment', 'gov_id', 'special_category'},
+    'employee_self': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category'},
     'all_staff': {'internal'},
     'manager': {'internal', 'contact', 'employment'},
-    'hr_partner': {'internal', 'contact', 'employment', 'gov_id'},
-    'hr_admin': {'internal', 'contact', 'employment', 'gov_id', 'special_category'},
-    'payroll_admin': {'employment', 'gov_id'},
+    'hr_partner': {'internal', 'contact', 'employment', 'gov_id', 'statutory'},
+    'hr_admin': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category'},
+    'payroll_admin': {'employment', 'gov_id', 'statutory'},
     'project_manager': {'internal'},
     'security_admin': set(),
 }
@@ -104,7 +105,9 @@ def world():
         db.sql(f"""update person set auth_user_id = gen_random_uuid();
           insert into person_contact (person_id, personal_email) select id, public_id || '@example.test' from person;
           insert into person_identity (person_id, id_type, id_value) select id, 'national_id', 'X' || public_id from person;
-          insert into person_sensitive (person_id, date_of_birth, gender) select id, date '1990-01-01', 'x' from person;
+          insert into person_statutory (person_id, date_of_birth, legal_sex) select id, date '1990-01-01', 'x' from person;
+          insert into person_special_category (person_id, category, value, purpose)
+            select id, 'ethnicity', '"x"', 'equality_monitoring' from person;
           create role {login} login; grant core_app to {login};""")
         w = World(db, login)
         # Manager: whoever holds SUP-002's manager position, scope org_subtree on that position's own org.
@@ -229,10 +232,10 @@ def test_project_manager_who_is_not_line_manager_gets_no_sensitive_class(world):
     assert w.db.val(f"""select count(*) from worker_current wc join employment e on e.id = wc.id
       join worker_current m on m.id = wc.manager_employment_id where e.person_id = '{w.t_in}' and m.person_id = '{pm}'""") == '0'
     assert w.visible('project_manager', w.t_in, 'internal')                # the directory row, yes
-    for cls in ('contact', 'employment', 'gov_id', 'special_category'):
+    for cls in ('contact', 'employment', 'gov_id', 'statutory', 'special_category'):
         assert not w.visible('project_manager', w.t_in, cls), cls
     # Pay and bank live in HR area tables (HR-002); the class register has no core table for them, so: no grant.
-    for field in ('person_identity.id_value', 'person_sensitive.date_of_birth', 'compensation.base_pay', 'bank.account_number'):
+    for field in ('person_identity.id_value', 'person_statutory.date_of_birth', 'person_special_category.value', 'compensation.base_pay', 'bank.account_number'):
         r = w.as_person(pm, f"select explain_access('{w.t_in}', '{field}') ->> 'reason';")
         assert r.stdout.strip().splitlines()[-1] == 'no grant', field
 
@@ -353,3 +356,86 @@ def test_supabase_setup_removes_default_grants(world):
         and (has_table_privilege('authenticated', c.oid, 'TRUNCATE') or has_table_privilege('anon', c.oid, 'SELECT'))""")
     assert truncatable == ''
     assert db.val("select pg_has_role('authenticated', 'core_app', 'member')") == 't'
+
+
+# SEC-031: date of birth and legal sex (statutory) are split from ethnicity, disability and gender identity
+# (special_category), each value says who declared it, and every version is kept.
+
+def last(r):
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
+
+
+def test_payroll_reads_date_of_birth_and_legal_sex_but_no_special_category(world):
+    w = world
+    pay = w.viewers['payroll_admin']['person']
+    assert last(w.as_person(pay, f"select date_of_birth || ' ' || legal_sex from person_statutory where person_id = '{w.t_out}';")) \
+        == '1990-01-01 x'
+    for table in ('person_special_category', 'person_special_category_history'):
+        # Their own answers only (employee_self), nobody else's.
+        assert last(w.as_person(pay, f"select count(*) from {table} where person_id <> '{pay}';")) == '0', table
+    assert last(w.as_person(pay, f"select explain_access('{w.t_out}', 'person_special_category.value') ->> 'reason';")) == 'no grant'
+    # Payroll reads but never changes them.
+    r = w.as_person(pay, f"update person_statutory set legal_sex = 'not_known' where person_id = '{w.t_out}' returning 1;")
+    assert last(r) == ''
+
+
+def test_legal_sex_and_gender_identity_are_separate_fields_in_separate_tables(world):
+    cols = lambda t: set(world.db.val(f"select string_agg(column_name, ' ') from information_schema.columns where table_name = '{t}'").split())
+    assert 'legal_sex' in cols('person_statutory') and 'gender' not in cols('person_statutory')
+    assert world.db.val("select pg_get_constraintdef(oid) from pg_constraint where conname = 'person_special_category_category_check'") \
+        .count('gender_identity') == 1
+    assert world.db.val("select to_regclass('person_sensitive')") == ''
+
+
+def test_self_declared_answer_is_stamped_and_kept_in_history(world):
+    w = world
+    me = w.viewers['employee_self']['person']
+    r = w.as_person(me, f"""
+      insert into person_special_category (person_id, category, value, purpose, declared_by, declared_at)
+        values ('{me}', 'disability', '{{"adjustment": "screen reader"}}', 'reasonable_adjustment', '{w.t_out}', '2000-01-01');
+      update person_special_category set value = null, prefer_not_to_say = true where person_id = '{me}' and category = 'disability';
+      select (declared_by = '{me}')::text || ' ' || (declared_at > now() - interval '1 minute')::text || ' ' || prefer_not_to_say::text
+        from person_special_category where person_id = '{me}' and category = 'disability';
+      select string_agg(change || ':' || prefer_not_to_say::text || ':' || (declared_by = '{me}')::text, ',' order by id)
+        from person_special_category_history where person_id = '{me}' and category = 'disability';""")
+    lines = r.stdout.strip().splitlines()
+    assert r.returncode == 0, r.stderr
+    assert lines[-2] == 'true true true'                                     # the client's declared_by and date were ignored
+    assert lines[-1] == 'insert:false:true,update:true:true'
+    # "Prefer not to say" holds no value, and an answer must have one.
+    r = w.as_person(me, f"""insert into person_special_category (person_id, category, value, prefer_not_to_say, purpose)
+      values ('{me}', 'gender_identity', '"x"', true, 'equality_monitoring');""")
+    assert r.returncode != 0 and 'check constraint' in r.stderr
+
+
+def test_statutory_changes_go_through_hr_and_history_only_grows(world):
+    w = world
+    me = w.viewers['employee_self']['person']
+    hrp = w.viewers['hr_admin']['person']
+    # The person reads their own date of birth but cannot change it.
+    assert last(w.as_person(me, f"select count(*) from person_statutory where person_id = '{me}';")) == '1'
+    assert last(w.as_person(me, f"update person_statutory set date_of_birth = '1980-01-01' where person_id = '{me}' returning 1;")) == ''
+    r = w.as_person(hrp, f"""update person_statutory set legal_sex = 'female', source = 'document' where person_id = '{w.t_out}';
+      select string_agg(change || ':' || legal_sex || ':' || source || ':' || coalesce((declared_by = '{hrp}')::text, 'none')
+                        || ':' || coalesce(declared_via_agent, 'direct'), ',' order by id)
+        from person_statutory_history where person_id = '{w.t_out}';""")
+    assert last(r) == 'insert:x:load:none:direct,update:female:document:true:direct'   # the fixture load says load
+    # Through an agent, the agent is recorded too; a session can't claim to be a load, or move a row to someone else.
+    r = w.as_person(hrp, f"""update person_statutory set source = 'hr' where person_id = '{w.t_out}';
+      select declared_via_agent from person_statutory where person_id = '{w.t_out}';""", AGENT)
+    assert last(r) == AGENT
+    r = w.as_person(hrp, f"update person_statutory set date_of_birth = '1990-01-02' where person_id = '{w.t_in}' returning source;")
+    assert last(r) == 'hr'                                                   # a loaded row changed by HR now says hr
+    r = w.as_person(hrp, f"""update person_statutory set source = 'document' where person_id = '{w.t_out}';
+      update person_statutory set source = 'load' where person_id = '{w.t_out}';""")
+    assert r.returncode != 0 and 'source load' in r.stderr
+    r = w.as_person(hrp, f"update person_special_category set person_id = '{w.t_in}' where person_id = '{w.t_out}';")
+    assert r.returncode != 0 and 'cannot move' in r.stderr
+    for q in (f"update person_statutory_history set legal_sex = 'male' where person_id = '{w.t_out}'",
+              f"delete from person_statutory_history where person_id = '{w.t_out}'",
+              'truncate person_special_category_history'):
+        r = w.db.sql(q + ';', check=False)                                   # even the owner
+        assert r.returncode != 0 and 'append-only' in r.stderr, q
+    r = w.as_person(hrp, 'delete from person_special_category;')
+    assert r.returncode != 0 and 'permission denied' in r.stderr          # no delete: a withdrawal is an update, kept in history
