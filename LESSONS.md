@@ -232,3 +232,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+
+## Going public for free Actions minutes (2026-12-02)
+
+- The repo went public so GitHub Actions minutes are free after a billing block. Before the switch, the working tree and every commit on every branch were scanned for credentials: only test placeholders were found.
+- Fork pull requests never get repository secrets, so tenant, Business Central, Cloudflare and Anthropic secrets must stay on push-only or main-only (environment) jobs. Never add `pull_request_target` to a workflow that checks out PR code.
+- In a public repo, Actions logs and artifacts are readable by anyone. Tenant captures (workflow `capture`) and migrate outputs land in artifacts: copy them to the private project store and delete the artifact straight away, and never print tenant rows in a log.
+- The cloud sandbox proxy refuses repository settings writes and artifact blob downloads. Change visibility in the owner's Chrome; GitHub then asks for a sudo check (GitHub Mobile), which only the owner can approve.
