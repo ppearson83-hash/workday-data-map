@@ -268,7 +268,7 @@ export function scoreGauge({ score, min = 300, max = 850, label = 'Health score'
   // Same rule as health/score.mjs band(): the highest band whose lower bound the score reaches.
   const band = has ? [...bands].sort((a, b) => b.min - a.min).find((b) => score >= b.min) || bands[0] : null;
   const [nx, ny] = has ? pt(ang(score), r - th / 2) : [0, 0];
-  const svg = `<svg viewBox="0 0 260 150" role="img" aria-label="${esc(`${label}: ${has ? `${score}, ${band.label}` : 'not scored'}`)}">${arcs}
+  const svg = `<svg class="ds-svg" viewBox="0 0 260 150" role="img" aria-label="${esc(`${label}: ${has ? `${score}, ${band.label}` : 'not scored'}`)}">${arcs}
 ${has ? `<circle class="ds-score__needle" cx="${nx}" cy="${ny}" r="9"/>` : ''}
 <text x="${cx - r + th / 2}" y="${cy + 4}" dy="12" text-anchor="middle" class="ds-t-num">${min}</text><text x="${cx + r - th / 2}" y="${cy + 4}" dy="12" text-anchor="middle" class="ds-t-num">${max}</text></svg>`;
   return `<div class="ds-score">${svg}<div class="ds-score__value">${has ? esc(score) : '–'}</div><div class="ds-score__band">${has ? esc(band.label) : 'Not scored'}</div></div>`;
@@ -335,4 +335,83 @@ export function checkRow(opts) {
   return `<details class="ds-check"><summary><span class="ds-check__title">${esc(title)}<span class="ds-check__why">${esc(oneLine)}</span></span>
 <span class="ds-check__side">${side}${badge(status)}<svg class="ds-check__chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
 ${insight({ ...opts, headingLevel: 4 })}</details>`;
+}
+
+// ---------- DOM variants, for pages where innerHTML is not allowed (Trusted Types, client-side rendering) ----------
+// Same markup and classes as badge(), insight() and checkRow(), built with createElement and textContent only.
+
+const el = (doc, tag, cls, text) => {
+  const n = doc.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+};
+const proseNode = (doc, v) => {
+  if (!Array.isArray(v)) return el(doc, 'p', '', v);
+  const ul = el(doc, 'ul');
+  for (const x of v) ul.appendChild(el(doc, 'li', '', x));
+  return ul;
+};
+
+/** badge() as a DOM node. */
+export function badgeNode(doc, status, label) {
+  if (!STATUSES.includes(status)) throw new Error(`design/charts: unknown status "${status}"`);
+  return el(doc, 'span', `ds-badge ds-badge--${status}`, label ?? STATUS_LABEL[status]);
+}
+
+/** insight() as a DOM node. Same required fields: found, why and todo. */
+export function insightNode(doc, { id: iid, status = 'info', title, found, why, todo, evidence, owner, effort, tags = [], headingLevel = 3 }) {
+  const missing = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+  if (!title) throw new Error('design/insight: title is required');
+  if (missing(found)) throw new Error(`design/insight "${title}": "found" (what we saw) is required`);
+  if (missing(why)) throw new Error(`design/insight "${title}": "why" (why it matters) is required`);
+  if (missing(todo)) throw new Error(`design/insight "${title}": "todo" (what to do) is required`);
+  if (!STATUSES.includes(status)) throw new Error(`design/charts: unknown status "${status}"`);
+  const art = el(doc, 'article', `ds-insight ds-insight--${status}`);
+  const head = el(doc, 'div', 'ds-insight__head');
+  head.appendChild(badgeNode(doc, status));
+  for (const t of tags.filter(Boolean)) head.appendChild(el(doc, 'span', `ds-tag ds-tag--${t}`, t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)));
+  if (iid) head.appendChild(el(doc, 'span', 'ds-insight__id', iid));
+  head.appendChild(el(doc, `h${headingLevel}`, 'ds-insight__title', title));
+  art.appendChild(head);
+  const body = el(doc, 'div', 'ds-insight__body');
+  for (const [cls, label, v] of [['found', 'What we found', found], ['why', 'Why it matters', why], ['do', 'What to do', todo]]) {
+    const part = el(doc, 'div', `ds-insight__part ds-insight__part--${cls}`);
+    part.appendChild(el(doc, 'span', 'ds-insight__label', label));
+    part.appendChild(proseNode(doc, v));
+    body.appendChild(part);
+  }
+  art.appendChild(body);
+  const foot = el(doc, 'div', 'ds-insight__foot');
+  const kv = (k, v) => { const s = el(doc, 'span', '', `${k} `); s.appendChild(el(doc, 'b', '', v)); foot.appendChild(s); };
+  if (owner) kv('Owner', owner);
+  if (effort) kv('Effort', effort);
+  if (evidence) {
+    if (evidence.href && safeHref(evidence.href)) { const a = el(doc, 'a', '', evidence.label || 'Evidence'); a.setAttribute('href', evidence.href); foot.appendChild(a); }
+    else foot.appendChild(el(doc, 'span', '', evidence.label || evidence));
+  }
+  if (foot.childNodes.length) art.appendChild(foot);
+  return art;
+}
+
+/** checkRow() as a DOM node. side is an optional Node (for example a meter you built). */
+export function checkRowNode(doc, opts) {
+  const { title, why, status = 'info', side } = opts;
+  const det = el(doc, 'details', 'ds-check');
+  const sum = el(doc, 'summary');
+  const t = el(doc, 'span', 'ds-check__title', title);
+  t.appendChild(el(doc, 'span', 'ds-check__why', Array.isArray(why) ? why[0] : why));
+  const s = el(doc, 'span', 'ds-check__side');
+  if (side) s.appendChild(side);
+  s.appendChild(badgeNode(doc, status));
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'ds-check__chev'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(NS, 'path');
+  for (const [k, v] of [['d', 'M6 3l5 5-5 5'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) path.setAttribute(k, v);
+  svg.appendChild(path); s.appendChild(svg);
+  sum.appendChild(t); sum.appendChild(s);
+  det.appendChild(sum);
+  det.appendChild(insightNode(doc, { ...opts, headingLevel: 4 }));
+  return det;
 }
