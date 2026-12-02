@@ -204,10 +204,10 @@ The master data step reaches its target through five calls (`src/adapter.js`); `
 extract, the staging run and its read-back check, the people scope gate, the reject rules and the stops. So a
 second target is added by writing those five calls against staged (blueprint) columns and nothing else. A test
 shows it with a made-up in-memory target: the same staged rows load into it, a second run skips every row, a row
-refused at staging never reaches its `apply`, and no worker reaches it without a signed-off people scope. An
+refused at staging never reaches its `apply`, and no worker is loaded into it without a signed-off people scope. An
 adapter missing a call is refused with `adapter_incomplete`. A target other than Business Central runs through
 staging only: on any other route the run stops with `target_needs_staging` before anything is read. The people
 scope sign-off names its recipient (`target` in the scope, Business Central when absent, and part of the signed
 scope id), so worker data stops with `people_scope_names_another_target` when the sign-off is for a different
-target. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
+target. Another target is not handed worker rows even on a dry run unless the scope names it. The name is the adapter's own, so an adapter is reviewed code in this repo, never something a run file can choose; the commands pass none. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
 five calls next.

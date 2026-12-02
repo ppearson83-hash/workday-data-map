@@ -159,8 +159,9 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     if (entities && !entities.includes(e.id)) continue;
     // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
     if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
-    // The sign-off names who receives the worker data: it does not carry over to another target.
-    if (apply && isPersonEntity(e, cfg.people_scope || {}) && scopeTarget(cfg.people_scope) !== targetName) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'people_scope_names_another_target'; return report; }
+    // The sign-off names who receives the worker data: it does not carry over to another target. Another target
+    // is not shown worker rows even on a dry run unless the scope names it.
+    if ((apply || custom) && isPersonEntity(e, cfg.people_scope || {}) && scopeTarget(cfg.people_scope) !== targetName) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'people_scope_names_another_target'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.

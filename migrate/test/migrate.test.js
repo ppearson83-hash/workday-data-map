@@ -745,6 +745,8 @@ test('a second target needs only an adapter of five calls: the same staged rows 
   // The Business Central sign-off does not carry over: the committed scope names Business Central, not this target.
   const elsewhere = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other, apply: true });
   assert.deepEqual([elsewhere.status, elsewhere.reason, calls, store.employee.size], ['stopped', 'people_scope_names_another_target', ['plan:employee'], 2]);
+  const peek = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other });
+  assert.deepEqual([peek.reason, calls], ['people_scope_names_another_target', ['plan:employee']]);
   // Nor does a sign-off for another target open Business Central: the default target stops the same way, before any read.
   const quiet = fakeBc(); const qbc = client(quiet); let opened = 0; qbc.useCompany = async () => { opened++; };
   const wrong = await masters({ bc: qbc, wd: {} }, { ...cfg, entities: [inline('employee', people)] }, { via: 'staging', stage, apply: true });
