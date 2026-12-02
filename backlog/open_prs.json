@@ -70,5 +70,11 @@
   "title": "HR-023: awkward cases in the core seed (leaver, rehire, two jobs, pre-hire, part-time, delegation)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/278"
+ },
+ {
+  "number": 280,
+  "title": "SEC-039: a 'private' publish decision for raw source exports",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
  }
 ]
