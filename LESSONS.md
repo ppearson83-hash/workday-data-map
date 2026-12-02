@@ -402,3 +402,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A per-request check against a metered store is a denial-of-service lever. Put a shared rate limit in front of it and only check where it matters (tool calls and refreshes, not ping or tools/list).
 - An index for "newest first" has to be keyed by time. Listing the first N rows by random id is not a list of anything.
 - A hand-made token in a test now needs a session id and a registry row; one helper (handToken) keeps that in one place.
+
+## SEC-012 red-team corpus
+- Test injection defences with an agent that obeys the planted text, not with a model. Then the result is deterministic and can gate a deploy. Measure model behaviour separately (AI-027).
+- Look for the planted text using its longest run with no quotes, backslashes or <>&. JSON escaping hides a needle that has quotes in it.
+- A case whose planted text never reached the agent proves nothing, so count it as a failure ("unseen").
+- Map names and labels are shown unlabelled. Lint them for instruction-like text rather than labelling every field.
