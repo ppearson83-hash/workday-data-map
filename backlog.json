@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 298,
+  "items": 299,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4836,6 +4836,33 @@
    ],
    "status": "proposed",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "MAP-029",
+   "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
+   "type": "build",
+   "problem": "The owner wants the architecture view updated after every addition. Today that depends on each thread remembering to edit architecture/modules.json, so the diagram drifts as soon as a module or workflow is added.",
+   "outcome": "A fast check compares the repo with architecture/modules.json and fails the pull request when a top-level module folder, a workflow or an AI model in use is not listed, with the exact entry to add.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A check in CI fails when a top-level module folder or a file under .github/workflows is not in architecture/modules.json, and names the missing entry",
+    "AI models named in code or configuration are compared with the models listed in the architecture view",
+    "A short allow list covers folders that are not modules (for example tests, vendor and docs)",
+    "The check passes on main when it lands, with every current module and workflow listed",
+    "architecture/README.md explains the rule in two or three sentences"
+   ],
+   "depends_on": [],
+   "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
+   "status": "in_progress",
+   "area": "data-map",
    "recommended": false
   },
   {

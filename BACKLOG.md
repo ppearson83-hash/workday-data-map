@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-298 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+299 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -251,6 +251,24 @@ P1 · value 5 · effort M · explore · status done
 - [ ] README states which operations are covered, and that field lists describe the published interface, not what a given tenant has configured.
 
 Personas: cio, cfo. From wishes: CIO-20. Depends on: MAP-002, MAP-004, FIN-002. Evidence: finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)
+
+### MAP-029 Fail CI when a new module folder, workflow or AI model is missing from the architecture view
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** The owner wants the architecture view updated after every addition. Today that depends on each thread remembering to edit architecture/modules.json, so the diagram drifts as soon as a module or workflow is added.
+
+**Outcome.** A fast check compares the repo with architecture/modules.json and fails the pull request when a top-level module folder, a workflow or an AI model in use is not listed, with the exact entry to add.
+
+**Acceptance criteria**
+
+- [ ] A check in CI fails when a top-level module folder or a file under .github/workflows is not in architecture/modules.json, and names the missing entry
+- [ ] AI models named in code or configuration are compared with the models listed in the architecture view
+- [ ] A short allow list covers folders that are not modules (for example tests, vendor and docs)
+- [ ] The check passes on main when it lands, with every current module and workflow listed
+- [ ] architecture/README.md explains the rule in two or three sentences
+
+Personas: cio, caio. From wishes: . Depends on: nothing. Evidence: Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175
 
 ### MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist
 
