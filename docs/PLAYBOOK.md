@@ -15,7 +15,7 @@ The first run took about two hours of wall-clock time, with the owner mostly ans
 | Access to **Workday's public docs** | Business processes, web services, security domains | Every fact keeps a `source` tag: catalog, workday_docs, public_api_directory, tenant or inferred. |
 | A **GitHub** account and a private repo | Version history; triggers deploys | An agent can create it in your browser; you sign in. |
 | A **Cloudflare** account (we started on Vercel) | Free static hosting plus Workers for the MCP endpoints | Free plan: no deploy cap, 10 ms CPU and 50 outbound calls per request. Vercel's free plan capped deployments per day and stalled merges; see `docs/HOSTING.md`. Either way the URL is public, so keep tenant data off the site. |
-| A **browser you are signed in to** (Chrome with the Claude extension) | Agents read the tenant UI, create the repo, set up Vercel and the API client through computer use | You type passwords, verification codes and secrets yourself; agents never do. |
+| A **browser you are signed in to** (Chrome with the Claude extension) | Agents read the tenant UI, create the repo, set up hosting and the API client through computer use | You type passwords, verification codes and secrets yourself; agents never do. |
 | An **AI workspace that can run parallel threads** (a coordinator session plus work threads, here Claude projects) | Research and build in parallel | Shared project memory and a shared files folder between threads. |
 | Optional: a Workday **developer console** API client | Live, read-only tenant queries from your own MCP | Development tenants use authorization-code clients from the developer console. |
 
@@ -112,7 +112,7 @@ tenant (read) ──┘                               │
 Paste and adapt. Replace the angle-bracket parts.
 
 **Kick-off (to the coordinator)**
-> Here is a data catalog export from our <ERP> and a demo tenant I'm signed in to in Chrome. Build a map of data → business process → API → security group, hosted free on Vercel with Parquet and DuckDB-WASM. The goal is a blueprint for a free-to-run <HR/Finance/PSA> system, designed AI-native rather than copied. Rules: read-only tenant access, metadata only on the public site, keep a lessons-learned log that every thread writes to, and use parallel agents for research.
+> Here is a data catalog export from our <ERP> and a demo tenant I'm signed in to in Chrome. Build a map of data → business process → API → security group, hosted on a free static host (we use Cloudflare Workers) with Parquet and DuckDB-WASM. The goal is a blueprint for a free-to-run <HR/Finance/PSA> system, designed AI-native rather than copied. Rules: read-only tenant access, metadata only on the public site, keep a lessons-learned log that every thread writes to, and use parallel agents for research.
 
 **Research thread (one per domain)**
 > Build the <domain> knowledge base following kb/kb-contract.md. Cover data model (tables, columns, relationships), business processes with steps and approving groups, API operations mapped to tables and processes, and security domains and groups. Tag every fact with its source (catalog, workday_docs, public_api_directory, tenant, inferred). Validate with `python3 -m kb.validate <kb folder>` before handing over. Record lessons.
