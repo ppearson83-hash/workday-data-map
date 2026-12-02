@@ -764,33 +764,62 @@ test('a second target needs only an adapter of five calls: the same staged rows 
 test('verify compares every loaded record field by field and finds a person by name hash, printing no value', async () => {
   const { masters, loadConfig } = await import('../src/run.js');
   const { verify, nameHash } = await import('../src/verify.js');
-  const { publicCopy } = await import('../cli.mjs');
+  const { publicCopy, run } = await import('../cli.mjs');
   const fake = fakeBc(); const bc = client(fake, { write: true }); const cfg = loadConfig();
+  const long = 'Maximiliana-Alexandrina-Josephine-Marie';   // longer than the 30 characters the target keeps
   const people = [{ employeeID: '31001', legalName_FirstName: 'Ada', legalName_LastName: 'Lin', businessTitle: 'Planner', hireDate: '2020-03-02', activeStatus: true },
-    { employeeID: '31002', legalName_FirstName: 'Bo', legalName_LastName: 'Ng', activeStatus: false, terminationDate1: '2021-05-31' }];
-  const one = { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'employee'), source: { kind: 'inline', rows: people } }] };
+    { employeeID: '31002', legalName_FirstName: 'Bo', legalName_LastName: 'Ng', activeStatus: false, terminationDate1: '2021-05-31' },
+    { employeeID: '31003', legalName_FirstName: long, legalName_LastName: 'Okoro', activeStatus: true },
+    { employeeID: '31004', legalName_FirstName: 'Bo', legalName_LastName: 'Ng', activeStatus: true }];
+  const emp = cfg.entities.find(x => x.id === 'employee');
+  const one = { ...cfg, entities: [{ ...emp, source: { kind: 'inline', rows: people } }] };
   assert.equal(nameHash('  ADA   Lin '), nameHash('Ada Lin'));
+  assert.notEqual(nameHash('Ada Lin', 'k1'), nameHash('Ada Lin'));
   // Before the load every record is missing and the person is in the source only.
   const before = await verify({ bc, wd: {} }, one, { person: nameHash('Ada Lin') });
-  assert.deepEqual([before.status, before.steps[0].records.missing_in_target, before.steps[0].person], ['fail', 2, { in_source: 1, in_target: 0, same_record: false, every_field_equal: null }]);
+  assert.deepEqual([before.status, before.steps[0].records.missing_in_target, before.steps[0].person], ['fail', 4, { in_source: 1, in_target: 0, every_compared_field_equal: false, same_name_only_in_target: 0, status: 'fail' }]);
   assert.equal((await masters({ bc, wd: {} }, one, { apply: true })).status, 'ok');
   const writes = fake.writes().length;
-  const after = await verify({ bc, wd: {} }, one, { person: nameHash('ada lin') });
+  const ro = client(fake);   // a read-only client is all verify needs
+  const after = await verify({ bc: ro, wd: {} }, one, { person: nameHash('ada lin') });
   assert.deepEqual([after.status, after.steps[0].records, after.steps[0].person],
-    ['pass', { source: 2, rejected: 0, in_target: 2, missing_in_target: 0, every_field_equal: 2, with_a_difference: 0, only_in_target: 0 }, { in_source: 1, in_target: 1, same_record: true, every_field_equal: true }]);
-  assert.deepEqual([after.steps[0].fields.surname, after.steps[0].fields.jobTitle], [{ same: 2, different: 0, not_held_by_target: 0 }, { same: 1, different: 0, not_held_by_target: 0 }]);
-  // A change in the target after the load shows as one field on one record, and the named person no longer matches.
+    ['pass', { source_rows: 4, source: 4, rejected: 0, in_target: 4, missing_in_target: 0, every_compared_field_equal: 4, with_a_difference: 0, only_in_target: 0 }, { in_source: 1, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' }]);
+  assert.deepEqual([after.steps[0].fields.surname, after.steps[0].fields.jobTitle], [{ same: 4, different: 0, not_compared: 0 }, { same: 1, different: 0, not_compared: 0 }]);
+  // A name the target had to shorten is still found by its full name; two people with one name are each checked.
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash(`${long} Okoro`) })).steps[0].person, { in_source: 1, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Bo Ng') })).steps[0].person, { in_source: 2, in_target: 2, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  // With a key, only the keyed hash finds anyone.
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin', 'k1'), nameKey: 'k1' })).steps[0].person.status, 'pass');
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin'), nameKey: 'k1' })).steps[0].person.in_source, 0);
+  // A change in the target shows as one field on one record. The person's own verdict fails, inside the step only.
   fake.db.employees.find(r => r.number === '31001').jobTitle = 'Someone else';
-  const drift = await verify({ bc, wd: {} }, one, { person: nameHash('Ada Lin') });
-  assert.deepEqual([drift.status, drift.steps[0].records.with_a_difference, drift.steps[0].fields.jobTitle.different, drift.steps[0].person.every_field_equal], ['fail', 1, 1, false]);
-  // Someone who is not there, a record only the target holds, and a name passed instead of a hash.
+  const drift = await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin') });
+  assert.deepEqual([drift.status, drift.steps[0].records.with_a_difference, drift.steps[0].fields.jobTitle.different, drift.steps[0].person.status], ['fail', 1, 1, 'fail']);
+  // A load through staging sends no job title, so that route does not compare it; a create-only field is left alone too.
+  const staged = await verify({ bc: ro, wd: {} }, one, { via: 'staging', person: nameHash('Ada Lin') });
+  assert.deepEqual([staged.status, staged.steps[0].fields.jobTitle, staged.steps[0].person.status], ['pass', { same: 0, different: 0, not_compared: 1 }, 'pass']);
+  const fixed = { ...cfg, entities: [{ ...emp, target: { ...emp.target, create_only: ['jobTitle'] }, source: { kind: 'inline', rows: people } }] };
+  assert.equal((await verify({ bc: ro, wd: {} }, fixed)).status, 'pass');
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { via: 'sideways' }), e => e.code === 'unknown_route');
+  // Someone who is not there does not change the overall status: a guessed hash cannot be confirmed from a public log.
+  fake.db.employees.find(r => r.number === '31001').jobTitle = 'Planner';
   fake.db.employees.push({ id: 'x', number: '39999', givenName: 'Old', surname: 'Entry' });
-  const absent = await verify({ bc, wd: {} }, one, { person: nameHash('No Body') });
-  assert.deepEqual([absent.steps[0].person.in_source, absent.steps[0].person.in_target, absent.steps[0].records.only_in_target], [0, 0, 1]);
-  await assert.rejects(verify({ bc, wd: {} }, one, { person: 'Ada Lin' }), e => e.code === 'person_not_a_hash');
-  assert.equal((await verify({ bc, wd: {} }, one, { entities: ['nope'] })).reason, 'no_such_entity');
-  // It writes nothing, and neither the report nor its public copy holds a name, a title or the hash.
+  const absent = await verify({ bc: ro, wd: {} }, one, { person: nameHash('No Body') });
+  assert.deepEqual([absent.steps[0].person, absent.steps[0].records.only_in_target, absent.status], [{ in_source: 0, in_target: 0, every_compared_field_equal: null, same_name_only_in_target: 0, status: 'fail' }, 1, 'pass']);
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Old Entry') })).steps[0].person.same_name_only_in_target, 1);
+  // A name instead of a hash, the hash of nothing, an entity with no names, an unknown entity.
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: 'Ada Lin' }), e => e.code === 'person_not_a_hash' && !/Ada/.test(e.message));
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: nameHash('') }), e => e.code === 'person_not_a_hash');
+  const cust = { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'customer'), source: { kind: 'inline', rows: [] } }] };
+  assert.equal((await verify({ bc: ro, wd: {} }, cust, { entities: ['customer'], person: nameHash('Ada Lin') })).reason, 'person_needs_an_entity_with_names');
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { entities: ['nope'] })).reason, 'no_such_entity');
+  // It writes nothing, and neither the report nor its public copy holds a name, a title, a number or the hash.
   assert.equal(fake.writes().length, writes);
   const text = JSON.stringify(drift) + JSON.stringify(publicCopy(drift));
   for (const v of ['Ada', 'Lin', 'Planner', 'Someone', '31001', nameHash('Ada Lin')]) assert.equal(text.includes(v), false, v);
+  assert.equal(JSON.stringify(publicCopy(drift)).includes('person'), false);
+  // name-hash is for a person's own machine and needs a name.
+  assert.deepEqual(await run('name-hash', { name: 'Ada Lin' }, {}), { status: 'ok', keyed: false, person: nameHash('Ada Lin') });
+  assert.equal((await run('name-hash', { name: 'Ada Lin' }, { MIGRATE_NAME_KEY: 'k1' })).person, nameHash('Ada Lin', 'k1'));
+  for (const [args, env] of [[{ name: 'Ada Lin' }, { GITHUB_ACTIONS: 'true' }], [{ name: 'Ada Lin' }, { MIGRATE_SEAL_DIR: '/tmp/x' }], [{ name: true }, {}], [{}, {}]]) await assert.rejects(run('name-hash', args, env), e => e.code === 'name_hash_is_local_only');
 });

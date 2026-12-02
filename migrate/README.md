@@ -191,15 +191,30 @@ different sha256 values for the same rows. Compare hashes only between runs buil
 
 ## Checking a load field by field (INT-030)
 
-`verify` reads the source rows and the target's records and compares them field by field. It writes nothing.
-For each entity (employees unless `--entities` says otherwise) the report counts records in the source, in the
-target, missing, equal on every field, with a difference, and held only by the target, then per field how many
-are the same, different, or not a field the target returns. It passes only when nothing is missing or different.
+`verify` reads the source rows and the target's records and compares them field by field. It writes nothing
+and always runs on a read-only client, whatever flags it is given. For each entity (employees unless
+`--entities` says otherwise) the report counts records in the source, in the target, missing, equal on every
+compared field, with a difference, and held only by the target, then per field how many are the same, different
+or not compared. It passes only when nothing is missing, different or rejected.
 
-To ask "is this person there?", pass `--person` with a hash of their name, never the name: a request file is
-public. `node migrate/cli.mjs name-hash --name "Given Family"` prints the hash on your own machine (lower case,
-single spaces, sha256). The report then says whether that name is in the source, in the target, on the same
-record, and equal on every field. No name, number or field value appears in the report.
+What is compared is what a load would write and could still correct, so `verify` and a dry run agree: a field
+the source leaves empty is not sent and so not compared (a value the target holds there is not a difference), a
+field written only on create is left alone, and a field the target does not return is not compared. After a
+load made through staging, pass `--via staging`: that route sends only the fields staging holds (no job title).
+
+To ask "is this person there?", pass `--person` with a hash of their name, never the name, because a request
+file is public. `node migrate/cli.mjs name-hash --name "Given Family"` prints the hash on your own machine and
+refuses to run in GitHub Actions. The name is matched as the source holds it and as it was sent (so a name the
+target shortened is still found), in lower case with single spaces; accents and punctuation count, so `Zoë` is
+not `Zoe`. Each person with that name is checked on their own record. The step then says how many are in the
+source, how many of those are in the target, whether every compared field is equal, and whether the target
+holds the name on some other record.
+
+The hash keeps a name out of plain sight; it is not secret. Without a key anyone can test a list of names
+against it, so two things hold. The answer about the person lives only inside the step, which the public log
+never prints (it shows the mode, the number of steps and the overall status, and that status is about the
+records alone). And on a real tenant set `MIGRATE_NAME_KEY` in the settings and on your own machine: the hash
+is then keyed, and a name list is no use without the key. No name, number or field value appears in the report.
 
 ## Target adapters (INT-029)
 

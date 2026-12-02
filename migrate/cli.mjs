@@ -33,8 +33,12 @@ export async function run(command, args, env = process.env) {
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
   const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
-  if (command === 'name-hash') return { status: 'ok', person: nameHash(args.name || '') };
-  const c = clients(env, { write });
+  // name-hash is for a person's own machine: a request file is public, so a name must never arrive that way.
+  if (command === 'name-hash') {
+    if (env.GITHUB_ACTIONS || env.MIGRATE_SEAL_DIR || typeof args.name !== 'string' || !args.name.trim()) { const err = new Error('name-hash runs locally with --name "Given Family"'); err.code = 'name_hash_is_local_only'; throw err; }
+    return { status: 'ok', keyed: !!env.MIGRATE_NAME_KEY, person: nameHash(args.name, env.MIGRATE_NAME_KEY) };
+  }
+  const c = clients(env, { write: write && command !== 'verify' });
   switch (command) {
     case 'check': return check(c);
     case 'inspect': return inspect(c, { samples: !!args.samples });
@@ -44,7 +48,7 @@ export async function run(command, args, env = process.env) {
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
-    case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person });
+    case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }
