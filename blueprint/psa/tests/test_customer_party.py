@@ -1,15 +1,21 @@
-"""PSA-020: every PSA customer is one core party, and PSA and Finance join on the party id.
+"""PSA-020 and PSA-021: every PSA customer is one core party. PSA keys point at core party, psa.customer is gone,
+the PSA-only account fields are in customer_account, and PSA and Finance join on the party id.
 
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/psa/tests/test_customer_party.py -q
 Skipped when no Postgres server answers.
 """
 import os
+import shutil
 import subprocess
+import tempfile
 
 import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+PSA = os.path.join(ROOT, 'blueprint', 'psa')
 DB = f'psa_party_test_{os.getpid()}'
+KEYS = [('customer_contract', 'customer_id'), ('customer_contract', 'bill_to_customer_id'), ('opportunity', 'customer_id'),
+        ('project', 'customer_id'), ('invoice', 'customer_id')]
 
 
 def _server_answers():
@@ -23,6 +29,11 @@ def sh(*cmd):
     return subprocess.run(cmd, capture_output=True, text=True, check=True)
 
 
+def query(db):
+    return lambda sql: sh('psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', db,
+                          '-c', 'set search_path = psa, public', '-c', sql).stdout.strip()
+
+
 @pytest.fixture(scope='module')
 def q():
     sh('dropdb', '--if-exists', DB)
@@ -31,8 +42,7 @@ def q():
         for script in ('core/migrate.sh', 'psa/migrate.sh', 'psa/seed.sh'):
             sh('bash', os.path.join(ROOT, 'blueprint', script), '-d', DB)
         sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', os.path.join(ROOT, 'blueprint', 'finance', 'schema.sql'))
-        yield lambda sql: sh('psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', DB,
-                             '-c', 'set search_path = psa, public', '-c', sql).stdout.strip()
+        yield query(DB)
     finally:
         subprocess.run(['dropdb', '--if-exists', DB], capture_output=True)
 
@@ -40,62 +50,79 @@ def q():
 pytestmark = pytest.mark.skipif(not _server_answers(), reason='needs a Postgres server (psql could not connect)')
 
 
-def test_every_customer_maps_to_exactly_one_customer_party(q):
-    assert q("select count(*) from customer where party_id is null") == '0'
-    assert q("select count(*) = count(distinct party_id) from customer") == 't'
-    assert q("select count(*) from customer c join party p on p.id = c.party_id "
-             "where 'customer' = any(p.roles) and p.name = c.name and p.status = c.status") == q("select count(*) from customer")
-    assert q("select count(*) from customer") == '6'
+def test_no_psa_key_points_at_psa_customer_and_the_table_is_gone(q):
+    assert q("select to_regclass('psa.customer') is null") == 't'
+    assert q("select count(*) from pg_constraint k join pg_class c on c.oid = k.confrelid "
+             "where k.contype = 'f' and c.relname = 'customer'") == '0'
+    for t, c in KEYS:
+        assert q(f"select k.confrelid::regclass::text from pg_constraint k join pg_attribute a "
+                 f"on a.attrelid = k.conrelid and a.attnum = k.conkey[1] "
+                 f"where k.conrelid = 'psa.{t}'::regclass and k.contype = 'f' and a.attname = '{c}'") == 'party', (t, c)
+
+
+def test_every_seeded_customer_is_a_customer_party_with_an_account(q):
+    assert q("select count(*) from v_customer") == '6'
+    assert q("select count(*) from v_customer where category is null or billing_email is null") == '0'
+    assert q("select count(*) from customer_account a join party p on p.id = a.party_id where 'customer' = any(p.roles)") == '6'
+    for t, c in KEYS:
+        assert q(f"select count(*) from {t} x left join party p on p.id = x.{c} where x.{c} is not null "
+                 f"and (p.id is null or not 'customer' = any(p.roles))") == '0', (t, c)
 
 
 def test_a_project_and_a_finance_invoice_join_on_the_party_id(q):
     q("insert into document (doc_type, company_id, party_id, number, doc_date, currency, total, created_by_type) "
-      "select 'customer_invoice', p.company_id, c.party_id, 'INV-0001', date '2026-11-30', 'GBP', 1000, 'human' "
-      "from project p join customer c on c.id = p.customer_id where p.code = 'PRJ-001'")
-    got = q("select p.code || ' ' || d.number from project p join customer c on c.id = p.customer_id "
-            "join document d on d.party_id = c.party_id and d.doc_type = 'customer_invoice' order by 1")
+      "select 'customer_invoice', p.company_id, p.customer_id, 'INV-0001', date '2026-11-30', 'GBP', 1000, 'human' "
+      "from project p where p.code = 'PRJ-001'")
+    got = q("select p.code || ' ' || d.number from project p "
+            "join document d on d.party_id = p.customer_id and d.doc_type = 'customer_invoice' order by 1")
     # Northwind's four projects all reach the invoice through the one party, and no other project does.
     assert got.split('\n') == ['PRJ-001 INV-0001', 'PRJ-002 INV-0001', 'PRJ-003 INV-0001', 'PRJ-004 INV-0001']
 
 
-def test_party_fields_follow_psa_edits_and_a_new_customer_gets_its_party(q):
-    q("update customer set name = 'Northwind Retail Group', payment_terms_days = 45 where name = 'Northwind Retail'")
-    assert q("select p.name || ' ' || p.payment_terms_days from customer c join party p on p.id = c.party_id "
-             "where c.name = 'Northwind Retail Group'") == 'Northwind Retail Group 45'
-    q("insert into customer (name, status) values ('Orchid Foods', 'prospect')")
-    assert q("select p.roles::text || ' ' || p.status || ' ' || left(p.party_number, 3) from customer c join party p on p.id = c.party_id "
-             "where c.name = 'Orchid Foods'") == '{customer} prospect C-P'
-    # An existing Finance party (a supplier) can become a PSA customer: it keeps its values and roles and gains
-    # customer; the customer takes the party's values, and a blocked party stays blocked.
-    pid = q("insert into party (party_number, name, roles, status, tax_id, payment_terms_days) "
-            "values ('S-000900', 'Heron Print Ltd', '{supplier}', 'blocked', 'GB123', 60) returning id").split('\n')[0]
-    q(f"insert into customer (name, party_id, payment_terms_days) values ('Heron Print', '{pid}', 30)")
-    assert q(f"select roles::text || ' ' || status || ' ' || tax_id || ' ' || payment_terms_days || ' ' || name from party where id = '{pid}'") \
-        == '{supplier,customer} blocked GB123 60 Heron Print Ltd'
-    assert q(f"select name || ' ' || status || ' ' || payment_terms_days from customer where party_id = '{pid}'") == 'Heron Print Ltd inactive 60'
-    q(f"update customer set status = 'active', notes = 'x' where party_id = '{pid}'")
-    assert q(f"select status from party where id = '{pid}'") == 'blocked'
+def test_seeding_again_adds_no_parties_or_accounts(q):
+    before = q("select (select count(*) from party) || ' ' || (select count(*) from customer_account)")
+    sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', os.path.join(PSA, 'seed', 'seed.sql'))
+    assert q("select (select count(*) from party) || ' ' || (select count(*) from customer_account)") == before
 
 
-def test_a_finance_edit_is_not_undone_and_the_party_cannot_be_swapped(q):
-    pid = q("select party_id from customer where name = 'Bluefin Insurance'")
-    q(f"update party set payment_terms_days = 60 where id = '{pid}'")
-    q("update customer set category = 'insurance', name = 'Bluefin Insurance plc' where name = 'Bluefin Insurance'")
-    assert q(f"select name || ' ' || payment_terms_days from party where id = '{pid}'") == 'Bluefin Insurance plc 60'
-    for new in ('null', "(select id from party where party_number = 'S-000900')"):
-        r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', 'set search_path = psa, public',
-                            '-c', f"update customer set party_id = {new} where party_id = '{pid}'"], capture_output=True, text=True)
-        assert r.returncode != 0 and 'cannot change' in r.stderr, r.stderr
-    # The writer cannot be pointed at a party its customer does not name.
-    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', 'set search_path = psa, public', '-c',
-                        "select customer_party_write('update', row(c.id, c.name, c.status, c.category, c.default_currency, c.payment_terms_days, "
-                        "c.billing_email, c.billing_address, c.tax_id, c.notes, c.attributes, c.created_at, c.updated_at, "
-                        "(select id from party where party_number = 'S-000900'))::customer, '{name}') from customer c limit 1"],
-                       capture_output=True, text=True)
-    assert r.returncode != 0 and 'does not name party' in r.stderr, r.stderr
+def test_migration_0008_carries_a_database_seeded_before_it_with_no_orphans():
+    """Migrate to 0007, load the seed as it was then (customers in psa.customer), then apply 0008."""
+    db = DB + '_upgrade'
+    sh('dropdb', '--if-exists', db)
+    sh('createdb', db)
+    tmp = tempfile.mkdtemp()
+    try:
+        q = query(db)
+        sh('bash', os.path.join(ROOT, 'blueprint', 'core', 'migrate.sh'), '-d', db)
+        os.mkdir(os.path.join(tmp, 'migrations'))
+        shutil.copy(os.path.join(PSA, 'migrate.sh'), tmp)
+        for f in sorted(os.listdir(os.path.join(PSA, 'migrations'))):
+            if f[:4].isdigit() and f[:4] < '0008':
+                shutil.copy(os.path.join(PSA, 'migrations', f), os.path.join(tmp, 'migrations'))
+        sh('bash', os.path.join(tmp, 'migrate.sh'), '-d', db)
+        sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', os.path.join(PSA, 'tests', 'fixtures', 'seed_before_0008.sql'))
+        # A contract billed to another customer and an opportunity, so every re-pointed key holds a value.
+        q("update customer_contract set bill_to_customer_id = (select id from customer where name = 'Kestrel Energy') "
+          "where contract_number = (select min(contract_number) from customer_contract)")
+        before = q("select c.party_id || ' ' || c.category || ' ' || c.billing_email from customer c order by 1")
+        projects = q("select p.code || ' ' || c.party_id from project p join customer c on c.id = p.customer_id order by 1")
+        billed = q("select x.contract_number || ' ' || c.party_id from customer_contract x join customer c on c.id = x.bill_to_customer_id")
+        n = {t: q(f"select count(*) from {t}") for t in ('project', 'customer_contract', 'party')}
+        sh('bash', os.path.join(PSA, 'migrate.sh'), '-d', db)
+        assert q("select to_regclass('psa.customer') is null") == 't'
+        assert q("select a.party_id || ' ' || a.category || ' ' || a.billing_email from customer_account a order by 1") == before
+        assert q("select p.code || ' ' || p.customer_id from project p where p.customer_id is not null order by 1") == projects
+        assert q("select contract_number || ' ' || bill_to_customer_id from customer_contract where bill_to_customer_id is not null") == billed
+        assert {t: q(f"select count(*) from {t}") for t in n} == n
+        for t, c in KEYS:
+            assert q(f"select count(*) from {t} x where x.{c} is not null and not exists (select 1 from party p where p.id = x.{c})") == '0'
+    finally:
+        subprocess.run(['dropdb', '--if-exists', db], capture_output=True)
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
-def test_seeding_again_adds_no_parties(q):
-    before = q("select count(*) from party")
-    sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', os.path.join(ROOT, 'blueprint', 'psa', 'seed', 'seed.sql'))
-    assert q("select count(*) from party") == before
+def test_customer_accounts_are_deny_by_default_like_party(q):
+    # Row-level security is on and forced with no policy (SEC-005 adds them), so the application role reads nothing.
+    assert q("select relrowsecurity and relforcerowsecurity from pg_class where oid = 'psa.customer_account'::regclass") == 't'
+    assert q("set role core_app; select count(*) from psa.customer_account") == '0'
+    assert q("set role core_app; select count(*) from psa.v_customer") == '0'

@@ -82,14 +82,17 @@ from (values (1, 'Analyst', 95, 32), (2, 'Consultant', 130, 45), (3, 'Senior con
              (4, 'Engagement manager', 220, 85)) r(g, name, bill, cost)
 on conflict do nothing;
 
-insert into customer (id, name, status, category, default_currency, payment_terms_days, billing_email)
-select pg_temp.uid('customer', n), c.name, 'active', c.category, 'GBP', 30,
-       'accounts' || n || '@customer.invalid'
-from (values (1, 'Northwind Retail', 'retail'), (2, 'Bluefin Insurance', 'financial_services'),
-             (3, 'Meridian Health Trust', 'public_sector'), (4, 'Atlas Logistics', 'logistics'),
-             (5, 'Kestrel Energy', 'energy')) c(n, name, category)
--- not "on conflict": the customer's core party is written before a conflict is found (PSA-020), so skip existing rows
-where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', n));
+-- Customers are core parties with the customer role (PSA-021); their PSA account facts are in customer_account.
+insert into party (id, party_number, name, roles, status, default_currency, payment_terms_days)
+select pg_temp.uid('customer', c.n), 'C-P' || lpad(c.n::text, 6, '0'), c.name, array['customer'], 'active', 'GBP', 30
+from (values (1, 'Northwind Retail'), (2, 'Bluefin Insurance'), (3, 'Meridian Health Trust'), (4, 'Atlas Logistics'),
+             (5, 'Kestrel Energy'), (6, 'Acme Manufacturing')) c(n, name)
+on conflict do nothing;
+insert into customer_account (party_id, category, billing_email)
+select pg_temp.uid('customer', c.n), c.category, 'accounts' || c.n || '@customer.invalid'
+from (values (1, 'retail'), (2, 'financial_services'), (3, 'public_sector'), (4, 'logistics'), (5, 'energy'),
+             (6, 'manufacturing')) c(n, category)
+on conflict do nothing;
 
 insert into service_item (id, name, line_type, unit, unit_price, revenue_category)
 values (pg_temp.uid('service', 1), 'Consulting time', 'time_and_materials', 'hour', null, 'professional_services')
@@ -254,9 +257,7 @@ end $$;
 -- PSA-002 time entry. Consultant 1 (Alex Archer) also works on a second customer project, so free text has two
 -- projects to choose between, and every worker can book internal time to the internal project, which needs no
 -- assignment (a project with no customer is internal).
-insert into customer (id, name, status, category, default_currency, payment_terms_days, billing_email)
-select pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid'
-where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', 6));
+-- Acme Manufacturing (customer 6) is seeded with the other customers above.
 insert into project (id, code, name, company_id, customer_id, manager_person_id, org_unit_id, status, billing_type, currency,
                      start_date, end_date, budget_hours)
 values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.uid('customer', 6),

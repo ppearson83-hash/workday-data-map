@@ -575,20 +575,14 @@ psa,contract_line,status,internal,Business data with no personal detail beyond w
 psa,contract_line,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
-psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
-psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
-psa,customer,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
+psa,customer_account,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
+psa,customer_account,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,contract_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
