@@ -193,7 +193,7 @@
       "docs": "staging"
     },
     {
-      "id": "tenant_access", "layer": "foundation", "name": "Tenant access layer", "backlog": "tenant-health", "status": "in_review", "pr": 203,
+      "id": "tenant_access", "layer": "foundation", "section": "platform", "name": "Tenant access layer", "backlog": "tenant-health", "status": "in_review", "pr": 203,
       "summary": "The one place that holds the read-only rules for reading a Workday system, and the Python path that sends each read through the pull gate with a signed pull record.",
       "does": ["One rules file for WQL, REST GET, SOAP Get_ and report reads, checked by the live MCP and by Python", "Health checks read a Workday system only through it, through the pull gate", "Adoption note for the modules that still have their own client"],
       "paths": ["tenant_access"],
