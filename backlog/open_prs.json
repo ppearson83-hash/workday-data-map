@@ -64,11 +64,5 @@
   "title": "SEC-031: split person_sensitive into statutory and special-category tables",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
- },
- {
-  "number": 139,
-  "title": "Record the last owner decision (paid hosting plans)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/139"
  }
 ]
