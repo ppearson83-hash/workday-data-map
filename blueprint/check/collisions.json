@@ -14,7 +14,7 @@
  "synonyms": [
   {
    "concept": "Person or party",
-   "note": "The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee); PSA splits people (worker) from customers. PSA-001 points worker at person and employment; FIN-005 links worker payees to person.",
+   "note": "The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee). PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA customer stays until FIN-005 moves party into the core; FIN-005 links worker payees to person.",
    "sides": {
     "core": [
      {
@@ -50,23 +50,13 @@
     ],
     "psa": [
      {
-      "table": "worker",
+      "table": "worker_profile",
       "columns": [
-       "id",
-       "company_id",
-       "org_unit_id",
-       "manager_id",
-       "full_name",
-       "email",
-       "job_title",
-       "worker_type",
-       "location",
+       "employment_id",
        "weekly_capacity_hours",
        "cost_rate",
        "cost_currency",
-       "hire_date",
-       "end_date",
-       "active",
+       "location",
        "bio",
        "attributes",
        "created_at",
@@ -96,7 +86,7 @@
   },
   {
    "concept": "Approval task",
-   "note": "An approval or to-do step that a person or agent decides on. PSA approval_task maps onto the core bp_task (PSA-001, HR-003).",
+   "note": "An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).",
    "sides": {
     "core": [
      {
@@ -117,23 +107,6 @@
        "due_at",
        "decided_at",
        "created_at"
-      ]
-     }
-    ],
-    "psa": [
-     {
-      "table": "approval_task",
-      "columns": [
-       "id",
-       "entity_type",
-       "entity_id",
-       "step",
-       "assignee_id",
-       "status",
-       "ai_recommendation",
-       "decided_at",
-       "created_at",
-       "updated_at"
       ]
      }
     ]
