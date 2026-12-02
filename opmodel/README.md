@@ -49,7 +49,10 @@ python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
   matter: a pull's 90-day window may miss rarely run processes.
 - **Tenant group names** that `teams.json` does not hold go in `aliases.json` in the same private folder
   (`{"<tenant group>": "<team id>"}`), since those names are tenant data. The report lists every unclaimed group.
-- **Limit of a gated pull today.** The pull plan names no catalogue field for the routed group
-  (`event_record` has step and step type, not the group), and a gated read selects only plan fields. So a customer
-  pull gives which step types each process runs, and the who columns say not read, until security adds that field to
-  the plan and the staff notice. The demo capture includes the group.
+- **Gated pulls and the routed group (SEC-043).** Security approved reading the roles a step waits on
+  (`awaitingRoles`, plan field `event_record.awaiting_roles` in `security/pull_gate/source_fields.json`) at role
+  level only, with a line in the staff notice. The event shaper turns each role into a fixed code (manager,
+  hr_partner, finance_partner, employee, other) and never writes the label, so a shaped pull says which kind of
+  role each step waits on, not which team. Matching roles to the 24 teams from a customer pull needs a team code in
+  the shaper's vocabulary (next step, OPM-003); until then the overlay's team columns come from the demo capture,
+  which holds the group.

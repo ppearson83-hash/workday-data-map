@@ -7,6 +7,7 @@ import { sealCreds, openCreds, keyId } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility } from '../server.mjs';
+import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 
 const SEAL = 'k'.repeat(40);
@@ -74,6 +75,7 @@ class MemoryStore {
   }
   setDefault(id, by) { if (!this.rows.has(id)) return false; for (const r of this.rows.values()) r.is_default = r.id === id; this.log(id, 'made_default', by); return true; }
   remove(id, by) { if (!this.rows.delete(id)) return false; this.log(id, 'deleted', by); return true; }
+  isClaimed(h) { const e = this.used.get(h); return e !== undefined && e >= Math.floor(Date.now() / 1000); }
   claimState(h, exp) { const t = Math.floor(Date.now() / 1000); for (const [k, e] of this.used) if (e < t) this.used.delete(k); if (this.used.has(h)) return false; this.used.set(h, exp); return true; }
   history(limit = 30) { return this.hist.slice(-limit).reverse().map(({ seq, ...h }) => h); }
 }
@@ -151,7 +153,7 @@ test('Access: a valid owner token passes; everything else fails closed', async (
 test('the page answers 503 naming the missing settings, and 403 without Access', async () => {
   const r = await handleConnections({ method: 'GET', path: '/connections', headers: {} }, { CONNECTIONS_SEALING_KEY: 'short' });
   assert.equal(r.status, 503);
-  assert.deepEqual(connectionsConfig({ CONNECTIONS_SEALING_KEY: 'short' }).problems, ['CONNECTIONS_SEALING_KEY', 'ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'CONNECTIONS_OWNERS', 'TENANT_CONNECTIONS']);
+  assert.deepEqual(connectionsConfig({ CONNECTIONS_SEALING_KEY: 'short' }).problems, ['CONNECTIONS_SEALING_KEY', 'GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET', 'CONNECTIONS_GITHUB_OWNERS', 'ACCESS_TEAM_DOMAIN (or Cloudflare Access instead)', 'ACCESS_AUD (or Cloudflare Access instead)', 'CONNECTIONS_OWNERS (or Cloudflare Access instead)', 'TENANT_CONNECTIONS']);
   // the public sees a generic page; a verified owner is told which settings are missing
   assert.ok(!/CONNECTIONS_SEALING_KEY|ACCESS_AUD/.test(r.body));
   const t = setup();
@@ -704,4 +706,182 @@ test('a refresh-token connection whose person check never ran is not eligible', 
   const row = { method: 'refresh_token', status: 'ready', person_check: null, settings: JSON.stringify({ service_account: true }) };
   assert.equal(jobEligibility(row).eligible, false);
   assert.equal(jobEligibility({ ...row, person_check: 'not_worker' }).eligible, true);
+});
+
+// ---------------------------------------------------------------- GitHub sign-in (the free lock, no Zero Trust)
+const GH = { GITHUB_OAUTH_CLIENT_ID: 'Iv1.fakeclient01', GITHUB_OAUTH_CLIENT_SECRET: 'fake-github-client-secret-000000', CONNECTIONS_GITHUB_OWNERS: '4242, 5151' };
+const GH_ONLY = { ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '', CONNECTIONS_OWNERS: '', ...GH };
+function ghSetup(user = { id: 4242, login: 'Phill-Owner' }, extra = {}) {
+  const t = setup({ envExtra: { ...GH_ONLY, ...extra } });
+  const calls = [];
+  _setGithubFetch(async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url) === 'https://github.com/login/oauth/access_token') return new Response(JSON.stringify({ access_token: 'fake-gh-token-1', token_type: 'bearer', scope: '' }), { status: 200 });
+    if (String(url) === 'https://api.github.com/user') return new Response(JSON.stringify(user), { status: 200 });
+    if (String(url).startsWith('https://api.github.com/applications/')) return new Response(null, { status: 204 });
+    return new Response('', { status: 404 });
+  });
+  const raw = (method, path, { query = {}, cookie = '', body, headers = {} } = {}) => handleConnections({ method, path, query, body, ip: '1.2.3.4', headers: { ...(cookie ? { cookie } : {}), ...(method === 'POST' ? { origin: BASE, 'content-type': 'application/x-www-form-urlencoded' } : {}), ...headers } }, { __cfg: t.cfg });
+  return { ...t, calls, raw };
+}
+const setCookies = (r) => [].concat(r.headers['Set-Cookie'] || []);
+const cookieVal = (r, name) => { const c = setCookies(r).find((x) => x.startsWith(name + '=')); return c ? c.slice(name.length + 1).split(';')[0] : null; };
+async function ghSignIn(t) {
+  const s = await t.raw('GET', '/connections/signin');
+  const loc = new URL(s.headers.Location);
+  const bind = cookieVal(s, GH_BIND_COOKIE);
+  const cb = await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'fake-gh-code', state: loc.searchParams.get('state') }, cookie: `${GH_BIND_COOKIE}=${bind}` });
+  return { s, loc, bind, cb, session: cookieVal(cb, SESSION_COOKIE) };
+}
+
+test('GitHub lock: works without any Access setting; signed-out visitors get only a sign-in link', async () => {
+  const t = ghSetup();
+  assert.equal(t.cfg.ok, true);
+  const anon = await t.raw('GET', '/connections');
+  assert.equal(anon.status, 200);
+  assert.match(anon.body, /href="\/connections\/signin"/);
+  assert.ok(!/Demo tenant|name="form"/.test(anon.body));
+  assert.equal((await t.raw('POST', '/connections/save', { body: 'x=1' })).status, 403);
+});
+
+test('GitHub lock: sign-in asks for no scopes, uses PKCE and a browser-bound state; the token is revoked, a session cookie set', async () => {
+  const t = ghSetup();
+  const { loc, cb, session, s } = await ghSignIn(t);
+  assert.equal(loc.origin + loc.pathname, 'https://github.com/login/oauth/authorize');
+  assert.equal(loc.searchParams.get('redirect_uri'), BASE + GH_CALLBACK_PATH);
+  assert.equal(loc.searchParams.get('scope'), null);
+  assert.equal(loc.searchParams.get('code_challenge_method'), 'S256');
+  assert.match(setCookies(s)[0], /Path=\/connections\/github; Max-Age=600; HttpOnly; Secure; SameSite=Lax/);
+  assert.equal(cb.status, 303);
+  assert.equal(cb.headers.Location, '/connections?m=signed_in');
+  assert.ok(session);
+  assert.match(setCookies(cb).find((c) => c.startsWith(SESSION_COOKIE)), /^__Host-wdmap_csess=[^;]+; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Lax$/);
+  const ex = t.calls.find((c) => c.url.endsWith('/access_token'));
+  assert.match(ex.init.body, /code_verifier=/);
+  assert.ok(t.calls.some((c) => c.url === 'https://api.github.com/applications/Iv1.fakeclient01/token' && c.init.method === 'DELETE'), 'token revoked');
+  for (const r of [s, cb]) assert.ok(!JSON.stringify(r).includes('fake-gh-token-1') && !JSON.stringify(r).includes(GH.GITHUB_OAUTH_CLIENT_SECRET));
+  const page = await t.raw('GET', '/connections', { cookie: `${SESSION_COOKIE}=${session}` });
+  assert.equal(page.status, 200);
+  assert.match(page.body, /Signed in as Phill-Owner on GitHub/);
+  assert.match(page.body, /action="\/connections\/signout"/);
+  // and it can act: POST with the form token, Origin and the session
+  const form = formToken(page.body);
+  const saved = await t.raw('POST', '/connections/save', { cookie: `${SESSION_COOKIE}=${session}`, body: new URLSearchParams({ form, ...DEMO, method: 'oauth_code', client_id: 'cid-1' }).toString() });
+  assert.equal(saved.status, 303);
+  assert.equal(t.store.list().length, 1);
+  assert.equal(t.store.history()[0].by, 'github:4242');
+});
+
+test('GitHub lock: other accounts, replays, other browsers and tampered cookies are refused', async () => {
+  const stranger = ghSetup({ id: 999, login: 'stranger' });
+  const a = await ghSignIn(stranger);
+  assert.equal(a.cb.status, 403);
+  assert.equal(a.session, null);
+  assert.ok(setCookies(a.cb).some((c) => c.startsWith(GH_BIND_COOKIE + '=;')));
+  const t = ghSetup();
+  const s = await t.raw('GET', '/connections/signin');
+  const state = new URL(s.headers.Location).searchParams.get('state');
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state } })).status, 400, 'no binding cookie');
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state }, cookie: `${GH_BIND_COOKIE}=other` })).status, 400, 'other browser');
+  const bind = cookieVal(s, GH_BIND_COOKIE);
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 303);
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 400, 'state used once');
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state: state.slice(0, -2) + 'AA' }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 400, 'tampered state');
+  for (const bad of ['x', 'A'.repeat(60)]) {
+    const r = await t.raw('GET', '/connections', { cookie: `${SESSION_COOKIE}=${bad}` });
+    assert.match(r.body, /Sign in with GitHub/);
+    assert.ok(setCookies(r).some((c) => c.startsWith(SESSION_COOKIE + '=;')), 'a bad session cookie is cleared');
+  }
+});
+
+test('GitHub lock: removing the account from the owner list locks out its live session; sign-out clears it', async () => {
+  const t = ghSetup();
+  const { session } = await ghSignIn(t);
+  const cookie = `${SESSION_COOKIE}=${session}`;
+  const removed = connectionsConfig({ ...t.env, ...GH_ONLY, CONNECTIONS_GITHUB_OWNERS: '5151' });
+  const r = await handleConnections({ method: 'GET', path: '/connections', headers: { cookie }, ip: '1.2.3.4' }, { __cfg: removed });
+  assert.match(r.body, /Sign in with GitHub/);
+  const page = await t.raw('GET', '/connections', { cookie });
+  const out = await t.raw('POST', '/connections/signout', { cookie, body: new URLSearchParams({ form: formToken(page.body) }).toString() });
+  assert.equal(out.status, 303);
+  assert.ok(setCookies(out).some((c) => /^__Host-wdmap_csess=; Path=\/; Max-Age=0/.test(c)));
+  // a copy of the signed-out cookie no longer works (its session id is recorded as ended)
+  assert.match((await t.raw('GET', '/connections', { cookie })).body, /Sign in with GitHub/);
+});
+
+test('GitHub lock: owners are numeric ids only; a login name is never accepted', async () => {
+  const cfg = connectionsConfig({ CONNECTIONS_SEALING_KEY: SEAL, TENANT_CONNECTIONS: {}, ...GH_ONLY, CONNECTIONS_GITHUB_OWNERS: 'Someone-Else' });
+  assert.ok(cfg.problems.includes('CONNECTIONS_GITHUB_OWNERS (numeric GitHub account ids only)'));
+  const t = ghSetup({ id: 7777, login: 'Someone-Else' }, { CONNECTIONS_GITHUB_OWNERS: '4242, Someone-Else' });
+  const { cb, session } = await ghSignIn(t);
+  assert.equal(cb.status, 403);
+  assert.equal(session, null);
+});
+
+test('GitHub lock: the Workday Authorise callback needs the same, not signed-out, GitHub session', async () => {
+  const t = ghSetup();
+  const { session } = await ghSignIn(t);
+  const cookie = `${SESSION_COOKIE}=${session}`;
+  const page = await t.raw('GET', '/connections', { cookie });
+  const form = formToken(page.body);
+  await t.raw('POST', '/connections/save', { cookie, body: new URLSearchParams({ form, ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret }).toString() });
+  const id = t.store.list()[0].id;
+  const start = async () => { const go = await t.raw('POST', '/connections/authorise', { cookie, body: new URLSearchParams({ form, id }).toString() }); return { state: new URL(go.headers.Location).searchParams.get('state'), bind: cookieVal(go, BIND_COOKIE) }; };
+  workdayHandler = async () => tokenOk();
+  const a = await start();
+  assert.equal((await connectionsCallback({ query: { code: SECRETS.code, state: a.state }, headers: { cookie: `${BIND_COOKIE}=${a.bind}` }, ip: '1.2.3.4' }, t.cfg)).status, 403, 'no session');
+  const b = await start();
+  const ok = await connectionsCallback({ query: { code: SECRETS.code, state: b.state }, headers: { cookie: `${BIND_COOKIE}=${b.bind}; ${cookie}` }, ip: '1.2.3.4' }, t.cfg);
+  assert.equal(ok.headers.Location, `/connections?m=authorised&c=${id}`);
+  const c = await start();
+  await t.raw('POST', '/connections/signout', { cookie, body: new URLSearchParams({ form }).toString() });
+  assert.equal((await connectionsCallback({ query: { code: SECRETS.code, state: c.state }, headers: { cookie: `${BIND_COOKIE}=${c.bind}; ${cookie}` }, ip: '1.2.3.4' }, t.cfg)).status, 403, 'signed out meanwhile');
+});
+
+test('both locks set up: Access AND the GitHub session are each required', async () => {
+  const t = ghSetup(undefined, { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, CONNECTIONS_OWNERS: OWNER });
+  assert.ok(t.cfg.access.configured && t.cfg.github.configured);
+  const { session } = await ghSignIn(t);
+  const cookie = `${SESSION_COOKIE}=${session}`;
+  assert.equal((await t.raw('GET', '/connections', { cookie })).status, 403, 'GitHub alone');
+  assert.equal((await t.raw('GET', '/connections', { cookie, headers: { 'cf-access-jwt-assertion': jwt({ email: 'x@example.com' }) } })).status, 403, 'GitHub + a non-owner Access token');
+  assert.match((await t.raw('GET', '/connections', { headers: { 'cf-access-jwt-assertion': jwt({}) } })).body, /Sign in with GitHub/, 'Access alone');
+  const both = await t.raw('GET', '/connections', { cookie, headers: { 'cf-access-jwt-assertion': jwt({}) } });
+  assert.equal(both.status, 200);
+  assert.match(both.body, /Signed in as Phill-Owner on GitHub/);
+});
+
+test('GitHub lock: GET only; a failed token revoke is logged; junk callbacks claim nothing', async () => {
+  const t = ghSetup();
+  assert.equal((await t.raw('HEAD', GH_CALLBACK_PATH)).status, 405);
+  assert.equal((await t.raw('HEAD', '/connections/signin')).status, 405);
+  const s = await t.raw('GET', '/connections/signin');
+  const state = new URL(s.headers.Location).searchParams.get('state');
+  const bind = cookieVal(s, GH_BIND_COOKIE);
+  _setGithubFetch(async () => new Response('{}', { status: 400 }));
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'junk', state }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 502);
+  _setGithubFetch(async (url) => String(url).endsWith('/access_token') ? new Response(JSON.stringify({ access_token: 'fake-gh-token-1' }), { status: 200 })
+    : String(url).endsWith('/user') ? new Response(JSON.stringify({ id: 4242, login: 'phill' }), { status: 200 }) : new Response('', { status: 500 }));
+  const logs = []; const orig = console.log; console.log = (x) => logs.push(String(x));
+  let ok;
+  try { ok = await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'real', state }, cookie: `${GH_BIND_COOKIE}=${bind}` }); } finally { console.log = orig; }
+  assert.equal(ok.status, 303, 'the junk callback did not use up the state');
+  assert.ok(logs.some((l) => /github_token_revoke_failed/.test(l)));
+  assert.ok(!logs.some((l) => l.includes('fake-gh-token-1')));
+});
+
+test('with no lock set up at all, the page answers 503, never 500', async () => {
+  const cfg = connectionsConfig({ CONNECTIONS_SEALING_KEY: SEAL, TENANT_CONNECTIONS: sqlStore() });
+  assert.equal(cfg.ok, false);
+  const r = await handleConnections({ method: 'GET', path: '/connections', headers: { 'cf-access-jwt-assertion': jwt({}) } }, { __cfg: cfg });
+  assert.equal(r.status, 503);
+  assert.ok(!/GITHUB_OAUTH/.test(r.body));
+});
+
+test('GitHub lock: a successful token revoke logs nothing', async () => {
+  const t = ghSetup();
+  const logs = []; const orig = console.log; console.log = (x) => logs.push(String(x));
+  try { assert.equal((await ghSignIn(t)).cb.status, 303); } finally { console.log = orig; }
+  assert.ok(!logs.some((l) => /revoke_failed/.test(l)));
+  assert.ok(t.calls.some((c) => c.url.includes('/applications/') && c.init.method === 'DELETE'));
 });
