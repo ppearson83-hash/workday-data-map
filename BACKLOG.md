@@ -886,7 +886,7 @@ Personas: caio, cio. From wishes: CAIO-26, CIO-25. Depends on: HR-001, SEC-028. 
 
 ### AI-032 Ask the explorer's SQL tab in plain English
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.
 
