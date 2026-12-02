@@ -229,9 +229,20 @@
   },
   "HC-D-012": {
    "status": "cannot be captured from the demo tenant",
-   "why": "no pack query yet",
+   "why": "no pack query yet; captured in yearly slices on dateInitiated (request 0005), because the whole source times out",
    "raw": [
-    "business_process_transactions"
+    "business_process_transactions",
+    "bp_transactions_before_2018",
+    "bp_transactions_2018",
+    "bp_transactions_2019",
+    "bp_transactions_2020",
+    "bp_transactions_2021",
+    "bp_transactions_2022",
+    "bp_transactions_2023",
+    "bp_transactions_2024",
+    "bp_transactions_2025",
+    "bp_transactions_2026",
+    "bp_transactions_2027"
    ]
   },
   "HC-D-013": {
@@ -285,9 +296,20 @@
   },
   "HC-D-021": {
    "status": "cannot be captured from the demo tenant",
-   "why": "no pack query yet",
+   "why": "no pack query yet; captured in yearly slices on dateInitiated (request 0005), because the whole source times out",
    "raw": [
-    "business_process_transactions"
+    "business_process_transactions",
+    "bp_transactions_before_2018",
+    "bp_transactions_2018",
+    "bp_transactions_2019",
+    "bp_transactions_2020",
+    "bp_transactions_2021",
+    "bp_transactions_2022",
+    "bp_transactions_2023",
+    "bp_transactions_2024",
+    "bp_transactions_2025",
+    "bp_transactions_2026",
+    "bp_transactions_2027"
    ]
   },
   "HC-D-022": {
