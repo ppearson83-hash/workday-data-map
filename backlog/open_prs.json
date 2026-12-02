@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
  },
  {
-  "number": 181,
-  "title": "Tenant Build: R-SETUP-002 follow-ups (kill switch, cross-check, ledger, expiry)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/181"
- },
- {
   "number": 183,
   "title": "migrate: employees into Business Central, inside a published people-data scope (INT-030, INT-025)",
   "state": "Draft",
