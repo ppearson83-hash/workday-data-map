@@ -51,10 +51,5 @@
   "title": "Add two Fabric secrets, then delete the old workspace id variable",
   "note": "The next Fabric change (FAB-008, PR #260) reads the workspace id and the admin object ids from secrets so they stop appearing in public job logs. In the fabric environment add FABRIC_WORKSPACE_ID (the workspace id) and FABRIC_ADMIN_OBJECT_IDS (the object ids of the people who administer the workspace), then delete the FABRIC_WORKSPACE_ID repository variable. Without the two secrets the next Fabric deploy stops at the start.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
- },
- {
-  "title": "Delete the public logs of eight Fabric deploy runs",
-  "note": "These runs printed the Fabric workspace id, and some the workspace name or model id, in logs anyone can read. Open each run, use the three-dot menu and choose Delete all logs: 46870221246, 46875684121, 46875950229, 46882905570, 46884439283, 46886161570, 46890040038, 46893886417.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/actions/workflows/fabric.yml"
  }
 ]

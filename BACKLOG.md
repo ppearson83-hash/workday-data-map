@@ -1009,7 +1009,7 @@ Personas: ciso, manager. From wishes: . Depends on: PSA-004, SEC-006. Evidence:
 
 ### AI-035 Five-section site structure (Map, Check, Build, Move, Platform) under the Tenant Atlas brand
 
-P1 · value 3 · effort M · build · status in_progress
+P1 · value 3 · effort M · build · status done
 
 **Problem.** The site has grown module by module, so a visitor cannot tell what the product is or where a page belongs.
 
@@ -1213,7 +1213,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Eviden
 
 ### AI-037 Project status page uses the shared site header and the Tenant Atlas mark
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** The project status page is the page the owner opens most and still has its own header.
 

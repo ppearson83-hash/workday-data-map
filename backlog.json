@@ -7453,7 +7453,7 @@
    "depends_on": [
     "AI-030"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9554,7 +9554,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
