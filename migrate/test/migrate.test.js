@@ -399,7 +399,9 @@ test('in Actions the full result is sealed and only statuses, codes, dates and c
 test('people scope: worker fields outside the allow list or in an excluded class stop the config, and a real load needs a sign-off for exactly this scope', async () => {
   const { loadScope, loadRegister, scopeProblems, signedOff, scopeHash } = await import('../src/peoplescope.js');
   const { loadConfig, masters } = await import('../src/run.js');
-  const cfg = loadConfig(), scope = loadScope(), register = loadRegister();
+  const cfg = loadConfig(), committed = loadScope(), scope = { ...committed, sign_off: null }, register = loadRegister();
+  // A sign-off in the committed file must be for the scope as it now stands.
+  if (committed.sign_off) assert.equal(signedOff(committed), true);
   assert.deepEqual(scopeProblems(cfg, scope, register), []);
   const seeded = (dst, src, col) => { const c = structuredClone(cfg), s = structuredClone(scope); const e = c.entities.find(x => x.id === 'employee'); e.fields.push({ dst, src }); if (col) { s.entities.employee.fields[dst] = col; s.entities.employee.workday_fields.push(src); } return scopeProblems(c, s, register); };
   assert.match(seeded('birthDate', 'dateOfBirth').join(' '), /field birthDate is not on the people scope allow list.*Workday field dateOfBirth/);
