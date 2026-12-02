@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 311,
-  "title": "AI-011: trace every agent run and enforce model budgets (core 0032)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/311"
- },
- {
   "number": 312,
   "title": "HR-005: daily time-off accrual as a SEC-029 service account (core 0033)",
   "state": "Ready for review",
@@ -64,5 +58,11 @@
   "title": "SEC-044: record the owner's rights decisions; tenant samples and schema copies private",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/316"
+ },
+ {
+  "number": 317,
+  "title": "TH-035: HC-I-010 runnable from OAuth refresh tokens (P-AIA-06)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/317"
  }
 ]
