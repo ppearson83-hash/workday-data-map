@@ -211,6 +211,33 @@ async function handle(req, res) {
     }
   }
 
+  // HR-004: POST /bp/{event id}/correct with {"changes": {...}} and POST /bp/{event id}/rescind with {"reason": "..."}.
+  // ?dry_run=true (the default) previews the change, later events and exported payroll periods; dry_run=false applies it.
+  const fx = p.match(/^\/bp\/(\d+)\/(correct|rescind)$/);
+  if (fx && req.method === 'POST') {
+    if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
+    let body;
+    try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'the body is not JSON' }); }
+    const dry = url.searchParams.get('dry_run') !== 'false';
+    try {
+      const r = await asPerson(personId, (c) => (fx[2] === 'correct'
+        ? c.query('select hr_correct($1, $2::jsonb, $3) as r', [fx[1], JSON.stringify(body.changes ?? {}), dry])
+        : c.query('select hr_rescind($1, $2, $3) as r', [fx[1], body.reason ?? null, dry])).then((x) => x.rows[0].r));
+      return sendJson(res, dry ? 200 : 201, r);
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      return sendJson(res, e.code === '42501' ? 403 : 422, { error: um });
+    }
+  }
+  const tl = p.match(/^\/workers\/([^/]+)\/timeline$/);
+  if (tl && req.method === 'GET') {
+    if (!UUID.test(tl[1])) return sendJson(res, 404, { error: 'not found' });
+    const known = url.searchParams.get('known_at');
+    const rows = await asPerson(personId, (c) => c.query('select * from hr_timeline($1, coalesce($2::timestamptz, now()))',
+      [tl[1], known || null]).then((x) => x.rows));
+    return sendJson(res, 200, rows);
+  }
+
   const flash = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : '';
   if (p === '/leave' && req.method === 'GET') {
     const [me, requests] = await asPerson(personId, async (c) => [
