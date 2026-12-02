@@ -167,8 +167,8 @@
   cursor: pointer; text-decoration: none; transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 .ds-btn:hover { background: var(--surface-2); color: var(--ink); }
-.ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-fill); }
-.ds-btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-fill); }
+.ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); }
+.ds-btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-accent); }
 .ds-btn--ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
 .ds-segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); flex-wrap: wrap; }
 .ds-segmented button { font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 6px; cursor: pointer; }

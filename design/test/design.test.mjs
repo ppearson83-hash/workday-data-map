@@ -30,7 +30,7 @@ for (const mode of ['light', 'dark']) {
   const t = tokens.modes[mode];
   test(`${mode}: text tokens meet WCAG AA (4.5:1) on every surface`, () => {
     for (const ink of ['ink', 'ink-2', 'ink-3', 'accent-ink', 'good-ink', 'warning-ink', 'serious-ink', 'critical-ink', 'info-ink', 'neutral-ink']) {
-      for (const bg of ['surface', 'bg', 'surface-2']) {
+      for (const bg of ['surface', 'bg', 'surface-2', 'surface-sunken']) {
         const c = contrast(t[ink], t[bg]);
         assert.ok(c >= 4.5, `${mode} --${ink} on --${bg} is ${c.toFixed(2)}:1`);
       }
@@ -42,8 +42,11 @@ for (const mode of ['light', 'dark']) {
       assert.ok(c >= 4.5, `${mode} --${s}-ink on --${s}-soft is ${c.toFixed(2)}:1`);
     }
   });
-  test(`${mode}: primary button text is readable`, () => {
-    assert.ok(contrast(t['ink-on-fill'], t.accent) >= 4.5 || mode === 'dark');
+  test(`${mode}: primary button text is readable, at rest and on hover`, () => {
+    for (const bg of ['accent', 'accent-hover']) {
+      const c = contrast(t['ink-on-accent'], t[bg]);
+      assert.ok(c >= 4.5, `${mode} --ink-on-accent on --${bg} is ${c.toFixed(2)}:1`);
+    }
   });
 }
 
@@ -86,6 +89,37 @@ test('more than four lines is refused', () => {
 test('score bands match the tenant health score bands', async () => {
   const { band } = await import('../../health/score.mjs');
   for (const b of ds.SCORE_BANDS) { assert.equal(band(b.min), b.label); assert.equal(band(b.max), b.label); }
+});
+
+test('score gauge bands agree with health/score.mjs for any score', async () => {
+  const { band } = await import('../../health/score.mjs');
+  for (const score of [300, 579.5, 669.5, 739.4, 799.9, 850, 851, 900]) {
+    assert.match(ds.scoreGauge({ score }), new RegExp(`ds-score__band">${band(score)}<`), `score ${score}`);
+  }
+  assert.match(ds.scoreGauge({ score: NaN }), /Not scored/);
+});
+
+test('edge cases render without NaN and refuse what they cannot draw', () => {
+  const html = [
+    ds.columnChart({ title: 'z', rows: [{ label: 'a', value: 0 }, { label: 'b', value: 0 }] }),
+    ds.columnChart({ title: 'e', rows: [] }),
+    ds.columnChart({ title: 'f', rows: [{ label: 'a', value: 0.02 }, { label: 'b', value: 0.013 }] }),
+    ds.lineChart({ title: 'n', labels: ['1', '2', '3'], series: [{ name: 'a', values: [-10, 5, -3] }] }),
+    ds.barList({ title: 'b', rows: [] }), ds.segmentedBar({ title: 's', parts: [{ label: 'a', value: 0 }] }),
+  ].join('');
+  assert.ok(!/NaN|Infinity/.test(html), 'NaN in output');
+  assert.ok(!/>0\.0</.test(html), 'repeated tick label');
+  assert.match(ds.lineChart({ title: 'n', labels: ['1', '2'], series: [{ name: 'a', values: [-10, 5] }] }), />-10</);
+  assert.throws(() => ds.columnChart({ title: 'x', rows: [{ label: 'a', value: -5 }] }), /negative/);
+  assert.throws(() => ds.segmentedBar({ title: 'x', parts: [{ label: 'a', value: -2 }] }), /negative/);
+  assert.throws(() => ds.barList({ title: 'x', rows: [{ label: 'a', value: -1 }] }), /negative/);
+});
+
+test('insight accepts 0 as a finding, skips empty tags and refuses unsafe links', () => {
+  const html = ds.insight({ title: 't', found: 0, why: 'w', todo: 'd', tags: [''], evidence: { href: 'javascript:alert(1)', label: 'x' } });
+  assert.match(html, /<p>0<\/p>/);
+  assert.ok(!/href="javascript/.test(html));
+  assert.match(ds.insight({ title: 't', found: 'f', why: 'w', todo: 'd', evidence: { href: '/health/x', label: 'x' } }), /href="\/health\/x"/);
 });
 
 test('fmt compacts large numbers', () => {

@@ -30,6 +30,8 @@ export function fmt(n, { unit = '', prefix = '', decimals, compact = true } = {}
   let out;
   if (compact && abs >= 10000) {
     out = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  } else if (decimals === undefined && !Number.isInteger(v) && abs < 1) {
+    out = v.toLocaleString('en-US', { maximumSignificantDigits: 2 });
   } else {
     const d = decimals ?? (Number.isInteger(v) ? 0 : abs < 10 ? 1 : 0);
     out = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -48,6 +50,7 @@ export function colorClass(c, i = 0) {
 }
 
 const r1 = (x) => Math.round(x * 100) / 100;
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
 
 function niceMax(v) {
   if (v <= 0) return 1;
@@ -55,11 +58,21 @@ function niceMax(v) {
   const f = v / p;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 }
-function ticks(max, count = 4) {
-  const step = niceMax(Math.max(max, 1e-9) / count);
-  const n = Math.max(1, Math.ceil(max / step - 1e-9));
-  return Array.from({ length: n + 1 }, (_, i) => r1(step * i));
+function ticks(max, count = 4, min = 0) {
+  const lo0 = Math.min(min, max), hi0 = Math.max(min, max);
+  const step = niceMax(Math.max(hi0 - lo0, 1e-9) / count);
+  const lo = Math.floor(lo0 / step + 1e-9) * step;
+  const n = Math.max(1, Math.ceil((hi0 - lo) / step - 1e-9));
+  return Array.from({ length: n + 1 }, (_, i) => r6(lo + step * i));
 }
+// Decimals an axis needs so neighbouring ticks never print the same label.
+const tickFormat = (t, format) => {
+  const step = t.length > 1 ? Math.abs(t[1] - t[0]) : 1;
+  return step >= 1 || format.decimals !== undefined ? format : { ...format, decimals: Math.min(6, Math.ceil(-Math.log10(step) - 1e-9)) };
+};
+const noNegatives = (name, vals) => {
+  if (vals.some((v) => typeof v === 'number' && v < 0)) throw new Error(`design/charts: ${name} draws magnitudes from zero and cannot show negative values. Use lineChart, or a diverging chart.`);
+};
 // A rectangle with rounded top corners and a square base (data end rounded, baseline square).
 function colPath(x, y, w, h, r = 4) {
   if (h <= 0) return '';
@@ -107,6 +120,7 @@ export function dataTable({ columns, rows, caption }) {
  * use a status colour per row only when the bar's state is the point, and say so in the label too.
  */
 export function barList({ title, sub, takeaway, rows, max, format = {}, color = 's1', sort = true, table = true }) {
+  noNegatives('barList', rows.map((r) => r.value));
   const data = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
   const top = max ?? (Math.max(...data.map((r) => r.value), 0) || 1);
   const body = `<ul class="ds-bars">${data.map((r) => {
@@ -126,23 +140,28 @@ export function barList({ title, sub, takeaway, rows, max, format = {}, color = 
  * accent colour while the rest are muted (use it to point at the one column the takeaway is about).
  */
 export function columnChart({ title, sub, takeaway, rows, height = 200, format = {}, color = 's1', highlight, width = 20, table = true }) {
-  const t = ticks(Math.max(...rows.map((r) => r.value), 0));
-  const top = t[t.length - 1];
+  noNegatives('columnChart', rows.map((r) => r.value));
+  const t = ticks(Math.max(0, ...rows.map((r) => r.value || 0)));
+  const top = t[t.length - 1] || 1;
+  const tf = tickFormat(t, format);
+  // Long category labels are shortened to fit their slot; the full label stays in the tooltip and table.
+  const maxChars = Math.max(3, Math.floor(40 / Math.max(rows.length, 1)));
+  const short = (l) => { const str = String(l ?? ''); return str.length > maxChars ? `${str.slice(0, maxChars - 1)}…` : str; };
   const padTop = 18, padBottom = 24, plot = height - padTop - padBottom;
   const y = (v) => padTop + plot - (v / top) * plot;
   const n = rows.length;
-  const grid = t.map((v) => `<line class="ds-grid-line${v === 0 ? ' ds-axis-line' : ''}" x1="0" x2="100%" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text x="0" y="${r1(y(v) - 4)}" class="ds-t-num">${esc(fmt(v, format))}</text>`).join('');
+  const grid = t.map((v) => `<line class="ds-grid-line${v === 0 ? ' ds-axis-line' : ''}" x1="0" x2="100%" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text x="0" y="${r1(y(v) - 4)}" class="ds-t-num">${esc(fmt(v, tf))}</text>`).join('');
   const cols = rows.map((r, i) => {
     const cx = ((i + 0.5) / n) * 100;
     const c = highlight === undefined ? colorClass(r.color || color) : i === highlight ? colorClass(r.color || color) : 'ds-smuted';
     const tip = r.tip || `${r.label}: ${fmt(r.value, format)}`;
-    const h = (r.value / top) * plot;
+    const h = ((r.value || 0) / top) * plot;
     const showVal = highlight === undefined ? n <= 8 : i === highlight;
     return `<svg x="${r1(cx)}%" y="0" overflow="visible"><g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
 <rect class="ds-hit" x="${-width}" y="${padTop}" width="${width * 2}" height="${plot}"/>
-<path class="ds-col ${c}" d="${colPath(-width / 2, y(r.value), width, h)}"/>
+<path class="ds-col ${c}" d="${colPath(-width / 2, y(r.value || 0), width, h)}"/>
 ${showVal ? `<text x="0" y="${r1(y(r.value) - 6)}" text-anchor="middle" class="ds-t-strong ds-t-num">${esc(fmt(r.value, format))}</text>` : ''}</g>
-<text x="0" y="${height - 6}" text-anchor="middle">${esc(r.label)}</text></svg>`;
+<text x="0" y="${height - 6}" text-anchor="${n > 1 && i === 0 ? 'start' : n > 1 && i === n - 1 ? 'end' : 'middle'}"${n > 1 && i === 0 ? ` dx="${-width / 2}"` : n > 1 && i === n - 1 ? ` dx="${width / 2}"` : ''}>${esc(short(r.label))}</text></svg>`;
   }).join('');
   const body = `<svg class="ds-svg" width="100%" height="${height}" role="img" aria-label="${esc(title)}">${grid}${cols}</svg>`;
   return chartFrame({ title, sub, takeaway, body,
@@ -156,13 +175,14 @@ ${showVal ? `<text x="0" y="${r1(y(r.value) - 6)}" text-anchor="middle" class="d
 export function lineChart({ title, sub, takeaway, labels, series, height = 220, format = {}, table = true, min = 0 }) {
   if (series.length > 4) throw new Error('design/charts: more than 4 lines is unreadable. Fold the rest into "Other" or use small multiples.');
   const all = series.flatMap((s) => s.values.filter((v) => v != null));
-  const t = ticks(Math.max(...all, 0) - min).map((v) => r1(v + min));
+  const t = ticks(Math.max(...all, min), 4, Math.min(...all, min));
+  const tf = tickFormat(t, format);
   const lo = t[0], hi = t[t.length - 1];
   const padTop = 20, padBottom = 24, plot = height - padTop - padBottom;
   const n = labels.length;
   const x = (i) => r1(n === 1 ? 50 : 2 + (i / (n - 1)) * 92);
   const y = (v) => r1(padTop + plot - ((v - lo) / (hi - lo || 1)) * plot);
-  const grid = t.map((v) => `<line class="ds-grid-line${v === lo ? ' ds-axis-line' : ''}" x1="0" x2="100%" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v) - 4}" class="ds-t-num">${esc(fmt(v, format))}</text>`).join('');
+  const grid = t.map((v) => `<line class="ds-grid-line${v === 0 || (v === lo && lo > 0) ? ' ds-axis-line' : ''}" x1="0" x2="100%" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v) - 4}" class="ds-t-num">${esc(fmt(v, tf))}</text>`).join('');
   const step = Math.ceil(n / 6);
   const xl = labels.map((l, i) => (i % step === 0 || i === n - 1)
     ? `<text x="${x(i)}%" y="${height - 6}" text-anchor="${i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'}">${esc(l)}</text>` : '').join('');
@@ -210,10 +230,11 @@ export function sparkline(values, { color = 's1', height = 28, label = 'Trend' }
 
 /** One whole split into parts, e.g. checks passed / warning / failed. parts: [{ label, value, color }] */
 export function segmentedBar({ title, sub, takeaway, parts, height = 14, format = {}, table = true }) {
-  const total = parts.reduce((a, p) => a + p.value, 0) || 1;
+  noNegatives('segmentedBar', parts.map((p) => p.value));
+  const total = parts.reduce((a, p) => a + (p.value || 0), 0) || 1;
   let acc = 0;
   const segs = parts.map((p, i) => {
-    const w = (p.value / total) * 100;
+    const w = ((p.value || 0) / total) * 100;
     const out = w > 0 ? `<rect class="ds-seg ${colorClass(p.color, i)}" x="${r1(acc)}%" y="0" width="${r1(w)}%" height="${height}" data-tip="${esc(`${p.label}: ${fmt(p.value, format)} (${Math.round(w)}%)`)}"><title>${esc(`${p.label}: ${fmt(p.value, format)} (${Math.round(w)}%)`)}</title></rect>` : '';
     acc += w;
     return out;
@@ -243,8 +264,9 @@ export function scoreGauge({ score, min = 300, max = 850, label = 'Health score'
     const tip = `${b.label}: ${b.min} to ${b.max}`;
     return `<path class="ds-b${b.key}" d="M${x0},${y0}A${r},${r} 0 0 1 ${x1},${y1}L${x2},${y2}A${r - th},${r - th} 0 0 0 ${x3},${y3}Z" data-tip="${esc(tip)}"><title>${esc(tip)}</title></path>`;
   }).join('');
-  const has = typeof score === 'number';
-  const band = has ? bands.find((b) => score >= b.min && score <= b.max) || bands[0] : null;
+  const has = typeof score === 'number' && Number.isFinite(score);
+  // Same rule as health/score.mjs band(): the highest band whose lower bound the score reaches.
+  const band = has ? [...bands].sort((a, b) => b.min - a.min).find((b) => score >= b.min) || bands[0] : null;
   const [nx, ny] = has ? pt(ang(score), r - th / 2) : [0, 0];
   const svg = `<svg viewBox="0 0 260 150" role="img" aria-label="${esc(`${label}: ${has ? `${score}, ${band.label}` : 'not scored'}`)}">${arcs}
 ${has ? `<circle class="ds-score__needle" cx="${nx}" cy="${ny}" r="9"/>` : ''}
@@ -275,6 +297,8 @@ ${d || trend ? `<span class="ds-stat__foot">${d || '<span></span>'}${trend ? spa
 ${note ? `<span class="ds-stat__note">${esc(note)}</span>` : ''}</div>`;
 }
 
+// Links only to http(s), relative paths and in-page anchors; anything else (javascript:, data:) renders as text.
+const safeHref = (h) => /^(https?:\/\/|\/(?!\/)|\.{0,2}\/|#|\?)/i.test(String(h).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(h).trim());
 const prose = (v) => (Array.isArray(v) ? `<ul>${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(v)}</p>`);
 
 /**
@@ -284,14 +308,15 @@ const prose = (v) => (Array.isArray(v) ? `<ul>${v.map((x) => `<li>${esc(x)}</li>
  */
 export function insight({ id: iid, status = 'info', title, found, why, todo, evidence, owner, effort, tags = [], headingLevel = 3 }) {
   if (!title) throw new Error('design/insight: title is required');
-  if (!found) throw new Error(`design/insight "${title}": "found" (what we saw) is required`);
-  if (!why) throw new Error(`design/insight "${title}": "why" (why it matters) is required`);
-  if (!todo) throw new Error(`design/insight "${title}": "todo" (what to do) is required`);
+  const missing = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+  if (missing(found)) throw new Error(`design/insight "${title}": "found" (what we saw) is required`);
+  if (missing(why)) throw new Error(`design/insight "${title}": "why" (why it matters) is required`);
+  if (missing(todo)) throw new Error(`design/insight "${title}": "todo" (what to do) is required`);
   const h = `h${headingLevel}`;
   const foot = [owner && `<span>Owner <b>${esc(owner)}</b></span>`, effort && `<span>Effort <b>${esc(effort)}</b></span>`,
-    evidence && (evidence.href ? `<a href="${esc(evidence.href)}">${esc(evidence.label || 'Evidence')}</a>` : `<span>${esc(evidence.label || evidence)}</span>`)].filter(Boolean);
+    evidence && (evidence.href && safeHref(evidence.href) ? `<a href="${esc(evidence.href)}">${esc(evidence.label || 'Evidence')}</a>` : `<span>${esc(evidence.label || evidence)}</span>`)].filter(Boolean);
   return `<article class="ds-insight ds-insight--${esc(status)}">
-<div class="ds-insight__head">${badge(status)}${tags.map((t) => `<span class="ds-tag ds-tag--${esc(t)}">${esc(t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1))}</span>`).join('')}${iid ? `<span class="ds-insight__id">${esc(iid)}</span>` : ''}
+<div class="ds-insight__head">${badge(status)}${tags.filter(Boolean).map((t) => `<span class="ds-tag ds-tag--${esc(t)}">${esc(t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1))}</span>`).join('')}${iid ? `<span class="ds-insight__id">${esc(iid)}</span>` : ''}
 <${h} class="ds-insight__title">${esc(title)}</${h}></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part ds-insight__part--found"><span class="ds-insight__label">What we found</span>${prose(found)}</div>
@@ -300,7 +325,10 @@ export function insight({ id: iid, status = 'info', title, found, why, todo, evi
 </div>${foot.length ? `<div class="ds-insight__foot">${foot.join('')}</div>` : ''}</article>`;
 }
 
-/** Compact, expandable row for long check lists. Shows the title and the one-line why; opens to the full insight. */
+/**
+ * Compact, expandable row for long check lists. Shows the title and the one-line why; opens to the full insight.
+ * side is trusted HTML (for example a meter() or sparkline() string); never pass user or tenant text in it.
+ */
 export function checkRow(opts) {
   const { title, why, status = 'info', side = '' } = opts;
   const oneLine = Array.isArray(why) ? why[0] : why;
