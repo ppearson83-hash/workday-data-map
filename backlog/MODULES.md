@@ -94,7 +94,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | picked | waits on AI-004 |
+| 1 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | in_progress | waits on AI-004 |
 | 2 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | yes |
 | 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
 | 4 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007, INT-019 |

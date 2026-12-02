@@ -2253,7 +2253,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-01, MGR-03, MGR-04, MGR-15. Depe
 
 ### HR-005 Run time off on a ledger: request, approve, balance and projection
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Employees cannot check how a balance was reached and managers approve leave without seeing who else is off. The roadmap's phase 1 exit test is one real team running leave in the system. HR-021 ships the first slice (one plan, request and approve); this item adds accruals, carryover, projection and team overlap. Needs the AI-004 command registry for the request_time_off and time_off_balance tools. PSA-011 (booking and forecast collision check for time off) consumes this item.
 

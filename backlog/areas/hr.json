@@ -190,7 +190,7 @@
     "AI-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_plan, time_off_request, time_off_ledger; balance = sum(ledger)); hr-kb/docs/business-processes.md Request Time Off and Correct Time Off; roadmap phase 1",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "HR-006",
