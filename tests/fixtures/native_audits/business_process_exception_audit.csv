@@ -1,0 +1,4 @@
+Business Process Definition,Classification,Severity,Object ID,Problem,Solution
+Sample Process One (Default Definition),Routing,Warning,SYN-BP-001,Synthetic problem: a step routes to a role nobody holds.,Assign the role or change the step's routing.
+Sample Process Two (Default Definition),Condition,Warning,SYN-BP-002,Synthetic problem: a condition rule on a step is no longer valid.,Edit the condition rule on the step.
+Sample Process Three (Default Definition),Notification,Information,SYN-BP-003,Synthetic note: a notification has no recipients.,Add a recipient or remove the notification.

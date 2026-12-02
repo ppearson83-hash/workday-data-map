@@ -8,6 +8,10 @@ turns catalogue checks into calls on the live tenant MCP tools (`tenant_wql_quer
 - `runner.mjs`: JavaScript, used server-side by the private signed-in Tenant health page (`api/health.js`).
   It must give the same result as `runner.py` on every fixture (conformance test).
 
+The ten native audit checks (HC-C-025 to HC-C-030, HC-D-013, HC-D-037, HC-I-019, HC-I-020) can also be scored from
+exported delivered audits with the NativeAudit rule (`assessment/controls/native_audit.py`, Python only); its
+`health_results()` gives the `{check id: {status, detail?}}` shape the score takes. See `assessment/controls/README.md`.
+
 Nothing in this folder is published as a static file: only the private `/health` function bundles the code, the
 generated modules below and nothing else (`pipeline/publish.json`). Fixtures are synthetic, never tenant data.
 

@@ -225,3 +225,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## Importing Workday's delivered audits (TH-002)
+
+- Read a rule's threshold from the catalogue instead of copying it into the rule's config; fail loudly when the catalogue text changes shape, so the two cannot drift.
+- Build stored evidence from an allow list of keys and check it again on the way out. A deny list of column names misses the next column Workday adds.
+- A reference id or a display name can hold a person's name. Keep an object id only when it is a Workday ID, otherwise store its hash.
+- An unknown severity value makes the report unreadable (error), not a silent zero: dropping rows you cannot classify turns a changed report into a pass.
+- The proof-run notes for an audit are not a capture. If the rows were not saved, the test that needs them can only skip; save the export when you run the proof.
+
