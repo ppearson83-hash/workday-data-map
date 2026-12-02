@@ -36,6 +36,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 10 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
 | 11 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 | 12 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
+| 13 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -182,9 +183,9 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
-| 3 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | proposed | yes |
+| 1 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | in_progress | yes |
+| 2 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 3 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
 
 ## Integration engine
 

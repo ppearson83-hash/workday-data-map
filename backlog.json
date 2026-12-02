@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 334,
+  "items": 335,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -9859,7 +9859,7 @@
    "depends_on": [
     "ASM-025"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -11176,6 +11176,33 @@
    "depends_on": [
     "SEC-006"
    ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-045",
+   "title": "Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts",
+   "type": "build",
+   "problem": "The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.",
+   "outcome": "Sealed results are padded to fixed size bands and the seal step no longer prints the exact size, so a watcher learns only the band. The remaining timing signal is written down with a decision on whether to pad it.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "The sealed archive is padded to one of a small set of fixed sizes before upload, and unsealing strips the padding",
+    "seal.sh prints the band, not the byte count",
+    "The same padding applies to every workflow that seals tenant results (assessment pull, capture, migrate, tenant build)",
+    "The timing signal is recorded with a decision: accept it, or add a fixed minimum run time"
+   ],
+   "depends_on": [
+    "ASM-004"
+   ],
+   "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
    "status": "proposed",
    "area": "security",
    "recommended": false

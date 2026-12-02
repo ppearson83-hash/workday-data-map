@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-334 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+335 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2053,6 +2053,23 @@ P3 · value 2 · effort S · safeguard · status proposed
 
 Personas: ciso. From wishes: . Depends on: SEC-006. Evidence: 
 
+### SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts
+
+P3 · value 2 · effort S · build · status proposed
+
+**Problem.** The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.
+
+**Outcome.** Sealed results are padded to fixed size bands and the seal step no longer prints the exact size, so a watcher learns only the band. The remaining timing signal is written down with a decision on whether to pad it.
+
+**Acceptance criteria**
+
+- [ ] The sealed archive is padded to one of a small set of fixed sizes before upload, and unsealing strips the padding
+- [ ] seal.sh prints the band, not the byte count
+- [ ] The same padding applies to every workflow that seals tenant results (assessment pull, capture, migrate, tenant build)
+- [ ] The timing signal is recorded with a decision: accept it, or add a fixed minimum run time
+
+Personas: ciso. From wishes: . Depends on: ASM-004. Evidence: Raised by the assessment thread while building ASM-029, 2026-12-02
+
 
 ## HR system
 
@@ -3785,7 +3802,7 @@ Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-012, ASM-015, AI-030. E
 
 ### ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.
 
