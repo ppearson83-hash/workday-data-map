@@ -20,7 +20,7 @@
  {
   "number": 191,
   "title": "INT-010: fill concept library gaps (pay result lines, UK auto-enrolment, benefit elections)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/191"
  },
  {
@@ -43,20 +43,26 @@
  },
  {
   "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0017)",
+  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
- },
- {
-  "number": 197,
-  "title": "ASM-009: regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/197"
  },
  {
   "number": 199,
   "title": "Architecture: mark Fabric and staging as on main",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/199"
+ },
+ {
+  "number": 200,
+  "title": "FIN-003: Finance lineage chain from source document to payment and ledger",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/200"
+ },
+ {
+  "number": 201,
+  "title": "ASM-012: rerun diffs between snapshots and between Workday releases",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/201"
  }
 ]
