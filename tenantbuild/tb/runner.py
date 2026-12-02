@@ -13,7 +13,8 @@ Every write appends a hash-chained line to ledger.jsonl (no record values, only 
 A second run of the same file plans nothing but 'same' and writes nothing.
 
 Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [...], "max_writes"?: 25,
-          "allow_unowned_replace"?: false}
+          "allow_unowned_replace"?: false, "expect_loaded"?: false, "max_reads"?: 200}
+An eib step that is ready is only read, never written, under either command: see verify_eib_step.
 """
 import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
@@ -119,6 +120,49 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     return out
 
 
+def verify_eib_step(client, req, step, srep):
+    """Read-back for an eib step (TB-008). Tenant Build never sends these writes: a person loads the EIB file, and this
+    reads each row's record (one key per call, at most max_reads) and reports it as landed, differs or missing.
+    Missing is the normal answer before the file is loaded, so it fails the run only with expect_loaded."""
+    try:
+        tmpl = T.load(step["template"])
+        adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
+        rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+    except Exception as e:
+        srep["result"] = f"error: {type(e).__name__}: {e}"[:500]
+        print(json.dumps({"step": step["id"], "result": "error"})); return False
+    svc = step["operation"].split(".")[0] if not tmpl.get("read") else tmpl["read"].split(".")[0]
+    limit = int(req.get("max_reads", 200))
+    items = []
+    for r in rows:
+        key = r["values"][tmpl["key"]]
+        item = {"line": r["line"], "key": key}
+        if limit <= 0:
+            item["result"] = "not_read"; items.append(item); continue
+        limit -= 1
+        status, body = client.soap(svc, adapter.read_body(ids=[key]))
+        if status != 200:
+            f = fault(body) or ""
+            item["result"] = "missing" if "not a valid ID value" in f else "read_error"
+            if item["result"] == "read_error":
+                item["error"] = f[:300]
+        else:
+            got = adapter.parse(body)[0].get(key)
+            want = adapter.desired(r["values"])
+            mism = adapter.compare(want, got) if got else None
+            item["result"] = "missing" if got is None else "differs" if mism else "landed"
+            if mism:
+                item["differences"] = mism
+        items.append(item)
+    srep.update(rows=len(rows), rejected=rejects, items=items,
+                counts={k: sum(1 for i in items if i["result"] == k) for k in ("landed", "differs", "missing", "read_error", "not_read")})
+    print(json.dumps({"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
+    bad = srep["counts"]["read_error"] or srep["counts"]["not_read"] or rejects
+    if req.get("expect_loaded"):
+        bad = bad or srep["counts"]["differs"] or srep["counts"]["missing"]
+    return not bad
+
+
 def rule_version(rule_id):
     """The version of an autonomy rule in security/autonomy/rules.csv, logged on each completion it allows."""
     import csv
@@ -161,6 +205,10 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             continue
         srep = {"step": step["id"], "method": step["method"], "status": step["status"]}
         report["steps"].append(srep)
+        if step["method"] == "eib" and step["status"] == "ready":
+            if not verify_eib_step(client, req, step, srep):
+                ok = False
+            continue
         if step["method"] != "api" or step["status"] != "ready":
             srep["result"] = "skipped: not an api step that is ready"; continue
         if step["operation"] not in ops:
