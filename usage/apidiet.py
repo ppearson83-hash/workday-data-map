@@ -6,7 +6,7 @@
 
 Fixes (levers.json api_diet, heuristic): failing integrations (each failed run rerun once), and integrations that run
 at least daily (change-only or event-driven loads save frequent_saving of their calls). Calls are shared out by runs
-unless Workday's top API list gives real request counts. Rates come from the loaded rate card (Workday's is private).
+(Workday's top 10 API list is shown alongside, not used for the split). Rates come from the loaded rate card (Workday's is private).
 """
 from __future__ import annotations
 
@@ -69,11 +69,13 @@ def assess(model: dict, contract: dict | None = None) -> dict:
             save = {"low": calls["low"] * i["error_share"], "high": calls["high"] * i["error_share"]}
             fixes.append({"integration": i["name"], "fix": "Fix the failures so runs are not repeated",
                           "why": f"{i['error_share']:.0%} of its runs failed; each rerun repeats its calls.", "calls_saved": save})
-        if r >= cfg["frequent_runs_per_year"]:
+        active = [m for m in months12 if i["monthly"].get(m)]
+        rate = r * 12 / max(len(active), 1)  # yearly rate over the months it ran, so short histories still count
+        if rate >= cfg["frequent_runs_per_year"]:
             fs = cfg["frequent_saving"]
             save = {"low": calls["low"] * fs["low"], "high": calls["high"] * fs["high"]}
             fixes.append({"integration": i["name"], "fix": "Load changes only, or trigger on events instead of a schedule",
-                          "why": f"Runs {r:,} times a year (at least daily); most runs likely resend unchanged data.", "calls_saved": save})
+                          "why": f"Runs about {round(rate):,} times a year (at least daily); most runs likely resend unchanged data.", "calls_saved": save})
     # Price each fix as the drop in charged credits, allowance first. Low saving pairs with the low forecast.
     for f in fixes:
         s = f["calls_saved"]

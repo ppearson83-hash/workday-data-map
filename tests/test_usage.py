@@ -357,3 +357,10 @@ def test_api_diet_inside_allowance_and_without_report(cap):
     html = page.render(m0)
     assert "6. API diet" in html
     assert "6. API diet" in page.render(model.build_model(cap))
+
+
+def test_api_diet_frequent_uses_yearly_rate(cap):
+    c = copy.deepcopy(cap)
+    c["allIntegrationEvents"]["rows"] = [r for r in c["allIntegrationEvents"]["rows"] if (r.get("actualStartDateAndTime") or "") >= "2026-06"]
+    d = model.build_model(c, contract={"api_allowance_calls": 0})["api_diet"]
+    assert any(f["integration"] == "Sample Badge Sync" and f["fix"].startswith("Load") for f in d["fixes"])
