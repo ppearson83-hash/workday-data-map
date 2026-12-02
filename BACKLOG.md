@@ -1447,7 +1447,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC
 
 ### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
 
