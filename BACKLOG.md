@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-346 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+348 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -343,7 +343,7 @@ Personas: caio, cio. From wishes: CAIO-19. Depends on: MAP-002, MAP-011, INT-001
 
 ### MAP-022 Publish manager task cards generated from the map
 
-P1 · value 4 · effort M · explore · status in_progress
+P1 · value 4 · effort M · explore · status done
 
 **Problem.** A manager asked for 'what happens when I move someone to my team' as an answer and got a developer tool: everything needed (steps, who approves, data asked for, what they may not see) is in the map and served at /mcp, but only to people who can drive an MCP client. Two iterations on, no card exists, and the spend cards were deferred 'until Finance is in the chain'; Finance is now in the chain but with no approver on any step, so a spend card would print a blank where the manager's one question is.
 
@@ -515,7 +515,7 @@ Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Implemen
 
 ### MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy
 
-P2 · value 4 · effort M · explore · status in_progress
+P2 · value 4 · effort M · explore · status done
 
 **Problem.** The blueprint collapses about 1,072 Workday domains into nine roles and eight sensitivity classes, but reviewers cannot see the mapping line by line or find domains with no target. Employees want to check nothing about them becomes more visible.
 
@@ -866,6 +866,23 @@ P1 · value 4 · effort S · build · status proposed
 
 Personas: caio, cio, ceo, chro. From wishes: CAIO-20. Depends on: AI-017, MAP-018, ASM-007, SEC-017, ASM-002. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only
 
+### AI-040 Set the model budget to zero so only free models can run
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.
+
+**Outcome.** A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.
+
+**Acceptance criteria**
+
+- [ ] A budget of 0 means free models only, and that is the shipped default
+- [ ] A call to a paid model is refused before any request is sent, with a plain reason
+- [ ] The free-model eval runs still pass
+- [ ] Raising the budget needs an owner decision recorded in the repository
+
+Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035
+
 ### AI-007 Add hybrid semantic search over the map as an MCP search tool
 
 P1 · value 4 · effort M · build · status proposed
@@ -1114,7 +1131,7 @@ Personas: ceo, manager, employee, chro, caio. From wishes: CEO-06, EMP-14, MGR-1
 
 ### AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004)
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** FIN-004 (Finance, P0) now owns the total cost of running by headcount band, so a second calculator here would give the board two numbers. What FIN-004 cannot source on its own is the model-call line: calls per process, tokens per call and price per tier. Assumed figures do not wait for AI-011; only the measured figures do.
 
@@ -1131,7 +1148,7 @@ Personas: ceo, cio, caio. From wishes: CEO-01, CEO-16. Depends on: FIN-004, AI-0
 
 ### AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The two KBs specify two API styles (resource REST with ETags and CloudEvents in PSA; POST /events with a type field and GET /changes in HR). Integrators would have to learn both.
 
@@ -1148,7 +1165,7 @@ Personas: cio, caio. From wishes: CIO-09. Depends on: AI-004, HR-001, PSA-001. E
 
 ### AI-010 Expose the target system's own catalog as a describe tool
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Agents ground their SQL and explanations in prompt text that goes stale as the schema, routing rules and commands change.
 
@@ -1165,7 +1182,7 @@ Personas: caio, chro, manager. From wishes: CAIO-12, CHRO-10. Depends on: AI-004
 
 ### AI-011 Trace every agent run and enforce model-cost budgets
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The design covers hosting cost cliffs but not model spend, and nothing records which tools an agent called or whether its draft was accepted. A system sold as free to run could be quietly expensive. The hosting quota and health page this would feed has no item id in any area (others call it 'ai-platform: quota and health dashboard'), so criterion 5 only exposes the number for whichever page is built. The monthly model-spend ceiling to design for, including zero, has not been set by the owner; budgets therefore ship as configuration with no built-in figure. AI-028 adds the agent_run table these traces are stored in.
 
@@ -1283,7 +1300,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Eviden
 
 ### AI-038 Each module page names its section in its eyebrow
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** Module pages do not say which of the five sections they belong to.
 
@@ -1842,7 +1859,7 @@ Personas: ciso, chro, employee. From wishes: CISO-02, EMP-09. Depends on: SEC-00
 
 ### SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.
 
@@ -1966,6 +1983,23 @@ P2 · value 4 · effort S · safeguard · status done
 - [ ] explain_access() gives the reason for the refusal.
 
 Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence: 
+
+### SEC-046 Bank account changes: erasure path and a change notice for payroll
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.
+
+**Outcome.** Bank history has an erasure path that removes the account number but keeps the fact of the change, and each bank change raises a notice payroll can act on before the next run.
+
+**Acceptance criteria**
+
+- [ ] An erasure removes the account number from history and keeps who, when and that a change happened
+- [ ] Erasure itself writes an event and needs a role separate from the one that changes bank details
+- [ ] Each bank change raises a notice for payroll, with a hold window before the new account is used
+- [ ] The new columns are in the sensitivity register
+
+Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
@@ -2184,7 +2218,7 @@ Personas: ceo, employee, manager, chro. From wishes: CEO-28. Depends on: HR-001.
 
 ### HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation
 
-P1 · value 5 · effort S · build · status picked
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** Iteration 1 treated grade as the pay comparator (CHRO-07). The directive's comparator is a category of work of equal value, and blueprint/hr/schema.sql job_profile has free-text, nullable job_family, management_level and pay_grade with no category at all, so any gap figure would be computed on groups nobody can defend. Needs the ASM-009 regulation packs. The ASM-002 check engine reads the same category definition for PE-02 and PE-03.
 
@@ -3267,7 +3301,7 @@ Personas: cfo, ciso, caio, cio. From wishes: . Depends on: MAP-011, SEC-003. Evi
 
 ### FIN-032 Harden finance approvals: void approvals that do not count, re-route when a role moves mid-flight, and start every document as a draft
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** The FIN-021 security review (round 3, PR #217) left three gaps. An approval made in the plain inbox by a person the document is for was refused but left the document stuck in submitted. An approver who lost the role after submission kept the task and could still approve. The lifecycle check ran only on update, so the table owner could insert a document that was already approved.
 
@@ -3283,7 +3317,7 @@ Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-021, SEC-009. Evidence
 
 ### FIN-033 Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator
 
-P1 · value 2 · effort S · build · status in_progress
+P1 · value 2 · effort S · build · status done
 
 **Problem.** The FIN-032 security review (PR #276) found that a task with no recorded coverage counted as still routed, that submission resolved approvers several times so a role change could land between the tasks and the recorded coverage, and that document.created_by was taken from the caller.
 
@@ -4364,7 +4398,7 @@ Personas: employee, chro, payroll, ciso. From wishes: EMP-28, HC-D-020, HC-D-032
 
 ### TH-034 Move tenant ids and names out of the health check packs
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status done
 
 **Problem.** health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.
 
@@ -5033,7 +5067,7 @@ Personas: chro, cio. From wishes: . Depends on: INT-029, SEC-004. Evidence:
 
 ### INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.
 

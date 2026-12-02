@@ -180,7 +180,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-007",
@@ -328,7 +328,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-011",
@@ -365,7 +365,7 @@
     "AI-028"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-012",
@@ -396,7 +396,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-013",
@@ -1111,7 +1111,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-039",
@@ -1142,6 +1142,32 @@
    ],
    "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
    "status": "in_progress"
+  },
+  {
+   "id": "AI-040",
+   "title": "Set the model budget to zero so only free models can run",
+   "type": "build",
+   "problem": "The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.",
+   "outcome": "A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.",
+   "personas": [
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A budget of 0 means free models only, and that is the shipped default",
+    "A call to a paid model is refused before any request is sent, with a plain reason",
+    "The free-model eval runs still pass",
+    "Raising the budget needs an owner decision recorded in the repository"
+   ],
+   "depends_on": [
+    "AI-011"
+   ],
+   "evidence": "Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035",
+   "status": "done"
   }
  ]
 }
