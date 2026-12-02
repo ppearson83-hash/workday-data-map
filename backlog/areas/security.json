@@ -38,7 +38,7 @@
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-002",
@@ -81,7 +81,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-003",

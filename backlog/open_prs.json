@@ -80,7 +80,13 @@
  {
   "number": 45,
   "title": "Shared design system: tokens, charts, insight pattern (AI-030)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
+ },
+ {
+  "number": 47,
+  "title": "Publish the autonomy policy and agent identity (SEC-002, SEC-001)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/47"
  }
 ]

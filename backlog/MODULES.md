@@ -30,8 +30,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | P0 | in_progress | yes |
-| 2 | SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command | P0 | picked | waits on SEC-001 |
-| 3 | SEC-001 Write up the agent identity decision: agents act as the signed-in person | P1 | picked | yes |
+| 2 | SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command | P0 | in_progress | waits on SEC-001 |
+| 3 | SEC-001 Write up the agent identity decision: agents act as the signed-in person | P1 | in_progress | yes |
 | 4 | SEC-004 Publish one sensitivity-class register for every column, enforced by CI | P1 | proposed | yes |
 | 5 | SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model | P1 | proposed | yes |
 | 6 | SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed | P1 | proposed | yes |
