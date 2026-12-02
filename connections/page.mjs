@@ -11,6 +11,7 @@ const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>
 
 export const MESSAGES = Object.freeze({
   saved: ['good', 'Saved.'],
+  signed_in: ['good', 'Signed in.'],
   saved_tested: ['good', 'Saved, and the connection test passed.'],
   saved_test_failed: ['critical', 'Saved, but the connection test failed. See the note on the connection.'],
   saved_authorise: ['info', 'Saved. Now press Authorise to sign in to Workday.'],
@@ -121,7 +122,7 @@ ${act('delete', 'Delete', `<input type="text" name="confirm" placeholder="tenant
 </article>`;
 }
 
-export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating }) {
+export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating, signout = false }) {
   const msg = message && MESSAGES[message] ? `<div class="ds-callout ds-callout--${MESSAGES[message][0] === 'info' ? 'warning' : MESSAGES[message][0]}" role="status">${esc(MESSAGES[message][1])}</div>` : '';
   const cards = list.length ? list.map((c) => card(c, form, focus, workerClient)).join('\n') : '<p class="ds-empty">No connections yet. Add one below.</p>';
   const hist = history.length ? `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>When (UTC)</th><th>Connection</th><th>What</th><th>Who</th></tr></thead><tbody>${history.map((h) => `<tr><td>${esc(String(h.at).slice(0, 16).replace('T', ' '))}</td><td><code>${esc(h.conn)}</code></td><td>${esc(String(h.action).replace(/_/g, ' '))}${h.note ? ` (${esc(h.note)})` : ''}</td><td>${esc(h.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ds-empty">Nothing yet.</p>';
@@ -129,7 +130,7 @@ export function pageHtml({ list, history, nonce, form, email, message, focus, ca
 <title>Tenant connections</title><style nonce="${esc(nonce)}">${css}${PAGE_CSS}</style></head>
 <body class="ds">${siteHeader({ section: 'platform', page: 'Tenant connections', toggle: false })}<main class="ds-page ds-stack">
 <header class="ds-stack--tight"><p class="ds-eyebrow">Platform · owner only</p><h1 class="ds-title">Tenant connections</h1>
-<p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p></header>
+<p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p>${signout ? `<form method="post" action="/connections/signout">${hidden(form)}<button class="ds-btn" type="submit">Sign out</button></form>` : ''}</header>
 ${msg}
 ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation is in progress (CONNECTIONS_SEALING_KEY_OLD is set). <form method="post" action="/connections/reseal">${hidden(form)}<button class="ds-btn" type="submit">Re-seal all now</button></form></div>` : ''}
 <section class="ds-section ds-stack"><h2 class="ds-title">Connections</h2>${cards}</section>
@@ -143,4 +144,11 @@ ${connForm(form, null, workerClient)}</section>
 export function messagePage(title, msg, nonce) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style nonce="${esc(nonce)}">${css}</style></head>
 <body class="ds"><main class="ds-page ds-stack"><h1 class="ds-title">${esc(title)}</h1><p>${esc(msg)}</p><p><a href="/connections">Back to Tenant connections</a></p></main></body></html>`;
+}
+
+/** The sign-in page for GitHub mode: one link, no script, no form. */
+export function signinPage(nonce, note = '') {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in</title><style nonce="${esc(nonce)}">${css}</style></head>
+<body class="ds"><main class="ds-page ds-stack"><h1 class="ds-title">Tenant connections</h1><p>This page is only for the deployment's owners.${note ? ` ${esc(note)}` : ''}</p>
+<p><a class="ds-btn" href="/connections/signin">Sign in with GitHub</a></p></main></body></html>`;
 }

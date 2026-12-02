@@ -34,7 +34,7 @@ The check holds the family rules itself (by process name, plus a short pinned li
 | R-TIME-001 | PSA time entry | within scheduled hours, at most 40 a week, open project the worker is on, open period | 2,000 billable per entry | Project Manager | 10% |
 | R-TOFF-001 | Request time off (HR, PSA) | within balance, at most 5 days, no overlap, for oneself | 0 (no pay change) | Manager | 10% |
 | R-EXP-001 | Expense report (PSA, Finance) | every line within its item limit, receipt over 25, for oneself | 250 report total | Manager | 20% |
-| R-SETUP-001 | Live tenant setup writes (location, project task, job family, job family group) | demo or sandbox tenant only, after the person confirms the preview | 0 | Tenant owner | 100% |
+| R-SETUP-001 | Live tenant setup writes (location, project task, job family, job family group, organisation) | demo or sandbox tenant only, after the person confirms the preview | 0 | Tenant owner | 100% |
 | R-SETUP-002 | Tenant Build only: Create Job Profile (`Submit_Job_Profile`, draft_only everywhere else) | a tenant listed in `demo_tenants` on `tenantbuild/ops.json` before its `expires` date, after a reviewed plan run | 0 | Tenant owner | 100% |
 
 Each completion is logged with the rule id and version. Each rule has its own kill switch (`kill_switch` column); switching it off turns the step back into draft_only.

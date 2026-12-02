@@ -70,7 +70,7 @@
       "ok": true
     },
     {
-      "check": "every request validates against Absence_Management_v45.0_Enter_Time_Off.xsd",
+      "check": "every request matches the operation's fields in data/api_fields.parquet",
       "expected": 0,
       "actual": 0,
       "ok": true

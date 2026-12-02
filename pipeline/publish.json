@@ -10,7 +10,8 @@
     "architecture/arch.js",
     "architecture/modules.json",
     "opmodel/operating_model.json",
-    "integrations/families.json"
+    "integrations/families.json",
+    "underground/routes.json"
   ],
   "dirs": {
     "data": [
