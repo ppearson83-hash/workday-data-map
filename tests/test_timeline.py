@@ -265,6 +265,7 @@ def test_atlas_points_are_counts_only_and_skip_failed_reads(tmp_path):
     assert s["rows:all_security_groups"]["wql_source"] == "allSecurityGroups"
     assert s["rows:suppliers"]["wql_source"] == "suppliers1" and s["rows:suppliers"]["wql_filter"] == "dataSourceFilter = defaultFilter"
     assert s["rows:sign_ons"]["wql_source"] is None, "a query source has no single alias to check access against"
+    assert s["fields:all_security_groups"]["wql_source"] is None, "a field count is not a row count"
     assert not any("usage_metrics" in m for m in vals), "a failed read is a gap, never a zero"
 
 

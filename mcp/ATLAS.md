@@ -80,7 +80,9 @@ To load an older snapshot from the private store by hand (owner only, key in the
 | Anyone else signed in | The list of series names. A series' values only when a one-row WQL read of its data source, as them, shows they can see as many rows as the series counts (within 2%). That check is one Workday call, remembered for an hour. |
 | Not signed in | Nothing (`/atlas/mcp` needs a sign-in; `/atlas/ingest` only takes signed writes and returns no data) |
 
-So a manager who sees 40 of 66 workers is told the series counts 66 rows and their sign-in sees 40, and gets no trend for it. Series read through a query rather than a single data source (sign-ons, user activity) are owner role only.
+So a manager who sees 40 of 66 workers gets no trend for it, and the refusal does not say the stored count. Series read through a query, a time window or as events (sign-ons, user activity, integration events) and `fields:` series are owner role only.
+
+The check is a count match on the latest point (within 2%), not proof that the person sees the same rows, and earlier points follow from it. That is enough for counts of configuration and population; anything finer belongs behind the owner role.
 
 ## Configuration
 

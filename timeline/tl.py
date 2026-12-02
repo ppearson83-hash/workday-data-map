@@ -375,13 +375,17 @@ def atlas_points(snap: Path, template: dict, run: str | None = None) -> dict:
             continue  # a failed read is a gap, never a zero
         t = by_name.get(it["name"], {})
         flt = t.get("filter")
-        fixed = bool(t.get("source")) and (not flt or bool(_FIXED_FILTER.match(flt)))
+        # only a whole data source read by a fixed alias can be checked against a person's own row count: not a query,
+        # not a windowed read (where) and not an events source, whose count is per window
+        fixed = (bool(t.get("source")) and not t.get("query") and not t.get("where") and t.get("mode") != "events"
+                 and (not flt or bool(_FIXED_FILTER.match(flt))))
         base = {"label": it["name"].replace("_", " ").capitalize(), "domain": it.get("domain", "other"),
                 "wql_source": t.get("source") if fixed else None, "wql_filter": flt if fixed and flt else None}
         series.append({"metric": f"rows:{it['name']}", "unit": "rows", **base})
         points.append({"metric": f"rows:{it['name']}", "value": it["rows"]})
         if it.get("fields"):
-            series.append({"metric": f"fields:{it['name']}", "unit": "fields", **base, "label": base["label"] + " (fields)"})
+            series.append({"metric": f"fields:{it['name']}", "unit": "fields", **base, "label": base["label"] + " (fields)",
+                           "wql_source": None, "wql_filter": None})  # a field count is not a row count: owner role only
             points.append({"metric": f"fields:{it['name']}", "value": len(it["fields"])})
     if isinstance(m.get("calls"), int):
         series.append({"metric": "capture:api_calls", "unit": "calls", "label": "API calls used by the daily snapshot", "domain": "usage"})

@@ -174,7 +174,8 @@ test('history: outside the owner role a series opens only when your own sign-in 
   assert.equal(ok.json.provenance.workday_calls, 1);
   const partial = await tool(env, 'atlas_history', { metric: 'rows:all_active_employees' }); // sees 40 of 66
   assert.equal(partial.isError, true);
-  assert.match(partial.text, /counts 66 rows .* your sign-in sees 40/);
+  assert.match(partial.text, /more or fewer rows than your sign-in sees/);
+  assert.ok(!/66/.test(partial.text), 'the refusal never says the stored count');
   const none = await tool(env, 'atlas_history', { metric: 'rows:sign_ons' });
   assert.equal(none.isError, true);
   assert.match(none.text, /owner role only/);
@@ -250,4 +251,13 @@ test('live steps carry the underground access level; ids and names match undergr
     assert.ok(i >= 0, `${id} is not a level in underground/levels.json`);
     assert.equal(levels[i].name, l.name); assert.equal(i + 1, l.depth);
   }
+});
+
+test('a full WQL page with provenance stays inside the live size limit', async () => {
+  const env = envWith();
+  _setFetch(async (url) => ({ ok: true, status: 200, text: async () => JSON.stringify({ total: 5000, data: Array.from({ length: 200 }, (_, i) => ({ workdayID: 'w' + i, note: 'x'.repeat(400) })) }) }));
+  const t = await token(env);
+  const r = await handleLive({ method: 'POST', route: 'mcp', path: '/atlas/mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'tenant_wql_query', arguments: { query: 'SELECT workdayID FROM allActiveEmployees', limit: 200 } } }) }, env);
+  assert.ok(Buffer.byteLength(r.body) <= 48_000, String(Buffer.byteLength(r.body)));
+  assert.ok(JSON.parse(JSON.parse(r.body).result.content[0].text).provenance);
 });

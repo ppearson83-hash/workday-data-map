@@ -196,12 +196,12 @@ export async function historyCall(a, deps) {
   if (await deps.isOwner()) visible_because = 'owner role (AUDIT_READERS)';
   else {
     const last = pts.at(-1)?.value ?? null;
-    if (!meta.wql_source) throw new AtlasError(`${metric} is open to the owner role only: it has no single data source to check your own access against.`);
+    if (!meta.wql_source || meta.unit !== 'rows' || !metric.startsWith('rows:')) throw new AtlasError(`${metric} is open to the owner role only: it has no single data source to check your own access against.`);
     let seen;
     try { seen = await deps.probe(meta); } catch { seen = null; }
     if (!seen || seen.total == null) throw new AtlasError(`${metric} is open to the owner role only here: a one-row check of ${meta.wql_source} as you did not succeed, so your sign-in may not see this data.`);
     const tol = Math.max(2, Math.round((last || 0) * 0.02));
-    if (last != null && Math.abs(seen.total - last) > tol) throw new AtlasError(`${metric} counts ${last} rows at its last point and your sign-in sees ${seen.total} of ${meta.wql_source} now, so the full series would show rows your security does not give you. The owner role can read it.`);
+    if (last != null && Math.abs(seen.total - last) > tol) throw new AtlasError(`${metric} counts more or fewer rows than your sign-in sees in ${meta.wql_source} now, so the series would show rows your security does not give you. The owner role can read it.`);
     visible_because = `your sign-in sees all ${seen.total} rows of ${meta.wql_source} (checked with one row just now)`;
   }
   return { tool: 'atlas_history', source: 'history', metric, label: meta.label, domain: meta.domain, unit: meta.unit || 'rows', visible_because,

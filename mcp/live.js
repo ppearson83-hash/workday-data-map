@@ -301,7 +301,7 @@ const wire = o => Buffer.byteLength(JSON.stringify(JSON.stringify(o)), 'utf8');
 function envelope(name, a, ctx, { subject, rows, offset, total, workdayHasMore }) {
   const limit = a.limit || 50;
   const env = { tool: name, source: 'tenant', tenant: ctx.cfg.tenant, subject, total, offset, returned: 0, next_cursor: null, size_limit_bytes: LIVE_SIZE_LIMIT, untrusted_fields: ['untrusted_record'], notice: TENANT_NOTICE, rows: [] };
-  let size = wire(env) + 700;
+  let size = wire(env) + 2200; // room for the JSON-RPC wrapper and the provenance block added after (AI-040)
   for (const r of rows) {
     if (env.rows.length >= limit) break;
     let row = r, s = wire(row) - 1;
