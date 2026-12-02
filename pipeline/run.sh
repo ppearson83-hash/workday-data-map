@@ -33,6 +33,10 @@ fi
 # viewer, then describe every column in our own words from the catalog facts (idempotent on the committed file).
 "$PY" pipeline/summaries.py apply data   # first, so a failed private write never leaves the catalog text in data/
 if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_core_catalog.xlsx" "$SRC/catalog_descriptions.json"; fi
+# Operation -> table links, scored and sourced (MAP-005): data/op_table_map.parquet, the data/op_unmapped.parquet
+# worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback).
+# It reads only apis.parquet's own columns (name, segment, object, ...), so it runs the same with or without the first stage.
+"$PY" pipeline/op_table_map.py data
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
 # MCP server bundle (mcp/data/map.json.gz): reads tables, columns, relationships, domains, apis and the snapshot

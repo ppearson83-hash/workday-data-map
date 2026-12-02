@@ -236,7 +236,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-007",
@@ -1013,7 +1013,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-030",
@@ -1189,7 +1189,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-036",
@@ -1311,7 +1311,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-041",
@@ -1341,6 +1341,29 @@
     "FAB-010",
     "FAB-011",
     "FAB-007"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
    ],
    "status": "proposed"
   }

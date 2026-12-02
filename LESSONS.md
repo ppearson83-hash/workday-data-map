@@ -390,6 +390,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A check whose population is 0 is green by arithmetic. Read "0 of 0" as "nothing to test" (demo tenants have no hires, no fixed-term staff), not as a pass.
 - Area sub-scores use the same pillar weights as the tenant score, so an area with one untested config check can show low coverage even when most of its data checks ran.
 
+- MAP-005: the old operation-to-table name match kept any table found after dropping words, and a hand-checked sample was 60% right; nearly every miss was a child object mapped to its parent ('journey categories' to journey, 'veteran status' to status). Allowing only noise words to be dropped took the sample to 90%, and the rest became a worklist rather than a guess. Measure an inferred mapping by hand before publishing its coverage number.
 ## Write records in the event_log shape (AI-025)
 - A free-text field kept forever (the write's stated reason) needs a refusal rule for personal data at the door; the append-only store can't scrub later.
 - To prove "loads without a mapping step", insert with json_populate_recordset(null::event_log, …) from the exact rows the tool returns; a uuid column with a foreign key still needs its parent rows, so say who creates them.

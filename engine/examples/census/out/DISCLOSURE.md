@@ -7,7 +7,7 @@
 | Frequency | annual, on the policy renewal date |
 | Delivery | sftp |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-fafa4771a8` |
+| Map version | `map-5158ae5021` |
 
 ## Personal fields sent (6)
 
