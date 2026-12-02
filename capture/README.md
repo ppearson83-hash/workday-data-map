@@ -8,7 +8,7 @@ score runs from that copy alone.
 |---|---|
 | `health/capture.py` | Record/replay store for live MCP calls: `put`, `plan` (calls still missing), `replay --no-network`, `score` (the scored snapshot, TH-003), `verify` (read-only proof), `index`. A plain `SELECT fields FROM source [WHERE]` pack query with no recorded call is answered from a bulk read of the same source. |
 | `health/snapshot.py` | What `score` runs: packs from calls and bulk reads, delivered audits from `native_audits/` through the TH-002 importer, a reason for every check that did not run, then the SCORE.md score over all 87 checks. |
-| `capture/bulk.py` + `.github/workflows/capture.yml` | Bulk WQL and RaaS reads in GitHub Actions (token + GET only). Push a new `capture/requests/NNNN-*.json` to run it; output is a 7-day private artifact. |
+| `capture/bulk.py` + `.github/workflows/capture-request.yml` → `capture.yml` | Bulk WQL and RaaS reads in GitHub Actions (token + GET only). Push a new `capture/requests/NNNN-*.json` to run it: `capture-request` (no secrets) hands the request to `capture`, which runs main's `bulk.py` with the credentials (SEC-034), so a new `bulk.py` runs live only after it merges. Output is a 7-day private artifact on the `capture` run. |
 | `capture/fetch_artifact.sh <run_id> <store>` | Downloads the artifact into `<store>/bulk/<run_id>/`, checks every part against the manifest, then deletes the artifact. |
 | `capture/capture_list.py <store>` | Writes capture_list.json/.md: every catalogue check marked captured, cannot be captured, or needs consent, plus what the migration pipeline and live demo need and whether it exists. |
 | `capture/reasons.json` | Why each check has no capture, and which raw sources each consumer needs. |

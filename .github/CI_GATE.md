@@ -81,7 +81,7 @@ sooner and merges wait less.
 | `engine.yml` | pull requests touching `engine/`, `data/`, `mcp/data/`; inside the deploy gate | Engine outputs depend only on these |
 | `blueprint-schemas.yml` | pull requests touching `blueprint/`; inside the deploy gate | Schemas depend only on `blueprint/` |
 | `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/` | Scores the MCP server |
-| `migrate.yml` | pushes and pull requests touching `migrate/` | Migration code only |
+| `migrate.yml` | pushes and pull requests touching `migrate/` | Migration code only. Holds no secret: a new request file is handed to `migrate-run.yml` (SEC-034) |
 | `backlog-light.yml` | pull requests and pushes to `main` touching `backlog/`, `BACKLOG.md`, `backlog.json`, `docs/` | The one light job for those changes: JSON parses, `build_backlog.py` output is current (rebuilt with the committed date via `BACKLOG_DATE`), backlog tool tests pass, and the same gitleaks secret scan as `pipeline.yml` |
 | `deploy-cloudflare.yml` | pushes to `main` with the same filter as `pipeline.yml` | A backlog-only or docs-only push serves nothing new, so it skips the gate and the deploy. Any other push runs every gate workflow, so the deploy still needs every check that covers the change |
 | `actions-usage.yml` | weekly (Monday) and on demand | Reports this month's runs and run time against the budget below |

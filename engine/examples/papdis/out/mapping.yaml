@@ -348,21 +348,29 @@ fields:
   type: enum
   required: M
   alias: gender
-  review: []
-  concept: person.gender
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
+  concept: person.reporting_gender_or_gender
+  code_set_of: person.gender
   note: Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome).
-  match: decision
+  match: hint
   source:
     kind: workday
     table: worker
     column: reporting_gender
-    calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
-    raas_field: Reporting Gender
+    raas_field: CF_Reporting_Gender_Or_Gender
+    ws_path: null
     reference: false
-    domain: 'Person Data: Reporting Gender'
+    ref_tables:
+    - gender
     data_type: BIGINT
-    path: Worker
+    domain: 'Person Data: Reporting Gender'
     confidence: high
+    path: Worker
+    calculated_field: 'CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender'
+    also_reads:
+    - table: worker
+      column: gender
   transform:
   - op: trim
   - op: map
@@ -427,21 +435,28 @@ fields:
   type: string
   required: M
   alias: address2
-  review: []
-  concept: address.line2
-  note: PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data.
-  match: decision
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
+  concept: address.line2_or_town
+  note: PAPDIS makes Address2 mandatory; many UK addresses have one line, so the spec hints concept address.line2_or_town. Found by the engine's
+    spec validator on synthetic data.
+  match: hint
   source:
     kind: workday
     table: address
     column: address_line_2
-    calculated_field: 'CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)'
-    raas_field: Address Line 2
+    raas_field: CF_Address_Line2_Or_Town
+    ws_path: null
     reference: false
-    domain: 'Person Data: Home Address'
+    ref_tables: []
     data_type: VARCHAR
-    path: Worker > Primary Home Address
+    domain: 'Person Data: Home Address'
     confidence: high
+    path: Worker > Primary Home Address
+    calculated_field: 'CF_Address_Line2_Or_Town: Address Line 2 if not blank, else City'
+    also_reads:
+    - table: address
+      column: city
   transform:
   - op: trim
   - op: truncate
@@ -579,20 +594,23 @@ fields:
   type: date
   required: O
   alias: exit_date
-  review: []
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
   concept: pension.scheme_exit_date
-  match: decision
+  match: hint
   source:
     kind: workday
     table: worker
     column: termination_date
-    calculated_field: 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'
-    raas_field: Termination Date - All
+    raas_field: CF_Pension_Exit_Date
+    ws_path: null
     reference: false
-    domain: 'Worker Data: Current Staffing Information'
+    ref_tables: []
     data_type: DATE
-    path: Worker
+    domain: 'Worker Data: Current Staffing Information'
     confidence: high
+    path: Worker
+    calculated_field: 'CF_Pension_Exit_Date: Termination Date when it falls on or before the pay period end date prompt, else blank'
   transform:
   - op: date
     to: YYYY-MM-DD
@@ -607,20 +625,32 @@ fields:
   required: C
   alias: exit_reason_code
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - source is a calculated field from the concept library; build and confirm in tenant
   concept: pension.exit_reason_code
-  note: Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
-  match: decision
+  note: 'The calculated field returns the provider''s codes: 1 when the worker left employment in the period, 3 when the termination reason is
+    death. Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1'
+  match: hint
   source:
     kind: workday
-    calculated_field: 'CF_PAPDIS_Exit_Reason: ''1'' when CF_PAPDIS_Exit_Date is set and the worker is terminated; ''3'' when termination reason
-      category is Death'
+    table: worker
+    column: termination_reason
+    raas_field: CF_Pension_Exit_Reason
+    ws_path: null
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Active and Terminated Workers'
     confidence: medium
-    raas_field: CF_PAPDIS_Exit_Reason
+    path: Worker
+    calculated_field: 'CF_Pension_Exit_Reason: when CF_Pension_Exit_Date is set, the termination reason mapped to the provider''s code (death
+      is its own code); else blank'
+    also_reads:
+    - table: worker
+      column: termination_date
   transform:
   - op: trim
   class: employment
-  security_domain: 'Worker Data: Terminations'
+  security_domain: 'Worker Data: Active and Terminated Workers'
 - record: detail
   field_id: assessment_code
   name: AssessmentCode
@@ -629,15 +659,28 @@ fields:
   required: O
   alias: assessment_code
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - 'outside the core catalog: read from Payroll_GBR/Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only; build and confirm in tenant'
   - value map proposed from supplier meanings; confirm against tenant reference values
   concept: pension.assessment_category
-  match: decision
+  match: hint
   source:
     kind: workday
-    calculated_field: UK Pension Enrolment > Assessment Category (custom object)
+    raas_field: CF_Pension_Assessment_Category
+    object: Pensions Auto Enrolment Assessment History (Payroll GBR)
+    report: 'Custom report on Workers with the Payroll GBR pensions auto-enrolment fields: worker type of the latest assessment on or before the
+      payment date'
+    operation: Payroll_GBR/Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only
+    op_id: payroll_gbr_get_pensions_auto_enrolment_legacy_assessment_history_only
+    ws_path: Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only_Response/Response_Data/Pensions_Auto_Enrolment_Legacy_Assessment_History/Pensions_Auto_Enrolment_Legacy_Assessment_History_Data/Worker_Type_Reference
+    service_version: v45.0
+    source_tag: public_api_directory
+    domain: 'Worker Data: Payroll (Company Specific) - GBR'
+    class: compensation
     confidence: medium
-    raas_field: UK Pension Enrolment > Assessment Category (custom object)
+    path: Pensions Auto Enrolment Assessment History (Payroll GBR)
+    reference: false
+    calculated_field: 'CF_Pension_Assessment_Category: worker type of the latest auto-enrolment assessment on or before the payment date prompt
+      (eligible jobholder, non-eligible jobholder, entitled worker)'
   transform:
   - op: trim
   - op: map
@@ -657,7 +700,7 @@ fields:
   send_reason: The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code
   decision: DEC-002
   class: compensation
-  security_domain: 'Custom Object: UK Pension Enrolment'
+  security_domain: 'Worker Data: Payroll (Company Specific) - GBR'
 - record: detail
   field_id: event_code
   name: EventCode
@@ -666,22 +709,34 @@ fields:
   required: M
   alias: event_code
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - 'outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant'
   concept: pension.enrolment_event_code
   note: Default 0 (no enrolment event) keeps the mandatory field valid
-  match: decision
+  match: hint
   source:
     kind: workday
-    calculated_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+    raas_field: CF_Pension_Enrolment_Event
+    object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    report: Custom report on Workers with the Payroll GBR pensions auto-enrolment details effective in the pay period
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Opt_In
+    service_version: v45.0
+    source_tag: public_api_directory
+    domain: 'Worker Data: Payroll (Company Specific) - GBR'
+    class: compensation
     confidence: medium
-    raas_field: UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)
+    path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    reference: false
+    calculated_field: 'CF_Pension_Enrolment_Event: the enrolment event in the pay period (automatic enrolment from the assessment, opt in, or
+      none), as the provider''s event code'
   transform:
   - op: trim
   - op: default
     value: '0'
   decision: DEC-003
   class: compensation
-  security_domain: 'Custom Object: UK Pension Enrolment'
+  security_domain: 'Worker Data: Payroll (Company Specific) - GBR'
 - record: detail
   field_id: event_date
   name: EventDate
@@ -690,19 +745,29 @@ fields:
   required: C
   alias: event_date
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - 'outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant'
   concept: pension.enrolment_event_date
-  match: decision
+  match: hint
   source:
     kind: workday
-    calculated_field: UK Pension Enrolment > Enrolment Event Date (custom object)
+    raas_field: CF_Pension_Enrolment_Event_Date
+    object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Effective_Date
+    service_version: v45.0
+    source_tag: public_api_directory
+    domain: 'Worker Data: Payroll (Company Specific) - GBR'
+    class: compensation
     confidence: medium
-    raas_field: UK Pension Enrolment > Enrolment Event Date (custom object)
+    path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    reference: false
+    calculated_field: 'CF_Pension_Enrolment_Event_Date: effective date of the enrolment event in CF_Pension_Enrolment_Event, else blank'
   transform:
   - op: date
     to: YYYY-MM-DD
   class: compensation
-  security_domain: 'Custom Object: UK Pension Enrolment'
+  security_domain: 'Worker Data: Payroll (Company Specific) - GBR'
 - record: detail
   field_id: deferral_date
   name: DeferralDate
@@ -711,19 +776,28 @@ fields:
   required: C
   alias: deferral_date
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - 'outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant'
   concept: pension.postponement_date
-  match: decision
+  match: synonym
   source:
     kind: workday
-    calculated_field: UK Pension Enrolment > Postponement End Date (custom object)
+    raas_field: Don't Assess Until
+    object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Dont_Assess_Until
+    service_version: v45.0
+    source_tag: public_api_directory
+    domain: 'Worker Data: Payroll (Company Specific) - GBR'
+    class: compensation
     confidence: medium
-    raas_field: UK Pension Enrolment > Postponement End Date (custom object)
+    path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    reference: false
   transform:
   - op: date
     to: YYYY-MM-DD
   class: compensation
-  security_domain: 'Custom Object: UK Pension Enrolment'
+  security_domain: 'Worker Data: Payroll (Company Specific) - GBR'
 - record: detail
   field_id: ae_opt_out_date
   name: AEOptOutDate
@@ -732,19 +806,29 @@ fields:
   required: C
   alias: ae_opt_out_date
   review:
-  - source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+  - 'outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant'
   concept: pension.opt_out_date
-  match: decision
+  match: hint
   source:
     kind: workday
-    calculated_field: UK Pension Enrolment > Opt-out Date (custom object)
+    raas_field: CF_Pension_Opt_Out_Date
+    object: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    operation: Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details
+    op_id: payroll_gbr_get_worker_pensions_auto_enrolment_details
+    ws_path: Get_Worker_Pensions_Auto_Enrolment_Details_Response/Response_Data/Worker_Pensions_Auto_Enrolment_Details/Worker_Pensions_Auto_Enrolment_Details_Data/Effective_Date
+    service_version: v45.0
+    source_tag: public_api_directory
+    domain: 'Worker Data: Payroll (Company Specific) - GBR'
+    class: compensation
     confidence: medium
-    raas_field: UK Pension Enrolment > Opt-out Date (custom object)
+    path: Worker Pensions Auto Enrolment Details (Payroll GBR)
+    reference: false
+    calculated_field: 'CF_Pension_Opt_Out_Date: effective date of the latest auto-enrolment details where Opt Out is true, else blank'
   transform:
   - op: date
     to: YYYY-MM-DD
   class: compensation
-  security_domain: 'Custom Object: UK Pension Enrolment'
+  security_domain: 'Worker Data: Payroll (Company Specific) - GBR'
 - record: detail
   field_id: ae_opt_out_reference
   name: AEOptOutReference
@@ -782,20 +866,26 @@ fields:
   type: decimal
   required: M
   alias: employer_contributions_amount
-  review: []
+  review:
+  - 'outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant'
   concept: pension.employer_contribution_amount
-  match: decision
+  match: hint
   source:
     kind: workday
-    table: worker
-    column: payroll_results_completed
-    calculated_field: 'CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date'
-    raas_field: Payroll Results (Completed)
-    reference: false
+    raas_field: CF_Pension_ER_Amount
+    object: Payroll Result Line
+    report: 'Custom report on Payroll Results for the payment date prompt: sum of result line amounts for the pay components below'
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    service_version: v45.0
+    source_tag: public_api_directory
     domain: 'Reports: Pay Calculation Results for Worker (Results)'
-    data_type: ARRAY(BIGINT)
-    path: Worker
-    confidence: high
+    class: compensation
+    confidence: medium
+    path: Payroll Result Line
+    reference: false
+    calculated_field: 'CF_Pension_ER_Amount: sum of pay result line amounts for deduction codes PEN_ER with payment date = payment date prompt'
   transform:
   - op: number
     decimals: 2
@@ -810,20 +900,26 @@ fields:
   type: decimal
   required: M
   alias: employee_contributions_amount
-  review: []
+  review:
+  - 'outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant'
   concept: pension.employee_contribution_amount
-  match: decision
+  match: hint
   source:
     kind: workday
-    table: worker
-    column: payroll_results_completed
-    calculated_field: 'CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date'
-    raas_field: Payroll Results (Completed)
-    reference: false
+    raas_field: CF_Pension_EE_Amount
+    object: Payroll Result Line
+    report: 'Custom report on Payroll Results for the payment date prompt: sum of result line amounts for the pay components below'
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    service_version: v45.0
+    source_tag: public_api_directory
     domain: 'Reports: Pay Calculation Results for Worker (Results)'
-    data_type: ARRAY(BIGINT)
-    path: Worker
-    confidence: high
+    class: compensation
+    confidence: medium
+    path: Payroll Result Line
+    reference: false
+    calculated_field: 'CF_Pension_EE_Amount: sum of pay result line amounts for deduction codes PEN_EE with payment date = payment date prompt'
   transform:
   - op: number
     decimals: 2
@@ -838,20 +934,25 @@ fields:
   type: decimal
   required: O
   alias: additional_voluntary_contributions_amount
-  review: []
+  review:
+  - 'outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant'
   concept: pension.avc_amount
-  match: decision
+  match: hint
   source:
     kind: workday
-    table: worker
-    column: payroll_results_completed
-    calculated_field: 'CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC'
-    raas_field: Payroll Results (Completed)
-    reference: false
+    raas_field: CF_Pension_AVC_Amount
+    object: Payroll Result Line
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Payroll_Result_Data/Result_Line_Amount
+    service_version: v45.0
+    source_tag: public_api_directory
     domain: 'Reports: Pay Calculation Results for Worker (Results)'
-    data_type: ARRAY(BIGINT)
-    path: Worker
-    confidence: high
+    class: compensation
+    confidence: medium
+    path: Payroll Result Line
+    reference: false
+    calculated_field: 'CF_Pension_AVC_Amount: sum of pay result line amounts for deduction codes PEN_AVC with payment date = payment date prompt'
   transform:
   - op: number
     decimals: 2
@@ -880,20 +981,26 @@ fields:
   type: decimal
   required: O
   alias: pensionable_earnings_amount
-  review: []
+  review:
+  - 'outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant'
   concept: pension.pensionable_earnings
-  match: decision
+  match: hint
   source:
     kind: workday
-    table: worker
-    column: payroll_results_completed
-    calculated_field: 'CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment'
-    raas_field: Payroll Results (Completed)
-    reference: false
+    raas_field: CF_Pension_Pensionable_Pay
+    object: Payroll Result Pay Accumulation
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Pay_Accumulation_Data/Amount
+    service_version: v45.0
+    source_tag: public_api_directory
     domain: 'Reports: Pay Calculation Results for Worker (Results)'
-    data_type: ARRAY(BIGINT)
-    path: Worker
-    confidence: high
+    class: compensation
+    confidence: medium
+    path: Payroll Result Pay Accumulation
+    reference: false
+    calculated_field: 'CF_Pension_Pensionable_Pay: period amount of pay accumulation PENSIONABLE_PAY on the pay result with payment date = payment
+      date prompt'
   transform:
   - op: number
     decimals: 2
@@ -954,20 +1061,26 @@ fields:
   type: decimal
   required: O
   alias: total_gross_qualifying_earnings_amount
-  review: []
+  review:
+  - 'outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant'
   concept: pension.gross_qualifying_earnings
-  match: decision
+  match: hint
   source:
     kind: workday
-    table: worker
-    column: payroll_results_completed
-    calculated_field: 'CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS'
-    raas_field: Payroll Results (Completed)
-    reference: false
+    raas_field: CF_Pension_Qualifying_Earnings
+    object: Payroll Result Pay Accumulation
+    operation: Payroll/Get_Payroll_Results
+    op_id: payroll_get_payroll_results
+    ws_path: Get_Payroll_Results_Response/Response_Data/Payroll_Result/Pay_Accumulation_Data/Amount
+    service_version: v45.0
+    source_tag: public_api_directory
     domain: 'Reports: Pay Calculation Results for Worker (Results)'
-    data_type: ARRAY(BIGINT)
-    path: Worker
-    confidence: high
+    class: compensation
+    confidence: medium
+    path: Payroll Result Pay Accumulation
+    reference: false
+    calculated_field: 'CF_Pension_Qualifying_Earnings: period amount of pay accumulation QUALIFYING_EARNINGS on the pay result with payment date
+      = payment date prompt'
   transform:
   - op: number
     decimals: 2

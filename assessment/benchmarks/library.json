@@ -600,6 +600,132 @@
     "year": null,
     "note": "Practice guidance, not drawn from a measured population."
    }
+  },
+  {
+   "id": "BM-EV-BP-02",
+   "checks": [
+    "ASM-EV-BP-02"
+   ],
+   "type": "heuristic",
+   "citation": "Inbox items aged more than 5 business days (7 calendar days) are stuck (process mining practice)",
+   "note": "share of step instances open or completed after more than 7 calendar days",
+   "thresholds": {
+    "green_max": 0.1,
+    "amber_max": 0.2,
+    "sql_literals": [
+     7
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null
+   }
+  },
+  {
+   "id": "BM-EV-BP-06",
+   "checks": [
+    "ASM-EV-BP-06"
+   ],
+   "type": "heuristic",
+   "citation": "Rescind or correct rate above 5% of instances (process optimisation practice)",
+   "note": "share of instances with a send-back, rescind or correction",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null
+   }
+  },
+  {
+   "id": "BM-EV-FIN-03",
+   "checks": [
+    "ASM-EV-FIN-03"
+   ],
+   "type": "benchmark",
+   "citation": "APQC Open Standards Benchmarking, days to complete the monthly close: top quartile 4.8 days or fewer, median about 6.4",
+   "note": "average calendar days from period end to period close",
+   "thresholds": {
+    "green_max": 4.8,
+    "amber_max": 6.4
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2017
+   }
+  },
+  {
+   "id": "BM-EV-FIN-15",
+   "checks": [
+    "ASM-EV-FIN-15"
+   ],
+   "type": "heuristic",
+   "citation": "Any manual journal into a closed prior period is an exception (close controls review practice); up to 2% is amber while reopen approvals are put in place",
+   "note": "share of manual journals posted after their period had closed",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0.02
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null
+   }
+  },
+  {
+   "id": "BM-EV-PSA-01",
+   "checks": [
+    "ASM-EV-PSA-01"
+   ],
+   "type": "benchmark",
+   "citation": "Service Performance Insight PS Maturity Benchmark, as recorded in the check catalogue: average billable utilisation about 66%, target 70-75%",
+   "note": "non-billable share of recorded hours (1 minus billable utilisation)",
+   "thresholds": {
+    "green_max": 0.3,
+    "amber_max": 0.34
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "professional services",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-PSA-03",
+   "checks": [
+    "ASM-EV-PSA-03"
+   ],
+   "type": "benchmark",
+   "citation": "Revenue leakage band of 3-5% as recorded in the check catalogue (SPI and a vendor claim); measured here in hours, not revenue",
+   "note": "share of billable hours more than 30 days old that are still not billed",
+   "thresholds": {
+    "green_max": 0.03,
+    "amber_max": 0.05,
+    "sql_literals": [
+     30
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "professional services",
+    "region": "global",
+    "year": 2025
+   }
   }
  ]
 }
