@@ -1,0 +1,175 @@
+{
+ "pack": "integration",
+ "as_of": "2026-12-01",
+ "note": "Synthetic. Invented ids and dates, no tenant values. Covers green, amber and red.",
+ "responses": [
+  {
+   "tool": "tenant_wql_query",
+   "match": "backgroundProcessCompletedWithWarnings",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "ev-w1"
+    },
+    {
+     "workdayID": "ev-w2"
+    },
+    {
+     "workdayID": "ev-w3"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "integrationEventStatus in",
+   "total": 0,
+   "rows": []
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "sentOn >= \\\"2026-11-01\\\"",
+   "total": 40,
+   "rows": [
+    {
+     "workdayID": "ev-01"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "timeOfMostRecentSignOn",
+   "total": 5,
+   "rows": [
+    {
+     "workdayID": "isu-a",
+     "timeOfMostRecentSignOn": "2026-11-28T10:00:00.000Z"
+    },
+    {
+     "workdayID": "isu-b",
+     "timeOfMostRecentSignOn": "2026-09-15T10:00:00.000Z"
+    },
+    {
+     "workdayID": "isu-c"
+    },
+    {
+     "workdayID": "isu-d",
+     "timeOfMostRecentSignOn": "2026-08-01T10:00:00.000Z"
+    },
+    {
+     "workdayID": "isu-e",
+     "timeOfMostRecentSignOn": "2025-01-10T10:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "allCertificates",
+   "total": 4,
+   "rows": [
+    {
+     "workdayID": "cert-1",
+     "validTo": "2026-12-20"
+    },
+    {
+     "workdayID": "cert-2",
+     "validTo": "2026-10-01"
+    },
+    {
+     "workdayID": "cert-3",
+     "validTo": "2027-02-15"
+    },
+    {
+     "workdayID": "cert-4",
+     "validTo": "2028-06-30"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "contacts is empty",
+   "total": 2,
+   "rows": [
+    {
+     "workdayID": "sys-2"
+    },
+    {
+     "workdayID": "sys-3"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "scheduledFutureProcess is not empty",
+   "total": 3,
+   "rows": [
+    {
+     "workdayID": "sys-1",
+     "asOfEntryDateTimeOfLastCompletedOrCompletedWithWarningsIntegrationEvent": "2026-11-28T08:00:00.000Z"
+    },
+    {
+     "workdayID": "sys-2",
+     "asOfEntryDateTimeOfLastCompletedOrCompletedWithWarningsIntegrationEvent": "2026-10-20T08:00:00.000Z"
+    },
+    {
+     "workdayID": "sys-3"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "workdayAccount is not empty",
+   "total": 4,
+   "rows": [
+    {
+     "workdayID": "sys-1"
+    }
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "scheduledFutureEIBsWithExceptions",
+   "total": 0,
+   "rows": []
+  }
+ ],
+ "expected": {
+  "HC-I-001": {
+   "status": "green",
+   "failing": 0,
+   "population": 40,
+   "metric": 0.0
+  },
+  "HC-I-011": {
+   "status": "amber",
+   "failing": 3,
+   "population": 40,
+   "metric": 0.075
+  },
+  "HC-I-008": {
+   "status": "amber",
+   "failing": 3,
+   "population": 5
+  },
+  "HC-I-007": {
+   "status": "red",
+   "failing": 2,
+   "population": 4
+  },
+  "HC-I-012": {
+   "status": "amber",
+   "failing": 2,
+   "population": 3
+  },
+  "HC-I-017": {
+   "status": "red",
+   "failing": 2,
+   "population": 4,
+   "metric": 0.5
+  },
+  "HC-I-020": {
+   "status": "green",
+   "failing": 0,
+   "population": null
+  }
+ }
+}
