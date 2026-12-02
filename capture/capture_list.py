@@ -19,10 +19,11 @@ STATUSES = ("captured", "cannot be captured from the demo tenant", "needs consen
 def pack_calls(store, as_of):
     """check id -> what the replay read for it (recorded calls, or bulk reads of the same source) and what it missed."""
     out = {}
+    settings = capture.tenant_settings(store)
     for pk in capture.packs():
         for chk in pk["checks"]:
             used, missing = [], {}
-            res = capture.runner.run_check(chk, capture.store_call(store, missing, used), as_of)
+            res = capture.runner.run_check(chk, capture.store_call(store, missing, used), as_of, settings)
             # a replay that errored (a bulk part that cannot be trusted, a truncated read) did not capture the check
             out[chk["id"]] = {"pack": pk["pack"], "used": used, "missing": sorted(missing), "ran": res["status"] in ("green", "amber", "red")}
     return out

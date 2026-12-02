@@ -64,7 +64,7 @@
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
-      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate"],
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate", "A tenant's own ids are private settings filled in at run time, never in the packs"],
       "paths": ["health", "backlog/health"],
       "ai": [],
       "docs": "health/README.md"
@@ -185,6 +185,14 @@
       "docs": "opmodel/README.md"
     },
     {
+      "id": "industry", "layer": "products", "section": "build", "open": [{"label": "Open the industry models", "href": "#industry"}], "name": "Industry models",
+      "summary": "Industry Financial Data Model frameworks in our own words: the eight finance decisions, and per industry the answers, signature accounts, worktag spine, books, recipe cards and accelerators, plus a scorer that rates a tenant FDM against every model.",
+      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store"],
+      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "explorer/view-industry.js"],
+      "ai": [],
+      "docs": "industry/README.md"
+    },
+    {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
       "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
@@ -293,7 +301,9 @@
     { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" },
     { "from": "datamap", "to": "opmodel", "label": "process to security group links, SoD matrix" },
     { "from": "security", "to": "opmodel", "label": "autonomy tiers and toxic pairs" },
-    { "from": "opmodel", "to": "explorer", "label": "Operating model page" }
+    { "from": "opmodel", "to": "explorer", "label": "Operating model page" },
+    { "from": "industry", "to": "explorer", "label": "Industry models page" },
+    { "from": "blueprints", "to": "industry", "label": "finance blueprint chart and worktags as the generic baseline" }
   ],
   "ai": [
     {

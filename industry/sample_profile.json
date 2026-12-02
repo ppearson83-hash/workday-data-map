@@ -1,0 +1,50 @@
+{
+ "label": "Sample P&C insurer (made up, not tenant data)",
+ "accounts": [
+  {"code": "11000", "name": "Cash at bank", "type": "Asset"},
+  {"code": "11511", "name": "Premiums receivable", "type": "Asset"},
+  {"code": "11513", "name": "Reinsurance recoverable", "type": "Asset"},
+  {"code": "11514", "name": "Salvage and subrogation recoverable", "type": "Asset"},
+  {"code": "11610", "name": "Deferred acquisition costs", "type": "Asset"},
+  {"code": "12000", "name": "Accounts receivable - trade", "type": "Asset"},
+  {"code": "15000", "name": "Equipment", "type": "Asset"},
+  {"code": "15900", "name": "Accumulated depreciation", "type": "Asset"},
+  {"code": "20000", "name": "Accounts payable", "type": "Liability"},
+  {"code": "20500", "name": "Accrued expenses", "type": "Liability"},
+  {"code": "21110", "name": "Unearned premium reserve", "type": "Liability"},
+  {"code": "21120", "name": "Outstanding claims reserve", "type": "Liability"},
+  {"code": "21130", "name": "IBNR reserve", "type": "Liability"},
+  {"code": "21210", "name": "Ceded premium payable", "type": "Liability"},
+  {"code": "21300", "name": "Commissions payable", "type": "Liability"},
+  {"code": "39000", "name": "Retained earnings", "type": "Equity"},
+  {"code": "41010", "name": "Earned premium", "type": "Income"},
+  {"code": "44000", "name": "Investment income", "type": "Income"},
+  {"code": "45010", "name": "Claims incurred", "type": "Expense"},
+  {"code": "45040", "name": "Reinsurance premium ceded", "type": "Expense"},
+  {"code": "45050", "name": "Claims handling expense", "type": "Expense"},
+  {"code": "61000", "name": "Salaries and wages", "type": "Expense"},
+  {"code": "67000", "name": "Depreciation", "type": "Expense"}
+ ],
+ "worktag_values": {"COMPANY": 2, "COST_CENTER": 12, "INTERCOMPANY_AFFILIATE": 2, "LEDGER_ACCOUNT_SUMMARY": 10},
+ "custom_worktags": [
+  {"type": "CUSTOM_WORKTAG_1", "name": "Line of Business", "active": true},
+  {"type": "CUSTOM_WORKTAG_2", "name": "Accident Year", "active": true},
+  {"type": "CUSTOM_WORKTAG_3", "name": "Annual Statement Line", "active": true},
+  {"type": "CUSTOM_WORKTAG_4", "name": "Treaty", "active": true},
+  {"type": "CUSTOM_WORKTAG_5", "name": "State", "active": true},
+  {"type": "CUSTOM_WORKTAG_6", "name": "Old Worktag", "active": false}
+ ],
+ "custom_organizations": [],
+ "books": ["Common Book", "Statutory Book", "IFRS 17 Book"],
+ "book_codes": ["Statutory Adjustments", "IFRS 17 Adjustments", "Tax Adjustments"],
+ "ledger_types": ["Actuals"],
+ "journal_sources": [
+  {"name": "Policy Admin Premium Events", "workday_source": false},
+  {"name": "Claims System Payments", "workday_source": false},
+  {"name": "Revenue Recognition", "workday_source": true}
+ ],
+ "posting_rules": ["Payables", "Receivables"],
+ "spend_categories": ["Software", "Rent"],
+ "revenue_categories": ["Premium"],
+ "sales_items": []
+}
