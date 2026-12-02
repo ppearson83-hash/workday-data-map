@@ -25,8 +25,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | in_progress | yes |
-| 2 | SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it | P1 | in_progress | yes |
-| 3 | SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources | P2 | picked | waits on TH-004 |
+| 2 | SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources | P2 | in_progress | waits on TH-004 |
+| 3 | SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment | P1 | picked | yes |
 | 4 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
 | 5 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
 | 6 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
