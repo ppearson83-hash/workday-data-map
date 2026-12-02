@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
  },
  {
-  "number": 51,
-  "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
- },
- {
   "number": 57,
   "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",

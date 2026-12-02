@@ -40,7 +40,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-002",
@@ -349,7 +349,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-011",
