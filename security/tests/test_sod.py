@@ -1,0 +1,200 @@
+"""SEC-009: segregation of duties. The conflict matrix is fresh and covers every PSA, HR and Finance process in the
+KB snapshot; the core refuses self-approval (also through delegation) and toxic role pairs without a logged,
+time-limited override; the standing report lists the seeded conflicting holders, including an agent; and a new
+toxic pair is a row, not a deployment.
+
+    PGHOST=127.0.0.1 PGUSER=postgres python -m pytest security/tests/test_sod.py -q
+The database tests are skipped when no Postgres server answers.
+"""
+import csv
+import io
+import os
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'security', 'sod'))
+import build_matrix  # noqa: E402
+
+DB = f'sod_test_{os.getpid()}'
+
+
+def test_the_published_matrix_is_fresh():
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=build_matrix.FIELDS, lineterminator='\n')
+    w.writeheader()
+    w.writerows(build_matrix.build())
+    with open(build_matrix.OUT) as f:
+        assert f.read() == out.getvalue(), 'run python3 security/sod/build_matrix.py'
+
+
+def test_the_matrix_covers_every_process_and_tags_every_fact():
+    rows = build_matrix.build()
+    from kb import snapshot
+    want = set()
+    for area, kb, rel in [('PSA', 'psa', 'security/bp_security.csv'), ('HR', 'hr', 'data/business_processes_hr.csv'),
+                          ('Finance', 'finance', 'security/bp_security.csv')]:
+        with open(snapshot.path(kb, rel), newline='') as f:
+            want |= {(area, r['bp_id']) for r in csv.DictReader(f)}
+    assert {(r['area'], r['bp_id']) for r in rows} == want
+    tags = {'catalog', 'docs', 'tenant', 'inferred'}
+    for r in rows:
+        assert set(r['bp_source'].split(', ')) <= tags, r
+        assert not r['initiating_groups'] or r['initiate_source'] in tags, r
+        assert not r['approving_groups'] or r['approve_source'] in tags, r
+        assert (r['conflict'] == 'yes') == bool(r['both_groups']), r
+    # Known answers: Finance journals are started and approved by Accountant and Accounting Manager; a PSA customer
+    # contract's starters do not approve it.
+    by = {(r['area'], r['bp_id']): r for r in rows}
+    assert by[('Finance', 'accounting_journal_event')]['both_groups'] == 'Accountant | Accounting Manager'
+    assert 'CTL-BP-04b' in by[('Finance', 'accounting_journal_event')]['assessment_checks']
+    assert by[('PSA', 'customer_contract_event')]['conflict'] == 'no'
+
+
+def test_assessment_parameters_are_read_not_restated():
+    with open(os.path.join(ROOT, 'security', 'sod', 'build_matrix.py')) as f:
+        src = f.read()
+    assert 'accounting_journal_event' not in src and 'max_initiators\']' in src and 'money_processes' in src
+
+
+def _server_answers():
+    try:
+        return subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', 'select 1'], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def sh(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, check=True)
+
+
+def psql(sql):
+    return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', sql],
+                          capture_output=True, text=True)
+
+
+def q(sql):
+    r = psql(sql)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+def refused(sql, words):
+    r = psql(sql)
+    assert r.returncode != 0 and words in r.stderr, r.stderr or r.stdout
+
+
+uid = lambda label, n: f"md5('{label}:{n}')::uuid"
+
+
+@pytest.fixture(scope='module')
+def db():
+    sh('dropdb', '--if-exists', DB)
+    sh('createdb', DB)
+    try:
+        sh('bash', os.path.join(ROOT, 'blueprint', 'core', 'migrate.sh'), '-d', DB)
+        sh('bash', os.path.join(ROOT, 'blueprint', 'core', 'seed.sh'), '-d', DB)
+        for _ in range(2):  # rerunnable
+            sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', os.path.join(ROOT, 'security', 'sod', 'seed.sql'))
+        yield
+    finally:
+        subprocess.run(['dropdb', '--if-exists', DB], capture_output=True)
+
+
+db_test = pytest.mark.skipif(not _server_answers(), reason='needs a Postgres server (psql could not connect)')
+
+
+def task_for(initiator, assignee):
+    """A process started by person `initiator` with one open approval step for person `assignee`."""
+    inst = q(f"insert into bp_instance (bp_type, bp_version, initiator_person_id, input) "
+             f"select bp_type, version, {uid('person', initiator)}, '{{}}' from bp_definition limit 1 returning id").split('\n')[0]
+    return q(f"insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id) "
+             f"values ('{inst}', 'approve', 'approval', {uid('person', assignee)}) returning id").split('\n')[0]
+
+
+@db_test
+def test_nobody_approves_what_they_started_even_as_a_delegate(db):
+    t = task_for(10, 11)
+    refused(f"update bp_task set status = 'approved', decided_by = {uid('person', 10)} where id = '{t}'", 'cannot approve it')
+    # Person 10 acting as person 11's delegate.
+    refused(f"update bp_task set status = 'approved', decided_by = {uid('person', 10)}, "
+            f"on_behalf_of_person_id = {uid('person', 11)} where id = '{t}'", 'cannot approve it')
+    # The approver acting for the initiator (the step was delegated back to the person who started it).
+    t2 = task_for(12, 12)
+    refused(f"update bp_task set status = 'approved', decided_by = {uid('person', 13)}, "
+            f"on_behalf_of_person_id = {uid('person', 12)} where id = '{t2}'", 'cannot approve it')
+    # Someone else approves; the initiator may still deny or withdraw.
+    q(f"update bp_task set status = 'approved', decided_by = {uid('person', 11)} where id = '{t}'")
+    t3 = task_for(14, 15)
+    q(f"update bp_task set status = 'denied', decided_by = {uid('person', 14)} where id = '{t3}'")
+
+
+def role(n, code, during='daterange(current_date, null)'):
+    return f"insert into role_assignment (position_id, role_code, scope, valid_during) values ({uid('position', n)}, '{code}', 'all', {during})"
+
+
+@db_test
+def test_a_toxic_pair_is_refused_without_an_override_that_covers_it(db):
+    q(role(20, 'hr_admin'))
+    refused(role(20, 'payroll_admin'), 'needs a logged override')
+    # Bank details + payroll, rate card + invoice, and roles + HR data are each refused.
+    q(role(21, 'billing_admin'))
+    refused(role(21, 'invoice_approver'), 'rate_card_and_invoice')
+    q(role(22, 'security_admin'))
+    refused(role(22, 'hr_partner'), 'roles_and_hr_data')
+    # An override approved by someone else, for at most 90 days, allows a role that ends with it.
+    refused(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+            f"('bank_and_payroll', {uid('person', 20)}, 'cover', {uid('person', 20)}, daterange(current_date, current_date + 10))", 'check')
+    refused(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+            f"('bank_and_payroll', {uid('person', 20)}, 'cover', {uid('person', 2)}, daterange(current_date, current_date + 120))", 'check')
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('bank_and_payroll', {uid('person', 20)}, 'Payroll cover during leave', {uid('person', 2)}, daterange(current_date, current_date + 10))")
+    refused(role(20, 'payroll_admin'), 'needs a logged override')  # open-ended: outlives the override
+    q(role(20, 'payroll_admin', 'daterange(current_date, current_date + 10)'))
+    assert q(f"select override_until from v_sod_conflict where person_id = {uid('person', 20)}") == q("select current_date + 10")
+
+
+@db_test
+def test_the_report_lists_seeded_holders_including_an_agent_and_drops_expired_overrides(db):
+    rows = q("select holder_kind || ' ' || holder || ' ' || rule_code || ' ' || coalesce(override_until::text, 'none') "
+             "from v_sod_conflict where holder in (select md5('person:' || n)::uuid::text from generate_series(201, 205) n) "
+             "or holder_kind = 'agent' order by 1").split('\n')
+    p = lambda n: q(f"select {uid('person', n)}")
+    d = lambda k: q(f"select current_date + {k}")
+    assert rows == sorted([f"agent payroll-export bank_and_payroll {d(13)}",
+                           f"person {p(201)} rate_card_and_invoice {d(25)}",
+                           f"person {p(203)} roles_and_hr_data none"])
+    # Person 205's override and the roles it allowed ended ten days ago: not listed. Expiring an override now
+    # takes its holder's mitigation off the report the same day, with no job.
+    q(f"update sod_override set valid_during = daterange(current_date - 30, current_date) where id = {uid('sod_override', 1)}")
+    assert q(f"select coalesce(override_until::text, 'none') from v_sod_conflict where person_id = {uid('person', 201)}") == 'none'
+    # An agent cannot be granted a toxic pair without an override either.
+    q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('invoice-bot', {uid('person', 204)}, 'create_rate_card')")
+    refused(f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('invoice-bot', {uid('person', 204)}, 'approve_invoice')",
+            'agent invoice-bot')
+
+
+@db_test
+def test_a_new_toxic_pair_is_rows_not_a_deployment(db):
+    q(role(30, 'billing_admin'))
+    q(role(31, 'project_manager'))
+    versions = q("select count(*) from core_schema_migration")
+    q("insert into sod_duty values ('run_projects', 'Run projects and approve their time')")
+    q("insert into sod_role_duty values ('project_manager', 'run_projects')")
+    q("insert into sod_rule (code, kind, duty_a, duty_b, description) values "
+      "('rate_card_and_projects', 'toxic_pair', 'create_rate_card', 'run_projects', 'Price a contract and run its projects')")
+    assert q("select count(*) from core_schema_migration") == versions
+    refused(role(30, 'project_manager'), 'rate_card_and_projects')
+    # Switching a rule off is a row change too.
+    q("update sod_rule set active = false where code = 'rate_card_and_projects'")
+    q(role(30, 'project_manager'))
+    q("update sod_rule set active = true where code = 'rate_card_and_projects'")
+    assert q(f"select rule_code from v_sod_conflict where person_id = {uid('person', 30)}") == 'rate_card_and_projects'
+
+
+@db_test
+def test_rules_and_the_report_are_deny_by_default(db):
+    for t in ('sod_rule', 'sod_override', 'sod_agent_duty', 'v_sod_conflict'):
+        assert q(f"set role core_app; select count(*) from {t}") == '0', t
