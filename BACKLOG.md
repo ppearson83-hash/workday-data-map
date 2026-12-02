@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-223 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+224 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -402,6 +402,23 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The browser smoke tests still pass
 
 Personas: ceo, cio, manager. From wishes: . Depends on: AI-030. Evidence: index.html, app.js, backlog/status/index.html
+
+### MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.
+
+**Outcome.** A Process map tab in the explorer: value chains at L1 down to task cards at L5, BPMN-style swimlanes with security groups as the lanes, hand-offs marked, and an insight on each process saying why it matters.
+
+**Acceptance criteria**
+
+- [ ] Every published business process appears at some level from L1 to L5
+- [ ] A process opens as swimlanes with one lane per security group and the hand-offs between them
+- [ ] Each process shows an insight: why it matters and what to look at
+- [ ] It uses published data only, with no tenant data, and a browser test covers the tab
+
+Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence: kb/snapshot/, data/processes
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
