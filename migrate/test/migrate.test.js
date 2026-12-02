@@ -466,6 +466,10 @@ test('staging path: workers go through the blueprint tables and the target maps 
   // A row the stager refuses stops a real load, as a rejected row does on the direct route.
   const bad = [{ ...people[0] }, { employeeID: '21009', legalName_LastName: 'Day', activeStatus: true, hireDate: '05/01/2020' }, { employeeID: '21010', legalName_LastName: 'Twin', activeStatus: true, email_PrimaryWork: 'ADA@demo.invalid' }, { employeeID: '21011', legalName_LastName: 'Feb', activeStatus: true, hireDate: '2020-02-30' }];
   assert.deepEqual(STAGERS.employee(bad).rejects, { bad_date: 2, work_email_already_used: 1 });
+  // A date with anything after it is bad, not cut short.
+  assert.deepEqual(STAGERS.employee([{ employeeID: '21012', legalName_LastName: 'Tail', activeStatus: true, hireDate: "2020-01-05'; x" }, { employeeID: '21013', legalName_LastName: 'Tail', activeStatus: true, hireDate: '9999-12-31xyz' }]).rejects, { bad_date: 2 });
+  // A mistyped route stops; it does not quietly take the direct route.
+  await assert.rejects(masters({ bc, wd: {} }, { ...cfg, entities: [employee] }, { via: 'Staging', apply: true }), e => e.code === 'unknown_route');
   const before = fake.db.employees.length;
   const stopped = await masters({ bc, wd: {} }, { ...cfg, people_scope: { ...cfg.people_scope }, entities: [{ ...employee, source: { kind: 'inline', rows: bad } }] }, { via: 'staging', stage, apply: true });
   assert.deepEqual([stopped.status, stopped.stopped_at, fake.db.employees.length], ['stopped', 'employee', before]);

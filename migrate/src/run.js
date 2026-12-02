@@ -110,6 +110,8 @@ export function throughStaging(e, rows, { runId, asOf, build = fileURLToPath(new
 }
 
 export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging } = {}) {
+  // An unknown route never falls back to the direct one: the run record must say which route really ran.
+  if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
   await bc.useCompany();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {

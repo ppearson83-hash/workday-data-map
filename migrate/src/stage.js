@@ -13,7 +13,7 @@ const lit = v => (v == null || v === '' ? 'null' : `'${String(v).replace(/\u0000
 // A date is blank (null), a real calendar day, or bad (undefined): a value that cannot be read is never blanked.
 const day = v => {
   if (v == null || String(v).trim() === '') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); if (!m) return undefined;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T[0-9:.]+)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(String(v).trim()); if (!m) return undefined;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
 };
