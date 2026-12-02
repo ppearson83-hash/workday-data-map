@@ -39,6 +39,8 @@ export function matches(row, rule, asOf) {
   if (op === 'gt') return pyFloat(v) > pyFloat(want);
   if (op === 'lt') return pyFloat(v) < pyFloat(want);
   if (op === 'older_than_days') { const a = isoDate(asOf), b = isoDate(v); return a - b > pyInt(want); }
+  if (op === 'has_id') { const w = joinKeys(want); return [...joinKeys(v)].some((k) => w.has(k)); }
+  if (op === 'shares_id_with') { const w = joinKeys(get(row, want)); return [...joinKeys(v)].some((k) => w.has(k)); }
   throw pyErr('ValueError', `unknown op ${op}`);
 }
 

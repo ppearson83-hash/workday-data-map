@@ -36,15 +36,57 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - **Delivered audits** exported to `<store>/native_audits` run through the NativeAudit importer. When a check has
   both, the audit wins over the pack's stand-in query and the other result is kept as `alternate`.
 - **Everything else** is `skipped` with the reason from the store's `capture_list.json`.
-- **Score**: `score` is SCORE.md over all 87 checks (not run lowers coverage, an untested severity-5 check caps,
+- **Score**: `score` is SCORE.md over all 140 checks (not run lowers coverage, an untested severity-5 check caps,
   under 60% coverage is "Not scored"). `score_runnable` is the `/health` page's scope: the checks a pack or an
   exported audit could run, with `catalogue_reach`.
 - **Format**: `snapshot` has the page's snapshot keys (`run_id, extracted_at, as_of, scoring_version,
   catalogue_version, parameter_set, packs, results`) plus `mode: "offline"`, so it is a valid history entry, and the
   file has the keys of the page's "Download snapshot JSON" (`snapshot, score, moved, trend`). Each result adds
-  `sources` (store file names). Results hold statuses, counts, rates, hashed ids and file names, never a row.
+  `sources` (store file names) and, for a pack check, `query_hash` (the first 16 hex of the sha256 of its rendered
+  queries and every rule field, join included, so two runs of the same rules at the same as-of date have the same hash). Results hold statuses, counts, rates, hashed ids and file names, never a row.
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
+
+## A customer's pull (`extract.py`, TH-004)
+
+The read-only connector (`assessment/connector`, ASM-004) leaves one JSONL file per complete read and the read list it
+pulled with. `python3 health/extract.py score <extract dir> <reads.json> <store> [--as-of D] [--run-id R]` turns
+each WQL read into a bulk item of `<store>/bulk/pull/` (its query, every row, the hash `capture.py` checks), then
+writes the scored snapshot and the area findings with no network. The rules run for the day the pull finished
+(`--captured-at`, else the extract folder's time) unless `--as-of` says otherwise, and the snapshot is named
+`pull-<that moment>`; a run id that exists already is refused rather than overwritten. The same pack rules score it through the same
+replay as the demo capture, so there is no second rule engine. `import` does the first step only.
+
+- Reads that are not WQL, are skipped in the read list, have a query with no plain field list, or have no extract
+  file are left out, and the command prints each with its reason. The checks they would have answered are
+  `skipped` ("not in the store"); a value the replay cannot read for certain is an `error`. Neither is ever red.
+- The store is tenant data, so `import` refuses a folder inside this repository or under a `.git`.
+- The gate's plan (`security/pull_gate/pull_plan.py`) is built from the assessment checks (`kb/library/assessment`),
+  not from the health packs, so a pull covers only the pack fields those checks also name. Until the plan also reads
+  the health packs' fields, a check whose fields were not pulled stays `skipped`.
+- `health/synthetic_pull.py` writes a made-up pull of three sources with ten planted findings (`PLANTED`);
+  `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
+  findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
+
+## Area agents (`areas.py`, TH-033)
+
+`backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process
+configuration, HR data, compensation and payroll, absence and time, finance controls and close, PSA, integrations,
+reporting, AI agents and API clients, tenant change hygiene, release adoption). Each area has an agent:
+`python3 health/areas.py run <store>` runs every area agent on each snapshot in `<store>/snapshots` that has no
+findings yet and writes `<store>/findings/<run id>/<area>.json`, `areas.json` and `areas.md`. `capture.py score`
+calls it after writing a snapshot, so every new snapshot is checked area by area.
+
+An area's findings are its own 300-850 sub-score (the SCORE.md arithmetic over the area's checks only, so an area
+under 60% coverage is "Not scored"), its reds and ambers with the catalogue's why and next step, what changed since
+the previous snapshot (new red, fixed, worse, better, newly tested, no longer tested), and its coverage gap: the checks
+that did not run, ordered by how much coverage each would add to the whole tenant score, with the reason. Findings are
+tenant data: `areas.write` refuses a folder inside a git checkout. `python3 health/areas.py check` checks the split.
+
+Each area's pack is `packs/area_<area>.json`: the checks researched for that area and replayed offline on the private
+capture (`backlog/health/proposals/`), plus earlier catalogue checks the research made runnable. None of them has been
+sent to a live tenant yet. Ordering a date-time field against a date literal is answered offline only when every
+time zone from UTC-14 to UTC+14 gives the same answer, otherwise the check is an error (`BulkUnusable`).
 
 ## Chunked runs (`/health/run`, `/health/score`)
 
@@ -243,7 +285,9 @@ fails on a stale module). Configuration comes in as
 Rules:
 - Give `failing` (its `total` is the failing count) **or** `fail_when` (rows of `population` are fetched, up to
   `max_rows`, default 2000, and filtered), not both. `population` is optional for `metric: "count"`. With a `join` (below), `fail_when` is optional.
-- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`
+- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`, `has_id` (a
+  multi-instance field holds any of the ids in `value`) and `shares_id_with` (the field and the field named in `value`
+  hold a common instance, e.g. one security group that both initiates and approves; TH-033)
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
 - A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than

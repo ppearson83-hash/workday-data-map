@@ -21,9 +21,14 @@ def run(client, req, out):
     for it in req["items"]:
         rec = {"name": it["name"]}
         try:
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(it["name"])):   # the name becomes a file name in out/
+                raise Refused("bad item name")
             if "schema" in it:
                 blob, status = client.schema(it["schema"], it.get("kind", "wsdl")), 200
-                if it.get("elements"):   # keep only the types these elements reach (public schema, small)
+                if it.get("operations_matching"):   # just the operation names (public schema)
+                    from .xsd import operations
+                    blob = json.dumps(operations(blob, it["operations_matching"])).encode()
+                elif it.get("elements"):   # keep only the types these elements reach (public schema, small)
                     from .xsd import subset
                     blob = subset(blob, it["elements"]).encode()
             else:

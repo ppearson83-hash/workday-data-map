@@ -5,6 +5,7 @@ team_memberships,60
 worker_profile,60
 project_role,4
 customer,6
+customer_account,6
 service_item,1
 rate_card,5
 rate_card_line,20
@@ -29,4 +30,3 @@ skill_suggestion,0
 timesheet_submission,0
 time_draft_removal,0
 line_reports,5
-customer_parties,6

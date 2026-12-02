@@ -69,7 +69,7 @@ Why unconstrained: {{ sec.group.reason }}
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
 {% for d in sec.domains %}
-| {{ d.domain }} | {{ d.class }}{% if d.class_from != 'crosswalk' %} (set in decisions){% endif %} | {{ d.fields | join(', ') }} | {{ d.exposes_columns if d.exposes_columns is not none else 'not in catalog' }} | {{ d.columns_per_mapped_field if d.columns_per_mapped_field is not none else 'n/a' }}{% if d.warning %} ⚠{% endif %} |
+| {{ d.domain }} | {{ d.class }}{% if d.class_from == 'decisions.yaml' %} (set in decisions){% elif d.class_from == 'concept library' %} (from the concept library){% endif %} | {{ (d.fields + (d.calculated_field_inputs or [])) | join(', ') }} | {{ d.exposes_columns if d.exposes_columns is not none else 'not in catalog' }} | {{ d.columns_per_mapped_field if d.columns_per_mapped_field is not none else 'n/a' }}{% if d.warning %} ⚠{% endif %} |
 {% endfor %}
 
 {% for wn in sec.warnings %}
@@ -113,6 +113,7 @@ No exception settings.
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.{{ ext }}`{% if has_xslt %}, `out/test/output_xslt.{{ ext }}`{% endif %}, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **{{ test.signoff.status }}** for mapping `{{ test.signoff.mapping_sha256[:12] }}`; needs {{ test.signoff.required_roles | join(' and ') }}. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 {% if has_xslt %}

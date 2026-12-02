@@ -11,6 +11,13 @@ permission) only. A Put or Modify permission never appears: `assert_read_only` r
     python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"            # the domain list, one per line
     python3 security/pull_gate/pull_plan.py "Org design" --json                  # domains, fields, sources, unresolved
 
+Health check packs (health/packs/*.json, SEC-033) are chosen as `health:<pack>` (or by HC id): each check adds the
+tables data/health_checks.parquet names and the sources its queries read. An `op:` source adds its operation's
+security domain when the KB records one (kb/snapshot/*/apis/operations.csv); otherwise it is listed in
+`source_domain_unknown` with the KB's hint, for the customer to declare in the config's data_source_domains.
+
+    python3 security/pull_gate/pull_plan.py health:people_data "Org design" --json
+
 The plan is what the customer builds the integration user's security group from, what the staff notice lists
 (pull_notice.py) and what the gate compares the credential with (pull_gate.py).
 """
@@ -24,6 +31,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / 'kb' / 'library' / 'assessment' / 'checks.csv'
 DATA = ROOT / 'data'
+HEALTH_PACKS = ROOT / 'health' / 'packs'
+OPERATIONS = sorted((ROOT / 'kb' / 'snapshot').glob('*/apis/operations.csv'))
+HEALTH_PREFIX = 'health:'
 READ_PERMISSIONS = ('Get', 'View')            # integration Get, report/task View
 WRITE_PERMISSIONS = ('Put', 'Modify')          # never granted by a pull plan
 IDENT = re.compile(r'[a-z][a-z0-9_]*')
@@ -126,25 +136,112 @@ def parse_data_needed(text, cat):
     return fields, tables, unresolved
 
 
+WQL_FROM = re.compile(r'(?is)\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)')
+SOURCE = re.compile(r'^(wql|op|report|rest):[A-Za-z0-9][A-Za-z0-9_.:/-]{0,110}$')   # within pull_record.NAME, no '..'
+GET_OP = re.compile(r'^[A-Za-z][A-Za-z0-9_]*\.get_[A-Za-z][A-Za-z_-]*$', re.I)
+
+
+def wql_froms(query):
+    """The data sources a WQL query reads: FROM names outside string literals and comments (the gate uses this too)."""
+    q = re.sub(r"'(?:[^']|'')*'|\"[^\"]*\"", "''", query or '')
+    q = re.sub(r'--[^\n]*|/\*.*?\*/', ' ', q, flags=re.S)
+    return WQL_FROM.findall(q)
+
+
+def valid_source(s):
+    """A source the gate can read: a name the pull record holds, no '..', and an op: source only a Get_ operation."""
+    return bool(SOURCE.match(s)) and '..' not in s and (not s.startswith('op:') or bool(GET_OP.match(s[3:])))
+
+
+def load_health(packs_dir=HEALTH_PACKS):
+    """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack). Every query
+    of a check counts (population, failing, join and any other)."""
+    out = {}
+    for f in sorted(Path(packs_dir).glob('*.json')):
+        d = json.loads(f.read_text())
+        if not isinstance(d, dict) or not d.get('checks') or d.get('pack') == 'example':
+            continue
+        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(c)))} for c in d['checks']]
+    return out
+
+
+def _query_sources(node):
+    """Every source the queries anywhere inside a check read."""
+    if isinstance(node, list):
+        return [s for x in node for s in _query_sources(x)]
+    if not isinstance(node, dict):
+        return []
+    out = [s for k, v in node.items() if k != 'args' for s in _query_sources(v)]
+    a, tool = node.get('args') or {}, node.get('tool')
+    if tool == 'tenant_wql_query':
+        out += [f'wql:{m}' for m in wql_froms(a.get('query', ''))]
+    elif tool == 'tenant_soap_get':
+        out.append(f"op:{a.get('service', '')}.{a.get('operation', '')}")
+    elif tool == 'tenant_run_report':
+        out.append(f"report:{a.get('report', '')}")
+    elif tool == 'tenant_rest_get':   # the tool's arguments are service, version and resource (the gate's rest: name)
+        if a.get('service'):
+            out.append(f"rest:{a.get('service')}/{a.get('version', '')}/{str(a.get('resource', '')).strip('/')}")
+        else:
+            out.append(f"rest:{str(a.get('path', '')).lstrip('/')}")
+    return out
+
+
+def health_tables(data=DATA):
+    import duckdb
+    return {i: list(t or []) for i, t in duckdb.connect().execute(
+        f"select id, tables from read_parquet('{data / 'health_checks.parquet'}')").fetchall()}
+
+
+
+
+def op_domains(paths=OPERATIONS):
+    """{operation id, lower case: (frozenset of domains, any one of which secures the read, hint)} from the KB
+    snapshots. Only read operations (kind get, read_only True) give domains; a cell lists alternatives split by '|'.
+    Self-service domains are dropped, and a business process domain (Process: ...) only stands when no other
+    alternative does. The plan still grants only Get and View on it. Rows that disagree give no domain."""
+    out, seen = {}, {}
+    for f in paths:
+        with open(f, newline='', encoding='utf-8') as fh:
+            for r in csv.DictReader(fh):
+                k = r['op_id'].lower()
+                read = r.get('kind') == 'get' and str(r.get('read_only')).lower() == 'true'
+                ds = [d for d in _refs(r.get('security_domain')) if read and not NOT_FOR_INTEGRATION.match(d)]
+                ds = frozenset([d for d in ds if not d.startswith('Process:')] or ds)
+                h = (r.get('security_domain_hint') or '').strip()
+                old = out.get(k, (frozenset(), ''))
+                if ds and old[0] and ds != old[0]:
+                    seen[k] = True
+                out[k] = (ds or old[0], h or old[1])
+    return {k: ((frozenset(), v[1]) if seen.get(k) else v) for k, v in out.items()}
+
+
 def _refs(cell):
     return [x.strip() for x in (cell or '').split('|') if x.strip()]
 
 
-def build_plan(selected, checks=None, cat=None):
-    """selected: pack names (case and punctuation ignored) or check ids."""
+def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=None):
+    """selected: pack names (case and punctuation ignored), check ids, `health:<pack>` or health check ids."""
     checks = checks or load_checks()
     cat = cat or default_catalog()
     by_pack = {slug(p): p for p in packs(checks)}
-    want_packs, want_ids = set(), set()
+    hpacks = load_health() if health is None else health
+    hcs = {c['id']: (p, c) for p, cs in hpacks.items() for c in cs}
+    want_packs, want_ids, want_health = set(), set(), {}
     for s in selected:
-        if slug(s) in by_pack:
+        if s.startswith(HEALTH_PREFIX) and s[len(HEALTH_PREFIX):] in hpacks:
+            want_health.update({c['id']: (s[len(HEALTH_PREFIX):], c) for c in hpacks[s[len(HEALTH_PREFIX):]]})
+        elif slug(s) in by_pack:
             want_packs.add(by_pack[slug(s)])
         elif any(c['check_id'] == s for c in checks):
             want_ids.add(s)
+        elif s in hcs:
+            want_health[s] = hcs[s]
         else:
-            raise ValueError(f'unknown pack or check: {s!r} (packs: {", ".join(sorted(packs(checks)))})')
+            raise ValueError(f'unknown pack or check: {s!r} (packs: {", ".join(sorted(packs(checks)))}; health packs: '
+                             f'{", ".join(HEALTH_PREFIX + p for p in sorted(hpacks))})')
     rows = [c for c in checks if c['pack'] in want_packs or c['check_id'] in want_ids]
-    if not rows:
+    if not rows and not want_health:
         raise ValueError('choose at least one pack or check')
     fields, tables, unresolved, sources = set(), set(), {}, set()
     by_id = {c['check_id']: c for c in checks}
@@ -164,19 +261,60 @@ def build_plan(selected, checks=None, cat=None):
         if u:
             unresolved[c['check_id']] = u
         sources |= set(_refs(c['data_sources'])) | {f'op:{o}' for o in _refs(c['op_ids'])}
+    htables = health_tables() if htables is None and want_health else (htables or {})
+    not_read, bad_sources = {}, {}
+    for hid, (_, hc) in sorted(want_health.items()):
+        named = htables.get(hid, [])
+        if not [t for t in named if cat.has(t)]:
+            # Nothing in the map says what this check reads, so the notice could not name it: none of its sources
+            # enter the plan and it is not run.
+            not_read[hid] = 'the map records no catalog table for this check'
+            continue
+        tables |= {t for t in named if cat.has(t)} - {tt for tt, _ in fields}
+        if [t for t in named if not cat.has(t)]:
+            unresolved[hid] = [t for t in named if not cat.has(t)]
+        for s in hc['sources']:
+            if valid_source(s):
+                sources.add(s)
+            else:
+                bad_sources.setdefault(hid, []).append(s)
+    for c in rows:   # the same rule for the assessment catalogue's own sources
+        for s in set(_refs(c['data_sources'])) | {f'op:{o}' for o in _refs(c['op_ids'])}:
+            if s in sources and not valid_source(s):
+                sources.discard(s)
+                bad_sources.setdefault(c['check_id'], []).append(s)
     # Each item (a field, or a whole table named without a field) needs one of its domains.
     needs = {f'{t}.{c}': set(cat.domains(t, c)) for t, c in fields}
     needs.update({t: set(cat.domains(t)) for t in tables})
     no_domain = sorted(k for k, v in needs.items() if not v)
     fallback = sorted(k for k, v in needs.items() if v and all(NOT_FOR_INTEGRATION.match(d) for d in v))
     needs = {k: ({d for d in v if not NOT_FOR_INTEGRATION.match(d)} or v) for k, v in needs.items()}
+    # An operation read needs its own domain where the KB records it (SEC-033); the rest are listed for the customer.
+    ops = op_domains() if ops is None else ops
+    unknown, hints = [], {}
+    for s in sorted(sources):
+        ds, hint = ops.get(s[3:].lower(), (frozenset(), '')) if s.startswith('op:') else (frozenset(), '')
+        if ds:
+            needs[s] = set(ds)
+        elif s.startswith(('op:', 'report:', 'rest:')):
+            unknown.append(s)
+            if hint:
+                hints[s] = hint
+    if not rows and not sources and not tables:
+        raise ValueError(f'none of the chosen checks can be read: {", ".join(sorted(not_read)) or "no tables or sources"}')
     domains = _cover({k: v for k, v in needs.items() if v})
     plan = {
-        'packs': sorted({c['pack'] for c in rows}), 'selected': sorted(selected), 'checks': sorted(c['check_id'] for c in rows),
+        'packs': sorted({c['pack'] for c in rows} | {HEALTH_PREFIX + p for p, _ in want_health.values()}),
+        'selected': sorted(selected), 'checks': sorted([c['check_id'] for c in rows] + list(want_health)),
         'domains': [{'domain': d, 'permissions': list(READ_PERMISSIONS)} for d in domains],
         'fields': sorted(f'{t}.{c}' for t, c in fields), 'tables': sorted(tables),
         'sources': sorted(sources), 'unresolved': unresolved, 'no_domain_in_catalog': no_domain, 'fallback': fallback,
     }
+    # Keys added by SEC-033 appear only when they hold something, so the hash of an assessment-only plan is unchanged.
+    for k, v in (('source_domain_unknown', unknown), ('source_domain_hints', hints), ('not_read', not_read),
+                 ('invalid_sources', bad_sources)):
+        if v:
+            plan[k] = v
     assert_read_only(plan)
     plan['plan_sha256'] = plan_hash(plan)
     return plan
@@ -203,8 +341,11 @@ def assert_read_only(plan):
             raise ValueError(f"{d['domain']}: a pull plan grants Get and View only, not {bad}")
 
 
+ADVISORY = ('plan_sha256', 'source_domain_unknown', 'source_domain_hints')   # notes for the customer, not grants
+
+
 def plan_hash(plan):
-    body = {k: v for k, v in plan.items() if k != 'plan_sha256'}
+    body = {k: v for k, v in plan.items() if k not in ADVISORY}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -212,6 +353,8 @@ def main(argv):
     if '--list-packs' in argv:
         for p, ids in sorted(packs().items()):
             print(f'{p}\t{len(ids)} checks\t{", ".join(ids)}')
+        for p, cs in sorted(load_health().items()):
+            print(f'{HEALTH_PREFIX}{p}\t{len(cs)} checks\t{", ".join(c["id"] for c in cs)}')
         return 0
     sel = [a for a in argv if not a.startswith('--')]
     plan = build_plan(sel)

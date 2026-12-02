@@ -143,7 +143,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-005",
@@ -698,7 +698,7 @@
     "PSA-020"
    ],
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

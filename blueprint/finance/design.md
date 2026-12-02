@@ -73,3 +73,30 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
   - A line is limited to 1e12, and `txn_amount` gets the same finite-number checks.
   - `supersedes` must name a lower version that no other record has superseded.
   - People post manual, allocation and revaluation journals, and loads post manual and payroll journals. Other sub-ledger sources wait for the FIN-007 feeds.
+
+## Multi-company (FIN-015)
+
+The design is in `multi_company.md`: one company per journal, intercompany as linked journals, and consolidation and translation derived from posted lines. `journal_line.company_id` is set from the journal. `journal.intercompany_group_id` and `journal_line.intercompany_company_id` are reserved.
+- Consolidation is derived from posted journals: there are no consolidation tables (KG-06).
+- Bank balances are derived from statement lines (statement balance) and the bank account's ledger lines (book balance): there is no bank balance table (KG-07).
+
+## Intercompany journals and the consolidated view (FIN-028)
+
+- `fin_post_intercompany({idempotency_key, header, companies: [{company_code, lines}, {company_code, lines}]}, dry_run)` posts one journal per company in one transaction, with a shared `intercompany_group_id`. The two companies' lines must leave equal and opposite differences. The function adds the balancing due-from line (debit) or due-to line (credit) from `intercompany_profile` for the company pair, and names the partner on it. Any partner a caller puts on a line is dropped.
+- If either company's period is closed, or either side fails, nothing is written for either company.
+- One idempotency key covers both sides. A retry returns the same group. A key that either company already used for anything else is refused, so a group can never hold one side only. A replay with the same key returns the original group even if the payload differs, as `fin_post_journal` does.
+- Role checks run first, and an unknown company gets the same refusal as one out of reach, so refusals don't reveal which companies exist. The consolidated view is human-only (SEC-002): agent sessions are refused.
+- Partners can only be named through this path: `fin_post_journal` refuses lines with `intercompany_company`.
+- Both companies must share a base currency for now. Cross-currency intercompany is refused, because its due-to and due-from need a revaluation rule (later item).
+- A person needs `finance_accountant` in both companies. Agents can dry-run only. Loads are refused.
+- Reversals go through `fin_reverse_intercompany(group, reason)`, which mirrors every journal in the group under a new group. `fin_reverse_journal` refuses intercompany journals, so one side can never be reversed alone.
+- `fin_consolidated_balance(parent_code, year, period, rate_type)` sums the parent's subtree for the parent's period. It translates each company's `base_amount` at the latest rate of that type on or before the period end, and reports intercompany lines whose partner is inside the subtree as `eliminated_net` instead of `net`. A missing rate is an error that names the company; it never falls back to 1.0. The caller needs the role in every company of the subtree.
+- Translation differences are not posted yet. They will be a translation adjustment journal (multi_company.md section 4).
+
+## Finance lineage chain (FIN-003)
+
+`lineage/finance_lineage.csv` traces a document through procure-to-pay (`p2p`), cash application (`cash_app`) and record-to-report (`r2r`), one row per hop. Each row starts with the `psa_chain.csv` columns for the hop's target table, then the hop columns: `flow, step, from_table, via_column, to_table, direction, hop_source, hop_confidence, ledger_link, chain_kb`. `lineage/build.py` writes it, and `build.py --check` fails if the file is stale or a catalog hop has gone from `relationships.csv`.
+- From `supplier_invoice_line` you can follow hops back to the purchase order line, the receipt and the requisition, and forward to the payment application, `supplier_payment` and `settlement_run`.
+- From `customer_payment_for_invoices` you can follow hops through `customer_payment_application` to `customer_invoice_document`, the same `table_id` the PSA chain uses, and on to revenue installments.
+- Every Workday-to-Workday hop is a catalog relationship with confidence `high`. The catalog has no journal table (KG-06), so hops into the ledger end at this blueprint's `journal`, matched on `journal.source_document`, and are marked `hop_source=blueprint, hop_confidence=inferred, ledger_link=inferred`.
+- The requisition is reached at header level (`receipt.requisitions`, `requisition.purchase_orders`). The catalog has no requisition line to purchase order line link.

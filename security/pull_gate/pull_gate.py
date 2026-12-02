@@ -89,8 +89,8 @@ def load_config(path_or_dict):
         if not cfg['store'].get(k):
             bad.append(f'store.{k} is required')
     for i, d in enumerate(cfg.get('data_source_domains') or []):
-        if not (isinstance(d, dict) and d.get('domain') and str(d.get('source', '')).startswith('wql:')):
-            bad.append(f'data_source_domains[{i}] needs domain and source (wql:<alias>)')
+        if not (isinstance(d, dict) and d.get('domain') and planmod.valid_source(str(d.get('source', '')))):
+            bad.append(f'data_source_domains[{i}] needs domain and source (wql:<alias>, op:<operation>, report:<name> or rest:<path>)')
     if bad:
         raise PullRefused(bad)
     return cfg
@@ -233,7 +233,6 @@ def soap_op(body):
     return local(ops[0])
 
 
-WQL_FROM = re.compile(r'(?is)\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)')
 
 
 class Gate:
@@ -281,21 +280,43 @@ class Gate:
         if m == 'POST' and path == f'/ccx/oauth2/{tenant}/token':
             return
         if m == 'GET' and path.startswith(f'/ccx/api/wql/v1/{tenant}/'):
-            q = ' '.join(parse_qs(u.query).get('query', []))
-            if q:
-                src = (self._reading or {}).get('source', '')
-                froms = WQL_FROM.findall(q)
-                if src != 'wql:any' and (not src.startswith('wql:') or {f'wql:{f}' for f in froms} != {src}):
-                    raise PullRefused(f'the WQL query reads {", ".join(froms) or "nothing"}, not the read source {src}')
+            if path != f'/ccx/api/wql/v1/{tenant}/data':
+                raise PullRefused(f'{path} is not the WQL data endpoint')
+            src = (self._reading or {}).get('source', '')
+            if not src.startswith('wql:'):
+                raise PullRefused(f'a WQL request inside the read of {src}')
+            qs = parse_qs(u.query, keep_blank_values=True)
+            if set(qs) - {'query', 'limit', 'offset'} or len(qs.get('query', [])) != 1:
+                raise PullRefused('a WQL request needs exactly one query and only limit and offset beside it')
+            q = qs['query'][0]
+            if re.search(r'--|/\*|\*/|\\', q):
+                raise PullRefused('comments and backslashes are not allowed in a WQL query')
+            froms = planmod.WQL_FROM.findall(q)
+            bare = len(re.findall(r'(?i)\bfrom\b', re.sub(r'"[^"]*"|\'(?:[^\']|\'\')*\'', '""', q)))
+            if froms != planmod.wql_froms(q) or bare != len(froms) or (src != 'wql:any' and {f'wql:{f}' for f in froms} != {src}):
+                raise PullRefused(f'the WQL query reads {", ".join(froms) or "nothing"}, not the read source {src}')
             return
-        if m == 'GET' and (path.startswith(f'/ccx/service/customreport2/{tenant}/')
-                           or re.match(rf'^/ccx/api/[a-zA-Z]+/v\d+/{re.escape(tenant)}/', path)):
+        # Each request must be the read's own source (SEC-033), so a domain named for one source covers only that read.
+        src = (self._reading or {}).get('source', '')
+        kind, _, name = src.partition(':')
+        if m == 'GET' and path.startswith(f'/ccx/service/customreport2/{tenant}/'):
+            if kind != 'report' or path.rsplit('/', 1)[-1] != name:
+                raise PullRefused(f'the report {path.rsplit("/", 1)[-1]} is not the read source {src}')
+            return
+        rest = re.match(rf'^/ccx/api/([a-zA-Z]+)/(v\d+)/{re.escape(tenant)}/(.+)$', path)
+        if m == 'GET' and rest:
+            p = '/'.join(rest.groups())
+            if kind != 'rest' or p != name:
+                raise PullRefused(f'the REST path {p} is not the read source {src}')
             return
         if m == 'POST' and path.startswith(f'/ccx/service/{tenant}/'):
             op = soap_op(body)
-            if re.fullmatch(r'Get_[A-Za-z_]+_Request', op):
-                return
-            raise PullRefused(f'SOAP {op} is not a Get_ read')
+            if not re.fullmatch(r'Get_[A-Za-z][A-Za-z_-]*_Request', op):  # some names hold a hyphen (Get_User-Based_...)
+                raise PullRefused(f'SOAP {op} is not a Get_ read')
+            service, _, oper = name.partition('.')
+            if (kind != 'op' or path.split('/')[4:5] != [service] or op.lower() != f'{oper}_request'.lower()):
+                raise PullRefused(f'SOAP {path.split("/")[4:5]} {op} is not the read source {src}')
+            return
         raise PullRefused(f'{m} {path} is not a read on tenant {tenant}')
 
     def request(self, method, url, body=None, headers=None):
@@ -324,7 +345,7 @@ class Gate:
         srcs = set(self.plan['sources'])
         if not (source in srcs or (source.startswith('wql:') and 'wql:any' in srcs)):
             raise PullRefused(f'{source} is not a source the plan allows ({", ".join(sorted(srcs)) or "none"})')
-        if not recordmod.NAME.match(source):
+        if not recordmod.NAME.match(source) or not planmod.valid_source(source):
             raise PullRefused(f'{source}: not a source name')
         self._reading = {'source': source}
         try:

@@ -14,12 +14,24 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Workday schemas | `schemas/<Service.Operation>.xsd` | The slice of Workday's own WSDL each operation needs, cut by `tb/xsd.py`. Every request is checked against it before it can be sent. |
 | Client | `tb/client.py` | Sends only the token call, schema GETs, `Get_` reads, and the writes on `ops.json` when the run is an apply. |
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
-| Write list | `ops.json` | The only write operations Tenant Build may send. Each must be a `security/autonomy/workday_write_ops.csv` row that is not `human_only`. |
+| Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
 
 ## Run against the demo tenant
 
-Runs happen in GitHub Actions (workflow `tenant-build`) with the migration pipeline's credentials, because a cloud
-session has no tenant credentials. Push a new file under `requests/` on a branch that is not main:
+Ready today: `foundation` (locations) and `jobs` (job families, job family groups, job profiles).
+
+The integration user needs Get and Put on the domain behind each operation (locations: Location; jobs: Job
+Information), and the API client needs the matching functional areas in its scope (Organizations and Roles; Jobs &
+Positions; Integration for `Get_References`). A missing one shows as "The task submitted is not authorized".
+
+Runs happen in GitHub Actions with the migration pipeline's credentials, because a cloud session has no tenant
+credentials. Push a new file under `requests/` on a branch that is not main. Two workflows run (SEC-032):
+
+1. `tenant-build-request` runs the branch's code with no credentials: it finds the request, runs the offline tests
+   and hands the request file over.
+2. `tenant-build` then runs from main's workflow and main's code (client, `ops.json`, `demo_tenants`, the SEC-002
+   rules) with the credentials, on that request only. So new object code, new writes, templates, packages and data CSVs
+   are used live only after they merge, and a branch can't change the guard. Use the `tenant-build` run's id with `fetch_run.sh`.
 
 ```json
 {"command": "plan", "tenant": "<fingerprint>", "package": "foundation", "steps": ["locations"]}
@@ -44,7 +56,14 @@ cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled C
 - Preview before every write; the plan lists create, update, same, blocked and rejected rows with reasons.
 - A create is sent with `Add_Only=true`. An update that would clear data the template does not carry (for a location:
   email, phone, coordinates, superior location, hierarchy, extra address parts, because Put_Location sends the whole
-  record and replaces Contact_Data) is blocked unless the run sets `allow_unowned_replace`.
+  record and replaces Contact_Data; for a job family: its job profiles; for a job profile: pay rates, classifications,
+  qualifications, exempt and insider data, description) is blocked unless the run sets `allow_unowned_replace`.
+- Steps run in catalogue order: the jobs package loads job families, then job family groups (which list families),
+  then job profiles (which name their family). A reference the tenant has not shown yet is a plan warning, not a block.
+- A `draft_only` write (Auto_Complete false) opens a business process that waits on people, and a rerun can't see it
+  until they finish, so the plan blocks it unless the request lists the key in `confirm_drafts` (check Workday for an
+  in-progress event first). Its read-back is reported as `awaiting_process`, not as a failure.
+- Effective dates are sent but not compared: Workday's Get operations report the as-of date of the read.
 - A failed write or a read-back that does not match stops the step; later rows are not sent.
 - The workflow runs the offline tests before any tenant call, and the public log gets only statuses and counts.
 - Writes are never retried. A rerun re-reads the tenant and re-plans, so a second run of the same file writes nothing.

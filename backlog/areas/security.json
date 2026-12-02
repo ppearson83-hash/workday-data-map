@@ -344,7 +344,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "SEC-010",
@@ -681,7 +681,7 @@
     "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-020",
@@ -747,7 +747,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-022",
@@ -1079,6 +1079,88 @@
     "SEC-028"
    ],
    "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
+   "status": "done"
+  },
+  {
+   "id": "SEC-032",
+   "title": "Pin the Tenant build write guard to main so a branch push cannot change it",
+   "type": "build",
+   "problem": "The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.",
+   "outcome": "The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CISO-02"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch",
+    "The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main",
+    "A test shows a branch that edits the guard or the demo list is refused",
+    "Done before any non-demo tenant is configured for Tenant build"
+   ],
+   "depends_on": [
+    "TB-006"
+   ],
+   "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
+   "status": "done"
+  },
+  {
+   "id": "SEC-033",
+   "title": "Build the gated pull plan from the health packs too, and grant domains for operation sources",
+   "type": "build",
+   "problem": "The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.",
+   "outcome": "One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull plan includes every field that the health pack queries read, alongside the assessment check fields",
+    "The plan still uses the domain set cover and allows Get and View operations only",
+    "Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names",
+    "A test fails if a health pack adds a field the plan does not cover",
+    "Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped"
+   ],
+   "depends_on": [
+    "SEC-020",
+    "TH-004"
+   ],
+   "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)",
+   "status": "done"
+  },
+  {
+   "id": "SEC-034",
+   "title": "Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment",
+   "type": "build",
+   "problem": "SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.",
+   "outcome": "Those four workflows take credentials only from an environment limited to main, and branch code runs without secrets. The repository-level secrets, including the Business Central client secret, are no longer needed and can be deleted.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "capture, migrate, migrate-sync and tenant-daily read every credential from an environment whose deployment branches are limited to main",
+    "Code from a non-main branch never runs in a job that holds a secret; a test or lint fails if a workflow breaks this",
+    "Request-file runs from branches still work, with main's code doing the tenant calls",
+    "The owner gets a short list of the repository-level secrets that can then be deleted"
+   ],
+   "depends_on": [
+    "SEC-032"
+   ],
+   "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
    "status": "done"
   }
  ]

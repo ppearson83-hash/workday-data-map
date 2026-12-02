@@ -156,6 +156,20 @@
   "link_label": "Design"
  },
  {
+  "key": "fabric",
+  "name": "Fabric and analytics",
+  "owns": [
+   "fabric/",
+   ".github/workflows/fabric.yml"
+  ],
+  "areas": [
+   "fabric"
+  ],
+  "link": "https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
+  "link_label": "Design",
+  "note": "Shares staging/ (INT-029) with the Dynamics migration module: one contract and one writer."
+ },
+ {
   "key": "agents-activity",
   "name": "Agents and activity",
   "owns": [

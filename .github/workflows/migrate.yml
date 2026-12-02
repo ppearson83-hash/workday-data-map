@@ -1,13 +1,14 @@
 name: migrate
-# Tests the Workday -> Business Central pipeline on every change, and runs one pipeline command when a
-# request file under migrate/requests/ is pushed. Request files are the audit trail: who asked for which
-# command, with which arguments, in which commit. Secrets are repository secrets; non-secret settings are one repository variable, so no tenant
-# names or ids are committed.
+# Tests the Workday -> Business Central pipeline on every change. When a push adds a request file under
+# migrate/requests/ on a working branch, the request job hands that file (data only) to migrate-run.yml, which runs
+# main's pipeline code with the credentials from the main-limited environment tenant-write (SEC-034). This workflow
+# runs branch code, so it never holds a secret. Request files are the audit trail: who asked for which command, with
+# which arguments, in which commit.
 on:
   push:
-    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
   pull_request:
-    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
 # get a group unique to their run, so they never cancel each other or a deploy.
@@ -28,31 +29,29 @@ jobs:
         with:
           node-version: '22'
       - run: node --test migrate/test/migrate.test.js
+      - name: Data dictionary is current
+        run: node migrate/tools/dictionary.mjs --check && node migrate/tools/people_scope.mjs --check
       - run: node -e "import('./migrate/src/run.js').then(m => { const c = m.loadConfig(); console.log(c.entities.length + ' entities in load order') })"
 
-  run-request:
-    # One command per push: the newest request file added by this push. Never on pull_request (a fork can
-    # never reach the secrets) and never on main (a merge would show every old request as new and run it
-    # again). One run at a time across all branches, so two loads can never write the same batch.
+  request:
+    # SEC-034 stage 1 of 2: find the newest request file added by this push and hand it to migrate-run.yml. No
+    # secrets here: this job runs the branch's code. Never on pull_request and never on main (a merge would show
+    # every old request as new).
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    concurrency:
-      group: migrate-run
-      cancel-in-progress: false
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '22'
+          persist-credentials: false
       - name: Find the request added by this push
         id: req
         env:
           BEFORE: ${{ github.event.before }}
         run: |
+          git fetch -q origin main
           base="$BEFORE"
           # A brand new branch has no "before" commit. Nothing runs then, so a branch cut from one that
           # already ran a request cannot run it again; push the request as a later commit instead.
@@ -60,15 +59,15 @@ jobs:
           file=$(git diff --name-only --diff-filter=A "$base" HEAD -- 'migrate/requests/*.json' | sort | tail -n 1)
           # A request already on main has run before; only requests new to this branch count.
           if [ -n "$file" ] && git cat-file -e "origin/main:$file" 2>/dev/null; then file=""; fi
+          if [ -n "$file" ] && ! printf '%s' "$file" | grep -Eq '^migrate/requests/[0-9]{4}-[a-z0-9-]+\.json$'; then
+            echo "refused: bad request file name"; exit 1; fi
           echo "file=$file" >> "$GITHUB_OUTPUT"
-          if [ -n "$file" ]; then echo "Request: $file"; cat "$file"; else echo "No new request file in this push."; fi
-      - name: Run the request
+          if [ -n "$file" ]; then echo "Request: $file"; cat "$file"; mkdir -p handoff && cp "$file" handoff/request.json && basename "$file" > handoff/name.txt
+          else echo "No new request file in this push."; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.req.outputs.file != ''
-        env:
-          REQUEST_FILE: ${{ steps.req.outputs.file }}
-          # One repository variable holding the non-secret settings as JSON (tenant ids, hosts, names).
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
-          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
-          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
-          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
-        run: node migrate/cli.mjs request "$REQUEST_FILE"
+        with:
+          name: migrate-request
+          path: handoff/
+          if-no-files-found: error
+          retention-days: 1

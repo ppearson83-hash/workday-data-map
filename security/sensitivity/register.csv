@@ -27,8 +27,8 @@ core,person,legal_name,internal,Name and work identity; personal details live in
 core,person,work_email,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
 core,person,auth_user_id,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
 core,person,created_at,internal,Name and work identity; personal details live in the satellites.,blueprint/core/migrations/0002_person.sql
-core,person,preferred_given_name,internal,"Name the person uses at work; falls back to the legal given name.",blueprint/core/migrations/0015_names_and_address_keys.sql
-core,person,preferred_family_name,internal,"Name the person uses at work; falls back to the legal family name.",blueprint/core/migrations/0015_names_and_address_keys.sql
+core,person,preferred_given_name,internal,Name the person uses at work; falls back to the legal given name.,blueprint/core/migrations/0015_names_and_address_keys.sql
+core,person,preferred_family_name,internal,Name the person uses at work; falls back to the legal family name.,blueprint/core/migrations/0015_names_and_address_keys.sql
 core,person_contact,person_id,contact,Home contact details.,blueprint/core/migrations/0002_person.sql
 core,person_contact,home_address,contact,Personal contact detail.,blueprint/core/migrations/0002_person.sql
 core,person_contact,personal_email,contact,Personal contact detail.,blueprint/core/migrations/0002_person.sql
@@ -408,6 +408,7 @@ finance,journal,posted_by_type,internal,Business data with no personal detail be
 finance,journal,idempotency_key,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal,export_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal,load_batch_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal,intercompany_group_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_export_outbox,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_export_outbox,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_export_outbox,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -433,6 +434,8 @@ finance,journal_line,currency,internal,Business data with no personal detail bey
 finance,journal_line,txn_amount,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_line,base_amount,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,journal_line,dimensions,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_line,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,journal_line,intercompany_company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,bank_account,id,bank,Company bank accounts.,blueprint/finance/schema.sql
 finance,bank_account,company_id,bank,Company bank accounts.,blueprint/finance/schema.sql
 finance,bank_account,name,bank,Company bank accounts.,blueprint/finance/schema.sql
@@ -596,20 +599,14 @@ psa,contract_line,status,internal,Business data with no personal detail beyond w
 psa,contract_line,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
-psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
-psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
-psa,customer,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
+psa,customer_account,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
+psa,customer_account,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_account,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,contract_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer_contract,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -1027,6 +1024,38 @@ core,role_assignment,scope,internal,"Access configuration (roles, grants, class 
 core,role_assignment,org_unit_id,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,segment,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
 core,role_assignment,valid_during,internal,"Access configuration (roles, grants, class register); no personal data.",blueprint/core/migrations/0009_access_policies.sql
+core,sod_duty,code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_duty,description,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_role_duty,role_code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_role_duty,duty_code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,kind,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,duty_a,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,duty_b,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,description,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,active,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,created_at,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,rule_code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,person_id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,agent,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,reason,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,approved_by_person_id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,valid_during,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_override,created_at,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_agent_duty,agent,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_agent_duty,owner_person_id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_agent_duty,duty_code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_agent_duty,valid_during,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,table_name,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,op,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,old_row,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,new_row,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,actor_person_id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,via_agent,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,db_user,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_audit,at,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
 core,leave_plan,code,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_plan,name,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_plan,unit,internal,"Leave plan definition, no personal data.",blueprint/core/migrations/0010_leave_request.sql
@@ -1096,6 +1125,21 @@ core,party,company_id,internal,"Counterparty master data (supplier, customer, pa
 core,party,valid_during,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,created_at,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,tax_id,gov_id,Government or tax identifier; a sole trader's is personal.,blueprint/core/migrations/0016_party.sql
+core,bp_task,summary,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,diff,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,context,employment,"What an approval changes, shown in the inbox; can describe a person's employment, pay or leave.",blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,waiting_on,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,owning_role,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,requester_written,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,bp_task,delegation_id,internal,Workflow routing and audit for the inbox (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,delegator_person_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,delegate_person_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,valid_during,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,bp_types,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,created_at,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,revoked_at,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
+core,task_delegation,event_id,internal,Who hands their approvals to whom and when (HR-003).,blueprint/core/migrations/0020_approvals_inbox.sql
 finance,ledger_target_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_target_setting,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_target_setting,effective_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -1134,3 +1178,16 @@ finance,dimension_value,party_id,internal,Business data with no personal detail 
 finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
+finance,intercompany_profile,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,intercompany_profile,partner_company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,intercompany_profile,due_from_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,intercompany_profile,due_to_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,employment_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,status,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,termination_date,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,valid_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,recorded_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,event_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql

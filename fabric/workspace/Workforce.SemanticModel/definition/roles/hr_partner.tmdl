@@ -1,0 +1,12 @@
+/// HR business partner: everything except bank and special category. Classes it can see: compensation, contact, employment, gov_id, internal, public, statutory. Generated from the core access model.
+role hr_partner
+	modelPermission: read
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner" )
+
+	tablePermission fact_leave_request
+		columnPermission leave_reason = none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = compensation,contact,employment,gov_id,internal,public,statutory

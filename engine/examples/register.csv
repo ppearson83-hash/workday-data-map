@@ -1,0 +1,39 @@
+integration,recipient,what_it_is,supplier_field,class,special_category
+census,Group risk insurer salary census (illustrative),Employee ID or payroll number,EmployeeId,employment,no
+census,Group risk insurer salary census (illustrative),Legal last name (surname),Surname,public,no
+census,Group risk insurer salary census (illustrative),Legal first name,Forename,public,no
+census,Group risk insurer salary census (illustrative),Date of birth,DateOfBirth,special_category,yes
+census,Group risk insurer salary census (illustrative),Gender (legal or sex),Gender,special_category,yes
+census,Group risk insurer salary census (illustrative),Annual base salary,AnnualSalary,employment,no
+papdis,PAPDIS (UK workplace pension providers),Title or salutation,Title,public,no
+papdis,PAPDIS (UK workplace pension providers),Legal first name,Forename1,public,no
+papdis,PAPDIS (UK workplace pension providers),Legal last name (surname),Surname,public,no
+papdis,PAPDIS (UK workplace pension providers),Employee ID or payroll number,EmployeeId,employment,no
+papdis,PAPDIS (UK workplace pension providers),Date of birth,BirthDate,special_category,yes
+papdis,PAPDIS (UK workplace pension providers),"Reporting gender, or gender when none is recorded",Gender,special_category,yes
+papdis,PAPDIS (UK workplace pension providers),Home address line 1,Address1,contact,no
+papdis,PAPDIS (UK workplace pension providers),"Home address line 2, or town when there is no line 2",Address2,contact,no
+papdis,PAPDIS (UK workplace pension providers),Postcode or ZIP,Postcode,contact,no
+papdis,PAPDIS (UK workplace pension providers),Hire date (most recent),EmploymentStartDate,employment,no
+papdis,PAPDIS (UK workplace pension providers),Pension scheme exit date,ExitDate,employment,no
+papdis,PAPDIS (UK workplace pension providers),Pension scheme exit reason,ExitReasonCode,employment,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment worker assessment category,AssessmentCode,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment event code,EventCode,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Auto-enrolment event date,EventDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Postponement or deferral date,DeferralDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Opt-out date,AEOptOutDate,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Employer contribution amount,EmployerContributionsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Employee contribution amount,EmployeeContributionsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Additional voluntary contribution amount,AdditionalVoluntaryContributionsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Pensionable earnings or pensionable pay,PensionableEarningsAmount,compensation,no
+papdis,PAPDIS (UK workplace pension providers),Gross qualifying earnings,TotalGrossQualifyingEarningsAmount,compensation,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Employee ID or payroll number,externalId,employment,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),User name or login,userName,internal,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred first name,name.givenName,public,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred last name,name.familyName,public,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred full name or display name,displayName,public,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Job title or business title,title,employment,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Work email address,emails.work.value,contact,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Account active (SCIM active),active,public,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Department or supervisory organization,enterprise:department,public,no
+scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Manager employee ID,enterprise:manager.value,employment,no

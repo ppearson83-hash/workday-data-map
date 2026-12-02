@@ -2,10 +2,10 @@
  "kb": "finance",
  "contract_version": "1.0",
  "summary": {
-  "files": 27,
+  "files": 30,
   "errors": 0,
   "warnings": 6,
-  "key_columns": 46,
+  "key_columns": 48,
   "key_rows_failing": 510,
   "coverage_gaps": 0
  },
@@ -218,6 +218,102 @@
      "rows_empty": 0,
      "values": 19,
      "distinct": 19,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "apis/op_field_coverage.csv",
+   "format": "csv",
+   "declared_rows": 7,
+   "actual_rows": 7,
+   "declared_lines": 8,
+   "actual_lines": 8,
+   "sha256_ok": true,
+   "primary_key": [
+    "target_table"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": []
+  },
+  {
+   "path": "apis/op_field_map.csv",
+   "format": "csv",
+   "declared_rows": 66,
+   "actual_rows": 66,
+   "declared_lines": 67,
+   "actual_lines": 67,
+   "sha256_ok": true,
+   "primary_key": [
+    "target_table",
+    "target_column"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 66,
+     "rows_empty": 18,
+     "values": 48,
+     "distinct": 5,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "apis/op_fields.csv",
+   "format": "csv",
+   "declared_rows": 14873,
+   "actual_rows": 14873,
+   "declared_lines": 14874,
+   "actual_lines": 14874,
+   "sha256_ok": true,
+   "primary_key": [
+    "op_id",
+    "direction",
+    "field_path"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 14873,
+     "rows_empty": 0,
+     "values": 14873,
+     "distinct": 117,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "unresolved_soft_rows": 0,

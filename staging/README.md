@@ -1,0 +1,44 @@
+# Staging: the hub between sources and targets (INT-029)
+
+Every migration or analytics target reads one thing: a **staging run**, the blueprint tables written as files.
+Source extractors (Workday today) write it; target adapters (Business Central in `migrate/`, Microsoft Fabric in
+`fabric/`) read it and never talk to the source.
+
+```
+<run>/manifest.json
+<run>/<schema>/<table>.parquet      schema = core | hr | finance | psa
+```
+
+## Contract (version 1)
+
+- **Tables and columns are the blueprint's own**: `blueprint/core/migrations` and `blueprint/{hr,finance,psa}/schema.sql`,
+  same names. Only base tables; `core_schema_migration` is left out.
+- **Types**: range columns (`daterange`, `tstzrange`) become `<col>_from` and `<col>_to` (upper bound exclusive,
+  null = open); uuid is text; jsonb, json and arrays are JSON text; numeric is decimal(38, scale).
+- **Rows** are sorted by primary key, so the same database gives the same bytes.
+- **manifest.json** holds `contract_version`, `run_id`, `as_of`, and per schema its `source`, a `schema_hash` (table
+  and column names and Postgres types) and per table: `file`, `rows`, `sha256`, `primary_key`, `source` (the query
+  or capture it came from) and per column the Postgres type, the file columns it became and its
+  `sensitivity_class` from `security/sensitivity/register.csv`. A target checks `sha256` and `rows` before it loads.
+
+## Writing a run
+
+```bash
+python3 -m staging.writer --schema core --run-id <id> --out <dir> --source <what it came from> [--as-of YYYY-MM-DD] -d <db>
+```
+
+Run it once per schema into the same folder; the manifest collects them.
+
+## The synthetic fixture
+
+`staging/fixture/build.sh <out> -d <empty db>` migrates an empty Postgres, loads the core demo seed plus
+`staging/fixture/extra.sql` (dates of birth and role assignments, all fictional), and writes run `demo-seed`.
+It is deterministic (load-time stamps are pinned to `as_of`) and **generated, never committed**: CI builds it in the
+`fabric` workflow and uploads it as the `staging-demo-seed` artifact. Tests read it through `STAGING_RUN`.
+
+## Rules
+
+- A staging run built from tenant data never goes in this repository (SEC-003). Keep it under
+  `/mnt/project-files/` or in an Actions artifact.
+- Adapters only read the folder. Anything a target needs that staging lacks is a change to the blueprint schema
+  (with its register rows), not a side channel to the source.

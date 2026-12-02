@@ -1,0 +1,10 @@
+{
+ "note": "TB-006/TB-007 discovery: which job and organisation write operations the Human_Resources WSDL offers, and their schemas. Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "hr_job_org_operations", "schema": "Human_Resources", "operations_matching": "Job_Profile|Job_Family|Organization|Job_Classification|Management_Level"},
+  {"name": "Human_Resources.Submit_Job_Profile", "schema": "Human_Resources", "elements": ["Submit_Job_Profile_Request", "Put_Job_Profile_Request", "Get_Job_Profiles_Request", "Get_Job_Profiles_Response"]},
+  {"name": "Human_Resources.Get_Job_Families", "schema": "Human_Resources", "elements": ["Get_Job_Families_Response", "Get_Job_Family_Groups_Request", "Get_Job_Family_Groups_Response"]}
+ ]
+}

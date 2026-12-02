@@ -1,0 +1,381 @@
+{
+ "area": "reporting",
+ "researched_at": "2026-12-02",
+ "summary": "Good reporting hygiene means every custom report has a live, accountable owner (not a leaver and not an implementer), is built on a supported data source and supported fields, and still runs. Reports that feed controls or integrations are protected from silent change and survive the owner leaving. The right to write reports and calculated fields is held by a small trained group, scheduled reports run without exceptions and send their output only to people entitled to the data, and unused reports, schedules and calculated fields are retired so that release testing and access reviews stay small.",
+ "proposals": [
+  {
+   "id": "P-RPT-01",
+   "title": "Integration reports owned by a disabled or expired account",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "A report-as-a-service integration runs a custom report; when the report's owner account is disabled the report can no longer be maintained and, depending on how it is shared and run, the integration starts failing.",
+   "business_risk": "A production feed depends on an object nobody can change; the fix under pressure is an ownership transfer by an administrator with no review.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited joined to allWorkdayAccounts",
+    "fields": [
+     "customReports",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Systems with customReports, inner join on customReports to accounts WHERE customReports is not empty AND accountDisabledOrExpired = true; every joined system fails."
+   },
+   "metric": "count of integration systems fed by a report with a disabled owner",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "SOC 2 CC1.3 (assigned responsibility) and PCAOB AS 2201 / AS 1105 (reports used in controls and interfaces must be complete and maintained); no published number, any is red by practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC1.3",
+    "SOC 2 CC8.1"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data. Pillar is integration because the object at risk is the feed.",
+   "runnable_from_capture": true,
+   "capture_source": "all_integration_systems_audited",
+   "duplicate_of": null,
+   "extends": "HC-C-024",
+   "priority": 1,
+   "catalogue_id": "HC-I-030"
+  },
+  {
+   "id": "P-RPT-02",
+   "title": "Custom reports owned by implementer accounts",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Reports built by the implementation partner under implementer accounts stay tied to accounts that are removed or locked after go-live, and nobody in the organisation is accountable for them.",
+   "business_risk": "Key reports become uneditable when implementers leave; implementer accounts are kept alive in production just to keep reports working.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "customReports",
+     "isImplementer"
+    ],
+    "logic": "Accounts with customReports not empty and isImplementer = true; population is accounts that own reports."
+   },
+   "metric": "count of implementer accounts owning custom reports",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement; control objective from SOC 2 CC1.3 and the catalogue's own rule for implementer access in production (HC-C-002)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC1.3",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": "HC-C-024",
+   "priority": 2,
+   "catalogue_id": "HC-C-046"
+  },
+  {
+   "id": "P-RPT-03",
+   "title": "Scheduled future reports with exceptions",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Workday's own exception source lists report schedules that will fail on their next run: owner or run-as user gone, report no longer schedulable, prompts invalid.",
+   "business_risk": "Recurring control reports and management packs silently stop arriving.",
+   "query": {
+    "type": "WQL",
+    "source": "scheduledFutureReportsWithExceptions",
+    "fields": [
+     "workdayID"
+    ],
+    "logic": "Count all rows (each row is a schedule with at least one exception)."
+   },
+   "metric": "count of report schedules with exceptions",
+   "threshold": {
+    "green": "0",
+    "amber": "1-3",
+    "red": "4 or more"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday delivered exception audit 'Scheduled Future Reports with Exceptions' (data source of the same name); bands copied from the existing EIB half (HC-I-020 pack: 0 / up to 3), practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data; it is the report half that the HC-I-020 pack check leaves out.",
+   "runnable_from_capture": true,
+   "capture_source": "scheduled_future_reports_with_exceptions",
+   "duplicate_of": null,
+   "extends": "HC-I-020",
+   "priority": 2,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-I-020, which already counts the exception rows for scheduled future reports and EIBs.",
+   "duplicate_of_check": "HC-I-020"
+  },
+  {
+   "id": "P-RPT-04",
+   "title": "Report writing or report administration granted to broad or self-service groups",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Whoever can create custom reports can combine any field they can see into an exportable list; that right belongs to a small trained group, not to all employees or all users.",
+   "business_risk": "Uncontrolled extracts of personal and pay data; report sprawl.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups joined to domainSecurityPolicies",
+    "fields": [
+     "type",
+     "domainName",
+     "modifySecurityGroups"
+    ],
+    "logic": "Security groups with Modify on the domains Custom Report Creation, Custom Report Administration or Manage: All Custom Reports whose type is one of the delivered all-population or self-service groups."
+   },
+   "metric": "count of broad or self-service groups with report-writing rights",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO/IEC 27001:2022 A.8.2 (privileged access rights) and A.5.15; SOC 2 CC6.3. No published number: any is red by practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "ISO 27001 A.8.2",
+    "GDPR Art. 25"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data.",
+   "runnable_from_capture": true,
+   "capture_source": "domain_security_policies",
+   "duplicate_of": null,
+   "extends": "HC-C-014",
+   "priority": 2,
+   "catalogue_id": "HC-C-047"
+  },
+  {
+   "id": "P-RPT-05",
+   "title": "Slow, timing-out or very large report runs",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Reports that run for many minutes or time out usually sit on a non-indexed data source with late filters; they fail at month end when volumes peak and they slow the tenant for everyone.",
+   "business_risk": "Close and payroll reports unavailable when needed; integrations built on them time out.",
+   "query": {
+    "type": "WQL",
+    "source": "indexedReportRunHistory (one row per report run in the last 6 months)",
+    "fields": [
+     "report",
+     "run duration",
+     "status",
+     "row count",
+     "run by"
+    ],
+    "logic": "Per report: share of runs over 5 minutes or ended in error or timeout; flag reports used by integrations first."
+   },
+   "metric": "count of reports with a median run over 5 minutes or any timeout in 30 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5, none used by an integration or a control",
+    "red": "6 or more, or any integration or key report"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (Workday report performance guidance recommends indexed data sources and early filters; the 30-minute interactive limit and the bands here are practitioner figures, not confirmed against vendor documentation)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 A1.1",
+    "ITIL capacity and performance management"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 2 if accepted before the source is read).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-RPT-06",
+   "title": "Scheduled report output sent to people or groups beyond the report's own security",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A scheduled report runs as its owner and can drop its output file to other users or groups; the recipients then see data their own security would not show them.",
+   "business_risk": "Pay, health or disciplinary data reaches people with no right to it, outside any access review.",
+   "query": {
+    "type": "WQL",
+    "source": "scheduledProcesses (report schedules: owner, run-as, sharedWithUsers, usersAllowedToViewReportOutput, securityGroupsAllowedToViewReportOutput, outputFileRetention)",
+    "fields": [
+     "sharedWithUsers",
+     "usersAllowedToViewReportOutput",
+     "securityGroupsAllowedToViewReportOutput",
+     "outputFileRetention",
+     "expired"
+    ],
+    "logic": "Active report schedules that share output with users or groups, where the schedule owner is disabled, the group is a broad group, or retention is over 30 days."
+   },
+   "metric": "count of active report schedules sharing output outside policy",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 with a named business owner",
+    "red": "any shared with a broad group or owned by a disabled account, or 6 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(f) and Art. 32 (confidentiality); SOC 2 CC6.1. Bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/UK; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 5(1)(f)",
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.15"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 4 if accepted before the source is read).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-RPT-07",
+   "title": "Calculated fields that nothing uses, and duplicates",
+   "pillar": "config",
+   "severity": 1,
+   "why_it_matters": "Unused and duplicated calculated fields make every report harder to build correctly and every release harder to test.",
+   "business_risk": "Wrong field picked in a key report; slow report writing; larger exception audits.",
+   "query": {
+    "type": "WQL",
+    "source": "hierarchicalCalculatedFieldUsage (one row per calculated field with its usages)",
+    "fields": [
+     "calculated field",
+     "usage count",
+     "business object",
+     "created by"
+    ],
+    "logic": "Calculated fields with no usage in a report, condition rule, integration or other calculated field; plus fields with the same function and inputs."
+   },
+   "metric": "share of tenant calculated fields with no usage",
+   "threshold": {
+    "green": "under 20%",
+    "amber": "20-40%",
+    "red": "over 40%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ITIL configuration management"
+   ],
+   "score_impact": "Severity 1 carries weight 1 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Weight 1; not runnable today. Low value for the score, listed for completeness.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-028",
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-RPT-08",
+   "title": "Web-service-enabled custom reports that no integration uses",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "A report enabled as a web service is an API endpoint: anyone with an account that can run it can pull its full output with a script. Each one should belong to a known integration.",
+   "business_risk": "Bulk extraction of worker or financial data through a forgotten endpoint.",
+   "query": {
+    "type": "WQL",
+    "source": "allCustomReports (web service enabled flag, owner, data source) anti-joined to allIntegrationSystemsAudited.customReports",
+    "fields": [
+     "web service enabled",
+     "owner",
+     "sharing"
+    ],
+    "logic": "Web-service-enabled reports that are on no integration system's report list and are shared beyond their owner."
+   },
+   "metric": "count of web-service-enabled reports with no integration and shared access",
+   "threshold": {
+    "green": "0",
+    "amber": "1-10",
+    "red": "over 10, or any shared with a broad group"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO/IEC 27001:2022 A.8.3 (information access restriction) and A.5.15; OWASP API Security Top 10 2023 API9 (improper inventory management). Bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.3",
+    "OWASP API9:2023"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 4 if accepted before allCustomReports is read).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

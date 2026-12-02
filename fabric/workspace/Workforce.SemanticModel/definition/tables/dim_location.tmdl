@@ -1,0 +1,37 @@
+/// dim_location (gold). 3 rows in the run this was built from.
+table dim_location
+	lineageTag: 104b0885-eade-59f6-a288-25f49077cad8
+
+	/// Location key. Class: internal. Source: core.org_unit.id.
+	column location_id
+		dataType: string
+		isHidden
+		lineageTag: f00efeab-ee96-5f60-b9d0-b0da1bfcf71e
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SensitivityClass = internal
+
+	/// Location reference code. Class: internal. Source: core.org_unit.code.
+	column location_code
+		dataType: string
+		lineageTag: dc1eb35c-774e-5515-8410-d6350fef6f79
+		summarizeBy: none
+		sourceColumn: location_code
+
+		annotation SensitivityClass = internal
+
+	/// Location name. Class: internal. Source: core.org_unit.name.
+	column location_name
+		dataType: string
+		lineageTag: 459d7c4f-f2a2-5ebc-9389-51cef5c82b99
+		summarizeBy: none
+		sourceColumn: location_name
+
+		annotation SensitivityClass = internal
+
+	partition dim_location = entity
+		mode: directLake
+		source
+			entityName: dim_location
+			expressionSource: 'DirectLake - WorkdayLakehouse'

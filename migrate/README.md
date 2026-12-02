@@ -51,18 +51,29 @@ node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node --test migrate/test/migrate.test.js
 ```
 
-In GitHub Actions, push a new file under `migrate/requests/` to run one command (workflow `migrate`).
+In GitHub Actions, push a new file under `migrate/requests/` on a working branch to run one command. The `migrate`
+workflow (the branch's code, no secrets) hands the request file to `migrate-run`, which runs main's pipeline code with
+the credentials from the environment `tenant-write` (SEC-034), so new pipeline code runs live only after it merges.
+The result is in the `migrate-run` run (listed under main in Actions): `migrate/tools/fetch_run.sh <its run id> <dir>`.
 
 ## Settings
 
-Secrets: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
-Non-secret settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`:
+Secrets, in the `tenant-write` environment: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
+Tenant settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`. In GitHub Actions
+`MIGRATE_SETTINGS` must be a secret (in the `tenant-write` environment), never a variable: the repository is public and a variable is
+printed in every job log. The settings are:
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
 
 `MIGRATE_PARAMS` (a JSON object, inside `MIGRATE_SETTINGS` or on its own) carries tenant-specific run
 parameters that the config refers to as `{name}`: `company` and `posted_status` are Workday instance ids
 used by the journal line query. They stay out of the repo.
+
+Public logs: in Actions (`MIGRATE_SEAL_DIR` set) every result is written to a file, sealed with
+`timeline/seal.sh` and printed as base64. Only a scrubbed copy is printed in clear: statuses, codes, dates, flags
+and whole-number counts, with names, ids, amounts, field lists and error text left out. A failure prints its HTTP
+status and code only. `migrate/tools/fetch_run.sh <run_id> <dir>` opens the full result with the private key from
+the private store. Run locally, results print in full.
 
 Journal lines come from WQL `journalLines(dataSourceFilter=journalLinesForBusinessView)`; without a data
 source filter that source returns a WQL error. Operational journals have no journal number, so documents
@@ -106,3 +117,52 @@ type to Business Central dimension code. Setup, history, the control check and o
 chart that is created, the lines that are posted and the totals that are compared can never use different codes.
 `account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
 A map that would merge two accounts is refused. A test checks both files against the same rules.
+
+## Data dictionary
+
+`DATA_DICTIONARY.md` lists every field the pipeline moves: Workday source and field, the blueprint (staging) column
+that holds the same value, the Business Central field, the rule the code applies and whether the Workday query
+has been run against the tenant. The pipeline does not write the staging tables yet (INT-029), so the blueprint
+column says where the value will sit, not where it passes today. The list of fields, their sources and the entity
+targets come from the config; the rule text and the other targets are written in `config/dictionary.json`.
+`node migrate/tools/dictionary.mjs` rebuilds it, and CI fails when it is out of date, names a blueprint column
+that does not exist, or a field's transform steps changed without its rule being reviewed. Planned rows (people,
+approval processes) are marked as such.
+
+## People data scope (INT-025)
+
+`PEOPLE_SCOPE.md` is the published list of worker fields the migration may move, generated from
+`config/people_scope.json`. Loading the config fails, naming the field, if a person-related entity reads or writes
+a field that is not on the allow list, or one whose blueprint column is classed special category, government id,
+bank, compensation, contact or statutory in `security/sensitivity/register.csv` (a column with no class counts as
+excluded). A dry run of a person-related entity is always allowed. A real load stops with
+`people_scope_not_signed_off` until `sign_off` in the scope file names who signed (a role, not a personal name: the
+repository is public), the date and the scope id; changing the allow list changes the scope id and voids the
+sign-off. An entity counts as person-related when it writes a people resource or reads a worker data source,
+whatever its target is called.
+
+Limits, stated plainly: the sign-off is a record in this repository, so it shows who agreed and to what, but it
+does not stop someone with push access from writing one; and the scope id covers which fields move and where, not
+which workers (the company filter is ordinary config). A blank value from Workday never clears a value already in
+Business Central (for example a leaving date after a rehire). The first load request (0037) was pushed before
+this gate existed and was cancelled before it ran; the load that ran (0038) came after the sign-off.
+Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.
+
+## Through staging (INT-029)
+
+`masters --via staging` takes the hub route for every master entity (employees, currencies, customers, suppliers): Workday rows become rows
+of the blueprint tables (`src/stage.js`, ids derived from the source key, so the same rows always give the same staged files),
+`stage/build.sh` loads them into a throwaway Postgres with the core migrations and writes a staging run with
+`staging/writer.py` (contract in `staging/README.md`), `stage/export.py` checks each file against the manifest,
+and the Business Central mapping (`staging_fields` in `config/pipeline.json`) reads only staged columns. The
+report adds the run id, the row count and sha256 of each staged table, and a `cannot_map` list of source fields
+the blueprint has no column for. It needs `psql` (PG* variables) and the Python packages in `requirements.lock`.
+A row the stager cannot stage (no id, no active flag, an unreadable date, a work email already used by another
+worker) is counted as a `staging_` reject and stops a real load, as a rejected row does on the direct route. Job
+title has no blueprint column, so the staged route does not send it. Currencies stage to `currency`
+(ISO 4217 codes only: any other code is refused, never shortened), and customers and suppliers stage to `party`
+with the matching role and their Workday key in `external_ref`; each entity is staged on its own run, so a
+supplier seen in both supplier sources is the same party both times. The staged route is stricter than the direct
+one where the blueprint is: a party or currency with no name is refused (`no_party_name`, `no_currency_name`). The rows read back from the run must equal the rows
+staged, or the run stops with `staging_readback_mismatch`. A route other than `staging` or `direct` stops with
+`unknown_route`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.

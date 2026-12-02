@@ -4,6 +4,20 @@
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
+  "title": "Lock the tenant-write environment to main, move the four tenant secrets into it, then delete the repository copies",
+  "note": "Every job that holds tenant credentials now runs main's code in a GitHub environment called tenant-write (SEC-032 and SEC-034 are merged). In Settings, Environments, tenant-write: limit deployment branches to main (ref type Branch), then add MIGRATE_SETTINGS, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and BC_CLIENT_SECRET there (you paste the values; Claude never handles them). Once they are in the environment, delete the four repository-level copies under Secrets and variables, Actions. Nothing breaks before you do this; it closes the gap where a branch push could read the credentials. Optional but worth it: protect main with a ruleset that requires a reviewed pull request. Steps are in security/workflows/README.md.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
+  "title": "Decide whether the raw Workday exports can stay in the public repo, and record a legal sign-off",
+  "note": "The repo is public and pipeline/source/ holds raw Workday exports (the catalog spreadsheet and the MCP tool list). The right to redistribute them is not confirmed, so Security's rights register (SEC-019, pull request 214) marks them pending for legal, with a review date of 16 December 2026. Your call: confirm you have the right to publish them, or tell Claude to move them out of the public repo and keep only the derived data. Either way the sign-off is recorded in security/rights/signoff.json. Our own work is under Apache 2.0, as you chose."
+ },
+ {
+  "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",
+  "note": "The first Fabric deploy failed at sign-in because the FABRIC_CLIENT_SECRET secret in the GitHub environment 'fabric' holds the secret ID. In the Entra app 'Workday Fabric Deploy', create a new client secret, copy its Value (shown once), and save that as FABRIC_CLIENT_SECRET. Only you can do this. The Fabric thread has the steps and reruns the deploy afterwards.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
   "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",
   "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet. Optional extra: adding the same key as a Worker secret switches the explorer's plain-English ask box (AI-032) from the free model to Claude. The ask box works without it.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
@@ -14,9 +28,8 @@
   "note": "The ledger's secret is now set, so every write on the live tenant endpoint is recorded and each person can read their own records. Setting AUDIT_READERS to your Workday ID lets you read everyone's. It is not a secret. Steps are in mcp/LIVE.md under 'Write ledger'."
  },
  {
-  "title": "Start a Microsoft Fabric trial and do the one-time setup, if you want the Fabric build deployed",
-  "note": "The Fabric thread has generated a lakehouse, load notebook and semantic model from the data model (pull request 151). Deploying it needs a Fabric trial and six one-time setup steps that only you can do. The steps are on the decision card in the Fabric thread. Nothing else waits on this.",
-  "link": "https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
-  "link_label": "Fabric design page"
+  "title": "Delete the MIGRATE_SETTINGS repository variable",
+  "note": "Every workflow now reads the tenant settings from the secret of the same name, so the old variable is no longer used. It still shows tenant-identifying settings to anyone who can see repository variables, so it is worth deleting. Only you can delete it. Delete the variable, not the secret.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions"
  }
 ]

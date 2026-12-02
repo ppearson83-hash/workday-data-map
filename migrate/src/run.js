@@ -9,6 +9,12 @@ import { reconcilePeriod, reconcileCounts } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
+import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
+import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql } from './stage.js';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -20,6 +26,10 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
   }
   // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
   cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
+  // INT-025: worker data moves only inside the published people scope.
+  cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
+  const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
+  if (outside.length) throw new Error(`people scope: ${outside.join('; ')}`);
   return cfg;
 }
 
@@ -34,10 +44,10 @@ function summarise(rejects) { const m = {}; for (const r of rejects) m[r.code] =
 
 export async function check({ bc, wd }) {
   const out = {};
-  try { const cos = await bc.companies(); out.business_central = { ok: true, environment: bc.cfg.environment, companies: cos.length, target_company_found: cos.some(c => c.name === bc.cfg.company || c.displayName === bc.cfg.company) }; }
-  catch (e) { out.business_central = { ok: false, error: String(e.message).slice(0, 200), environment: bc.cfg.environment, token: bc.token ? bc.claims() : 'none' }; }
+  try { const cos = await bc.companies(); out.business_central = { ok: true, companies: cos.length, target_company_found: cos.some(c => c.name === bc.cfg.company || c.displayName === bc.cfg.company) }; }
+  catch (e) { out.business_central = { ok: false, http_status: e.status || null, code: e.code || null, token: bc.token ? 'issued' : 'none' }; }  // no names, ids or error text: job logs are public
   try { await wd.auth(); const ds = await wd.wqlDataSources('journal'); out.workday = { ok: true, journal_data_sources: ds.length }; }
-  catch (e) { out.workday = { ok: false, error: String(e.message).slice(0, 200) }; }
+  catch (e) { out.workday = { ok: false, http_status: e.status || null, code: e.code || null }; }
   out.status = out.business_central.ok && out.workday.ok ? 'ok' : 'failed';
   return out;
 }
@@ -69,37 +79,75 @@ export async function discover({ wd }, { search, fields }) {
     out.searches[term] = ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) }));
   }
   // Field lists and data source filters for named sources (ids from a search), still metadata only.
-  for (const id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
+  for (let id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
     out.fields ||= {}; out.filters ||= {};
-    try { out.fields[id] = (await wd.wqlFields(id)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
-    try { out.filters[id] = (await wd.wqlFilters(id)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
+    // A source can be named by its alias: it is looked up by exact alias, so no tenant id needs to sit in a request file.
+    let realId = id;
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      let hit; try { hit = (await wd.wqlDataSources(id)).find(d => d.alias === id); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; continue; }
+      if (!hit) { out.fields[id] = { error: 'no data source with this alias' }; continue; }
+      realId = hit.id;
+    }
+    try { out.fields[id] = (await wd.wqlFields(realId)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
+    try { out.filters[id] = (await wd.wqlFilters(realId)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
   }
   return out;
 }
 
-export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {} } = {}) {
+// INT-029: source rows -> blueprint tables -> a staging run -> the rows a target maps from. The target side sees
+// only what the staging run holds. Needs psql (PG* variables) and Python with pyarrow; the work folder holds
+// records and is removed afterwards.
+export function throughStaging(e, rows, { runId, asOf, build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) } = {}) {
+  const staged = STAGERS[e.id](rows);
+  const work = mkdtempSync(`${tmpdir()}/mg-stage-`);
+  try {
+    writeFileSync(`${work}/load.sql`, stageSql(staged.tables));
+    try { execFileSync(build, [work, runId, `workday:${e.id}`, ...STAGED_TABLES[e.id]], { stdio: ['ignore', 'ignore', 'pipe'] }); }
+    catch (err) { throw Object.assign(new Error(`staging build failed: ${String(err.stderr || err.message).slice(0, 2000)}`), { code: 'staging_build_failed' }); }
+    const run = JSON.parse(readFileSync(`${work}/rows.json`, 'utf8'));
+    // What comes back from the run must be exactly what was staged: no row lost or added on the way through.
+    const back = READERS[e.id](run.tables), accepted = Math.max(...Object.values(staged.tables).map(t => t.length));
+    if (back.length !== accepted) throw Object.assign(new Error('staged rows read back do not match the rows staged'), { code: 'staging_readback_mismatch' });
+    return { rows: back, source_rows: rows.length, info: { run_id: run.run_id, contract_version: 1, tables: run.manifest, stage_rejects: staged.rejects, cannot_map: staged.cannot_map } };
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging } = {}) {
+  // An unknown route never falls back to the direct one: the run record must say which route really ran.
+  if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
   await bc.useCompany();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
+    // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
+    if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.
     const before = rows.length;
     const blank = [].concat(e.source.skip_blank || []);
     if (blank.length) rows = rows.filter(r => blank.some(p => { const v = getPath(r, p); return v != null && v !== ''; }));
-    const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
+    const afterBlank = rows.length;
+    // via=staging: the rows go through the blueprint tables first and the target maps from the staged columns.
+    let entity = e, staging = null;
+    if (via === 'staging') {
+      if (!STAGERS[e.id] || !e.staging_fields) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
+      let sourceRows; ({ rows, info: staging, source_rows: sourceRows } = stage(e, rows, { runId: runId || `run-${new Date().toISOString().slice(0, 10)}`, asOf: asOf || new Date().toISOString().slice(0, 10) }));
+      entity = { ...e, fields: e.staging_fields }; staging.source_rows = sourceRows ?? null;
+    }
+    const plan = await planEntity(entity, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
-    if (blank.length) step.skipped_blank = before - rows.length;
+    if (staging) { step.staging = staging; if (Object.keys(staging.stage_rejects).length) step.rejects = { ...step.rejects, ...Object.fromEntries(Object.entries(staging.stage_rejects).map(([k, v]) => [`staging_${k}`, v])) }; }
+    if (blank.length) step.skipped_blank = before - (staging ? afterBlank : rows.length);
     // Field names of the source rows (never values), so a new source can be mapped without printing records.
     if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
-    if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
+    if (apply && (plan.rejects.length || Object.keys(staging?.stage_rejects || {}).length)) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
-      const done = await applyPlan(e, plan, bc);
+      const done = await applyPlan(entity, plan, bc);
       step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
-      step.reconcile = await reconcileCounts(bc, e, keys); delete step.reconcile.missing_keys;
+      step.reconcile = await reconcileCounts(bc, entity, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     }
     report.steps.push(step);

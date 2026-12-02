@@ -1,0 +1,46 @@
+/// dim_date (gold). 5000 rows in the run this was built from.
+table dim_date
+	lineageTag: 2a007855-e093-5ce5-9b29-9c52e3202bd0
+
+	/// Calendar date. Class: public. Source: derived.
+	column date_key
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: abd2b342-c229-5aff-823f-6d7cc60c603a
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SensitivityClass = public
+
+	/// Calendar year. Class: public. Source: derived.
+	column year_number
+		dataType: int64
+		lineageTag: b3aa9623-6624-5b22-b986-7071d00bc8cd
+		summarizeBy: none
+		sourceColumn: year_number
+
+		annotation SensitivityClass = public
+
+	/// Calendar month. Class: public. Source: derived.
+	column month_number
+		dataType: int64
+		lineageTag: e95d8d0e-72f3-52e2-88a1-e574e3a30e18
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SensitivityClass = public
+
+	/// Year and month as YYYYMM. Class: public. Source: derived.
+	column year_month
+		dataType: int64
+		lineageTag: 7625b4d6-6351-55ff-ac7e-9f1e2296f29c
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SensitivityClass = public
+
+	partition dim_date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			expressionSource: 'DirectLake - WorkdayLakehouse'

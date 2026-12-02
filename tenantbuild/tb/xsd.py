@@ -48,6 +48,13 @@ def subset(wsdl_bytes, elements):
     return ET.tostring(out, encoding="unicode")
 
 
+def operations(wsdl_bytes, pattern):
+    """Names of the WSDL's operations matching a regex, e.g. which write operations exist for job profiles."""
+    root = ET.fromstring(wsdl_bytes)
+    names = {o.get("name") for o in root.iter("{http://schemas.xmlsoap.org/wsdl/}operation") if o.get("name")}
+    return sorted(n for n in names if re.search(pattern, n))
+
+
 class Validator:
     def __init__(self, xsd_text):
         s = ET.fromstring(xsd_text)

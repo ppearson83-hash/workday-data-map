@@ -1,0 +1,352 @@
+{
+ "as_of": "2026-12-01",
+ "roles": [
+  {
+   "classes": [
+    "internal",
+    "public"
+   ],
+   "code": "all_staff",
+   "description": "Every signed-in person: the directory",
+   "hidden_columns": {
+    "dim_worker": [
+     "worker_number",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "time_type",
+     "fte"
+    ]
+   },
+   "hidden_tables": [
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": null
+  },
+  {
+   "classes": [
+    "public"
+   ],
+   "code": "billing_admin",
+   "description": "Sets up customer contracts and rate cards (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "bank",
+    "compensation",
+    "contact",
+    "employment",
+    "gov_id",
+    "internal",
+    "public",
+    "special_category",
+    "statutory"
+   ],
+   "code": "employee_self",
+   "description": "Every worker, on their own record",
+   "hidden_columns": {},
+   "hidden_tables": [],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\" )",
+   "viewers_in_run": 209
+  },
+  {
+   "classes": [
+    "bank",
+    "compensation",
+    "contact",
+    "employment",
+    "gov_id",
+    "internal",
+    "public",
+    "special_category",
+    "statutory"
+   ],
+   "code": "hr_admin",
+   "description": "HR administrator: everything",
+   "hidden_columns": {},
+   "hidden_tables": [],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\" )",
+   "viewers_in_run": 1
+  },
+  {
+   "classes": [
+    "compensation",
+    "contact",
+    "employment",
+    "gov_id",
+    "internal",
+    "public",
+    "statutory"
+   ],
+   "code": "hr_partner",
+   "description": "HR business partner: everything except bank and special category",
+   "hidden_columns": {
+    "fact_leave_request": [
+     "leave_reason"
+    ]
+   },
+   "hidden_tables": [],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\" )",
+   "viewers_in_run": 1
+  },
+  {
+   "classes": [
+    "public"
+   ],
+   "code": "invoice_approver",
+   "description": "Approves customer invoices (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "compensation",
+    "contact",
+    "employment",
+    "internal",
+    "public"
+   ],
+   "code": "manager",
+   "description": "Line manager over a supervisory org and below",
+   "hidden_columns": {
+    "dim_worker": [
+     "date_of_birth",
+     "legal_sex"
+    ],
+    "fact_leave_request": [
+     "leave_reason"
+    ]
+   },
+   "hidden_tables": [],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\" )",
+   "viewers_in_run": 41
+  },
+  {
+   "classes": [
+    "bank",
+    "compensation",
+    "employment",
+    "gov_id",
+    "public",
+    "statutory"
+   ],
+   "code": "payroll_admin",
+   "description": "Payroll: employment, government ids, pay and bank",
+   "hidden_columns": {
+    "dim_worker": [
+     "person_public_id",
+     "preferred_name",
+     "work_email"
+    ],
+    "fact_leave_request": [
+     "leave_reason"
+    ]
+   },
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile"
+   ],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\" )",
+   "viewers_in_run": 1
+  },
+  {
+   "classes": [
+    "internal",
+    "public"
+   ],
+   "code": "project_manager",
+   "description": "Runs projects: directory and staffing only, never pay, bank, ids or health",
+   "hidden_columns": {
+    "dim_worker": [
+     "worker_number",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "time_type",
+     "fte"
+    ]
+   },
+   "hidden_tables": [
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"project_manager\" )",
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "public"
+   ],
+   "code": "security_admin",
+   "description": "Assigns roles; no HR data",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 1
+  }
+ ],
+ "run_id": "demo-seed",
+ "tables": {
+  "dim_company": {
+   "columns": {
+    "base_currency": "internal",
+    "company_code": "internal",
+    "company_id": "internal",
+    "company_name": "internal",
+    "country": "internal",
+    "parent_company_id": "internal"
+   },
+   "rows": 3
+  },
+  "dim_date": {
+   "columns": {
+    "date_key": "public",
+    "month_number": "public",
+    "year_month": "public",
+    "year_number": "public"
+   },
+   "rows": 5000
+  },
+  "dim_job_profile": {
+   "columns": {
+    "job_active": "internal",
+    "job_code": "internal",
+    "job_family": "internal",
+    "job_level": "internal",
+    "job_profile_id": "internal",
+    "job_title": "internal",
+    "management_level": "internal",
+    "pay_grade": "internal"
+   },
+   "rows": 8
+  },
+  "dim_location": {
+   "columns": {
+    "location_code": "internal",
+    "location_id": "internal",
+    "location_name": "internal"
+   },
+   "rows": 3
+  },
+  "dim_org_unit": {
+   "columns": {
+    "company_id": "internal",
+    "manager_position_id": "internal",
+    "org_code": "internal",
+    "org_depth": "internal",
+    "org_name": "internal",
+    "org_type": "internal",
+    "org_unit_id": "internal",
+    "parent_org_unit_id": "internal"
+   },
+   "rows": 49
+  },
+  "dim_worker": {
+   "columns": {
+    "company_id": "employment",
+    "cost_center_id": "employment",
+    "date_of_birth": "statutory",
+    "employment_id": "employment",
+    "employment_status": "employment",
+    "fte": "employment",
+    "hire_date": "employment",
+    "is_primary": "employment",
+    "job_profile_id": "employment",
+    "legal_sex": "statutory",
+    "location_id": "employment",
+    "manager_employment_id": "employment",
+    "original_hire_date": "employment",
+    "person_id": "employment",
+    "person_public_id": "internal",
+    "preferred_name": "internal",
+    "supervisory_org_id": "employment",
+    "termination_date": "employment",
+    "time_type": "employment",
+    "work_email": "internal",
+    "worker_number": "employment",
+    "worker_type": "employment"
+   },
+   "rows": 209
+  },
+  "fact_assignment": {
+   "columns": {
+    "assignment_id": "employment",
+    "employment_id": "employment",
+    "fte": "employment",
+    "job_profile_id": "employment",
+    "location_id": "employment",
+    "position_id": "employment",
+    "supervisory_org_id": "employment",
+    "time_type": "employment",
+    "valid_from": "employment",
+    "valid_to": "employment"
+   },
+   "rows": 209
+  },
+  "fact_leave_request": {
+   "columns": {
+    "employment_id": "employment",
+    "end_date": "employment",
+    "leave_days": "employment",
+    "leave_reason": "special_category",
+    "leave_request_id": "employment",
+    "leave_status": "employment",
+    "plan_code": "employment",
+    "start_date": "employment"
+   },
+   "rows": 0
+  },
+  "sec_scope": {
+   "columns": {
+    "employment_id": "employment",
+    "role_code": "internal",
+    "viewer_email": "internal"
+   },
+   "rows": 1701
+  }
+ }
+}

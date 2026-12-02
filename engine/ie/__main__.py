@@ -1,7 +1,9 @@
 """python3 -m ie build <integration folder>   (run from engine/)
 python3 -m ie ingest <supplier sample>      (PII gate before any model reads it; see ie/ingest.py)
 python3 -m ie convert-all                   (rebuild ingest/out/*.spec.yaml from ingest/conversions.yaml; INT-002)
-python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)"""
+python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)
+python3 -m ie export <integration folder>   (FDD, TDD, disclosure record and staff sheet as editable .docx; INT-008)
+python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)"""
 import json, sys
 from . import build
 
@@ -27,6 +29,16 @@ if __name__ == '__main__':
             for r, f, why in specmodel.unsure(s):
                 print(f'  ? {r}.{f}: {why}')
         sys.exit(1 if bad else 0)
+    if len(sys.argv) >= 3 and sys.argv[1] == 'export':
+        from . import export
+        for f in sys.argv[2:]:
+            print('\n'.join(export.export(f)))
+        sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == 'signoff':
+        from . import signoff
+        doc = signoff.request(sys.argv[2])
+        print(f"{sys.argv[2]}/signoff.yaml: mapping {doc['mapping_sha256'][:12]}, roles {', '.join(s['role'] for s in doc['signed'])}")
+        sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] != 'build':
         sys.exit(__doc__)
     bad = []
@@ -37,5 +49,9 @@ if __name__ == '__main__':
             sys.exit(str(e))
         print(json.dumps(r, indent=2, default=str))
         bad += [f"{folder}: field {c['field']} uses {c['column']} ({c['via']}): {c['error']}" for c in r['catalog_check']]
+    from . import disclosure   # INT-014: one register per folder of integrations, rebuilt with every build
+    import os
+    for root in sorted({os.path.dirname(os.path.abspath(os.path.normpath(f))) for f in sys.argv[2:]}):
+        disclosure.write_register(root)
     if bad:
         sys.exit('Catalog columns missing:\n' + '\n'.join(bad))

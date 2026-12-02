@@ -8,6 +8,8 @@ Backlog area `tenant-health` (items TH-001 to TH-017 in `backlog/areas/tenant-he
 | `checks/*.json` | The raw persona input (CFO, CHRO, CISO, CIO, payroll lead, auditor; 120 checks), every one merged into `checks.json` or listed under `dropped` |
 | `governance.json` | The two limits on the catalogue's shape (severity 5 at most 15% of checks, each pillar at least 20%), each with a type, citation and population in the ASM-007 benchmark library format |
 | `catalogue_lock.json` | What the catalogue was at its last accepted version: version, fingerprint, every id ever issued and the version history. Written only by `pipeline/health_govern.py --accept` |
+| `areas.json` | The canonical split of the catalogue into 12 areas (TH-033): every check id is in exactly one area; each area has a proposal prefix (`P-SEC`, `P-PAY`, ...) that research agents use so they never invent `HC-` ids. `tests/test_health_areas.py` fails when a check is in no area or two |
+| `proposals/<area>.json` | Researched checks per area (TH-033): why, data source, threshold and its source, severity, runnable from capture or not. Accepted ones carry their `catalogue_id`; dropped ones say why; the rest are the backlog of checks that need a data source the capture store does not hold |
 | `SCORE.md` | Design of the Tenant Health Score (300 to 850, pillar weights, caps, repeat findings, coverage, explanation over time) |
 | `score.py` | Reference implementation, stdlib only: `python3 backlog/health/score.py checks.json snap1.json snap2.json` prints the time series with "what moved" |
 

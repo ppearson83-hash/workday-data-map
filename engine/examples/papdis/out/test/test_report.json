@@ -21,6 +21,19 @@
       }
     ]
   },
+  "signoff": {
+    "status": "unsigned",
+    "mapping_sha256": "5dfd2ec61a8de7c7ac267d86612a20a82bd9f06b65849f6721b83cd8ef9c7828",
+    "required_roles": [
+      "hr_owner",
+      "finance_owner"
+    ],
+    "signed": [],
+    "problems": [
+      "no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it"
+    ],
+    "test_run": "synthetic data: exempt from sign-off"
+  },
   "minimisation": {
     "status": "pass",
     "blanked_by_default": [

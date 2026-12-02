@@ -1,0 +1,115 @@
+/// fact_assignment (gold). 209 rows in the run this was built from.
+table fact_assignment
+	lineageTag: 46692a56-4432-53b1-9739-74aaf4902ccf
+
+	measure Headcount = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
+		formatString: 0
+		lineageTag: 078e428b-3a8c-5d2b-a226-be0ca750e897
+
+	measure FTE = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
+		formatString: 0.00
+		lineageTag: 37b1a181-1cb7-50e1-868f-662d9c99441d
+
+	/// Assignment slice key. Class: employment. Source: core.assignment.id.
+	column assignment_id
+		dataType: int64
+		isHidden
+		lineageTag: 4ae1662c-e994-5ed6-b248-69a66065c918
+		summarizeBy: none
+		sourceColumn: assignment_id
+
+		annotation SensitivityClass = employment
+
+	/// Employment. Class: employment. Source: core.assignment.employment_id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 6c99f916-f194-5a41-ac2a-a7d7d77c860a
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Position. Class: employment. Source: core.assignment.position_id.
+	column position_id
+		dataType: string
+		isHidden
+		lineageTag: 83c9e171-2f97-5b3e-b049-90b29035de4f
+		summarizeBy: none
+		sourceColumn: position_id
+
+		annotation SensitivityClass = employment
+
+	/// Job profile. Class: employment. Source: core.assignment.job_profile_id.
+	column job_profile_id
+		dataType: string
+		isHidden
+		lineageTag: bc1e4f3d-70a8-5712-a95c-061dd97c3965
+		summarizeBy: none
+		sourceColumn: job_profile_id
+
+		annotation SensitivityClass = employment
+
+	/// Supervisory org. Class: employment. Source: core.assignment.supervisory_org_id.
+	column supervisory_org_id
+		dataType: string
+		isHidden
+		lineageTag: a73a1504-0fca-5ec7-8459-2b5ef191e3d7
+		summarizeBy: none
+		sourceColumn: supervisory_org_id
+
+		annotation SensitivityClass = employment
+
+	/// Location. Class: employment. Source: core.assignment.location_id.
+	column location_id
+		dataType: string
+		isHidden
+		lineageTag: 640e1c85-f85a-55df-8341-773d24b81292
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SensitivityClass = employment
+
+	/// Full or part time. Class: employment. Source: core.assignment.time_type.
+	column time_type
+		dataType: string
+		lineageTag: b9949c48-59a8-5052-9464-8f143a69b072
+		summarizeBy: none
+		sourceColumn: time_type
+
+		annotation SensitivityClass = employment
+
+	/// FTE in the slice. Class: employment. Source: core.assignment.fte.
+	column fte
+		dataType: decimal
+		lineageTag: 6b30e64b-4ef8-5892-977f-b7c6b700e4cb
+		summarizeBy: none
+		sourceColumn: fte
+
+		annotation SensitivityClass = employment
+
+	/// First day the slice applies. Class: employment. Source: core.assignment.valid_during.
+	column valid_from
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: cb09c502-67f0-5d0a-bab4-9931b85b8de8
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SensitivityClass = employment
+
+	/// First day it no longer applies (blank = still applies). Class: employment. Source: core.assignment.valid_during.
+	column valid_to
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5d873189-e2b3-56af-9fb1-0451df126aa7
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SensitivityClass = employment
+
+	partition fact_assignment = entity
+		mode: directLake
+		source
+			entityName: fact_assignment
+			expressionSource: 'DirectLake - WorkdayLakehouse'

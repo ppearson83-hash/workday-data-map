@@ -155,7 +155,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-005",
@@ -725,7 +725,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-021",
@@ -1060,6 +1060,33 @@
     "TH-018"
    ],
    "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
+   "status": "done"
+  },
+  {
+   "id": "TH-033",
+   "title": "Grow the health check catalogue by area and run an area agent on every snapshot",
+   "type": "build",
+   "problem": "The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.",
+   "outcome": "12 canonical areas, researched proposals per area, catalogue 0.3 with 140 checks, an area agent per snapshot, and demo-capture coverage up from 43% to 71%.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Every check belongs to one of 12 canonical areas",
+    "Catalogue version 0.3 holds 140 checks and every check carries why it matters and what to do",
+    "An area agent runs for each area on every snapshot",
+    "Demo-capture coverage of the catalogue is at least 71%"
+   ],
+   "depends_on": [
+    "TH-003",
+    "TH-016"
+   ],
+   "evidence": "Health checks by area thread, pull request 156, 2026-12-02",
    "status": "done"
   }
  ]

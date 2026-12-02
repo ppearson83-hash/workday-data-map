@@ -1,0 +1,176 @@
+{
+ "pack": "area_absence_time",
+ "title": "Absence and time tracking (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-D-038",
+   "title": "Employees still on leave after their estimated return date",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true AND estimatedLastDayOfLeave < \"{{as_of-14d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "onLeave (boolean) and estimatedLastDayOfLeave (date) only; the leave type is not read, so no health information is touched."
+  },
+  {
+   "id": "HC-D-039",
+   "title": "Employees on leave for more than 12 months",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true AND firstDayOfLeave < \"{{as_of-365d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Dates only; the leave type is not read. Some leaves (military, statutory parental leave in some countries) legitimately run longer: review the list."
+  },
+  {
+   "id": "HC-C-031",
+   "title": "US non-exempt employees not set up for time tracking",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE federalWithholdingCompany is not empty AND exempt = false AND workerUsesTimeTracking = false"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.02,
+   "evidence_field": "workdayID",
+   "notes": "Only meaningful where Workday Time Tracking is the system of record; a tenant that keeps time in a third-party clock system fails for everyone and should mark the check not applicable. The EU duty to record daily working time (CJEU C-55/18) would need a non-US population rule."
+  },
+  {
+   "id": "HC-D-040",
+   "title": "Time-tracking employees with no time block at all",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true AND timeBlocksForWorker is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only; no hours are read. Salaried employees who enter exceptions only (time off) will show here: scope to hourly staff if that is the tenant's design."
+  },
+  {
+   "id": "HC-C-032",
+   "title": "Active employees with no work schedule calendar or holiday calendar",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workScheduleCalendars is empty OR holidayCalendars is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.02,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only. Worker-level view of HC-C-022's location rule. Workday's delivered audit source audit_WorkersWithMultipleWorkScheduleCalendars covers the opposite fault (proposal P-ABS-11)."
+  },
+  {
+   "id": "HC-C-033",
+   "title": "Active employees eligible for no time off plan",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE allEligibleTimeOffPlansForWorker is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.01,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness of the eligibility list only. Only meaningful where Workday Absence is in use; a tenant that manages leave elsewhere fails for everyone and should mark the check not applicable."
+  },
+  {
+   "id": "HC-D-041",
+   "title": "Time-tracking employees with unsubmitted hours",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workerUsesTimeTracking = true AND unsubmittedHours > 0"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "unsubmittedHours is a count of hours, not pay; tested in the WHERE and never selected. Best run on the day before payroll cut-off."
+  },
+  {
+   "id": "HC-D-042",
+   "title": "Employees terminated while on leave",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allTerminatedEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allTerminatedEmployees WHERE terminatedWhileOnLeave = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 3,
+   "evidence_field": "workdayID",
+   "notes": "A delivered boolean; neither the leave type nor the termination reason is read. Counts all terminated employees in the source, not a period; add terminationDate1 > \"{{as_of-365d}}\" to look at one year."
+  }
+ ]
+}

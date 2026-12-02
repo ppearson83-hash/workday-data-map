@@ -15,10 +15,10 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "723b36764218e741c3f6c3480f1b757967b0a597e1762f5b49a8b3709482b5e2",
+      "sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "49f8cd675c525e46341cfc646fa514d092275a60e521b2aefbf1b8080dafcba6",
-      "files": 27,
+      "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
+      "files": 30,
       "contract_version": "1.0"
     },
     "hr": {
@@ -38,16 +38,20 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "a2a142f5a85ef9ef386bd7b671b6301f7437c350c288d2e28e3472f231d842ce",
+      "sha256": "7f05ba440249fe8b44fbb7f594868bfc1cd57871859b00377d71a24dca750a12",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
+    "api_fields/": {
+      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
+    },
     "backlog/health/checks.json": {
-      "sha256": "a6e21f0730afc3c4a648343abdd9ab9587546c863f759d82fa55075f8d7b5914",
+      "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "125f156bccd7d6e31d2db0ff434c5975a9c46ceb610d55755427780e1b93cb86",
+    "code_sha256": "f8a06f5cdddd6fd845cc125e61365bf48602b9167113d8841c0a746f2d3fcfc8",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -60,6 +64,10 @@
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
       "pipeline/checks.py",
+      "pipeline/api_fields.py",
+      "pipeline/migration_coverage.py",
+      "security/sod/build_matrix.py",
+      "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
       "kb/library/assessment/setup_objects.csv",
       "kb/libraries.py",
@@ -74,6 +82,14 @@
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
   },
   "outputs": {
+    "api_fields.parquet": {
+      "rows": 28085,
+      "sha256": "ecad49bcbf127dddc372d31568fbfcb71e0d2c3c39ec212bc75da22cf619e565"
+    },
+    "api_fields.arrow": {
+      "rows": 28085,
+      "sha256": "4494052b0280941cb4c6ff7036f5ceba42d6c44df6a85fd2444f4c664ce0d07a"
+    },
     "apis.parquet": {
       "rows": 3362,
       "sha256": "003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13"
@@ -83,12 +99,12 @@
       "sha256": "0cc43b41dc1681c0acca3179a993ef96ff04f1fc6f98a93054489e9099156551"
     },
     "assessment_checks.parquet": {
-      "rows": 62,
-      "sha256": "04a41f3aa0550b211d326dfc97886825e2b3b2a4349480d231c16fc64d97204a"
+      "rows": 72,
+      "sha256": "8ccc5d422c026369c0785222a51852fc5ae8511afbd9301c5c0c192f2ca9d60e"
     },
     "assessment_checks.arrow": {
-      "rows": 62,
-      "sha256": "6bc2e585b667ca12379c9eea856bb5ce685e3710c4c32cb916b0fc4a1f1f9c3f"
+      "rows": 72,
+      "sha256": "af29f7b5095169aa6636faf7f9467965cb203a519c6659ab562ec349dcf9fb75"
     },
     "chain.parquet": {
       "rows": 2639,
@@ -131,12 +147,20 @@
       "sha256": "1591b2a9400d3f1c34161d262d6da664fc1946434fd8e4dbae25cc454e4cc43b"
     },
     "health_checks.parquet": {
-      "rows": 87,
-      "sha256": "1304d0f9885d31934cce11fbf6c320bec76424619c71c612b9b2524639a7cf08"
+      "rows": 140,
+      "sha256": "a8ec9ade2cacd27f93dc2fc1005ae65074a9d4dc589304b3841960a6f9b3a261"
     },
     "health_checks.arrow": {
-      "rows": 87,
-      "sha256": "7323f520b43660c4de3710dc529270b742fe6d7a7f596506720017747107a53f"
+      "rows": 140,
+      "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
+    },
+    "migration_coverage.parquet": {
+      "rows": 788,
+      "sha256": "8f69b6d3968b851762d9cad7428bfb27a8da3455279465182ade8e85fca69eb7"
+    },
+    "migration_coverage.arrow": {
+      "rows": 788,
+      "sha256": "6f4c04bef13b91875e18dd2a8e2e17e89a0cb08a6e39a8eb7d528ba2c37c6ef7"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -204,11 +228,19 @@
     },
     "setup_objects.parquet": {
       "rows": 32,
-      "sha256": "a985b05d15c5a82de9d27783b09a931546fbea77b48dd493211d8049b4204639"
+      "sha256": "f585899eaa8e5ddeb12336eea6b6ccb781fe5a15b7260d36c97bdc577e971e7b"
     },
     "setup_objects.arrow": {
       "rows": 32,
-      "sha256": "becaa5fbd6b0096d55d4a04b004d5e6feaa5ed24209611cde2bab4a03a65f6af"
+      "sha256": "7382e1b16a0da232821c13ab12c09323b6cc789edcf1b360259bfbc6837da063"
+    },
+    "sod_matrix.parquet": {
+      "rows": 332,
+      "sha256": "c389d00e0b1817884df4bc214cde84167c96dd12d1a67981200b17453ff35f00"
+    },
+    "sod_matrix.arrow": {
+      "rows": 332,
+      "sha256": "54c7fdd355b2a9221b422e1a09b0cf39ee8b73a42b8bf8c0fca7ebf105bb9686"
     },
     "tables.parquet": {
       "rows": 1250,
@@ -219,7 +251,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "9f79aab2d091cf3476dfa14961bd8e0c9f15353ca3aad3e0a2be9deb0adce753"
+      "sha256": "853411254fafb1566cafc8f897421f0751eb33fbfa82be6f3002d53c54bd6db5"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

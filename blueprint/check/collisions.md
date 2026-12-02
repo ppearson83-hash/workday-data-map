@@ -31,20 +31,20 @@ From `blueprint/check/synonyms.csv` (input for HR-001; `core` is the shared core
 
 ### Person or party
 
-The core person is a human (HR-001). The core party (FIN-005, owner Finance) is any counterparty with roles (supplier, customer, worker, payee); a worker payee links to its person. PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA customer is transitional now that party is in the core.
+The core person is a human (HR-001). The core party (FIN-005, owner Finance) is any counterparty with roles (supplier, customer, worker, payee); a worker payee links to its person. PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA-021 dropped psa.customer: PSA customer keys point at party, and PSA-only customer facts are in psa.customer_account keyed by party.
 
 - core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at, preferred_given_name, preferred_family_name
 - core `party`: id, party_number, name, roles, status, tax_id, country, default_currency, payment_terms_days, person_id, company_id, valid_during, created_at
 - hr: no table
 - finance: no table
 - psa `worker_profile`: employment_id, weekly_capacity_hours, cost_rate, cost_currency, location, bio, attributes, created_at, updated_at
-- psa `customer`: id, name, status, category, default_currency, payment_terms_days, billing_email, billing_address, tax_id, notes, attributes, created_at, updated_at, party_id
+- psa `customer_account`: party_id, category, billing_email, billing_address, notes, attributes, created_at, updated_at
 
 ### Approval task
 
 An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).
 
-- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason, rule_id, rule_version
+- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason, rule_id, rule_version, summary, diff, context, waiting_on, owning_role, delegation_id, requester_written
 - hr: no table
 - finance: no table
 - psa: no table

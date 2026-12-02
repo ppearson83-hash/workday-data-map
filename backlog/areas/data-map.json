@@ -269,7 +269,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-009",
@@ -308,7 +308,7 @@
     "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-010",
@@ -430,7 +430,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-014",
@@ -618,7 +618,7 @@
     "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-021",
@@ -838,7 +838,7 @@
     "AI-030"
    ],
    "evidence": "index.html, app.js, backlog/status/index.html",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-028",

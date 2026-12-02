@@ -1,0 +1,82 @@
+/// dim_job_profile (gold). 8 rows in the run this was built from.
+table dim_job_profile
+	lineageTag: 11d05320-5187-5c23-95dd-7550c05020e8
+
+	/// Job profile key. Class: internal. Source: core.job_profile.id.
+	column job_profile_id
+		dataType: string
+		isHidden
+		lineageTag: 328755ef-f5d7-58be-9bad-433a66f296fd
+		summarizeBy: none
+		sourceColumn: job_profile_id
+
+		annotation SensitivityClass = internal
+
+	/// Job profile code. Class: internal. Source: core.job_profile.code.
+	column job_code
+		dataType: string
+		lineageTag: adb3965a-4a6a-5b5b-a31a-dc673ae61565
+		summarizeBy: none
+		sourceColumn: job_code
+
+		annotation SensitivityClass = internal
+
+	/// Job title. Class: internal. Source: core.job_profile.title.
+	column job_title
+		dataType: string
+		lineageTag: 9d3b1120-0fea-5054-9748-bc04dcf6e1fc
+		summarizeBy: none
+		sourceColumn: job_title
+
+		annotation SensitivityClass = internal
+
+	/// Job family. Class: internal. Source: core.job_profile.job_family.
+	column job_family
+		dataType: string
+		lineageTag: d07bf7f4-2f52-5ca9-99b4-f7bf50a38269
+		summarizeBy: none
+		sourceColumn: job_family
+
+		annotation SensitivityClass = internal
+
+	/// Management level. Class: internal. Source: core.job_profile.management_level.
+	column management_level
+		dataType: string
+		lineageTag: 74bb7452-8985-567c-9607-34fe74bdd1d3
+		summarizeBy: none
+		sourceColumn: management_level
+
+		annotation SensitivityClass = internal
+
+	/// Job level. Class: internal. Source: core.job_profile.job_level.
+	column job_level
+		dataType: string
+		lineageTag: c47d8dce-b6de-5488-9373-79ce65700f63
+		summarizeBy: none
+		sourceColumn: job_level
+
+		annotation SensitivityClass = internal
+
+	/// Pay grade of the job (not of a person). Class: internal. Source: core.job_profile.pay_grade.
+	column pay_grade
+		dataType: string
+		lineageTag: 32b60c25-22b2-5e01-afdc-9fde469d8a2a
+		summarizeBy: none
+		sourceColumn: pay_grade
+
+		annotation SensitivityClass = internal
+
+	/// Whether the job profile is in use. Class: internal. Source: core.job_profile.active.
+	column job_active
+		dataType: boolean
+		lineageTag: c953dfaf-e001-52b1-a670-078a8cea48a9
+		summarizeBy: none
+		sourceColumn: job_active
+
+		annotation SensitivityClass = internal
+
+	partition dim_job_profile = entity
+		mode: directLake
+		source
+			entityName: dim_job_profile
+			expressionSource: 'DirectLake - WorkdayLakehouse'

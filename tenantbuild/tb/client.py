@@ -8,7 +8,7 @@ It can send exactly four kinds of request, and checks each one before it leaves:
 Anything else raises Refused before a byte is sent. The settings are the migration pipeline's (MIGRATE_SETTINGS and
 the WORKDAY_* secrets), so the same integration system user and its domain grants apply.
 """
-import base64, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 WD = "urn:com.workday/bsvc"
@@ -60,7 +60,43 @@ def root_operation(xml_text):
     return kids[0].tag[len(WD) + 2:-len("_Request")]
 
 
-def check_soap(service, xml_text, apply):
+def draft_auto_complete(xml_text):
+    """The Auto_Complete value of the request's one Business_Process_Parameters, read from the parsed tree.
+    Returns None unless the request holds exactly one Business_Process_Parameters (its direct child) with exactly one
+    Auto_Complete, and no other Auto_Complete anywhere: comments, nesting and repeats can't change the answer."""
+    req = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)[0][0]
+    bpp = [el for el in req.iter(f"{{{WD}}}Business_Process_Parameters")]
+    acs = [el for el in req.iter(f"{{{WD}}}Auto_Complete")]
+    if len(bpp) != 1 or len(acs) != 1 or bpp[0] not in list(req) or acs[0] not in list(bpp[0]):
+        return None
+    return (acs[0].text or "").strip()
+
+
+RULE_SWITCH = {"R-SETUP-002": ("AUTONOMY_OFF_R_SETUP_002", "AUTONOMY_OFF_R-SETUP-002")}
+
+
+def demo_tenants(today=None):
+    """Fingerprints of demo tenants whose entry has not expired (an entry is demo up to and including its expires day)."""
+    today = today or datetime.date.today().isoformat()
+    return {d["fingerprint"] for d in json.load(open(OPS_PATH)).get("demo_tenants", []) if today <= d["expires"]}
+
+
+def rule_switched_off(rule, env=None):
+    env = os.environ if env is None else env
+    return any(str(env.get(k, "")).strip().lower() not in ("", "0", "false", "no", "off")
+               for k in RULE_SWITCH.get(rule, ()))
+
+
+def auto_complete_allowed(op, tenant_fp, env=None, today=None):
+    """A draft_only operation may auto-complete only where ops.json says so (naming its rule), only on a listed demo
+    tenant whose entry has not expired, and only while that rule's kill switch is off (R-SETUP-002)."""
+    e = write_ops().get(op) or {}
+    rule = e.get("rule")
+    return (bool(e.get("demo_auto_complete")) and rule in RULE_SWITCH and not rule_switched_off(rule, env)
+            and tenant_fp in demo_tenants(today))
+
+
+def check_soap(service, xml_text, apply, tenant_fp=None):
     """Return 'read' or 'write', or raise Refused. Pure: tests call it directly."""
     if not re.fullmatch(r"[A-Za-z_]+", service):
         raise Refused("bad service name")
@@ -70,6 +106,11 @@ def check_soap(service, xml_text, apply):
     entry = write_ops().get(f"{service}.{op}")
     if not entry:
         raise Refused(f"{service}.{op} is not on tenantbuild/ops.json")
+    if entry.get("tier") == "draft_only":
+        allowed = ("false", "true") if auto_complete_allowed(f"{service}.{op}", tenant_fp) else ("false",)
+        if draft_auto_complete(xml_text) not in allowed:
+            raise Refused(f"{service}.{op} is draft_only: it must send Business_Process_Parameters with Auto_Complete false"
+                          " (true only on a demo tenant listed on ops.json, rule R-SETUP-002)")
     if not apply:
         raise Refused(f"{service}.{op} is a write and this run is a preview (apply is off)")
     return "write"
@@ -108,7 +149,7 @@ class Client:
     def soap(self, service, body_xml):
         """Send one request; returns (http_status, response_bytes). A SOAP fault comes back as status 500, not raised."""
         xml_text = envelope(body_xml)
-        kind = check_soap(service, xml_text, self.apply)
+        kind = check_soap(service, xml_text, self.apply, tenant_fingerprint(self.s["tenant"]))
         tries = 1 if kind == "write" else 4   # a write is never retried: the next run re-reads and re-plans
         for attempt in range(tries):
             self.calls[kind] += 1

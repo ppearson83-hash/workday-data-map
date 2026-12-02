@@ -1,6 +1,38 @@
 {
- "note": "The only Workday write operations Tenant Build may send (TB-002). Each must also be a row in security/autonomy/workday_write_ops.csv with a tier other than human_only (tenantbuild/tests check it). Setup data only: no business process, no money. Pay, invoice and payment writes are human_only under SEC-002 and can never be added here.",
+ "note": "The only Workday write operations Tenant Build may send (TB-002, TB-006). Each must also be a row in security/autonomy/workday_write_ops.csv with the same tier, never human_only (tenantbuild/tests check it). Setup data only, no money. A draft_only operation carries Business_Process_Parameters and the client refuses it unless Auto_Complete is false, so people still act on any process steps. Pay, invoice and payment writes are human_only under SEC-002 and can never be added here.",
  "operations": [
-  {"operation": "Human_Resources.Put_Location", "object": "location", "read_back": "Human_Resources.Get_Locations"}
- ]
+  {
+   "operation": "Human_Resources.Put_Location",
+   "object": "location",
+   "tier": "rule_completed",
+   "read_back": "Human_Resources.Get_Locations"
+  },
+  {
+   "operation": "Human_Resources.Put_Job_Family",
+   "object": "job_family",
+   "tier": "rule_completed",
+   "read_back": "Human_Resources.Get_Job_Families"
+  },
+  {
+   "operation": "Human_Resources.Put_Job_Family_Group",
+   "object": "job_family_group",
+   "tier": "rule_completed",
+   "read_back": "Human_Resources.Get_Job_Family_Groups"
+  },
+  {
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "object": "job_profile",
+   "tier": "draft_only",
+   "read_back": "Human_Resources.Get_Job_Profiles",
+   "demo_auto_complete": true,
+   "rule": "R-SETUP-002"
+  }
+ ],
+ "demo_tenants": [
+  {
+   "fingerprint": "7caff83d6888",
+   "expires": "2026-12-08"
+  }
+ ],
+ "demo_tenants_note": "Demo or sandbox tenants (fingerprint = first 12 hex of sha256 of the tenant name) and the day each stops counting as demo. Only these may receive a draft_only operation with demo_auto_complete (rule R-SETUP-002), and only while the rule's kill switch AUTONOMY_OFF_R_SETUP_002 is unset. An expired entry counts as not demo."
 }

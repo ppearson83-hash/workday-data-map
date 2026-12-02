@@ -12,7 +12,7 @@
    "description": "What the check catalogue is, its key columns, and how map_support is computed."
   },
   "checks.csv": {
-   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, their read sources keyed to API operations or typed data sources, and the setup objects they need (setup_needed).",
+   "description": "The 72 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, their read sources keyed to API operations or typed data sources, and the setup objects they need (setup_needed).",
    "primary_key": [
     "check_id"
    ]
