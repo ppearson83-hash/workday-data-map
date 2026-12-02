@@ -12,11 +12,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 GATE = ROOT / 'security' / 'pull_gate'
 sys.path.insert(0, str(GATE))
-import gate  # noqa: E402
-import notice  # noqa: E402
-import plan  # noqa: E402
-import record  # noqa: E402
-import scan  # noqa: E402
+import pull_gate as gate  # noqa: E402
+import pull_notice as notice  # noqa: E402
+import pull_plan as plan  # noqa: E402
+import pull_record as record  # noqa: E402
+import pull_scan as scan  # noqa: E402
 
 TODAY = dt.date(2026, 12, 10)
 KEY = 'k' * 8 + '3f9a0c1e7b2d4a6f8e1c3b5d7a9f0e2c'
@@ -112,7 +112,7 @@ def test_the_list_comes_from_the_data_needed_text(cat):
 
 
 def test_the_script_prints_the_list():
-    out = subprocess.run([sys.executable, str(GATE / 'plan.py'), 'Org design'], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([sys.executable, str(GATE / 'pull_plan.py'), 'Org design'], capture_output=True, text=True, check=True).stdout
     assert out.strip() and all(line.endswith('Get + View') for line in out.strip().splitlines())
 
 
@@ -265,15 +265,15 @@ def test_the_customer_verifies_with_the_command(tmp_path):
     p = tmp_path / 'pull_record.json'
     p.write_text(json.dumps(g.record))
     env = {'WDPULL_RECORD_KEY': KEY, 'PATH': '/usr/bin:/bin'}
-    ok = subprocess.run([sys.executable, str(GATE / 'record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
+    ok = subprocess.run([sys.executable, str(GATE / 'pull_record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
     assert ok.returncode == 0 and 'verified' in ok.stdout
     p.write_text(p.read_text().replace('"rows":7', '"rows":70').replace('"rows": 7', '"rows": 70'))
-    bad = subprocess.run([sys.executable, str(GATE / 'record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
+    bad = subprocess.run([sys.executable, str(GATE / 'pull_record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
     assert bad.returncode == 1 and 'NOT VERIFIED' in bad.stdout
     good = json.loads(p.read_text().replace('"rows": 70', '"rows": 7').replace('"rows":70', '"rows":7'))
     dup = json.dumps(good).replace('"rows": 7', '"rows": 70, "rows": 7')    # a parser-differential copy
     p.write_text(dup)
-    bad = subprocess.run([sys.executable, str(GATE / 'record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
+    bad = subprocess.run([sys.executable, str(GATE / 'pull_record.py'), 'verify', str(p)], env=env, capture_output=True, text=True)
     assert bad.returncode == 1 and 'Traceback' not in bad.stderr
 
 
@@ -318,7 +318,7 @@ def test_no_extract_until_the_notice_issue_date_and_issuer_are_recorded():
 def test_the_notice_command_records_the_issue(tmp_path):
     p = tmp_path / 'run.json'
     p.write_text(json.dumps(BASE))
-    subprocess.run([sys.executable, str(GATE / 'notice.py'), 'issue', str(p), '--issued-on', '2026-12-03', '--issuer', 'HR Director'],
+    subprocess.run([sys.executable, str(GATE / 'pull_notice.py'), 'issue', str(p), '--issued-on', '2026-12-03', '--issuer', 'HR Director'],
                    check=True, capture_output=True, text=True)
     cfg = json.loads(p.read_text())
     assert cfg['notice']['issuer'] == 'HR Director' and len(cfg['notice']['notice_sha256']) == 64
@@ -431,7 +431,9 @@ def test_the_scan_catches_a_known_secret_escaped_encoded_or_gzipped(tmp_path):
 
 def test_the_repository_holds_no_tenant_credential():
     files = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    files = [ROOT / f for f in files if not f.endswith(('.parquet', '.arrow', '.gz', '.png', '.xlsx', '.pdf'))]
+    # This file plants credential-shaped values on purpose, to prove the scan finds them; nothing else may hold one.
+    files = [ROOT / f for f in files if not f.endswith(('.parquet', '.arrow', '.gz', '.png', '.xlsx', '.pdf'))
+             and f != 'security/tests/test_pull_gate.py']
     assert scan.scan([f for f in files if f.exists()]) == []
 
 

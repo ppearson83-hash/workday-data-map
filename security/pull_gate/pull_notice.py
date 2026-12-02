@@ -2,12 +2,12 @@
 """SEC-020: the staff notice for an assessment pull, written from the run configuration.
 
 It names the packs, the fields read about each person, who runs the pull, where the extract is held and the date it
-is deleted. The gate (gate.py) refuses to extract until the notice is recorded as issued: an issue date on or before
+is deleted. The gate (pull_gate.py) refuses to extract until the notice is recorded as issued: an issue date on or before
 the run, the issuer, and the hash of the exact text issued. Changing the packs, the runner, the store or the date
 changes the text, so the notice has to be issued again.
 
-    python3 security/pull_gate/notice.py render run.json > notice.md
-    python3 security/pull_gate/notice.py issue run.json --issued-on 2026-12-03 --issuer "HR Director"
+    python3 security/pull_gate/pull_notice.py render run.json > notice.md
+    python3 security/pull_gate/pull_notice.py issue run.json --issued-on 2026-12-03 --issuer "HR Director"
 """
 import argparse
 import datetime as dt
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import plan as planmod  # noqa: E402
+import pull_plan as planmod  # noqa: E402
 
 # Tables whose rows are about one person; everything else is about the organisation or its setup. A table counts as
 # personal when it is named here, starts with one of these words, or holds a column pointing at a worker.
@@ -132,7 +132,7 @@ def main(argv):
     ap.add_argument('--issuer')
     a = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from gate import load_config
+    from pull_gate import load_config
     config = load_config(a.config)
     plan = planmod.build_plan(config['packs'])
     if a.cmd == 'render':

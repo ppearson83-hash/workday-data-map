@@ -7,12 +7,12 @@ formerly consultant-in-a-box/check_catalogue.csv), resolves every field it names
 integration user see every field. Every domain is granted Get (integration permission) and View (report/task
 permission) only. A Put or Modify permission never appears: `assert_read_only` refuses a plan that holds one.
 
-    python3 security/pull_gate/plan.py --list-packs
-    python3 security/pull_gate/plan.py "Org design" "Pay equity"            # the domain list, one per line
-    python3 security/pull_gate/plan.py "Org design" --json                  # domains, fields, sources, unresolved
+    python3 security/pull_gate/pull_plan.py --list-packs
+    python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"            # the domain list, one per line
+    python3 security/pull_gate/pull_plan.py "Org design" --json                  # domains, fields, sources, unresolved
 
 The plan is what the customer builds the integration user's security group from, what the staff notice lists
-(notice.py) and what the gate compares the credential with (gate.py).
+(pull_notice.py) and what the gate compares the credential with (pull_gate.py).
 """
 import csv
 import hashlib

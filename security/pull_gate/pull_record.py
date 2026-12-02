@@ -8,8 +8,8 @@ run and never stored by us), so the customer can verify it and nobody without th
 count breaks the signature. Whoever holds the key during the run could re-sign, so when someone other than the
 customer runs the pull, the customer keeps the key and runs the gate on their own machine (RUNBOOK.md).
 
-    WDPULL_RECORD_KEY=... python3 security/pull_gate/record.py verify pull_record.json
-    python3 security/pull_gate/record.py new-key          # prints a fresh random key for the customer to keep
+    WDPULL_RECORD_KEY=... python3 security/pull_gate/pull_record.py verify pull_record.json
+    python3 security/pull_gate/pull_record.py new-key          # prints a fresh random key for the customer to keep
 """
 import hashlib
 import hmac
@@ -42,7 +42,7 @@ def _key(key):
     if isinstance(key, str):
         key = key.encode()
     if not key or len(key) < 32:
-        raise ValueError('the record key must be at least 32 bytes (record.py new-key makes one)')
+        raise ValueError('the record key must be at least 32 bytes (pull_record.py new-key makes one)')
     return key
 
 

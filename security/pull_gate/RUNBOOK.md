@@ -1,6 +1,6 @@
 # Runbook: a tenant pull for an assessment (SEC-020)
 
-Every read of a customer's Workday tenant for an assessment goes through `security/pull_gate/gate.py`. The
+Every read of a customer's Workday tenant for an assessment goes through `security/pull_gate/pull_gate.py`. The
 assessment connector (ASM-004) calls `open_pull` and reads only through the gate it returns. These are security's
 rules; the connector only calls them.
 
@@ -11,8 +11,8 @@ integration user, for one named tenant, through the gate.
 
 ## Before the pull (the customer)
 
-1. **Choose the packs** and print the domain list: `python3 security/pull_gate/plan.py --list-packs`, then
-   `python3 security/pull_gate/plan.py "Org design" "Pay equity"`. Each domain is granted **Get** (integration
+1. **Choose the packs** and print the domain list: `python3 security/pull_gate/pull_plan.py --list-packs`, then
+   `python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"`. Each domain is granted **Get** (integration
    permission) and **View** (report/task permission) only. `--json` also gives the fields, the WQL data sources and
    reports, and what the catalog cannot place (`unresolved`, `no_domain_in_catalog`). A WQL data source is secured
    by a domain of its own in the tenant: name it in the run file's `data_source_domains`
@@ -25,10 +25,10 @@ integration user, for one named tenant, through the gate.
 4. **Write the run file** from `security/pull_gate/example/run.json`: the packs, the tenant host and name, who runs
    it, where the extract is held (the private snapshot store, `assessment/snapshots/store.py`) and the date it is
    deleted. The tenant host must be a Workday services host (`*.workday.com` or `*.myworkday.com`). It must not hold any secret; the gate refuses one.
-5. **Issue the staff notice**: `python3 security/pull_gate/notice.py render run.json > notice.md`, send it to staff,
-   then record it: `python3 security/pull_gate/notice.py issue run.json --issued-on YYYY-MM-DD --issuer "Role"`.
+5. **Issue the staff notice**: `python3 security/pull_gate/pull_notice.py render run.json > notice.md`, send it to staff,
+   then record it: `python3 security/pull_gate/pull_notice.py issue run.json --issued-on YYYY-MM-DD --issuer "Role"`.
    Changing the run file afterwards (packs, runner, store, dates) means issuing a new notice.
-6. **Make a record key** the customer keeps: `python3 security/pull_gate/record.py new-key`. It signs the pull
+6. **Make a record key** the customer keeps: `python3 security/pull_gate/pull_record.py new-key`. It signs the pull
    record. We never store it. Whoever holds the key during the run could sign a different record, so when someone
    other than the customer's own staff runs the pull, the customer runs the gate on a machine they control and keeps
    the key to themselves; the outside runner gets the extract, not the key.
@@ -43,7 +43,7 @@ Secrets are supplied for one run, in the environment of that run only, and held 
 | `WDPULL_CLIENT_ID`, `WDPULL_CLIENT_SECRET`, `WDPULL_REFRESH_TOKEN` | the customer's API client, or `WDPULL_ACCESS_TOKEN` from `wdcli tenant token` |
 | `WDPULL_RECORD_KEY` | the customer's record key |
 
-`python3 security/pull_gate/gate.py check run.json granted.csv` lists every precondition that fails, without reading
+`python3 security/pull_gate/pull_gate.py check run.json granted.csv` lists every precondition that fails, without reading
 anything. The pull stops before its first request when:
 
 - the credential's host or tenant differs from the run file's;
@@ -64,8 +64,8 @@ through the gate, which removes the run's secrets, including tokens Workday issu
   written, JSON-escaped, URL-encoded or base64, gzipped files included), refuses to sign if it finds one, and
   otherwise signs the **pull record** (`g.record`): who, when, tenant, status (`complete`, or `failed` when the run
   stopped part way), each source with the plan fields it stands for and its row count, and no worker data. The customer keeps it and checks it with
-  `WDPULL_RECORD_KEY=... python3 security/pull_gate/record.py verify pull_record.json`. Changing any count breaks it.
-- `python3 security/pull_gate/scan.py STORE LOGS` repeats the scan at any time. The repository and its history are
+  `WDPULL_RECORD_KEY=... python3 security/pull_gate/pull_record.py verify pull_record.json`. Changing any count breaks it.
+- `python3 security/pull_gate/pull_scan.py STORE LOGS` repeats the scan at any time. The repository and its history are
   scanned by gitleaks in CI (SEC-013), and `security/tests/test_pull_gate.py` scans every tracked file.
 - Revoke the refresh token or let the access token expire. Delete the extract by its date
   (`assessment/snapshots/store.py purge`).

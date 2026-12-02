@@ -8,8 +8,8 @@ manager. `open_pull` stops the run, before any request leaves, unless:
    in memory), never read from a file we keep.
 2. The credential points at the one Workday tenant the configuration pins: the same services host and tenant name.
 3. The integration user's security group, as the customer exported it, holds exactly the domains of the plan for the
-   chosen packs (plan.py, plus any data source domains the run file names), and nothing but Get and View.
-4. The staff notice for exactly this configuration is recorded as issued (notice.py): an issue date on or before
+   chosen packs (pull_plan.py, plus any data source domains the run file names), and nothing but Get and View.
+4. The staff notice for exactly this configuration is recorded as issued (pull_notice.py): an issue date on or before
    today, the issuer, and the hash of the text.
 5. The extract has a deletion date after today, the customer's record key is present, and the store folder and log
    file to scan afterwards are named.
@@ -17,10 +17,10 @@ manager. `open_pull` stops the run, before any request leaves, unless:
 Then every request is checked again, inside a read: the pinned host only (no userinfo, port, backslash or dot
 segments), the token call, a GET on WQL (whose FROM must be the read's data source), RaaS or REST, and a SOAP call only
 when its Body holds exactly one Get_ request. Each read must stand for fields in the plan. Leaving the `with` block
-scans the store and logs for the run's secrets and signs the pull record (record.py), marked failed if the run failed.
+scans the store and logs for the run's secrets and signs the pull record (pull_record.py), marked failed if the run failed.
 The project's general Workday connector and the live MCP are never used for a pull (RUNBOOK.md).
 
-    python3 security/pull_gate/gate.py check run.json granted.csv     # the preconditions, without reading anything
+    python3 security/pull_gate/pull_gate.py check run.json granted.csv     # the preconditions, without reading anything
 """
 import base64
 import csv
@@ -35,10 +35,10 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import notice as noticemod  # noqa: E402
-import plan as planmod  # noqa: E402
-import record as recordmod  # noqa: E402
-import scan as scanmod  # noqa: E402
+import pull_notice as noticemod  # noqa: E402
+import pull_plan as planmod  # noqa: E402
+import pull_record as recordmod  # noqa: E402
+import pull_scan as scanmod  # noqa: E402
 
 SECRET_KEY = re.compile(r'(?i)secret|password|passwd|token|refresh|api_?key|private|credential|bearer')
 WORKDAY_HOST = re.compile(r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.(myworkday|workday)\.com$')
@@ -177,7 +177,7 @@ def preconditions(config, credential, granted, today, record_key, plan=None):
     n = config.get('notice') or {}
     expected = noticemod.text_hash(noticemod.render(config, plan))
     if not (n.get('issued_on') and n.get('issuer')):
-        reasons.append('the staff notice is not recorded as issued (notice.py issue: the issue date and the issuer)')
+        reasons.append('the staff notice is not recorded as issued (pull_notice.py issue: the issue date and the issuer)')
     else:
         try:
             if dt.date.fromisoformat(n['issued_on']) > today:

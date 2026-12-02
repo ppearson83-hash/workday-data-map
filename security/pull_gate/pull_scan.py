@@ -7,8 +7,8 @@ private keys, `secret=`/`token=` assignments with a long value) and, when it is 
 for those strings as written, JSON-escaped, URL-encoded or base64-encoded. Gzipped files are read decompressed. The repository and its history are also scanned by gitleaks in CI
 (SEC-013, pipeline.yml `secret-scan`).
 
-    python3 security/pull_gate/scan.py DIR_OR_FILE ...            # exit 1 and the file:line of each finding
-    WDPULL_CLIENT_SECRET=... python3 security/pull_gate/scan.py --known-env WDPULL_CLIENT_SECRET,WDPULL_REFRESH_TOKEN DIR
+    python3 security/pull_gate/pull_scan.py DIR_OR_FILE ...            # exit 1 and the file:line of each finding
+    WDPULL_CLIENT_SECRET=... python3 security/pull_gate/pull_scan.py --known-env WDPULL_CLIENT_SECRET,WDPULL_REFRESH_TOKEN DIR
 """
 import os
 import re
