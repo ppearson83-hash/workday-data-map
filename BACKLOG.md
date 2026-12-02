@@ -1639,7 +1639,7 @@ Personas: ciso. From wishes: . Depends on: SEC-020. Evidence:
 
 ### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
 
-P1 · value 4 · effort S · safeguard · status picked
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
 
@@ -5409,7 +5409,7 @@ Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence:
 
 ### FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.
 

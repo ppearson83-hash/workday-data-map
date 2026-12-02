@@ -25,8 +25,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | in_progress | yes |
-| 2 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | in_progress | yes |
-| 3 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | picked | yes |
+| 2 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | in_progress | yes |
+| 3 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | in_progress | yes |
 | 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | yes |
 | 5 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
 | 6 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
@@ -226,8 +226,8 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 2 | FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models | P1 | proposed | yes |
+| 1 | FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models | P1 | in_progress | yes |
+| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
 | 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
 | 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-008, FAB-009 |
 | 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
