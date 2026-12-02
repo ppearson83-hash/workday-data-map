@@ -19,7 +19,7 @@
     "ai-platform#2": {
       "starts": "Should the live tenant write tools stay switched on",
       "short": "Live write tools while the guard is built",
-      "default": "Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run as they land. No other tenant can receive a write.",
+      "default": "Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.",
       "take_by": "2026-12-02",
       "status": "taken",
       "taken_on": "2026-12-02",
@@ -123,7 +123,7 @@
     "data-map#3": {
       "starts": "Where Workday documentation does not name an approver",
       "short": "Undocumented Finance approvers",
-      "default": "Publish 'not documented' until SEC-003 clears tenant-read approvers; then add them as a labelled example beside it, not instead of it. Same line as ai-platform#1.",
+      "default": "Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.",
       "take_by": "2026-12-02",
       "status": "taken",
       "taken_on": "2026-12-02",
@@ -245,7 +245,7 @@
     "integration#3": {
       "starts": "Is Workday to Business Central a route we offer",
       "short": "What the Business Central route is for",
-      "default": "Proof plus keep-your-ledger rung: it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record. See INT-022-business-central-route.md.",
+      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
       "take_by": "2026-12-02",
       "status": "taken",
       "taken_on": "2026-12-02",
@@ -256,8 +256,7 @@
         "INT-024",
         "INT-025",
         "INT-026"
-      ],
-      "record": "INT-022-business-central-route.md"
+      ]
     },
     "psa#1": {
       "starts": "Revenue recognition scope",

@@ -58,13 +58,14 @@ def dependents(items):
 
 def blocked_by(direct, items, rev):
     """Unfinished items held up by a decision: the direct ones plus everything that depends on them, transitively."""
-    seen, stack = set(), list(direct)
+    seen, stack = set(), [i for i in direct if items[i].get("status") != "done"]
     while stack:
         cur = stack.pop()
         if cur in seen:
             continue
         seen.add(cur)
-        stack.extend(rev.get(cur, ()))
+        # A finished item cannot be held up, so nothing is counted through it.
+        stack.extend(d for d in rev.get(cur, ()) if items[d].get("status") != "done")
     return sorted(i for i in seen if items[i].get("status") != "done")
 
 
@@ -99,12 +100,22 @@ def cycles(items):
 
 
 def previous_pack():
-    """The last committed pack.json, used to prove a 'taken by default' decision was shown with its date first."""
+    """Every committed version of pack.json, newest first, as {key: [decision, ...]}. Used to prove a decision
+    marked 'taken by default' was shown open with that take_by date in some earlier committed pack."""
+    seen = defaultdict(list)
     try:
-        out = subprocess.run(["git", "show", "HEAD:backlog/decisions/pack.json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        return {d["key"]: d for d in json.loads(out).get("decisions", [])}
-    except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError):
+        revs = subprocess.run(["git", "log", "--format=%H", "--", "backlog/decisions/pack.json"], cwd=ROOT,
+                              capture_output=True, text=True, check=True).stdout.split()
+    except (subprocess.CalledProcessError, FileNotFoundError):
         return {}
+    for rev in revs:
+        try:
+            out = subprocess.run(["git", "show", f"{rev}:backlog/decisions/pack.json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+            for d in json.loads(out).get("decisions", []):
+                seen[d["key"]].append(d)
+        except (subprocess.CalledProcessError, json.JSONDecodeError):
+            continue
+    return dict(seen)
 
 
 def earlier_records():
@@ -161,9 +172,11 @@ def build():
             if not DATE_RE.fullmatch(str(e.get("taken_on", ""))):
                 errors.append(f"{q['key']}: taken_on must be YYYY-MM-DD")
             if e.get("taken_by") == "default":
-                p = prev.get(q["key"])
-                if not p or p.get("status") != "owner" or p.get("take_by") != e.get("take_by") or e["taken_on"] < e["take_by"]:
+                shown = any(p.get("status") == "owner" and p.get("take_by") == e.get("take_by") for p in prev.get(q["key"], []))
+                if not shown or e["taken_on"] < e["take_by"]:
                     errors.append(f"{q['key']}: taken by default, but no earlier committed pack showed it open with take_by {e.get('take_by')}")
+        if e.get("record") and not (DEC / e["record"]).exists():
+            errors.append(f"{q['key']}: record {e['record']} does not exist in backlog/decisions/")
         if status == "owner" and not e.get("owner_reason"):
             errors.append(f"{q['key']}: kept for the owner but no owner_reason")
 
@@ -221,7 +234,8 @@ def render_md(pack):
             who = "you" if d["taken_by"] == "owner" else "standing approval" if d["taken_by"] == "standing approval" else "default"
             lines.append(f"- **Taken {d['taken_on']} by {who}**" + (f", see {d['record']}" if d.get("record") else ""))
         lines.append(f"- **Cost to reverse**: {d['reverse']}")
-        assert len(lines) <= MAX_LINES
+        if len(lines) > MAX_LINES:
+            raise PackError(f"{d['key']} takes {len(lines)} lines; the pack allows {MAX_LINES}")
         return lines + [""]
 
     needs = [d for d in pack["decisions"] if d["status"] == "owner"]

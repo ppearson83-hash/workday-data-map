@@ -35,11 +35,12 @@ def test_counts_reproduce_from_the_area_files():
         for it in json.loads(f.read_text())["items"]:
             items[it["id"]] = it
     for d in dp.build()["decisions"][:3]:
-        reach, frontier = set(), set(d["direct"]) | {i for i in d["blocks"] if i in d["direct"]}
-        frontier |= {i for i in __import__("re").findall(r"\b[A-Z]{2,4}-\d{3}\b", d["question"]) if i in items}
+        named = {i for i in __import__("re").findall(r"\b[A-Z]{2,4}-\d{3}\b", d["question"]) if i in items}
+        reach, frontier = set(), {i for i in set(d["direct"]) | named if items[i]["status"] != "done"}
         while frontier:
             reach |= frontier
-            frontier = {k for k, v in items.items() if set(v.get("depends_on") or []) & frontier} - reach
+            live = {i for i in frontier if items[i]["status"] != "done"}
+            frontier = {k for k, v in items.items() if v["status"] != "done" and set(v.get("depends_on") or []) & live} - reach
         assert sorted(i for i in reach if items[i]["status"] != "done") == d["blocks"], d["key"]
 
 
@@ -85,8 +86,22 @@ def test_taken_by_default_needs_an_earlier_pack_showing_its_date(monkeypatch, tm
     monkeypatch.setattr(dp, "previous_pack", lambda: {})
     with pytest.raises(dp.PackError, match="hr#1: taken by default"):
         dp.build()
-    monkeypatch.setattr(dp, "previous_pack", lambda: {"hr#1": {"status": "owner", "take_by": "2026-12-02"}})
+    # An older committed pack showed it open; the newest one (after the flip) shows it taken. Still valid.
+    monkeypatch.setattr(dp, "previous_pack", lambda: {"hr#1": [{"status": "taken", "take_by": "2026-12-02"}, {"status": "owner", "take_by": "2026-12-02"}]})
     dp.build()
+
+
+def test_nothing_is_counted_through_a_finished_item():
+    items, _ = dp.load_items()
+    rev = dp.dependents(items)
+    done = next(i for i, it in items.items() if it["status"] == "done" and rev.get(i))
+    assert dp.blocked_by([done], items, rev) == []
+
+
+def test_fails_on_a_missing_record(monkeypatch, tmp_path):
+    _with_register(monkeypatch, tmp_path, lambda d: d["hr#1"].update(record="NOPE.md"))
+    with pytest.raises(dp.PackError, match="NOPE.md does not exist"):
+        dp.build()
 
 
 def test_earlier_records_name_roles_not_people():
