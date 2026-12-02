@@ -48,9 +48,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
  },
  {
-  "number": 208,
-  "title": "MAP-013: explorer view registry, one file per tab",
+  "number": 210,
+  "title": "SEC-034 lint follow-up: case-insensitive secrets, comments in on:",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/208"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/210"
  }
 ]
