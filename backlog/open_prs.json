@@ -43,15 +43,9 @@
  },
  {
   "number": 75,
-  "title": "Engine: blueprint as a second build target (INT-018) and tenant-checked value maps (INT-006)",
+  "title": "Engine: blueprint schema as a second build target (INT-018)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/75"
- },
- {
-  "number": 77,
-  "title": "SEC-013: harden the public explorer",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/77"
  },
  {
   "number": 79,
@@ -84,15 +78,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
  },
  {
-  "number": 84,
-  "title": "Add expense report tenant sample (local only)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/84"
- },
- {
   "number": 85,
   "title": "Reclassify PSA register rows that reveal pay, contacts or employment",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/85"
+ },
+ {
+  "number": 86,
+  "title": "One-page team sheet per manager (ASM-020)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/86"
  }
 ]
