@@ -264,7 +264,6 @@ Owns: `usage/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | in_progress | yes |
 
 ## Tenant connections
 

@@ -5329,7 +5329,7 @@ Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
 
 ### USE-012 Renewal pack: unused modules and the right credit pool
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** At renewal customers neither know what they do not use nor how big a pool to buy.
 
