@@ -366,7 +366,7 @@
     "ASM-022"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-011",
@@ -727,10 +727,10 @@
    "depends_on": [
     "ASM-002",
     "MAP-007",
-    "PSA-015"
+    "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "ASM-022",
@@ -769,7 +769,7 @@
     "ASM-019"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }
