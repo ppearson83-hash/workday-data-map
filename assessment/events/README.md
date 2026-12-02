@@ -12,7 +12,7 @@ people extract (`engine.EXTRA`) and runs `packs/events.json` over them with the 
 | `time_block` | worker, day and project | worker, project, work_date, hours, billable (1/0), billed (1/0) | WQL on time blocks, or `Resource_Management` time and billing reads (PSA-01, PSA-03) |
 
 The connector (ASM-004) reads these through the pull gate like any other source; turning its raw pages into these rows
-is the extract step. Columns outside the shape are refused, so nothing extra (amounts, comments, names) is loaded.
+is the extract step (below). Columns outside the shape are refused, so nothing extra (amounts, comments, names) is loaded.
 Values are typed on load (flags must be 0 or 1, dates are read as YYYY-MM-DD even with a time), so a CSV extract gives
 the same figures as typed rows. A period may appear once, every journal's period must be in `period_close`, and an
 approver key that matches a worker id is refused.
@@ -46,8 +46,66 @@ print(json.dumps(engine.run_pack(json.load(open("assessment/packs/events.json"))
 PY
 ```
 
+## The extract step (ASM-025)
+
+`event_extract.py` turns connector extracts (WQL rows as JSONL) into the tables above. One mapping file per table
+(`mappings/<table>_wql.json`) names the WQL data source and, for each input the shaper understands, the WQL field that
+holds it and the pull-plan field it stands for. Only mapped fields are read from a row; a mapping that names a table,
+an input or an output column outside the shape is refused, so an amount, a comment or a name has no way in.
+`connector/run_events.py <store> [<another pull's store>]` shapes the extracts of one or more fetched pulls, runs
+`packs/events.json` and writes everything under the first store (which must be outside every git work tree): the tables
+(`events/<table>.tsv`), the results, a limits report with names and types only (`events_limits.md`) and the row counts
+in a private detail file. It prints file names and fixed words, never a number.
+
+| Table | WQL source | What a row is | State |
+|---|---|---|---|
+| `bp_step` | `businessProcessTransactions` (field names checked against the source's field list) | **one business process instance, not one step** | shaped |
+| `period_close` | `ledgerPeriodStatusActivityForFinancialReporting` (field names from the map's catalogue, **not confirmed**) | one ledger period; closed when every status row read for it is closed, on the latest status update | shaped once the field names are confirmed |
+| `journal` | `journalLines` | one posted journal | **not shaped**: no field is confirmed for the day a journal was posted or for its ledger period |
+| `time_block` | none yet | | **not shaped**: no mapping |
+
+**`bp_step` is instance level.** The source returns one row per business process instance, with no row per step, and
+the shaper does not invent steps:
+
+- a finished instance is one row named "Whole process (instance level)", from initiation to completion, with
+  `waiting_on` = other and no approver;
+- an instance still in progress is one row for the step awaiting action, starting at the assignment date when that
+  field is read and at initiation otherwise (which overstates the wait on that step);
+- `outcome` comes from the transaction status, the rescind date and the corrected and sent-back flags; an instance
+  closed without an end date is not loaded;
+- `waiting_on` comes from comparing the awaiting persons with the row's manager, HR partner and subject fields, then
+  from the step name, and is "other" when neither is read;
+- `step_order` is blank and `absent_no_delegate` is 0 on every row: absence and delegation reads are not in the pull.
+
+So BP-02 on these rows is the share of finished instances and of awaiting steps that took more than a week, and its
+split by step shows only awaiting steps that at least the minimum cohort of people hold. BP-06 is unchanged: it
+counts instances. True step rows need the event record source (`businessProcessSteps` in the WQL source list), whose
+field list has not been read yet.
+
+**People.** The only person reference written is `bp_step.approver`: HMAC-SHA256 of the awaiting person's id under a
+private salt (`events/approver_salt` in the store, 64 hex characters, mode 0600, refused if anyone else can read it),
+cut to 20 characters. A step awaiting several people gets one key for the group. Manager, HR partner and subject
+fields are compared and dropped, instance and journal ids are keyed the same way, and the shaper refuses to return
+tables in which any person id of the extract, or any worker id of the people extract, appears in a cell.
+
+**Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row
+key, so the query reads nothing the staff notice does not list. Two templates are in `connector/demo/`, each one
+read-only WQL GET (the connector makes one WQL read per pull, so they are two requests and two stores):
+
+| Template | Plan | Selects | Gives |
+|---|---|---|---|
+| `demo-events-bp` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances initiated in the last 365 days (the whole source times out when read at once) | `bp_step` with no process type, no awaiting step and no approver: the headline figures of BP-02 and BP-06 only |
+| `demo-events-close` | FIN-03 | ledger period, its status, the status update date and the fiscal period end date | `period_close`, so FIN-03 |
+
+The plan names no field for the business process type, the awaiting step or the awaiting persons, and none for
+journals (the Finance knowledge base lists journals as a known gap), so a gated pull cannot read them until the check
+catalogue does; there is no template for `journal` or `time_block`. The shaper already handles those inputs when an
+extract holds them.
+
 ## Limits
 
+- The extract step gives instance-level `bp_step` rows, an unconfirmed `period_close` mapping and no `journal` or
+  `time_block` (see above), so on a tenant pull FIN-15, PSA-01 and PSA-03 are not assessable yet.
 - Ages are calendar days (7 stands in for 5 business days); a holiday calendar would sharpen BP-02.
 - FIN-04 (manual journal share), FIN-05 (certification) and the FIN controls of ASM-017 read the same tables but are
   not in this pack yet; PSA-02 and PSA-04 need project cost and plan tables.

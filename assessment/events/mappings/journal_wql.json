@@ -1,0 +1,16 @@
+{
+ "about": "ASM-025: how WQL journal lines become the engine's journal rows (assessment/events/event_extract.py), one row per posted journal. NOT SHAPED YET: the confirmed journal line fields hold the accounting date, which always falls inside the period and so cannot show a late journal; posted and period stay null until a field for the day the journal was posted and one for its ledger period are confirmed. The pull plan also names no field for journals (the Finance knowledge base lists them as a known gap), so there is no gated pull template for this table. Field names only: no tenant value belongs in this file.",
+ "table": "journal",
+ "grain": "journal line, reduced to one row per journal",
+ "data_source": "journalLines(dataSourceFilter=journalLinesForBusinessView)",
+ "read_source": "wql:any",
+ "fields": {
+  "journal": {"field": "journal", "stands_for": null, "note": "the id of the journal instance, keyed with the private salt; its label is never read"},
+  "source": {"field": "journalSource", "stands_for": null, "note": "manual when the label matches manual_sources, otherwise system"},
+  "status": {"field": "journalStatus", "stands_for": null},
+  "posted": {"field": null, "stands_for": null, "note": "not confirmed: the accounting date (accountingDate) is not a posting date"},
+  "period": {"field": null, "stands_for": null, "note": "not confirmed: must be the ledger period exactly as period_close names it"}
+ },
+ "posted_statuses": ["posted"],
+ "manual_sources": ["manual"]
+}

@@ -1,0 +1,17 @@
+{
+ "about": "ASM-025: how WQL ledger period status rows become the engine's period_close rows (assessment/events/event_extract.py). The data source is in the WQL source list, but its field list has not been read yet: the aliases below are the map's catalogue names for the ledger period status activity and the fiscal period, written the way WQL writes aliases. They are NOT confirmed. If an alias is wrong the read fails as a whole and nothing is shaped; read the source's field list first and correct this file. Field names only: no tenant value belongs in this file.",
+ "table": "period_close",
+ "grain": "ledger period status",
+ "confirmed": false,
+ "data_source": "ledgerPeriodStatusActivityForFinancialReporting",
+ "read_source": "wql:any",
+ "fields": {
+  "period": {"field": "ledgerPeriod", "stands_for": "ledger_period_status_activity.ledger_period",
+             "note": "the ledger period (period, ledger type and company) as the tenant names it"},
+  "status": {"field": "ledgerPeriodStatus", "stands_for": "ledger_period_status_activity.ledger_period_status"},
+  "updated": {"field": "lastUpdateDate", "stands_for": "ledger_period_status_activity.last_update_date",
+              "note": "when the status was last set: the close date of a closed period"},
+  "period_end": {"field": "fiscalPeriodEndDate", "stands_for": "fiscal_period.fiscal_period_end_date"}
+ },
+ "closed_statuses": ["closed"]
+}
