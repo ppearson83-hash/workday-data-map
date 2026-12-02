@@ -176,7 +176,7 @@ async function renderTab(t) {
     let d = null; try { d = await (await fetch(`kb/samples/${encodeURIComponent(t)}.json`)).json(); } catch {}
     if (!d || !d.rows?.length) { el.innerHTML = '<p class="desc">No example rows.</p>'; return; }
     const rows = d.rows.map(r => Object.fromEntries((d.fields || Object.keys(r)).map(f => [f, typeof r[f] === 'object' && r[f] !== null ? JSON.stringify(r[f]) : r[f]])));
-    el.innerHTML = `<p class="desc">${rows.length} example rows from the demo tenant (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
+    el.innerHTML = `<p class="desc">${rows.length} example rows (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
   } else if (tabState === 'proc') {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
