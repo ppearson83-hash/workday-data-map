@@ -85,9 +85,9 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | in_progress | yes |
-| 2 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | yes |
-| 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
-| 4 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | yes |
+| 2 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | in_progress | yes |
+| 3 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | yes |
+| 4 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
 | 5 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on AI-004 |
 | 6 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-002, HR-023 |
 | 7 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019, MAP-009 |

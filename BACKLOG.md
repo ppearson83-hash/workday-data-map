@@ -1900,7 +1900,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** The core seed is 209 people who are all active, each with one position and one worker.hired event, in a clean four-level tree of teams of seven. Headcount, FTE, turnover, as-known queries, approval routing and dry-run warnings will all pass their tests on data where they cannot fail, and PSA-001 and AI-014 will copy whatever shape this seed has.
 
