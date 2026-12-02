@@ -632,20 +632,23 @@ const snakeName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_
 function loadTenant(d) {
   const byOp = new Map();
   for (const st of S.stations) for (const o of st.ops || []) if (st.kind === 'service') byOp.set(o.name, [st, o]);
-  for (const st of S.stations) st.tenant = [];
-  for (const i of d.integrations || []) {
-    const hit = new Set();
+  for (const st of S.stations) { st.tenant = []; for (const o of st.ops || []) o.tenant = null; }
+  const list = (Array.isArray(d?.integrations) ? d.integrations : []).filter((i) => i && typeof i === 'object');
+  for (const i of list) {
+    const hit = new Set(), ops = new Set();
     for (const st of S.stations) if (st.pattern && st.pattern === i.pattern) hit.add(st);
-    for (const id of i.operations || []) {
-      const [svc, op] = String(id).split('.');
-      const m = byOp.get(snakeName(svc) + '_' + snakeName(op)) || byOp.get(op);
-      if (m) { hit.add(m[0]); (m[1].tenant = m[1].tenant || []).push(i); }
+    for (const id of Array.isArray(i.operations) ? i.operations : []) {
+      const s = String(id), dot = s.indexOf('.');
+      // 'Service.Operation' for SOAP; a bare operation name when no service is known (often REST)
+      const m = dot > 0 ? byOp.get(snakeName(s.slice(0, dot)) + '_' + snakeName(s.slice(dot + 1))) || byOp.get(s.slice(dot + 1)) : byOp.get(s) || byOp.get(snakeName(s));
+      if (m) { hit.add(m[0]); ops.add(m[1]); }
     }
+    for (const o of ops) (o.tenant = o.tenant || []).push(i);
     for (const st of hit) st.tenant.push(i);
   }
-  S.tenantCount = (d.integrations || []).length;
+  S.tenantCount = list.length;
 }
-const tenantList = (list) => `<h4>In your tenant (${list.length}, local only)</h4>${list.slice(0, 40).map((i) => `<div>${esc(i.name || i.id)} <span class="desc">${esc(i.direction || '')}${i.fields ? ` · ${i.fields} fields` : ''}${i.last_run ? ` · last run ${esc(i.last_run)}` : ''}</span></div>`).join('')}${list.length > 40 ? '<p class="desc">…</p>' : ''}`;
+const tenantList = (list) => `<h4>In your tenant (${list.length}, local only)</h4>${list.slice(0, 40).map((i) => `<div>${esc(i.name || i.id)} <span class="desc">${esc(i.direction || '')}${Number(i.fields) > 0 ? ` · ${Number(i.fields)} fields` : ''}${i.last_run ? ` · last run ${esc(i.last_run)}` : ''}</span></div>`).join('')}${list.length > 40 ? '<p class="desc">…</p>' : ''}`;
 function loadImplDetail(d) {
   for (const st of S.stations) {
     const list = st.kind === 'implementer' && d[st.name];
@@ -785,7 +788,6 @@ function underground(ctx) {
     if (w > 160 && h > 90 && st.ops?.length) { platforms(ctx, st, c, x, y, w, h); ctx.globalAlpha = 1; continue; }
     ctx.fillStyle = c; ctx.fill();
     if (w > 6) { ctx.strokeStyle = alpha(theme.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
-    if (st.tenant?.length) tenantBadge(ctx, st.tenant.length, x + w, y);
     if (w > 34 && h > 16) {
       const ink = readableOn(c), fs2 = Math.min(14, Math.max(8.5, w / 10));
       // names run up the station when it is tall and narrow
@@ -798,14 +800,22 @@ function underground(ctx) {
     }
     ctx.globalAlpha = 1;
   }
+  // badges last, inside each station's top-right corner, so names and neighbours never cover them
+  for (const st of S.stations) {
+    if (!st.tenant?.length || !visible(st.r)) continue;
+    const [x, y] = toScreen(st.r.x, st.r.y), w = st.r.w * S.cam.k;
+    ctx.globalAlpha = dimSt && dimSt(st) ? 0.25 : 1;
+    tenantBadge(ctx, st.tenant.length, x, y, w);
+    ctx.globalAlpha = 1;
+  }
   links(ctx);
 }
 // A count of the tenant's integrations on this station (local viewer only).
-function tenantBadge(ctx, n, x, y) {
-  const r = Math.max(6, Math.min(11, 4 + Math.log2(n + 1) * 2.2));
-  ctx.beginPath(); ctx.arc(x - r * 0.4, y + r * 0.4, r, 0, Math.PI * 2); ctx.fillStyle = theme.accent; ctx.fill();
+function tenantBadge(ctx, n, x, y, w) {
+  const r = Math.max(4, Math.min(11, 4 + Math.log2(n + 1) * 2.2, w / 2.4)), cx = x + w - r - 1, cy = y + r + 1;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = theme.accent; ctx.fill();
   ctx.strokeStyle = theme.bg; ctx.lineWidth = 1.5; ctx.stroke();
-  if (r >= 8) label(ctx, String(n), x - r * 0.4, y + r * 0.4 + r * 0.4, r * 2, r * 1.05, 700, readableOn(theme.accent), 'center');
+  if (r >= 8) label(ctx, String(n), cx, cy + r * 0.4, r * 2, r * 1.05, 700, readableOn(theme.accent), 'center');
 }
 // Platforms: a station big on screen shows its operations (or components) as a grid, like a building's rooms.
 function platforms(ctx, st, c, x, y, w, h) {
