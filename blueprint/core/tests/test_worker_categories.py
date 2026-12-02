@@ -62,18 +62,27 @@ def test_the_demo_data_is_complete_and_every_active_employment_has_one_category(
 
 
 def test_activating_an_incomplete_profile_is_refused_naming_what_is_missing(t):
-    r = t.sql("""begin; insert into job_profile (code, title, job_family, active) values ('NEW1', 'New role', 'Ops', true); commit;""",
-              check=False)
+    r = t.as_(ADMIN, "insert into job_profile (code, title, job_family, active) values ('NEW1', 'New role', 'Ops', true);")
     assert r.returncode and 'cannot be active without: management level, pay grade, category' in r.stderr
-    r = t.sql("begin; update job_profile set pay_grade = null where code = 'ENG'; commit;", check=False)
+    r = t.as_(ADMIN, "update job_profile set pay_grade = null where code = 'ENG';")
     assert r.returncode and 'job profile ENG cannot be active without: pay grade' in r.stderr
     # An inactive profile may be incomplete; activating it once complete, category included, in one transaction works.
-    t.sql("insert into job_profile (code, title, active) values ('NEW2', 'Another role', false)")
+    assert t.as_(ADMIN, "insert into job_profile (code, title, active) values ('NEW2', 'Another role', false);").returncode == 0
     r = t.as_(ADMIN, "update job_profile set active = true where code = 'NEW2';")
     assert r.returncode and 'job family, management level, pay grade, category' in r.stderr
-    t.sql("update job_profile set job_family = 'Operations', management_level = 'individual_contributor', pay_grade = 'G1' where code = 'NEW2'")
-    r = t.as_(ADMIN, f"select hr_job_profile_category_set('NEW2', 'OPER', '{TODAY}', false); update job_profile set active = true where code = 'NEW2';")
+    r = t.as_(ADMIN, f"""update job_profile set job_family = 'Operations', management_level = 'individual_contributor', pay_grade = 'G1'
+                         where code = 'NEW2'; select hr_job_profile_category_set('NEW2', 'OPER', '{TODAY}', false);
+                         update job_profile set active = true where code = 'NEW2';""")
     assert r.returncode == 0, r.stderr
+    assert t.val('select count(*) from hr_job_profiles_incomplete()') == '0'
+
+
+def test_a_load_may_bring_incomplete_profiles_and_the_check_lists_them(t):
+    # An owner load (as a migration from Workday) is not refused; hr_job_profiles_incomplete() reports it instead.
+    t.sql("insert into job_profile (code, title) values ('LOADED', 'Loaded as is')")
+    assert t.val("select code || ':' || array_to_string(missing, ',') from hr_job_profiles_incomplete()") \
+        == 'LOADED:job family,management level,pay grade,category'
+    t.sql("update job_profile set active = false where code = 'LOADED'")
     assert t.val('select count(*) from hr_job_profiles_incomplete()') == '0'
 
 

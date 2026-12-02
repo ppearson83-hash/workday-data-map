@@ -16,9 +16,10 @@
 --   hr_job_profile_category_set(profile, category, effective, dry_run) are the only writers. They need an HR admin
 --   (never an agent, who may only preview), write worker_category.changed or job_profile.category_changed, and refuse
 --   a date before the open version starts.
--- * A job profile cannot be active without job family, management level, pay grade and a category today. The check
---   runs at commit (a deferred constraint trigger), so a profile and its category can be created in one transaction,
---   and the refusal names every missing field. hr_job_profiles_incomplete() lists active profiles missing any of the
+-- * A job profile cannot be made or kept active by a person (or a service job) without job family, management level,
+--   pay grade and a category today. The check runs at commit (a deferred constraint trigger), so a profile and its
+--   category can be created in one transaction, and the refusal names every missing field. Owner seeds and
+--   core_loader loads are not refused: a load from Workday brings profiles as they are, and the check below lists them. hr_job_profiles_incomplete() lists active profiles missing any of the
 --   four (the JA-01 check); on the demo data it is empty.
 -- * employment_category_as_of(date) gives every employment its job profile and category version on a date, from the
 --   assignment in force (as now known).
@@ -87,6 +88,11 @@ $$;
 create function hr_job_profile_gate() returns trigger language plpgsql security definer as $$
 declare j job_profile; missing text[];
 begin
+  -- People in the application and service jobs are gated. Owner seeds and core_loader loads (a migration from Workday
+  -- brings profiles as they are) are not: hr_job_profiles_incomplete() reports what they leave incomplete.
+  if core_writer_kind() not in ('app', 'service') then
+    return null;
+  end if;
   select * into j from job_profile where id = new.id;
   if not found or not j.active then
     return null;
