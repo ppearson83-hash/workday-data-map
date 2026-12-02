@@ -1490,7 +1490,7 @@ Personas: ciso, cio. From wishes: CISO-18, CIO-21. Depends on: SEC-003. Evidence
 
 P1 · value 4 · effort S · build · status proposed
 
-**Problem.** After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo.
+**Problem.** After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo. Separately, Workday rate-card figures were briefly pushed on the usage module's branch (pull request 189); they were rewritten out, but the old commits are still reachable by id.
 
 **Outcome.** The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.
 
@@ -1501,8 +1501,9 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone
 - [ ] Every active thread has re-cloned or reset to the new main, and CI is green on it
 - [ ] The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views
+- [ ] One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed
 
-Personas: ciso, cio. From wishes: . Depends on: SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC
+Personas: ciso, cio. From wishes: . Depends on: SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
