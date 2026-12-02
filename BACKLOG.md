@@ -20,7 +20,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
-| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
+| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | picked |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
@@ -583,7 +583,7 @@ Personas: caio, cio, ceo, cfo, manager, ciso. From wishes: CAIO-01, CIO-08, CEO-
 
 ### AI-002 Define the one write contract and a conformance test kit for every act tool
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** HR and PSA describe writes differently (POST /events?dry_run=true versus dry_run: true on each resource), so retries and parallel agents could double-hire, double-log time or issue two invoices. Three modules are about to implement writes separately. In iteration 2 this is still the one item that HR-002 and PSA-002 (both P0) wait on, and Finance now has a schema with its own outbox. Iteration 3: SEC-001 and SEC-002 are now decided (agents act as the signed-in person; three autonomy tiers), and HR-001 has put event_log, bp_instance and bp_task on main, so the contract is built on those tables and no longer waits on either decision. The core still lets core_app set recorded_during and event_log.recorded_at itself on insert (inbox, blueprint/core/design.md). SEC-002 is silent on absence, the highest-volume request employees make; CHRO-26 proposes time off inside balance and team cover rules as rule_completed with the manager told at once, and sickness, leave of absence, return from leave and anything that reads a leave reason as human_only. Those tiers belong in SEC-002's seed policy file; the contract's part is that a rule may complete a 'yes' but never an outcome against the person.
 
@@ -597,7 +597,7 @@ P0 · value 5 · effort M · build · status proposed
 - [ ] Every submit response contains requires_approval (true or false), the actor fields (requesting person, via_agent) and, when a rule completed the step, the rule id and the words shown to the person ('approved by rule R, not by a person') with a one-step way to ask for a human; the kit fails a command that omits any of them.
 - [ ] The kit fails any command in which a rule completes a refusal, a clawback or another outcome against the person instead of routing it to a named human with the rule's reason attached, and it shows that a submit which supplies via_agent, recorded_during or event_log.recorded_at has those values set by the server and not taken from the caller.
 
-Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-05, CFO-13, CHRO-14, EMP-11, MGR-13, CHRO-26. Depends on: SEC-002, SEC-001, SEC-006, HR-001. Evidence: hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md
+Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-05, CFO-13, CHRO-14, EMP-11, MGR-13, CHRO-26. Depends on: SEC-002, SEC-001, HR-001. Evidence: hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md
 
 ### AI-003 Build the golden-question eval set for the map and run it in CI
 
