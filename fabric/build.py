@@ -148,6 +148,16 @@ def build(run: Path, dest: Path):
         for t, c in ((r['from_table'], r['from_column']), (r['to_table'], r['to_column'])):
             if (t, c) not in spec:
                 errors.append(f'relationship column {t}.{c} does not exist')
+    # Power BI refuses a measure whose name matches any column or other measure in the model, ignoring case.
+    taken = {}
+    for t, tb in tables.items():
+        for c in tb['columns']:
+            taken.setdefault(c['name'].lower(), f'column {t}.{c["name"]}')
+    for m in measures:
+        clash = taken.get(m['name'].lower())
+        if clash:
+            errors.append(f'measure {m["table"]}[{m["name"]}] clashes with {clash}: Power BI names ignore case, rename it')
+        taken[m['name'].lower()] = f'measure {m["table"]}[{m["name"]}]'
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
 

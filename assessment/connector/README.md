@@ -43,4 +43,64 @@ python3 assessment/connector/connector.py pull run.json granted.csv reads.json -
   the read list. Read that data with a custom report. (Hyphenated Get_ names such as
   `Get_User-Based_Security_Group_Assignments` are read: the gate allows them since security's #182.)
 - The health catalogue scores a pull's WQL reads with `health/extract.py score` (TH-004, see `health/README.md`).
-  Turning the raw extract into the assessment engine's row shape (`assessment/engine.py`) is ASM-011.
+  Turning the worker extract into the assessment engine's row shape (`assessment/engine.py`) is `shape.py`, below.
+
+## The gated demo pull, end to end (ASM-023)
+
+One GitHub Actions run pulls from the Workday demo tenant (dummy data only) through this connector and the gate,
+shapes the worker extract into the engine's rows, runs the people pack and leaves a sealed, private result.
+
+| Step | Where | What |
+|---|---|---|
+| Request | a branch | Push `assessment/pull_requests/NNNN-<name>.json` holding `{"template": "demo-people", "reason": "..."}`. It may hold nothing else: packs, tenant and query are main's. |
+| Stage 1 | `assessment-pull-request.yml` | Branch code, no secret. Hands the request file over as data. |
+| Stage 2 | `assessment-pull.yml` | Main's code, in the environment `tenant-write`. `.github/scripts/handoff.py assessment-pull` checks the request; `demo_pull.py` runs the pull. |
+| Fetch | your machine | `assessment/connector/fetch_pull.sh <run id>` unseals into `/mnt/project-files/assessment-pulls/<run id>/` and deletes the artifact. |
+| Run again offline | your machine | `python3 assessment/connector/run_local.py /mnt/project-files/assessment-pulls/<run id>` |
+
+`demo_pull.py` meets each of the gate's preconditions; the gate itself is unchanged and still decides.
+
+- **Run file.** `demo/demo-people.json` is the template. It names no tenant. The host and tenant name come from the
+  `tenant-write` secrets inside the one step that holds them, as the gate's `WDPULL_*` credential, and are masked in
+  the log. The filled run file goes into the sealed artifact only.
+- **Packs.** Org design, Job architecture, Reward, Pay equity and Data quality: the catalogue packs behind the
+  engine's people pack. Of the plan's sources only one is read (`wql:any`, as one query on `allActiveEmployees`);
+  every other source is in the read list as skipped.
+- **granted.csv is asserted on the demo tenant.** It is written from the plan, because the demo API client is not an
+  integration user with a group built for this plan and there is nothing to export. So the gate's comparison of
+  grant and plan proves nothing in this run. A customer exports their group's domains (runbook step 3).
+  Because of that, `demo_pull.py` runs only as stage 2 of the `assessment-pull` workflow (a GitHub Actions
+  `workflow_run`); anywhere else it refuses before a request or a file. There is no switch to turn that off.
+- **Output folder.** Checked before the first byte: outside the repository, any git work tree and any `public/`
+  folder. `shape.py`'s command line applies the same rule to the files it writes.
+- **Notice.** Rendered and recorded as issued on the day by "Project owner (demo tenant)". There are no staff to send it to.
+- **Record key.** Made for the run, written before the pull starts and sealed in the artifact (`record_key.txt`), so
+  the record of a complete or a failed pull can be verified. A
+  customer makes and keeps their own key and never hands it over (runbook step 6).
+- **Public log.** Step names and file names only. The gate's log, row counts, refusal detail and any tenant error
+  text go to the artifact. A failed run is sealed and uploaded too (`refused.txt` or `failed.txt`).
+
+### Shaping (`shape.py`) and the diff report
+
+`demo/people_wql.json` maps each engine column to one WQL field, how to take the value, and the plan field it stands
+for. `demo_pull.py` refuses a mapping whose field stands for nothing in the plan, so the query reads only what the
+notice lists. Three of them (`job_profile.job_family`, `position.compensation_grade_profile`, `worker.hire_date`) are
+plan fields the catalogue sources from a SOAP read; here they come from the same WQL query, and the preview
+(`what-we-read.md`) shows the query's fields. A field the tenant does not return, and a column with no field, is
+blank in every row.
+
+`diff_report.md` lists every engine column that came back empty, partly empty or as a different type from the
+synthetic tenant's. It holds column names, field names and types only (no value, count or name), so it may be
+committed; `diff_detail.json` beside it holds counts and stays in the store. Known before the first run:
+
+- `is_manager` is not read: no plan field stands for the manager flag, so ASM-JA-03 reports not assessable.
+- `org` is the cost centre: the plan names no field for a worker's supervisory organisation.
+- `project_span` and `combined_span` are not read (the project reads are skipped).
+- `mlevel` and `rating` arrive as instances; the number at the start of the label is used. A label with no number
+  is listed in `level_map_needed.json`; map it in `<store>/level_map.json` as `{"mlevel": {"<label>": 5}}` and run
+  `run_local.py` again.
+
+### Not done here
+
+The controls pack (`packs/controls.json`) is not run. It needs security groups, domain permissions and business
+process policies as tables; this pull reads the worker extract only, and there is no shaper for those reads yet.
