@@ -1,0 +1,19 @@
+{
+  "about": "ILLUSTRATIVE rate card for tests and the synthetic demo. These are NOT Workday's rates. Workday's Flex Credits rate card is kept private (pass it with --ratecard or USAGE_RATECARD); see usage/README.md for the source link.",
+  "version": "example",
+  "updated": "",
+  "illustrative": true,
+  "source": "https://www.workday.com/content/dam/web/en-us/documents/legal/flex-credits-rate-card-v262.pdf",
+  "meters": [
+    {"id": "api_requests", "meter": "API requests", "per": 10000, "unit": "call", "credits": 100, "ga": true},
+    {"id": "selfservice_action", "meter": "Self-service action", "per": 1, "unit": "action", "credits": 2, "ga": true},
+    {"id": "recruiting_grade", "meter": "Candidate graded", "per": 1, "unit": "candidate", "credits": 3, "ga": true},
+    {"id": "payroll_missing_data", "meter": "Worker records checked", "per": 10, "unit": "record", "credits": 4, "ga": true}
+  ],
+  "agent_meter_hints": {
+    "about": "Which meter an agent's sessions or agent-initiated processes are counted against when the customer has no meter-level usage. Heuristic: one session or event = one unit of the meter.",
+    "Recruiting": "recruiting_grade",
+    "Self-Service": "selfservice_action",
+    "Self Service": "selfservice_action"
+  }
+}
