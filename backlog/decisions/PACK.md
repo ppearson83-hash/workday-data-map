@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Who reviews rule-completed time (psa#3)
-- **Blocks 45** (2 directly: PSA-004, PSA-019)
-- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The reviewer and the share are settings.
-
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
@@ -93,6 +87,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
+
+### Who reviews rule-completed time (psa#3)
+- **Blocks 1** (1 directly: PSA-019)
+- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The reviewer and the share are settings.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)

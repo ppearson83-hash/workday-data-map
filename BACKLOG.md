@@ -2955,7 +2955,7 @@ Personas: employee, manager, ceo. From wishes: EMP-01, MGR-09. Depends on: PSA-0
 
 ### PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Billing, WIP, leakage and margin all hang off one hub (Workday billing_line), and Workday has no bulk read API for it. Without it, invoices and margin have no source.
 
@@ -2973,7 +2973,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-08, CEO-04, CEO-03. Depends on: PS
 
 ### PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. SEC-002 (decided 2026-12-01) settles the disagreement between the HR and PSA knowledge bases: a named deterministic rule may complete in-policy time, with no model in the decision. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control. The decision also says rule-completed steps are sampled for human review and have a kill switch; the review digest and pull-back are PSA-019, and this item must leave the fields PSA-019 reads.
 

@@ -105,7 +105,7 @@
     "PSA-004"
    ],
    "evidence": "psa-kb/README key findings 2 and 5; billing_line (79 cols: hours_to_bill, billable_rate, billable_amount, customer_billing_status); postgres_schema.sql billable_transaction; api_design_ai_native.md get_unbilled, explain_rate, /billable-items :hold :write-off",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-004",
@@ -143,7 +143,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-005",
