@@ -43,6 +43,19 @@ def test_home_address_takes_only_the_fixed_keys(db):
     assert db.val('select array_to_string(home_address_keys(), \',\')') == 'line1,line2,line3,line4,city,region,postcode,country'
 
 
+
+def test_home_address_check_works_with_an_empty_search_path(db):
+    """pg_dump restores with search_path = ''. The check must not depend on it, or a restore drops every row."""
+    s = db.val('select current_schema()')
+    db.sql(f"begin; set local search_path = ''; "
+           f"update \"{s}\".person_contact set home_address = '{{\"line1\": \"1 Example Street\", \"country\": \"GB\"}}' "
+           f"where person_id = '{P}'; commit;")
+    assert db.val(f"select home_address->>'country' from person_contact where person_id = '{P}'") == 'GB'
+    # the inline list in home_address_ok must match home_address_keys()
+    full = {k: 'x' for k in db.val("select array_to_string(home_address_keys(), ',')").split(',')}
+    full['country'] = 'GB'
+    db.sql(f"update person_contact set home_address = '{json.dumps(full)}' where person_id = '{P}'")
+
 def compensation_ddl():
     txt = open(os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')).read()
     return re.search(r'create table compensation \(.*?\);', txt, re.S).group(0)

@@ -26,10 +26,12 @@ create function person_family_name(p person) returns text language sql stable
 create function home_address_keys() returns text[] language sql immutable
   as $$ select array['line1','line2','line3','line4','city','region','postcode','country'] $$;
 
+-- The key list is written out again here rather than calling home_address_keys(): pg_dump restores with an empty
+-- search_path, and a check that calls an unqualified function would fail and drop every person_contact row.
 create function home_address_ok(a jsonb) returns boolean language sql immutable as $$
   select a is null or (
     jsonb_typeof(a) = 'object'
-    and not exists (select 1 from jsonb_object_keys(a) k where k <> all (home_address_keys()))
+    and not exists (select 1 from jsonb_object_keys(a) k where k <> all (array['line1','line2','line3','line4','city','region','postcode','country']))
     and not exists (select 1 from jsonb_each(a) e where jsonb_typeof(e.value) <> 'string')
     and (a->>'country' is null or a->>'country' ~ '^[A-Z]{2}$'))
 $$;
