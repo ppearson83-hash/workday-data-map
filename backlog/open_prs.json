@@ -42,15 +42,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
  },
  {
-  "number": 107,
-  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
- },
- {
   "number": 108,
   "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
+ },
+ {
+  "number": 109,
+  "title": "Migration: one-command sync and a daily scheduled run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
  }
 ]
