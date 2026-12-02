@@ -488,6 +488,12 @@ def run_check(db, chk, as_of, salt=None, annotations=None, min_cohort=MIN_COHORT
     return res
 
 
+def privacy_digest(res):
+    """Names one run's privacy record, so a later run (and a diff, ASM-012) can say exactly which run it was
+    guarded against."""
+    return hashlib.sha256(json.dumps(res["privacy"], sort_keys=True).encode()).hexdigest()[:16]
+
+
 def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None, prior=None):
     """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
     only); keep it privately if restricted evidence must be traced back to workers later. annotations: see
@@ -507,6 +513,7 @@ def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None, prior
     res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
            "results": [run_check(db, c, as_of, salt, anns, k, before.get(c["id"]), log) for c in pack["checks"]]}
     res["privacy"] = {"min_cohort": k, "compared_with": prior.get("as_of") if prior else None,
+                      "prior_digest": privacy_digest(prior) if prior else None,
                       "checks": {r["id"]: r.pop("_privacy") for r in res["results"]}}
     res["suppression_log"] = log
     found = defaultdict(list)
