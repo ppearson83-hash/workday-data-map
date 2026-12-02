@@ -54,16 +54,17 @@ class Client:
                     time.sleep(2 ** attempt * 2); continue
                 raise RuntimeError(f"HTTP {e.code}: {e.read()[:400].decode('utf-8', 'replace')}")
 
-    def wql(self, query):
+    def wql(self, query, page=None):
+        page = page or PAGE
         t = self.s["tenant"]
         rows, total, offset = [], None, 0
         while True:
-            j = self.get(f"api/wql/v1/{t}/data", {"query": query, "limit": PAGE, "offset": offset})
+            j = self.get(f"api/wql/v1/{t}/data", {"query": query, "limit": page, "offset": offset})
             data = j.get("data") or []
             total = j.get("total", total)
             rows += data
-            offset += PAGE
-            if len(data) < PAGE or (total is not None and len(rows) >= total):
+            offset += page
+            if len(data) < page or (total is not None and len(rows) >= total):
                 return total, rows
 
     def fields(self, alias):
@@ -133,7 +134,7 @@ def run(req, out):
                 for i in range(0, max(len(aliases), 1), it.get("chunk", 40)):
                     q = f"SELECT workdayID{''.join(', ' + a for a in aliases[i:i + it.get('chunk', 40)])} FROM {src}{where}"
                     try:
-                        total, rows = c.wql(q)
+                        total, rows = c.wql(q, it.get("page"))
                         parts.append((q, total, rows))
                     except RuntimeError as e:  # one bad field must not lose the rest: retry field by field
                         for a in aliases[i:i + it.get("chunk", 40)]:
@@ -141,7 +142,7 @@ def run(req, out):
                                 rec.setdefault("field_errors", {})[a] = "not tried: too many field errors"; continue
                             q1 = f"SELECT workdayID, {a} FROM {src}{where}"
                             try:
-                                total, rows = c.wql(q1); parts.append((q1, total, rows))
+                                total, rows = c.wql(q1, it.get("page")); parts.append((q1, total, rows))
                             except RuntimeError as e1:
                                 rec.setdefault("field_errors", {})[a] = str(e1)[:200]
             rec["parts"] = []
