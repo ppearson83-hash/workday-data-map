@@ -139,6 +139,60 @@
           ]
         }
       ]
+    },
+    {
+      "id": "vendor_ledger",
+      "depends_on": [
+        "vendor"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT cf_RPTLRVJournalLineSupplierID AS id, supplierAsWorktag AS supplier, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineSupplierID, supplierAsWorktag",
+        "skip_blank": [
+          "id",
+          "supplier"
+        ],
+        "verified": true,
+        "note": "suppliers that appear on the company's ledger lines but not in the suppliers source (for example contingent workers paid as suppliers); existing vendors are left as they are"
+      },
+      "target": {
+        "resource": "vendors",
+        "key": "number",
+        "create_only": [
+          "displayName"
+        ]
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "id",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "supplier id"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "supplier.descriptor",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ],
+            [
+              "required",
+              "supplier name"
+            ]
+          ]
+        }
+      ]
     }
   ],
   "setup": {
@@ -408,10 +462,16 @@
         "parties": {
           "source": {
             "kind": "wql",
-            "query": "SELECT workdayID, supplierID FROM suppliers1(dataSourceFilter = defaultFilter) WHERE isSupplier = true"
+            "query": "SELECT cf_RPTLRVJournalLineSupplierID AS id, supplierAsWorktag AS supplier, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineSupplierID, supplierAsWorktag",
+            "skip_blank": [
+              "id",
+              "supplier"
+            ],
+            "verified": true,
+            "note": "suppliers that appear on the company's ledger lines but not in the suppliers source (for example contingent workers paid as suppliers); existing vendors are left as they are"
           },
-          "id": "workdayID",
-          "number": "supplierID"
+          "id": "supplier.id",
+          "number": "id"
         },
         "source": {
           "kind": "wql",
