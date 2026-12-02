@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "c3eeabedf78ac75cf11eb92de4efcd3836f0bad0b7f637d535b7ff4344b6dba6",
+      "sha256": "775519ef0ec62992ccf10730362094f0fe1bc05f79886312826dda66d894ed3f",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -275,7 +275,7 @@
       "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
     },
     "blueprint.json": {
-      "sha256": "ff8be1b382437057562502241c8bfde50e889317fd80e5184deac51d6eb01625"
+      "sha256": "04a469c12e2a8953c4f6e96e79d6d55bd06eec65e6155aa66154c08392002100"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"

@@ -9,23 +9,32 @@ one named owner, a command in the autonomy policy, row ceilings, an expiry withi
 
 | | |
 |---|---|
-| Function | `leave_accrue_job(as_of date default current_date, dry_run boolean default false)` (migration 0033) |
+| Function | `leave_accrue_job(as_of date default current_date, dry_run boolean default false, batch int default 500)` (migration 0033) |
 | Command and rule | `job/accrue_time_off`, rule `R-ACCRUE-001` (`security/autonomy`), kill switch `AUTONOMY_OFF_R-ACCRUE-001` |
 | Schedule | `.github/workflows/leave-accrue.yml`, 04:23 UTC daily, from main only, or run by hand with a dry run |
-| Script | `blueprint/core/jobs/leave_accrue.sh [--dry-run] [psql connection arguments]` |
-| Writes | the due `grant`, `accrual` and `expiry` lines on `leave_ledger`, one `leave.accrued` event per employment and plan, and one `svc.leave-accrue.accrual_run` event per run |
+| Script | `blueprint/core/jobs/leave_accrue.sh [--dry-run] [psql connection arguments]`; `LEAVE_ACCRUE_BATCH` sets the batch |
+| Writes | the due `grant`, `accrual` and `expiry` lines on `leave_ledger`, one `leave.accrued` event per employment and plan, and one `svc.leave-accrue.accrual_run` event per call |
 
-What each run does:
+What each call does:
 
-1. Refuses anyone but the account's login: a person, an agent or the application gets "not a service session".
-2. Stops when a kill switch is off for everything, the rule or the command. The stop is logged as an `accrual_run`
+1. Refuses anyone but the account's login: a person, an agent or the application gets "not a service session" or no
+   execute right.
+2. Refuses unless the policy lists `job/accrue_time_off` as `rule_completed`, and unless the account is live and holds
+   the command (`core_service_gate` with no rows). Nothing is written.
+3. Stops when a kill switch is off for everything, the rule or the command. The stop is logged as an `accrual_run`
    event and nothing is posted; the run shows a warning.
-3. Counts the lines due on the run date and calls `core_service_gate('job/accrue_time_off', due, 0)`. A refusal (the
-   account expired, does not list the command, or the count is over its own or the command's ceiling) posts nothing
-   and fails the run.
-4. Posts the lines with `leave_accrue`. A line already posted is never posted twice, so a rerun or a missed day is
-   safe: the next run posts everything due up to its date.
-5. Prints one line of counts, and a warning when the account expires or its secret is due for rotation within 30 days.
+4. Takes at most `batch` employment and plan pairs with lines due, locks each one, and collects its due lines under
+   the lock, so what it counts is exactly what it posts. No call holds more than `batch` locks, and a pair with
+   nothing due is never locked, so time-off requests are not held up.
+5. Calls `core_service_gate('job/accrue_time_off', lines, 0)`. A refusal (over the account's or the command's row
+   ceiling) posts nothing and fails the run.
+6. Posts the lines. A line already posted is never posted twice, so a rerun or a missed day is safe: the next run
+   posts everything due up to its date. The result says whether more pairs are due, and the script calls again (each
+   call is its own transaction) until none are.
+7. The script prints the total, and a warning when the account expires or its secret is due for rotation within 30
+   days.
+
+A dry run counts every due line without locking, posting or checking the row ceiling.
 
 ### Setting it up on a hosted core
 
@@ -39,8 +48,8 @@ The repository is public, so none of these values are committed.
    `core_register_service_account('leave-accrue', 'Daily time-off plan lines (HR-005)', <owner person id>,
    'svc_leave_accrue', array['job/accrue_time_off'], array[]::text[], <row ceiling>, 0, current_date + 365,
    current_date + 90)`. The owner is the HR person who answers for the job. The job needs no tables: the function
-   does the writing. Set the row ceiling to about two lines per employee and plan (1 January posts the year's grant
-   and the carry-over expiry together).
+   does the writing. The row ceiling applies to one call: a batch of 500 pairs posts about 1,000 lines on 1 January (each
+   pair's grant and carry-over expiry) and up to 6,000 on a monthly plan's first run.
 3. **The secret (Phill).** In GitHub, create the environment `core-jobs`, limit it to the `main` branch, and add the
    secret `CORE_JOB_DATABASE_URL` with the login's connection string. Until it is there the workflow notes "No hosted
    core yet" and stops.

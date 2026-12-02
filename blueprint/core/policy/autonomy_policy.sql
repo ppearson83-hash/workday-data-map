@@ -2781,7 +2781,7 @@ select core_load_autonomy_policy($policy${
 "command_id": "job/accrue_time_off",
 "family": "",
 "max_amount": "0",
-"max_rows": "20000",
+"max_rows": "12000",
 "rule_id": "R-ACCRUE-001",
 "tier": "rule_completed"
 }
