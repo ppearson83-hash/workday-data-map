@@ -4,13 +4,26 @@
   "sources": {
     "workday_api_operations.csv": {
       "sha256": "568f06da8a9b469f60d8947e251a50eaa6d7bb978075293632aeb02ff6e76a98",
+      "bytes": 220352,
       "description": "Workday MCP tool catalogue (search_tools), 4,571 tools minus the student/academic segments and Core Implementation Service (1,209 tools)",
-      "export_date": "2026-12-01"
+      "export_date": "2026-12-01",
+      "builds": [
+        "data/apis.parquet"
+      ],
+      "location": "private project store (not in the repository, SEC-035)"
     },
     "workday_core_catalog.xlsx": {
       "sha256": "77ccc35d2e4e90960aaa1100e1916a651ca3472f16cac31b30cf010ed84c010b",
+      "bytes": 1969198,
       "description": "Workday Data Cloud 'Core Workday Catalog' export (workday_core.public), Sheet1, headers on row 3",
-      "export_date": "2026-12-01"
+      "export_date": "2026-12-01",
+      "builds": [
+        "data/tables.parquet",
+        "data/columns.parquet",
+        "data/relationships.parquet",
+        "data/domains.parquet"
+      ],
+      "location": "private project store (not in the repository, SEC-035)"
     }
   },
   "knowledge_bases": {
@@ -38,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "7f05ba440249fe8b44fbb7f594868bfc1cd57871859b00377d71a24dca750a12",
+      "sha256": "3c18cbaf287b114366bac363070b8639442d94b32fad6368fe48133e13de2935",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -51,9 +64,11 @@
     }
   },
   "pipeline": {
-    "code_sha256": "f8a06f5cdddd6fd845cc125e61365bf48602b9167113d8841c0a746f2d3fcfc8",
+    "code_sha256": "e31797b1cff9486b176a6445616651a7ef195d0961a8cd84254f517caa6198dc",
     "files": [
       "pipeline/run.sh",
+      "pipeline/sources.py",
+      "pipeline/source/SOURCES.json",
       "pipeline/build.py",
       "pipeline/apis.py",
       "pipeline/op_table_map.py",
@@ -251,7 +266,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "853411254fafb1566cafc8f897421f0751eb33fbfa82be6f3002d53c54bd6db5"
+      "sha256": "a01836e66e3a40b48ec87c5ba5d6709b751758c8baba3a6b7e9006faf60de914"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

@@ -567,16 +567,13 @@ def pull(config, credential, granted, reads, transport, work, record_key, log_pa
     return g.record, progress
 
 
-def put_snapshot(config, reads, work, store_root=None, remove_work=True):
-    """Put the finished extract (one JSONL per complete read, progress and the signed record) into the private
-    snapshot store, frozen until the run file's deletion date, then delete the work folder."""
-    work = Path(work)
+def write_extract(reads, work, out):
+    """One JSONL file per complete read, from the pages in the work folder, into `out` (made new, 0700). Returns the
+    files written, in read-list order."""
+    work, out = Path(work), Path(out)
     progress = json.loads((work / 'progress.json').read_text())
-    if not (work / 'pull_record.json').exists():
-        raise storemod.StoreError('the pull has not finished: run it again until it completes')
-    out = work / 'extract'
     shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(mode=0o700)
+    out.mkdir(mode=0o700, parents=True)
     files = []
     for r in reads['reads']:
         st = progress['reads'].get(r['source'], {})
@@ -590,6 +587,21 @@ def put_snapshot(config, reads, work, store_root=None, remove_work=True):
                 for row in json.loads((d / f'page-{n:05d}.json').read_text())['rows']:
                     f.write(json.dumps(row, sort_keys=True) + '\n')
         files.append(p)
+    return files
+
+
+def extract_name(source):
+    """The extract file name of a read (write_extract), so a later step finds a source's rows."""
+    return _obj_dir(Path('.'), source).name + '.jsonl'
+
+
+def put_snapshot(config, reads, work, store_root=None, remove_work=True):
+    """Put the finished extract (one JSONL per complete read, progress and the signed record) into the private
+    snapshot store, frozen until the run file's deletion date, then delete the work folder."""
+    work = Path(work)
+    if not (work / 'pull_record.json').exists():
+        raise storemod.StoreError('the pull has not finished: run it again until it completes')
+    files = write_extract(reads, work, work / 'extract')
     files += [work / 'progress.json', work / 'pull_record.json']
     days = (dt.date.fromisoformat(config['store']['delete_by']) - storemod._today()).days
     m = storemod.put(storemod.root(store_root), config['run_id'], files, days=max(days, 1), freeze_now=True,

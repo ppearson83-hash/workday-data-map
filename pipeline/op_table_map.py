@@ -99,8 +99,6 @@ def read_csv(p):
 def main(out):
     out = Path(out)
     apis = pd.read_parquet(out / 'apis.parquet')
-    assert set(apis.table_match) <= {'exact', 'partial', 'none'}, \
-        'data/apis.parquet already carries the map; run pipeline/apis.py first (pipeline/run.sh does)'
     tables = set(pd.read_parquet(out / 'tables.parquet', columns=['table_name']).table_name)
     res = keys.Resolver(data_dir=out)
 

@@ -48,6 +48,7 @@ node migrate/cli.mjs masters                      # dry run
 node migrate/cli.mjs masters --apply
 node migrate/cli.mjs history --from 2020-01 --to 2020-01 --apply
 node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
+node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node --test migrate/test/migrate.test.js
 ```
 
@@ -175,4 +176,68 @@ on one journal each refuse that journal, and a refused journal stops the period.
 run are then mapped (account map, dimension map, document numbering) exactly as on the direct route, so both
 routes give Business Central the same accounts, dates, documents, dimensions and amounts. Line memos have no
 blueprint column: they are counted in `cannot_map` and not sent. Lines with no amount are counted in
-`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`.
+
+`open-items --via staging` does it for unpaid invoices: each planned item becomes a blueprint `document`
+(`supplier_invoice` or `customer_invoice`, state `posted`) against its `party`, and Business Central is posted
+from the documents read back. The blueprint has no open-amount column, so the amount still open is staged as
+the document total; the original invoice total and payments already made are not migrated, and the report says
+so under `cannot_map`. A party is staged here by number only (no payee name is staged); its name arrives with the master data step.
+A date that is not a real calendar day is refused at staging. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+
+Staged files are byte for byte the same for the same source rows on one database; `staging/writer.py` sorts by the
+database's own text ordering, so two databases with different locales can order rows differently and give
+different sha256 values for the same rows. Compare hashes only between runs built on the same kind of database.
+
+## Checking a load field by field (INT-030)
+
+`verify` reads the source rows and the target's records and compares them field by field. It writes nothing
+and always runs on a read-only client, whatever flags it is given. For each entity (employees unless
+`--entities` says otherwise) the report counts records in the source, in the target, missing, equal on every
+compared field, with a difference, and held only by the target, then per field how many are the same, different
+or not compared. It passes only when nothing is missing, different or rejected.
+
+What is compared is what a load would write and could still correct, so `verify` and a dry run agree: a field
+the source leaves empty is not sent and so not compared (a value the target holds there is not a difference), a
+field written only on create is left alone, and a field the target does not return is not compared. After a
+load made through staging, pass `--via staging`: that route sends only the fields staging holds (no job title). The
+values are still read from the source, so text the stager cleaned (control characters) shows as a difference.
+
+To ask "is this person there?", pass `--person` with a hash of their name, never the name, because a request
+file is public. `node migrate/cli.mjs name-hash --name "Given Family"` prints the hash on your own machine and
+refuses to run in GitHub Actions. The name is matched as the source holds it and as it was sent (so a name the
+target shortened is still found), in lower case with single spaces; accents and punctuation count, so `Zoë` is
+not `Zoe`. Each person with that name is checked on their own record. The step then says how many are in the
+source, how many of those are in the target, whether every compared field is equal, and whether the target
+holds the name on some other record. A source row with that name which the load would refuse is counted apart
+(`refused_in_source`), and `keyed` says whether a key was in use, since a hash made without the key finds no one.
+
+The hash keeps a name out of plain sight; it is not secret. Without a key anyone can test a list of names
+against it, so two things hold. The answer about the person lives only inside the step, which the public log
+never prints (it shows the mode, the number of steps, the overall status and a reason code, and those are about
+the records and the request alone). And on a real tenant set `MIGRATE_NAME_KEY` in the settings and on your own machine: the hash
+is then keyed, and a name list is no use without the key. No name, number or field value appears in the report.
+
+## Target adapters (INT-029)
+
+The master data step reaches its target through five calls (`src/adapter.js`); `plan`, `apply` and `reconcile` are the ones a run uses, `capabilities` and `inspect` describe the target without changing it:
+
+| Call | What it does | Writes |
+|---|---|---|
+| `capabilities()` | what the target can take, per entity, and what it cannot hold | no |
+| `inspect()` | what the target holds now, as counts | no |
+| `plan(entity, rows)` | compares rows with the target: create, update, skip, reject | no |
+| `apply(entity, plan)` | carries out a plan | yes |
+| `reconcile(entity, keys)` | reads back and says pass or fail | no |
+
+`masters` takes an adapter (Business Central when none is given) and keeps everything else for itself: the
+extract, the staging run and its read-back check, the people scope gate, the reject rules and the stops. So a
+second target is added by writing those five calls against staged (blueprint) columns and nothing else. A test
+shows it with a made-up in-memory target: the same staged rows load into it, a second run skips every row, a row
+refused at staging never reaches its `apply`, and no worker is loaded into it without a signed-off people scope. An
+adapter missing a call is refused with `adapter_incomplete`. A target other than Business Central runs through
+staging only: on any other route the run stops with `target_needs_staging` before anything is read. The people
+scope sign-off names its recipient (`target` in the scope, Business Central when absent, and part of the signed
+scope id), so worker data stops with `people_scope_names_another_target` when the sign-off is for a different
+target. Another target is not handed worker rows even on a dry run unless the scope names it. The name is the adapter's own, so an adapter is reviewed code in this repo, never something a run file can choose; the commands pass none. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
+five calls next.

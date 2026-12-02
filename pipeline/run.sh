@@ -1,15 +1,37 @@
 #!/usr/bin/env bash
-# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from pipeline/source/, kb/snapshot/ and blueprint/.
+# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from the first-stage catalog outputs,
+# kb/snapshot/ and blueprint/. The raw exports that build the first stage are private (pipeline/sources.py, SEC-035).
 # Setup: python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock && . .venv/bin/activate
 # Check: python -m pytest
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -z "${PYTHON:-}" ] && [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python; fi
 PY="${PYTHON:-python3}"
-"$PY" pipeline/build.py pipeline/source/workday_core_catalog.xlsx data
-"$PY" pipeline/apis.py pipeline/source/workday_api_operations.csv data/tables.parquet data/apis.parquet
+# First stage (SEC-035): the raw Workday exports are not in the repository. With PIPELINE_SOURCE_DIR pointing at
+# them (the project's private store) build.py and apis.py rebuild the catalog tables; without it every later stage
+# runs from the committed data/{tables,columns,relationships,domains,apis}.parquet.
+SRC="${PIPELINE_SOURCE_DIR:-}"
+"$PY" pipeline/sources.py clean   # only SOURCES.json may sit in pipeline/source/; fail before anything is rebuilt
+state=3
+if [ -n "$SRC" ]; then
+  set +e; "$PY" pipeline/sources.py check "$SRC"; state=$?; set -e
+  # Setting PIPELINE_SOURCE_DIR means "rebuild the first stage": a wrong path is an error, not a silent skip.
+  if [ "$state" = 3 ]; then echo "PIPELINE_SOURCE_DIR=$SRC holds none of the exports named in pipeline/source/SOURCES.json" >&2; exit 1; fi
+fi
+if [ "$state" = 0 ]; then
+  "$PY" pipeline/build.py "$SRC/workday_core_catalog.xlsx" data
+  "$PY" pipeline/apis.py "$SRC/workday_api_operations.csv" data/tables.parquet data/apis.parquet
+elif [ "$state" = 3 ]; then
+  for f in tables columns relationships domains apis; do
+    [ -f "data/$f.parquet" ] || { echo "data/$f.parquet is missing and the raw exports are not here to rebuild it" >&2; exit 1; }
+  done
+  echo "first stage skipped: the raw Workday exports are private (SEC-035) and PIPELINE_SOURCE_DIR is not set; using the committed data/{tables,columns,relationships,domains,apis}.parquet"
+else
+  exit 1
+fi
 # Operation -> table links, scored and sourced (MAP-005): data/op_table_map.parquet, the data/op_unmapped.parquet
-# worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback)
+# worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback).
+# It reads only apis.parquet's own columns (name, segment, object, ...), so it runs the same with or without the first stage.
 "$PY" pipeline/op_table_map.py data
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data

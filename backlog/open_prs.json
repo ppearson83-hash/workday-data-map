@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -30,28 +24,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
  },
  {
-  "number": 219,
-  "title": "Change personal details only through events (HR-024)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
- },
- {
   "number": 220,
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
- },
- {
-  "number": 225,
-  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
- },
- {
-  "number": 227,
-  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
  },
  {
   "number": 230,
@@ -60,33 +36,33 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
  },
  {
-  "number": 231,
-  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
+  "number": 239,
+  "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
  },
  {
-  "number": 233,
-  "title": "migrate: open items through the blueprint document table (INT-029)",
+  "number": 241,
+  "title": "FIN-029..031: close Finance KB gaps (bank balance, consolidation eliminations, default approvers)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/233"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
  },
  {
-  "number": 234,
-  "title": "Agents and activity in the local viewer (ACT-005)",
+  "number": 242,
+  "title": "SEC-006: autonomy policy enforced by the database (kill switches, ceilings)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
+ },
+ {
+  "number": 255,
+  "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
+ },
+ {
+  "number": 257,
+  "title": "Coverage tab: module-level scorecard, tables on drill-down",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
- },
- {
-  "number": 235,
-  "title": "Daily snapshot: name the business process type in bp_events",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/235"
- },
- {
-  "number": 237,
-  "title": "USE-006: read the daily snapshots into the usage capture",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/237"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
  }
 ]
