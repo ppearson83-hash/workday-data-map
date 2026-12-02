@@ -64,7 +64,7 @@
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
-      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store"],
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate"],
       "paths": ["health", "backlog/health"],
       "ai": [],
       "docs": "health/README.md"
@@ -161,7 +161,7 @@
     {
       "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
       "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
       "workflows": ["pipeline"],
       "ai": [],
@@ -191,6 +191,14 @@
       "paths": ["staging"],
       "ai": [],
       "docs": "staging"
+    },
+    {
+      "id": "tenant_access", "layer": "foundation", "section": "platform", "name": "Tenant access layer", "backlog": "tenant-health", "status": "in_review", "pr": 203,
+      "summary": "The one place that holds the read-only rules for reading a Workday system, and the Python path that sends each read through the pull gate with a signed pull record.",
+      "does": ["One rules file for WQL, REST GET, SOAP Get_ and report reads, checked by the live MCP and by Python", "Health checks read a Workday system only through it, through the pull gate", "Adoption note for the modules that still have their own client"],
+      "paths": ["tenant_access"],
+      "ai": [],
+      "docs": "tenant_access/ADOPTION.md"
     },
     {
       "id": "wd_public", "layer": "external", "name": "Workday catalogue and docs", "kind": "external",
@@ -245,6 +253,9 @@
     }
   ],
   "edges": [
+    { "from": "health", "to": "tenant_access", "label": "live reads, gated" },
+    { "from": "live_mcp", "to": "tenant_access", "label": "shared read-only rules" },
+    { "from": "tenant_access", "to": "wd_system", "label": "GET and SOAP Get_ only, signed pull record" },
     { "from": "users", "to": "explorer", "label": "browse, SQL" },
     { "from": "users", "to": "health", "label": "private /health page, own Workday sign-in" },
     { "from": "agents", "to": "map_mcp", "label": "MCP tools, no sign-in" },
