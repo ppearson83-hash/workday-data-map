@@ -1,0 +1,125 @@
+{
+  "table": "job_profile",
+  "data_source": "allJobProfiles",
+  "fields": [
+    "ID",
+    "jobProfileName",
+    "managementLevel",
+    "jobFamily",
+    "jobExempt",
+    "inactive",
+    "createdEffectiveDate"
+  ],
+  "rows": [
+    {
+      "ID": "Chief_Executive_Officer",
+      "jobProfileName": "Chief Executive Officer",
+      "managementLevel": "2 Chief Executive Officer",
+      "jobFamily": [
+        "Executive Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Chief_Information_Officer",
+      "jobProfileName": "Chief Information Officer",
+      "managementLevel": "3 Executive Vice President",
+      "jobFamily": [
+        "Executive Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Chief_Financial_Officer",
+      "jobProfileName": "Chief Financial Officer",
+      "managementLevel": "3 Executive Vice President",
+      "jobFamily": [
+        "Executive Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Chief_Operating_Officer",
+      "jobProfileName": "Chief Operating Officer",
+      "managementLevel": "3 Executive Vice President",
+      "jobFamily": [
+        "Executive Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "General_Counsel",
+      "jobProfileName": "General Counsel",
+      "managementLevel": "4 Vice President",
+      "jobFamily": [
+        "FA-Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Chief_Human_Resources_Officer",
+      "jobProfileName": "Chief Human Resources Officer",
+      "managementLevel": "3 Executive Vice President",
+      "jobFamily": [
+        "Executive Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Director_Employee_Benefits",
+      "jobProfileName": "Director, Employee Benefits",
+      "managementLevel": "5 Director",
+      "jobFamily": [
+        "HR-Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Director_Payroll_Operations",
+      "jobProfileName": "Director, Payroll Operations",
+      "managementLevel": "5 Director",
+      "jobFamily": [
+        "HR-Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Director_Recruiting_Services",
+      "jobProfileName": "Director, Recruiting Services",
+      "managementLevel": "5 Director",
+      "jobFamily": [
+        "HR-Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    },
+    {
+      "ID": "Director_Workforce_Planning",
+      "jobProfileName": "Director, Workforce Planning",
+      "managementLevel": "5 Director",
+      "jobFamily": [
+        "HR-Management"
+      ],
+      "jobExempt": true,
+      "inactive": false,
+      "createdEffectiveDate": "2000-01-01"
+    }
+  ]
+}

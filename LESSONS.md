@@ -37,6 +37,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+## Tenant samples (kb/samples/)
+- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
+- The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
+- SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
@@ -97,7 +103,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
 ## Smoke tests (Playwright)
 - Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
-- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs with E2E_CDN_DIR=vendor/duckdb-build (after npm ci there): only the .wasm still comes from jsDelivr (SEC-013).
 - Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
 - Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
 - The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
@@ -125,6 +131,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - FORCE row-level security also binds the table owner, which breaks security-definer functions owned by a non-bypass role (org_closure_rebuild); force it only on person tables, and run migrations and seed as a BYPASSRLS role.
 - To check a privilege test catches a regression, run the suite without the migration once (14 tests failed, as they should).
 - The core tests' own superuser bypasses RLS; to test as an app user, create a LOGIN role granted core_app in a fixture and `set role` to it.
+
+## Core access policies (SEC-005)
+- Two policies that read each other's tables (bp_instance and bp_task) recurse forever; put the cross-table check in one security definer function.
+- INSERT ... RETURNING needs a SELECT policy too; an insert-only policy (outbox) must be written without RETURNING.
+- Policies `to core_app` apply to every member role, so Supabase's authenticated just needs `grant core_app to authenticated`.
+- Functions are executable by PUBLIC by default; revoke it on every security definer helper and grant core_app explicitly.
+- Write the leak suite's expected matrix by hand in the test, not from the role tables, and mutate one grant once to see it fail.
+- The HR area schema had its own role_assignment; core now owns security tables, so area schemas must not redefine them (blueprint/check catches it).
 
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
@@ -162,6 +176,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Map tab (macro to micro visual)
+- One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
+- A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
+- DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
+- Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
 ## Shared design system (AI-030, 2026-12-02)
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
@@ -205,6 +224,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
 
+## Owner decision pack (AI-029, 2026-12-02)
+- Transitive "blocks" counts are only as good as depends_on: a loop of more than 50 items made most decisions look like they blocked about 90 items until the backlog thread broke it; build_backlog.py now fails on any new loop.
+- Owner questions are plain strings with no ids, so the register matches each one by area and opening words and keeps the full text. Questions can be reordered or, once taken, removed; a reworded opening fails the build instead of pairing with the wrong default.
+- A check that reads git history needs `fetch-depth: 0` in CI, or it sees only HEAD.
+
 ## Locking down the anonymous map MCP (SEC-017)
 
 - Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
@@ -218,6 +242,33 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+- Workers static assets cap a file at 25 MiB, so DuckDB's 35 MB .wasm can't be self-hosted there: keep it on jsDelivr at a pinned URL and check its sha256 in the page before use. The module and worker are small enough to self-host (vendor/duckdb).
+- Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
+- In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
+
+## GitHub Actions minutes ran out (2026-12-02)
+
+- A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
+- When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Checks came back about six hours later, once the account owner fixed billing. Item AI-031 is the lasting fix.
+- Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
+
+## Keeping real people out of sample files (SEC-022)
+
+- Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
+- A report about personal data should give the rule, the place and the length, never a masked value: even two letters plus the last one narrow a name down.
+- A header line can look like CSV and match a key pattern ("date of birth" in prose). Only treat text as a table when it has at least one data row.
+- Scrubbing replaces values with placeholder names; add the placeholder words to the allow list, or the second scan flags them.
+- Test a personal-data detector on the shapes real files come in, not the shape you wrote it for: one name column, Workday descriptors, US and month-name dates, JSON Lines, a byte-order mark, title lines above a CSV header, values used as JSON keys.
+- Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
+- Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.
+
+## The write contract and conformance kit (AI-002)
+- The shared core, the HR, PSA and Finance schemas and the seed all load in PGlite 0.5 in about three seconds, with btree_gist and pgcrypto from its contrib set. There is no pgvector build, so the HR embedding column loads as `real[]`. Build once, `dumpDataDir`, then restore a fresh copy per check in about half a second.
+- The PSA schema prepends `psa` to the session search_path, so anything loaded after it in the same session lands in schema psa. Reset the search_path after loading PSA, and look up columns with `to_regclass` rather than `current_schema()`.
+- Bind the dry-run token to the person, the agent, the input and a hash of the diff and everything the plan read. Then one recheck at submit catches stale data, a swapped input and a borrowed token. Making the token single-use is what stops a retry under a fresh key from double-writing.
+- A rule decides only between "yes" and "route to a named person". Keep the domain writes out of the rule, so a refusal can never be completed by a rule, and have the kit scan every written row for adverse statuses and events.
+- As with AI-027, prove the kit can fail. Wrap the reference server to break one clause at a time (trust the caller's via_agent, drop requires_approval, ignore the key, write in a dry-run, skip the stale check), and test that the matching check fails.
 
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
@@ -225,6 +276,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+- gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
 - An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.
@@ -239,3 +291,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Fork pull requests never get repository secrets, so tenant, Business Central, Cloudflare and Anthropic secrets must stay on push-only or main-only (environment) jobs. Never add `pull_request_target` to a workflow that checks out PR code.
 - In a public repo, Actions logs and artifacts are readable by anyone. Tenant captures (workflow `capture`) and migrate outputs land in artifacts: copy them to the private project store and delete the artifact straight away, and never print tenant rows in a log.
 - The cloud sandbox proxy refuses repository settings writes and artifact blob downloads. Change visibility in the owner's Chrome; GitHub then asks for a sudo check (GitHub Mobile), which only the owner can approve.
+## Process map (L1 to L5 swimlanes)
+- Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
+- Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
+- Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.

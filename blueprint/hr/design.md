@@ -326,6 +326,7 @@ Use stable `public_id`s (`P-`, `E-`, `POS-`, `REQ-`) and internal UUIDs. Workday
 
 ## 6. Security
 
+- **Built in the shared core (SEC-005).** The tables and policies below now live in `blueprint/core/migrations/0009_access_policies.sql` as `role_assignment` (on positions), `role_class_grant` and `sensitivity_class`; this section is the design they came from.
 - **Roles plus scope plus sensitivity.** `role_assignment` gives a role with a scope (`self`, `org_subtree` anchored at an `org_unit`, `all`, `requisition`). `role_grant` gives each role a set of `(sensitivity_class, read|write)` pairs. The classes are: `public`, `internal`, `contact`, `employment`, `compensation`, `bank`, `gov_id`, `special_category`. The role set is the one in `security-model.md` §5.
 - **RLS enforces rows, and the table split enforces fields.** For example:
 

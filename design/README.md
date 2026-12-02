@@ -73,6 +73,7 @@ Read `design/dist/tokens.json`: `modes.light` and `modes.dark` hold the colours,
 | `meter({ value, max, color })` | Coverage or progress |
 | `badge(status, label)` | Status with icon and label |
 | `dataTable({ columns, rows })` | Plain tables; every chart also has one behind "Show as table" |
+| `insightNode(document, …)`, `checkRowNode`, `badgeNode` | The same as DOM nodes, for pages where `innerHTML` is not allowed |
 | `legend`, `sparkline`, `fmt`, `esc` | Building blocks |
 
 Every chart mark carries a tooltip (`data-tip` and `<title>`), every chart with two or more series has a legend, and every chart has a table view.

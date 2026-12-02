@@ -1,4 +1,6 @@
-import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
+// SEC-013: DuckDB-WASM's module and worker are self-hosted (vendor/duckdb, built by vendor/duckdb-build). The .wasm is too
+// big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
+import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
 
 const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 const AREA_BLURB = {
@@ -31,28 +33,29 @@ async function q(sql, params) {
 
 async function init() {
   const t0 = performance.now();
-  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'}));
-  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), new Worker(workerUrl));
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  URL.revokeObjectURL(workerUrl);
+  const man = await (await fetch('vendor/duckdb/manifest.json')).json();
+  const wasm = await (await fetch(man.wasm.url)).arrayBuffer();
+  const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', wasm))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (got !== man.wasm.sha256) throw new Error(`DuckDB wasm failed its integrity check (sha256 ${got}, expected ${man.wasm.sha256})`);
+  const wasmUrl = URL.createObjectURL(new Blob([wasm], {type: 'application/wasm'}));
+  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING),
+                                    new Worker(new URL('vendor/duckdb/duckdb-browser-eh.worker.js', location.href)));
+  await db.instantiate(wasmUrl);
+  URL.revokeObjectURL(wasmUrl);
   conn = await db.connect();
   const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks'};
-  let mode = 'Parquet';
-  try {
-    for (const f of Object.values(files)) await db.registerFileURL(`${f}.parquet`, new URL(`data/${f}.parquet`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
-    for (const [t, f] of Object.entries(files)) await conn.query(`create table ${t} as select * from read_parquet('${f}.parquet')`);
-  } catch (e) {
-    // Parquet support is a DuckDB extension fetched from extensions.duckdb.org; if that host is blocked, fall back to Arrow IPC.
-    console.warn('Parquet load failed, using Arrow fallback:', e.message);
-    mode = 'Arrow';
-    for (const t of Object.keys(files)) await conn.query(`drop table if exists ${t}`).catch(() => {});
-    for (const [t, f] of Object.entries(files)) {
-      const buf = new Uint8Array(await (await fetch(`data/${f}.arrow`)).arrayBuffer());
-      await conn.insertArrowFromIPCStream(buf, {name: t});
-    }
+  // SEC-013: load Arrow IPC, which DuckDB reads natively. Parquet needs an extension downloaded at run time from
+  // extensions.duckdb.org, which the Content-Security-Policy no longer allows.
+  const mode = 'Arrow';
+  await conn.query(`set autoinstall_known_extensions = false`).catch(() => {});
+  for (const [t, f] of Object.entries(files)) {
+    const buf = new Uint8Array(await (await fetch(`data/${f}.arrow`)).arrayBuffer());
+    await conn.insertArrowFromIPCStream(buf, {name: t});
   }
   window.HAS_API = true;
+  // Demo-tenant example rows live in kb/samples/ (private repo only). The public site never serves kb/,
+  // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
+  try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
   await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint()]);
@@ -70,6 +73,7 @@ function route() {
   const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
   const view = v || 'overview';
   show(view);
+  if (view === 'map' && conn) import('./map.js').then(m => m.openMap(q, arg));
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
   if (view === 'health' && arg) openCheck(arg);
@@ -137,6 +141,7 @@ async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
   if (!m) { $('#tdetail').innerHTML = `<p>Unknown table ${esc(t)}</p>`; return; }
+  if (tabState === 'sample' && !window.SAMPLES?.tables?.[t]) tabState = 'columns';
   const procCount = (await q(`select count(distinct bp_id)::int n from proc_tbl where table_name = ?`, [t]))[0].n;
   const apiCount = window.HAS_API ? (await q(`select count(*) n from api where list_contains(tables, ?)`, [t]))[0].n : 0;
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
@@ -146,6 +151,7 @@ async function openTable(t) {
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
       <button data-k="out">Points to</button><button data-k="in">Referenced by</button>
       <button data-k="proc">Processes (${procCount})</button>
+      ${window.SAMPLES?.tables?.[t] ? `<button data-k="sample">Examples (${window.SAMPLES.tables[t].rows})</button>` : ''}
       ${window.HAS_API ? `<button data-k="api">APIs (${apiCount})</button>` : ''}
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
@@ -166,6 +172,12 @@ async function renderTab(t) {
       ? await q(`select to_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(to_area) area from rel where from_table = ? group by 1 order by 1`, [t])
       : await q(`select from_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(from_area) area from rel where to_table = ? group by 1 order by 1`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {table_name: tableLink})}</div>`;
+  } else if (tabState === 'sample') {
+    const meta = window.SAMPLES?.tables?.[t];
+    let d = null; try { d = await (await fetch(`kb/samples/${encodeURIComponent(t)}.json`)).json(); } catch {}
+    if (!d || !d.rows?.length) { el.innerHTML = '<p class="desc">No example rows.</p>'; return; }
+    const rows = d.rows.map(r => Object.fromEntries((d.fields || Object.keys(r)).map(f => [f, typeof r[f] === 'object' && r[f] !== null ? JSON.stringify(r[f]) : r[f]])));
+    el.innerHTML = `<p class="desc">${rows.length} example rows (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
   } else if (tabState === 'proc') {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
@@ -181,7 +193,7 @@ async function egoGraph(t) {
   const inn = await q(`select r.from_table n, any_value(r.from_area) a, max(coalesce(tb.inbound,0)) w from rel r left join tbl tb on tb.table_name=r.from_table where r.to_table=? and r.from_table<>? group by 1 order by w desc limit 24`, [t,t]);
   const [me] = await q(`select area from tbl where table_name=?`, [t]);
   const W = 900, rowH = 22, H = Math.max(160, Math.max(out.length, inn.length) * rowH + 40), cx = W/2, cy = H/2;
-  const node = (x, y, n, a, anchor) => `<g style="cursor:pointer" onclick="location.hash='tables/${encodeURIComponent(n)}'"><circle cx="${x}" cy="${y}" r="5" fill="${AREA_COLOR[a]||'var(--muted)'}"/><text x="${x + (anchor==='end'?-9:9)}" y="${y+4}" text-anchor="${anchor}">${esc(n)}</text></g>`;
+  const node = (x, y, n, a, anchor) => `<a href="#tables/${encodeURIComponent(n)}"><g style="cursor:pointer"><circle cx="${x}" cy="${y}" r="5" fill="${AREA_COLOR[a]||'var(--muted)'}"/><text x="${x + (anchor==='end'?-9:9)}" y="${y+4}" text-anchor="${anchor}">${esc(n)}</text></g></a>`;
   const col = (arr, x, anchor) => arr.map((r,i) => { const y = 20 + (i + 0.5) * ((H-40)/arr.length); return `<path d="M${x},${y} C${(x+cx)/2},${y} ${(x+cx)/2},${cy} ${cx},${cy}" stroke="var(--line)" fill="none"/>` + node(x, y, r.n, r.a, anchor); }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Relationship map for ${esc(t)}">${col(inn, 230, 'end')}${col(out, W-230, 'start')}
     <circle cx="${cx}" cy="${cy}" r="9" fill="${AREA_COLOR[me?.area]||'var(--accent)'}"/><text x="${cx}" y="${cy-14}" text-anchor="middle" style="font-weight:700">${esc(t)}</text></svg>`;
@@ -257,7 +269,7 @@ async function openProcess(bp) {
     ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
     : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
   $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
-    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)}</div>
+    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)} · <a href="#flows/bp:${encodeURIComponent(p.bp_id)}">Open swimlane (L4) ›</a></div>
     <p>${esc(p.purpose)}</p>
     <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink})}</div>
