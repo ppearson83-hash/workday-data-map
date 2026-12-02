@@ -89,6 +89,44 @@ def test_ready_export(tmp_path):
     r = by_id(rep)
     assert rep["categories_can_be_formed"] and r["JA-01"]["status"] == "computable"
     assert rep["categories"] == 4 and rep["categories_reportable"] == 0  # 3 women, 3 men each: too few
-    assert r["PE-04"]["blocking"] == {"requisitions without a pay range": 1}
+    assert r["PE-04"]["blocking"]["requisitions without a pay range"] == 1
     html = report.render_html(rep)
     assert "Why it matters" in html and "<svg" in html
+
+
+def write(tmp, name, text):
+    p = tmp / name
+    p.write_bytes(text.encode("utf-8"))
+    return p
+
+
+def test_review_edge_cases(tmp_path):
+    import hashlib, pytest
+    hdr = "Employee ID,Name,Gender,Job Profile,Job Family,Compensation Grade,Management Level,Base Pay\n"
+    rows = [f"E{i},Zürich Łukasz {i},{'W' if i % 2 else 'Mann'},Analyst,Fin,G3,IC,{50000 + i}\n" for i in range(10)]
+    rows.append("E10,Solo Chief,Q,Chief Executive Officer,Exec,,Exec,300000\n")  # unrecognised gender, 1-holder profile
+    out = tmp_path / "o"
+    rep, man = readiness.run(write(tmp_path, "w.csv", hdr + "".join(rows)), out, run_date="2026-12-02")
+    r = by_id(rep)
+    assert rep["workers"] == 11  # Workday-style headers are understood
+    assert r["PE-01"]["blocking"]["workers missing gender"] == 1  # 'Q' blocks; 'W' and 'Mann' are read
+    assert r["JA-01"]["incomplete_profiles"] == [] and r["JA-01"]["incomplete_profiles_unnamed"] == 1
+    shared = (out / "readiness.json").read_text(encoding="utf-8") + report.render_md(rep, man) + report.render_html(rep, man)
+    assert "Chief Executive" not in shared and "Solo" not in shared
+    assert hashlib.sha256((out / "frozen_workers.csv").read_bytes()).hexdigest() == man["content_sha256"]
+    assert "Solo Chief" in (out / "hr_only_blockers.csv").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit):
+        readiness.run(write(tmp_path, "d.csv", "id,gender\nW1,F\nW1,M\n"), tmp_path / "d")
+    reqs = write(tmp_path, "r.csv", "requisition_id,location,range_min,range_max\n")
+    rep2, man2 = readiness.run(export(tmp_path), tmp_path / "r", reqs_path=reqs, run_date="2026-12-02")
+    assert by_id(rep2)["PE-04"]["status"] == "blocked" and by_id(rep2)["PE-04"]["not_in_export"] == []
+    assert "requisitions" in man2["other_inputs_sha256"]
+
+
+def test_profile_incomplete_on_any_holder(tmp_path):
+    p = write(tmp_path, "w.csv", "id,gender,job_profile,job_family,grade,mlevel\nW1,F,P,Fam,G1,IC\nW2,M,P,Fam,,IC\n")
+    r = by_id(readiness.run(p, tmp_path / "o", run_date="2026-12-02")[0])
+    assert r["JA-01"]["status"] == "blocked" and r["PE-03"]["status"] == "blocked"
+    q = write(tmp_path, "n.csv", "id,gender,grade\nW1,F,G1\n")
+    r = by_id(readiness.run(q, tmp_path / "n", run_date="2026-12-02")[0])
+    assert r["JA-01"]["status"] == "blocked" and r["JA-01"]["not_in_export"] == ["job_profile"]

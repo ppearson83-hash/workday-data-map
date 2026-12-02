@@ -66,8 +66,8 @@ def render_md(res, man=None):
         out += ["", f"### {r['id']}: {r['title']}", "", f"**Status:** {LABEL[r['status']]}. {blockers_text(r)}", "",
                 f"**Why it matters:** {r['why_it_matters']}", "", f"**What to do:** {r['fix_hint']}", "",
                 f"*Needs:* {needs(r)}. *Article:* {r['article']}."]
-        if r.get("incomplete_profiles"):
-            out.append(f"\nIncomplete job profiles: {', '.join(r['incomplete_profiles'])}.")
+        if r.get("incomplete_profiles") or r.get("incomplete_profiles_unnamed"):
+            out.append(f"\n{profiles_text(r)}")
     out += ["", "## Field coverage", "", "| Field | Workday source | In export | Workers missing |", "|---|---|---|---|"]
     out += [f"| {f['label']} | {f['source']} | {'yes' if f['in_export'] else 'no'} | "
             f"{'' if f['missing'] is None else f['missing']} |" for f in res["fields"]]
@@ -114,6 +114,14 @@ def coverage_bars(res):
     return "".join(rows)
 
 
+def profiles_text(r):
+    named, more = r.get("incomplete_profiles", []), r.get("incomplete_profiles_unnamed", 0)
+    t = ("Incomplete job profiles: " + ", ".join(named) + ".") if named else ""
+    if more:
+        t += f" {more} more held by fewer than 5 workers are not named here; the HR-only file lists their holders."
+    return t.strip()
+
+
 def needs(r):
     return ", ".join(dict.fromkeys(r["needs"] + r["pay_components"] + r.get("requisition_fields", []))) or "a requisitions export"
 
@@ -124,8 +132,8 @@ def card(r):
     bars = "".join(f'<div class="score-row"><span style="font-size:13px">{e(k)}</span><div style="height:10px;background:var(--track);'
                    f'border-radius:3px;overflow:hidden"><div style="height:100%;width:{min(v / pop, 1) * 100:.1f}%;background:var(--critical)"></div>'
                    f'</div><span class="muted" style="font-size:13px">{v} of {pop}</span></div>' for k, v in counts)  # noqa: E501
-    prof = (f'<details><summary>{len(r["incomplete_profiles"])} incomplete job profiles</summary><p>'
-            f'{e(", ".join(r["incomplete_profiles"]))}</p></details>') if r.get("incomplete_profiles") else ""
+    n_inc = len(r.get("incomplete_profiles", [])) + r.get("incomplete_profiles_unnamed", 0)
+    prof = (f'<details><summary>{n_inc} incomplete job profiles</summary><p>{e(profiles_text(r))}</p></details>') if n_inc else ""
     return (f'<article class="card"><header><div><h3>{e(r["id"])}: {e(r["title"])}</h3>'
             f'<p class="sub" style="font-size:13px">{e(r["article"])} · needs {e(needs(r))}</p></div>'
             f'<span class="pill"><span class="dot" style="background:{COLOR[r["status"]]}">{GLYPH[r["status"]]}</span>{LABEL[r["status"]]}</span></header>'

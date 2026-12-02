@@ -4,53 +4,191 @@
  "law": "Directive (EU) 2023/970 (pay transparency). Transposition was due 7 June 2026. Employers with 150+ workers report on calendar year 2026 by 7 June 2027 (Art. 9(2)); 100-149 workers first report by 7 June 2031. National laws can add duties or bring dates forward: confirm against the law of each country you employ in.",
  "categories": {
   "definition": "A worker category groups work of equal value (Art. 4(4)): skills, effort, responsibility and working conditions. Until a job evaluation defines them, this tool uses compensation grade x job family as the proxy.",
-  "fields": ["grade", "job_family"]
+  "fields": [
+   "grade",
+   "job_family"
+  ]
  },
  "fields": {
-  "id": {"label": "Worker id", "workday": "Worker > Employee ID (WQL allWorkers: employeeID)", "required_for": ["all"]},
-  "gender": {"label": "Gender", "workday": "Worker > Gender (WQL allWorkers: gender)", "article": "Art. 9(1)"},
-  "job_profile": {"label": "Job profile", "workday": "Worker > Job Profile (WQL allWorkers: jobProfile)", "article": "Art. 4(4)"},
-  "job_family": {"label": "Job family", "workday": "Job Profile > Job Family (SOAP Get_Job_Profiles)", "article": "Art. 4(4)"},
-  "grade": {"label": "Compensation grade", "workday": "Worker > Compensation Grade (WQL allWorkers)", "article": "Art. 4(4)"},
-  "mlevel": {"label": "Management level", "workday": "Job Profile > Management Level (SOAP Get_Job_Profiles)", "article": "Art. 4(4)"},
-  "location": {"label": "Location and country", "workday": "Worker > Location (WQL allWorkers: location)", "article": "Art. 9 (report per employer and country)"},
-  "fte": {"label": "FTE / scheduled hours", "workday": "Position > FTE (WQL allWorkers)", "article": "Art. 3(1)(c) gross hourly pay"},
-  "hire_date": {"label": "Hire date", "workday": "Worker > Hire Date (WQL allWorkers: hireDate)", "article": "Art. 10 objective factors"},
-  "base_pay": {"label": "Base pay, annualised", "workday": "Worker > Total Base Pay Annualized (WQL allWorkers)", "article": "Art. 3(1)(a) pay", "component": "basic"},
-  "bonus": {"label": "Bonus and variable pay paid in 2026", "workday": "Payroll results or One-Time Payment events for 2026 (SOAP Get_Payroll_Results / report on One-Time Payments)", "article": "Art. 9(1)(b),(d),(e)", "component": "variable"},
-  "allowances": {"label": "Allowances paid in 2026", "workday": "Allowance plan assignments and payroll earnings (SOAP Get_Workers compensation section)", "article": "Art. 3(1)(a) complementary components", "component": "complementary"},
-  "benefits_in_kind": {"label": "Benefits in kind (cash value)", "workday": "Payroll earnings coded as benefit in kind, e.g. company car (SOAP Get_Payroll_Results); confirm the earning codes in the tenant", "article": "Art. 3(1)(a) in kind", "component": "in_kind"}
+  "id": {
+   "label": "Worker id",
+   "workday": "Worker > Employee ID (WQL allWorkers: employeeID)",
+   "required_for": [
+    "all"
+   ]
+  },
+  "gender": {
+   "label": "Gender",
+   "workday": "Worker > Gender (WQL allWorkers: gender)",
+   "article": "Art. 9(1)"
+  },
+  "job_profile": {
+   "label": "Job profile",
+   "workday": "Worker > Job Profile (WQL allWorkers: jobProfile)",
+   "article": "Art. 4(4)"
+  },
+  "job_family": {
+   "label": "Job family",
+   "workday": "Job Profile > Job Family (SOAP Get_Job_Profiles)",
+   "article": "Art. 4(4)"
+  },
+  "grade": {
+   "label": "Compensation grade",
+   "workday": "Worker > Compensation Grade (WQL allWorkers)",
+   "article": "Art. 4(4)"
+  },
+  "mlevel": {
+   "label": "Management level",
+   "workday": "Job Profile > Management Level (SOAP Get_Job_Profiles)",
+   "article": "Art. 4(4)"
+  },
+  "location": {
+   "label": "Location and country",
+   "workday": "Worker > Location (WQL allWorkers: location)",
+   "article": "Art. 9 (report per employer and country)"
+  },
+  "fte": {
+   "label": "FTE / scheduled hours",
+   "workday": "Position > FTE (WQL allWorkers)",
+   "article": "Art. 3(1)(c) gross hourly pay"
+  },
+  "hire_date": {
+   "label": "Hire date",
+   "workday": "Worker > Hire Date (WQL allWorkers: hireDate)",
+   "article": "Art. 10 objective factors"
+  },
+  "base_pay": {
+   "label": "Base pay, annualised",
+   "workday": "Worker > Total Base Pay Annualized (WQL allWorkers)",
+   "article": "Art. 3(1)(a) pay",
+   "component": "basic"
+  },
+  "bonus": {
+   "label": "Bonus and variable pay paid in 2026",
+   "workday": "Payroll results or One-Time Payment events for 2026 (SOAP Get_Payroll_Results / report on One-Time Payments)",
+   "article": "Art. 9(1)(b),(d),(e)",
+   "component": "variable"
+  },
+  "allowances": {
+   "label": "Allowances paid in 2026",
+   "workday": "Allowance plan assignments and payroll earnings (SOAP Get_Workers compensation section)",
+   "article": "Art. 3(1)(a) complementary components",
+   "component": "complementary"
+  },
+  "benefits_in_kind": {
+   "label": "Benefits in kind (cash value)",
+   "workday": "Payroll earnings coded as benefit in kind, e.g. company car (SOAP Get_Payroll_Results); confirm the earning codes in the tenant",
+   "article": "Art. 3(1)(a) in kind",
+   "component": "in_kind"
+  }
  },
  "checks": [
-  {"id": "PE-03", "order": 1, "title": "Worker categories of equal value can be formed",
-   "needs": ["job_profile", "job_family", "grade", "mlevel"], "pay_components": [],
+  {
+   "id": "PE-03",
+   "order": 1,
+   "title": "Worker categories of equal value can be formed",
+   "needs": [
+    "job_profile",
+    "job_family",
+    "grade",
+    "mlevel"
+   ],
+   "pay_components": [],
    "article": "Art. 4(4), Art. 9(1)(g)",
    "why_it_matters": "Every gap the directive asks for is reported by category of equal value. If workers cannot be placed in a category, the category indicators and any joint pay assessment cannot be produced at all.",
-   "fix_hint": "Give every job profile a family, grade and management level, and every worker a job profile, before 31 December; then agree the categories with a job evaluation."},
-  {"id": "JA-01", "order": 2, "title": "Job profiles complete enough to drive categories",
-   "needs": ["job_profile", "job_family", "grade", "mlevel"], "pay_components": [], "per": "profile",
+   "fix_hint": "Give every job profile a family, grade and management level, and every worker a job profile, before 31 December; then agree the categories with a job evaluation."
+  },
+  {
+   "id": "JA-01",
+   "order": 2,
+   "title": "Job profiles complete enough to drive categories",
+   "needs": [
+    "job_profile",
+    "job_family",
+    "grade",
+    "mlevel"
+   ],
+   "pay_components": [],
+   "per": "profile",
    "article": "Art. 4(4)",
    "why_it_matters": "Categories are built from job profiles. A profile with no family, grade or level puts every worker who holds it outside any category.",
-   "fix_hint": "Complete the listed profiles in Workday (Edit Job Profile) and retire single-use ones into generic profiles."},
-  {"id": "PE-01", "order": 3, "title": "Unadjusted gender pay gap: mean, median, quartiles and variable pay",
-   "needs": ["gender", "base_pay", "fte"], "pay_components": ["base_pay", "bonus", "allowances", "benefits_in_kind"],
+   "fix_hint": "Complete the listed profiles in Workday (Edit Job Profile) and retire single-use ones into generic profiles."
+  },
+  {
+   "id": "PE-01",
+   "order": 3,
+   "title": "Unadjusted gender pay gap: mean, median, quartiles and variable pay",
+   "needs": [
+    "gender",
+    "base_pay",
+    "fte"
+   ],
+   "pay_components": [
+    "base_pay",
+    "bonus",
+    "allowances",
+    "benefits_in_kind"
+   ],
    "article": "Art. 9(1)(a)-(f)",
    "why_it_matters": "These indicators are the public report. Variable pay and benefits count as pay, so a missing component makes the published gap wrong, and the 2026 values cannot be rebuilt after the year closes.",
-   "fix_hint": "Make sure every worker has gender, FTE and base pay, and that 2026 bonus, allowance and benefit-in-kind amounts are captured per worker before year end."},
-  {"id": "PE-02", "order": 4, "title": "Gap by worker category (and the 5% joint assessment trigger)",
-   "needs": ["gender", "base_pay", "fte", "job_family", "grade"], "pay_components": ["base_pay", "bonus", "allowances", "benefits_in_kind"],
+   "fix_hint": "Make sure every worker has gender, FTE and base pay, and that 2026 bonus, allowance and benefit-in-kind amounts are captured per worker before year end. Write 0 where nothing was paid: a blank amount counts as missing."
+  },
+  {
+   "id": "PE-02",
+   "order": 4,
+   "title": "Gap by worker category (and the 5% joint assessment trigger)",
+   "needs": [
+    "gender",
+    "base_pay",
+    "fte",
+    "job_family",
+    "grade"
+   ],
+   "pay_components": [
+    "base_pay",
+    "bonus",
+    "allowances",
+    "benefits_in_kind"
+   ],
    "article": "Art. 9(1)(g), Art. 10",
    "why_it_matters": "A gap of 5% or more in any category that you cannot justify by objective, gender-neutral criteria triggers a joint pay assessment with worker representatives.",
-   "fix_hint": "Fix categories first (PE-03), then capture every pay component per worker."},
-  {"id": "PE-04", "order": 5, "title": "Pay range shown to candidates",
-   "needs": [], "pay_components": [], "file": "requisitions", "requisition_fields": ["requisition_id", "location", "range_min", "range_max"],
+   "fix_hint": "Fix categories first (PE-03), then capture every pay component per worker."
+  },
+  {
+   "id": "PE-04",
+   "order": 5,
+   "title": "Pay range shown to candidates",
+   "needs": [],
+   "pay_components": [],
+   "file": "requisitions",
+   "requisition_fields": [
+    "requisition_id",
+    "location",
+    "range_min",
+    "range_max"
+   ],
    "article": "Art. 5(1)",
    "why_it_matters": "Candidates must get the initial pay or its range before the interview. Postings without a range are a compliance breach from the day the national law applies.",
-   "fix_hint": "Export open requisitions with location and compensation range, and add a range to every posting in a covered country."},
-  {"id": "PE-05", "order": 6, "title": "Remediation cost for unexplained gaps",
-   "needs": ["gender", "base_pay", "fte", "job_family", "grade", "hire_date"], "pay_components": ["base_pay"],
+   "fix_hint": "Export open requisitions with location and compensation range, and add a range to every posting in a covered country."
+  },
+  {
+   "id": "PE-05",
+   "order": 6,
+   "title": "Remediation cost for unexplained gaps",
+   "needs": [
+    "gender",
+    "base_pay",
+    "fte",
+    "job_family",
+    "grade",
+    "hire_date"
+   ],
+   "pay_components": [
+    "base_pay"
+   ],
    "article": "Art. 10(2)(e)",
    "why_it_matters": "A joint pay assessment must include remediation measures. Knowing the cost range before the report is published turns a surprise into a budget line.",
-   "fix_hint": "Complete PE-02 inputs and hire dates; then run the people pack's adjusted gap to size remediation."}
+   "fix_hint": "Complete PE-02 inputs and hire dates; then run the people pack's adjusted gap to size remediation."
+  }
  ]
 }

@@ -49,7 +49,7 @@ Incomplete job profiles: Analyst II.
 
 **Why it matters:** These indicators are the public report. Variable pay and benefits count as pay, so a missing component makes the published gap wrong, and the 2026 values cannot be rebuilt after the year closes.
 
-**What to do:** Make sure every worker has gender, FTE and base pay, and that 2026 bonus, allowance and benefit-in-kind amounts are captured per worker before year end.
+**What to do:** Make sure every worker has gender, FTE and base pay, and that 2026 bonus, allowance and benefit-in-kind amounts are captured per worker before year end. Write 0 where nothing was paid: a blank amount counts as missing.
 
 *Needs:* gender, base_pay, fte, bonus, allowances, benefits_in_kind. *Article:* Art. 9(1)(a)-(f).
 
@@ -103,7 +103,7 @@ Incomplete job profiles: Analyst II.
 ## Frozen dataset
 
 - Content SHA-256: `fab7bb077bda1ebe49f9e631514dc52adaca5b543c6ba9feb1968bb889b5ea2a`
-- Rows: 24; run date 2026-12-02; rules 2026.1+d05aa8dbbb16
-- Result SHA-256: `f424d6b0259affb8fba22ffd4b381675ed11994a066be65bcce0a06d9767ba5c`
+- Rows: 24; run date 2026-12-02; rules 2026.1+01712ca7e8ad
+- Result SHA-256: `16fece250ade20f0f5931ec665be4f8ac7c8ff4a5652adeabd7f1d7afdf84f1c`
 
 Rerun on frozen_workers.csv to reproduce the same hash and the same result.
