@@ -1,0 +1,200 @@
+{
+ "pack": "finance_controls",
+ "title": "Finance close and controls",
+ "catalogue_version": "0.1",
+ "tenant_note": "WIDs (BP types, journal statuses, ledger account types, ledger accounts, company) are from the demo tenant; re-map them for another tenant.",
+ "checks": [
+  {
+   "id": "HC-D-001",
+   "title": "Journals and supplier invoices completed with no independent approver",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('37205bda7a8944c4913c124d0dbe036b','48b49c6d25a74247b7b9d0d6f6593d72') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}'"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('37205bda7a8944c4913c124d0dbe036b','48b49c6d25a74247b7b9d0d6f6593d72') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}' AND approvedByWorkers is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.005,
+   "evidence_field": "workdayID",
+   "notes": "Data source businessProcessTransactions (no filter needed). Types: Accounting Journal Event and Supplier Invoice Event (tenant BP type WIDs). Proxy for self-approval: WQL cannot compare initiator to approvedByWorkers (field-to-field WHERE is a WQL error) and the runner cannot either, so this flags completed events with no approver recorded at all, i.e. the poster's own submission completed the event. Window: completed in the last 365 days. Confirmed live 2026-12-01."
+  },
+  {
+   "id": "HC-D-002",
+   "title": "Candidate duplicate supplier payments (same supplier, same payment date)",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT supplier, transactionDate, COUNT(workdayID) FROM payments WHERE supplier is not empty AND cancelPaymentDate is empty AND transactionDate >= '{{as_of-365d}}' GROUP BY supplier, transactionDate"
+    }
+   },
+   "fail_when": {
+    "field": "COUNT(workdayID)",
+    "op": "gt",
+    "value": 1
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 3,
+   "notes": "Data source payments (no filter needed), grouped in WQL; population = supplier/date groups of non-canceled payments in the last 365 days, failing = groups with more than one payment. Screening only: currency fields cannot be grouped (WQL error) and HAVING is blocked by the tenant's firewall (403), so amount is not part of the key; a hit means two payments to one supplier on one day. No evidence kept (rows are groups)."
+  },
+  {
+   "id": "HC-D-003",
+   "title": "Supplier bank account changed while 'do not pay during bank account updates' is off",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, changesToSettlementBankAccount, doNotPayDuringBankAccountUpdates, lastUpdatedDateTime FROM suppliers1(dataSourceFilter = defaultFilter) WHERE isSupplier = true"
+    }
+   },
+   "fail_when": {
+    "all": [
+     {
+      "field": "changesToSettlementBankAccount",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "field": "doNotPayDuringBankAccountUpdates",
+      "op": "eq",
+      "value": false
+     }
+    ]
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "Data source suppliers1 with dataSourceFilter defaultFilter (no prompts). Flags suppliers whose current version changed the settlement bank account while the payment hold during bank updates is off. Approver of the change and payments in the 30 days after it are not reachable in one WQL row (see .md). Bank details themselves are never selected."
+  },
+  {
+   "id": "HC-D-004",
+   "title": "Unposted journals (Created or In Progress) older than 30 days",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('7bdf00f3289f4b65893e9897426273ad','25c2eb8a85fc486087401947c8b92214')"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('7bdf00f3289f4b65893e9897426273ad','25c2eb8a85fc486087401947c8b92214') AND accountingDate <= '{{as_of-30d}}'"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "Data source journalLines with dataSourceFilter journalLinesForBusinessView (no prompts). Status WIDs: Created, In Progress (Pro forma and Canceled excluded). Counts journal lines, not journals. Ledger period status (open/late periods, reopens) is not reachable: no WQL source for ledger periods and Get_Journals / financial SOAP reads return 'not authorized' for this account."
+  },
+  {
+   "id": "HC-D-005",
+   "title": "Balance sheet accounts with no account certification (reconciliation) definition",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false AND ledgerAccountType in ('d0d656fd92ac10020d8c4f3a16360000','d0d656fd92ac10020d8c4fd4c5dc0000')"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM ledgerAccounts WHERE accountCertificationDefinitionforLedgerAccount is empty AND retired = false AND ledgerAccountType in ('d0d656fd92ac10020d8c4f3a16360000','d0d656fd92ac10020d8c4fd4c5dc0000')"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "Data source ledgerAccounts (no filter needed); Asset and Liability types, not retired. Coverage proxy: an account with no certification definition cannot be certified on time. Certification status per period, reconciling item age and preparer = reviewer need the account reconciliation objects, which have no WQL source here."
+  },
+  {
+   "id": "HC-D-006",
+   "title": "Postings to the Suspense account",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccount in ('693618e08cc110011bf2f415a2830001','693618e08cc110011bf2e640b8f10001','693618e08cc110011bf2eb10e1980000') AND accountingDate >= '{{as_of-365d}}'"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccount in ('693618e08cc110011bf2f415a2830001') AND accountingDate >= '{{as_of-365d}}'"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "Data source journalLines (journalLinesForBusinessView). Population = posted lines in the last 365 days on suspense/clearing accounts 1100 Suspense, 1050 Undeposited Receipts, 2450 Unapplied Recorded Payments (ledger account WIDs); failing = lines on 1100 Suspense. Balances and ageing need a sum per account (ledgerAccounts.endingBalance gives a WQL error without company/period prompts; the runner does not sum), so this is a posting count, not the balance test."
+  },
+  {
+   "id": "HC-D-008",
+   "title": "Duplicate suppliers by exact name",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT supplierName, COUNT(workdayID) FROM suppliers1(dataSourceFilter = defaultFilter) WHERE isSupplier = true GROUP BY supplierName"
+    }
+   },
+   "fail_when": {
+    "field": "COUNT(workdayID)",
+    "op": "gt",
+    "value": 1
+   },
+   "metric": "rate",
+   "green_max": 0.005,
+   "amber_max": 0.02,
+   "notes": "Data source suppliers1 (defaultFilter), grouped by supplierName in WQL; rate = duplicate name groups / name groups. Exact match only (no normalisation of case, punctuation or legal suffix). Tax id and bank account matching deliberately not selected (sensitive values would pass through the runner). No evidence kept."
+  },
+  {
+   "id": "HC-D-009",
+   "title": "Open supplier invoices past due more than 60 days (main US company)",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, dueDate1 FROM supplierInvoices(dataSourceFilter = openSupplierInvoicesForSettlementFilter, company = '693618e08cc11000c75840eb21d50000')"
+    }
+   },
+   "fail_when": {
+    "field": "dueDate1",
+    "op": "older_than_days",
+    "value": 60
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "Data source supplierInvoices with dataSourceFilter openSupplierInvoicesForSettlementFilter; its company prompt is single-instance, so this runs for one company (the US operating company, ~70% of supplier payments). Rate by invoice count, not value (amounts are not used). AR ageing not built: customerInvoices aging filter needs organization, report mode and reporting date prompts."
+  },
+  {
+   "id": "HC-D-010",
+   "title": "Posted expense journal lines with no cost center",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccountType in ('d0d656fd92ac10020d84f3d453a00000') AND accountingDate >= '{{as_of-365d}}'"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccountType in ('d0d656fd92ac10020d84f3d453a00000') AND accountingDate >= '{{as_of-365d}}' AND costCenter is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.01,
+   "amber_max": 0.03,
+   "evidence_field": "workdayID",
+   "notes": "Data source journalLines (journalLinesForBusinessView); posted lines on Expense-type ledger accounts in the last 365 days. supplierInvoiceLines (Business View filter) returned 0 rows for this account, so journal lines are used instead of invoice lines; spend category is not checked."
+  }
+ ]
+}

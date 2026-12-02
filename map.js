@@ -12,7 +12,7 @@ const OVERLAYS = {
   api: { label: 'API coverage', legend: () => [[ramp(0), 'no API reads or writes it'], [ramp(0.35), '1 to 3 operations'], [ramp(0.7), '4 to 15'], [ramp(1), 'more than 15']] },
   proc: { label: 'Process coverage', legend: () => [[ramp(0), 'no business process touches it'], [ramp(0.5), '1 to 2 processes'], [ramp(1), '3 or more']] },
   sec: { label: 'Security domains', legend: () => [[ramp(0), 'no domain'], [ramp(0.5), '1 to 3 domains'], [ramp(1), '4 or more']] },
-  gaps: { label: 'Coverage gaps', legend: () => [['#d64545', 'no API and no process'], ['#e0a030', 'API or process, not both'], ['#2f9e6b', 'API and process']] },
+  gaps: { label: 'Coverage gaps', legend: () => [[theme.bad, 'no API and no process'], [theme.warn, 'API or process, not both'], [theme.ok, 'API and process']] },
 };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -22,7 +22,8 @@ const col = (a) => theme[a] || '#888';
 function readTheme() {
   const cs = getComputedStyle(document.documentElement);
   for (const a of AREAS) theme[a] = cs.getPropertyValue(AREA_VAR[a]).trim() || '#888';
-  for (const k of ['bg', 'panel', 'ink', 'muted', 'line', 'accent']) theme[k] = cs.getPropertyValue('--' + k).trim();
+  for (const k of ['bg', 'panel', 'ink', 'muted', 'line', 'accent', 'ok', 'warn', 'bad']) theme[k] = cs.getPropertyValue('--' + k).trim();
+  theme.ok ||= '#2f8f6b'; theme.warn ||= '#b07d10'; theme.bad ||= '#c0392b';
   theme.dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
 }
 // Sequential ramp for the coverage overlays: pale neutral at 0, saturated teal-blue at 1.
@@ -579,7 +580,7 @@ function fillFor(t) {
     case 'api': return ramp(t.apis === 0 ? 0 : t.apis <= 3 ? 0.35 : t.apis <= 15 ? 0.7 : 1);
     case 'proc': return ramp(t.procs === 0 ? 0 : t.procs <= 2 ? 0.5 : 1);
     case 'sec': return ramp(t.n_domains === 0 ? 0 : t.n_domains <= 3 ? 0.5 : 1);
-    case 'gaps': return t.apis && t.procs ? '#2f9e6b' : t.apis || t.procs ? '#e0a030' : '#d64545';
+    case 'gaps': return t.apis && t.procs ? theme.ok : t.apis || t.procs ? theme.warn : theme.bad;
     default: return col(t.area);
   }
 }
