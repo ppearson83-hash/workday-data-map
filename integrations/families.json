@@ -1,0 +1,202 @@
+{
+ "_comment": "Public catalogue of Workday integration types (INT-036). How to recognise each type on an integration system (its template and template category, as Workday delivers them) and what it maps to. Our own words; the engine's patterns (engine/knowledge/patterns.yaml) carry the build detail. No tenant data: integrations/build.py adds the tenant's own inventory to the private store only. Rules are tried in this order and the first match wins.",
+ "families": [
+  {
+   "id": "eib_web_service",
+   "name": "EIB calling web services (Get)",
+   "group": "Built by you",
+   "pattern": "eib_outbound",
+   "recognise": {
+    "template": "^Enterprise Interface Builder$",
+    "has_operations": true,
+    "direction": "outbound"
+   },
+   "maps_to": "Workday web service Get operations instead of a report. Each operation maps to the data map tables it reads.",
+   "source_kind": "web service operation",
+   "runs_as": "Integration system user with Get access to the operation's domains"
+  },
+  {
+   "id": "eib_inbound",
+   "name": "EIB inbound",
+   "group": "Built by you",
+   "pattern": "eib_inbound",
+   "recognise": {
+    "template": "^Enterprise Interface Builder$",
+    "direction": "inbound"
+   },
+   "maps_to": "One web service Put, Submit or Import operation per spreadsheet tab. The operation decides the business objects written and the business process it starts.",
+   "source_kind": "web service operation",
+   "runs_as": "Integration system user with Put access to the operation's domains and permission to start its business process"
+  },
+  {
+   "id": "eib_outbound",
+   "name": "EIB outbound",
+   "group": "Built by you",
+   "pattern": "eib_outbound",
+   "recognise": {
+    "template": "^Enterprise Interface Builder$",
+    "direction": "outbound"
+   },
+   "maps_to": "One custom report (web-service enabled). The report's data source decides the business objects and data map tables it reads.",
+   "source_kind": "custom report",
+   "runs_as": "Integration system user in an integration system security group with Get access to the report's domains"
+  },
+  {
+   "id": "eib_other",
+   "name": "EIB (direction not recorded)",
+   "group": "Built by you",
+   "pattern": "eib_inbound",
+   "recognise": {
+    "template": "^Enterprise Interface Builder$"
+   },
+   "maps_to": "Whatever its tabs or report reach: an EIB marked both or neither inbound and outbound on its integration system.",
+   "source_kind": "A spreadsheet loaded through public web service operations, or a custom report.",
+   "runs_as": "An integration system user, or the person who launches it."
+  },
+  {
+   "id": "document_transformation",
+   "name": "Document Transformation",
+   "group": "Built by you",
+   "pattern": "document_transformation",
+   "recognise": {
+    "template": "Document Transformation",
+    "transformation": "Custom Transformation"
+   },
+   "maps_to": "No business objects of its own: it reshapes another integration's file (XSLT or XTT) into the supplier's layout.",
+   "source_kind": "another integration's output",
+   "runs_as": "Runs inside the integration it transforms"
+  },
+  {
+   "id": "core_connector",
+   "name": "Core Connector",
+   "group": "Delivered connector",
+   "pattern": "core_connector_worker",
+   "recognise": {
+    "template": "^Core Connector"
+   },
+   "maps_to": "A delivered change-detection connector for one business object family (Worker, Organization, Position, Job Posting...). Maps to that object's data map tables, with field overrides and integration maps for the supplier's codes.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with Get access to the object's domains"
+  },
+  {
+   "id": "payroll_interface",
+   "name": "Payroll interface (PECI or PICOF)",
+   "group": "Delivered connector",
+   "pattern": "peci_payroll",
+   "recognise": {
+    "template": "Payroll Effective Change|PECI|Payroll Interface|PICOF"
+   },
+   "maps_to": "Worker, compensation, time off and one-time payment changes for a third-party payroll, effective-dated, with change detection.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with Get access to worker, compensation and payroll interface domains"
+  },
+  {
+   "id": "banking",
+   "name": "Bank and payment connectors",
+   "group": "Delivered connector",
+   "pattern": "banking_connector",
+   "recognise": {
+    "template": "WPN|ISO 20022|BACS|BAI2|Bank Statement|Positive Pay|NACHA"
+   },
+   "maps_to": "Payments out (ISO 20022, BACS, NACHA) and bank statements in (BAI2, camt). Maps to payment, payment message and bank statement objects.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with settlement and cash management domains"
+  },
+  {
+   "id": "statutory",
+   "name": "Government and statutory connectors",
+   "group": "Delivered connector",
+   "pattern": "statutory_connector",
+   "recognise": {
+    "template": "HMRC|Real Time Information|Tax Filing|ATO|IRS|Single Touch"
+   },
+   "maps_to": "Payroll and tax filings to authorities, and their notices back (for example HMRC RTI). Maps to payroll results, tax and worker identifiers.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with payroll and tax domains; regulated data"
+  },
+  {
+   "id": "studio",
+   "name": "Studio or custom cloud integration",
+   "group": "Built by you",
+   "pattern": "workday_studio",
+   "recognise": {
+    "template": "^Cloud Integration Template$|Studio"
+   },
+   "maps_to": "Whatever the assembly calls: any web service, custom report or external endpoint. The operations and reports listed on the integration system show what it touches.",
+   "source_kind": "web service operations and reports",
+   "runs_as": "Integration system user; check the security group, which is often broader than the integration needs"
+  },
+  {
+   "id": "cloud_connect_benefits",
+   "name": "Cloud Connect for Benefits",
+   "group": "Cloud Connect",
+   "pattern": "cloud_connect_benefits",
+   "recognise": {
+    "category": "Cloud Connect for Benefits"
+   },
+   "maps_to": "Benefit elections, coverage and dependants for a carrier or administrator (834-style), with change detection.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with Get access to benefits domains"
+  },
+  {
+   "id": "cloud_connect_hcm",
+   "name": "Cloud Connect for HCM",
+   "group": "Cloud Connect",
+   "pattern": "core_connector_other",
+   "recognise": {
+    "category": "Cloud Connect for HCM"
+   },
+   "maps_to": "Packaged HCM partner connectors (background checks, learning, recruiting partners). Each maps to the worker or candidate objects it exchanges.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user scoped to the partner's objects"
+  },
+  {
+   "id": "cloud_connect_payroll",
+   "name": "Cloud Connect for Payroll",
+   "group": "Cloud Connect",
+   "pattern": "picof_payroll",
+   "recognise": {
+    "category": "Cloud Connect for Payroll"
+   },
+   "maps_to": "Payroll results, payments and statutory filings exchanged with payroll partners and authorities.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with payroll domains; payroll data is sensitive"
+  },
+  {
+   "id": "cloud_connect_financials",
+   "name": "Cloud Connect for Financials",
+   "group": "Cloud Connect",
+   "pattern": "cloud_connect_financials",
+   "recognise": {
+    "category": "Cloud Connect for Financials"
+   },
+   "maps_to": "Banking and finance partner files: payments out, bank statements in, and related settlement data. Maps to payment, bank account and statement objects.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with settlement and cash management domains"
+  },
+  {
+   "id": "cloud_connect_spend",
+   "name": "Cloud Connect for Spend Management",
+   "group": "Cloud Connect",
+   "pattern": "cloud_connect_spend",
+   "recognise": {
+    "category": "Cloud Connect for Spend Management"
+   },
+   "maps_to": "Procurement and inventory partners: supplier catalogues, punch-out, purchase orders, receipts and label printing. Maps to supplier, purchase order, receipt and inventory objects.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user with procurement and inventory domains"
+  },
+  {
+   "id": "other_delivered",
+   "name": "Other delivered templates",
+   "group": "Delivered connector",
+   "pattern": "other_delivered",
+   "recognise": {
+    "template": "."
+   },
+   "maps_to": "A delivered template not grouped above. The operations and reports on the integration system show what it touches.",
+   "source_kind": "delivered connector",
+   "runs_as": "Integration system user"
+  }
+ ]
+}

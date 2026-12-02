@@ -12,6 +12,8 @@ data/domains.*
 data/health_checks.*
 data/manifest.json
 data/migration_coverage.*
+data/op_table_map.*
+data/op_unmapped.*
 data/process_*.*
 data/process_model.json
 data/processes.*
@@ -21,3 +23,5 @@ data/security_groups.*
 data/setup_objects.*
 data/sod_matrix.*
 data/tables.*
+opmodel/operating_model.json
+data/target_map.*

@@ -11,8 +11,10 @@ export function loadRegister(path = here('../../security/sensitivity/register.cs
   return classes;
 }
 
-// The sign-off covers exactly this scope: any change to what may move makes it void.
-export const scopeHash = scope => createHash('sha256').update(JSON.stringify([scope.recipient, scope.purpose, scope.person_resources, scope.worker_sources, scope.allowed_classes, scope.entities])).digest('hex').slice(0, 16);
+// The sign-off covers exactly this scope: any change to what may move, or to the target it may move to, makes it void.
+// `target` is the adapter's own name for the recipient; a scope without one is for Business Central.
+export const scopeTarget = scope => scope?.target || 'business_central';
+export const scopeHash = scope => createHash('sha256').update(JSON.stringify([scope.recipient, scope.purpose, scope.person_resources, scope.worker_sources, scope.allowed_classes, scope.entities, ...(scope.target ? [scope.target] : [])])).digest('hex').slice(0, 16);
 // An entity moves worker data when it says so, when it writes a people resource, or when it reads a worker data
 // source (a listed one, or any whose name mentions workers or employees), whatever its target is called.
 export function isPersonEntity(e, scope) {

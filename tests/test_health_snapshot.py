@@ -41,9 +41,18 @@ def write_bulk(store, bulk=None, run="1001", captured_at="2026-12-02T07:00:00Z")
     return d
 
 
+def invent_settings(store):
+    """Invented values for every {{tenant:<key>}} the packs use (TH-034): a real store has the tenant's own."""
+    keys = {k for pk in capture.packs() for c in pk["checks"] for k in capture.runner.tenant_keys(c)}
+    os.makedirs(store, exist_ok=True)
+    with open(os.path.join(store, capture.SETTINGS_FILE), "w") as f:
+        json.dump({"settings": {k: "inv-" + k.replace("_", "-") for k in sorted(keys)}}, f)
+
+
 def make_store(tmp_path, audits=True):
     store = tmp_path / "store"
     write_bulk(store)
+    invent_settings(str(store))
     (store / "capture_list.json").write_text(json.dumps({"checks": FX["capture_list"]}))
     if audits:
         (store / "native_audits").mkdir()

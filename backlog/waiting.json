@@ -9,17 +9,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
  },
  {
-  "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",
-  "note": "The first Fabric deploy failed at sign-in because the FABRIC_CLIENT_SECRET secret in the GitHub environment 'fabric' holds the secret ID. In the Entra app 'Workday Fabric Deploy', create a new client secret, copy its Value (shown once), and save that as FABRIC_CLIENT_SECRET. Only you can do this. The Fabric thread has the steps and reruns the deploy afterwards.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
- },
- {
-  "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",
-  "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet. Optional extra: adding the same key as a Worker secret switches the explorer's plain-English ask box (AI-032) from the free model to Claude. The ask box works without it.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
-  "link_label": "Repository secrets"
- },
- {
   "title": "Optional: set the Worker text setting AUDIT_READERS so you can read the whole write ledger",
   "note": "The ledger's secret is now set, so every write on the live tenant endpoint is recorded and each person can read their own records. Setting AUDIT_READERS to your Workday ID lets you read everyone's. It is not a secret. Steps are in mcp/LIVE.md under 'Write ledger'."
  },
@@ -27,5 +16,24 @@
   "title": "Delete the MIGRATE_SETTINGS repository variable",
   "note": "Every workflow now reads the tenant settings from the secret of the same name, so the old variable is no longer used. It still shows tenant-identifying settings to anyone who can see repository variables, so it is worth deleting. Only you can delete it. Delete the variable, not the secret.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions"
+ },
+ {
+  "title": "Lock the fabric, cloudflare and tenant-write environments to main, with a required reviewer",
+  "note": "The repository is public and main is not protected, so a main-only condition written in a workflow file can be edited on a branch. The environment rule is the real control. In GitHub, Settings, Environments, open each of fabric, cloudflare and tenant-write and set Deployment branches to main only, and add yourself as required reviewer.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
+  "title": "Do not add Viewers to the Fabric workspace yet",
+  "note": "Security's review of the first Fabric visibility change (FAB-008) found that the SQL endpoint still lets a Viewer read every layer, including bronze and silver. Until FAB-008 to FAB-010 are merged and reviewed, keep the workspace to admins only."
+ },
+ {
+  "title": "Delete the old FABRIC_WORKSPACE_ID variable",
+  "note": "The two Fabric secrets are in place and the live deploy passed. The old FABRIC_WORKSPACE_ID variable in the fabric environment is no longer read, so delete it to keep the workspace id out of public job logs.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
+  "title": "Lock and open the Connections page (after pull request 286 merges)",
+  "note": "Zero Trust is not used. Sign-in to /connections is by your GitHub account instead, which is free. 1. Create a GitHub OAuth App with the callback https://workday-data-map.wdmap.workers.dev/connections/github/callback and generate a client secret. 2. Add these Worker settings: GITHUB_OAUTH_CLIENT_ID (Text); GITHUB_OAUTH_CLIENT_SECRET (Secret, which you paste yourself); CONNECTIONS_GITHUB_OWNERS (your numeric GitHub id); CONNECTIONS_SEALING_KEY (Secret, 32 or more random characters, which you create and paste yourself). Steps are in connections/README.md.",
+  "link": "https://github.com/settings/developers"
  }
 ]

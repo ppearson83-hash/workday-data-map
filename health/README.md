@@ -47,6 +47,17 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Live, through the one tenant access layer (`live.py`, TH-020)
+
+`python3 health/live.py run run.json granted.csv <store> --log <file>` reads every pack check from a tenant through
+`tenant_access/access.py`. Each call is checked against the shared read-only rules (`tenant_access/read_rules.json`, the same file
+the live MCP checks) and sent through security's pull gate. The gate pins the named tenant, checks every request and
+signs one pull record, which goes to `<store>/pull_records/`. Each answer is kept in the store as a recorded call, so
+the snapshot and the area findings come from the same replay as every other run. A read the run's plan does not cover
+is not sent, and its check is `skipped`. Credentials come from the environment only (`WDPULL_*`, and
+`WDPULL_RECORD_KEY` for the record). `tests/test_tenant_access.py` fails if code under `health/` reaches a tenant any
+other way. Who else reads a tenant, and what each must change to use the layer: `tenant_access/ADOPTION.md`.
+
 ## A customer's pull (`extract.py`, TH-004)
 
 The read-only connector (`assessment/connector`, ASM-004) leaves one JSONL file per complete read and the read list it
@@ -294,6 +305,15 @@ Rules:
   the rows fetched (`max_rows`, or a page that stopped early) the check is an `error` (`PopulationTruncated`),
   because a count over part of the rows is only a lower bound. Raise `max_rows`, or use a `failing` count query.
 - Dates in query args: write `{{as_of}}` or `{{as_of-30d}}`; the runner fills in ISO dates relative to the run date.
+- A tenant's own ids and names (business process types, journal statuses, ledger accounts, a company, an integration
+  system, a report and its owner) are never in a pack (TH-034). Write `{{tenant:<key>}}` (key: lower case, digits, `_`
+  and `.`) anywhere in the check except `id`, `title` and `notes`; the run fills it from the tenant settings. A value
+  must be letters, digits, `_`, `.` or `-` (1 to 120, not `.` or `..`), so it cannot change a query or a URL path. A missing or unsafe value gives
+  `skipped` with `needs tenant setting <keys>`, never a red and never a call. Settings live with the tenant's data,
+  never in the repository: `<store>/tenant_settings.json` (`{"settings": {key: value}}`) or the file
+  `HEALTH_TENANT_SETTINGS_FILE` names for Python runs, and the Worker secret `HEALTH_TENANT_SETTINGS` (same JSON) for
+  the /health page. Fixtures carry invented values in `tenant_settings`; `tests/test_health_tenant_settings.py` fails
+  if a pack holds a 32-hex id.
 - Field names are what the live tool returns inside `untrusted_record`.
 
 ## Joins (two queries in one check)

@@ -1,5 +1,4 @@
 import pandas as pd, re, sys
-apis = pd.read_csv(sys.argv[1]); tables = set(pd.read_parquet(sys.argv[2]).table_name)
 SEG_AREA = {
  'HR': ['Absence Management','Advanced Compensation','Benefits','Benefits Administration','Benefits Partner Program Integrations','ACA Partner Integrations','Career and Development Planning','Compensation','Compensation Review','Contact Information','Core Compensation','Core Payroll','Flex Team','Human Resources','Jobs & Positions','Journeys','Learning','Learning Core','Moments','Org Studio','Organizations and Roles','Payroll','Payroll AUS','Payroll CAN','Payroll FRA','Payroll GBR','Payroll Interface','Performance Enablement','Performance Management','Personal Data','Recruiting','Scheduling','Staffing','Talent','Talent Pipeline','Time Off and Leave','Time Tracking','USA Payroll','Worker Profile and Skills','Workforce Planning','Help'],
  'Finance': ['Cash Management','Common Financial Management','Customer Accounts','Customers','Expenses','Financial Management','Inventory','Procurement','Resource Management','Revenue Management','Settlement Services','Supplier Accounts','Supplier Contracts'],
@@ -22,7 +21,7 @@ def parse(name, seg):
     obj = toks[1:] if verb else toks
     if verb=='find' and obj[:1]==['common']: obj=obj[1:]
     return verb, obj
-def match(obj):
+def match(obj, tables):
     """([table], how): how is 'exact' when the whole object names the table, 'partial' when words were dropped."""
     for i in range(len(obj)):           # drop leading words
         for j in range(len(obj), i, -1):  # drop trailing words
@@ -33,13 +32,18 @@ def match(obj):
 # MAP-004: the operation -> table link is name matching, so every row is source 'inferred';
 # a whole-object match is medium confidence, a match after dropping words (or none) is low.
 CONF = {'exact': 'medium', 'partial': 'low', 'none': 'low'}
-rows=[]
-for r in apis.itertuples():
+def main(src, tables_file, out):
+  apis = pd.read_csv(src); tables = set(pd.read_parquet(tables_file).table_name)
+  rows=[]
+  for r in apis.itertuples():
     verb, obj = parse(r.name, r.segment)
-    tabs, how = match(obj)
+    tabs, how = match(obj, tables)
     rows.append(dict(name=r.name, segment=r.segment, read_only=bool(r.read_only), verb=verb or 'other', object=' '.join(obj), area=seg2area.get(r.segment,'Platform'), tables=tabs,
                      table_match=how, source='inferred', confidence=CONF[how]))
-A = pd.DataFrame(rows)
-A.to_parquet(sys.argv[3], index=False, compression='zstd')
-print(len(A), 'mapped', (A.tables.str.len()>0).sum()); print(A.area.value_counts().to_string())
-print(A[A.tables.str.len()==0].sample(15, random_state=2)[['name','object']].to_string())
+  A = pd.DataFrame(rows)
+  A.to_parquet(out, index=False, compression='zstd')
+  print(len(A), 'name-matched', (A.tables.str.len()>0).sum()); print(A.area.value_counts().to_string())
+  # MAP-005: the scored, sourced operation -> table map replaces these name-match candidates (pipeline/op_table_map.py)
+
+if __name__ == '__main__':
+  main(*sys.argv[1:4])

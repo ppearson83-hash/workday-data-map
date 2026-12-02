@@ -39,6 +39,10 @@ integration user, for one named tenant, through the gate.
 4. **Write the run file** from `security/pull_gate/example/run.json`: the packs, the tenant host and name, who runs
    it, where the extract is held (the private snapshot store, `assessment/snapshots/store.py`) and the date it is
    deleted. The tenant host must be a Workday services host (`*.workday.com` or `*.myworkday.com`). It must not hold any secret; the gate refuses one.
+   When a read takes more or less than the catalogue's field names suggest (every business process type where the
+   plan names a performance review's fields, a row key, a field used only to filter), say so in `read_scope`: a
+   short list of one-line sentences that the staff notice prints under "Exactly what this run reads" (ASM-025).
+   It is part of the notice text, so changing it means issuing the notice again.
 5. **Issue the staff notice**: `python3 security/pull_gate/pull_notice.py render run.json > notice.md`, send it to staff,
    then record it: `python3 security/pull_gate/pull_notice.py issue run.json --issued-on YYYY-MM-DD --issuer "Role"`.
    Changing the run file afterwards (packs, runner, store, dates) means issuing a new notice.

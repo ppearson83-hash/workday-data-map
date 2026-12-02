@@ -9,90 +9,6 @@
   },
   "decisions": [
     {
-      "key": "ai-platform#3",
-      "area": "ai-platform",
-      "short": "One API and event style",
-      "question": "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice.",
-      "default": "Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "AI-004",
-        "AI-005",
-        "HR-002"
-      ],
-      "blocks": [
-        "AI-004",
-        "AI-005",
-        "AI-008",
-        "AI-009",
-        "AI-010",
-        "AI-013",
-        "AI-014",
-        "AI-022",
-        "AI-026",
-        "FIN-007",
-        "FIN-009",
-        "FIN-010",
-        "FIN-011",
-        "FIN-012",
-        "FIN-014",
-        "FIN-016",
-        "FIN-022",
-        "HR-002",
-        "HR-004",
-        "HR-005",
-        "HR-006",
-        "HR-007",
-        "HR-008",
-        "HR-009",
-        "HR-010",
-        "HR-011",
-        "HR-012",
-        "HR-013",
-        "HR-014",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "HR-019",
-        "HR-025",
-        "INT-023",
-        "INT-024",
-        "INT-026",
-        "INT-032",
-        "MAP-016",
-        "PSA-008",
-        "PSA-009",
-        "PSA-011",
-        "PSA-012",
-        "PSA-015",
-        "PSA-016",
-        "SEC-007",
-        "SEC-008",
-        "SEC-010",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015",
-        "SEC-016",
-        "SEC-030",
-        "TH-008",
-        "TH-009",
-        "TH-011",
-        "TH-013",
-        "TH-015",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 62
-    },
-    {
       "key": "psa#3",
       "area": "psa",
       "short": "Who reviews rule-completed time",
@@ -114,6 +30,8 @@
         "AI-009",
         "AI-013",
         "AI-014",
+        "AI-033",
+        "AI-034",
         "FIN-007",
         "FIN-009",
         "FIN-010",
@@ -154,7 +72,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 43
+      "blocks_count": 45
     },
     {
       "key": "psa#1",
@@ -213,60 +131,6 @@
       "blocks_count": 34
     },
     {
-      "key": "integration#1",
-      "area": "integration",
-      "short": "Integration engine: product or migration tool",
-      "question": "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-      "default": "Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The engine stays general; only priorities change.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "INT-019"
-      ],
-      "blocks": [
-        "AI-009",
-        "AI-022",
-        "AI-026",
-        "FIN-016",
-        "HR-006",
-        "HR-008",
-        "HR-009",
-        "HR-010",
-        "HR-013",
-        "HR-015",
-        "HR-018",
-        "INT-019",
-        "INT-023",
-        "INT-024",
-        "INT-026",
-        "INT-032",
-        "MAP-016",
-        "PSA-015",
-        "PSA-016",
-        "SEC-007",
-        "SEC-008",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015",
-        "SEC-016",
-        "TH-008",
-        "TH-009",
-        "TH-011",
-        "TH-013",
-        "TH-015",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 34
-    },
-    {
       "key": "ai-platform#1",
       "area": "ai-platform",
       "short": "Finance approvers in the published map",
@@ -281,8 +145,7 @@
       "record": null,
       "direct": [
         "AI-017",
-        "MAP-024",
-        "SEC-019"
+        "MAP-024"
       ],
       "blocks": [
         "AI-007",
@@ -306,9 +169,6 @@
         "MAP-024",
         "SEC-010",
         "SEC-016",
-        "SEC-019",
-        "SEC-035",
-        "SEC-036",
         "TH-008",
         "TH-009",
         "TH-017",
@@ -316,7 +176,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 30
+      "blocks_count": 27
     },
     {
       "key": "finance#2",
@@ -366,40 +226,6 @@
       "blocks_count": 27
     },
     {
-      "key": "hr#1",
-      "area": "hr",
-      "short": "First HR slice",
-      "question": "First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?",
-      "default": "Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The order of HR items can change at any refresh.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "HR-005"
-      ],
-      "blocks": [
-        "FIN-009",
-        "FIN-010",
-        "FIN-012",
-        "HR-005",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-011",
-        "HR-015",
-        "HR-018",
-        "PSA-008",
-        "PSA-009",
-        "PSA-011",
-        "SEC-016"
-      ],
-      "blocks_count": 14
-    },
-    {
       "key": "hr#3",
       "area": "hr",
       "short": "Pay transparency: country and what 'pay' means",
@@ -432,6 +258,35 @@
         "SEC-016"
       ],
       "blocks_count": 12
+    },
+    {
+      "key": "ai-platform#3",
+      "area": "ai-platform",
+      "short": "One API and event style",
+      "question": "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice.",
+      "default": "Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "AI-005"
+      ],
+      "blocks": [
+        "AI-005",
+        "FIN-007",
+        "FIN-009",
+        "FIN-010",
+        "FIN-011",
+        "FIN-012",
+        "FIN-022",
+        "PSA-008",
+        "PSA-012"
+      ],
+      "blocks_count": 9
     },
     {
       "key": "security#1",
@@ -514,29 +369,6 @@
         "SEC-016"
       ],
       "blocks_count": 4
-    },
-    {
-      "key": "security#2",
-      "area": "security",
-      "short": "Legal sign-off to publish Workday-derived material",
-      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
-      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Low. Withdrawn rows can be republished once signed off.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "SEC-019"
-      ],
-      "blocks": [
-        "SEC-019",
-        "SEC-035",
-        "SEC-036"
-      ],
-      "blocks_count": 3
     },
     {
       "key": "integration#2",
@@ -797,6 +629,57 @@
       "blocks_count": 0
     },
     {
+      "key": "hr#1",
+      "area": "hr",
+      "short": "First HR slice",
+      "question": "First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?",
+      "default": "Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The order of HR items can change at any refresh.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "integration#1",
+      "area": "integration",
+      "short": "Integration engine: product or migration tool",
+      "question": "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
+      "default": "Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The engine stays general; only priorities change.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "security#2",
+      "area": "security",
+      "short": "Legal sign-off to publish Workday-derived material",
+      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
+      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low. Withdrawn rows can be republished once signed off.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
       "key": "security#3",
       "area": "security",
       "short": "Which tenants may ever receive a write",
@@ -832,6 +715,12 @@
     }
   ],
   "earlier": [
+    {
+      "record": "CONN-001-connection-credentials.md",
+      "title": "CONN-001: stored tenant connection credentials",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval"
+    },
     {
       "record": "SEC-001-agent-identity.md",
       "title": "SEC-001: agent identity model",

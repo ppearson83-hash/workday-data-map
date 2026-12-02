@@ -103,7 +103,8 @@ def grade(hops):
 # ---------- published datasets (data/*.parquet) ----------------------------------------------
 # Every relationship-like dataset the explorer publishes, with the extra columns it must carry.
 PUBLISHED = {
-    'apis': (),                                   # operation -> tables (name matching)
+    'apis': (),                                   # operation -> tables (best link per operation, MAP-005)
+    'op_table_map': ('kb',),                      # operation -> table, one row per link and origin (MAP-005)
     'process_tables': ('kb',),                    # table -> business process
     'process_apis': ('kb',),                      # business process -> operation
     'processes': ('kb', 'evidence_grade'),        # one row per process, graded from its best links

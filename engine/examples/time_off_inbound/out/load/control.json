@@ -1,7 +1,7 @@
 {
   "operation": "Absence_Management.Enter_Time_Off",
   "version": "v45.0",
-  "map_version": "map-afa96ce69a",
+  "map_version": "map-5158ae5021",
   "rows_in": 9,
   "rows_loaded": 7,
   "rows_rejected": 2,
@@ -70,7 +70,7 @@
       "ok": true
     },
     {
-      "check": "every request validates against Absence_Management_v45.0_Enter_Time_Off.xsd",
+      "check": "every request matches the operation's fields in data/api_fields.parquet",
       "expected": 0,
       "actual": 0,
       "ok": true

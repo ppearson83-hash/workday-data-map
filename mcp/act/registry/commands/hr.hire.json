@@ -1,0 +1,28 @@
+{
+  "id": "hr/hire",
+  "module": "hr",
+  "title": "Hire",
+  "summary": "Hire a new worker into a supervisory organisation with a job profile.",
+  "description": "Creates the person, their employment and their first assignment. Nothing is written until the hiring manager approves: the preview shows the worker number and person id the hire would take and the manager who will decide.",
+  "implementation": "mcp/act/commands/hr_hire.mjs",
+  "approval": {
+    "tier": "human_only",
+    "approver": "The manager most members of the supervisory organisation report to",
+    "agent": "An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."
+  },
+  "fields": [
+    { "name": "given_name", "type": "string", "required": true, "max_length": 100, "description": "The worker's legal given name." },
+    { "name": "family_name", "type": "string", "required": true, "max_length": 100, "description": "The worker's legal family name." },
+    { "name": "preferred_name", "type": "string", "max_length": 200, "description": "The name the worker goes by. Defaults to the given and family names." },
+    { "name": "work_email", "type": "string", "format": "email", "required": true, "max_length": 254, "description": "Work email address; must not belong to an existing person." },
+    { "name": "job_profile_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the job profile, such as ENG." },
+    { "name": "supervisory_org_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the supervisory organisation the worker joins, such as SUP-018." },
+    { "name": "hire_date", "type": "date", "required": true, "description": "First day of employment (YYYY-MM-DD)." },
+    { "name": "worker_type", "type": "string", "enum": ["employee", "contingent"], "required": true, "description": "Employee or contingent worker." },
+    { "name": "fte", "type": "number", "minimum": 0.1, "maximum": 1, "description": "Full-time equivalent from 0.1 to 1. Defaults to 1." }
+  ],
+  "examples": [
+    { "use": "valid", "title": "Hire an engineer", "input": { "given_name": "Ada", "family_name": "Example", "work_email": "ada.example@demo.invalid", "job_profile_code": "ENG", "supervisory_org_code": "SUP-018", "hire_date": "2027-01-04", "worker_type": "employee" } },
+    { "use": "variant", "title": "Hire a contingent consultant", "input": { "given_name": "Ben", "family_name": "Example", "work_email": "ben.example@demo.invalid", "job_profile_code": "CON", "supervisory_org_code": "SUP-018", "hire_date": "2027-02-01", "worker_type": "contingent" } }
+  ]
+}

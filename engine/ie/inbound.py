@@ -20,7 +20,7 @@ from decimal import Decimal, InvalidOperation
 import datetime as dt
 import yaml
 from lxml import etree
-from . import mapver, pattern, specmodel, transforms, validate
+from . import fieldcheck, mapver, pattern, specmodel, transforms, validate
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 WD = 'urn:com.workday/bsvc'
@@ -201,7 +201,6 @@ def load(spec, decisions, text, ctl):
     """Supplier file text + its control values -> (request elements, control report). Pure: no files, no network."""
     name, op = operation(spec)
     binding = bind(spec, op, decisions)
-    schema = etree.XMLSchema(etree.parse(os.path.join(ENGINE, op['xsd'])))
     file_check = validate.validate(spec, text)
     rows = read_rows(spec, text)
     rec = detail_record(spec)
@@ -229,10 +228,13 @@ def load(spec, decisions, text, ctl):
         entry = {k: v for k, v in m.items() if op['slots'][k]['per'] == 'entry'}
         groups.setdefault(m[group_slot], (head, []))[1].append(entry)
     reqs = build_requests(op, list(groups.values()), (decisions or {}).get('business_process') or {})
-    schema_errors = []
-    for n, r in enumerate(reqs, start=1):
-        if not schema.validate(r):
-            schema_errors += [f'request {n}: {e.message}' for e in schema.error_log]
+    schema_errors, fetched, have_xsd = [], [], False
+    for n, r in enumerate(reqs, start=1):   # INT-035: our own field list; the copied XSD is no longer in the repo
+        schema_errors += [f'request {n}: {e}' for e in fieldcheck.check(name, r, op)]
+        x = fieldcheck.schema_errors(op, r)   # a schema fetched at run time, when present (never committed)
+        if x is not None:
+            have_xsd = True
+            fetched += [f'request {n}: {e}' for e in x]
     total_path = op['slots'][total_slot]['path'].split('/')[-1]
     amount = lambda r: r.get(c['total_of'], '')
     not_numbers = [i for i, r in enumerate(rows, start=1) if not _num(amount(r))]
@@ -261,9 +263,12 @@ def load(spec, decisions, text, ctl):
          'actual': fmt_d(total_requests), 'ok': total_loaded == total_requests},
         {'check': 'loaded total + rejected total = file total', 'expected': fmt_d(total_rows),
          'actual': fmt_d(total_loaded + total_rejected), 'ok': total_loaded + total_rejected == total_rows},
-        {'check': f"every request validates against {os.path.basename(op['xsd'])}", 'expected': 0, 'actual': len(schema_errors),
+        {'check': f"every request matches the operation's fields in {fieldcheck.SOURCE}", 'expected': 0, 'actual': len(schema_errors),
          'ok': not schema_errors},
     ]
+    if have_xsd:
+        checks.append({'check': f"every request validates against the fetched {os.path.basename(op['xsd'])}", 'expected': 0,
+                       'actual': len(fetched), 'ok': not fetched, **({'issues': fetched} if fetched else {})})
     report = {
         'operation': name, 'version': op['version'], 'map_version': mapver.pin()['map_version'],
         'rows_in': len(rows), 'rows_loaded': len(loaded), 'rows_rejected': len(rejected), 'requests': len(reqs),

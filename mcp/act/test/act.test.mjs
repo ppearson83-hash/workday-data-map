@@ -170,8 +170,8 @@ test('a rule-completed submit applies the change, records the rule as a system s
     const d = await s.dryRun(me, { command: timeOff.id, input: timeOff.conformance.valid });
     const r = await s.submit(me, { command: timeOff.id, input: timeOff.conformance.valid, dry_run_token: d.dry_run_token, idempotency_key: 'apply-key-001' });
     const after = await snapshot(db);
-    assert.deepEqual(changedTables(before, after).sort(), ['public.act_dry_run_token', 'public.act_idempotency', 'public.bp_instance', 'public.bp_task',
-      'public.event_log', 'public.outbox', 'public.time_off_ledger', 'public.time_off_request']);
+    assert.deepEqual(changedTables(before, after).sort(), ['public.act_dry_run_token', 'public.act_idempotency', 'public.autonomy_agent_counter',
+      'public.autonomy_agent_usage', 'public.bp_instance', 'public.bp_task', 'public.event_log', 'public.outbox', 'public.time_off_ledger', 'public.time_off_request']);
     const req = (await db.query(`select status, bp_instance_id from time_off_request where bp_instance_id = $1`, [r.bp_instance_id])).rows[0];
     assert.equal(req.status, 'approved');
     const led = (await db.query(`select quantity::float as q, event_id from time_off_ledger where entry_type = 'taken'`)).rows[0];

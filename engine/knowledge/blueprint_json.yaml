@@ -1,0 +1,5 @@
+# INT-034: keys of blueprint jsonb columns the migration extractor fills, one engine field per key.
+# The extract spec gets <column>__<key> fields; target_table.write_staging joins them into the JSON text Postgres
+# itself prints (to_jsonb(...)::text), so the staging file matches staging/writer.py byte for byte.
+# Keys agree with what the target adapters read (migrate/src/stage.js reads legal_name.given and .family).
+core.person.legal_name: [given, family]

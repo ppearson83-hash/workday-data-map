@@ -277,22 +277,28 @@ export default {
      "name": "table_match",
      "type": "VARCHAR",
      "values": [
-      "exact",
-      "none",
-      "partial"
+      "kb_finance",
+      "kb_hr_bp",
+      "kb_psa",
+      "name_exact",
+      "name_partial",
+      "none"
      ]
     },
     {
      "name": "source",
      "type": "VARCHAR",
      "values": [
-      "inferred"
+      "inferred",
+      "public_api_directory",
+      "workday_docs"
      ]
     },
     {
      "name": "confidence",
      "type": "VARCHAR",
      "values": [
+      "high",
       "low",
       "medium"
      ]
@@ -1479,7 +1485,7 @@ export default {
   {
    "name": "mig",
    "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none",
-   "rows": 788,
+   "rows": 795,
    "columns": [
     {
      "name": "area",

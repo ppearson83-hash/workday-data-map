@@ -101,3 +101,63 @@ def test_published():
     for f in ('architecture/arch.js', 'architecture/modules.json'):
         assert f in pub['files'], f'{f} must be in the publish allow-list'
     assert 'architecture/arch.js' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+
+
+def test_page_names_every_folder_workflow_and_model():
+    """MAP-029: a new top-level folder, workflow or AI model must be added to architecture/modules.json in the same PR."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('check_coverage', os.path.join(ROOT, '.github', 'scripts', 'check_architecture.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    found = mod.problems()
+    assert not found, 'architecture/modules.json is missing:\n' + '\n'.join(found)
+
+
+def test_coverage_check_names_the_entry_to_add(tmp_path):
+    import importlib.util, shutil
+    spec = importlib.util.spec_from_file_location('check_coverage', os.path.join(ROOT, '.github', 'scripts', 'check_architecture.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    os.makedirs(tmp_path / 'architecture'); os.makedirs(tmp_path / '.github' / 'workflows')
+    shutil.copy(os.path.join(ROOT, 'architecture', 'modules.json'), tmp_path / 'architecture' / 'modules.json')
+    files = {
+        'newmod/x.py': "MODEL = 'claude-opus-9-9'\n",                           # new folder, unknown model
+        'mcp/newthing/y.py': "x = 1\n",                                       # new subfolder of a partly owned folder
+        'usage/call.py': "import anthropic\n",                                # model call in a module with no AI
+        'migrate/m.py': "MODEL = 'claude-opus-5-5'\n",                       # known model, module does not list it
+        'tests/fixture_model.py': "MODEL = 'claude-opus-9-9'\n",             # allow-listed folder: ignored
+        '.github/workflows/newflow.yml': "run: x --model claude-opus-9-8\n",  # unlisted workflow, unquoted id
+        'evals/lib.mjs': "export const PRICES = { 'claude-haiku-5-5': [1, 2] };\n",  # exempt line
+    }
+    for rel, text in files.items():
+        os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    found = '\n'.join(mod.problems(str(tmp_path)))
+    assert 'add "newmod/x.py" (or its folder)' in found
+    assert 'add "mcp/newthing" (or its folder)' in found
+    assert 'add "newflow" to the "workflows"' in found
+    assert 'model claude-opus-9-9 is named in newmod/x.py' in found
+    assert 'model claude-opus-9-8 is named in .github/workflows/newflow.yml' in found
+    assert 'usage/call.py calls a model but no module with an "ai" entry owns it' in found
+    assert 'model claude-opus-5-5 is used in migrate/m.py, but its module (migrate) does not list it' in found
+    assert 'tests/' not in found and 'claude-haiku-5-5' not in found
+
+
+def _sections():
+    """The section ids from design/src/charts.mjs SECTIONS (BRAND-001), the one list every page's nav uses."""
+    src = open(os.path.join(ROOT, 'design/src/charts.mjs'), encoding='utf-8').read()
+    block = src[src.index('export const SECTIONS'):src.index('];', src.index('export const SECTIONS'))]
+    return re.findall(r"\{ id: '([a-z]+)'", block)
+
+
+def test_every_module_sits_in_a_section():
+    """BRAND-001: every module shows on one section's Overview page, and its links stay inside this site."""
+    secs = set(_sections())
+    assert secs == {'map', 'check', 'build', 'move', 'platform'}, secs
+    for m in A['modules']:
+        if m.get('kind') in ('actor', 'external') or m['layer'] == 'external':
+            assert 'section' not in m, m['id']
+            continue
+        assert m.get('section') in secs, f"{m['id']} needs \"section\": one of {sorted(secs)} (docs/BRAND.md)"
+        for o in m.get('open', []):
+            assert o.get('label') and re.match(r'^(#|/(?!/))', o.get('href', '')), f"{m['id']}: open links must be #view or /path on this site: {o}"

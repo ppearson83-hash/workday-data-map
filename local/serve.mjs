@@ -7,10 +7,20 @@
 //   /hub         index of every page and document
 //   /backlog/status/   project status page
 //   /mcp         the read-only map MCP server (same handler Vercel runs)
+//   /private/activity  agents, delegated access and per-person timeline (ACT-005), built on request from the
+//                capture or private store named by ACTIVITY_SOURCE; output goes to a temp folder, never the repo
+//   /private/catalog-text.json  Workday's own column descriptions (MAP-032) from PIPELINE_SOURCE_DIR, shown in the
+//                explorer under our summaries; the public site never has them
+//   /private/underground.json  the implementer-only component list per service (MAP-040) from IMPLEMENTATION_CATALOG_DIR,
+//                shown in the map's underground; the public site has counts only
+//   /private/integrations.json  the tenant's own integrations (INTEGRATION_INVENTORY, written by integrations/build.py), pinned
+//                to the underground stations they use
 //   /api/nl2sql  plain-English SQL box; on only when ANTHROPIC_API_KEY is in your environment (nl2sql/server.mjs)
 //   *.md         rendered as readable pages; folders get a file listing
 import http from 'node:http';
-import { createReadStream, statSync, readdirSync, readFileSync } from 'node:fs';
+import { createReadStream, statSync, readdirSync, readFileSync, mkdtempSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/mcp.js';
@@ -69,8 +79,24 @@ function listing(rel, dir) {
     `<li><a href="${esc(base + encodeURIComponent(d.name))}${d.isDirectory() ? '/' : ''}">${esc(d.name)}${d.isDirectory() ? '/' : ''}</a></li>`).join('')}</ul>`);
 }
 
+// ACT-005: per-person data, so local only. ACTIVITY_SOURCE is a capture.json or a private store folder
+// (the daily timeline store); activity/build.py refuses to write real output inside the repo.
+const ACTIVITY_OUT = mkdtempSync(path.join(os.tmpdir(), 'wdmap-activity-'));
+function activityPage(res) {
+  const src = process.env.ACTIVITY_SOURCE;
+  const help = (msg) => { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+    res.end(page('Agents and activity', `<h1>Agents and activity</h1><p>${msg}</p><p>Start the viewer with <code>ACTIVITY_SOURCE=&lt;private store or capture.json&gt; npm run local</code>. ` +
+      `For made-up sample data use <code>ACTIVITY_SOURCE=activity/fixtures/synthetic_capture.json</code>.</p>`)); };
+  if (!src) return help('No capture is set, so there is nothing to show.');
+  execFile('python3', ['-m', 'activity.build', path.resolve(ROOT, src), '--out', ACTIVITY_OUT], { cwd: ROOT, timeout: 120000 }, (err, _out, stderr) => {
+    if (err) return help(`The build failed: <code>${esc(String(stderr || err.message).trim().split('\n').pop())}</code>`);
+    res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+    res.end(readFileSync(path.join(ACTIVITY_OUT, 'activity.html')));
+  });
+}
+
 const HUB = [
-  ['Pages', [['/', 'Data map explorer', 'tables, columns, relationships, domains and APIs (DuckDB in the browser)'],
+  ['Pages', [['/private/activity', 'Agents and activity', 'Workday agents in use, delegated API access and a per-person timeline (private, local only)'],['/', 'Data map explorer', 'tables, columns, relationships, domains and APIs (DuckDB in the browser)'],
     ['/backlog/status/', 'Project status', 'backlog progress, workstreams and what is waiting on you'],
     ['/mcp', 'Map MCP endpoint', 'the read-only MCP server (POST JSON-RPC; used by Claude, not a page)']]],
   ['Docs', [['/README.md', 'README'], ['/docs/PLAYBOOK.md', 'Playbook'], ['/docs/BUILD_LOG.md', 'Build log'], ['/LESSONS.md', 'Lessons learned'],
@@ -81,7 +107,7 @@ const HUB = [
 ];
 const hub = () => page('Workday data map, local', `<h1>Workday data map, local</h1><p class="mut">Everything in your copy of the repo, served from ${esc(ROOT)}. Pull the latest with <code>git pull</code>, then reload.</p>` +
   HUB.map(([h, rows]) => `<h2>${h}</h2><ul>${rows.filter(([u]) => exists(u)).map(([u, t, d, href]) => `<li><a href="${href || u}">${t}</a>${d ? ` <span class="mut">${d}</span>` : ''}</li>`).join('')}</ul>`).join(''));
-function exists(u) { try { statSync(path.join(ROOT, u.split('?')[0])); return true; } catch { return u === '/mcp'; } }
+function exists(u) { try { statSync(path.join(ROOT, u.split('?')[0])); return true; } catch { return u === '/mcp' || u === '/private/activity'; } }
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -94,6 +120,21 @@ http.createServer(async (req, res) => {
   }
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type }); res.end(body); };
   if (url.pathname === '/hub' || url.pathname === '/hub/') return send(200, TYPES['.html'], hub());
+  if (url.pathname === '/private/activity' || url.pathname === '/private/activity/') return activityPage(res);
+  // MAP-032: Workday's own column text, from the private store only (pipeline/run.sh writes it beside the exports).
+  // The public site carries our summaries; the explorer shows this text under them when it is served here.
+  if (url.pathname === '/private/catalog-text.json') {
+    const f = process.env.PIPELINE_SOURCE_DIR && path.join(process.env.PIPELINE_SOURCE_DIR, 'catalog_descriptions.json');
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set PIPELINE_SOURCE_DIR to the private store'); }
+  }
+  if (url.pathname === '/private/integrations.json') {
+    const f = process.env.INTEGRATION_INVENTORY;
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set INTEGRATION_INVENTORY to the private integrations overlay.json (integrations/build.py)'); }
+  }
+  if (url.pathname === '/private/underground.json') {
+    const f = process.env.IMPLEMENTATION_CATALOG_DIR && path.join(process.env.IMPLEMENTATION_CATALOG_DIR, 'underground_detail.json');
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set IMPLEMENTATION_CATALOG_DIR to the private implementation catalogue (run underground/implementer.py first)'); }
+  }
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return send(400, 'text/plain', 'bad request'); }
   const file = path.resolve(ROOT, '.' + rel);
   const parts = path.relative(ROOT, file).split(path.sep);

@@ -2,7 +2,7 @@
 
 | Document | Data |
 |---|---|
-| [Autonomy policy (SEC-002)](autonomy-policy.md): what an agent may do with each command | `autonomy/` (policy.json, commands.csv, rules.csv, workday_write_ops.csv) |
+| [Autonomy policy (SEC-002)](autonomy-policy.md): what an agent may do with each command; enforced by the database with ceilings and kill switches (SEC-006) | `autonomy/` (policy.json, commands.csv, rules.csv, ceilings.csv, agents.csv, workday_write_ops.csv), `/blueprint/core/migrations/0024_autonomy_guard.sql`, `/mcp/act/test/autonomy.test.mjs` |
 | [Sensitivity register (SEC-004)](sensitivity/README.md): one class for every target column, Workday domains mapped to classes | `sensitivity/` (register.csv, domain_classes.csv) |
 | [Real people out of sample files (SEC-022)](pii/README.md): the check every sample passes before a model reads it | `pii/detect.py`, `pii/engine_clearances.json` |
 | [Sessions and scope (SEC-026)](../mcp/LIVE.md#sessions-and-scope-sec-026): read-only sign-in by default, write as a separate consented grant, a sealing key of its own, one session ended at a time | `mcp/live.js`, `mcp/sessions.js`, `worker/index.js`, `mcp/test/live.test.js` |

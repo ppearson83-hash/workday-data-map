@@ -197,3 +197,18 @@ def test_removed_access_shown_without_signons_and_odd_classes(cap):
     ev = m["timelines"]["adoe / Alex Doe"]
     assert next(e for e in ev if e["title"] == "Edit Worker")["detail"] == "Updated Worker"
     assert next(e for e in ev if e["kind"] == "activity" and e["at"].startswith("2030-01-14T12"))["detail"] == "Tasks opened: View Headcount"
+
+
+def test_process_rows_without_type_still_show(cap):
+    import copy
+    c = copy.deepcopy(cap)
+    c["businessProcessTransactions"]["rows"].append({"dateAndTimeInitiated": "2030-01-14T13:00:00Z", "initiator": {"descriptor": "Alex Doe"}, "workdayID": "w1"})
+    m = build.model(c)
+    assert any(e["title"] == "Started a business process" for e in m["timelines"]["adoe / Alex Doe"])
+
+
+def test_activity_output_never_published():
+    pub = (ROOT / "pipeline/publish.json").read_text()
+    assert "activity" not in pub  # SEC-003: per-person pages are served only by local/serve.mjs at /private/activity
+    serve = (ROOT / "local/serve.mjs").read_text()
+    assert "'127.0.0.1'" in serve and "/private/activity" in serve and "os.tmpdir()" in serve

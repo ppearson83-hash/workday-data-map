@@ -1,0 +1,9 @@
+{
+ "note": "USE-008: report run history with the fields the heat map layer needs, in one query so rows are not split across column chunks. GET only.",
+ "items": [
+  {
+   "name": "report_runs",
+   "query": "SELECT reportName, reportType, requestedBy, startDateAndTime, completedDateAndTime, executionType, executionMode, requestSource, totalTimeMs FROM indexedReportRunHistory"
+  }
+ ]
+}

@@ -20,6 +20,13 @@
    "read_back": "Human_Resources.Get_Job_Family_Groups"
   },
   {
+   "operation": "Human_Resources.Add_Update_Organization",
+   "object": "organization",
+   "tier": "rule_completed",
+   "read_back": "Human_Resources.Get_Organizations",
+   "request_element": "Organization_Add_Update"
+  },
+  {
    "operation": "Human_Resources.Submit_Job_Profile",
    "object": "job_profile",
    "tier": "draft_only",

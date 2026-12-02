@@ -23,6 +23,12 @@ Absence_Management.Enter_Time_Off:
     comment:       {per: entry, path: Enter_Time_Off_Entry_Data/Comment, value: string}
   # Element order inside Enter_Time_Off_Entry_Data, as the schema requires.
   entry_order: [Date, Requested, Time_Off_Type_Reference, Comment]
+  # Element order elsewhere in the request (INT-035: the field list has no order, so it is kept here; '' is the request).
+  order:
+    '': [Business_Process_Parameters, Enter_Time_Off_Data]
+    Business_Process_Parameters: [Auto_Complete, Run_Now, Discard_On_Exit_Validation_Error]
+    Enter_Time_Off_Data: [Turn_Off_Run_Time_Calculations_with_Time_Off_Approval, Run_Time_Off_Validations, Worker_Reference, Enter_Time_Off_Entry_Data]
+    Enter_Time_Off_Data/Enter_Time_Off_Entry_Data: [Time_Off_Entry_ID, Date, Start_Time, End_Time, Requested, Time_Off_Type_Reference, Comment]
   security_note: >-
     The integration system user needs the Absence Management web service and permission to initiate the Request
     Time Off business process for the workers in the file. Confirm the exact domain and business process policy in the

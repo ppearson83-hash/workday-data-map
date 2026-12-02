@@ -1,0 +1,12 @@
+{
+ "note": "TB-007 discovery: organisation type and subtype IDs, and sample supervisory, cost centre and location hierarchy organisations, so the organisation template uses this tenant's names. Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "ref_org_type", "service": "Integrations", "get": "Get_References", "count": 100, "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Organization_Type_ID</wd:Reference_ID_Type></wd:Request_Criteria>"},
+  {"name": "ref_org_subtype", "service": "Integrations", "get": "Get_References", "count": 200, "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Organization_Subtype_ID</wd:Reference_ID_Type></wd:Request_Criteria>"},
+  {"name": "orgs_supervisory", "service": "Human_Resources", "get": "Get_Organizations", "count": 3, "criteria": "<wd:Request_Criteria><wd:Organization_Type_Reference><wd:ID wd:type=\"Organization_Type_ID\">SUPERVISORY</wd:ID></wd:Organization_Type_Reference></wd:Request_Criteria>"},
+  {"name": "orgs_cost_center", "service": "Human_Resources", "get": "Get_Organizations", "count": 2, "criteria": "<wd:Request_Criteria><wd:Organization_Type_Reference><wd:ID wd:type=\"Organization_Type_ID\">COST_CENTER</wd:ID></wd:Organization_Type_Reference></wd:Request_Criteria>"},
+  {"name": "orgs_location_hierarchy", "service": "Human_Resources", "get": "Get_Organizations", "count": 2, "criteria": "<wd:Request_Criteria><wd:Organization_Type_Reference><wd:ID wd:type=\"Organization_Type_ID\">LOCATION_HIERARCHY</wd:ID></wd:Organization_Type_Reference></wd:Request_Criteria>"}
+ ]
+}
