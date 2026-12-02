@@ -20,7 +20,7 @@
  {
   "number": 205,
   "title": "MAP-009: migration field coverage report",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
  },
  {
@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
  },
  {
-  "number": 218,
-  "title": "Fabric deploy: preflight names the missing setting",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/218"
- },
- {
   "number": 219,
   "title": "Change personal details only through events (HR-024)",
   "state": "Ready for review",
@@ -70,5 +64,17 @@
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
+ },
+ {
+  "number": 221,
+  "title": "USE-010: is this agent worth it (credits against time saved)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/221"
+ },
+ {
+  "number": 222,
+  "title": "Fabric deploy: preflight checks workspace capacity",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/222"
  }
 ]
