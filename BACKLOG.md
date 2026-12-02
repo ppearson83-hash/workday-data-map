@@ -5293,7 +5293,7 @@ Any staging run of the data model becomes a Microsoft Fabric workspace by API: a
 
 ### FAB-002 Deploy to a Fabric workspace and load a synthetic run by API only
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** A model nobody can deploy repeatably is a demo, and portal clicks cannot be reviewed or rerun.
 
@@ -5326,7 +5326,7 @@ Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence:
 
 ### FAB-004 Finance gold layer and model from the Finance blueprint
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Finance leaders need trial balance, AP and AR ageing and close status in the same lakehouse.
 

@@ -225,12 +225,11 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-002 Deploy to a Fabric workspace and load a synthetic run by API only | P1 | in_progress | yes |
-| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | proposed | waits on FAB-002 |
-| 3 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | waits on FAB-002 |
-| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | waits on FAB-002 |
+| 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
+| 2 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | yes |
+| 3 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 4 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | yes |
 | 5 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
-| 6 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | waits on FAB-002 |
 
 ## Agents and activity
 

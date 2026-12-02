@@ -4688,7 +4688,7 @@
    "depends_on": [
     "FAB-001"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -7934,7 +7934,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "fabric",
    "recommended": false
   },
