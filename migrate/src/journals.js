@@ -3,7 +3,10 @@
 import { cents } from './transforms.js';
 import { odataString } from './bc.js';
 
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const periodsBetween = (from, to) => {
+  if (!PERIOD.test(String(from)) || !PERIOD.test(String(to))) throw new Error(`periods must be YYYY-MM (got "${from}" to "${to}")`);
+  if (from > to) throw new Error(`period range is empty: ${from} is after ${to}`);
   const out = []; let [y, m] = from.split('-').map(Number); const [ty, tm] = to.split('-').map(Number);
   while (y < ty || (y === ty && m <= tm)) { out.push(`${y}-${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } }
   return out;
@@ -30,7 +33,7 @@ export function shapeLines(lines, { grain = 'journal', period, docPrefix = 'WD' 
     .sort((a, b) => (a.postingDate + a.documentNumber + a.account < b.postingDate + b.documentNumber + b.account ? -1 : 1));
 }
 
-export function checkLines(lines, period, knownAccounts) {
+export function checkLines(lines, period, knownAccounts, docPrefix) {
   const problems = [];
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
   if (total !== 0) problems.push({ code: 'period_unbalanced', detail: `${period} is out by ${(total / 100).toFixed(2)}` });
@@ -39,6 +42,8 @@ export function checkLines(lines, period, knownAccounts) {
   for (const [doc, sum] of byDoc) if (sum !== 0) problems.push({ code: 'document_unbalanced', detail: `${doc} is out by ${(sum / 100).toFixed(2)}` });
   for (const l of lines) {
     if (l.postingDate < periodStart(period) || l.postingDate > periodEnd(period)) problems.push({ code: 'date_outside_period', detail: `${l.documentNumber} ${l.postingDate}` });
+    // The rerun guard finds this load's entries by document prefix, so every document must carry it.
+    if (docPrefix && !String(l.documentNumber).startsWith(docPrefix)) problems.push({ code: 'document_without_prefix', detail: String(l.documentNumber) });
     if (knownAccounts && !knownAccounts.has(l.account)) problems.push({ code: 'unknown_account', detail: l.account });
   }
   return problems;
@@ -56,7 +61,7 @@ export async function bcEntries(bc, period, { docPrefix } = {}) {
 // Load one period. Returns a status the caller records; never posts an unbalanced or half-loaded batch.
 export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, knownAccounts, dryRun = false } = {}) {
   const shaped = shapeLines(lines, { grain: cfg.grain, period, docPrefix: cfg.doc_prefix });
-  const problems = checkLines(shaped, period, knownAccounts);
+  const problems = checkLines(shaped, period, knownAccounts, cfg.doc_prefix);
   const expected = sumByAccount(shaped.map(l => ({ account: l.account, cents: l.amountCents })));
   const result = { period, source_lines: lines.length, journal_lines: shaped.length, debit: shaped.filter(l => l.amountCents > 0).reduce((s, l) => s + l.amountCents, 0) / 100, problems };
   if (problems.length) return { ...result, status: 'rejected' };
@@ -92,6 +97,10 @@ export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, kn
       .catch(e => { if (e.status !== 400 || !/read-only/i.test(e.message)) throw e; withParent = false; return bc.create(path(dims[0]), { id: dims[0].id, valueCode: dims[0].valueCode }); });
     await bc.batch(dims.slice(1).map(d => ({ method: 'POST', path: path(d), body: { id: d.id, ...(withParent ? { parentId: d.line } : {}), valueCode: d.valueCode } })));
   }
+  // Last gate before posting, which cannot be undone: the batch must hold exactly what was planned.
+  const staged = await bc.list(`journals(${journal.id})/journalLines`, { select: 'accountNumber,amount' });
+  const stagedDiff = compareTotals(expected, sumByAccount(staged.map(l => ({ account: l.accountNumber, cents: cents(l.amount) }))));
+  if (staged.length !== shaped.length || stagedDiff.length) return { ...result, status: 'batch_differs', problems: [{ code: 'batch_differs', detail: `${staged.length} lines staged, ${shaped.length} planned, ${stagedDiff.length} accounts differ` }], differences: stagedDiff };
   await bc.action('journals', journal.id, 'post');
   const posted = sumByAccount(await bcEntries(bc, period, { docPrefix: cfg.doc_prefix }));
   const differences = compareTotals(expected, posted);

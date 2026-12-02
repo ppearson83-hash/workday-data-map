@@ -55,7 +55,8 @@ export class BcClient {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(body !== undefined && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers },
         body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
       });
-      if ((res.status === 429 || res.status === 503 || res.status === 504) && attempt < this.maxRetries) {
+      // A write that timed out at the gateway may still have been committed, so only GETs retry on 503/504.
+      if ((res.status === 429 || (method === 'GET' && (res.status === 503 || res.status === 504))) && attempt < this.maxRetries) {
         const ra = Number(res.headers?.get?.('retry-after'));
         await this.sleep(Number.isFinite(ra) && ra > 0 ? ra * 1000 : Math.min(30_000, 1000 * 2 ** attempt));
         continue;
@@ -113,10 +114,12 @@ export class BcClient {
         if (!r || r.status >= 400) break;
         out.push(r.body ?? null);
       }
-      this.writes += done - 1;
+      this.writes += Math.max(0, done - 1);
       if (done < chunk.length) {
         const r = byId.get(String(done));
-        if (r && [429, 503, 504].includes(r.status) && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); attempt++; start += done; continue; }
+        // Resume after a throttled operation only if the server really stopped there; otherwise a resend would duplicate.
+        const laterDone = chunk.some((_o, i) => i > done && byId.get(String(i))?.status < 400);
+        if (r && r.status === 429 && !laterDone && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); attempt++; start += done; continue; }
         const e = new Error(`BC batch ${chunk[done].method} ${chunk[done].path.replace(/\([^)]*\)/g, '()')} ${r ? r.status : 'no response'}: ${r?.body?.error?.message || ''}`.slice(0, 400));
         e.status = r?.status; throw e;
       }

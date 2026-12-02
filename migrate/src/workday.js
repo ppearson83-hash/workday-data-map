@@ -33,7 +33,7 @@ export class WorkdayClient {
     return this.token.value;
   }
   async send(url, { method = 'GET', body, headers = {} } = {}) {
-    if (method !== 'GET' && !(method === 'POST' && /\/ccx\/service\//.test(url))) throw new Error(`Workday client refused ${method}`);
+    if (method !== 'GET' && !(method === 'POST' && /\/ccx\/service\//.test(url) && /<env:Body><wd:Get_[A-Za-z0-9_]+_Request[ >]/.test(String(body)) && !/<wd:(?!Get_)[A-Za-z0-9_]+_Request/.test(String(body)))) throw new Error(`Workday client refused ${method}`);
     for (let attempt = 0; ; attempt++) {
       const token = await this.auth();
       this.requests++;

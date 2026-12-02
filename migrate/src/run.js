@@ -39,11 +39,11 @@ export async function check({ bc, wd }) {
 }
 
 // Read-only look at what the target company already has, so setup gaps are known before a load.
-export async function inspect({ bc }) {
+export async function inspect({ bc }, { samples = false } = {}) {
   const co = await bc.useCompany();
   const out = { company: co?.name || bc.cfg.company };
   const look = async (name, resource, pick, opts) => {
-    try { const rows = await bc.list(resource, opts); out[name] = { count: rows.length, sample: rows.slice(0, 400).map(pick) }; }
+    try { const rows = await bc.list(resource, opts); out[name] = { count: rows.length, ...(samples ? { sample: rows.slice(0, 400).map(pick) } : {}) }; }
     catch (e) { out[name] = { error: String(e.message).slice(0, 200) }; }
   };
   await look('accounts', 'accounts', a => `${a.number} ${a.displayName} [${a.category}/${a.accountType}${a.directPosting ? '' : '/no direct posting'}${a.blocked ? '/blocked' : ''}]`);
@@ -73,6 +73,8 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     const rows = await extract(wd, e.source, params(cfg, extra));
     const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
+    // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
+    if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
       const done = await applyPlan(e, plan, bc);
       step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.error}`) };
@@ -90,7 +92,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
 export async function periodLines(wd, cfg, period, extra = {}) {
   const h = cfg.history;
   const rows = await extract(wd, h.source, params(cfg, { ...extra, period, period_start: periodStart(period), period_end: periodEnd(period) }));
-  const { records, rejects } = transformAll({ id: 'journal_line', target: { key: '_line' }, fields: h.fields }, rows.map((r, i) => ({ ...r, _i: i })), { crosswalks: cfg.crosswalks || {} });
+  const { records, rejects } = transformAll({ id: 'journal_line', target: { key: '_line' }, fields: h.fields }, rows, { crosswalks: cfg.crosswalks || {} });
   const lines = records.map(r => {
     const p = r.payload, dimensions = {};
     for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[k.slice(4)] = code(v, 20);
@@ -111,7 +113,7 @@ export async function periodLines(wd, cfg, period, extra = {}) {
 // History, oldest period first. Stops at the first period that does not load and reconcile.
 export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false } = {}) {
   await bc.useCompany();
-  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', periods: [] };
+  const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control, periods: [] };
   const knownAccounts = new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number));
   const dimensionIds = Object.fromEntries((await bc.list('dimensions', { select: 'id,code' })).map(d => [d.code, d.id]));
   for (const period of periodsBetween(from || h.from, to || h.to)) {
@@ -135,6 +137,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
 
 async function control(bc, wd, cfg, period) {
   const c = cfg.history.control;
+  if (!c) throw new Error('no control source is configured (history.control); the trial balance check cannot run');
   const rows = await extract(wd, c.source, params(cfg, { period, period_start: periodStart(period), period_end: periodEnd(period) }));
   const { records } = transformAll({ id: 'control', target: { key: 'account' }, fields: c.fields }, rows, { crosswalks: cfg.crosswalks || {} });
   return reconcilePeriod(bc, period, records.map(r => r.payload), { docPrefix: cfg.history.doc_prefix });

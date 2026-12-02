@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 export function fakeBc({ failPostOnce = false } = {}) {
   const db = { companies: [{ id: 'co-1', name: 'TEST CO' }], customers: [], vendors: [], journals: [], journalLines: [], dimensionSetLines: [], generalLedgerEntries: [], currencies: [], paymentTerms: [] };
   const log = [];
-  let entryNo = 0, throttle = 0, failPost = failPostOnce;
+  let entryNo = 0, throttle = 0, failPost = failPostOnce, opThrottle = -1, keepGoing = false, dupOnInsert = false;
   const json = (status, body, headers = {}) => ({ ok: status < 400, status, headers: { get: k => headers[k.toLowerCase()] }, text: async () => (body == null ? '' : JSON.stringify(body)), json: async () => body });
   const matches = (row, filter) => {
     if (!filter) return true;
@@ -21,7 +21,8 @@ export function fakeBc({ failPostOnce = false } = {}) {
     const payload = body ? JSON.parse(body) : undefined;
     if (path === '/$batch') {
       const responses = [];
-      for (const r of payload.requests) {
+      for (const [i, r] of payload.requests.entries()) {
+        if (i === opThrottle) { opThrottle = -1; responses.push({ id: r.id, status: 429, body: { error: { message: 'slow down' } } }); if (keepGoing) continue; break; }
         const res = await fetch(url.replace('$batch', r.url), { method: r.method, body: r.body === undefined ? undefined : JSON.stringify(r.body), headers: r.headers });
         const text = await res.text(); responses.push({ id: r.id, status: res.status, body: text ? JSON.parse(text) : undefined });
         if (res.status >= 400) break;
@@ -41,7 +42,7 @@ export function fakeBc({ failPostOnce = false } = {}) {
     }
     if ((m = /^journals\(([^)]+)\)\/journalLines$/.exec(rest))) {
       if (method === 'GET') return json(200, { value: db.journalLines.filter(l => l.journalId === m[1]) });
-      const row = { id: randomUUID(), journalId: m[1], ...payload }; db.journalLines.push(row); return json(201, row);
+      const row = { id: randomUUID(), journalId: m[1], ...payload }; db.journalLines.push(row); if (dupOnInsert) { dupOnInsert = false; db.journalLines.push({ ...row, id: randomUUID() }); } return json(201, row);
     }
     if ((m = /^journalLines\(([^)]+)\)\/dimensionSetLines$/.exec(rest))) { const row = { ...payload, lineId: m[1] }; db.dimensionSetLines.push(row); return json(201, row); }
     if ((m = /^(\w+)\(([^)]+)\)$/.exec(rest))) {
@@ -55,6 +56,6 @@ export function fakeBc({ failPostOnce = false } = {}) {
     if (method === 'POST') { const row = { id: randomUUID(), '@odata.etag': 'W/"1"', ...payload }; table.push(row); return json(201, row); }
     return json(405, { error: { message: 'method' } });
   }
-  return { fetch, db, log, throttleNext: n => { throttle = n; }, writes: () => log.filter(l => l.method !== 'GET' && !l.url.includes('login.microsoftonline.com')) };
+  return { fetch, db, log, throttleNext: n => { throttle = n; }, throttleOp: (i, { continueAfter = false } = {}) => { opThrottle = i; keepGoing = continueAfter; }, duplicateNextLine: () => { dupOnInsert = true; }, writes: () => log.filter(l => l.method !== 'GET' && !l.url.includes('login.microsoftonline.com')) };
 }
 export const bcCfg = { tenant: 't', clientId: 'c', clientSecret: 's', environment: 'TestSandbox', company: 'TEST CO', allowed: ['TestSandbox'], writeEnabled: true };

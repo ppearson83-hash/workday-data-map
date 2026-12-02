@@ -146,10 +146,11 @@ test('the Workday client can only read', async () => {
   await assert.rejects(() => wd.soapGet('Financial_Management', 'Get_Journals', { criteriaXml: '<wd:Submit_X_Request/>' }), /criteria/);
   await assert.rejects(() => wd.rest('common/v1', '../x'), /unsafe/);
   await assert.rejects(() => wd.send('https://s.example/ccx/api/x', { method: 'POST' }), /refused/);
+  await assert.rejects(() => wd.send('https://s.example/ccx/service/t/Financial_Management/v45.0', { method: 'POST', body: '<env:Envelope><env:Body><wd:Submit_Journal_Request/></env:Body></env:Envelope>' }), /refused/);
   await wd.soapGet('Financial_Management', 'Get_Journals');
   for (const c of calls) assert.ok(c.method === 'GET' || c.url.includes('/oauth2/') || (c.url.includes('/ccx/service/') && /<wd:Get_Journals_Request/.test(c.body)), c.url);
   assert.throws(() => fillParams("x = '{company}'", { company: "a' OR 1=1" }), /unsafe/);
-  assert.equal(fillParams('{company}/{period}', { company: 'NLE_USA', period: '2020-01' }), 'NLE_USA/2020-01');
+  assert.equal(fillParams('{company}/{period}', { company: 'C1', period: '2020-01' }), 'C1/2020-01');
 });
 
 test('journals without a number are numbered per period in a stable order, keeping the source id', async () => {
@@ -211,4 +212,37 @@ test('batch: sends in chunks, returns bodies in order and stops at the first fai
   assert.deepEqual(fake.db.customers.map(c => c.number), ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']);
   const ro = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: true }); ro.companyId = 'co-1';
   await assert.rejects(ro.batch([{ method: 'DELETE', path: 'customers(x)' }]), /read-only/);
+});
+
+test('batch: a throttled operation resumes from where the server stopped, and never resends when it did not stop', async () => {
+  const fake = fakeBc(); const bc = client(fake);
+  const ops = [1, 2, 3, 4].map(n => ({ method: 'POST', path: 'customers', body: { number: `C${n}` } }));
+  fake.throttleOp(2);
+  assert.deepEqual((await bc.batch(ops)).map(m => m.number), ['C1', 'C2', 'C3', 'C4']);
+  assert.deepEqual(fake.db.customers.map(c => c.number), ['C1', 'C2', 'C3', 'C4']);
+  fake.throttleOp(1, { continueAfter: true });
+  await assert.rejects(bc.batch(ops.map(o => ({ ...o, body: { number: 'D' + o.body.number } }))), /BC batch POST customers 429/);
+  assert.equal(fake.db.customers.filter(c => c.number.startsWith('D')).length, 3, 'nothing resent');
+});
+
+test('writes are not retried on a gateway timeout, reads are', async () => {
+  let n = 0;
+  const f = async (url, o = {}) => { if (url.includes('login.microsoftonline.com')) return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) }; n++; return { ok: false, status: 504, headers: { get: () => null }, text: async () => 'gateway' }; };
+  const bc = new BcClient(bcCfg, { fetch: f, readOnly: false, sleep: async () => {}, maxRetries: 2 }); bc.companyId = 'co-1';
+  await assert.rejects(bc.create('customers', { number: 'X' }), /504/); assert.equal(n, 1);
+  n = 0; await assert.rejects(bc.list('customers'), /504/); assert.equal(n, 3);
+});
+
+test('history guards: bad period ranges, documents without the prefix, and a batch that is not what was planned', async () => {
+  assert.throws(() => periodsBetween('2021/10', '2021-10'), /YYYY-MM/);
+  assert.throws(() => periodsBetween('2022-01', '2021-10'), /empty/);
+  const lines = [{ account: '1000', postingDate: '2021-10-05', documentNumber: 'WD-202110-00001', amount: 10, dimensions: {} }, { account: '2000', postingDate: '2021-10-05', documentNumber: 'WD-202110-00001', amount: -10, dimensions: {} }];
+  assert.deepEqual(checkLines(shapeLines(lines.map(l => ({ ...l, documentNumber: 'X1' }))), '2021-10', null, 'WD').map(p => p.code), ['document_without_prefix', 'document_without_prefix']);
+  const fake = fakeBc(); const bc = client(fake);
+  fake.duplicateNextLine();
+  const r = await loadPeriod(bc, '2021-10', lines, { grain: 'journal', doc_prefix: 'WD' }, { knownAccounts: new Set(['1000', '2000']) });
+  assert.equal(r.status, 'batch_differs');
+  assert.equal(fake.db.generalLedgerEntries.length, 0, 'nothing posted');
+  const again = await loadPeriod(bc, '2021-10', lines, { grain: 'journal', doc_prefix: 'WD' }, { knownAccounts: new Set(['1000', '2000']) });
+  assert.equal(again.status, 'posted'); assert.equal(fake.db.generalLedgerEntries.length, 2);
 });

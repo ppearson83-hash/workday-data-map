@@ -4,11 +4,16 @@ Copies a Workday company into Dynamics 365 Business Central: setup and master da
 general ledger history one period at a time in date order, reconciling each period before the next.
 Everything that varies is in `config/pipeline.json`; the runtime under `src/` is generic. No AI at run time.
 
-Status: core library and tests. The Workday sources in the config are marked `verified: false` until
-each has been run against a tenant.
+Status: ledger setup and G/L history have run end to end against a sandbox company. Sources in the config
+marked `verified: false` (customers, vendors, currencies) have not yet been run against a tenant.
 
 ## How a run works
 
+0. **Setup** (`setup`): chart of accounts, dimensions with their values, and accounting periods. The standard
+   API cannot write these, so the records missing from the target are built into a RapidStart configuration
+   package and loaded through the automation API, then read back. An account that already exists but cannot
+   take postings (heading, blocked, no direct posting) stops the run. `inspect` shows what the target holds
+   (counts; `--samples` adds rows).
 1. **Masters** (`masters`): for each entity in load order, read from Workday, apply the field mapping,
    compare with what Business Central holds, and produce a plan of create, update and skip. `--apply`
    executes the plan and then checks that every source key exists in Business Central. A second run
@@ -16,7 +21,9 @@ each has been run against a tenant.
 2. **History** (`history`): for each period from oldest to newest, read the posted journal lines,
    shape them into a balanced journal batch, post it, and compare G/L entries by account with what
    was sent. A period that is unbalanced, has an unknown account or is already posted with different
-   totals stops the run. Posted entries are never changed.
+   totals stops the run. Posted entries are never changed. Just before posting, the staged batch is read
+   back and must match the plan line for line, because posting cannot be undone. Until `history.control`
+   is configured the report says `independent_control: false`: the check is against the same extract.
 3. **Reconcile** (`reconcile`): trial balance by period, Workday's own control totals against
    Business Central G/L entries.
 
@@ -24,7 +31,11 @@ each has been run against a tenant.
 
 - The Workday client can only send the token request, GETs and SOAP `Get_` requests it builds itself.
 - The Business Central client is read-only unless a command runs with `--apply`, `MIGRATE_WRITE_ENABLED`
-  is `1`, and the environment name is on `MIGRATE_ALLOWED_ENVIRONMENTS`.
+  is `1` or `true`, and the environment name is on `MIGRATE_ALLOWED_ENVIRONMENTS`.
+- Request files run only from branches other than main, one at a time across the repository; a merge to
+  main never runs a request. Push one request and let it finish before the next: GitHub keeps only the
+  newest waiting run.
+- Writes are never retried after a gateway timeout; the next run rebuilds the unposted batch.
 - Reports hold counts, statuses and totals, not source records.
 - No tenant names, ids or secrets are committed. `migrate/` is not on the public site allow-list.
 
@@ -61,5 +72,5 @@ document number.
 ## What does not map
 
 Business Central has no home for positions, compensation, benefits, payroll, talent, Workday security
-groups or business processes. Chart of accounts, dimensions, accounting periods and posting groups are
-read-only in API v2.0 and need a configuration package (not built yet).
+groups or business processes. Chart of accounts, dimensions and accounting periods are
+read-only in API v2.0 and go in by configuration package (`setup`); posting groups are not loaded yet.

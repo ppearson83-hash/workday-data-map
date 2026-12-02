@@ -7,7 +7,7 @@ import { transformAll } from './transforms.js';
 import { periodsBetween } from './journals.js';
 
 const AUTOMATION = 'microsoft/automation/v2.0';
-const xmlEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xmlEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // RapidStart element names: the table or field name with punctuation and spaces removed.
 export const elementName = name => { const n = String(name).replace(/[?'`]/g, '').replace(/[<>,./\\+&()%:]/g, ' ').replace(/-/g, '_').replace(/ /g, ''); return /^\d/.test(n) ? `_${n}` : n; };
@@ -60,9 +60,12 @@ export async function existing(bc) {
   const dims = await bc.list('dimensions', { select: 'id,code' });
   const byId = new Map(dims.map(d => [d.id, d.code]));
   // Values loaded by package can come back without their dimension id; those are matched by code alone.
+  const accounts = await bc.list('accounts', { select: 'number,accountType,blocked,directPosting' });
   const values = (await bc.list('dimensionValues')).map(v => `${byId.get(v.dimensionId) || '*'}|${v.code}`);
   return {
-    accounts: new Set((await bc.list('accounts', { select: 'number' })).map(a => a.number)),
+    accounts: new Set(accounts.map(a => a.number)),
+    // Accounts that exist but cannot take the history: headings, totals, blocked or closed to direct posting.
+    unusable: new Set(accounts.filter(a => a.accountType !== 'Posting' || a.blocked || !a.directPosting).map(a => a.number)),
     dimensions: new Set(dims.map(d => d.code)),
     values: new Set(values),
     periods: new Set((await bc.list('accountingPeriods', { select: 'startingDate' })).map(p => p.startingDate)),
@@ -90,6 +93,7 @@ export function packageTables(m) {
 const count = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.length]));
 
 async function runPackage(bc, code, file, { pollMs = 5000, maxPolls = 120 } = {}) {
+  if (!/^[A-Z0-9_-]{1,20}$/.test(code)) throw new Error('setup.package_code must be 1-20 of A-Z, 0-9, _ or -');
   for (const old of await bc.list('configurationPackages', { api: AUTOMATION, filter: `code eq '${code}'` })) await bc.remove('configurationPackages', old.id, { api: AUTOMATION });
   const pkg = await bc.create('configurationPackages', { code, packageName: code }, { api: AUTOMATION });
   await bc.request('PATCH', `${bc.co(AUTOMATION)}/configurationPackages(${pkg.id})/file('${code}')/content`, { body: file, raw: true, headers: { 'Content-Type': 'application/octet-stream', 'If-Match': '*' } });
@@ -114,14 +118,18 @@ export async function setup({ bc, wd }, cfg, { apply = false } = {}) {
   const want = await desired(wd, cfg);
   const report = { mode: apply ? 'apply' : 'dry_run', workday: count({ accounts: want.accounts, dimensions: want.dimensions, values: want.values, periods: want.periods }), rejects: {} };
   for (const r of want.rejects) report.rejects[r.code] = (report.rejects[r.code] || 0) + 1;
-  const todo = missing(want, await existing(bc));
+  const have = await existing(bc);
+  const todo = missing(want, have);
+  const clash = want.accounts.filter(a => have.unusable.has(a.number)).length;
+  if (clash) report.rejects.account_exists_but_not_postable = clash;
   report.to_create = count(todo);
   const total = Object.values(report.to_create).reduce((a, b) => a + b, 0);
-  if (want.rejects.length) { report.status = 'rejected'; return report; }
+  if (want.rejects.length || clash) { report.status = 'rejected'; return report; }
   if (!apply || !total) { report.status = 'ok'; return report; }
   const code = cfg.setup.package_code || 'WDSETUP';
   report.package = await runPackage(bc, code, packageFile(packageXml(code, packageTables(todo))));
   report.still_missing = count(missing(want, await existing(bc)));
-  report.status = Object.values(report.still_missing).every(n => n === 0) ? 'ok' : 'failed';
+  const p = report.package;
+  report.status = Object.values(report.still_missing).every(n => n === 0) && p.import_status === 'Completed' && p.apply_status === 'Completed' && !p.errors ? 'ok' : 'failed';
   return report;
 }

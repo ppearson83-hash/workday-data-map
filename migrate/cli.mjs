@@ -31,7 +31,7 @@ export async function run(command, args, env = process.env) {
   const c = clients(env, { write });
   switch (command) {
     case 'check': return check(c);
-    case 'inspect': return inspect(c);
+    case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write });
