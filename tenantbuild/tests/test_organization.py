@@ -244,3 +244,9 @@ def test_an_alias_nested_in_an_alias_is_refused():
     nested = body.replace("</wd:Organization_Data>", "</wd:Organization_Data><wd:Organization_Add_Update/>")
     with pytest.raises(C.Refused, match="another request"):
         C.check_soap("Human_Resources", C.envelope(nested), apply=True)
+
+
+def test_an_unknown_staffing_model_reads_as_different_so_an_update_is_refused():
+    recs, _, _ = O.parse(get_response(org_xml("A", "A", "Supervisory", "Department", staffing="Something New")))
+    assert recs["A"]["staffing_model"] == "Something New"
+    assert "staffing model" in O.refuse_update("A", recs["A"], O.desired({"name": "A", "type": "Supervisory"}), {"update_existing": ["A"]})
