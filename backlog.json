@@ -1134,7 +1134,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/health/SCORE.md; backlog/health/score.py; backlog/health/checks.json (catalogue 0.1, 87 checks)",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -2518,7 +2518,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); backlog/ITERATION_3.md; backlog/waiting.json (demo tenant expires 8 December 2026)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },

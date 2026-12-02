@@ -203,7 +203,7 @@ Owns: `health/`, `backlog/health/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
-| 2 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | proposed | yes |
+| 2 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | picked | yes |
 | 3 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | proposed | waits on ASM-016, TH-001 |
 | 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-001, TH-002, TH-018 |
 | 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-002, ASM-001, ASM-004, TH-002 |
@@ -282,7 +282,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions | P1 | proposed | yes |
+| 1 | INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions | P1 | in_progress | yes |
 | 2 | INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off | P1 | proposed | yes |
 | 3 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | proposed | waits on INT-021, FIN-019, FIN-016 |
 | 4 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on INT-021, SEC-004, INT-014 |
