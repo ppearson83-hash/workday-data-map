@@ -1,0 +1,54 @@
+# Tenant Build
+
+Take an empty Workday tenant to a built one from a menu of packages, then load customer data through simplified
+templates and the Workday API, with a preview first and a read-back after every write. Design page: the Tenant
+Build artifact linked from the project status page. Backlog: `backlog/areas/tenant-build.json` (TB-001 onward).
+
+## The pieces
+
+| Piece | Where | What it does |
+|---|---|---|
+| Package menu | `packages/catalogue.json` | Packages (foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA, integrations), their dependencies, ordered steps and report packs. Each step has a method: `api`, `eib`, `guided` or `delivered`, and a status: `ready`, `next` or `planned`. |
+| Templates | `templates/<object>.json` | Plain column names and rules. `python3 -m tb.cli template location` prints the blank CSV and the column guide. |
+| Demo data | `demo/<package>/*.csv` | Fictional records (keys start `TB_`) that fill a package on a demo tenant. |
+| Workday schemas | `schemas/<Service.Operation>.xsd` | The slice of Workday's own WSDL each operation needs, cut by `tb/xsd.py`. Every request is checked against it before it can be sent. |
+| Client | `tb/client.py` | Sends only the token call, schema GETs, `Get_` reads, and the writes on `ops.json` when the run is an apply. |
+| Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
+| Write list | `ops.json` | The only write operations Tenant Build may send. Each must be a `security/autonomy/workday_write_ops.csv` row that is not `human_only`. |
+
+## Run against the demo tenant
+
+Runs happen in GitHub Actions (workflow `tenant-build`) with the migration pipeline's credentials, because a cloud
+session has no tenant credentials. Push a new file under `requests/` on a branch that is not main:
+
+```json
+{"command": "plan", "tenant": "<fingerprint>", "package": "foundation", "steps": ["locations"]}
+{"command": "apply", "apply": true, "tenant": "<fingerprint>", "package": "foundation", "steps": ["locations"], "max_writes": 10}
+```
+
+`tenant` is the first 12 hex characters of sha256 of the tenant name, so a request can only run against the tenant it
+names, and the name never appears in the public repo. The output (plan, requests, read-backs, ledger) holds tenant
+records, so the workflow seals it before upload. `tenantbuild/fetch_run.sh <run_id> <store>` unseals it into the
+private project store (`/mnt/project-files/tenant-build/runs/`).
+
+## Offline
+
+```bash
+python3 -m pytest -q tenantbuild/tests
+cd tenantbuild && python3 -m tb.cli template location      # blank CSV + guide
+cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled CSV, no tenant needed
+```
+
+## Rules
+
+- Preview before every write; the plan lists create, update, same, blocked and rejected rows with reasons.
+- A create is sent with `Add_Only=true`. An update that would clear data the template does not carry (for a location:
+  email, phone, coordinates, superior location, hierarchy, extra address parts, because Put_Location sends the whole
+  record and replaces Contact_Data) is blocked unless the run sets `allow_unowned_replace`.
+- A failed write or a read-back that does not match stops the step; later rows are not sent.
+- The workflow runs the offline tests before any tenant call, and the public log gets only statuses and counts.
+- Writes are never retried. A rerun re-reads the tenant and re-plans, so a second run of the same file writes nothing.
+- Every write is read back and compared field by field; a mismatch fails the run.
+- Pay, invoice, payment, hire, compensation, security group and role assignment writes are `human_only` (SEC-002):
+  those steps use `eib` or `guided` and a person does them.
+- No tenant data in the repo: demo data is fictional, requests carry a fingerprint, outputs are sealed.
