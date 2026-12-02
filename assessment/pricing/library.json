@@ -1,0 +1,185 @@
+{
+ "version": "2026.12.1",
+ "released": "2026-12-02",
+ "notes": "ASM-022. One entry per people-side check. formula names a function in price.py (or null for 'not priced', with the reason). basis is the type of the pricing rule itself (computed: pay arithmetic on the extract; practice, benchmark, regulation or heuristic as in the benchmark library). A finding is left out of the roll-up total when its pricing basis or its finding's benchmark is a heuristic, or when the finding's benchmark does not fit the organisation's size. verdict is fix_config (fix in Workday by configuration), fix_partner (fix in Workday, but only with partner or specialist work) or leave (cannot be fixed without leaving Workday); leave needs verdict_evidence, or it falls back to fix_config. No entry may express a saving as posts or people to remove.",
+ "verdicts": {
+  "fix_config": "Fix in Workday by configuration or data correction",
+  "fix_partner": "Fix in Workday, but only with partner or specialist work",
+  "leave": "Cannot be fixed without leaving Workday"
+ },
+ "employer_oncost": {
+  "low": 0.0,
+  "high": 0.25,
+  "basis": "practice",
+  "citation": "UK employer National Insurance is 15% above the secondary threshold from 6 April 2025, plus an auto-enrolment employer pension of at least 3%; other countries differ, so the high end allows 25% and the low end prices pay alone."
+ },
+ "pay_definition": "Pay here is base pay per FTE from the extract. The owner's pay transparency decision (hr#3) defines pay as base plus variable pay and benefits in kind, so every pay figure here is a lower bound until the extract carries those.",
+ "entries": {
+  "ASM-ORG-01": {
+   "formula": "manager_time_share",
+   "params": {
+    "low": 0.05,
+    "high": 0.15,
+    "span_max": 2
+   },
+   "basis": "heuristic",
+   "rule": "Base pay of managers with one or two reports, times the share of their time assumed to go on managing a team that small (5% to 15%).",
+   "verdict": "fix_config",
+   "verdict_note": "Organisation changes run through Reorganization and Add_Update_Organization (see the fix plan).",
+   "module": "HR core: supervisory organisations (blueprint/hr)"
+  },
+  "ASM-ORG-02": {
+   "formula": "manager_time_share",
+   "params": {
+    "low": 0.1,
+    "high": 0.25,
+    "span_max": 1
+   },
+   "basis": "heuristic",
+   "rule": "Base pay of managers of one, times the share of their time assumed to go on managing a one-person team (10% to 25%).",
+   "verdict": "fix_config",
+   "verdict_note": "Organisation changes run through Reorganization and Add_Update_Organization (see the fix plan).",
+   "module": "HR core: supervisory organisations (blueprint/hr)"
+  },
+  "ASM-ORG-03": {
+   "formula": null,
+   "not_priced": "A wide span is a risk to oversight, not a measurable cost in the extract.",
+   "verdict": "fix_config",
+   "verdict_note": "Adding a team-lead position is Create_Position.",
+   "module": "HR core: positions (blueprint/hr)"
+  },
+  "ASM-ORG-04": {
+   "formula": null,
+   "not_priced": "Extra layers cost decision time, which the extract does not measure.",
+   "verdict": "fix_config",
+   "verdict_note": "Re-parenting organisations is Reorganization.",
+   "module": "HR core: supervisory organisations (blueprint/hr)"
+  },
+  "ASM-ORG-05": {
+   "formula": "management_cost_above_threshold",
+   "params": {},
+   "basis": "benchmark",
+   "rule": "Total base pay times the manager share of pay above the amber threshold (low) and above the green threshold (high).",
+   "verdict": "fix_config",
+   "verdict_note": "Span targets are modelled first; the structure changes through Reorganization.",
+   "module": "HR core: supervisory organisations (blueprint/hr)"
+  },
+  "ASM-ORG-06": {
+   "formula": null,
+   "not_priced": "A single-person location is a control risk, not a cost in the extract.",
+   "verdict": "fix_config",
+   "verdict_note": "A cover position is Create_Position.",
+   "module": "HR core: positions (blueprint/hr)"
+  },
+  "ASM-JA-01": {
+   "formula": null,
+   "not_priced": "The cost is administration time on profiles, which the extract does not measure.",
+   "verdict": "fix_config",
+   "verdict_note": "Job profiles are maintained with Submit_Job_Profile.",
+   "module": "HR core: job architecture (blueprint/hr)"
+  },
+  "ASM-JA-02": {
+   "formula": null,
+   "not_priced": "Misleading titles cost in mis-routed approvals and market pricing, which the extract does not measure.",
+   "verdict": "fix_config",
+   "verdict_note": "Renaming a profile is Submit_Job_Profile.",
+   "module": "HR core: job architecture (blueprint/hr)"
+  },
+  "ASM-JA-03": {
+   "formula": null,
+   "not_priced": "A wrong manager flag misroutes approvals and security; the cost is not in the extract.",
+   "verdict": "fix_config",
+   "verdict_note": "Manager assignment on the supervisory organisation is configuration.",
+   "module": "HR core: supervisory organisations (blueprint/hr)"
+  },
+  "ASM-JA-04": {
+   "formula": null,
+   "not_priced": "The cost of a grade structure redesign depends on the agreed new structure.",
+   "verdict": "fix_partner",
+   "verdict_note": "Workday holds the grades (Put_Compensation_Grade), but redesigning a grade structure is reward specialist work before it is configuration.",
+   "module": "HR: compensation grades (HR-012)"
+  },
+  "ASM-RW-01": {
+   "formula": "compa_lift",
+   "params": {
+    "floor": 0.8
+   },
+   "basis": "computed",
+   "rule": "Cost to lift every compa-ratio below 0.80 to 0.80 (pay arithmetic on the extract: midpoint = pay / compa-ratio). Pay above 1.20 is priced on ASM-RW-02 as pay above the range maximum, so it is not counted twice. On-costs widen the high end.",
+   "verdict": "fix_config",
+   "verdict_note": "Moves are applied through the compensation review cycle's guidelines.",
+   "module": "HR: compensation review (HR-012)"
+  },
+  "ASM-RW-02": {
+   "formula": "range_shortfall",
+   "params": {},
+   "basis": "computed",
+   "rule": "Cost to lift pay below the range minimum to the minimum, plus the yearly pay above the range maximum. The range is solved from each worker's compa-ratio and range penetration, so no range table is needed. On-costs widen the high end.",
+   "verdict": "fix_config",
+   "verdict_note": "Pay to minimum goes through the review cycle; regrading a wrong range is Put_Compensation_Grade.",
+   "module": "HR: compensation grades (HR-012)"
+  },
+  "ASM-RW-03": {
+   "formula": null,
+   "not_priced": "Pricing it means one manager's pay against one report's, which is below the cohort size the engine allows.",
+   "verdict": "fix_config",
+   "verdict_note": "Manager pay is reviewed in the compensation review cycle.",
+   "module": "HR: compensation review (HR-012)"
+  },
+  "ASM-RW-04": {
+   "formula": "lift_to_new_hire_median",
+   "params": {
+    "recent_years": 2
+   },
+   "basis": "computed",
+   "rule": "Cost to lift longer-serving peers, in each profile and grade profile with a new-hire premium, halfway (low) or all the way (high) to the median pay of the recent hires.",
+   "verdict": "fix_config",
+   "verdict_note": "A remediation pool is set in the compensation review cycle.",
+   "module": "HR: compensation review (HR-012)"
+  },
+  "ASM-RW-05": {
+   "formula": null,
+   "not_priced": "Realigning pay with performance moves budget between people; the net cost depends on the merit matrix chosen.",
+   "verdict": "fix_config",
+   "verdict_note": "The merit matrix is review-cycle configuration.",
+   "module": "HR: compensation review (HR-012)"
+  },
+  "ASM-PE-01": {
+   "formula": null,
+   "not_priced": "The headline gap is mostly grade mix; its remediation is priced on ASM-PE-03, so pricing it here would count it twice.",
+   "verdict": "fix_config",
+   "verdict_note": "Reporting runs on Workday data; the fix is through PE-03 and the review cycle.",
+   "module": "HR: pay transparency (HR-017)"
+  },
+  "ASM-PE-02": {
+   "formula": "close_category_gaps",
+   "params": {
+    "category": [
+     "grade",
+     "grade_profile"
+    ]
+   },
+   "basis": "regulation",
+   "rule": "In each worker category at or over the 5% trigger, the cost to lift the lower-paid gender to 95% (low) or 100% (high) of the other gender's median pay per FTE.",
+   "verdict": "fix_config",
+   "verdict_note": "Remediation goes through the compensation review cycle; the joint pay assessment itself is a process, not a system change.",
+   "module": "HR: pay transparency (HR-017, HR-018)"
+  },
+  "ASM-PE-03": {
+   "formula": "adjusted_gap_cost",
+   "params": {},
+   "basis": "computed",
+   "rule": "The unexplained gap from the engine's regression, times the base pay of the lower-paid gender: the yearly cost of closing it.",
+   "verdict": "fix_config",
+   "verdict_note": "Remediation goes through the compensation review cycle.",
+   "module": "HR: pay transparency (HR-017)"
+  },
+  "ASM-DQ-01": {
+   "formula": null,
+   "not_priced": "Missing fields cost in reports that cannot be run; the cost is not in the extract.",
+   "verdict": "fix_config",
+   "verdict_note": "Grades and reviews are data entry; gender is self-declared.",
+   "module": "HR core (blueprint/hr)"
+  }
+ }
+}
