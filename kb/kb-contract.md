@@ -242,7 +242,7 @@ Two files that are not Workday knowledge bases follow the same rules, so they jo
 
 | Library | Folder | Master | Report |
 |---|---|---|---|
-| Assessment check catalogue (62 checks) | `kb/library/assessment/` | `checks.csv` itself | [`reports/assessment.md`](reports/assessment.md) |
+| Assessment check catalogue (72 checks) | `kb/library/assessment/` | `checks.csv` itself | [`reports/assessment.md`](reports/assessment.md) |
 | Integration concept library (127 concepts) | `kb/library/integration/` | `engine/knowledge/concepts.yaml`, flattened by `python3 -m kb.integration_concepts` | [`reports/integration.md`](reports/integration.md) |
 
 `python3 -m kb.validate --all` validates them after the three KBs and adds one section to each report (rules in [`libraries.py`](libraries.py)):
