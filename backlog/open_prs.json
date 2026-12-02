@@ -66,15 +66,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
  },
  {
-  "number": 282,
-  "title": "Operating model: private tenant overlay from process step history (OPM-002)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/282"
- },
- {
   "number": 283,
   "title": "HR-004: correct and rescind as one-step actions with an as-known timeline (core 0027)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/283"
+ },
+ {
+  "number": 284,
+  "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  }
 ]
