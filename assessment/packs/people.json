@@ -34,7 +34,7 @@
    "title": "Managers of one",
    "question": "Who manages exactly one person?",
    "metric_sql": "SELECT SUM(span = 1) AS metric, SUM(span > 0) AS population FROM worker",
-   "evidence_sql": "SELECT id FROM worker WHERE span = 1",
+   "evidence_sql": "SELECT id, span, project_span FROM worker WHERE span = 1",
    "green_max": 0,
    "amber_max": 2,
    "basis": {

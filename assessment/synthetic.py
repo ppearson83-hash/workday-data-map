@@ -83,6 +83,13 @@ def build(seed=7):
     for j in range(4):
         add(manager=heads[4], org="Dept5", mlevel=8, profile="Analyst Operations", grade="G2", compa=1.0,
             gender=None if j < 2 else "M", hire="2019-01-01", loc="London", rating=None if j >= 2 else 3)
+    # combined span = line plus project, counted once; the synthetic project members are nobody's direct reports
+    spans = {}
+    for r in rows:
+        if r["manager"]:
+            spans[r["manager"]] = spans.get(r["manager"], 0) + 1
+    for r in rows:
+        r["combined_span"] = spans.get(r["id"], 0) + r["project_span"]
     expected = {
         "ASM-ORG-02": "red",       # 3 managers of one
         "ASM-ORG-03": "green",     # no span over 15
@@ -102,6 +109,6 @@ if __name__ == "__main__":
     import csv, sys
     from engine import SCHEMA
     rows, _ = build()
-    w = csv.DictWriter(sys.stdout, SCHEMA + ["project_span"], delimiter="\t")
+    w = csv.DictWriter(sys.stdout, SCHEMA + ["project_span", "combined_span"], delimiter="\t")
     w.writeheader()
     w.writerows(rows)

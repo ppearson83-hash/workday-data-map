@@ -115,9 +115,9 @@ def test_sheets_from_another_extract_are_refused(setup, tmp_path):
     results, rows, out = setup
     other = [dict(r) for r in rows]
     boss = next(r for r in other if r["manager"])
-    new = dict(boss, id="NEWMGR", is_manager=1)
+    new = dict(boss, id="NEWMGR", is_manager=1, combined_span=None)
     other.append(new)
-    other.append(dict(boss, id="NEWREP", manager="NEWMGR"))
+    other.append(dict(boss, id="NEWREP", manager="NEWMGR", combined_span=None))
     other = [r for r in other if r["id"] not in (other[0]["id"], other[1]["id"])]
     with pytest.raises(pack.BoardPackBlocked, match="different extract"):
         pack.build(results, other, out, today="2026-12-03")

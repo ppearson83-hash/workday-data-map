@@ -34,14 +34,15 @@ NARROW = (1, 2)          # span 1-2 is narrow, as in ASM-ORG-01's SQL (library e
 DQ_FIELDS = {"gender": "gender", "location": "location", "profile": "job profile", "grade": "grade"}
 NOT_IN_EXTRACT = ["cost centre"]  # DQ-02 asks for it; the worker extract does not carry it
 OWNER = "owner not yet determined"
-ROLES = json.loads((HERE.parent / "attribution" / "roles.json").read_text(encoding="utf-8"))["entries"]
+_ROLES = HERE.parent / "attribution" / "roles.json"
+ROLES = json.loads(_ROLES.read_text(encoding="utf-8"))["entries"] if _ROLES.exists() else {}
 
 
 def owner(label):
     a = ROLES.get(label)
     if not a or not a["roles"]:
         return OWNER
-    return (f"{', '.join(a['roles'])}, through {a['process']}"
+    return (f"the groups that may start {a['process']}: {', '.join(a['roles'])}"
             + (" (inferred from the map; confirm the groups in the tenant)" if a["basis"] == "inferred" else ""))
 e = html.escape
 
@@ -109,13 +110,15 @@ def leadership(rows, as_of, annotations=None):
         own_note = (f" You have {own} direct report{'s' if own != 1 else ''} yourself, which counts as narrow."
                     if NARROW[0] <= own <= NARROW[1] else "")
         if proj:
-            own_note += (f" You also lead {proj} people on customer projects (project span), so your combined span is "
-                         f"{by[mid]['combined_span']}.")
+            comb = by[mid].get("combined_span")
+            own_note += (f" You also lead {proj} people on customer projects (project span)"
+                         + (f", so your combined span is {comb}." if comb is not None else "."))
         elif proj is None:
-            own_note += " This extract has no project span, so any project team you lead is not counted here."
-        lead_proj = sum(1 for x in team if x["span"] and NARROW[0] <= x["span"] <= NARROW[1] and (x.get("project_span") or 0) >= 3)
-        if lead_proj and proj is not None:
-            own_note += f" Of the narrow-span managers, {safe(lead_proj)} lead a project team of 3 or more."
+            own_note += " No project span is recorded for you, so any project team you lead is not counted here."
+        lead_proj = sum(1 for x in team if x["id"] != mid and x["span"] and NARROW[0] <= x["span"] <= NARROW[1]
+                        and (x.get("project_span") or 0) >= 3)
+        if lead_proj:
+            own_note += f" Of the other narrow-span managers, {safe(lead_proj)} lead a project team of 3 or more."
         small = n < MIN_ORG
         out.append({
             "manager": mid, "org": by[mid]["org"], "direct_reports": own, "organisation_size": n,
@@ -148,6 +151,7 @@ def leadership(rows, as_of, annotations=None):
                  "owner_by_field": {k: owner(k) for k, v in fields.items() if v}},
             ]})
     return {"as_of": as_of, "library_version": library.load()["version"], "managers": out,
+            "annotations_digest": engine.annotations_digest(anns),
             "managers_not_in_extract": len(absent),
             "note": (f"{len(absent)} managers named in the extract are not in it, so they get no sheet." if absent else "")}
 

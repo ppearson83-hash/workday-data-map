@@ -52,6 +52,8 @@ def build(data_dir=REPO / "data"):
             "roles": roles, "process": row["bp_name"], "op_id": row["op_id"], "table": s["object"],
             "chain_id": row["id"], "evidence_grade": row["evidence_grade"],
             "basis": "inferred" if inferred else "map",
+            "roles_are": "the groups that may start the process that edits the field (its initiators), not the "
+                         "field's own domain security",
             "self_service": bool(s.get("self_service")), "derived": bool(s.get("derived")),
             "note": s["why"] + (" Inferred: the map's chain row comes from Workday documentation and the catalog, "
                                 "not from this organisation's security setup, so confirm the groups in the tenant."

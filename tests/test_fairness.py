@@ -44,8 +44,10 @@ def test_narrow_span_findings_show_project_span_beside_line_span():
         assert res(r, i)["beside"]
     md = report.render(r)
     sec = md.split("Managers of one")[1].split("###")[0]
-    assert "project span" in sec.lower() and "of these, also leading a project team: 1" in sec
-    assert "of these, also leading a project team: 1" in md.split("## Key insights")[1].split("## Scorecard")[0]
+    assert "project span" in sec.lower() and "of these, also leading a project team: fewer than 5" in sec
+    assert "also leading a project team: fewer than 5" in md.split("## Key insights")[1].split("## Scorecard")[0]
+    ev = {e["project_span"] for e in o2["evidence_detail"]}          # restricted: each hashed manager with both spans
+    assert ev == {0, 14} and all(e["span"] == 1 and e["worker"] in o2["evidence"] for e in o2["evidence_detail"])
     assert "also leading a project team" in report_html.render(r)
 
 
@@ -92,7 +94,8 @@ def test_unmatched_annotations_are_still_listed():
 @pytest.mark.parametrize("bad,match", [
     ({"kind": "exempt"}, "kind must be"), ({"reason": ""}, "needs reason"), ({"author": " "}, "needs author"),
     ({"date": "2026-12-05"}, "after the snapshot"), ({"team": "NOPE"}, "not in the extract"),
-    ({"reason": "because"}, "at least 15"),
+    ({"reason": "because"}, "at least 15"), ({"reason": "Moved under W0002 after the restructure"}, "worker id"),
+    ({"author": "W0002"}, "worker id"), ({"team": "W0093"}, "leads nobody"),
 ])
 def test_annotations_are_checked(bad, match):
     with pytest.raises(ValueError, match=match):
@@ -109,7 +112,8 @@ def test_missing_data_is_attributed_to_the_role_that_can_edit_it():
     for a in att.values():
         assert a["roles"] and a["chain_id"] and a["basis"] == "inferred" and "Inferred" in a["note"]
     md = report.render(run())
-    assert "fixed by Employee As Self" in md and "inferred from the map" in md
+    assert "may start the process that sets it (Change Personal Information) are Employee As Self" in md
+    assert "inferred from the map" in md
 
 
 def test_attribution_is_rebuilt_from_the_map():
@@ -124,3 +128,28 @@ def test_catalogue_names_the_project_side_source():
     for c in ("ORG-01", "ORG-04"):
         assert "project_span" in rows[c]["data_needed"] and "PSA-018" in rows[c]["data_needed"]
         assert "project_resource_plan_detail" in rows[c]["tables"]
+
+
+def test_combined_span_is_never_estimated_and_is_bounded():
+    rows = [{k: v for k, v in r.items() if k != "combined_span"} for r in synthetic.build()[0]]
+    w = {r["id"]: r for r in engine.derive(engine.normalise(rows))}[PLANTED]
+    assert w["project_span"] == 14 and w["combined_span"] is None
+    side = {b["measure"] for b in res(run(rows), "ASM-ORG-02")["beside"]}
+    assert not any("combined" in m for m in side)
+    bad = [dict(r, combined_span=10) if r["id"] == PLANTED else r for r in synthetic.build()[0]]
+    with pytest.raises(ValueError, match="combined_span"):
+        run(bad)
+
+
+def test_board_pack_needs_the_same_annotations_as_the_sheets(tmp_path):
+    sys.path.insert(0, str(ROOT / "assessment" / "boardpack"))
+    import pack
+    rows = synthetic.build()[0]
+    sheets.run(rows, tmp_path, "2026-12-01", "2026-12-02")            # sheets issued without the annotation
+    with pytest.raises(pack.BoardPackBlocked, match="different team annotations"):
+        pack.build(run(anns=[ANN]), rows, tmp_path, today="2026-12-02")
+    sheets.run(rows, tmp_path, "2026-12-01", "2026-12-02", [ANN])
+    doc = pack.build(run(anns=[ANN]), rows, tmp_path, today="2026-12-02")
+    assert doc["annotations"]["teams"] == "fewer than 5"
+    assert all(f["annotated"] in (0, "fewer than 5") for f in doc["findings"])
+    assert "by HR Partner" not in json.dumps(doc) and "Leads delivery" not in json.dumps(doc)   # no author or reason

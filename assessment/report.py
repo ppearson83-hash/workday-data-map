@@ -49,6 +49,11 @@ def finding(r):
             f"amber up to {fmt(r['amber_max'], is_share(r))}.")
 
 
+def small(v, n=5):
+    """A count of 1 to n-1 is shown as "fewer than n", so a count beside an annotation cannot single out one team."""
+    return f"fewer than {n}" if 0 < v < n else str(v)
+
+
 KINDS = {"task_based": "task-based", "player_coach": "player-coach", "interim": "interim"}
 
 
@@ -58,7 +63,8 @@ def fairness(r):
     out = []
     if r.get("beside"):
         out.append("Line span and project span side by side: " + "; ".join(
-            f"{b['measure']}: {fmt(b['value'], isinstance(b['value'], float) and b['value'] < 1)}" for b in r["beside"]) + ".")
+            f"{b['measure']}: {small(b['value']) if isinstance(b['value'], int) else fmt(b['value'], isinstance(b['value'], float) and b['value'] < 1)}"
+            for b in r["beside"]) + ".")
     elif r.get("beside_note"):
         out.append(r["beside_note"])
     for a in r.get("annotations", []):
@@ -68,7 +74,7 @@ def fairness(r):
         who = ", ".join(a["roles"]) or "nobody the map names"
         tag = " (inferred from the map, confirm in the tenant)" if a.get("basis") == "inferred" else ""
         how = "derived, fills in once the grade profile is set" if a.get("derived") else f"{a.get('process')}"
-        out.append(f"{a['field']} ({a['missing']}): fixed by {who} through {how}{tag}."
+        out.append(f"{a['field']} ({a['missing']}): the groups that may start the process that sets it ({how}) are {who}{tag}."
                    + (" The worker declares it; HR does not supply it." if a.get("self_service") else ""))
     return out
 

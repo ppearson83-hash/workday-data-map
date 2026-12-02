@@ -111,6 +111,10 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
     if want != set(issued["issued"]):
         raise BoardPackBlocked(f"{len(want - set(issued['issued']))} manager(s) in this extract have no issued team sheet "
                                "(the sheets were built from a different extract)")
+    lead = json.loads((Path(sheets_dir) / "leadership.json").read_text(encoding="utf-8"))
+    if lead.get("annotations_digest") != results.get("annotations_digest"):
+        raise BoardPackBlocked("the team sheets and the findings were run with different team annotations, so a manager "
+                               "may not have seen an annotation the board would")
     pricing = price.build(results, rows, currency=currency)
     prices = {f["finding"]: f for f in pricing["findings"]}
     support = map_support(data_dir)
@@ -140,7 +144,7 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
                       # annotations are summarised by kind only, since they carry an author's name
                       "fair": report.fairness(dict(r, annotations=[], beside=[dict(b, value=small(b["value"])) for b in r.get("beside", [])],
                                                    attribution=[dict(x, missing=small(x["missing"])) for x in r.get("attribution", [])])),
-                      "annotated": r.get("annotated", 0)})
+                      "annotated": small(r.get("annotated", 0))})
     by = {r["id"]: r for r in people}
     signals = [{"id": i, "label": label, "value": fmt_metric(by[i]), "status": by[i]["status"],
                 "support_mark": support_mark(by[i], support)}
@@ -162,9 +166,9 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
                           **{k: f[k] for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")}} for f in excl],
             "excluded_money": {k: sum(f[k] for f in excl) for k in ("staying_low", "staying_high", "fixing_low", "fixing_high")},
             "pay_definition": pricing["pay_definition"],
-            "annotations": {"teams": len(anns), "by_kind": dict(sorted(kinds.items())),
+            "annotations": {"teams": small(len(anns)), "by_kind": {k: small(v) for k, v in sorted(kinds.items())},
                             "findings": sorted({f for a in anns for f in a["findings"]}),
-                            "unmatched": sum(not a["findings"] for a in anns)}}
+                            "unmatched": small(sum(not a["findings"] for a in anns))}}
 
 
 # ---------- output: every line below is built from the fields above ----------

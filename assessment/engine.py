@@ -27,8 +27,8 @@ SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "
           "compa_ratio", "penetration", "base_pay", "fte", "gender", "hire_date", "location", "rating"]
 # Optional project-side fields (ASM-021, definitions from PSA-018, blueprint/psa/project_span/definition.txt):
 # project_span = distinct people on active customer projects the worker manages; combined_span = distinct people in
-# direct reports or project members. When an extract has project_span but not combined_span, combined_span is taken
-# as span + project_span, an upper bound (a report who is also a project member is counted twice).
+# direct reports or project members, counted once. combined_span is never estimated: span + project_span would count
+# a report who is also a project member twice and so hide narrow spans. Blank stays unknown (never 0).
 OPTIONAL = ["project_span", "combined_span"]
 NUMERIC = {"mlevel", "is_manager", "compa_ratio", "penetration", "base_pay", "fte", "rating", "project_span", "combined_span"}
 ANNOTATION_KINDS = {"task_based": "task-based team (work is standardised, so a wide span is by design)",
@@ -88,15 +88,15 @@ def derive(rows):
             memo[cid] = base + i
         return memo[r["id"]]
 
-    has_project = any(r.get("project_span") is not None for r in rows)
     for r in rows:
         r["span"] = reports.get(r["id"], 0)
-        if has_project:
-            r["project_span"] = int(r.get("project_span") or 0)
-            if r.get("combined_span") is None:
-                r["combined_span"] = r["span"] + r["project_span"]
-        else:
-            r["project_span"] = r["combined_span"] = None
+        for k in OPTIONAL:
+            r[k] = None if r.get(k) is None else int(r[k])
+        c, p = r.get("combined_span"), r.get("project_span")
+        # only the lower bound holds on any extract: span counts reports present in the extract, so a filtered extract
+        # can show a span below the true one and the upper bound span + project_span would reject valid rows
+        if c is not None and (c < r["span"] or (p is not None and c < p)):
+            raise ValueError(f"{r['id']}: combined_span {c} is below max(span, project_span)")
         r["layer"] = layer(r)
         r["top"] = 1 if r["layer"] == 1 else 0
         r["female"] = None if r["gender"] not in ("F", "M") else (1 if r["gender"] == "F" else 0)
@@ -237,6 +237,11 @@ NO_PROJECT_SPAN = ("This extract has no project span, so people are counted as m
                    "Catalogue ORG-01 and ORG-04 name the project-side source (PSA-018).")
 
 
+def annotations_digest(anns):
+    """Fingerprint of the loaded annotations, so the team sheets and the results can be shown to use the same ones."""
+    return hashlib.sha256(json.dumps(anns, sort_keys=True).encode()).hexdigest()[:16] if anns else None
+
+
 def load_annotations(annotations, rows, as_of):
     """Team annotations (ASM-021): [{team: manager id, kind, reason, author, date}]. An annotation explains a team's
     finding; it never changes a metric or a status, and every one is listed in the results so none hides a finding."""
@@ -253,6 +258,12 @@ def load_annotations(annotations, rows, as_of):
             raise ValueError(f"annotation for {a['team']!r} is dated {a['date']}, after the snapshot {as_of}")
         if a["team"] not in ids:
             raise ValueError(f"annotation team {a['team']!r} is not in the extract")
+        lead = next(r for r in rows if r["id"] == a["team"])
+        if not (lead.get("span") or lead.get("project_span")):
+            raise ValueError(f"annotation team {a['team']!r} leads nobody (no line or project span)")
+        text = f"{a['author']} {a['reason']}"
+        if any(re.search(rf"\b{re.escape(i)}\b", text) for i in ids):
+            raise ValueError(f"annotation for {a['team']!r}: author and reason may not name a worker id; give the author as a role")
         if len(a["reason"].strip()) < 15:
             raise ValueError(f"annotation for {a['team']!r} needs a reason of at least 15 characters")
         if a["team"] in out:
@@ -286,7 +297,9 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
         if chk.get("detail_sql"):
             out["detail"] = [dict(r) for r in db.execute(chk["detail_sql"])]
         if chk.get("evidence_sql"):
-            out["evidence_ids"] = [r[0] for r in db.execute(chk["evidence_sql"])]
+            ev = [dict(r) for r in db.execute(chk["evidence_sql"])]
+            out["evidence_ids"] = [r["id"] for r in ev]
+            out["evidence_rows"] = ev
     metric = out.get("metric")
     if isinstance(metric, float):
         metric = round(metric, 4)
@@ -309,6 +322,10 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
     if level == "restricted":
         res["evidence"] = evidence
+        extra = [{k: v for k, v in r.items() if k != "id"} for r in out.get("evidence_rows", [])]
+        if any(extra):  # e.g. span and project span beside each hashed manager (ASM-021)
+            res["evidence_detail"] = sorted(({"worker": _hash(r["id"], salt), **x} for r, x in zip(out["evidence_rows"], extra)),
+                                            key=lambda d: d["worker"])
     elif evidence:
         res["evidence_count"] = len(evidence)  # ids are never shown above restricted level
     if out.get("signed_metric") is not None:
@@ -317,7 +334,7 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
         res["note"] = out["note"]
     if chk.get("beside_sql"):  # project span beside line span (ASM-021)
         if db.execute("SELECT COUNT(project_span) FROM worker").fetchone()[0]:
-            res["beside"] = [dict(r) for r in db.execute(chk["beside_sql"])]
+            res["beside"] = [dict(r) for r in db.execute(chk["beside_sql"]) if r["value"] is not None]
         else:
             res["beside_note"] = NO_PROJECT_SPAN
     if annotations:
@@ -351,8 +368,9 @@ def run_pack(pack, rows, as_of, salt=None, annotations=None):
         for t in r.pop("_teams", []):
             found[t].append(r["id"])
     if anns:  # every annotation is listed, matched to a finding or not, so none can hide one unnoticed
-        res["annotated_teams"] = [dict({k: v for k, v in a.items() if k != "team"}, team=_hash(t, salt),
-                                       findings=found.get(t, [])) for t, a in sorted(anns.items())]
+        res["annotated_teams"] = sorted((dict({k: v for k, v in a.items() if k != "team"}, findings=found.get(t, []))
+                                         for t, a in anns.items()), key=lambda a: (a["date"], a["kind"], a["reason"]))
+    res["annotations_digest"] = annotations_digest(anns)
     return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
 
 
