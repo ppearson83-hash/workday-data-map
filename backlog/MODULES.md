@@ -30,14 +30,15 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 4 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
 | 5 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | proposed | yes |
 | 6 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 7 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
-| 8 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
-| 9 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 10 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 11 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 12 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 13 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
-| 14 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | waits on SEC-035 |
+| 7 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-008, FAB-009, FAB-010, FAB-011, FAB-007 |
+| 8 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
+| 9 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
+| 10 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 11 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 12 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 13 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 14 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
+| 15 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | waits on SEC-035 |
 
 ## Data map and knowledge bases
 

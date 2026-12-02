@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-317 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+318 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1547,6 +1547,24 @@ P1 · value 5 · effort L · build · status done
 - [ ] Rules are rows, not code: adding a new toxic pair needs no deployment (demonstrated)
 
 Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19. Depends on: SEC-002, SEC-005, ASM-016. Evidence: psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04
+
+### SEC-041 Fabric enforces the core access model
+
+P1 · value 5 · effort L · safeguard · status proposed
+
+**Problem.** The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.
+
+**Outcome.** Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.
+
+**Acceptance criteria**
+
+- [ ] Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.
+- [ ] Default deny: bronze and silver are admin-only (FAB-008).
+- [ ] A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).
+- [ ] Workspace roles for readers are capped at Viewer.
+- [ ] Security has reviewed each piece before it is switched on.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009, FAB-010, FAB-011, FAB-007. Evidence: 
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
