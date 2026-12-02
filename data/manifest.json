@@ -15,9 +15,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
+      "sha256": "f174229db4577b183206c24437b8c6f1b416ac5632ab8ba052ad927e0f0c18d7",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
+      "manifest_sha256": "74a105c8cbc750987a37738d30e7e48d03b8029acc1575d6906f308d2da6a55a",
       "files": 30,
       "contract_version": "1.0"
     },
@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "7f05ba440249fe8b44fbb7f594868bfc1cd57871859b00377d71a24dca750a12",
+      "sha256": "aa72bf8d07f37c7fcff6b62459e627158947f790da1df7bfa37399f13df8e3b3",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -234,7 +234,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "853411254fafb1566cafc8f897421f0751eb33fbfa82be6f3002d53c54bd6db5"
+      "sha256": "eed7243bb3b8094bde11ef066b6f65857a3c59d995410844a88b03d245e083b9"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

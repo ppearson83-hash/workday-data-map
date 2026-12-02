@@ -499,4 +499,6 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
     out["process_volume"] = {t: {"events": n, "auto": auto_type[t]} for t, n in per_type.most_common()}
     from usage import worth
     out["agent_worth"] = worth.assess(out, contract)
+    from usage import apidiet
+    out["api_diet"] = apidiet.assess(out, contract)
     return out

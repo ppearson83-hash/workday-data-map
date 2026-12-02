@@ -91,11 +91,17 @@
    "name": "Fabric and analytics",
    "vision": "Any staging run of the data model becomes a Microsoft Fabric workspace by API: a lakehouse with the blueprint tables as silver Delta, a gold star schema, and Direct Lake Power BI models whose roles come from the core access model. Design: https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "connections",
+   "name": "Tenant connections",
+   "vision": "One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 293,
+  "items": 308,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -750,6 +756,36 @@
    "recommended": false
   },
   {
+   "id": "ASM-023",
+   "title": "Run the first real gated pull end to end on the demo tenant",
+   "type": "build",
+   "problem": "Every pack has run on synthetic data only, so the connector, extract shaping, privacy guard and snapshot store have never met real Workday output.",
+   "outcome": "One Actions run pulls through the connector and pull gate, shapes the people extract, runs the people and controls packs, and writes a private snapshot.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The run completes from a request file",
+    "Findings and the tenant name land only in the private store, and the public scan is clean",
+    "A written diff against synthetic expectations lists every column that came back empty or with a different type"
+   ],
+   "depends_on": [
+    "ASM-004",
+    "ASM-005",
+    "ASM-016"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "in_progress",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "HR-001",
    "title": "Publish the shared core schema: person, organisation, employment, event log and as-of queries",
    "type": "build",
@@ -1147,6 +1183,36 @@
    "status": "done",
    "area": "security",
    "recommended": true
+  },
+  {
+   "id": "SEC-035",
+   "title": "Move the raw Workday exports out of the public repo and keep only derived data public",
+   "type": "build",
+   "problem": "The repo is public and pipeline/source/ holds the raw Workday catalog spreadsheet and API operations export. The right to redistribute them is not confirmed, and the owner has decided they should not be public. Today pipeline/run.sh, the manifest, the tests and CI all read those files, so they cannot simply be deleted.",
+   "outcome": "The raw exports live only in the private project store. The public repo keeps the derived data and a record of each source's name, hash and date. The pipeline's first stage (raw export to tables and operations) runs only where the sources are present, and CI verifies everything downstream from the committed first-stage outputs.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "pipeline/source/ on main holds no raw Workday export, only the source record with names, hashes and dates",
+    "The raw files are in the private project store, and pipeline/run.sh uses them when present and otherwise skips the first stage with a clear message",
+    "CI still fails on drift for every later stage, and a test fails if a raw export is committed again",
+    "The rights register marks the raw exports as private and no longer pending for publication",
+    "Every thread can still rebuild data/ after a blueprint or knowledge base change without the raw files",
+    "Removing the files from git history is a separate owner decision and is not done by this item"
+   ],
+   "depends_on": [
+    "SEC-019"
+   ],
+   "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
+   "status": "in_progress",
+   "area": "security",
+   "recommended": false
   },
   {
    "id": "TB-002",
@@ -2445,6 +2511,62 @@
    "recommended": false
   },
   {
+   "id": "CONN-001",
+   "title": "Tenant connections page: choose a tenant and authorise it",
+   "type": "build",
+   "problem": "Tenant details and credentials are spread across repository secrets and settings, so pointing the tools at another tenant means editing secrets by hand.",
+   "outcome": "A protected page lists tenant connections, lets the owner add one and authorise it with Workday sign-in, an API client with refresh token, or an integration user, and tests the connection. Secrets are sealed and never shown, logged or put in a link.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page sits behind Cloudflare Access and an owners list, and fails closed with a clear message when a setting is missing",
+    "Each connection's secrets are stored sealed and bound to its tenant and hosts; changing the tenant or hosts clears them",
+    "Test connection reports success or a fixed error code only",
+    "Security has reviewed the storage and access design before merge",
+    "The architecture view lists the connections module"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "in_progress",
+   "area": "connections",
+   "recommended": false
+  },
+  {
+   "id": "CONN-002",
+   "title": "Token broker so Actions jobs get short-lived tokens",
+   "type": "build",
+   "problem": "The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.",
+   "outcome": "Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
+    "Tokens are short-lived and scoped to one connection",
+    "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
+    "The owner gets the list of GitHub secrets that can then be deleted"
+   ],
+   "depends_on": [
+    "CONN-001",
+    "SEC-034"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "proposed",
+   "area": "connections",
+   "recommended": false
+  },
+  {
    "id": "FIN-005",
    "title": "Define the finance foundation schema: accounts, fiscal calendar and dimensions",
    "type": "build",
@@ -2844,7 +2966,7 @@
     "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -3032,7 +3154,7 @@
     "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -3065,7 +3187,7 @@
     "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -4278,7 +4400,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -4304,7 +4426,7 @@
     "ACT-001"
    ],
    "evidence": "Daily ledger thread 'Track tenant changes over time'",
-   "status": "proposed",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -4479,6 +4601,66 @@
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
    "status": "done",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-024",
+   "title": "Build the board pack and team sheets on real results",
+   "type": "build",
+   "problem": "The board pack and team sheets are proven only on samples.",
+   "outcome": "The board pack and team sheets are built from the first real snapshot, with one shared annotations digest.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The same annotations digest appears on the sheets and the pack",
+    "Every finding shows why it matters, an owner and a fix",
+    "Nothing with a group under 5 is published",
+    "The output stays private"
+   ],
+   "depends_on": [
+    "ASM-023",
+    "ASM-010",
+    "ASM-020"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-026",
+   "title": "Guard against differencing across runs and scenarios",
+   "type": "build",
+   "problem": "Coarse inputs and rounding narrow the leak from comparing many runs of one snapshot, but do not close it: stepping a threshold can still single out one person.",
+   "outcome": "A private per-snapshot query log refuses or holds back a run whose result would differ from a logged run by fewer than the minimum group size.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The stepped-floor and stepped-target probes from the scenario review are refused",
+    "Normal reruns are unaffected",
+    "The query log stays private"
+   ],
+   "depends_on": [
+    "ASM-003",
+    "ASM-015"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
    "area": "assessment",
    "recommended": false
   },
@@ -4719,6 +4901,33 @@
    "recommended": false
   },
   {
+   "id": "MAP-029",
+   "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
+   "type": "build",
+   "problem": "The owner wants the architecture view updated after every addition. Today that depends on each thread remembering to edit architecture/modules.json, so the diagram drifts as soon as a module or workflow is added.",
+   "outcome": "A fast check compares the repo with architecture/modules.json and fails the pull request when a top-level module folder, a workflow or an AI model in use is not listed, with the exact entry to add.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A check in CI fails when a top-level module folder or a file under .github/workflows is not in architecture/modules.json, and names the missing entry",
+    "AI models named in code or configuration are compared with the models listed in the architecture view",
+    "A short allow list covers folders that are not modules (for example tests, vendor and docs)",
+    "The check passes on main when it lands, with every current module and workflow listed",
+    "architecture/README.md explains the rule in two or three sentences"
+   ],
+   "depends_on": [],
+   "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
+   "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
    "id": "PSA-010",
    "title": "Add a worker-owned skills profile that staffing can read and explain",
    "type": "build",
@@ -4882,6 +5091,36 @@
    "status": "done",
    "area": "security",
    "recommended": true
+  },
+  {
+   "id": "SEC-036",
+   "title": "Purge the raw Workday exports from git history at a quiet time",
+   "type": "build",
+   "problem": "After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo. Separately, Workday rate-card figures were briefly pushed on the usage module's branch (pull request 189); they were rewritten out, but the old commits are still reachable by id.",
+   "outcome": "The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Done only when SEC-035 is on main and no pull request is open; the backlog thread calls the quiet window and tells every thread first",
+    "No commit reachable from main or any remaining branch contains workday_core_catalog.xlsx or workday_api_operations.csv, and old branches that held them are deleted",
+    "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
+    "Every active thread has re-cloned or reset to the new main, and CI is green on it",
+    "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
   },
   {
    "id": "TB-005",
@@ -5102,7 +5341,7 @@
    "depends_on": [
     "USE-005"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -5127,7 +5366,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -5152,7 +5391,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -5495,6 +5734,62 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
    "status": "done",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-025",
+   "title": "Shape connector pages into the event tables for the events pack",
+   "type": "build",
+   "problem": "The events layer defines business process steps, period closes, journals and time blocks, but nothing turns connector pages into those rows.",
+   "outcome": "A shaping step turns Business Process Events, ledger periods, journals and time blocks into the event tables, with approver ids replaced by salted keys.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "It runs on the demo captures and the loader accepts its output",
+    "No worker id survives in the output",
+    "The business process wait check and the journals-after-close check produce a figure on the demo tenant"
+   ],
+   "depends_on": [
+    "ASM-011",
+    "ASM-023"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "CONN-003",
+   "title": "Tenant picker for the live tenant tools and tenant health",
+   "type": "build",
+   "problem": "The live tenant tools and the health checks are wired to one tenant.",
+   "outcome": "The signed-in person picks which connected tenant the live tools and health checks use, and still acts as themselves on that tenant.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The live tools and health checks read the tenant from the chosen connection",
+    "A person only sees connections they are allowed to use",
+    "Write tools keep their existing guards on every tenant, and no tenant data reaches the public site"
+   ],
+   "depends_on": [
+    "CONN-001"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "proposed",
+   "area": "connections",
    "recommended": false
   },
   {
@@ -7293,7 +7588,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "proposed",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -7861,7 +8156,7 @@
     "SEC-005"
    ],
    "evidence": "data/domains.parquet; hr-kb/data/security_domains_hr.csv, table_security_domains.csv, docs/security-model.md; psa-kb/security/domains.csv, table_domain_map.csv (1,023 rows)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -8817,8 +9112,66 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "agents-activity",
+   "recommended": false
+  },
+  {
+   "id": "ASM-028",
+   "title": "Show scenarios and rerun differences as charts with insights",
+   "type": "build",
+   "problem": "The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.",
+   "outcome": "Pages on the shared design system show span by layer, range cost by grade, remediation before and after, and new, resolved and withheld findings between runs, each with the why.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Pages render from the samples",
+    "Every chart passes the design system's insight rule (why it matters and what to do)",
+    "No ids appear on the pages"
+   ],
+   "depends_on": [
+    "ASM-012",
+    "ASM-015",
+    "AI-030"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "CONN-004",
+   "title": "Assessment connector reads through a chosen connection and the pull gate",
+   "type": "build",
+   "problem": "The assessment connector takes its tenant access from job settings rather than from a connection the owner chose.",
+   "outcome": "A gated assessment pull runs against a named connection, still read-only and still through the pull gate.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The connector takes a connection id and gets its token from the broker",
+    "Every read still passes the pull gate with its source name",
+    "Results stay in the private store"
+   ],
+   "depends_on": [
+    "CONN-002",
+    "ASM-004"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "proposed",
+   "area": "connections",
    "recommended": false
   },
   {
@@ -9218,6 +9571,33 @@
    "recommended": false
   },
   {
+   "id": "ASM-027",
+   "title": "Finish the event checks and count business days",
+   "type": "build",
+   "problem": "Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.",
+   "outcome": "The four checks are in the events pack with a library basis, and an optional holiday calendar lets waits count business days.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each new check has one planted finding in the synthetic events and a test",
+    "The check library validates clean",
+    "With a holiday calendar supplied, waits are reported in business days"
+   ],
+   "depends_on": [
+    "ASM-011"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
    "id": "FAB-003",
    "title": "Workforce report pages generated as a Power BI project report",
    "type": "build",
@@ -9400,6 +9780,61 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
+   "status": "proposed",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-030",
+   "title": "Work the Finance migration coverage worklist",
+   "type": "build",
+   "problem": "The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.",
+   "outcome": "Each uncovered Finance column is either hand mapped to an operation field or catalog column, or marked 'defaulted by the new system' with a reason.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No Finance table is under 50% covered, except tables marked defaulted",
+    "A hand-map file feeds the migration coverage build, with confidence shown as medium",
+    "The Coverage view shows the defaulted columns separately from the unmapped ones"
+   ],
+   "depends_on": [
+    "MAP-009",
+    "MAP-019"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-031",
+   "title": "Measure HR migration coverage column by column",
+   "type": "build",
+   "problem": "HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.",
+   "outcome": "HR target columns are read from the HR blueprint schema and matched to the fields of the worker operations, the same way as Finance and PSA.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every HR schema column appears exactly once in the migration coverage data",
+    "The per-table percentage works for HR",
+    "The Finance and PSA counts do not change"
+   ],
+   "depends_on": [
+    "MAP-009"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
    "status": "proposed",
    "area": "data-map",
    "recommended": false
