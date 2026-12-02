@@ -101,6 +101,11 @@ The transaction first takes an advisory lock on (person, command, key), so a ret
 A rule-completed step also does these things:
 - It writes a closed `system` task, "approved by rule R v1", with no deciding person. The database refuses that task
   unless the rule is in the loaded policy at that version and no kill switch is on (SEC-006).
+- A command whose rule only records something, not approves it, sets `rule_completion` (AI-034). `psa/enter_time`
+  records time as submitted, so its task is `done`, "recorded as submitted by rule R-TIME-001 v1", and the statement
+  reads "Recorded as submitted by rule R-TIME-001, not by a person ... Approval is a separate step: the weekly PSA
+  time rule or the project manager approves it." The log_time, prefill_week and submit_timesheet steps say the same
+  for drafts and submitted weeks. The kit checks the statement against the command's own wording.
 - It sends a `notify` outbox row to the accountable person, so the manager is told at once.
 - At the rule's `review_sample_rate`, it opens a `sample_review` task, chosen deterministically from the event id.
 

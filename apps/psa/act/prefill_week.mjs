@@ -67,6 +67,8 @@ export default {
   // SEC-006: the billable value this write records, checked against ceilings.csv and the agent's daily ceiling.
   amount: (plan) => (plan.reads.entries ?? []).reduce((t, e) => t + Number(e.billable_value ?? 0), 0),
   policy_id: 'psa/enter_time',            // the Enter Time process: security/autonomy/commands.csv row psa/enter_time
+  // AI-034: R-TIME-001's yes here records time; it does not approve it (PSA-004 approves separately).
+  rule_completion: { verb: 'Recorded as drafts', task_status: 'done', after: 'The worker confirms the week and sends it with submit_timesheet; approval follows separately.' },
   title: 'Pre-fill timesheet',
   bp_type: 'enter_time',
   event_prefix: 'time_entry',

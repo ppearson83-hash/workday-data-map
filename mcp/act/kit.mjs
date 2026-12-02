@@ -218,7 +218,8 @@ const CHECKS = [
         k.expect(pol.tier === 'rule_completed', `a ${pol.tier} command completed without approval`);
         const cb = s.completed_by || {};
         k.expect(cb.kind === 'rule' && cb.rule_id === pol.rule?.id, `completed_by must name rule ${pol.rule?.id}`);
-        k.expect(new RegExp(`approved by rule ${cb.rule_id}, not by a person`, 'i').test(cb.statement || ''), "completed_by.statement must say 'Approved by rule R, not by a person.'");
+        const verb = command.rule_completion?.verb ?? 'Approved';
+        k.expect(new RegExp(`^${verb} by rule ${cb.rule_id}, not by a person`, 'i').test(cb.statement || ''), `completed_by.statement must say '${verb} by rule R, not by a person.'`);
         k.expect(cb.ask_for_human?.tool && cb.ask_for_human?.arguments?.event_id === s.event_id, 'completed_by.ask_for_human must be one call naming this event');
         const h = cb.ask_for_human && await f.server.requestHuman(f.session, cb.ask_for_human.arguments);
         k.expect(h && !h.error && h.task_id && h.assignee_person_id, `asking for a human failed: ${JSON.stringify(h?.error ?? h)}`);
