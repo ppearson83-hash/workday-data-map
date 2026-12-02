@@ -287,7 +287,8 @@
        "iban",
        "sort_code",
        "account_no",
-       "valid_during"
+       "valid_during",
+       "event_id"
       ]
      }
     ],

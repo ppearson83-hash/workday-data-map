@@ -168,7 +168,7 @@ comment on column dimension_rule.requirement is 'required, optional or not_allow
 
 -- ---------- parties ----------
 -- party is in the shared core (0016_party.sql). Worker payees are parties with the worker role and a person_id;
--- their pay account is HR's person_bank_account, so party_bank_account below holds counterparty accounts only.
+-- their pay account is the core person_bank_account (SEC-030), so party_bank_account below holds counterparty accounts only.
 -- Bank details are a fraud target (FIN-018): each version has validity dates, who entered it and who approved it
 -- (never the same person), changing the details clears the approval, and every earlier version is kept.
 create table party_bank_account (id uuid primary key default gen_random_uuid(), party_id uuid not null references party,

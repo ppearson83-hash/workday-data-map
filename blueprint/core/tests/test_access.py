@@ -564,26 +564,110 @@ def test_explain_access_refuses_a_person_the_caller_cannot_see(world):
         r = w.db.sql(f"""begin; set local role {w.login}; {setc}
           select explain_access('{w.t_in}', 'person_contact.phone') ->> 'reason'; rollback;""")
         assert r.stdout.strip().splitlines()[-1] == 'person not visible'
+    # A real person outside the caller's directory (no all_staff grant in this transaction): the same answer.
+    auth = w.db.val(f"select auth_user_id from person where id = '{me}'")
+    r = w.db.sql(f"""begin; delete from role_class_grant where role_code = 'all_staff';
+      set local role {w.login}; set local request.jwt.claims = '{{"sub":"{auth}"}}';
+      select explain_access('{w.t_out}', 'person.preferred_name') ->> 'reason'; rollback;""")
+    assert r.stdout.strip().splitlines()[-1] == 'person not visible'
     # A visible person still gets the chain.
     r = w.as_person(me, f"select explain_access('{w.t_in}', 'compensation.amount') ->> 'allowed';")
     assert r.stdout.strip().splitlines()[-1] == 'true'
 
 
-def test_bank_writes_follow_the_bank_grant(world):
+def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
     w = world
-    def add(viewer, target):
-        return w.as_person(w.viewers[viewer]['person'], f"""insert into person_bank_account (person_id, iban, valid_during)
-          values ('{target}', 'GB00NEW', daterange(current_date, null));""")
-    assert add('employee_self', w.viewers['employee_self']['person']).returncode == 0   # own account
-    assert add('hr_admin', w.t_out).returncode == 0
-    # Payroll reads bank details but may not change them (separation of duties, migration 0021).
-    for viewer in ('payroll_admin', 'manager', 'hr_partner', 'project_manager', 'security_admin', 'employee_self'):
-        r = add(viewer, w.t_in)
-        assert r.returncode != 0 and 'row-level security' in r.stderr, viewer
-    r = w.as_person(w.viewers['employee_self']['person'], f"""insert into person_bank_account (person_id, valid_during)
-      values ('{w.viewers['employee_self']['person']}', daterange(current_date, null));""")
-    assert r.returncode != 0 and 'check constraint' in r.stderr
+    me = w.viewers['employee_self']['person']
 
+    def set_bank(viewer_person, target, iban, days=0, agent=None, account='null'):
+        # Committed (as_person rolls back), so the event and history can be checked afterwards.
+        auth = w.db.val(f"select auth_user_id from person where id = '{viewer_person}'")
+        claims = json.dumps({'sub': auth, **({'via_agent': agent} if agent else {})})
+        return w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{claims}';
+          select person_set_bank_account('{target}', {iban}, null, {account}, current_date + {days}); commit;""", check=False)
+
+    r = set_bank(me, me, "'GB00OWN'")
+    assert r.returncode == 0, r.stderr                                           # own account
+    ev = r.stdout.strip().splitlines()[-1]
+    got = w.db.val(f"""select subject_type || '|' || (payload ->> 'table') || '|' || (payload::text like '%GB00OWN%')
+      from event_log where id = {ev}""")
+    assert got == 'person_detail|person_bank_account|false', got                 # an event, with no value in it
+    assert w.db.val(f"""select string_agg(change || ':' || coalesce(iban, '-'), ',' order by id)
+      from person_bank_account_history where person_id = '{me}'""").endswith('update:GB00TEST' + w.db.val(
+        f"select public_id from person where id = '{me}'") + ',insert:GB00OWN')
+    assert set_bank(w.viewers['hr_admin']['person'], w.t_out, "'GB00HR'", 5).returncode == 0
+    # A planned change is not overwritten, and the past is not rewritten.
+    r = set_bank(me, me, "'GB00AGAIN'")
+    assert r.returncode != 0 and 'already set' in r.stderr
+    r = set_bank(me, me, "'GB00PAST'", -1)
+    assert r.returncode != 0 and 'today or later' in r.stderr
+    # An agent never changes bank details, even the person's own (SEC-002).
+    r = set_bank(me, me, "'GB00AGENT'", 30, agent=AGENT)
+    assert r.returncode != 0 and 'agent session' in r.stderr
+    # Payroll reads bank details but may not change them (separation of duties, 0021); others have no grant.
+    for viewer in ('payroll_admin', 'manager', 'hr_partner', 'project_manager', 'security_admin', 'employee_self'):
+        r = set_bank(w.viewers[viewer]['person'], w.t_in, "'GB00NO'", 40)
+        assert r.returncode != 0 and 'no write access' in r.stderr, viewer
+    # No direct writes, and an account needs a number.
+    for q in (f"insert into person_bank_account (person_id, iban, valid_during) values ('{me}', 'X', daterange(current_date + 50, null));",
+              f"update person_bank_account set iban = 'X' where person_id = '{me}';"):
+        r = w.as_person(me, q)
+        assert r.returncode != 0 and 'permission denied' in r.stderr, q
+    r = set_bank(w.viewers['hr_admin']['person'], w.t_in, 'null', 60)
+    assert r.returncode != 0 and 'person_bank_account_number' in r.stderr
+    # History only grows, for the owner too.
+    r = w.db.sql(f"update person_bank_account_history set iban = 'X' where person_id = '{me}'", check=False)
+    assert r.returncode != 0 and 'append-only' in r.stderr
+    # Two accounts for one day are refused by the table itself.
+    r = w.db.sql(f"""insert into person_bank_account (person_id, iban, valid_during)
+      values ('{me}', 'GB00TWO', daterange(current_date + 1, current_date + 2))""", check=False)
+    assert r.returncode != 0 and 'person_bank_account_one_at_a_time' in r.stderr
+
+
+def test_a_segment_role_reads_but_never_writes_or_acts(world):
+    w = world
+    holder = w.spare[3]
+    jp = _job_profile(w.db, w.t_in)
+    pos = position_of(w.db, holder)
+    w.db.sql(f"""insert into role_assignment (position_id, role_code, scope, segment)
+      values ('{pos}', 'hr_admin', 'segment', '{json.dumps({'job_profile': [jp]})}')""")
+    try:
+        r = w.as_person(holder, f"select count(*) from person_bank_account where person_id = '{w.t_in}';")
+        assert r.stdout.strip().splitlines()[-1] != '0'                           # reads
+        for q in (f"select core_can('{w.t_in}', 'bank');", f"select core_can('{w.t_in}', 'contact', true);",
+                  "select core_has_role('hr_admin');"):
+            assert w.as_person(holder, q).stdout.strip().splitlines()[-1] == 'f', q   # the process checks ignore it
+        r = w.as_person(holder, f"select person_set_bank_account('{w.t_in}', 'GB00SEG', null, null, current_date + 70);")
+        assert r.returncode != 0 and 'no write access' in r.stderr                # never writes
+        r = w.as_person(holder, f"select person_set_contact('{w.t_in}', null, 'x@example.test', null);")
+        assert r.returncode != 0 and 'no write access' in r.stderr
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{pos}'")
+
+
+def test_every_segment_key_has_a_positive_case(world):
+    w = world
+    holder = w.spare[4]
+    pos = position_of(w.db, holder)
+    attrs = json.loads(w.db.val(f"""select json_build_object('worker_type', e.worker_type, 'management_level', jp.management_level,
+        'job_level', jp.job_level, 'pay_grade', jp.pay_grade, 'job_profile', jp.code, 'location', loc.code)
+      from employment e join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+      left join job_profile jp on jp.id = a.job_profile_id left join org_unit loc on loc.id = a.location_id
+      where e.person_id = '{w.t_in}' and e.status = 'active' limit 1"""))
+    checked = []
+    try:
+        for key, value in attrs.items():
+            if value is None:
+                continue
+            for seg, want in (({key: [value]}, True), ({key: ['NO-SUCH-' + key]}, False)):
+                w.db.sql(f"""delete from role_assignment where scope = 'segment' and position_id = '{pos}';
+                  insert into role_assignment (position_id, role_code, scope, segment) values ('{pos}', 'payroll_admin', 'segment', '{json.dumps(seg)}')""")
+                r = w.as_person(holder, f"select count(*) from compensation where {w.where('compensation', w.t_in)};")
+                assert (r.stdout.strip().splitlines()[-1] != '0') == want, (seg, want)
+            checked.append(key)
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{pos}'")
+    assert {'worker_type', 'job_profile'} <= set(checked), checked
 
 
 def test_role_assignment_writes_work_without_the_core_on_the_search_path(world):

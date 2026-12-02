@@ -201,6 +201,17 @@ core,person_bank_account,iban,bank,Bank account detail (moved from the HR schema
 core,person_bank_account,sort_code,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
 core,person_bank_account,account_no,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
 core,person_bank_account,valid_during,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,event_id,bank,The event that made the current account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,person_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,account_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,iban,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,sort_code,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,account_no,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,valid_during,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,change,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,event_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account_history,recorded_at,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
 core,compensation,id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,employment_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,component,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
