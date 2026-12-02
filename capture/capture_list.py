@@ -33,8 +33,11 @@ def bulk_items(store):
     for m in sorted(glob.glob(os.path.join(store, "bulk", "*", "manifest.json"))):
         run = os.path.basename(os.path.dirname(m))
         for it in json.load(open(m))["items"]:
+            if it["status"] == "ok" and not it.get("parts"):  # every field failed (needed a prompt or filter): nothing was read
+                it = dict(it, status="no data", error="every field needed a prompt or filter, so no rows were read")
             prev = items.get(it["name"])
-            if prev is None or (it["status"] == "ok" and prev["status"] != "ok") or (it["status"] == prev["status"] and run > prev["run"]):
+            if prev is None or (it["status"] == "ok" and prev["status"] != "ok") or ((it["status"] == "ok") == (prev["status"] == "ok")
+                                                                                        and (len(run), run) > (len(prev["run"]), prev["run"])):
                 items[it["name"]] = dict(it, run=run)
     return items
 
@@ -57,14 +60,16 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
             if p:
                 row["pack"] = p["pack"]
         else:
+            why = r.get("why") or ("pack query not recorded yet" if p else "no runnable query in any pack")
+            failed = [f"{b}: {bulk[b].get('error') or bulk[b]['status']}" for b in r.get("raw", []) if b in bulk]
             row.update(status=r.get("status", "cannot be captured from the demo tenant"),
-                       reason=r.get("why") or ("pack query not recorded yet" if p else "no runnable query in any pack"))
+                       reason=why + ("; raw source tried, " + "; ".join(failed) if failed else ""))
             if p:
                 row["pack"] = p["pack"]
         raw = [b for b in r.get("raw", []) if b in bulk and bulk[b]["status"] == "ok"]
         if raw:
             row["raw_sources"] = [{"name": b, "run": bulk[b]["run"], "captured_at": bulk[b]["captured_at"],
-                                   "rows": sum(x["row_count"] for x in bulk[b]["parts"])} for b in raw]
+                                   "rows": max([x["row_count"] for x in bulk[b]["parts"]], default=0)} for b in raw]
         assert row["status"] in STATUSES, row
         checks.append(row)
     consumers = []
@@ -73,13 +78,13 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
             b = bulk.get(need["bulk"]) if "bulk" in need else None
             consumers.append({"consumer": name, "need": need["what"], "source": need.get("bulk") or need.get("file"),
                               "exists": bool(b and b["status"] == "ok") or bool(need.get("file") and os.path.exists(os.path.join(store, "..", "..", need["file"]))),
-                              "rows": sum(x["row_count"] for x in b["parts"]) if b and b["status"] == "ok" else None,
+                              "rows": max([x["row_count"] for x in b["parts"]], default=0) if b and b["status"] == "ok" else None,
                               "captured_at": b["captured_at"] if b and b["status"] == "ok" else None,
                               "error": b.get("error") if b and b["status"] != "ok" else None})
     return {"as_of": as_of, "store": "private project files: tenant-captures/2026-12-01 (never the repo or the public site)",
             "checks": checks, "consumers": consumers,
             "bulk": {k: {"status": v["status"], "run": v["run"], "error": v.get("error"),
-                         "rows": sum(x["row_count"] for x in v.get("parts", []))} for k, v in sorted(bulk.items())},
+                         "rows": max([x["row_count"] for x in v.get("parts", [])], default=0)} for k, v in sorted(bulk.items())},
             "live_calls": len(calls)}
 
 

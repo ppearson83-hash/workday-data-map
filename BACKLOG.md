@@ -14,7 +14,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 |---|---|---|---|---|---|---|
 | AI-031 | Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget | AI/agent platform and MCP | 5 | S | cio, cfo | done |
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | done |
-| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | in_progress |
+| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | done |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
@@ -43,7 +43,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
-| FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | in_progress |
+| FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | done |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | done |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
@@ -813,7 +813,7 @@ Personas: caio, ceo. From wishes: CAIO-22, CEO-27. Depends on: AI-001, AI-017, A
 
 ### AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Each live tenant write leaves one console.log line in Vercel runtime logs on the free plan and nowhere else, with a session hash that groups calls within one sign-in hour but names no person, no client, no reason and no request detail. SEC-001 says every write records via_agent, set by the tool layer; the first tool layer to write anything does not. The server already knows the person (workers/me) and the OAuth client. The audit record is the one part of a write that cannot be rebuilt afterwards, and the person whose name the write was made in has no way to see it. A durable store ends 'nothing is stored server-side' for this endpoint and holds tenant facts, so it stays off the public site. Security has parallel wishes on who may read the record and how it is protected; this item is the record and the receipt tool.
 
@@ -1320,7 +1320,7 @@ Personas: caio, ciso, cio. From wishes: CAIO-24, CISO-25. Depends on: SEC-024. E
 
 ### SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** SEC-001 made via_agent the only thing that tells a person from an agent, yet in the core schema actor_person_id, via_agent, decided_by, recorded_at and recorded_during are plain columns the caller fills in, and core_app may insert into event_log and update bp_task and bp_definition directly. A session an agent uses can therefore write an approval with via_agent left empty, back-date an event, decide its own draft, or change the bp_definition input schema that MCP tools are generated from. bp_task has no rule id, so a rule_completed step cannot say which rule decided. Inbox note from the core schema thread: core_app can still set recorded_during and event_log.recorded_at itself. This is the schema slice of SEC-006, brought forward because the grants are on main and AI-002 is about to fix the write contract on top of them. Split with the AI platform area: a migration 0008 for agent columns is being proposed there as AI-028; this item owns the rule that the actor, agent marker and timestamps are set by the server and its conformance tests. The migration number must be agreed with SEC-027.
 
@@ -1446,7 +1446,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC
 
 ### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
 
@@ -2449,7 +2449,7 @@ Personas: ceo, cio, cfo, caio, chro. From wishes: CEO-01, CIO-14, CAIO-09, CEO-1
 
 ### FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** blueprint/finance/schema.sql is published as the Finance blueprint and FIN-005 and FIN-006 will copy it, but it allows books that are unbalanced, silently unchanged or attributed to the wrong actor: nothing forces debits to equal credits, immutability is 'do instead nothing' on journal_line only, actor type defaults to 'human' on journals and 'agent' on bank matches, nothing stops posting to a closed period, and payment state is free text.
 
@@ -2467,7 +2467,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-17, CFO-15. Depends on: nothing. Evid
 
 ### FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package
 
-P0 · value 4 · effort S · research · status in_progress
+P0 · value 4 · effort S · research · status done
 
 **Problem.** Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.
 
@@ -2538,7 +2538,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-24. Depends on: HR-001. Evidence: blu
 
 ### FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** There is now a published Finance schema (blueprint/finance/schema.sql, about 30 tables) but it is a research draft: it redefines company, bank_account and outbox that HR and PSA also define, has no tax structure, holds one undated manager per dimension value, and has known control holes. The foundation tables need to be settled against the shared core before any posting code is written. The shared core (HR-001) is now on main and its design note lists what Finance does next: map cost center dimension values to org_unit, write approval_policy as bp_definition rows, and decide whether worker payees use the HR bank account table or party_bank_account. The three blueprint schemas are loaded into one Postgres in CI by HR-020, which reports every collision (CIO-17).
 
@@ -2700,7 +2700,7 @@ Personas: ceo, cfo, caio, cio. From wishes: CEO-09, CFO-04, CAIO-02, CAIO-03, CI
 
 ### FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base
 
-P1 · value 3 · effort S · explore · status in_progress
+P1 · value 3 · effort S · explore · status done
 
 **Problem.** The published Finance KB snapshot has no approver for any business process: approving_groups is empty in all 176 rows of security/bp_security.csv, there is no view column at all, and 84 rows are tenant-only with no name or initiating group. The approvers found during the build were tenant reads and were rightly kept out of the public snapshot. So who_can_see for a Finance process can return initiate groups only, AI-017's first acceptance criterion (initiate, approve and view) cannot be met, and the segregation-of-duties lens has nothing to compare for Finance.
 
@@ -3120,7 +3120,7 @@ Personas: manager, chro, employee. From wishes: MGR-17. Depends on: ASM-002. Evi
 
 ### ASM-008 Generate a fix plan for each finding from the map chain
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Consultants sell the fix, not the finding.
 

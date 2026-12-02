@@ -160,12 +160,13 @@ def test_event_log_is_append_only_for_the_app_role(db, stmt):
     assert db.val('select count(*) from event_log where id = 1') == '1'
 
 
-def test_app_role_cannot_append_events_until_a_policy_allows_it(db):
-    # core_app holds INSERT on event_log, but row-level security has no policy yet (SEC-027 until SEC-005).
+def test_app_role_cannot_append_events_directly(db):
+    # SEC-027 had no policy, so row-level security refused it; since SEC-028 core_app holds no INSERT at all and
+    # appends through core_append_event.
     emp = db.val("select id from employment where worker_number = 'W00101'")
     err = db.error(f"""set role core_app; insert into event_log (event_type, subject_type, subject_id, actor_service)
       values ('note.added', 'employment', '{emp}', 'test')""")
-    assert 'row-level security' in err
+    assert 'permission denied' in err
 
 
 def test_as_of_differs_by_business_date_and_by_recorded_time(db):

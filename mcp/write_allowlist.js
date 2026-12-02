@@ -11,6 +11,7 @@
 //
 // To add an operation: one entry, a tier, a reviewer and a date, in a reviewed PR. Keep the list short.
 // REST `path` patterns are segments after the tenant; `{id}` matches one id segment, nothing else is a wildcard.
+// REST entries also name their catalog `op_id` (kb/kb-contract.md), which the write record (AI-025) carries.
 export const REVIEWED = { by: 'owner (standing approval to take the recommended option)', on: '2026-12-01' };
 
 export default {
@@ -23,7 +24,7 @@ export default {
     { op: 'Human_Resources.Put_Location', tier: 'rule_completed', why: 'Location setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
   ],
   rest: [
-    { method: 'POST', service: 'absenceManagement', path: 'workers/{id}/requestTimeOff', tier: 'rule_completed', why: 'Time off request; Workday routes it for approval.', ...REVIEWED },
+    { method: 'POST', service: 'absenceManagement', path: 'workers/{id}/requestTimeOff', tier: 'rule_completed', op_id: 'Time_Off_and_Leave.create_absenceManagement_workers_requestTimeOff', why: 'Time off request; Workday routes it for approval.', ...REVIEWED },
   ],
 };
 
