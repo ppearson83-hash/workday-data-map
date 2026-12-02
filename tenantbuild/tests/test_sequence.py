@@ -10,11 +10,12 @@ def cat(packages, exceptions=()):
 
 
 def write_capture(d, types):
-    """types: {name: (precedes, preceded_by)} split across two field parts, as the capture tool writes them."""
-    rows = [{"workdayID": f"w{i}", "instance1": {"descriptor": n}} for i, n in enumerate(types)]
-    p0 = [dict(r, precedesImplementationType=[{"descriptor": x} for x in types[r["instance1"]["descriptor"]][0]],
-               typeIsPrecededBy=[{"descriptor": x} for x in types[r["instance1"]["descriptor"]][1]]) for r in rows]
-    p1 = [dict(r, retired=False) for r in rows]
+    """types: {name: (precedes, preceded_by)}. Like the capture tool, each part holds workdayID plus a slice of the
+    fields, so the name and the precedence fields sit in different parts and only a join on workdayID links them."""
+    names = list(types)
+    p0 = [{"workdayID": f"w{i}", "instance1": {"descriptor": n}} for i, n in enumerate(names)]
+    p1 = [{"workdayID": f"w{i}", "precedesImplementationType": [{"descriptor": x} for x in types[n][0]],
+           "typeIsPrecededBy": [{"descriptor": x} for x in types[n][1]]} for i, n in enumerate(names)][::-1]
     for i, part in enumerate((p0, p1)):
         with gzip.open(os.path.join(d, f"tb013_implementation_types.{i}.jsonl.gz"), "wt") as fh:
             fh.write("".join(json.dumps(r) + "\n" for r in part))
@@ -52,9 +53,18 @@ def test_hard_rule_between_unrelated_packages_needs_a_dependency():
     assert Q.check(cat([("a", [], [("x", ["X"])]), ("b", ["a"], [("y", ["Y"])])]), {"X": {"Y"}}, {"X", "Y"})["ok"]
 
 
-def test_a_loop_binds_neither_way():
+def test_a_loop_binds_neither_way_and_is_reported():
     rep = Q.check(cat([("a", [], [("y", ["Y"]), ("x", ["X"])])]), {"X": {"Y"}, "Y": {"X"}}, {"X", "Y"})
-    assert rep["ok"] and not rep["hard_broken"]
+    assert rep["ok"] and not rep["hard_broken"] and rep["loops"][0]["steps"] == ["a.x", "a.y"]
+    # a loop through a type no step names is reported too, never dropped silently
+    rep = Q.check(cat([("a", [], [("y", ["Y"]), ("x", ["X"])])]), {"X": {"Y"}, "Y": {"P"}, "P": {"X"}}, {"X", "Y", "P"})
+    assert rep["loops"] and not rep["hard_broken"]
+
+
+def test_a_pair_breaking_a_hard_rule_is_not_also_a_suite_difference(tmp_path):
+    s = Q.load_suites(write_suite(tmp_path / "s.csv", [("S1", "Y"), ("S1", "X")]))
+    rep = Q.check(cat(TWO, [{"before": "a.x", "after": "a.y", "why": "w"}]), {"Y": {"X"}}, {"X", "Y"}, s)
+    assert rep["hard_broken"] and not rep["explained"] and not rep["suite_differs"]
 
 
 def test_suite_order_counts_only_when_every_suite_disagrees(tmp_path):
@@ -76,6 +86,10 @@ def test_exceptions_explain_and_go_stale(tmp_path):
     s2 = Q.load_suites(write_suite(tmp_path / "t.csv", [("S1", "X"), ("S1", "Y")]))
     stale = Q.check(cat(TWO, [{"before": "a.x", "after": "a.y", "why": "w"}]), {}, {"X", "Y"}, s2)
     assert stale["stale_exceptions"] == ["a.x before a.y"] and not stale["ok"]
+    # a suite file that holds neither type cannot speak to the exception: unchecked, not stale
+    s3 = Q.load_suites(write_suite(tmp_path / "u.csv", [("S1", "Q")]))
+    none = Q.check(cat(TWO, [{"before": "a.x", "after": "a.y", "why": "w"}]), {}, {"X", "Y", "Q"}, s3)
+    assert none["ok"] and none["unchecked_exceptions"] == ["a.x before a.y"] and not none["stale_exceptions"]
 
 
 def test_end_of_life_suffix_is_ignored_and_unknown_types_reported(tmp_path):
@@ -91,8 +105,10 @@ def test_cli_writes_a_names_only_report(tmp_path, monkeypatch):
     monkeypatch.setattr(Q, "catalogue", lambda: cat(TWO))
     out = tmp_path / "r.json"
     assert Q.main(["seq", "--types", str(d), "--out", str(out)]) == 0
-    assert json.loads(out.read_text())["ok"]
-    assert Q.main(["seq"]) == 2
+    rep = json.loads(out.read_text())
+    assert rep["ok"] and set(rep) >= {"hard_broken", "suite_differs", "loops"}
+    assert "X" not in json.dumps({k: v for k, v in rep.items() if k != "unknown_types"})   # step ids, not type rows
+    assert Q.main(["seq"]) == 2 and Q.main(["seq", "--types"]) == 2 and Q.main(["seq", "--suite", str(d), "--types"]) == 2
 
 
 def test_catalogue_names_types_for_every_step_and_exceptions_are_real():
@@ -105,8 +121,16 @@ def test_catalogue_names_types_for_every_step_and_exceptions_are_real():
             assert s["implementation_types"] or s["id"] in ("activate_policies", "engine_builds"), s["id"]
     for e in c["sequence_exceptions"]:
         assert {e["before"], e["after"]} <= ids and len(e["why"]) > 20
-    # with no tenant inputs the menu still has no broken order of its own making
-    assert Q.check(c)["ok"]
+    # the precedence rules the API work itself depends on (no tenant rows: the read and write requests name them)
+    api = {"Fiscal Schedules": {"Company Organizations"}, "Locations": {"Supervisory Organizations"},
+           "Job Families": {"Job Family Groups"}, "User-Based Security Groups": {"Domain Security Policies", "Business Process Definitions"},
+           "Time Off Types": {"Time Off Plans"}, "Supervisory Organizations": {"Hire Employees"},
+           "Job Profiles": {"Hire Employees"}, "Create Positions": {"Hire Employees"}}
+    rep = Q.check(c, api)
+    assert rep["ok"], rep
+    # and the check bites: the same rules on a reversed foundation fail
+    rev = json.loads(json.dumps(c)); f = next(p for p in rev["packages"] if p["id"] == "foundation"); f["steps"].reverse()
+    assert Q.check(rev, api)["hard_broken"]
 
 
 def test_foundation_follows_workday_where_the_api_allows():

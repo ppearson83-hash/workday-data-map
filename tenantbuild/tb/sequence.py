@@ -5,7 +5,8 @@ inputs say in what order Workday builds those types, and neither is ever committ
 from a tenant):
   --types DIR   a capture run of the implementationTypes data source (capture/requests/0032-*), read by API. Its
                 "Precedes Implementation Type" and "Type Is Preceded By" fields are hard rules: a type must exist before
-                the types it precedes. A rule that loops back on itself (Workday has a few) binds neither way.
+                the types it precedes. When two steps' types reach each other through the rules (Workday has a few
+                loops), neither binds, and the report lists the pair under "loops".
   --suite CSV   the tenant's implementation suite tasks in load order (columns suite, component; one row per task),
                 the source of the Tenant Build Sequence report. Its order is advice: a pair counts as out of order only
                 when every suite that holds both types disagrees with the menu.
@@ -13,8 +14,9 @@ The menu orders step a before step b when they sit in one package with a first, 
 or not) on a's. Steps in unrelated packages are unordered and never conflict.
 
 Output (names and step ids only, safe to publish): hard rules the menu breaks, suite orders it disagrees with that no
-catalogue "sequence_exceptions" entry explains, hard rules between unordered packages, and types neither input knows.
-Exit 1 when anything but the last needs fixing.
+catalogue "sequence_exceptions" entry explains, hard rules between unordered packages, exceptions the suites no longer back (stale) or cannot speak to
+(unchecked), loops, and types neither input knows. Exit 1 on broken or unordered hard rules, unexplained suite
+differences or stale exceptions.
 
   python3 -m tb.sequence --types <capture run dir> [--suite <tasks.csv>] [--out report.json]
 """
@@ -110,42 +112,55 @@ def check(cat, edges=None, known=None, suites=None):
     before = menu_before(cat)
     reach = _reach(edges or {})
     exc = {(e["before"], e["after"]) for e in cat.get("sequence_exceptions", [])}
-    rep = {"hard_broken": [], "suite_differs": [], "explained": [], "hard_unordered": [], "unknown_types": []}
+    rep = {"hard_broken": [], "suite_differs": [], "explained": [], "hard_unordered": [], "unknown_types": [], "loops": []}
     names = set(known or ()) | {t for p in (suites or {}).values() for t in p}
     for s in steps:
         rep["unknown_types"] += [{"step": s[2], "type": t} for t in s[3] if names and t not in names]
 
+    def fwd(a, b):
+        return any(tb in reach(ta) for ta in a[3] for tb in b[3])
+
     def hard(a, b):   # some type of a must precede some type of b, and no type of b must precede a type of a
-        fwd = any(tb in reach(ta) for ta in a[3] for tb in b[3])
-        back = any(ta in reach(tb) for ta in a[3] for tb in b[3])
-        return fwd and not back
+        return fwd(a, b) and not fwd(b, a)
 
     for a in steps:
         for b in steps:
+            if a is not b and a[2] < b[2] and fwd(a, b) and fwd(b, a):   # reported, never silently dropped
+                rep["loops"].append({"steps": [a[2], b[2]], "note": "precedence rules loop between these steps' types, so neither binds"})
             if a is b or not hard(a, b):
                 continue
             if before(b, a):
                 rep["hard_broken"].append({"first": a[2], "then": b[2], "rule": "precedes (API)"})
             elif not before(a, b):
                 rep["hard_unordered"].append({"first": a[2], "then": b[2]})
+    seen = set()
     for a in steps:
         for b in steps:
-            if a is b or not before(a, b) or hard(a, b):
+            if a is b or not before(a, b) or hard(a, b) or hard(b, a):
                 continue
             votes = [min(p[t] for t in a[3] if t in p) > min(p[t] for t in b[3] if t in p)
                      for p in (suites or {}).values()
                      if any(t in p for t in a[3]) and any(t in p for t in b[3])]
+            if votes:
+                seen.add((a[2], b[2]))
             if votes and all(votes):
                 row = {"menu_first": a[2], "workday_first": b[2]}
                 rep["explained" if (a[2], b[2]) in exc else "suite_differs"].append(row)
     used = {(r["menu_first"], r["workday_first"]) for r in rep["explained"]}
-    rep["stale_exceptions"] = sorted(f"{x} before {y}" for x, y in exc - used) if suites else []
+    # stale: the suites now hold both types and some suite agrees with the menu; unchecked: no suite holds both
+    rep["stale_exceptions"] = sorted(f"{x} before {y}" for x, y in (exc - used) & seen) if suites else []
+    rep["unchecked_exceptions"] = sorted(f"{x} before {y}" for x, y in exc - used - seen) if suites else []
     rep["ok"] = not (rep["hard_broken"] or rep["suite_differs"] or rep["hard_unordered"] or rep["stale_exceptions"])
     return rep
 
 
 def main(argv):
-    args = dict(zip(argv[1::2], argv[2::2]))
+    args, rest = {}, list(argv[1:])
+    while rest:
+        flag = rest.pop(0)
+        if flag not in ("--types", "--suite", "--out") or not rest or rest[0].startswith("--"):
+            print(__doc__); return 2
+        args[flag] = rest.pop(0)
     if "--types" not in args:
         print(__doc__); return 2
     edges, known = load_types(args["--types"])
@@ -153,7 +168,8 @@ def main(argv):
     rep = check(catalogue(), edges, known, suites)
     out = json.dumps(rep, indent=1)
     if "--out" in args:
-        open(args["--out"], "w").write(out + "\n")
+        with open(args["--out"], "w") as fh:
+            fh.write(out + "\n")
     print(out)
     return 0 if rep["ok"] else 1
 

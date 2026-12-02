@@ -66,7 +66,7 @@
    "id": "compensation",
    "name": "Compensation",
    "what": "Grades, grade profiles, pay ranges and plans. Compensation writes are human_only (SEC-002): EIB for a person.",
-   "depends_on": ["jobs"],
+   "depends_on": ["foundation", "jobs"],
    "report_pack": "comp_reports",
    "steps": [
     {"id": "grades", "object": "compensation_grade", "method": "eib", "operation": "Compensation.Put_Compensation_Grade", "status": "planned", "implementation_types": ["Compensation Grades"]},
