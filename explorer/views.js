@@ -4,6 +4,7 @@ import './view-overview.js';
 import './view-map.js';
 import './view-tables.js';
 import './view-processes.js';
+import './view-cards.js';
 import './view-security.js';
 import './view-coverage.js';
 import './view-health.js';
