@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 243,
+  "items": 244,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1414,6 +1414,34 @@
    "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "TH-032",
+   "title": "Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December",
+   "type": "build",
+   "problem": "The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.",
+   "outcome": "The private capture store holds businessProcessTransactions for the tenant's history, read in date or type slices, so HC-D-012 and HC-D-021 replay offline after the tenant is gone.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The source's required filters are read from the WQL dataSourceFilters call and recorded in the capture request",
+    "The capture runs in date or type slices with read-only calls only, and a manifest is written per slice so a timed-out slice does not lose the rest",
+    "The capture list shows HC-D-012 and HC-D-021 as captured, or names the slices that could not be read and why",
+    "All output stays in the private store and nothing tenant-derived is committed to the public repository"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
+   "status": "in_progress",
+   "area": "tenant-health",
    "recommended": false
   },
   {
