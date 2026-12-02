@@ -377,8 +377,8 @@
     "SEC-003",
     "security: publish allow-list so the snapshot is not served from the site root (CISO-16, id pending)"
    ],
-   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}",
-   "status": "in_progress"
+   "evidence": "pipeline/source/kb/{hr,hr-kb,psa,psa-kb,finance-kb} (34 files, 3.2 MB); pipeline/run.sh (kb.py reads hr-kb, finance-kb, psa-kb); mcp/build_bundle.py (reads kb/hr and kb/psa); kb/validate.py usage line (/mnt/project-files/hr-kb); .github/workflows/pipeline.yml (no kb.validate step); /mnt/project-files/{hr-kb,psa-kb,finance-kb}; delivered in PR #11: explorer, MCP bundle and validator read kb/snapshot/ through kb/snapshot.py.",
+   "status": "done"
   },
   {
    "id": "MAP-012",
@@ -565,8 +565,8 @@
     "MAP-002",
     "MAP-011"
    ],
-   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract')",
-   "status": "proposed"
+   "evidence": "kb/reports/hr.md (16 errors, 26 warnings), kb/reports/psa.md (7 errors, 15 warnings), kb/reports/finance.md (0 errors, 7 warnings); kb/bp_aliases.csv; mcp/README.md ('When MAP-002 lands, ids here move to that contract'); after MAP-011 the reports in kb/reports list 13 HR and 7 PSA contract content errors, and CI gates only on integrity until they are fixed.",
+   "status": "picked"
   },
   {
    "id": "MAP-018",

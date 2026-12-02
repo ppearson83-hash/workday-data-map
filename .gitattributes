@@ -1,0 +1,2 @@
+# Snapshot files are hashed byte for byte (kb/snapshot/SNAPSHOT.json); never convert line endings.
+kb/snapshot/** -text

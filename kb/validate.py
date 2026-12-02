@@ -1,7 +1,13 @@
 """Validate a knowledge base folder against the KB contract (kb/kb-contract.md).
 
-    python3 -m kb.validate /mnt/project-files/hr-kb [--manifest kb/manifests/hr.json]
-                           [--report-dir kb/reports] [--data-dir data]
+    python3 -m kb.validate hr [--report-dir kb/reports]      # a snapshot by id (kb/snapshot/hr)
+    python3 -m kb.validate --all --report-dir kb/reports      # hr, psa and finance (what CI runs)
+    python3 -m kb.validate <kb folder> [--manifest <kb_manifest.json>] [--data-dir data]
+
+--fail-on integrity exits 1 only for integrity errors (manifest schema, a file
+missing, added, or changed since kb_manifest.json was generated), not for the
+content errors a KB still carries (its report lists those). CI uses it so the
+known content errors are tracked in kb/reports/ instead of blocking every build.
 
 Checks, in order: the manifest against kb/schema/kb_manifest.schema.json; each
 file's bytes, sha256, line and row counts against the manifest; primary-key
@@ -20,12 +26,16 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from kb.keys import MULTI_SEP, REPO, Resolver, check_format
+from kb import snapshot
+from kb.keys import MULTI_SEP, REPO, TYPED_PREFIX, Resolver, check_format
 from kb.gen_manifest import load_records, sha256
 
 csv.field_size_limit(sys.maxsize)
 SCHEMA = REPO / "kb" / "schema" / "kb_manifest.schema.json"
 EXAMPLES = 5
+# Issue codes that mean the files are not what the manifest describes.
+INTEGRITY = {"manifest_schema", "file_not_in_manifest", "missing_file", "sha256_mismatch",
+             "line_count_mismatch", "row_count_mismatch"}
 
 
 def split_values(v, sep):
@@ -54,12 +64,23 @@ def split_values(v, sep):
             yield p, None
 
 
+SOFT_KINDS = ("domain_id", "group_id")
+
+
+def soft_unresolved(kind, val):
+    """True when an unresolved value is only a warning: a domain or group name (the
+    catalog does not list every one), also as a typed reference (domain:..., group:...)."""
+    if kind == "typed_ref":
+        kind = TYPED_PREFIX.get(val.split(":", 1)[0], kind)
+    return kind in SOFT_KINDS
+
+
 def check_key(records, key, resolver):
     col, kind = key["column"], key["kind"]
     sep = key.get("separator") if key.get("multi") else None
     st = {"column": col, "kind": kind, "multi": key.get("multi", False), "separator": sep,
           "rows": 0, "rows_empty": 0, "values": 0, "distinct": 0,
-          "format_fail_rows": 0, "unresolved_rows": 0, "fail_rows": 0, "alias_fixable_rows": 0,
+          "format_fail_rows": 0, "unresolved_rows": 0, "unresolved_soft_rows": 0, "fail_rows": 0, "alias_fixable_rows": 0,
           "format_fail_examples": [], "unresolved_examples": []}
     fmt_bad, unres = Counter(), Counter()
     suggestions = {}
@@ -71,6 +92,7 @@ def check_key(records, key, resolver):
             st["rows_empty"] += 1
             continue
         row_fmt = row_unres = row_alias = False
+        row_hard = False
         for val, problem in split_values(v, sep):
             st["values"] += 1
             distinct.add(val)
@@ -86,10 +108,12 @@ def check_key(records, key, resolver):
                 fmt_bad[(val, reason)] += 1
             elif ok is False:
                 row_unres = True
+                row_hard = row_hard or not soft_unresolved(kind, val)
                 unres[val] += 1
         st["alias_fixable_rows"] += row_alias
         st["format_fail_rows"] += row_fmt
         st["unresolved_rows"] += row_unres
+        st["unresolved_soft_rows"] += row_unres and not row_hard
         st["fail_rows"] += row_fmt or row_unres
     st["distinct"] = len(distinct)
     st["format_fail_distinct"] = len(fmt_bad)
@@ -177,8 +201,14 @@ def validate(kb_dir: Path, manifest: dict, resolver: Resolver):
                 # The catalog only lists domains that secure tables/columns; domains that
                 # secure BPs, tasks and web services exist only in a tenant. So an
                 # unresolved domain_id is a warning, every other unresolved key an error.
-                sev = "warning" if k["kind"] in ("domain_id", "group_id") else "error"
-                add(sev, f["path"], "key_unresolved", f"{k['column']} ({k['kind']}): {st['unresolved_rows']} rows do not resolve")
+                # Typed references follow the rule for their prefix's kind.
+                hard = st["unresolved_rows"] - st["unresolved_soft_rows"]
+                if hard:
+                    add("error", f["path"], "key_unresolved", f"{k['column']} ({k['kind']}): {hard} rows do not resolve")
+                if st["unresolved_soft_rows"]:
+                    what = "domain or group names" if k["kind"] == "typed_ref" else ""
+                    add("warning", f["path"], "key_unresolved",
+                        f"{k['column']} ({k['kind']}): {st['unresolved_soft_rows']} rows do not resolve" + (f" ({what})" if what else ""))
             if st["alias_fixable_rows"]:
                 add("info", f["path"], "alias_fixable", f"{k['column']}: {st['alias_fixable_rows']} failing rows can be fixed from kb/bp_aliases.csv")
     errors = sum(i["severity"] == "error" for i in issues)
@@ -229,34 +259,51 @@ def to_markdown(rep):
     return "\n".join(out) + "\n"
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("kb_dir")
-    ap.add_argument("--manifest", help="default: <kb_dir>/kb_manifest.json")
-    ap.add_argument("--report-dir", default=None, help="where to write <kb>.json and <kb>.md")
-    ap.add_argument("--data-dir", default=str(REPO / "data"))
-    ap.add_argument("--bp-registry", default=str(REPO / "kb" / "bp_registry.csv"))
-    a = ap.parse_args(argv)
-    kb_dir = Path(a.kb_dir)
-    mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
+def run_one(kb_dir: Path, mpath: Path, resolver, report_dir, fail_on):
     try:
         manifest = json.load(open(mpath))
     except (OSError, ValueError) as e:
         print(f"cannot read manifest {mpath}: {e}", file=sys.stderr)
         return 2
-    rep = validate(kb_dir, manifest, Resolver(a.data_dir, a.bp_registry))
-    if a.report_dir:
-        d = Path(a.report_dir)
+    rep = validate(kb_dir, manifest, resolver)
+    if report_dir:
+        d = Path(report_dir)
         d.mkdir(parents=True, exist_ok=True)
         (d / f"{rep['kb']}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n")
         (d / f"{rep['kb']}.md").write_text(to_markdown(rep))
     s = rep["summary"]
-    print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors, {s['warnings']} warnings, "
+    errors = [i for i in rep["issues"] if i["severity"] == "error"]
+    integrity = [i for i in errors if i["code"] in INTEGRITY]
+    print(f"{rep['kb']}: {s['files']} files, {s['errors']} errors ({len(integrity)} integrity), {s['warnings']} warnings, "
           f"{s['key_rows_failing']} failing key-column rows")
-    for i in rep["issues"]:
-        if i["severity"] == "error":
-            print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
-    return 1 if s["errors"] else 0
+    for i in (integrity if fail_on == "integrity" else errors):
+        print(f"  ERROR {i['file']}: {i['code']}: {i['message']}")
+    return 1 if (integrity if fail_on == "integrity" else errors) else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kb_dir", nargs="?", help="a KB folder, or a snapshot id (hr, psa, finance)")
+    ap.add_argument("--all", action="store_true", help="validate every snapshot in kb/snapshot/")
+    ap.add_argument("--manifest", help="default: <kb_dir>/kb_manifest.json")
+    ap.add_argument("--report-dir", default=None, help="where to write <kb>.json and <kb>.md")
+    ap.add_argument("--data-dir", default=str(REPO / "data"))
+    ap.add_argument("--bp-registry", default=str(REPO / "kb" / "bp_registry.csv"))
+    ap.add_argument("--fail-on", choices=("any", "integrity"), default="any",
+                    help="exit 1 on any error (default) or only on integrity errors")
+    a = ap.parse_args(argv)
+    if a.all == bool(a.kb_dir):
+        ap.error("give one KB folder or snapshot id, or --all")
+    if a.all and a.manifest:
+        ap.error("--manifest applies to one KB, not --all")
+    targets = list(snapshot.KBS) if a.all else [a.kb_dir]
+    resolver = Resolver(a.data_dir, a.bp_registry)
+    worst = 0
+    for t in targets:
+        kb_dir = snapshot.kb_dir(t) if t in snapshot.KBS else Path(t)   # a bare id always means the snapshot
+        mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
+        worst = max(worst, run_one(kb_dir, mpath, resolver, a.report_dir, a.fail_on))
+    return worst
 
 
 if __name__ == "__main__":

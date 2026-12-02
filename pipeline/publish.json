@@ -21,6 +21,22 @@
     "api/live.js": {
       "why": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data",
       "includeFiles": "mcp/{server.js,live.js,data/map.json.gz}"
+    },
+    "api/health.js": {
+      "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs}"
+    }
+  },
+  "worker": {
+    "main": "worker/index.js",
+    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz and health/*.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
+  },
+  "headers": {
+    "/data/*": {
+      "Cache-Control": "public, max-age=3600"
+    },
+    "/data/*.arrow": {
+      "Content-Type": "application/vnd.apache.arrow.stream"
     }
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from pipeline/source/ and blueprint/.
+# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from pipeline/source/, kb/snapshot/ and blueprint/.
 # Setup: python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock && . .venv/bin/activate
 # Check: python -m pytest
 set -euo pipefail
@@ -8,8 +8,12 @@ if [ -z "${PYTHON:-}" ] && [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python
 PY="${PYTHON:-python3}"
 "$PY" pipeline/build.py pipeline/source/workday_core_catalog.xlsx data
 "$PY" pipeline/apis.py pipeline/source/workday_api_operations.csv data/tables.parquet data/apis.parquet
-# Knowledge bases from the research threads (copied into pipeline/source/kb/)
-"$PY" pipeline/kb.py pipeline/source/kb/hr-kb pipeline/source/kb/finance-kb pipeline/source/kb/psa-kb data
+# Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
+"$PY" pipeline/processes.py data
+# Health check catalogue: tenant-free definitions only (scrubbed, fails on any demo tenant capture text)
+"$PY" pipeline/health_checks.py backlog/health/checks.json data health/catalogue.json
+# What the private /health function imports (health/packs/index.mjs, health/catalogue.mjs): no fs at runtime
+"$PY" pipeline/health_modules.py
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # MCP server bundle (mcp/data/map.json.gz) and its count check

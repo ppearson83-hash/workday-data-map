@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLISH = fileURLToPath(new URL('../pipeline/publish.json', import.meta.url));
 
 const NOT_PUBLIC = [
-  '/pipeline/source/kb/finance-kb/security/bp_security.csv',
+  '/kb/snapshot/finance/security/bp_security.csv',
   '/pipeline/source/workday_core_catalog.xlsx',
   '/backlog/BACKLOG.md',
   '/kb/reports/hr.md',
@@ -16,6 +16,8 @@ const NOT_PUBLIC = [
   '/vercel.json',
   '/README.md',
   '/LESSONS.md',
+  '/wrangler.jsonc',
+  '/worker/index.js',
 ];
 const PUBLIC = ['/', '/index.html', '/app.js', '/data/manifest.json', '/data/blueprint.json', '/data/tables.parquet', '/data/tables.arrow'];
 

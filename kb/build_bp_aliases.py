@@ -1,6 +1,12 @@
 """Build the canonical BP registry and the BP alias table from the HR and PSA KBs.
 
-    python3 -m kb.build_bp_aliases /mnt/project-files/hr-kb /mnt/project-files/psa-kb [/mnt/project-files/finance-kb]
+    python3 -m kb.build_bp_aliases               # from the masters (kb.snapshot.MASTERS), as committed
+    python3 -m kb.build_bp_aliases --snapshot    # from kb/snapshot/ (no tenant BP type names)
+    python3 -m kb.build_bp_aliases <hr dir> <psa dir> [<finance dir>]
+
+Run it after python3 -m kb.refresh. The default reads the masters because the
+Finance tenant BP type names (finance-kb/tenant/tenant_bp_policies.csv) are
+aliases too, and tenant/ is not copied into the snapshot (SEC-003).
 
 Writes kb/bp_registry.csv (one row per canonical bp_id) and kb/bp_aliases.csv
 (one row per (source_kb, alias); every alias maps to exactly one bp_id).
@@ -9,6 +15,7 @@ import csv
 import sys
 from pathlib import Path
 
+from kb import snapshot
 from kb.keys import REPO, bp_id_from_name, check_format
 
 # Name variants in hr-kb web_services_hr.bp_type that are the same Workday BP.
@@ -56,12 +63,14 @@ def build(hr_kb: Path, psa_kb: Path, finance_kb: Path = None):
     for r in read(psa_kb / "business_processes/business_processes.csv"):
         reg(r["bp_id"], r["bp_name"], "psa", "psa-kb/business_processes/business_processes.csv")
     # HR BP names.
+    # (kb.conform renamed hr-kb's bp_type, a display name, to bp_name next to bp_id.)
+    hr_name = lambda r: r["bp_name"] if "bp_name" in r else r["bp_type"]
     for r in read(hr_kb / "data/business_processes_hr.csv"):
-        bid = bp_id_from_name(r["bp_type"])
-        reg(bid, r["bp_type"], "hr", "hr-kb/data/business_processes_hr.csv")
-        alias("hr", r["bp_type"], "name", "data/business_processes_hr.csv", bid)
+        bid = bp_id_from_name(hr_name(r))
+        reg(bid, hr_name(r), "hr", "hr-kb/data/business_processes_hr.csv")
+        alias("hr", hr_name(r), "name", "data/business_processes_hr.csv", bid)
     for r in read(hr_kb / "data/web_services_hr.csv"):
-        name = r["bp_type"]
+        name = hr_name(r)
         if name in HR_SKIP:
             continue
         bid = HR_NAME_MERGES.get(name) or bp_id_from_name(name)
@@ -93,7 +102,8 @@ def build(hr_kb: Path, psa_kb: Path, finance_kb: Path = None):
                 registry[bid]["kbs"].add("finance")
             if r["bp_name"] and r["bp_name"] != bid:
                 alias("finance", r["bp_name"], "name", "business_processes/business_processes.csv", bid)
-        for r in read(finance_kb / "tenant/tenant_bp_policies.csv"):
+        tenant = finance_kb / "tenant/tenant_bp_policies.csv"
+        for r in (read(tenant) if tenant.is_file() else []):
             for name in r["bp_name"].split(" | "):
                 if name:
                     alias("finance", name, "name", "tenant/tenant_bp_policies.csv", r["bp_id"], "tenant BP type name")
@@ -121,8 +131,14 @@ def write(registry, aliases, out_dir=REPO / "kb"):
 
 
 if __name__ == "__main__":
-    hr, psa = (Path(p) for p in sys.argv[1:3])
-    fin = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    args = sys.argv[1:]
+    if args == ["--snapshot"]:
+        hr, psa, fin = (snapshot.kb_dir(k) for k in ("hr", "psa", "finance"))
+    elif not args:
+        hr, psa, fin = (snapshot.MASTERS[k] for k in ("hr", "psa", "finance"))
+    else:
+        hr, psa = (Path(p) for p in args[:2])
+        fin = Path(args[2]) if len(args) > 2 else None
     registry, aliases = build(hr, psa, fin)
     write(registry, aliases)
     print(f"{len(registry)} canonical bp_ids, {len(aliases)} aliases")
