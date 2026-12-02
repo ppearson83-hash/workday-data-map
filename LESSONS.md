@@ -229,6 +229,16 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
 
+## Keeping real people out of sample files (SEC-022)
+
+- Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
+- A report about personal data should give the rule, the place and the length, never a masked value: even two letters plus the last one narrow a name down.
+- A header line can look like CSV and match a key pattern ("date of birth" in prose). Only treat text as a table when it has at least one data row.
+- Scrubbing replaces values with placeholder names; add the placeholder words to the allow list, or the second scan flags them.
+- Test a personal-data detector on the shapes real files come in, not the shape you wrote it for: one name column, Workday descriptors, US and month-name dates, JSON Lines, a byte-order mark, title lines above a CSV header, values used as JSON keys.
+- Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
+- Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.
+
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
 - A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.

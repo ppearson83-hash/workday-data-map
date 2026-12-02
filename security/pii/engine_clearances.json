@@ -1,0 +1,10 @@
+{
+  "_comment": "SEC-022: SEC-003 scan (pipeline/scan_public.py) hits in engine/ that are allowed. Every one is output of the seeded synthetic generator engine/ie/testdata.py, which CI rebuilds and compares (engine.yml). Real-looking people are caught separately by security/pii/detect.py. Fields as in pipeline/publish_clearances.json.",
+  "clearances": [
+    {"rule": "email", "file": "engine/examples/*/out/test/*", "match": "person\\d+@example\\.com", "reason": "generator e-mails on the RFC 2606 reserved domain example.com"},
+    {"rule": "person_field", "file": "engine/examples/*/out/test/*", "reason": "column names of the supplier file layout; the values are synthetic (engine/ie/testdata.py)"},
+    {"rule": "workday_id", "file": "engine/examples/*/out/test/raas_sample.xml", "reason": "md5 of a synthetic descriptor, shaped like a WID (engine/ie/testdata.py to_xml)"},
+    {"rule": "row_count", "file": "engine/examples/*/out/test/test_report.json", "reason": "row count of the synthetic test run, not of a tenant"},
+    {"rule": "membership", "file": "engine/examples/*/out/test/output_*.csv", "reason": "column name of the supplier file layout (scheme membership), synthetic values"}
+  ]
+}
