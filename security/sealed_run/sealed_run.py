@@ -511,7 +511,7 @@ def _file(root, run_id, files):
 def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=None):
     """Run the sealed pack on a sealed extract in the store's inbox. Returns (snapshot id, run record).
     The extract is destroyed whatever happens once it is in this store's inbox, and a run record (released, refused or
-    failed) is filed for every run that reaches the lock."""
+    failed) is filed for every run that reaches the lock and is not interrupted (Ctrl-C or SIGTERM)."""
     log = log or (lambda line: print(line, file=sys.stderr))
     now = now or (lambda: dt.datetime.now(dt.timezone.utc))
     extract = Path(os.path.abspath(extract))

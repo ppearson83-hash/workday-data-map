@@ -40,7 +40,9 @@ which refuses to start while `WDMAP_PERSON_KEY` is set and never takes a key:
 2. **The extract is destroyed.** The rows are kept in memory. The extract is overwritten, synced and deleted whether
    the run is released, refused or fails, including a bad run id or an interrupt while waiting for the store lock.
    A file outside this store's own inbox is refused and left untouched (it may be another store's delivery), with
-   no run record; every other outcome files one.
+   no run record; every other outcome files one, except an interrupted run (Ctrl-C or SIGTERM), which destroys
+   the files but files nothing. A hard-linked extract is refused rather than overwritten, so its other name keeps
+   the data: deliver plain files.
    The run record then holds the check and its time (`extract.overwritten`, `destroyed`, `present_after: false`,
    `checked_at`); a run whose extract was not both overwritten and removed is refused. Overwriting does not reach old blocks on
    copy-on-write disks or SSDs, so the store belongs on an encrypted volume.
