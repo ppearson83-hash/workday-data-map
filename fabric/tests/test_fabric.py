@@ -48,11 +48,23 @@ def test_outputs_are_up_to_date():
 
 @needs_run
 def test_every_worker_counted_and_headcount_as_of(gold):
-    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == 209
-    # The Headcount measure's logic, as of the run's as_of date.
+    # One row per employment: the 209 base people plus the HR-023 cases in the core seed (25 people, 27 employments:
+    # a rehire and a person with two jobs have two each). See blueprint/core/seed/cases.json.
+    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == 236
+    # The Headcount measure's logic, as of the run's as_of date. Of the 27 case employments, three have no
+    # assignment on that date: the leaver's, the rehire's first one and the pre-hire's. 209 + 24 = 233.
+    # The measure counts employments: the person with two concurrent jobs is in it twice, so it is one more than the
+    # 232 people cases.json gives for late 2026.
     n = gold.execute("""select count(distinct employment_id) from fact_assignment
         where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
-    assert n == 209
+    assert n == 233
+    people = gold.execute("""select count(distinct w.person_id) from fact_assignment a join dim_worker w using (employment_id)
+        where a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""").fetchone()[0]
+    assert people == 232
+    # The FTE measure's logic on the same date: part-time, term-time and the corrected 0.8 make it differ from both.
+    fte = gold.execute("""select sum(fte) from fact_assignment
+        where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
+    assert float(fte) == 231.15
     assert gold.execute('select count(*) from dim_worker where date_of_birth is null').fetchone()[0] == 0
 
 
@@ -60,17 +72,23 @@ def test_every_worker_counted_and_headcount_as_of(gold):
 def test_row_security_mirrors_the_core_model(gold):
     def seen(email, role):
         return gold.execute('select count(*) from sec_scope where viewer_email = ? and role_code = ?', [email, role]).fetchone()[0]
-    # Everyone sees exactly their own record as employee_self.
-    assert gold.execute("""select count(*) from (select viewer_email from sec_scope where role_code = 'employee_self'
-        group by viewer_email having count(*) <> 1)""").fetchone()[0] == 0
-    # HR admin and payroll (scope all) see everyone.
-    assert seen('person2@demo.invalid', 'hr_admin') == 209
-    assert seen('person4@demo.invalid', 'payroll_admin') == 209
+    # Everyone sees exactly their own employments as employee_self: one each, except the two people in the core
+    # seed's HR-023 cases who have two (the rehire and the person with two concurrent jobs).
+    assert gold.execute("""select count(*) from sec_scope s join dim_worker w using (employment_id)
+        where s.role_code = 'employee_self' and lower(w.work_email) <> s.viewer_email""").fetchone()[0] == 0
+    assert gold.execute("""select viewer_email, count(*) from sec_scope where role_code = 'employee_self'
+        group by viewer_email having count(*) <> 1 order by 1""").fetchall() == [
+        ('person221@demo.invalid', 2), ('person222@demo.invalid', 2)]
+    # HR admin and payroll (scope all) see every employment: 209 base and 27 from the cases.
+    assert seen('person2@demo.invalid', 'hr_admin') == 236
+    assert seen('person4@demo.invalid', 'payroll_admin') == 236
     # The top org's manager sees the whole tree below; a manager never gains anyone outside their subtree.
     top = gold.execute("""select lower(p.work_email) from dim_org_unit o join core_assignment a on a.position_id = o.manager_position_id
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
         where o.org_type = 'supervisory' and o.parent_org_unit_id is null""").fetchone()[0]
-    assert seen(top, 'manager') == 209
+    # 233: every employment with an assignment on the as_of date. The leaver's, the rehire's first and the pre-hire's
+    # have none, so they sit in no org and a manager scope does not reach them.
+    assert seen(top, 'manager') == 233
     outside = gold.execute("""select count(*) from sec_scope s
         join core_role_assignment r on r.role_code = 'manager'
         join core_assignment ha on ha.position_id = r.position_id and ha.valid_during_to is null

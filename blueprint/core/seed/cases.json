@@ -1,0 +1,574 @@
+{
+ "about": "HR-023: the named awkward cases in the core demo seed (blueprint/core/seed/seed.sql, the section after the \"HR-023 AWKWARD CASES\" line), each with the seeded person or org unit that carries it and the expected answer to at least one question. blueprint/core/tests/test_seed_cases.py runs every \"sql\" against a freshly seeded database and compares the single value it returns, as text, with \"expected\"; it fails if a carrier is missing. Ids are md5(label:number) as in the seed, so they are the same on every run. Extend this file with the seed.",
+ "definitions": {
+  "headcount": "People with at least one employment whose status on the date is active or on_leave and whose hire date is on or before the date. A person with two employments counts once. A pre-hire and a leaver after their last day do not count.",
+  "fte": "Sum of assignment.fte over those employments on the date (as known now). People on leave keep their contractual FTE.",
+  "employed_on": "True when the person has such an employment on the date.",
+  "approver": "resolve_approver('manager', employment, initiator, on_date) (migration 0011): the answer is written assignee|normal assignee|fallback reason, with - for none. It reads the assignment on on_date and each manager's status today.",
+  "small_cell_threshold": 5,
+  "dates": "Fixed. Past dates are before 2026-12-01 and \"future\" dates are in 2099, so no answer depends on the day the seed is run. Status history (employment_status) is recorded when the seed runs, so as-known questions about an earlier moment are only asked of assignment, whose recorded time the seed sets."
+ },
+ "totals": [
+  {
+   "as_of": "2026-06-30",
+   "headcount": 233,
+   "fte": "232.15",
+   "employments": 234,
+   "person_rows": 234,
+   "employment_rows": 236,
+   "working": "209 base people, all hired by 2024-11-04, all 1.0 FTE. Of the 25 case people, the pre-hire (P-000226) has not started: 24. Headcount 209 + 24 = 233. Employments: 24 plus the second job of P-000222 = 25, so 234. FTE of the 24: 20 at 1.0, P-000222 0.5 + 0.5, P-000223 0.6, P-000224 0.75, P-000227 0.8 (after the correction) = 23.15; 209 + 23.15 = 232.15.",
+   "sql": {
+    "headcount": "select count(distinct person_id) from worker_as_of(date '2026-06-30') where status in ('active', 'on_leave') and hire_date <= date '2026-06-30'",
+    "fte": "select sum(fte) from worker_as_of(date '2026-06-30') where status in ('active', 'on_leave') and hire_date <= date '2026-06-30'",
+    "employments": "select count(*) from worker_as_of(date '2026-06-30') where status in ('active', 'on_leave') and hire_date <= date '2026-06-30'"
+   }
+  },
+  {
+   "as_of": "2026-11-30",
+   "headcount": 232,
+   "fte": "231.15",
+   "employments": 233,
+   "person_rows": 234,
+   "employment_rows": 236,
+   "working": "As 2026-06-30, less the leaver (P-000220, last day 2026-08-31, 1.0 FTE): 232 people, 233 employments, 231.15 FTE. P-000225 and P-000214 are on leave and still count.",
+   "sql": {
+    "headcount": "select count(distinct person_id) from worker_as_of(date '2026-11-30') where status in ('active', 'on_leave') and hire_date <= date '2026-11-30'",
+    "fte": "select sum(fte) from worker_as_of(date '2026-11-30') where status in ('active', 'on_leave') and hire_date <= date '2026-11-30'",
+    "employments": "select count(*) from worker_as_of(date '2026-11-30') where status in ('active', 'on_leave') and hire_date <= date '2026-11-30'"
+   }
+  }
+ ],
+ "cases": [
+  {
+   "key": "leaver",
+   "title": "A leaver",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000220",
+    "id": "8498120e-ae9f-9215-e3c3-2cee1c54964a"
+   },
+   "story": "Hired 2021-03-01 into team 44. Resigned; last day 2026-08-31, entered on 2026-08-03.",
+   "checks": [
+    {
+     "question": "Employed on 2026-08-31, the last day?",
+     "answer": "Yes",
+     "sql": "select count(*) > 0 from worker_as_of(date '2026-08-31') w join person p on p.id = w.person_id where p.public_id = 'P-000220' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-08-31'",
+     "expected": "t"
+    },
+    {
+     "question": "Employed on 2026-09-01?",
+     "answer": "No: terminated from the day after the last day",
+     "sql": "select count(*) > 0 from worker_as_of(date '2026-09-01') w join person p on p.id = w.person_id where p.public_id = 'P-000220' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-09-01'",
+     "expected": "f"
+    },
+    {
+     "question": "Status and termination date today?",
+     "answer": "terminated, 2026-08-31",
+     "sql": "select status || '|' || termination_date from worker_current where worker_number = 'W00220'",
+     "expected": "terminated|2026-08-31"
+    }
+   ]
+  },
+  {
+   "key": "rehire",
+   "title": "A rehire with an earlier original hire date",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000221",
+    "id": "a60bc025-a276-08e0-7d8d-beb5490443ef"
+   },
+   "story": "First employment W00301 from 2019-04-01 to 2022-09-30. Rehired as W00221 on 2025-02-03; the new employment keeps original_hire_date 2019-04-01.",
+   "checks": [
+    {
+     "question": "Hire date and original hire date of the current employment?",
+     "answer": "2025-02-03 and 2019-04-01",
+     "sql": "select hire_date || '|' || original_hire_date from employment where worker_number = 'W00221'",
+     "expected": "2025-02-03|2019-04-01"
+    },
+    {
+     "question": "Employed on 2022-09-30?",
+     "answer": "Yes, in the first employment",
+     "sql": "select count(*) > 0 from worker_as_of(date '2022-09-30') w join person p on p.id = w.person_id where p.public_id = 'P-000221' and w.status in ('active', 'on_leave') and w.hire_date <= date '2022-09-30'",
+     "expected": "t"
+    },
+    {
+     "question": "Employed on 2023-06-30?",
+     "answer": "No: between the two employments",
+     "sql": "select count(*) > 0 from worker_as_of(date '2023-06-30') w join person p on p.id = w.person_id where p.public_id = 'P-000221' and w.status in ('active', 'on_leave') and w.hire_date <= date '2023-06-30'",
+     "expected": "f"
+    },
+    {
+     "question": "Employed on 2025-02-03?",
+     "answer": "Yes, in the second employment",
+     "sql": "select count(*) > 0 from worker_as_of(date '2025-02-03') w join person p on p.id = w.person_id where p.public_id = 'P-000221' and w.status in ('active', 'on_leave') and w.hire_date <= date '2025-02-03'",
+     "expected": "t"
+    },
+    {
+     "question": "How many employment rows, and how many count on 2026-11-30?",
+     "answer": "2 rows, 1 counts",
+     "sql": "select count(*) || '|' || count(*) filter (where w.status in ('active', 'on_leave')) from worker_as_of(date '2026-11-30') w join person p on p.id = w.person_id where p.public_id = 'P-000221'",
+     "expected": "2|1"
+    }
+   ]
+  },
+  {
+   "key": "two_employments",
+   "title": "A person with two employments at once",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000222",
+    "id": "73c6565a-bea5-f10d-b2e8-fd22d5ef287d"
+   },
+   "story": "W00222 (primary, 0.5 FTE, team 44) since 2022-05-02 and W00302 (0.5 FTE, team 48) since 2024-09-02, both active. One person, two employments, 1.0 FTE in total, two different approvers.",
+   "checks": [
+    {
+     "question": "Headcount and FTE this person adds on 2026-11-30?",
+     "answer": "1 person, 2 employments, 1.00 FTE",
+     "sql": "select count(distinct w.person_id) || '|' || count(*) || '|' || sum(w.fte) from worker_as_of(date '2026-11-30') w join person p on p.id = w.person_id where p.public_id = 'P-000222' and w.status in ('active', 'on_leave')",
+     "expected": "1|2|1.00"
+    },
+    {
+     "question": "Who approves for the primary employment (team 44, vacant seat)?",
+     "answer": "P-000211, the department head (fallback: vacant)",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00222')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000211|-|vacant"
+    },
+    {
+     "question": "Who approves for the second employment (team 48)?",
+     "answer": "P-000230, the lead of team 48",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00302')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000230|-|-"
+    }
+   ]
+  },
+  {
+   "key": "part_time",
+   "title": "A part-time worker below 1.0 FTE",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000223",
+    "id": "7676c0e7-e173-8674-0425-56d93dc18261"
+   },
+   "story": "Part-time at 0.6 FTE since hire on 2023-01-09.",
+   "checks": [
+    {
+     "question": "FTE and time type on 2026-11-30?",
+     "answer": "0.60, part_time",
+     "sql": "select fte || '|' || time_type from assignment_as_of((select id from employment where worker_number = 'W00223'), date '2026-11-30')",
+     "expected": "0.60|part_time"
+    }
+   ]
+  },
+  {
+   "key": "term_time",
+   "title": "A term-time worker below 1.0 FTE",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000224",
+    "id": "a1fdd2e6-5869-b41b-e03a-6e9fe18f51f0"
+   },
+   "story": "Term-time only (39 of 52 weeks) at 0.75 FTE since hire on 2023-09-01. time_type term_time is a new ref_code.",
+   "checks": [
+    {
+     "question": "FTE and time type on 2026-11-30?",
+     "answer": "0.75, term_time",
+     "sql": "select fte || '|' || time_type from assignment_as_of((select id from employment where worker_number = 'W00224'), date '2026-11-30')",
+     "expected": "0.75|term_time"
+    }
+   ]
+  },
+  {
+   "key": "long_leave",
+   "title": "Someone on long leave",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000225",
+    "id": "900448a9-f5a3-23c4-1778-51acf31b2126"
+   },
+   "story": "On leave from 2026-07-06, expected back 2027-07-05. Still employed: counts in headcount and FTE.",
+   "checks": [
+    {
+     "question": "Status on 2026-07-05?",
+     "answer": "active",
+     "sql": "select status from worker_as_of(date '2026-07-05') where worker_number = 'W00225'",
+     "expected": "active"
+    },
+    {
+     "question": "Status on 2026-07-06 and 2026-11-30?",
+     "answer": "on_leave on both",
+     "sql": "select string_agg(status, '|' order by d) from unnest(array[date '2026-07-06', date '2026-11-30']) d, lateral employment_status_as_of((select id from employment where worker_number = 'W00225'), d)",
+     "expected": "on_leave|on_leave"
+    },
+    {
+     "question": "Leave start and expected return?",
+     "answer": "2026-07-06 to 2027-07-05",
+     "sql": "select leave_start || '|' || leave_return from employment_status_as_of((select id from employment where worker_number = 'W00225'), date '2026-11-30')",
+     "expected": "2026-07-06|2027-07-05"
+    },
+    {
+     "question": "Employed on 2026-11-30?",
+     "answer": "Yes",
+     "sql": "select count(*) > 0 from worker_as_of(date '2026-11-30') w join person p on p.id = w.person_id where p.public_id = 'P-000225' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-11-30'",
+     "expected": "t"
+    }
+   ]
+  },
+  {
+   "key": "pre_hire",
+   "title": "A pre-hire who has not started",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000226",
+    "id": "0a607184-b582-5d44-acee-6a4e076a23e8"
+   },
+   "story": "Offer accepted on 2026-11-02 for a start on 2099-01-05 in team 44. Status pre_hire; the assignment starts with the job.",
+   "checks": [
+    {
+     "question": "Status today?",
+     "answer": "pre_hire",
+     "sql": "select status from worker_current where worker_number = 'W00226'",
+     "expected": "pre_hire"
+    },
+    {
+     "question": "Employed on 2026-11-30?",
+     "answer": "No: not in headcount or FTE",
+     "sql": "select count(*) > 0 from worker_as_of(date '2026-11-30') w join person p on p.id = w.person_id where p.public_id = 'P-000226' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-11-30'",
+     "expected": "f"
+    },
+    {
+     "question": "Assignment today?",
+     "answer": "None",
+     "sql": "select count(*) from assignment_as_of((select id from employment where worker_number = 'W00226'), current_date)",
+     "expected": "0"
+    },
+    {
+     "question": "Team planned from the start date?",
+     "answer": "SUP-044",
+     "sql": "select o.code from assignment_as_of((select id from employment where worker_number = 'W00226'), date '2099-01-05') a join org_unit o on o.id = a.supervisory_org_id",
+     "expected": "SUP-044"
+    }
+   ]
+  },
+  {
+   "key": "future_transfer",
+   "title": "A future-dated transfer",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000231",
+    "id": "70c7f11e-f555-11ed-85d2-e9dc119d8557"
+   },
+   "story": "In team 48 (lead P-000230). On 2026-11-16 a move to team 47 (lead P-000218) was entered for 2099-02-01.",
+   "checks": [
+    {
+     "question": "Team on 2026-11-30 and on 2099-02-01?",
+     "answer": "SUP-048, then SUP-047",
+     "sql": "select string_agg(o.code, '|' order by d) from unnest(array[date '2026-11-30', date '2099-02-01']) d, lateral assignment_as_of((select id from employment where worker_number = 'W00231'), d) a join org_unit o on o.id = a.supervisory_org_id",
+     "expected": "SUP-048|SUP-047"
+    },
+    {
+     "question": "Who approves today?",
+     "answer": "P-000230: the transfer has not happened",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00231')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000230|-|-"
+    },
+    {
+     "question": "Who approves on 2099-02-01?",
+     "answer": "P-000218",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00231'), null, date '2099-02-01') r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000218|-|-"
+    },
+    {
+     "question": "Was the transfer known on 2026-11-01?",
+     "answer": "No: as known then, the team on 2099-02-01 was still SUP-048",
+     "sql": "select o.code from assignment_as_of((select id from employment where worker_number = 'W00231'), date '2099-02-01', timestamptz '2026-11-01') a join org_unit o on o.id = a.supervisory_org_id",
+     "expected": "SUP-048"
+    }
+   ]
+  },
+  {
+   "key": "retro_correction",
+   "title": "A retro-dated correction",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000227",
+    "id": "cddc316b-31d7-d493-4f8c-c8c73ddcd87e"
+   },
+   "story": "Hired 2026-03-02 and recorded at 1.0 FTE. On 2026-06-15 the hire was corrected to 0.8 FTE part-time from the start (event worker.hire_corrected, which corrects the hire event).",
+   "checks": [
+    {
+     "question": "FTE on 2026-05-31, as known now?",
+     "answer": "0.80",
+     "sql": "select fte from assignment_as_of((select id from employment where worker_number = 'W00227'), date '2026-05-31')",
+     "expected": "0.80"
+    },
+    {
+     "question": "FTE on 2026-05-31, as known on 2026-06-01 (before the correction)?",
+     "answer": "1.00",
+     "sql": "select fte from assignment_as_of((select id from employment where worker_number = 'W00227'), date '2026-05-31', timestamptz '2026-06-01')",
+     "expected": "1.00"
+    },
+    {
+     "question": "Status of the hire event?",
+     "answer": "corrected",
+     "sql": "select s.status from event_log_status s where s.subject_id = (select id from employment where worker_number = 'W00227') and s.event_type = 'worker.hired'",
+     "expected": "corrected"
+    }
+   ]
+  },
+  {
+   "key": "vacant_manager_seat",
+   "title": "A vacant manager seat",
+   "carrier": {
+    "kind": "org_unit",
+    "code": "SUP-044",
+    "id": "9f6174c5-83c0-e6de-610b-05f5a8a77613"
+   },
+   "also": [
+    {
+     "kind": "position",
+     "public_id": "POS-000303",
+     "id": "6d4be290-4c66-c840-22b8-98fe4c4135cf"
+    }
+   ],
+   "story": "Team 44 has a manager position (POS-000303) that is open and held by nobody.",
+   "checks": [
+    {
+     "question": "Who holds the manager position today?",
+     "answer": "Nobody",
+     "sql": "select count(*) from org_unit o cross join lateral approver_holder(o.manager_position_id) h where o.code = 'SUP-044'",
+     "expected": "0"
+    },
+    {
+     "question": "Who approves for a member (P-000223)?",
+     "answer": "P-000211, the department head, with fallback reason vacant",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00223')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000211|-|vacant"
+    }
+   ]
+  },
+  {
+   "key": "manager_of_one",
+   "title": "A manager of one",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000212",
+    "id": "94e4a2b7-c0bc-f767-7513-79b15143ee07"
+   },
+   "also": [
+    {
+     "kind": "org_unit",
+     "code": "SUP-045",
+     "id": "f7ca6a2d-460f-02f2-e68a-9ddd25b41f88"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000213",
+     "id": "40324d87-4fed-0e4b-c9cb-56ce3740d065"
+    }
+   ],
+   "story": "P-000212 leads team 45, whose only other member is P-000213.",
+   "checks": [
+    {
+     "question": "How many people report to P-000212 today?",
+     "answer": "1",
+     "sql": "select count(*) from worker_current w where w.manager_employment_id = (select id from employment where worker_number = 'W00212') and w.status in ('active', 'on_leave')",
+     "expected": "1"
+    },
+    {
+     "question": "Who approves for the one report (P-000213)?",
+     "answer": "P-000212",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00213')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000212|-|-"
+    },
+    {
+     "question": "Who approves for the manager (P-000212)?",
+     "answer": "P-000211, the department head: the normal case, not a fallback",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00212')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000211|-|-"
+    }
+   ]
+  },
+  {
+   "key": "project_manager_not_line_manager",
+   "title": "A project manager who is not the line manager",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000232",
+    "id": "69a1bcf7-58eb-4003-311d-5bdf32e3c1e6"
+   },
+   "also": [
+    {
+     "kind": "org_unit",
+     "code": "PRJ-AURORA",
+     "id": "a1142526-b500-b418-76ce-e2bb7e9ecd32"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000218",
+     "id": "585f09f8-7931-c392-1e99-daf4f95825a7"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000230",
+     "id": "18316519-1ca9-7e1a-f667-c3b98bd635ed"
+    }
+   ],
+   "story": "P-000232 sits in team 48 (line manager P-000230) and works on Project Aurora, a matrix org unit whose manager position is held by P-000218, the lead of team 47. The core has no project role in resolve_approver: only the supervisory line approves.",
+   "checks": [
+    {
+     "question": "Who manages the project?",
+     "answer": "P-000218",
+     "sql": "select p.public_id from org_unit o cross join lateral approver_holder(o.manager_position_id) h join person p on p.id = h.person_id where o.code = 'PRJ-AURORA'",
+     "expected": "P-000218"
+    },
+    {
+     "question": "Who approves for P-000232?",
+     "answer": "P-000230, the line manager; the project manager P-000218 does not",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00232')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000230|-|-"
+    }
+   ]
+  },
+  {
+   "key": "manager_on_leave_with_delegation",
+   "title": "A manager on leave with a dated delegation",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000214",
+    "id": "580ee7fc-047e-8222-e683-1d137da4f5f0"
+   },
+   "also": [
+    {
+     "kind": "org_unit",
+     "code": "SUP-046",
+     "id": "39a0b568-0310-a5c2-5f88-b36c2f07b445"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000212",
+     "id": "94e4a2b7-c0bc-f767-7513-79b15143ee07"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000215",
+     "id": "2f1441a6-de40-28c6-cbaa-21598c2e2e75"
+    }
+   ],
+   "story": "P-000214 leads team 46 and is on leave from 2026-10-05. They delegated their approvals to P-000212 from 2026-10-05 to 2027-01-29 inclusive. A new request from the team does not go to the delegate: the resolver treats a manager who is not active as a vacant seat and goes up to the department head, recording P-000214 as the normal assignee. The delegation covers tasks already waiting for P-000214: inside its dates P-000212 may decide them on behalf of P-000214; outside them, not.",
+   "checks": [
+    {
+     "question": "Who approves a new request from P-000215?",
+     "answer": "P-000211 (normal assignee P-000214, fallback reason vacant)",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00215')) r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000211|P-000214|vacant"
+    },
+    {
+     "question": "Is P-000212 the delegate of P-000214 on 2026-10-04, 2026-10-05, 2027-01-29 and 2027-01-30?",
+     "answer": "No, yes, yes, no",
+     "sql": "select string_agg((d.valid_during @> x)::text, '|' order by x) from task_delegation d join person a on a.id = d.delegator_person_id join person b on b.id = d.delegate_person_id, unnest(array[date '2026-10-04', date '2026-10-05', date '2027-01-29', date '2027-01-30']) x where a.public_id = 'P-000214' and b.public_id = 'P-000212' and d.revoked_at is null",
+     "expected": "false|true|true|false"
+    },
+    {
+     "question": "Status of P-000214 today?",
+     "answer": "on_leave",
+     "sql": "select status from worker_current where worker_number = 'W00214'",
+     "expected": "on_leave"
+    }
+   ]
+  },
+  {
+   "key": "manager_change_mid_month",
+   "title": "A person who changes manager mid-month",
+   "carrier": {
+    "kind": "person",
+    "public_id": "P-000217",
+    "id": "0a212b42-7e68-b6ba-c268-611b87393657"
+   },
+   "also": [
+    {
+     "kind": "person",
+     "public_id": "P-000218",
+     "id": "585f09f8-7931-c392-1e99-daf4f95825a7"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000230",
+     "id": "18316519-1ca9-7e1a-f667-c3b98bd635ed"
+    }
+   ],
+   "story": "In team 47 (lead P-000218) until 2026-10-14; in team 48 (lead P-000230) from 2026-10-15. Entered on 2026-10-12.",
+   "checks": [
+    {
+     "question": "Who approves on 2026-10-14?",
+     "answer": "P-000218",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00217'), null, date '2026-10-14') r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000218|-|-"
+    },
+    {
+     "question": "Who approves on 2026-10-15?",
+     "answer": "P-000230",
+     "sql": "select p.public_id || '|' || coalesce(n.public_id, '-') || '|' || coalesce(r.fallback_reason, '-') from resolve_approver('manager', (select id from employment where worker_number = 'W00217'), null, date '2026-10-15') r join person p on p.id = r.assignee_person_id left join person n on n.id = r.normal_assignee_person_id",
+     "expected": "P-000230|-|-"
+    },
+    {
+     "question": "Headcount of team 47 on 2026-10-14 and 2026-10-15?",
+     "answer": "3, then 2",
+     "sql": "select (select count(*) from worker_as_of(date '2026-10-14') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-047' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-10-14') || '|' || (select count(*) from worker_as_of(date '2026-10-15') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-047' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-10-15')",
+     "expected": "3|2"
+    },
+    {
+     "question": "Employments in team 48 on 2026-10-14 and 2026-10-15?",
+     "answer": "4, then 5",
+     "sql": "select (select count(*) from worker_as_of(date '2026-10-14') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-048' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-10-14') || '|' || (select count(*) from worker_as_of(date '2026-10-15') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-048' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-10-15')",
+     "expected": "4|5"
+    }
+   ]
+  },
+  {
+   "key": "small_team",
+   "title": "A team small enough to trigger small-cell suppression",
+   "carrier": {
+    "kind": "org_unit",
+    "code": "SUP-049",
+    "id": "4ad5a0e4-89e8-f834-2f83-8c411e0d994f"
+   },
+   "also": [
+    {
+     "kind": "person",
+     "public_id": "P-000228",
+     "id": "9da8f130-357c-c482-39aa-be8944c1f952"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000229",
+     "id": "eef8fafd-d19b-98a4-ded5-d5180e72d43f"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000233",
+     "id": "49be5d15-7c41-159a-646c-d0cdc694d147"
+    },
+    {
+     "kind": "person",
+     "public_id": "P-000234",
+     "id": "3356cf57-35e0-e4ec-328d-51ec15d7c4f6"
+    }
+   ],
+   "story": "Team 49 is its lead P-000228 and three reports: 4 people, below the threshold of 5, so any figure reported for this team alone (pay, absence, survey) must be suppressed. Teams 45 to 48 are also below 5.",
+   "checks": [
+    {
+     "question": "Headcount of team 49 on 2026-06-30 and 2026-11-30?",
+     "answer": "4 on both: fewer than 5, suppress",
+     "sql": "select (select count(*) from worker_as_of(date '2026-06-30') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-049' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-06-30') || '|' || (select count(*) from worker_as_of(date '2026-11-30') w join org_unit o on o.id = w.supervisory_org_id where o.code = 'SUP-049' and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-11-30')",
+     "expected": "4|4"
+    },
+    {
+     "question": "Supervisory teams in the case division with fewer than 5 people on 2026-11-30?",
+     "answer": "SUP-045, SUP-046, SUP-047, SUP-049",
+     "sql": "select string_agg(code, ',' order by code) from (select o.code from org_unit o join org_unit d on d.id = o.parent_id and d.code = 'SUP-043' left join worker_as_of(date '2026-11-30') w on w.supervisory_org_id = o.id and w.status in ('active', 'on_leave') and w.hire_date <= date '2026-11-30' group by o.code having count(w.employment_id) < 5) t",
+     "expected": "SUP-045,SUP-046,SUP-047,SUP-049"
+    }
+   ]
+  }
+ ]
+}
