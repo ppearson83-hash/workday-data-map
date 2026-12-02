@@ -23,9 +23,9 @@
    "depends_on": ["foundation"],
    "report_pack": "jobs_reports",
    "steps": [
-    {"id": "job_family_groups", "object": "job_family_group", "method": "api", "operation": "Human_Resources.Put_Job_Family_Group", "template": "job_family_group", "demo": "demo/jobs/job_family_groups.csv", "status": "next"},
-    {"id": "job_families", "object": "job_family", "method": "api", "operation": "Human_Resources.Put_Job_Family", "template": "job_family", "demo": "demo/jobs/job_families.csv", "status": "next"},
-    {"id": "job_profiles", "object": "job_profile", "method": "api", "operation": "Human_Resources.Put_Job_Profile", "template": "job_profile", "demo": "demo/jobs/job_profiles.csv", "status": "next"}
+    {"id": "job_families", "object": "job_family", "method": "api", "operation": "Human_Resources.Put_Job_Family", "template": "job_family", "demo": "demo/jobs/job_families.csv", "status": "ready"},
+    {"id": "job_family_groups", "object": "job_family_group", "method": "api", "operation": "Human_Resources.Put_Job_Family_Group", "template": "job_family_group", "demo": "demo/jobs/job_family_groups.csv", "status": "ready"},
+    {"id": "job_profiles", "object": "job_profile", "method": "api", "operation": "Human_Resources.Submit_Job_Profile", "template": "job_profile", "demo": "demo/jobs/job_profiles.csv", "status": "ready"}
    ]
   },
   {

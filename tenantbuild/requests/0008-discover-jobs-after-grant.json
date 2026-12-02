@@ -1,0 +1,63 @@
+{
+ "note": "TB-006 discovery after granting Get/Put on Job Information to the integration group: job and org write operations, their schemas, and whether job reads now work. Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {
+   "name": "hr_job_org_operations",
+   "schema": "Human_Resources",
+   "operations_matching": "Job_Profile|Job_Family|Organization|Job_Classification|Management_Level"
+  },
+  {
+   "name": "Human_Resources.Submit_Job_Profile",
+   "schema": "Human_Resources",
+   "elements": [
+    "Submit_Job_Profile_Request",
+    "Put_Job_Profile_Request",
+    "Get_Job_Profiles_Request",
+    "Get_Job_Profiles_Response"
+   ]
+  },
+  {
+   "name": "Human_Resources.Get_Job_Families",
+   "schema": "Human_Resources",
+   "elements": [
+    "Get_Job_Families_Response",
+    "Get_Job_Family_Groups_Request",
+    "Get_Job_Family_Groups_Response"
+   ]
+  },
+  {
+   "name": "job_family_groups",
+   "service": "Human_Resources",
+   "get": "Get_Job_Family_Groups",
+   "count": 5
+  },
+  {
+   "name": "job_families",
+   "service": "Human_Resources",
+   "get": "Get_Job_Families",
+   "count": 5
+  },
+  {
+   "name": "job_profiles",
+   "service": "Human_Resources",
+   "get": "Get_Job_Profiles",
+   "count": 3
+  },
+  {
+   "name": "ref_job_level",
+   "service": "Integrations",
+   "get": "Get_References",
+   "count": 100,
+   "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Management_Level_ID</wd:Reference_ID_Type></wd:Request_Criteria>"
+  },
+  {
+   "name": "ref_job_category",
+   "service": "Integrations",
+   "get": "Get_References",
+   "count": 100,
+   "criteria": "<wd:Request_Criteria><wd:Reference_ID_Type>Job_Category_ID</wd:Reference_ID_Type></wd:Request_Criteria>"
+  }
+ ]
+}

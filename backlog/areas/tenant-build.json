@@ -155,7 +155,7 @@
     "TB-004"
    ],
    "evidence": "discovery run 46853947907: job reads not authorized",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TB-007",

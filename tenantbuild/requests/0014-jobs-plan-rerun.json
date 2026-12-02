@@ -1,0 +1,6 @@
+{
+ "note": "TB-006 rerun check: plan the whole jobs package again after 0011 and 0013. Expect every row 'same'. Reads only.",
+ "command": "plan",
+ "tenant": "7caff83d6888",
+ "package": "jobs"
+}

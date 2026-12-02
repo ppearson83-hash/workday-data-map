@@ -1,0 +1,9 @@
+{
+ "note": "TB-006: after 0011, find what Submit_Job_Profile created in the fictional TB_ENG family (the read-back by Job_Profile_ID TB_SWE found nothing). Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "tb_eng_profiles", "service": "Human_Resources", "get": "Get_Job_Profiles", "count": 20, "criteria": "<wd:Request_Criteria><wd:Job_Family_Reference><wd:ID wd:type=\"Job_Family_ID\">TB_ENG</wd:ID></wd:Job_Family_Reference></wd:Request_Criteria>"},
+  {"name": "tb_eng_family", "service": "Human_Resources", "get": "Get_Job_Families", "count": 5, "criteria": "<wd:Request_References><wd:Job_Family_Reference><wd:ID wd:type=\"Job_Family_ID\">TB_ENG</wd:ID></wd:Job_Family_Reference></wd:Request_References>"}
+ ]
+}

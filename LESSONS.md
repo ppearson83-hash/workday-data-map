@@ -383,6 +383,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - userActivity is mostly page and API plumbing, so fold it per session. Never select instancesUpdated from the audit trail without a narrow filter: one row can list hundreds of instances.
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## Growing the health catalogue by area (TH-033, 2026-12-02)
+- Coverage is severity-weighted over the whole catalogue, so a new check that cannot run lowers it. Research every area, but admit only checks that replay from the capture store; keep the rest in backlog/health/proposals/ until a source exists.
+- Give each research agent a fixed proposal prefix (P-SEC-01...) and assign HC ids yourself at acceptance. Agents then never collide on ids, and a separate dedupe pass caught 11 proposals that repeated existing checks.
+- Several "unrunnable" checks were blocked by the runner, not the data: comparing two instance lists in one row (shares_id_with) made the severity-5 segregation-of-duties check run; ordering date-time stamps against a date made change-window checks run.
+- A check whose population is 0 is green by arithmetic. Read "0 of 0" as "nothing to test" (demo tenants have no hires, no fixed-term staff), not as a pass.
+- Area sub-scores use the same pillar weights as the tenant score, so an area with one untested config check can show low coverage even when most of its data checks ran.
+
 ## Write records in the event_log shape (AI-025)
 - A free-text field kept forever (the write's stated reason) needs a refusal rule for personal data at the door; the append-only store can't scrub later.
 - To prove "loads without a mapping step", insert with json_populate_recordset(null::event_log, …) from the exact rows the tool returns; a uuid column with a foreign key still needs its parent rows, so say who creates them.
@@ -426,9 +433,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - "Empty in the demo" is not "blocked": the API Activity Report, Usage Metrics and agent sessions run fine but have no rows in a demo tenant.
 - Adding a FIN row to backlog/areas/finance.json also needs a row in blueprint/finance/ledger_target/README.md (needed, reduced or not needed). blueprint/finance/tests/test_ledger_target.py compares the two lists, and the backlog-only CI job does not run it, so a status PR can pass and still turn main red. FIN-026 and FIN-027 did this on 2026-12-02.
 
-## Growing the health catalogue by area (TH-033, 2026-12-02)
-- Coverage is severity-weighted over the whole catalogue, so a new check that cannot run lowers it. Research every area, but admit only checks that replay from the capture store; keep the rest in backlog/health/proposals/ until a source exists.
-- Give each research agent a fixed proposal prefix (P-SEC-01...) and assign HC ids yourself at acceptance. Agents then never collide on ids, and a separate dedupe pass caught 11 proposals that repeated existing checks.
-- Several "unrunnable" checks were blocked by the runner, not the data: comparing two instance lists in one row (shares_id_with) made the severity-5 segregation-of-duties check run; ordering date-time stamps against a date made change-window checks run.
-- A check whose population is 0 is green by arithmetic. Read "0 of 0" as "nothing to test" (demo tenants have no hires, no fixed-term staff), not as a pass.
-- Area sub-scores use the same pillar weights as the tenant score, so an area with one untested config check can show low coverage even when most of its data checks ran.
+## Assessment: the read-only tenant connector (ASM-004)
+
+- urllib follows redirects and copies the Authorization header to the new host, so a gate that checks only the first URL can be bypassed. Any client that sends a tenant token must refuse redirects.
+- A resumable pull must key saved pages by a hash of the read's definition (query, operation, covers, plan), not by the source name alone. Otherwise an edited query quietly reuses old pages, and leftover pages get counted.
+- Pin SOAP Get_ paging to one As_Of moment, kept across resumes, so pages fetched days apart still fit together.
+- `Credential.secrets()[-1]` is not always the Basic value. Build headers from the named fields, never from a secrets list.
+- A customer's free-text WQL can SELECT anything the FROM allows. Make the read list declare the fields and check the SELECT against them, so the preview the customer sees is what is pulled.

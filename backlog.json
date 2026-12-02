@@ -89,7 +89,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 274,
+  "items": 273,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1282,37 +1282,6 @@
    "recommended": false
   },
   {
-   "id": "TH-033",
-   "title": "Grow the health check catalogue by area and run an area agent on every snapshot",
-   "type": "build",
-   "problem": "Only 43% of the catalogue (severity-weighted) could run from saved tenant data, so the whole-tenant score was 'Not scored' (it needs 60%). Several areas (absence and time, PSA, release adoption, AI agents and API clients) had no checks, and nobody looked at one area's results as a whole.",
-   "outcome": "Twelve canonical areas split the catalogue; researched checks per area are recorded with source, sourced threshold, severity and whether they run from capture; runnable ones are in the catalogue with packs; an area agent writes each area's findings, sub-score, coverage gap and changes for every snapshot.",
-   "personas": [
-    "cio",
-    "ciso",
-    "auditor"
-   ],
-   "source_wishes": [],
-   "value": 5,
-   "effort": "M",
-   "priority": "P0",
-   "acceptance_criteria": [
-    "backlog/health/areas.json puts every catalogue check in exactly one of 12 areas, with a proposal prefix per area; a test fails otherwise",
-    "backlog/health/proposals/<area>.json records every researched check with why, data source, threshold and its source, severity and runnable flag; dropped ones say why",
-    "Runnable proposals enter the catalogue through health_govern with a version bump, each with a pack check that replays offline",
-    "health/areas.py writes per-area findings for every snapshot in a private store, refuses a git checkout, and capture.py score runs it",
-    "The whole-tenant score on the demo capture is scored (coverage at least 60%)"
-   ],
-   "depends_on": [
-    "TH-003",
-    "TH-016"
-   ],
-   "evidence": "Thread 'Expand the health checks by area', 2026-12-02",
-   "status": "in_progress",
-   "area": "tenant-health",
-   "recommended": false
-  },
-  {
    "id": "INT-001",
    "title": "Build the spec-to-integration engine core",
    "type": "build",
@@ -1887,7 +1856,7 @@
     "SEC-023"
    ],
    "evidence": "ENGINE_README.md stage 6 DOCUMENT; PAPDIS_FDD.md section 4 (55 fields, 28 from Workday, 18 agreed blank)",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -2739,7 +2708,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -3497,7 +3466,7 @@
     "TB-004"
    ],
    "evidence": "discovery run 46853947907: job reads not authorized",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -4161,7 +4130,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -6003,7 +5972,7 @@
     "AI-030"
    ],
    "evidence": "index.html, app.js, backlog/status/index.html",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -8683,7 +8652,7 @@
     "PSA-020"
    ],
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
