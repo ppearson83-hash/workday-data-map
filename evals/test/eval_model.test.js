@@ -93,7 +93,7 @@ test('the endpoint refuses without a valid token, another model, or bad input', 
   const AI = fakeAi({ response: 'x' });
   assert.equal((await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }, ''), { AI }, jwksFetch, NOW)).status, 401);
   assert.equal((await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }, `Bearer ${token({ ref: 'refs/heads/x' })}`), { AI }, jwksFetch, NOW)).status, 401);
-  assert.equal((await handleEvalModel(req({ model: '@cf/openai/gpt-oss-120b', messages: [{ role: 'user', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
+  assert.equal((await handleEvalModel(req({ model: 'some-other-model', messages: [{ role: 'user', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
   assert.equal((await handleEvalModel(req({ messages: [{ role: 'root', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
   assert.equal((await handleEvalModel({ method: 'GET', headers: {} }, { AI }, jwksFetch, NOW)).status, 405);
   assert.equal(AI.calls.length, 0);
@@ -120,7 +120,7 @@ test('the client converts Anthropic-style turns and answers', async () => {
   assert.equal(m.stop_reason, 'tool_use');
   assert.deepEqual(m.content.map((b) => b.type), ['text', 'tool_use']);
   assert.equal(fromWorkersAi({ response: 'done' }, 'M').stop_reason, 'end_turn');
-  assert.ok(isWorkersAiModel('workers-ai') && isWorkersAiModel('@cf/meta/x') && !isWorkersAiModel('claude-opus-5-5'));
+  assert.ok(isWorkersAiModel('workers-ai') && isWorkersAiModel(DEFAULT_EVAL_MODEL) && !isWorkersAiModel('claude-opus-5-5'));
 });
 
 test('the client sends the OIDC token and treats 503 as skipped', async () => {

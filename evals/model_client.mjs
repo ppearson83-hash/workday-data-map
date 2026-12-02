@@ -2,7 +2,7 @@
 //   - Claude, through the Anthropic SDK, when the model id is a Claude id. This needs ANTHROPIC_API_KEY, which this
 //     project does not hold (no paid services), so it is for anyone who runs the evals with a key of their own.
 //   - The site's free Workers AI model, through POST /api/eval-model (evals/proxy/eval_model.mjs), when the model is
-//     'workers-ai' or a Workers AI id (@cf/..., @hf/...). In GitHub Actions the call carries the job's OIDC token
+//     'workers-ai' or a Workers AI model id. In GitHub Actions the call carries the job's OIDC token
 //     (permissions: id-token: write); the Worker accepts only the evals workflow on main. No secret is involved.
 // Both return the same shape as the Anthropic SDK's messages.create, so the runners do not care which it is.
 import { DEFAULT_EVAL_MODEL, EVAL_AUDIENCE } from './proxy/eval_model.mjs';

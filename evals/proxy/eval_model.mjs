@@ -16,8 +16,7 @@ export const EVAL_REPOSITORY = 'ppearson83-hash/workday-data-map';
 export const EVAL_REPOSITORY_ID = '1479868042';
 export const EVAL_OWNER_ID = '244404155';
 export const EVAL_WORKFLOW = '.github/workflows/evals.yml';
-export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct',
-  '@hf/nousresearch/hermes-2-pro-mistral-7b'];
+export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // add a model here and in architecture/modules.json
 export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
 export const BODY_MAX = 400_000;
 const MAX_TOKENS = 2048;
