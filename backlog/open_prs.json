@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 135,
-  "title": "PSA-013: pre-fill timesheets and list missing time",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/135"
- },
- {
   "number": 138,
   "title": "SEC-031: split person_sensitive into statutory and special-category tables",
   "state": "Draft",
