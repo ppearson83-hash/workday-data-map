@@ -534,6 +534,7 @@ async function loadCoverage() {
 
 /* ---------- unmapped operations worklist (MAP-005) ---------- */
 const UNMAPPED_REASON = {no_table_name: 'No table name in the operation name', weak_name_match: 'Weak name match to confirm'};
+let opworkSeq = 0;
 async function initUnmapped() {
   if (!window.HAS_UNMAPPED) { $('#opwork').innerHTML = '<p class="desc">The unmapped operations worklist is not in this build.</p>'; return; }
   const [{n}] = await q(`select count(*)::int n from op_unmapped`);
@@ -545,8 +546,10 @@ async function initUnmapped() {
     <tfoot><tr><td>Total</td><td></td><td>${segs.reduce((a, s) => a + s.operations, 0)}</td><td>${segs.reduce((a, s) => a + s.weak_candidates, 0)}</td></tr></tfoot></table><div id="opworkops"></div>`;
   $('#opwork').addEventListener('click', async e => {
     const b = e.target.closest('button[data-seg]'); if (!b) return;
+    const seq = ++opworkSeq;
     const rows = await q(`select name operation, reason, coalesce(candidate_table, '') candidate_table, coalesce(candidate_score::varchar, '') score
       from op_unmapped where segment = ? order by reason, name`, [b.dataset.seg]);
+    if (seq !== opworkSeq) return;  // a later click has already started
     $('#opworkops').innerHTML = `<h3>${esc(b.dataset.seg)}: ${rows.length} operations</h3>` +
       dataTable(rows, {reason: v => esc(UNMAPPED_REASON[v] || v), candidate_table: v => v ? tableLink(v) : ''});
   });

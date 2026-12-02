@@ -104,6 +104,8 @@ def main(out):
     tables = set(pd.read_parquet(out / 'tables.parquet', columns=['table_name']).table_name)
     res = keys.Resolver(data_dir=out)
 
+    read_only = set(apis[apis.read_only].name)
+
     def cat_name(op_id):
         return res.ops.get(res.op_key(op_id)) if '.' in op_id else None
 
@@ -142,10 +144,18 @@ def main(out):
         if not r['status'].startswith('exact') or not r['op_id']:
             continue
         for t, acc in sorted(bp_tables.get(r['bp_id'], {}).items()):
+            # the process's access, capped at read for a read-only operation (a Get never writes)
+            name = cat_name(r['op_id'])
+            if name in read_only:
+                acc = 'read'
             add(r['op_id'], t, acc, 'hr', 'kb_hr_bp', 1.0, 'workday_docs', 'medium')
 
     kb_links = pd.DataFrame(links, columns=[c for c in COLS if c not in ('segment', 'area')])
+    # an HR operation reached through two processes keeps one row per table (write wins over read); the PSA and
+    # Finance rows keep exactly the access their knowledge base states
     kb_links = kb_links.drop_duplicates(['name', 'table_name', 'access', 'kb'])
+    hr_rw = (kb_links.kb == 'hr') & kb_links.duplicated(['name', 'table_name', 'kb'], keep=False) & (kb_links.access == 'read')
+    kb_links = kb_links[~hr_rw]
     kb_named = set(kb_links.name)
 
     # name-match fallback for operations no knowledge base links

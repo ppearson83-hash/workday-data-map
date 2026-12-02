@@ -232,7 +232,7 @@ function describeTable(m, a) {
   else if (section === 'relationships_out') rows = (m.idx.relOut.get(t.id) || []).map(r => ({ ...r }));
   else if (section === 'relationships_in') rows = (m.idx.relIn.get(t.id) || []).map(r => ({ ...r }));
   else if (section === 'domains') rows = (m.idx.domByTable.get(t.id) || []).map(d => ({ ...d }));
-  else rows = m.B.operations.filter(o => o.tables.includes(t.id)).map(o => ({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, segment: o.segment, verb: o.verb, object: o.object, read_only: o.read_only, link: 'name_match', source: 'inferred', op_source: o.source }));
+  else rows = m.B.operations.filter(o => o.tables.includes(t.id)).map(o => ({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, segment: o.segment, verb: o.verb, object: o.object, read_only: o.read_only, link: o.table_match || 'name_match', source: o.table_match_source || 'inferred', confidence: o.table_match_confidence || 'low', op_source: o.source }));
   return { subject, rows };
 }
 
@@ -265,7 +265,7 @@ function listOps(m, a) {
   if (tb) {
     subject = { as: 'table', table_id: tb.id };
     const seen = new Set();
-    for (const o of m.B.operations) if (o.tables.includes(tb.id)) { seen.add(opKey(o.id)); rows.push({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: 'name_match', link_source: 'inferred', source: 'inferred' }); }
+    for (const o of m.B.operations) if (o.tables.includes(tb.id)) { seen.add(opKey(o.id)); rows.push({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: o.table_match || 'name_match', link_source: o.table_match_source || 'inferred', source: o.table_match_source || 'inferred' }); }
     for (const c of m.idx.chainByTable.get(tb.id) || []) {
       if (!c.op_id || seen.has(opKey(c.op_id))) continue; seen.add(opKey(c.op_id));
       rows.push({ ...fromChain(c, `kb_chain:${c.kb}/${c.bp_id}`), link_source: 'inferred', source: 'inferred' });

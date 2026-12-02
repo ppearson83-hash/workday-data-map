@@ -21,7 +21,7 @@ for operations no knowledge base covers.
 |---|---|---|---|
 | `kb_psa` | `psa-kb/apis/op_table_map.csv` | the operation's row in `psa-kb/apis/operations.csv` (public_api_directory) | as the KB states it |
 | `kb_finance` | `finance-kb/apis/op_table_map.csv` | public_api_directory, medium (its text is `public_api_directory+inferred`) | as the KB states it |
-| `kb_hr_bp` | `hr-kb/data/bp_op_links.csv` rows with status `exact_*`, joined to the process's tables in the hr-kb crosswalk (facet `data`) | workday_docs, medium | the process's own read or write of that table |
+| `kb_hr_bp` | `hr-kb/data/bp_op_links.csv` rows with status `exact_*`, joined to the process's tables in the hr-kb crosswalk (facet `data`) | workday_docs, medium | the process's own read or write of that table, capped at read for a read-only operation; write wins when two processes disagree |
 | `name_exact` | the whole object in the operation name is a table name | inferred, medium | read for read-only operations, else write |
 | `name_partial` | part of the object names a table, and only noise words were dropped | inferred, low | as above |
 
@@ -60,6 +60,6 @@ the same way, which is why weak matches now go to the worklist instead.
 |---|---|---|
 | Operations with a table link | 1,905 (57%), all inferred | 1,072 (32%): 700 from a knowledge base, 446 by name |
 | Operations on the worklist | not listed | 2,290 (1,372 with no table name, 918 weak candidates) |
-| Links with a documented source | 0 | 1,327 of 1,773 |
+| Links with a documented source | 0 | 1,320 of 1,766 |
 
 The explorer's Coverage tab lists the worklist by segment, with counts that add up to the total.
