@@ -9,6 +9,13 @@ PSQL=(psql -X -q -v ON_ERROR_STOP=1 "$@")
 people="$("${PSQL[@]}" -A -t -c 'select count(*) from person')"
 if [ "$people" = "0" ]; then
   "${PSQL[@]}" -f "$DIR/seed/seed.sql"
+elif [ "$("${PSQL[@]}" -A -t -c "select count(*) from person where public_id = 'P-000210'")" = "0" ] \
+     && grep -q '^-- HR-023 AWKWARD CASES' "$DIR/seed/seed.sql"; then
+  # A database seeded before HR-023 (an upgrade from an older core): add only the awkward cases. That section is
+  # self-contained apart from the id function, and touches none of people 1..209.
+  echo "person already has rows: adding the HR-023 cases only"
+  { sed -n '/^create or replace function pg_temp.uid/,/as \$\$/p' "$DIR/seed/seed.sql" | sed '1s/^/begin;\n/'
+    sed -n '/^-- HR-023 AWKWARD CASES/,$p' "$DIR/seed/seed.sql"; } | "${PSQL[@]}" -f -
 else
   echo "person already has rows: not loading the seed again"
 fi
