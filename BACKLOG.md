@@ -2966,7 +2966,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/fi
 
 ### FIN-028 Post intercompany journals and an eliminated consolidation view
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.
 

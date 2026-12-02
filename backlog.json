@@ -8892,7 +8892,7 @@
     "FIN-015"
    ],
    "evidence": "blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },

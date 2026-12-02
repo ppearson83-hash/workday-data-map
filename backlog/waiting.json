@@ -14,9 +14,8 @@
   "note": "The ledger's secret is now set, so every write on the live tenant endpoint is recorded and each person can read their own records. Setting AUDIT_READERS to your Workday ID lets you read everyone's. It is not a secret. Steps are in mcp/LIVE.md under 'Write ledger'."
  },
  {
-  "title": "Start a Microsoft Fabric trial and do the one-time setup, if you want the Fabric build deployed",
-  "note": "The Fabric thread has generated a lakehouse, load notebook and semantic model from the data model (pull request 151). Deploying it needs a Fabric trial and six one-time setup steps that only you can do. The steps are on the decision card in the Fabric thread. Nothing else waits on this.",
-  "link": "https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
-  "link_label": "Fabric design page"
+  "title": "Delete the MIGRATE_SETTINGS repository variable",
+  "note": "Every workflow now reads the tenant settings from the secret of the same name, so the old variable is no longer used. It still shows tenant-identifying settings to anyone who can see repository variables, so it is worth deleting. Only you can delete it. Delete the variable, not the secret.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions"
  }
 ]
