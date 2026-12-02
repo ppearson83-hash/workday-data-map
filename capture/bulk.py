@@ -158,7 +158,7 @@ def run(req, out):
             rec["status"], rec["error"] = "error", str(e)[:500]
         manifest.append(rec)
         write_manifest(c, manifest, out)  # after every item, so a timed-out run still uploads what it has
-        print(json.dumps({k: rec.get(k) for k in ("name", "status", "error")} | {"rows": sum(p["row_count"] for p in rec.get("parts", []))}), flush=True)
+        print(json.dumps({"name": rec["name"], "status": rec["status"]}), flush=True)  # public logs: no counts, no error text
     write_manifest(c, manifest, out)
 
 
