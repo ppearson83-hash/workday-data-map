@@ -63,9 +63,11 @@ def test_pay_frequency_is_a_fixed_code_list(db):
            "values (27, 'test', 'employment', 'hr027-test')")
     db.sql(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
            f"('00000000-0000-0000-0027-000000000002', '{P}', 'E27001', 'employee', 'active', date '2026-01-01')")
-    ins = lambda f: (f"insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id) "
-                     f"values ('00000000-0000-0000-0027-000000000002', 'base', 1000, 'GBP', '{f}', daterange(date '2026-01-01', null), 27)")
-    for f in ('annual', 'semiannual', 'quarterly', 'monthly', 'semimonthly', 'biweekly', 'weekly', 'daily', 'hourly'):
-        db.sql(ins(f))
+    # One version per month, since two current base pay versions of one employment may not overlap (HR-002).
+    ins = lambda f, m: (f"insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id) "
+                        f"values ('00000000-0000-0000-0027-000000000002', 'base', 1000, 'GBP', '{f}', "
+                        f"daterange((date '2026-01-01' + interval '{m} month')::date, (date '2026-01-01' + interval '{m + 1} month')::date), 27)")
+    for m, f in enumerate(('annual', 'semiannual', 'quarterly', 'monthly', 'semimonthly', 'biweekly', 'weekly', 'daily', 'hourly')):
+        db.sql(ins(f, m))
     for f in ('Monthly', 'fortnightly', '4-weekly', ''):
-        assert 'check' in db.error(ins(f)).lower()
+        assert 'check' in db.error(ins(f, 20)).lower()
