@@ -2715,7 +2715,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -6162,7 +6162,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },

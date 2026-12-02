@@ -2126,7 +2126,7 @@ Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001
 
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Managers submit job and pay changes blind and they bounce two weeks later; Workday's Hire operation alone is an 860 KB schema. The two most-used staffing processes need to prove the event, projection and preview pattern before anything else is added. Needs from other areas: the AI-002 write contract (dry run, idempotency key, requires_approval), SEC-005 bp_policy initiate and approve checks, and the SEC-009 self-approval block.
 
@@ -2233,7 +2233,7 @@ Personas: chro, manager, caio. From wishes: CHRO-28, MGR-27. Depends on: HR-001,
 
 ### HR-004 Make correct and rescind one-step actions with an as-known timeline
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** A mis-heard date or name must cost a minute, not a wrong payslip; in Workday retro-dated fixes are a specialist ticket. Auditors and payroll also ask what the record said at the time. Needs SEC-005 bp_policy correct and rescind rights; employment dates become correctable without rewriting the past through HR-022.
 
