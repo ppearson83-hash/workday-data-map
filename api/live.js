@@ -2,7 +2,7 @@
 // Routes arrive via vercel.json rewrites as /api/live?route=<name>; see mcp/LIVE.md.
 import { handleLive, config } from '../mcp/live.js';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
-import { loadMap } from '../mcp/server.js';
+import { loadMap, clientKey } from '../mcp/server.js';
 
 loadMap(); // warm the bundle at cold start
 const ROUTES = new Set(['mcp', 'register', 'authorize', 'callback', 'token', 'as-metadata', 'pr-metadata']);
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     for await (const c of req) { n += c.length; if (n > 64_000) break; chunks.push(c); }
     body = n > 64_000 ? 'x'.repeat(64_001) : Buffer.concat(chunks).toString('utf8');
   }
-  const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const ip = clientKey(req.headers, 'vercel'); // x-forwarded-for is never read (SEC-017)
   let out;
   try {
     // The Tenant health page (/health) signs in through the same Workday callback; its state is a sealed 'hstate'.
