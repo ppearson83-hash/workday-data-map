@@ -30,6 +30,10 @@ needs_run = pytest.mark.skipif(RUN is None, reason='set STAGING_RUN to a staging
 WS = ROOT / 'fabric/workspace'
 SM = WS / 'Workforce.SemanticModel/definition'
 MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
+# The fixture loads the core seed (209 workers, all placed in the core org tree) and the PSA seed, which adds 60
+# consultants (PSA-...) to the core tables; only its 5 team leads have an assignment (a position in an org).
+CORE_WORKERS, PSA_WORKERS, PSA_PLACED = 209, 60, 5
+WORKERS = CORE_WORKERS + PSA_WORKERS
 
 
 @pytest.fixture(scope='module')
@@ -48,11 +52,11 @@ def test_outputs_are_up_to_date():
 
 @needs_run
 def test_every_worker_counted_and_headcount_as_of(gold):
-    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == 209
+    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == WORKERS
     # The Headcount measure's logic, as of the run's as_of date.
     n = gold.execute("""select count(distinct employment_id) from fact_assignment
         where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
-    assert n == 209
+    assert n == CORE_WORKERS + PSA_PLACED
     assert gold.execute('select count(*) from dim_worker where date_of_birth is null').fetchone()[0] == 0
 
 
@@ -64,13 +68,13 @@ def test_row_security_mirrors_the_core_model(gold):
     assert gold.execute("""select count(*) from (select viewer_email from sec_scope where role_code = 'employee_self'
         group by viewer_email having count(*) <> 1)""").fetchone()[0] == 0
     # HR admin and payroll (scope all) see everyone.
-    assert seen('person2@demo.invalid', 'hr_admin') == 209
-    assert seen('person4@demo.invalid', 'payroll_admin') == 209
+    assert seen('person2@demo.invalid', 'hr_admin') == WORKERS
+    assert seen('person4@demo.invalid', 'payroll_admin') == WORKERS
     # The top org's manager sees the whole tree below; a manager never gains anyone outside their subtree.
     top = gold.execute("""select lower(p.work_email) from dim_org_unit o join core_assignment a on a.position_id = o.manager_position_id
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
         where o.org_type = 'supervisory' and o.parent_org_unit_id is null""").fetchone()[0]
-    assert seen(top, 'manager') == 209
+    assert seen(top, 'manager') == CORE_WORKERS  # the PSA leads sit in the practice's own tree
     outside = gold.execute("""select count(*) from sec_scope s
         join core_role_assignment r on r.role_code = 'manager'
         join core_assignment ha on ha.position_id = r.position_id and ha.valid_during_to is null

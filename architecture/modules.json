@@ -139,7 +139,7 @@
     {
       "id": "migrate", "layer": "products", "name": "Business Central migration", "backlog": "integration",
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers, ledger history and open invoices can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Reports carry counts and statuses only"],
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
@@ -175,7 +175,7 @@
     {
       "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
-      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets"],
+      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
       "paths": ["staging"],
       "ai": [],
       "docs": "staging"
