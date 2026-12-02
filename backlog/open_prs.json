@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
  },
  {
-  "number": 155,
-  "title": "FIN-006: posting engine first slice, manual journals to trial balance",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/155"
- },
- {
   "number": 156,
   "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
   "state": "Draft",
@@ -64,5 +58,11 @@
   "title": "INT-014: disclosure record, staff sheet and register from every build",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/165"
+ },
+ {
+  "number": 167,
+  "title": "Fix main: FIN-026/027 rows in the ledger-target design note",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/167"
  }
 ]
