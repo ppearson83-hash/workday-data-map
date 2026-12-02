@@ -320,6 +320,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+- SEC-028: read the session from the token claims (`core_auth_uid()`), not from `current_user`, when stamping audit columns. A security definer function runs as the owner, so a check on current_user would let every area function write any actor or time it was given.
+- A volatile function in a WHERE clause (`where id = core_append_event(...)`) runs per scanned row, and its own insert isn't visible to the statement. Call it first (`select set_config('t.id', f()::text, true)`), then read the row in a second statement.
 ## Write ledger (SEC-025)
 - An audit record that must exist before a write goes in before the send, and a failed store stops the send. Recording the outcome afterwards is best effort, so the "sending" record is the one to trust.
 - Workers Logs keep 3 days and can be switched off, so they are not an audit trail. A SQLite Durable Object with no update or delete method, triggers that refuse both, and a hash chain is append-only enough on the free plan.

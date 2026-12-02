@@ -62,9 +62,9 @@ class World:
 
     def as_person(self, person, q, agent=None):
         auth = self.db.val(f"select auth_user_id from person where id = '{person}'")
-        claims = json.dumps({'sub': auth})
-        agent_sql = f"set app.via_agent = '{agent}';" if agent else ''
-        return self.db.sql(f"""begin; set local role {self.login}; set local request.jwt.claims = '{claims}'; {agent_sql}
+        # SEC-028: the agent marker is a claim in the verified token, like sub.
+        claims = json.dumps({'sub': auth, **({'via_agent': agent} if agent else {})})
+        return self.db.sql(f"""begin; set local role {self.login}; set local request.jwt.claims = '{claims}';
 {q}
 rollback;""", check=False)
 
@@ -295,18 +295,18 @@ def test_core_app_appends_events_as_itself(world):
     w = world
     me = w.viewers['employee_self']['person']
     emp = w.db.val(f"select id from employment where person_id = '{me}'")
-    ok = w.as_person(me, f"""insert into event_log (event_type, subject_type, subject_id, actor_person_id)
-      values ('note.added', 'employment', '{emp}', '{me}') returning id;
+    # SEC-028: core_app appends through core_append_event; who, which agent and when come from the token.
+    ok = w.as_person(me, f"""select core_append_event('note.added', 'employment', '{emp}');
       insert into outbox (topic, subject_id) values ('note.added', '{emp}');""")
     assert ok.returncode == 0, ok.stderr
-    # Through an agent: via_agent must name the agent the API layer set.
-    ok = w.as_person(me, f"""insert into event_log (event_type, subject_type, subject_id, actor_person_id, via_agent)
-      values ('note.added', 'employment', '{emp}', '{me}', '{AGENT}') returning id;""", agent=AGENT)
-    assert ok.returncode == 0, ok.stderr
-    for bad in (f"'{w.t_in}', null", f"'{me}', 'someone-else'", "null, null"):
+    ok = w.as_person(me, f"""select set_config('t.id', core_append_event('note.added', 'employment', '{emp}')::text, true);
+      select via_agent, actor_person_id from event_log where id = current_setting('t.id')::bigint;""", agent=AGENT)
+    assert ok.returncode == 0 and ok.stdout.strip().splitlines()[-1] == f'{AGENT}|{me}', ok.stdout + ok.stderr
+    # A direct insert is refused, whatever it claims.
+    for bad in (f"'{w.t_in}', null", f"'{me}', 'someone-else'", f"'{me}', null"):
         r = w.as_person(me, f"""insert into event_log (event_type, subject_type, subject_id, actor_person_id, via_agent)
           values ('note.added', 'employment', '{emp}', {bad});""", agent=AGENT if 'someone' in bad else None)
-        assert r.returncode != 0 and ('row-level security' in r.stderr or 'check constraint' in r.stderr), bad
+        assert r.returncode != 0 and 'permission denied' in r.stderr, bad
 
 
 def test_tasks_are_seen_and_decided_only_by_their_people(world):
@@ -318,10 +318,13 @@ def test_tasks_are_seen_and_decided_only_by_their_people(world):
       values ('{inst}', 'approve', 'approval', '{me}') returning id""")
     seen = lambda p: w.as_person(p, f"select count(*) from bp_task where id = '{task}';").stdout.strip().splitlines()[-1]
     assert seen(me) == '1' and seen(other) == '1' and seen(w.t_out) == '0'
+    # SEC-028: no direct update; the assignee decides through core_decide_task, the other person cannot.
     r = w.as_person(me, f"update bp_task set assignee_person_id = '{w.t_out}' where id = '{task}';")
-    assert 'row-level security' in r.stderr
-    r = w.as_person(me, f"update bp_task set status = 'approved', decided_by = '{me}' where id = '{task}' returning id;")
-    assert r.returncode == 0 and task in r.stdout
+    assert 'permission denied' in r.stderr
+    r = w.as_person(other, f"select core_decide_task('{task}', 'approved');")
+    assert r.returncode != 0 and 'assigned to you' in r.stderr
+    r = w.as_person(me, f"select core_decide_task('{task}', 'approved');")
+    assert r.returncode == 0 and task in r.stdout, r.stderr
 
 
 def test_security_admin_manages_roles_and_nobody_else(world):
