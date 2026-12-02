@@ -19,6 +19,10 @@ python3 assessment/boardpack/pack.py results.json extract.tsv sheets --today 202
   ill-fitting figures listed but left out of the headline. No figure is a count of posts or people to remove.
 - **Partly supported.** Findings whose check the map only partly supports, or has no catalogue row for, are marked, in the findings, the maturity table and the signals.
 - **Real date.** The command line refuses a `--today` later than the real date, and the sheets must cover every manager in this extract.
+- **Who can fix.** Every finding says why it matters, what to do and who can fix it (ASM-024). The owner is the
+  accountable function from `owners.json` (a role, never a person) and, where the map names them, the Workday groups that
+  may start the process that changes the data (`../attribution/roles.json`), marked inferred until confirmed in the tenant.
+  The tests fail if a people check has no owner.
 - **Privacy.** Metrics and counts only: no names, worker ids or organisation names. A count of 1 to 4 is shown as "fewer than 5".
 - **Repeatable.** Rerunning on the same snapshot gives the same pack.
 

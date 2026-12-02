@@ -2,12 +2,15 @@
 -- Deterministic: every value is arithmetic on the person's number, so each run gives the same rows.
 -- Gives the analytics targets (fabric/) statutory columns to protect: date of birth and legal sex for every person.
 begin;
+-- n is the person's number (P-000123), or for other seeds' ids (the PSA seed's) a number hashed from the id.
 insert into person_statutory (person_id, date_of_birth, legal_sex, source)
 select p.id,
-       date '1960-01-01' + ((substr(p.public_id, 3)::int * 397) % 14600),
-       case when substr(p.public_id, 3)::int % 2 = 0 then 'female' else 'male' end,
+       date '1960-01-01' + ((n * 397) % 14600),
+       case when n % 2 = 0 then 'female' else 'male' end,
        'synthetic fixture'
-from person p;
+from (select id, case when public_id ~ '^P-[0-9]+$' then substr(public_id, 3)::int
+                      else ('x' || substr(md5(public_id), 1, 7))::bit(28)::int % 100000 end as n
+      from person) p;
 commit;
 
 -- Role assignments, so the analytics roles have someone in them (SEC-005 model, synthetic):

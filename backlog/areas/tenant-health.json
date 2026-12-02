@@ -270,7 +270,7 @@
    "acceptance_criteria": [
     "Run against the private prototype integration events capture, the pack reproduces its check_results exactly",
     "ISU, API client and certificate checks store account and client ids only, never secrets or passwords, shown by a test",
-    "Every query in the pack uses an operation marked read-only in pipeline/source/workday_api_operations.csv, checked by a CI test",
+    "Every query in the pack uses an operation marked read-only in the operations export (private store since SEC-035), checked by a CI test",
     "Payroll and bank interfaces are tagged so their failures use the stricter red thresholds in checks.json"
    ],
    "depends_on": [

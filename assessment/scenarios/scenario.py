@@ -5,15 +5,17 @@ Leaders need to choose between fixes. Each scenario changes one input, recompute
 engine (so every privacy rule applies), and says what the change would mean at organisation level.
 
 usage:
-  scenario.py extract.tsv span TARGET [--annotations FILE] [--as-of DATE]
-  scenario.py extract.tsv range LOW HIGH
-  scenario.py extract.tsv remediation TARGET_GAP
+  scenario.py extract.tsv span TARGET --guard-store DIR [--annotations FILE] [--as-of DATE]
+  scenario.py extract.tsv range LOW HIGH --guard-store DIR
+  scenario.py extract.tsv remediation TARGET_GAP --guard-store DIR
+
+The command line always runs with the differencing guard (ASM-026), bound to the extract's fingerprint.
 
 Output is organisation level only. It never lists the people or roles a target span would touch, and no figure is
 given as posts or people to remove: a span scenario says how many teams sit below the target and how far, not who.
 Every group follows the minimum cohort; a cost is shown only where at least that many people share it.
 """
-import argparse, copy, json, math, pathlib, statistics, sys
+import argparse, contextlib, copy, json, math, pathlib, statistics, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -62,12 +64,60 @@ def _k(v, k):
     return v if (v or 0) >= k else None
 
 
+def _ids(db, where, params=()):
+    return {r[0] for r in db.execute(f"SELECT id FROM worker WHERE {where}", params)}
+
+
+def _hold_rows(rows, cols, key, held, metric_family):
+    """A row's figures are sums of each other (below on line span = below target + lifted; outside the range is the
+    sum of every grade's below and above), so one held figure holds its whole row and the share it adds up to."""
+    hit = False
+    for d in rows:
+        fams = [f"{key(d)}.{c}" for c in cols]
+        if any(f in held for f in fams):
+            held.update(fams)
+            hit = True
+    if hit:
+        held.add(metric_family)
+    for d in rows:
+        for c in cols:
+            if f"{key(d)}.{c}" in held:
+                d[c] = None
+    return held
+
+
+@contextlib.contextmanager
+def _locked(guard):
+    if guard is None:
+        yield
+    else:
+        with guard.lock():
+            yield
+
+
+def _screen(guard, cells, log, check):
+    """Families the guard holds back (ASM-026): a figure whose group differs from one already published for this
+    snapshot by 1 to k-1 people."""
+    if guard is None:
+        return set()
+    held = guard.screen(cells)
+    if held:
+        log.append({"check": check, "reason": "held back: differs from a figure already published for this snapshot by fewer than "
+                    f"{guard.k} people", "figures": len(held)})
+    return held
+
+
 COST_ROUND = -3  # costs to the nearest thousand: a coarse figure cannot be differenced down to one person's pay
 
 
 # ---------- span ----------
 
-def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.MIN_COHORT):
+def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.MIN_COHORT, guard=None):
+    with _locked(guard):
+        return _span(rows, target, as_of, annotations, min_cohort, guard)
+
+
+def _span(rows, target, as_of, annotations, min_cohort, guard):
     """Teams below a target span, on line span and project span together. Team annotations explain a team but never
     change a figure: counting them apart would let whoever writes them learn where an annotated team sits."""
     if isinstance(target, bool) or not isinstance(target, int) or not 2 <= target <= 50:
@@ -86,8 +136,26 @@ def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.M
                                        "FROM worker WHERE span > 0 GROUP BY layer ORDER BY layer")),
                 as_of, log, min_cohort)
     has_project = db.execute("SELECT COUNT(project_span) FROM worker").fetchone()[0] > 0
+    finding = _finding(scen, status=False)
+    lifted = (f"span < {target} AND (COALESCE(project_span, 0) >= {target} OR COALESCE(combined_span, 0) >= {target})")
+    cols = {"below_on_line_span": f"span > 0 AND span < {target}", "lifted_by_project_span": f"span > 0 AND {lifted}",
+            "below_target": core, "reports_short_of_target": core}
+    cells = {"span.metric": _ids(db, below)}
+    lkey = lambda d: f"span.layer.{d['layer']!r}"
+    for d in scen["detail"]:
+        for c, w in cols.items():
+            cells[f"{lkey(d)}.{c}"] = _ids(db, f"({w}) AND layer IS ?", (d["layer"],))
+    # the share also counts layers the engine suppressed: their remainder is a figure too, screened like any other
+    cells["span.hidden"] = cells["span.metric"] - set().union(*[cells[f"{lkey(d)}.below_target"] for d in scen["detail"]])
+    held = _hold_rows(scen["detail"], list(cols), lkey, _screen(guard, cells, log, "SCN-SPAN"), "span.metric")
+    if "span.hidden" in held:
+        held.add("span.metric")
+    if "span.metric" in held:
+        finding["metric"] = None
+    if guard is not None:
+        guard.record("span", {"target": target, "as_of": as_of}, cells, held)
     return {"scenario": "span", "target_span": target, "as_of": as_of,
-            "baseline": _finding(base), "scenario_finding": _finding(scen, status=False), "by_layer": scen["detail"],
+            "baseline": _finding(base), "scenario_finding": finding, "by_layer": scen["detail"],
             "annotations_given": len(anns), "project_span_in_extract": has_project,
             "note": None if has_project else engine.NO_PROJECT_SPAN, "suppression_log": log}
 
@@ -97,7 +165,12 @@ def span(rows, target, as_of="2026-12-01", annotations=None, min_cohort=engine.M
 PRICED = "compa_ratio > 0 AND base_pay > 0"
 
 
-def pay_range(rows, low, high, as_of="2026-12-01", min_cohort=engine.MIN_COHORT):
+def pay_range(rows, low, high, as_of="2026-12-01", min_cohort=engine.MIN_COHORT, guard=None):
+    with _locked(guard):
+        return _pay_range(rows, low, high, as_of, min_cohort, guard)
+
+
+def _pay_range(rows, low, high, as_of, min_cohort, guard):
     """Recompute the range finding (RW-01) for a new compa-ratio range, and the cost of lifting everyone to its floor."""
     low, high = _grid(low, 0.05, "the floor"), _grid(high, 0.05, "the ceiling")
     if not 0.5 <= low < 1 < high <= 2:
@@ -114,33 +187,78 @@ def pay_range(rows, low, high, as_of="2026-12-01", min_cohort=engine.MIN_COHORT)
                                        f"SUM({priced_below}) AS priced, SUM({cost}) AS cost_to_floor "
                                        "FROM worker WHERE compa_ratio IS NOT NULL GROUP BY grade ORDER BY grade")),
                 as_of, log, min_cohort)
-    total, people, held = 0.0, 0, 0
+    finding = _finding(scen, status=False)
+    cells = {"range.outside": _ids(db, f"compa_ratio IS NOT NULL AND (compa_ratio < {low} OR compa_ratio > {high})")}
+    gkey = lambda d: f"range.grade.{d['grade']!r}"
+    small = 0
     for d in scen["detail"]:
+        g = ("grade IS ?", (d["grade"],))
+        cells[f"{gkey(d)}.below_floor"] = _ids(db, f"compa_ratio < {low} AND {g[0]}", g[1])
+        cells[f"{gkey(d)}.above_ceiling"] = _ids(db, f"compa_ratio > {high} AND {g[0]}", g[1])
         n, c = d.pop("priced", None) or 0, d.get("cost_to_floor")
-        if n >= min_cohort and c is not None:
+        if n >= min_cohort and c is not None:  # published only
+            cells[f"{gkey(d)}.cost_to_floor"] = _ids(db, f"{priced_below} AND {g[0]}", g[1])
             d["cost_to_floor"] = round(c, COST_ROUND)
-            total, people = total + c, people + n
+            d["_raw"], d["_n"] = c, n
         else:
             d["cost_to_floor"] = 0 if not (d.get("below_floor") or 0) else None
-            held += bool(d.get("below_floor"))
+            small += bool(d.get("below_floor"))
+    # the share also counts grades the engine suppressed: their remainder is a figure too, screened like any other
+    cells["range.hidden"] = cells["range.outside"] - set().union(
+        *[cells[f"{gkey(d)}.{c}"] for d in scen["detail"] for c in ("below_floor", "above_ceiling")])
+    guard_held = _screen(guard, cells, log, "SCN-RANGE")
+    if "range.hidden" in guard_held:
+        guard_held.add("range.outside")
+    gheld = _hold_rows(scen["detail"], ["below_floor", "above_ceiling", "cost_to_floor"], gkey, guard_held, "range.outside")
+    if "range.outside" in gheld:
+        finding["metric"] = None
+    total, people, shown_ids = 0.0, 0, set()
+    by_guard = 0
+    for d in scen["detail"]:
+        raw, n = d.pop("_raw", None), d.pop("_n", 0)
+        if raw is None:
+            continue
+        if d["cost_to_floor"] is None:
+            by_guard += 1
+        else:
+            shown_ids |= cells[f"{gkey(d)}.cost_to_floor"]
+            total, people = total + raw, people + n
+    held = small + by_guard
     unpriced = db.execute(f"SELECT COUNT(*) FROM worker WHERE compa_ratio IS NOT NULL AND NOT COALESCE({PRICED}, 0)").fetchone()[0]
     bill = db.execute("SELECT SUM(base_pay) FROM worker WHERE base_pay > 0").fetchone()[0] or 0
+    theld = set()
+    if people:
+        cells["range.total"] = shown_ids
+        theld = _screen(guard, {"range.total": shown_ids}, log, "SCN-RANGE")
+    if theld:
+        people = 0
+    gheld |= theld
+    if guard is not None:
+        guard.record("range", {"low": low, "high": high, "as_of": as_of}, cells, gheld)
     # the total is the sum of the shown grades only, so no held-back grade can be worked out from it
     budget = ({"cost_to_floor": round(total, COST_ROUND), "share_of_base_pay_bill": round(total / bill, 4) if bill else None,
                "people_priced": people} if people else
-              {"note": f"no grade has {min_cohort} or more priced people below the new floor, so no cost is shown"})
+              {"note": ("the total is held back: it differs from a total already published for this snapshot by fewer than "
+                        f"{min_cohort} people" if theld else
+                        f"no grade has {min_cohort} or more priced people below the new floor, so no cost is shown")})
     if held:
         budget["grades_held_back"] = held
-        log.append({"check": "SCN-RANGE", "reason": f"grade cost held back: fewer than {min_cohort} priced people below the floor", "groups": held})
+    if small:
+        log.append({"check": "SCN-RANGE", "reason": f"grade cost held back: fewer than {min_cohort} priced people below the floor", "groups": small})
     if unpriced >= min_cohort:
         budget["unpriced"] = f"{unpriced} people have a compa-ratio but no usable base pay, so they are counted but not costed"
     return {"scenario": "range", "low": low, "high": high, "as_of": as_of, "baseline": _finding(base),
-            "scenario_finding": _finding(scen, status=False), "by_grade": scen["detail"], "budget": budget, "suppression_log": log}
+            "scenario_finding": finding, "by_grade": scen["detail"], "budget": budget, "suppression_log": log}
 
 
 # ---------- pay equity remediation ----------
 
-def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", min_cohort=engine.MIN_COHORT):
+def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", min_cohort=engine.MIN_COHORT, guard=None):
+    with _locked(guard):
+        return _remediation(rows, target_gap, by, as_of, min_cohort, guard)
+
+
+def _remediation(rows, target_gap, by, as_of, min_cohort, guard):
     """The budget to bring each category's median gap (women vs men, pay per FTE) to target_gap or less, by raising
     the women below the target line to it. Categories without min_cohort women and men are not assessed."""
     target_gap = _grid(target_gap, 0.01, "the target gap")
@@ -173,22 +291,35 @@ def remediation(rows, target_gap, by=("grade", "family"), as_of="2026-12-01", mi
         log.append({"check": "SCN-REMEDIATION", "reason": f"category with fewer than {min_cohort} women or {min_cohort} men", "groups": skipped})
     bill = db.execute("SELECT SUM(base_pay) FROM worker WHERE base_pay > 0").fetchone()[0] or 0
     # totals and the after gap use the shown categories only, so a held-back category never shows through them
+    cells = {f"remediation.category.{c['category']}": set(c["_ids"]) for c in cats if c["cost"] is not None}  # published only
+    cheld = _screen(guard, cells, log, "SCN-REMEDIATION")
+    for c in cats:
+        if f"remediation.category.{c['category']}" in cheld:
+            c["cost"] = None
     shown = [c for c in cats if c["cost"] is not None]
+    theld = set()
+    if shown:
+        cells["remediation.total"] = {i for c in shown for i in c["_ids"]}
+        theld = _screen(guard, {"remediation.total": cells["remediation.total"]}, log, "SCN-REMEDIATION")
+    if guard is not None:
+        guard.record("remediation", {"target_gap": target_gap, "by": list(by), "as_of": as_of}, cells, cheld | theld)
     held = len(cats) - len(shown)
     for row in cats:
         if row["cost"] is None:
             row["women_raised"] = None
     total = sum(c["_raw"] for c in shown)
     people = sum(c["women_raised"] for c in shown)
-    ups = {i: v for c in shown for i, v in c["_ids"].items()}
+    ups = {} if theld else {i: v for c in shown for i, v in c["_ids"].items()}
     for c in cats:
         c.pop("_raw"), c.pop("_ids")
     before = engine.headline_gap(db, {"min_cohort": min_cohort})
     db.executemany("UPDATE worker SET pay_fte = ? WHERE id = ?", [(v, k) for k, v in ups.items()])
     after = engine.headline_gap(db, {"min_cohort": min_cohort}) if ups else before
     budget = ({"budget": round(total, COST_ROUND), "share_of_base_pay_bill": round(total / bill, 4) if bill else None,
-               "women_raised": people} if shown else
-              {"note": f"no category raises {min_cohort} or more women, so no budget is shown", "women_raised": None})
+               "women_raised": people} if shown and not theld else
+              {"note": ("the budget is held back: it differs from a budget already published for this snapshot by fewer than "
+                        f"{min_cohort} women" if theld else
+                        f"no category raises {min_cohort} or more women, so no budget is shown"), "women_raised": None})
     if held:
         budget["categories_held_back"] = held
     return {"scenario": "remediation", "target_gap": target_gap, "category": list(by), "as_of": as_of,
@@ -288,6 +419,9 @@ def main(argv):
     ap.add_argument("values", nargs="+")
     ap.add_argument("--annotations"), ap.add_argument("--as-of", default="2026-12-01")
     ap.add_argument("--format", choices=("md", "json"), default="md")
+    ap.add_argument("--guard-store", required=True,
+                    help="the private store folder; the snapshot's differencing log (ASM-026) is kept under it at "
+                         "guard/<fingerprint>/, and a figure that differs from one already published by fewer than 5 people is held back")
     a = ap.parse_args(argv)
     if len(a.values) != NVALUES[a.kind]:
         ap.error(f"{a.kind} takes {NVALUES[a.kind]} value{'s' if NVALUES[a.kind] > 1 else ''}, not {len(a.values)}")
@@ -295,15 +429,21 @@ def main(argv):
         ap.error("--annotations applies to the span scenario only")
     rows = engine.read_tsv(a.extract)
     try:
+        sys.path.insert(0, str(HERE.parent / "guard"))
+        import guard as guardmod
+        try:
+            guard = guardmod.QueryLog(a.guard_store, guardmod.fingerprint(rows))
+        except guardmod.GuardError as e:
+            raise ValueError(str(e))
         if a.kind == "span":
             if not a.values[0].isdigit():
                 raise ValueError("the target span is a whole number")
             anns = json.loads(pathlib.Path(a.annotations).read_text()) if a.annotations else None
-            s = span(rows, int(a.values[0]), a.as_of, anns)
+            s = span(rows, int(a.values[0]), a.as_of, anns, guard=guard)
         elif a.kind == "range":
-            s = pay_range(rows, float(a.values[0]), float(a.values[1]), a.as_of)
+            s = pay_range(rows, float(a.values[0]), float(a.values[1]), a.as_of, guard=guard)
         else:
-            s = remediation(rows, float(a.values[0]), as_of=a.as_of)
+            s = remediation(rows, float(a.values[0]), as_of=a.as_of, guard=guard)
     except ValueError as e:
         ap.error(str(e))
     sys.stdout.write(json.dumps(s, indent=1) + "\n" if a.format == "json" else render_md(s))
