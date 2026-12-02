@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-307 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+308 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4596,6 +4596,23 @@ P1 · value 4 · effort M · build · status in_progress
 - [ ] Personal data stays out of the repo and logs; fixtures use fictional people.
 
 Personas: chro, cio. From wishes: . Depends on: INT-029, SEC-004. Evidence: 
+
+### INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.
+
+**Outcome.** A core.person spec generated from the DDL, with its report definition and a staging contract v1 run that matches staging/writer.py byte for byte, so the employee load reads both tables from the engine.
+
+**Acceptance criteria**
+
+- [ ] The core.person spec is generated from the DDL, not hand-written.
+- [ ] The staging output is byte-identical to staging/writer.py and loads into Postgres.
+- [ ] external_ref is carried through so the Business Central load can match people.
+- [ ] Sensitive columns follow the sensitivity register.
+
+Personas: cio, chro. From wishes: . Depends on: INT-019. Evidence: 
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 

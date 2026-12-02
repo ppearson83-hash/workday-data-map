@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 307,
+  "items": 308,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -6224,6 +6224,33 @@
     "SEC-004"
    ],
    "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-034",
+   "title": "Extract core.person (with external_ref) through the engine for the Business Central employee load",
+   "type": "build",
+   "problem": "INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.",
+   "outcome": "A core.person spec generated from the DDL, with its report definition and a staging contract v1 run that matches staging/writer.py byte for byte, so the employee load reads both tables from the engine.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The core.person spec is generated from the DDL, not hand-written.",
+    "The staging output is byte-identical to staging/writer.py and loads into Postgres.",
+    "external_ref is carried through so the Business Central load can match people.",
+    "Sensitive columns follow the sensitivity register."
+   ],
+   "depends_on": [
+    "INT-019"
+   ],
+   "status": "proposed",
    "area": "integration",
    "recommended": false
   },

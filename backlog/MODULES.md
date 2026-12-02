@@ -198,7 +198,8 @@ Owns: `engine/`.
 | 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 5 | INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load | P1 | proposed | waits on INT-019 |
+| 6 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 
