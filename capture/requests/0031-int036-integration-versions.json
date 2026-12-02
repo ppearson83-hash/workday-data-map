@@ -1,5 +1,5 @@
 {
- "note": "INT-036: where Workday exposes the version an EIB or integration runs on (web service API version, template or OMS version). Describes the integration sources and reads the EIB event and inbound-operation sources with all fields. GET only. No tenant id is in this file.",
+ "note": "INT-036: where Workday exposes the version an EIB or integration runs on (web service API version, template or OMS version). Describes the integration sources and reads the EIB event and inbound-operation sources with all fields. GET only. No tenant id is in this file. (Re-sent: the first hand-over started no capture run.)",
  "items": [
   {
    "name": "int036_describe",
