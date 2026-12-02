@@ -1,0 +1,35 @@
+# What the scim machine-readable spec does not say (ids, supplier, transport, population, format options).
+spec_id: scim-2.0-user
+supplier:
+  name: SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)
+  standard: System for Cross-domain Identity Management, Core Schema
+  version: RFC 7643 (User + Enterprise User extension)
+  source_url: https://datatracker.ietf.org/doc/html/rfc7643
+  source_notes: 'Fields from RFC 7643 section 4.1 (User) and 4.3 (Enterprise User extension). The body is shown as one ListResponse-style
+    document for testing; a real run POSTs/PUTs one User per worker (RFC 7644). active=false for terminated workers. userName
+    assumed to be the work email.
+
+    '
+direction: outbound
+business_purpose: 'Provision and deprovision worker accounts in a SaaS application that exposes a SCIM 2.0 /Users endpoint,
+  so joiners get access on day one and leavers lose it on termination.
+
+  '
+domain: identity
+format:
+  encoding: utf-8
+  line_ending: lf
+  root: Resources
+transport:
+  method: https_api
+  frequency: every 15 minutes (changes)
+  file_name_pattern: null
+mode: delta
+context:
+  idp_native_connector: false
+  orchestrate_licensed: false
+population:
+  description: Employees and contingent workers, active or terminated in the last 30 days
+  rules:
+  - All active workers
+  - Workers terminated in the last 30 days (sent with active=false)

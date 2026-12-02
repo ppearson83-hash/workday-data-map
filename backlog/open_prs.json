@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
  },
  {
-  "number": 96,
-  "title": "Engine: ingest adapters for OpenAPI, XSD and field tables, and a PDF ingest skill (INT-002)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/96"
- },
- {
   "number": 98,
   "title": "MAP-003: coverage and evidence scorecard per area",
   "state": "Draft",
@@ -58,5 +52,29 @@
   "title": "Record six owner decisions from cards; keepNames note for design builders",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
+ },
+ {
+  "number": 101,
+  "title": "ACT-001: which agents a customer uses, delegated OAuth access and a per-person timeline",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/101"
+ },
+ {
+  "number": 102,
+  "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
+ },
+ {
+  "number": 103,
+  "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
+ },
+ {
+  "number": 104,
+  "title": "Engine: stages as MCP tools for a signed-in caller (INT-007)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/104"
  }
 ]

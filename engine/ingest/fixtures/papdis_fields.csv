@@ -1,0 +1,58 @@
+"PAPDIS 1.1 field list (MessageFunctionCode 0, Appendix D status)"
+
+Field No,Field Name,Status,Type,Max Length,Format,Allowed Values,Condition,Description
+1,PAPDISVersion,M,Text,5,,PAP11=PAPDIS 1.1,,"Version of PAPDIS being used, 'PAP' + 2 digits; current version PAP11. File is rejected if missing or incorrect."
+2,PensionProviderId,O,Text,35,,,,"Code or name identifying the pension provider (or middleware) that receives the file, so the recipient can check that the file is meant for it. Value is set by the provider."
+3,EmployerId,M,Text,40,,,,Employer identifier issued by the pension provider.
+4,Group,M,Text,40,,,,"Employer/pension sub-identifier (group or scheme) the worker belongs to. Mandatory for MessageFunctionCode 0, optional for other functions."
+5,SubGroup,O,Text,40,,,,"Second sub-identifier, defined by the recipient."
+6,PayPeriodStartDate,M,Date,10,YYYY-MM-DD,,,Start date of the pay period containing the contribution deduction (pay) date. May differ from the pay reference period start.
+7,PayPeriodEndDate,M,Date,10,YYYY-MM-DD,,,End date of the pay period containing the contribution deduction (pay) date. May differ from the pay reference period end.
+8,ContributionDeductionDate,M,Date,10,YYYY-MM-DD,,,Pay date on which contributions were deducted. Used to detect duplicate submissions.
+9,FrequencyCode,M,Code,2,,W1=Weekly; W2=Fortnightly; W4=4-weekly / lunar; M1=Monthly; M3=Quarterly; M6=Bi-annually; MA=Annually,,Frequency of the payroll period.
+10,TaxPeriod,M,Integer,2,00,,,Tax period of the contribution deduction. Monthly 01-12; weekly-based 01-56 (never 55). Used to detect duplicates.
+11,Title,O,Text,35,,,,"Employee's title, used in communications. Free text in the standard; individual recipients may restrict values (e.g. Mr, Mrs, Ms, Miss, Dr)."
+12,Forename1,M,Text,35,,,,"Employee's first forename. A-Z, a-z, space, apostrophe, hyphen; first character must be alphabetic."
+13,Forename2,O,Text,35,,,,"Employee's second forename, useful as a secondary identifier. Same character rules as Forename1."
+14,Surname,M,Text,35,,,,Employee's surname. Same character rules as Forename1.
+15,EmployeeId,M,Text,35,,,,"Primary identifier of the employee, unique within the employer's payroll (payroll, HR or RTI number). Must not be reused."
+16,BirthDate,M,Date,10,YYYY-MM-DD,,,Employee's date of birth. Not in the future and not more than 130 years ago.
+17,Gender,M,Code,1,,M=Male; F=Female,,Employee's current legal gender.
+18,NationalInsuranceNumber,O,Text,9,,,,"National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporary numbers are not accepted. Provide if known and update if it changes."
+19,Address1,M,Text,35,,,,Address line 1. Send the full address every time.
+20,Address2,M,Text,35,,,,Address line 2.
+21,Address3,O,Text,35,,,,Address line 3.
+22,Address4,O,Text,35,,,,Address line 4.
+23,Postcode,O,Text,10,,,,"Employee's UK postcode. Must be provided if known, otherwise blank. (Some providers allow 12 characters for non-UK formats.)"
+24,Country,O,Text,35,,,,Country of residence for address purposes.
+25,EmailAddress,O,Text,75,,,,Primary email address. Pensions BIB recommends the individual's work email address.
+26,EmploymentStartDate,M,Date,10,YYYY-MM-DD,,,"Date the employee started employment with the employer (original start date, including TUPE/payroll transfers). Used for preservation."
+27,ExitDate,O,Date,10,YYYY-MM-DD,,,"Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than PayPeriodEndDate. Used with ExitReasonCode. For leavers (code 1) this is the termination date."
+28,ExitReasonCode,C,Code,1,,1=Employee left employment; 2=Ceased active membership but still employed (not for AE opt-outs); 3=Deceased,Required when ExitDate (27) is completed; otherwise blank.,"Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2."
+29,AssessmentCode,O,Code,1,,0=Excluded; 1=Eligible Jobholder; 2=Non-Eligible Jobholder; 3=Entitled Worker; =Not provided / unknown,,Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). Optional in the standard; some providers (e.g. Smart Pension) make it mandatory.
+30,EventCode,M,Code,1,,0=Not an enrolment event; 1=Automatic enrolment; 2=Opt-in; 3=Voluntary joiner / joiner; 4=Contractual enrolment; 5=Opt-in / join request; 6=Cyclical re-enrolment; 7=Immediate re-enrolment,,"Enrolment event that occurred in the period. Codes 1-4 must be used when the worker was enrolled, otherwise 0."
+31,EventDate,C,Date,10,YYYY-MM-DD,,Required when EventCode (30) is not 0.,Date of the enrolment event. Not later than PayPeriodEndDate.
+32,DeferralDate,C,Date,10,YYYY-MM-DD,,Required when postponement is used; suppress if earlier than PayPeriodStartDate.,Deferred (next) assessment date after postponement: the day after the postponement period ends.
+33,AEOptOutDate,C,Date,10,YYYY-MM-DD,,"Appendix D: C (28). Notes: must be provided if the member opts out, whoever received the notification. Not used for ceased membership while still in service.",Date a valid automatic enrolment opt-out notice was received.
+34,AEOptOutReference,O,Text,35,,,,"Opt-out reference issued by the pension provider, if used. Automatic enrolment opt-outs only."
+35,EnrolmentCommunicationsIssuedDate,O,Date,10,YYYY-MM-DD,,,Date enrolment communications were issued to the worker (not the postponement notice date).
+36,EmployerContributionsAmount,M,Decimal,13,"0.00 (stop separator, no commas, no currency symbol, leading zero below 1)",,,"Employer pension contribution for the period, including sacrificed amounts under salary sacrifice. Negatives allowed with leading minus but may be treated as zero."
+37,EmployeeContributionsAmount,M,Decimal,13,0.00,,,"Employee pension contribution for the period (core, excluding AVCs); 0.00 under salary sacrifice. Negatives may be treated as zero."
+38,AdditionalVoluntaryContributionsAmount,O,Decimal,13,0.00,,,"Employee AVC amount, reported separately from core contributions. Should be 0.00 under salary sacrifice."
+39,AdditionalVoluntaryContributionsPercent,O,Decimal,7,"up to 3 decimal places, no % sign (e.g. 13.125)",,,AVC percentage.
+40,PensionableEarningsAmount,O,Decimal,13,0.00,,,Pensionable pay used to calculate contributions (banded amount if band earnings; pre-sacrifice amount under salary sacrifice). Optional but provide if available.
+41,EmployerContributionsPercent,O,Decimal,7,"up to 3 decimal places, no % sign",,,"Employer contribution percentage; under salary sacrifice, the pre-sacrifice combined rate."
+42,EmployeeContributionsPercent,O,Decimal,7,"up to 3 decimal places, no % sign",,,"Core employee contribution percentage, excluding AVCs. Expected to be 0 under salary sacrifice."
+43,SalarySacrificeIndicator,C,Code,1,,Y=Salary sacrifice used (EmployeeContributionsPercent expected 0); N=Salary sacrifice not used; =Not provided,Complete if the payroll holds a salary sacrifice indicator; otherwise blank.,Whether salary sacrifice applies to this worker's contributions.
+44,TotalGrossQualifyingEarningsAmount,O,Decimal,13,0.00,,,"Total gross (unbanded) qualifying earnings used to assess the worker, not banded qualifying earnings. Mandatory when the recipient does the assessment (MessageFunctionCode 2) unless excluded."
+45,WorkerExclusionCode,O,Code,2,,0=Other / not known (default); 1=Not a worker; 2=Not working in the UK; 3=Working in the UK but not ordinarily; 4=Outside the age range; 5=Single employee / director; 6=Ceased QPS membership in previous 12 months (AE exception); 7=Ceased QPS membership more than 12 months ago (AE exception); 8=Received winding-up lump sum in previous 12 months (AE exception); 9=Received winding-up lump sum more than 12 months ago (AE exception); 10=In a notice period (AE exception); 11=Has HMRC tax protection (AE exception),,Reason the worker is excluded from assessment. Recommended when AssessmentCode is 0.
+46,StatutoryLetterCode,O,Code,3,,"A1=Eligible Jobholder, no postponement (pre-April 2015 letter); A1P=Eligible Jobholder, with postponement; A1T=Eligible Jobholder, transitional period (DB/hybrid); A2=Non-Eligible Jobholder, no postponement; A2P=Non-Eligible Jobholder, with postponement; A3=Entitled Worker, no postponement; A3P=Entitled Worker, with postponement; A4=Already in a qualifying scheme; A5=Postponement, all except existing members; A6=Postponement, all workers; A7=Reminder following A1P; B1=Being automatically enrolled (April 2015 onward); B2=Not being automatically enrolled; B3=Being postponed",,Statutory letter template to use for worker communications.
+47,IsIndividualAlreadyMemberOfQPS,O,Code,1,,Y=Already an active member of a qualifying pension scheme; N=Not already a member; =Not provided (treated as N),,Whether the worker is already an active member of a qualifying pension scheme. Mandatory for MessageFunctionCode 2.
+48,ReenrolmentIndicator,O,Code,1,,Y=No assessment needed; worker waits for cyclical re-enrolment; N=Normal assessment; =Not provided (treated as N),,Re-enrolment indicator (e.g. previously opted out / ceased; assess only at cyclical re-enrolment).
+49,SecondaryEmailAddress,O,Text,75,,,,"Alternative email address, e.g. used if the primary address fails (typically personal email)."
+50,StagingDate,O,Date,10,YYYY-MM-DD,,,Employer's automatic enrolment staging (duties start) date. Recommended if known; blank is treated as post-staging.
+51,CyclicalReenrolmentDate,O,Date,10,YYYY-MM-DD,,,Employer's cyclical re-enrolment date on which all workers must be reassessed. If blank may be derived as staging date + 3 years.
+52,MessageFunctionCode,O,Code,3,,"0=Enrol / ReceiveContributions (default if blank; PAPDIS 1.0 behaviour); 1=Information only; 2=Assessment request; 3=Assessment response; 4=Worker instruction (e.g. opt-out, opt-in/join request)",,Business purpose of the record/file. 5-99 reserved for PAPDIS; 100+ user-defined. This spec assumes 0.
+53,PayReferenceStartDate,O,Date,10,YYYY-MM-DD,,,Explicit start of the AE pay reference period. Mandatory for calendar-based pay reference periods; blank means tax-period based.
+54,PayReferenceEndDate,O,Date,10,YYYY-MM-DD,,,Explicit end of the AE pay reference period. Mandatory for calendar-based pay reference periods; blank means tax-period based.
+55,OptOutWindowEndDate,O,Date,10,YYYY-MM-DD,,,Last day of the one-calendar-month statutory opt-out window.

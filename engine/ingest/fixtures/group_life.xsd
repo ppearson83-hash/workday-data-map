@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A group life assurance insurer's member file schema, in the shape insurers publish: one Members root holding
+     repeating Member elements, named simple types, an address group and a scheme attribute. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:simpleType name="GenderCode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="M"/>
+      <xs:enumeration value="F"/>
+      <xs:enumeration value="U"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Name35">
+    <xs:restriction base="xs:string"><xs:maxLength value="35"/></xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="AddressType">
+    <xs:sequence>
+      <xs:element name="Line1" type="Name35"/>
+      <xs:element name="Line2" type="Name35" minOccurs="0"/>
+      <xs:element name="Postcode">
+        <xs:simpleType><xs:restriction base="xs:string"><xs:maxLength value="8"/></xs:restriction></xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="MemberType">
+    <xs:sequence>
+      <xs:element name="MemberId">
+        <xs:annotation><xs:documentation>Employer's unique reference for the member</xs:documentation></xs:annotation>
+        <xs:simpleType><xs:restriction base="xs:string"><xs:maxLength value="20"/></xs:restriction></xs:simpleType>
+      </xs:element>
+      <xs:element name="Surname" type="Name35"/>
+      <xs:element name="Forenames" type="Name35"/>
+      <xs:element name="DateOfBirth" type="xs:date"/>
+      <xs:element name="Gender" type="GenderCode"/>
+      <xs:element name="AnnualSalary" type="xs:decimal">
+        <xs:annotation><xs:documentation>Basic annual salary on the scheme date, two decimals</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="JoinDate" type="xs:date"/>
+      <xs:element name="Address" type="AddressType" minOccurs="0"/>
+      <xs:element name="Email" type="xs:string" minOccurs="0"/>
+      <xs:element name="Beneficiary" type="Name35" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="category" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:element name="Members">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Member" type="MemberType" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
