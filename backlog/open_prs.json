@@ -78,15 +78,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/287"
  },
  {
-  "number": 288,
-  "title": "Tenant Build: fetch Workday schema slices at run time, remove the copied XSDs (TB-012)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/288"
- },
- {
   "number": 289,
   "title": "INT-035: remove the copied Workday XSD, check inbound requests against our field list",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/289"
+ },
+ {
+  "number": 290,
+  "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  }
 ]
