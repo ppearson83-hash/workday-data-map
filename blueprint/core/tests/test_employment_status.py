@@ -159,6 +159,32 @@ select '{emp(9002)}', person_id, 'W09002', 'employee', 'pre_hire', current_date 
                     f"where employment_id = '{emp(9002)}';") == 'active|true'
 
 
+def test_plain_writes_keep_a_planned_date_and_reach_a_pre_hire(db):
+    q(db, f"update employment set status = 'terminated', termination_date = current_date + 30 where id = '{emp(110)}';")
+    planned = last(db, 'select current_date + 30;')
+    assert worker_current(db, 110) == f'terminated|{planned}'
+    assert status_on(db, 110, 'current_date') == f'terminated|{planned}'
+    # A hire withdrawn before its start date.
+    q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
+select '{emp(9004)}', person_id, 'W09004', 'employee', 'pre_hire', current_date + 30, false from employment where id = '{emp(111)}';
+update employment set status = 'terminated' where id = '{emp(9004)}';""")
+    assert last(db, f"select status from worker_as_of(current_date + 40) where employment_id = '{emp(9004)}';") == 'terminated'
+    # A hire activated ahead of its start date is active from the start date.
+    q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
+select '{emp(9005)}', person_id, 'W09005', 'employee', 'pre_hire', current_date + 30, false from employment where id = '{emp(112)}';
+update employment set status = 'active' where id = '{emp(9005)}';""")
+    assert last(db, f"select status from worker_as_of(current_date + 40) where employment_id = '{emp(9005)}';") == 'active'
+
+
+def test_versions_are_recorded_and_closed_now_only(db):
+    vid = last(db, f"select min(id) from employment_status where employment_id = '{emp(113)}' and upper_inf(recorded_during);")
+    for stmt in [f"update employment_status set recorded_during = tstzrange(lower(recorded_during), '2099-01-01') where id = {vid}",
+                 f"insert into employment_status (employment_id, status, valid_during, recorded_during) "
+                 f"values ('{emp(113)}', 'active', daterange('1990-01-01', '1990-02-01'), tstzrange('2001-01-01', null))"]:
+        r = q(db, stmt, check=False)
+        assert r.returncode and 'employment_status' in r.stderr, stmt
+
+
 def test_an_appended_hire_event_cannot_write_history(db):
     # Anyone who may append events could once forge the first version (and its recorded time) this way.
     q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
@@ -190,14 +216,29 @@ def test_migration_runs_on_an_existing_seed_and_reruns_as_a_no_op():
         q(name, f"""update employment set status = 'on_leave' where id = '{emp(1 + 200)}';
 update employment set status = 'terminated' where id = '{emp(202)}';
 update employment set termination_date = '2099-06-30' where id = '{emp(203)}';
-update employment set status = 'terminated', termination_date = '2026-03-31' where id = '{emp(204)}';""")
-        before = q(name, "select string_agg(status || '|' || coalesce(termination_date::text, '-'), ',' order by id) "
-                         "from worker_current;").stdout.strip()
+update employment set status = 'terminated', termination_date = '2026-03-31' where id = '{emp(204)}';
+update employment set status = 'on_leave', termination_date = current_date + 60 where id = '{emp(205)}';
+update employment set status = 'on_leave', termination_date = '2026-01-31' where id = '{emp(206)}';
+update employment set status = 'terminated', termination_date = current_date + 60 where id = '{emp(207)}';
+insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service)
+values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 'attacker');""")
+        everyone_else = f"select string_agg(status || '|' || coalesce(termination_date::text, '-'), ',' order by id) " \
+                        f"from worker_current where id <> '{emp(206)}';"
+        before = q(name, everyone_else).stdout.strip()
         assert 'applied 0014_employment_status_history' in run(os.path.join(CORE, 'migrate.sh'), '-d', name).stdout
         assert 'core migrations: 0 applied' in run(os.path.join(CORE, 'migrate.sh'), '-d', name).stdout
-        after = q(name, "select string_agg(status || '|' || coalesce(termination_date::text, '-'), ',' order by id) "
-                        "from worker_current;").stdout.strip()
-        assert after == before
+        assert q(name, everyone_else).stdout.strip() == before
+        # On leave with a planned termination: on leave until it, then terminated.
+        assert status_on(name, 205, 'current_date') == f"on_leave|{last(name, 'select current_date + 60;')}"
+        assert last(name, f"select status from worker_as_of(current_date + 61) where employment_id = '{emp(205)}';") == 'terminated'
+        # On leave but with a termination date already past: the termination wins from that date.
+        assert worker_current(name, 206) == 'terminated|2026-01-31'
+        # Terminated ahead of a planned date: terminated now, and the date is kept.
+        assert worker_current(name, 207) == f"terminated|{last(name, 'select current_date + 60;')}"
+        assert status_on(name, 207, 'current_date') == f"terminated|{last(name, 'select current_date + 60;')}"
+        # Event times are not trusted: everything is recorded at migration time.
+        assert last(name, "select (max(lower(recorded_during)) < now() + interval '1 day' and "
+                          "min(lower(recorded_during)) > now() - interval '1 day')::text from employment_status;") == 'true'
         assert worker_current(name, 201) == 'on_leave|-'
         assert worker_current(name, 202) == 'terminated|-'
         assert worker_current(name, 203) == 'active|2099-06-30'
@@ -205,7 +246,7 @@ update employment set status = 'terminated', termination_date = '2026-03-31' whe
         assert status_on(name, 204, '2026-03-30') == 'active|2026-03-31'
         assert status_on(name, 204, '2026-04-01') == 'terminated|2026-03-31'
         assert q(name, "select count(distinct employment_id) from employment_status;").stdout.strip() == '209'
-        assert q(name, "select count(*) from worker_as_of() where status = 'active';").stdout.strip() == '206'
+        assert q(name, "select count(*) from worker_as_of() where status = 'active';").stdout.strip() == '203'
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
         shutil.rmtree(tmp, ignore_errors=True)

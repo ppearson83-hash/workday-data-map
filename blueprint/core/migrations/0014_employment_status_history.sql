@@ -27,6 +27,14 @@ comment on table employment_status is 'Employment status, termination and leave 
 
 create function employment_status_guard() returns trigger language plpgsql as $$
 begin
+  if tg_op = 'INSERT' then
+    -- A version is known from the moment it is written, never earlier or later.
+    if lower(new.recorded_during) <> now() or not upper_inf(new.recorded_during) then
+      raise exception 'employment_status versions are recorded now: recorded_during must be [now(),)'
+        using errcode = 'insufficient_privilege';
+    end if;
+    return new;
+  end if;
   if tg_op = 'DELETE' or tg_op = 'TRUNCATE' then
     raise exception 'employment_status history is never deleted' using errcode = 'insufficient_privilege';
   end if;
@@ -34,7 +42,8 @@ begin
   -- and replaced in the same transaction closes to an empty range (it was never the answer at any moment).
   if not upper_inf(old.recorded_during) or upper_inf(new.recorded_during)
      or (isempty(new.recorded_during) and lower(old.recorded_during) <> now())
-     or (not isempty(new.recorded_during) and lower(new.recorded_during) <> lower(old.recorded_during))
+     or (not isempty(new.recorded_during) and (lower(new.recorded_during) <> lower(old.recorded_during)
+                                               or upper(new.recorded_during) <> now()))
      or (new.id, new.employment_id, new.status, new.termination_date, new.leave_start, new.leave_return,
          new.valid_during, new.event_id)
         is distinct from
@@ -45,7 +54,7 @@ begin
   end if;
   return new;
 end $$;
-create trigger employment_status_guard before update or delete on employment_status
+create trigger employment_status_guard before insert or update or delete on employment_status
   for each row execute function employment_status_guard();
 create trigger employment_status_no_truncate before truncate on employment_status
   for each statement execute function employment_status_guard();
@@ -101,47 +110,40 @@ begin atomic
     and s.valid_during @> p_on;
 end;
 
--- The first versions of an employment, from what its row says today. Leave and termination dates the row does not
--- hold start on p_today, since that is the first moment the database can say they were true.
-create function employment_status_seed(e employment, p_event_id bigint, p_recorded_at timestamptz, p_today date)
+-- The first versions of an employment, from what its row says today, recorded now. Leave and termination starts the
+-- row does not hold are taken as today (or the hire date, if later): the first day the database can say they hold.
+--   active      [hire, T)            then terminated [T, )    when a termination date T is set (past or planned)
+--   on_leave    active [hire, L), on leave [L, T), terminated [T, )   with L = today or hire, T as above
+--   terminated  active [hire, S), terminated [S, ) with S = the earlier of T and today (or hire); the version keeps T
+--   pre_hire    pre_hire [hire, )
+create function employment_status_seed(e employment, p_today date)
 returns void language plpgsql volatile security definer as $$
-declare r tstzrange := tstzrange(p_recorded_at, null); stop date;
+declare h date := e.hire_date; t date := e.termination_date; l date := greatest(p_today, e.hire_date); s date; ol date;
 begin
-  if e.hire_date is null or exists (select 1 from employment_status where employment_id = e.id) then
+  if h is null or exists (select 1 from employment_status where employment_id = e.id) then
     return;                                       -- no start date to hang history on: the columns stay the answer
   end if;
   if e.status = 'pre_hire' then
-    insert into employment_status (employment_id, status, valid_during, recorded_during, event_id)
-    values (e.id, 'pre_hire', daterange(e.hire_date, null), r, p_event_id);
+    insert into employment_status (employment_id, status, valid_during) values (e.id, 'pre_hire', daterange(h, null));
     return;
   end if;
-  -- When the employment stops being active: its termination date, or today for a terminated row with no date.
-  stop := case when e.termination_date is not null then e.termination_date
-               when e.status = 'terminated' then greatest(p_today, e.hire_date) end;
-  if e.status = 'on_leave' then
-    stop := least(coalesce(stop, 'infinity'), greatest(p_today, e.hire_date));
+  s := case when e.status = 'terminated' then least(coalesce(t, l), l) else t end;
+  ol := case when e.status = 'on_leave' then least(l, coalesce(s, l)) end;
+  if coalesce(ol, s) is null or coalesce(ol, s) > h then
+    insert into employment_status (employment_id, status, valid_during) values (e.id, 'active', daterange(h, coalesce(ol, s)));
   end if;
-  if stop is null or stop > e.hire_date then
-    insert into employment_status (employment_id, status, valid_during, recorded_during, event_id)
-    values (e.id, 'active', daterange(e.hire_date, stop), r, p_event_id);
+  if ol is not null and (s is null or s > ol) then
+    insert into employment_status (employment_id, status, valid_during) values (e.id, 'on_leave', daterange(ol, s));
   end if;
-  if e.status = 'on_leave' then
-    insert into employment_status (employment_id, status, valid_during, recorded_during, event_id)
-    values (e.id, 'on_leave', daterange(greatest(stop, e.hire_date), e.termination_date), r, p_event_id);
-  end if;
-  if e.termination_date is not null or e.status = 'terminated' then
-    insert into employment_status (employment_id, status, termination_date, valid_during, recorded_during, event_id)
-    values (e.id, 'terminated', e.termination_date, daterange(greatest(stop, e.hire_date), null), r, p_event_id);
+  if s is not null then
+    insert into employment_status (employment_id, status, termination_date, valid_during)
+    values (e.id, 'terminated', t, daterange(s, null));
   end if;
 end $$;
 
--- Backfill: one history per employment with a hire date, from what its row says today, recorded at its
--- worker.hired event's time when it has one (the row has said this since then), else now.
-select employment_status_seed(e, ev.id, coalesce(ev.recorded_at, now()), current_date)
-from employment e
-left join lateral (select l.id, l.recorded_at from event_log l
-                   where l.subject_type = 'employment' and l.subject_id = e.id and l.event_type = 'worker.hired'
-                   order by l.id limit 1) ev on true;
+-- Backfill: every employment with a hire date, recorded now. Event times are not used: event_log rows are
+-- caller-written. As-known questions about earlier moments fall back to employment's columns.
+select employment_status_seed(e, current_date) from employment e;
 
 -- employment's columns from history: status today (left alone when no version covers today) and the date of the
 -- open-ended termination. Process functions call this; the follow trigger sees the row already agrees and stops.
@@ -165,7 +167,7 @@ begin
     raise exception 'unknown employment %', p_employment_id using errcode = 'invalid_parameter_value';
   end if;
   if not exists (select 1 from employment_status where employment_id = p_employment_id) then
-    perform employment_status_seed(e, null, now(), current_date) from employment e where e.id = p_employment_id;
+    perform employment_status_seed(e, current_date) from employment e where e.id = p_employment_id;
   end if;
 end $$;
 
@@ -266,7 +268,7 @@ create function employment_status_follow() returns trigger language plpgsql secu
 declare today employment_status; term employment_status; first employment_status; d date := current_date; nxt date;
 begin
   if tg_op = 'INSERT' or not exists (select 1 from employment_status where employment_id = new.id) then
-    perform employment_status_seed(new, null, now(), d);
+    perform employment_status_seed(new, d);
     return null;
   end if;
   -- A new hire date moves the start of the first version (when that version began on the old hire date).
@@ -302,21 +304,29 @@ begin
     select * into term from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
       and upper_inf(s.valid_during) and s.status = 'terminated';
   end if;
-  -- Status today (nothing to record before the first version starts).
+  -- Status today. Before the first version starts (a pre-hire not yet started), a change applies to that version.
   today := employment_status_on(new.id, d);
+  if today.id is null then
+    select * into first from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
+    order by lower(s.valid_during) limit 1;
+    if lower(first.valid_during) > d then
+      today := first;
+    end if;
+  end if;
   if today.id is not null and new.status <> today.status then
     if new.status = 'terminated' then
       if term.id is null or lower(term.valid_during) > d then
-        perform employment_status_put(new.id, 'terminated', d, null, null, null);
+        -- Terminated now (a withdrawn hire, or ahead of a planned date): from today, keeping the date given.
+        perform employment_status_put(new.id, 'terminated', d, null, null, new.termination_date);
       end if;
     else
       select min(lower(s.valid_during)) into nxt from employment_status s
-      where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > d;
+      where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > greatest(d, lower(today.valid_during));
       perform employment_status_put(new.id, new.status,
-        -- Hired: active from the hire date, over the pre-hire version.
-        case when today.status = 'pre_hire' and new.hire_date is not null and new.hire_date <= d
-             then new.hire_date else d end,
-        nxt, null, null, case when new.status = 'on_leave' then d end);
+        -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
+        case when today.status = 'pre_hire' and new.hire_date is not null then new.hire_date
+             else greatest(d, lower(today.valid_during)) end,
+        nxt, null, null, case when new.status = 'on_leave' then greatest(d, lower(today.valid_during)) end);
     end if;
   end if;
   return null;
@@ -374,7 +384,7 @@ left join assignment a on a.employment_id = e.id and a.valid_during @> current_d
 comment on view worker_current is 'Every employment with its status, dates and assignment today, as known now.';
 
 revoke execute on function employment_status_put(uuid, text, date, date, bigint, date, date, date),
-  employment_status_on(uuid, date), employment_status_seed(employment, bigint, timestamptz, date),
+  employment_status_on(uuid, date), employment_status_seed(employment, date),
   employment_status_refresh(uuid), employment_status_lock(uuid, bigint),
   employment_status_set(uuid, text, date, bigint, date), employment_terminate(uuid, date, bigint),
   employment_status_last_termination(uuid), employment_correct_termination(uuid, date, bigint),
@@ -385,7 +395,7 @@ grant execute on function employment_status_as_of(uuid, date, timestamptz) to co
 do $$ declare f text; begin
   foreach f in array array[
     'employment_status_put(uuid, text, date, date, bigint, date, date, date)', 'employment_status_on(uuid, date)',
-    'employment_status_seed(employment, bigint, timestamptz, date)', 'employment_status_refresh(uuid)',
+    'employment_status_seed(employment, date)', 'employment_status_refresh(uuid)',
     'employment_status_lock(uuid, bigint)', 'employment_status_set(uuid, text, date, bigint, date)',
     'employment_terminate(uuid, date, bigint)', 'employment_status_last_termination(uuid)',
     'employment_correct_termination(uuid, date, bigint)', 'employment_rescind_termination(uuid, bigint)',
