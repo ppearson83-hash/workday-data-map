@@ -58,5 +58,11 @@
   "title": "CI gates the public site: pinned actions, hashed installs, deploy only when all checks pass (SEC-018)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
+ },
+ {
+  "number": 42,
+  "title": "PSA table ownership and PSA schema loading beside HR and Finance (PSA-017)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/42"
  }
 ]

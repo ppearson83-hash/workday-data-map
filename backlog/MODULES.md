@@ -179,7 +179,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | P0 | picked | yes |
+| 1 | PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | P0 | in_progress | yes |
 | 2 | PSA-001 Stand up the PSA core schema slice with a seeded demo practice | P0 | proposed | waits on PSA-017, SEC-004 |
 | 3 | PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | P0 | proposed | waits on PSA-001, AI-002, SEC-001 |
 | 4 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-001, PSA-002, PSA-004 |

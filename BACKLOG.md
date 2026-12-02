@@ -15,7 +15,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | in_progress |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
-| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | picked |
+| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | in_progress |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | picked |
@@ -2018,7 +2018,7 @@ A consultant logs time in a sentence, and that one approved entry flows through 
 
 ### PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance
 
-P0 · value 5 · effort S · safeguard · status picked
+P0 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up. Since iteration 3 the shared core exists (HR-001 done), and blueprint/core/design.md already names the core table that replaces PSA's company, org_unit, worker, event_log and approval_task; the ownership file must agree with that table and only customer, note, ai_embedding and the outbox remain to be decided.
 

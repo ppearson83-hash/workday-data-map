@@ -592,7 +592,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/psa/schema.sql (41 tables), blueprint/hr/schema.sql (35), blueprint/finance/schema.sql (30); name collisions event_log, org_unit (PSA and HR), company (PSA and Finance); pipeline/blueprint.py only renders the SQL",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "PSA-018",
