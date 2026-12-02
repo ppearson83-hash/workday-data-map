@@ -1,0 +1,130 @@
+{
+  "spec_id": "scim-2.0-user",
+  "recipient": "SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)",
+  "purpose": "Provision and deprovision worker accounts in a SaaS application that exposes a SCIM 2.0 /Users endpoint, so joiners get access on day one and leavers lose it on termination.",
+  "purpose_plain": "Provision and deprovision worker accounts in a SaaS application that exposes a SCIM 2.0 /Users endpoint, so joiners get access on day one and leavers lose it on termination.",
+  "frequency": "every 15 minutes (changes)",
+  "delivery": "https_api",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "user",
+      "field_id": "external_id",
+      "name": "externalId",
+      "label": "Employee ID or payroll number",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "user",
+      "field_id": "user_name",
+      "name": "userName",
+      "label": "User name or login",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "user",
+      "field_id": "given_name",
+      "name": "name.givenName",
+      "label": "Preferred first name",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Shown on the user's profile and in sharing dialogs in the app"
+    },
+    {
+      "record": "user",
+      "field_id": "family_name",
+      "name": "name.familyName",
+      "label": "Preferred last name",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Shown on the user's profile and in sharing dialogs in the app"
+    },
+    {
+      "record": "user",
+      "field_id": "display_name",
+      "name": "displayName",
+      "label": "Preferred full name or display name",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The name colleagues search for in the app directory"
+    },
+    {
+      "record": "user",
+      "field_id": "title",
+      "name": "title",
+      "label": "Job title or business title",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Shown in the app directory so colleagues can tell people with the same name apart"
+    },
+    {
+      "record": "user",
+      "field_id": "email_work",
+      "name": "emails.work.value",
+      "label": "Work email address",
+      "class": "contact",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The app sends sign-in links and notifications to the work email"
+    },
+    {
+      "record": "user",
+      "field_id": "active",
+      "name": "active",
+      "label": "Account active (SCIM active)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "user",
+      "field_id": "department",
+      "name": "enterprise:department",
+      "label": "Department or supervisory organization",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The app grants group access by department"
+    },
+    {
+      "record": "user",
+      "field_id": "manager_id",
+      "name": "enterprise:manager.value",
+      "label": "Manager employee ID",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Approvals in the app route to the user's manager"
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "user",
+      "field_id": "employee_number",
+      "name": "enterprise:employeeNumber",
+      "label": "Employee ID or payroll number",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "user",
+      "field_id": "cost_center",
+      "name": "enterprise:costCenter",
+      "label": "Cost center",
+      "required": "O",
+      "why": "optional, no reason to send"
+    }
+  ],
+  "map_version": "map-afa96ce69a"
+}

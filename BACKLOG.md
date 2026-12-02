@@ -375,7 +375,7 @@ Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet
 
 ### MAP-027 Give the explorer and Project status a visual polish pass on the shared design system
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.
 
@@ -3963,7 +3963,7 @@ Personas: cio, caio, ciso. From wishes: CIO-18. Depends on: INT-001, MAP-001. Ev
 
 ### INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** The FDD and TDD are written for consultants; neither HR nor an employee can see in two minutes which personal fields a supplier receives.
 
@@ -4015,7 +4015,7 @@ Personas: cio, caio, ciso. From wishes: CISO-21. Depends on: INT-001, SEC-022. E
 
 ### INT-015 Refuse to run an interface without a named owner sign-off on its current mapping
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** A passing test is the only gate before people or money data goes to a supplier; nobody accountable has accepted the fields sent, the agreed blanks or the open decisions.
 

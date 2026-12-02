@@ -1862,7 +1862,7 @@
     "SEC-023"
    ],
    "evidence": "ENGINE_README.md stage 6 DOCUMENT; PAPDIS_FDD.md section 4 (55 fields, 28 from Workday, 18 agreed blank)",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -2714,7 +2714,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -6030,7 +6030,7 @@
     "AI-030"
    ],
    "evidence": "index.html, app.js, backlog/status/index.html",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },

@@ -1,0 +1,6 @@
+{
+ "note": "TB-006: plan the whole jobs package again after the review fixes. Expect every row 'same'. Reads only.",
+ "command": "plan",
+ "tenant": "7caff83d6888",
+ "package": "jobs"
+}
