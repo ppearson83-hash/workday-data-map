@@ -1,6 +1,6 @@
 """INT-036: the tenant's integrations by type, and what each one maps to. Private output only (SEC-003).
 
-  python3 integrations/build.py <store> [--bulk <run id>]
+  python3 integrations/build.py <store> [--bulk <run id>] [--schemas <dir>]
 
 Reads the bulk capture in <store>/bulk/<run>/ (all_integration_systems_audited, and int036_* when that capture has
 run), classifies every integration system with integrations/families.json, follows its web service operations to
@@ -8,6 +8,10 @@ the data map (data/op_table_map.parquet, data/process_apis.parquet) and writes:
 
   <store>/integrations/inventory.json   one row per integration
   <store>/integrations/inventory.html   the same, grouped by type, for a person to read
+
+With --schemas (Workday's published <Service>.xsd/.wsdl, kept in a private folder, never committed), every web
+service operation an integration calls is also read for its request and response fields, written to
+<store>/integrations/fields.csv. Operations already in data/api_fields.parquet are read from there first.
 
 Nothing here is committed or published: names, accounts and report names are the customer's configuration.
 The public part is the type catalogue (integrations/families.json, explorer #integrations).
@@ -87,7 +91,7 @@ def classify(sys_row, fams):
 
 def op_name(d):
     """'Get Payments (Web Service)' -> 'Get_Payments'."""
-    return re.sub(r'\s*\(.*\)\s*$', '', d or '').strip().replace(' ', '_')
+    return re.sub(r'\s*\(.*\)\s*$', '', d or '').strip().replace(' ', '_').replace('/', '_')
 
 
 def map_index():
@@ -140,7 +144,47 @@ def versions(sys_row, events):
     return sorted(api, reverse=True), sorted(rel, reverse=True)
 
 
-def build(store, bulk=None):
+def field_counts(ops_by_service, schema_dir, out_csv):
+    """Request and response fields for each (service, operation), from data/api_fields.parquet or the schemas in
+    schema_dir. Writes every field to out_csv; returns {operation lower: {request, required, response, source}}."""
+    import csv, importlib.util, duckdb
+    from pathlib import Path
+    sp = importlib.util.spec_from_file_location('fin_extract', os.path.join(ROOT, 'blueprint/finance/api_fields/extract.py'))
+    ex = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(ex)
+    pub = collections.defaultdict(list)
+    for r in duckdb.connect().execute(f"select {', '.join(ex.FIELDS[:10])} from read_parquet('{ROOT}/data/api_fields.parquet')").fetchall():
+        pub[r[0].split('.', 1)[-1].lower()].append(dict(zip(ex.FIELDS[:10], r)))
+    schemas, rows, out = {}, [], {}
+    for op, svcs in sorted(ops_by_service.items()):
+        k = op.lower()
+        fs, src = pub.get(k), 'data/api_fields.parquet'
+        if not fs:
+            fs, src = [], None
+            for svc in svcs:
+                if svc not in schemas:
+                    x, w = Path(schema_dir, f'{svc}.xsd'), Path(schema_dir, f'{svc}.wsdl')
+                    schemas[svc] = ex.Schema(x, w) if x.exists() and w.exists() else None
+                sch = schemas[svc]
+                name = next((o for o in (sch.ops if sch else {}) if o.lower() == k or o.lower().replace('/', '_') == k.replace('/', '_')), None)
+                if name:
+                    for direction, el in zip(('request', 'response'), sch.ops[name]):
+                        if el:
+                            fs += ex.flatten(sch, f'{svc}.{name}', direction, sch.elements[el], ex.VERSION)
+                    src = f'{svc} {ex.VERSION} schema'
+                    break
+        rows += fs
+        out[k] = {'request': sum(1 for f in fs if f['direction'] == 'request' and f['kind'] == 'value'),
+                  'required': sum(1 for f in fs if f['direction'] == 'request' and f['kind'] == 'value' and str(f['required']).lower() in ('true', '1')),
+                  'response': sum(1 for f in fs if f['direction'] == 'response' and f['kind'] == 'value'), 'source': src}
+    with open(out_csv, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=ex.FIELDS[:10], extrasaction='ignore', lineterminator='\n')
+        w.writeheader()
+        w.writerows(rows)
+    return out
+
+
+def build(store, bulk=None, schema_dir=None):
     runs = [bulk] if bulk else sorted(os.listdir(os.path.join(store, 'bulk')))
     run_dir = next(os.path.join(store, 'bulk', r) for r in reversed(runs)
                    if glob.glob(os.path.join(store, 'bulk', r, 'all_integration_systems_audited.*')))
@@ -153,6 +197,7 @@ def build(store, bulk=None):
                 ev_by_system[s].append(e)
     fams = families()
     fam = {f['id']: f for f in fams}
+    run_dir_ops = next((os.path.dirname(f) for f in sorted(glob.glob(os.path.join(store, 'bulk', '*', 'int036_inbound_eib_operations.0.jsonl.gz')))), None)
     tables, services, bps, via = map_index()
     out = []
     for s in systems:
@@ -184,6 +229,20 @@ def build(store, bulk=None):
             'events': len(evs), 'last_event_status': desc(last.get('integrationEventStatus')),
             'last_event_mode': desc(last.get('EIBInboundMode')), 'last_event_ran_as': desc(last.get('ranAsSystemUser')),
         })
+    os.makedirs(os.path.join(store, 'integrations'), exist_ok=True)
+    if schema_dir:
+        want = collections.defaultdict(set)
+        for r in out:
+            for o in r['operations']:
+                want[o['operation']].update(x.split('.')[0] for x in o['services'])
+        for r in read(run_dir_ops, 'int036_inbound_eib_operations') if run_dir_ops else []:
+            n = op_name(r.get('webServiceOperationName') or '')
+            if n in want:
+                want[n].update((desc(p) or '').replace(' (Public)', '').replace(' ', '_') for p in r.get('publicWebService') or [])
+        fc = field_counts(want, schema_dir, os.path.join(store, 'integrations', 'fields.csv'))
+        for r in out:
+            for o in r['operations']:
+                o['fields'] = fc.get(o['operation'].lower())
     out.sort(key=lambda r: ([f['id'] for f in fams].index(r['family']), (r['name'] or '').lower()))
     os.makedirs(os.path.join(store, 'integrations'), exist_ok=True)
     summary = {'run': os.path.basename(run_dir), 'integrations': len(out),
@@ -193,7 +252,9 @@ def build(store, bulk=None):
                'operations': sum(len(r['operations']) for r in out),
                'version_captured': sum(1 for r in out if r['versions']),
                'release': sorted({x for r in out for x in r['release']}, reverse=True),
-               'with_events': sum(1 for r in out if r['events'])}
+               'with_events': sum(1 for r in out if r['events']),
+               'operations_with_fields': len({o['operation'] for r in out for o in r['operations'] if (o.get('fields') or {}).get('source')}),
+               'distinct_operations': len({o['operation'] for r in out for o in r['operations']})}
     json.dump({'summary': summary, 'integrations': out}, open(os.path.join(store, 'integrations', 'inventory.json'), 'w'), indent=1)
     open(os.path.join(store, 'integrations', 'inventory.html'), 'w').write(page(summary, out, fams))
     return summary
@@ -201,6 +262,8 @@ def build(store, bulk=None):
 
 def page(summary, out, fams):
     e = html.escape
+    fl = lambda o: (f" <small>[{o['fields']['request']} request fields, {o['fields']['required']} required]</small>"
+                    if (o.get('fields') or {}).get('source') else ' <small class=n>[no schema]</small>' if 'fields' in o else '')
     groups = collections.OrderedDict((f['id'], []) for f in fams)
     for r in out:
         groups[r['family']].append(r)
@@ -211,7 +274,7 @@ def page(summary, out, fams):
             continue
         trs = []
         for r in rs:
-            ops = '<br>'.join(f"{e(o['operation'])}" + (f" <small>→ {e(', '.join(o['tables'][:6]))}</small>" if o['tables'] else f" <small>→ via process: {e(', '.join(o['tables_via_process'][:6]))}</small>" if o['tables_via_process'] else ' <small class=n>(no table link)</small>') for o in r['operations'][:8])
+            ops = '<br>'.join(f"{e(o['operation'])}" + fl(o) + (f" <small>→ {e(', '.join(o['tables'][:6]))}</small>" if o['tables'] else f" <small>→ via process: {e(', '.join(o['tables_via_process'][:6]))}</small>" if o['tables_via_process'] else ' <small class=n>(no table link)</small>') for o in r['operations'][:8])
             more = f"<br><small>+{len(r['operations']) - 8} more</small>" if len(r['operations']) > 8 else ''
             trs.append(f"<tr><td>{e(r['name'] or '')}<br><small>{e(r['template'] or '')}</small></td><td>{e(r['direction'])}</td>"
                        f"<td>{ops}{more}{'<br>'.join(e(x) for x in r['custom_reports']) if r['custom_reports'] else ''}</td>"
@@ -230,7 +293,8 @@ small{{color:#5b6475}}.n{{color:#9a5b00}}h2{{margin-top:28px}}</style>
 <h1>Integration inventory (private)</h1><p>Tenant configuration from capture run {e(summary['run'])}. Private: do not publish.
 {summary['integrations']} integrations; {summary['operations_mapped_to_tables']} of {summary['operations']} web service operations link to data map tables;
 web service versions captured for {summary['version_captured']}; tenant release {e(', '.join(summary['release']) or 'not captured')};
-{summary['with_events']} have run events. Workday's WQL sources give the tenant release, not the web service version an EIB was built
+{summary['with_events']} have run events. Field schemas for {summary['operations_with_fields']} of {summary['distinct_operations']} distinct operations
+(every field in fields.csv next to this page). Workday's WQL sources give the tenant release, not the web service version an EIB was built
 on; that is on the EIB definition and needs a read of the integration system itself.</p><ul>{by}</ul>{''.join(parts)}"""
 
 
@@ -238,5 +302,6 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('store')
     ap.add_argument('--bulk')
+    ap.add_argument('--schemas', help="private folder of Workday's published <Service>.xsd/.wsdl")
     a = ap.parse_args()
-    print(json.dumps(build(a.store, a.bulk), indent=1))
+    print(json.dumps(build(a.store, a.bulk, a.schemas), indent=1))

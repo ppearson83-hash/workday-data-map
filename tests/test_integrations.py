@@ -50,3 +50,10 @@ def test_operations_reach_the_data_map():
 def test_versions_are_read_and_old_ones_flagged():
     api, rel = b.versions({'currentOMSVersion': {'descriptor': '2026.48'}}, [{'webServiceVersion': 'v44.0'}, {'version': 'v38.2'}])
     assert api == ['v44.0', 'v38.2'] and rel == ['2026.48']   # the OMS version is the tenant release, not an API version
+
+
+def test_field_counts_read_the_public_field_list_first(tmp_path):
+    out = b.field_counts({'Get_Payments': {'Cash_Management'}, 'Not_An_Operation': {'Nowhere'}}, str(tmp_path), str(tmp_path / 'f.csv'))
+    assert out['get_payments']['source'] == 'data/api_fields.parquet' and out['get_payments']['response'] > 0
+    assert out['not_an_operation']['source'] is None     # no schema folder entry: reported, not guessed
+    assert b.op_name('Put W-2/W-2C Printing Election (Web Service)') == 'Put_W-2_W-2C_Printing_Election'
