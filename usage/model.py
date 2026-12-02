@@ -149,6 +149,57 @@ def feature_metrics(cap: dict) -> dict:
             "values": {k: v for k, v in values.items()}, "has_values": bool(values)}
 
 
+LAYER_RETENTION = {
+    "allSystemAccountSignons": "Workday keeps sign-ons for about 30 days to 6 months; the daily snapshots keep them from the first snapshot on (USE-006).",
+    "indexedReportRunHistory": "Workday keeps report run history for about 6 months; capture it monthly to keep a longer series.",
+    "workdayUsageMetrics": "Monthly, one read per metricDate; Workday fills it in production tenants.",
+}
+
+
+def heat_layers(cap: dict, hm: dict) -> list[dict]:
+    """Extra heat map rows (USE-008): people signing in, report runs, and Workday Usage Metrics per area, on the heat map's months.
+    Each layer names its source and how long Workday keeps it."""
+    months = hm["months"]
+    mset = set(months)
+    layers = []
+    people: dict[str, set] = defaultdict(set)
+    for r in rows(cap, "allSystemAccountSignons"):
+        m = month_of(r.get("sign_OnTime"))
+        if m not in mset or r.get("failedSignOn"):
+            continue
+        if _d(r.get("authenticationType")) in API_AUTH or _d(r.get("requestOriginator")) in API_ORIGIN:
+            continue
+        acct = _d(r.get("systemAccount1"))
+        if acct:
+            people[m].add(acct)
+    if people:
+        layers.append({"layer": "People signing in", "unit": "distinct accounts (API sign-ons left out)", "source": "allSystemAccountSignons",
+                       "retention": LAYER_RETENTION["allSystemAccountSignons"], "series": [len(people[m]) for m in months]})
+    runs, reports = Counter(), defaultdict(set)
+    for r in rows(cap, "indexedReportRunHistory"):
+        m = month_of(r.get("startDateAndTime") or r.get("completedDateAndTime"))
+        if m in mset:
+            runs[m] += 1
+            reports[m].add(_d(r.get("reportName")) or r.get("reportName") or "?")
+    if runs:
+        layers.append({"layer": "Report runs", "unit": "runs", "source": "indexedReportRunHistory",
+                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [runs[m] for m in months]})
+        layers.append({"layer": "Reports run", "unit": "distinct reports", "source": "indexedReportRunHistory",
+                       "retention": LAYER_RETENTION["indexedReportRunHistory"], "series": [len(reports[m]) for m in months]})
+    feats = feature_metrics(cap)
+    if feats["has_values"]:
+        area_of = {n: a for a, names in feats["areas"].items() for n in names}
+        used: dict[str, Counter] = defaultdict(Counter)
+        for name, by_month in feats["values"].items():
+            for m, v in by_month.items():
+                if m in mset and v not in (None, False, 0, "0", "false", "False"):
+                    used[area_of.get(name, "Other")][m] += 1
+        for a in sorted(used):
+            layers.append({"layer": f"Usage metrics: {a}", "unit": "Workday Usage Metrics in use", "source": "workdayUsageMetrics",
+                           "retention": LAYER_RETENTION["workdayUsageMetrics"], "series": [used[a][m] for m in months]})
+    return layers
+
+
 # --------------------------------------------------------------------------------------------- AI vs base
 def ai_usage(cap: dict, n_months: int = 24) -> dict:
     months = months_back(last_full_month(cap.get("captured_at")), n_months)
@@ -505,4 +556,5 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
     out["api_diet"] = apidiet.assess(out, contract)
     from usage import meter
     out["credit_meter"] = meter.daily(cap, out, contract)
+    out["heat_map"]["layers"] = heat_layers(cap, hm)
     return out

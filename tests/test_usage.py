@@ -484,3 +484,29 @@ def test_credit_meter_12_month_calibration_and_full_months(cap):
     c2["captured_at"] = "2026-08-31T06:00:00Z"
     mom = model.build_model(c2)["credit_meter"]["month_on_month"]
     assert all(x["from"] != "2026-06" for x in mom)
+
+
+# ---- Heat map layers (USE-008) ----
+def test_heat_layers_sources_and_retention(cap):
+    c = copy.deepcopy(cap)
+    months = model.build_model(c)["heat_map"]["months"]
+    last = months[-1]
+    c["allSystemAccountSignons"]["rows"] = [
+        {"sign_OnTime": f"{last}-03T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u2"}, "authenticationType": {"descriptor": "SAML"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "isu"}, "authenticationType": {"descriptor": "OAuth 2.0"}},
+        {"sign_OnTime": f"{last}-05T09:00:00Z", "systemAccount1": {"descriptor": "u3"}, "failedSignOn": True}]
+    c["indexedReportRunHistory"] = {"rows": [{"reportName": "Headcount", "startDateAndTime": f"{last}-02T08:00:00Z"},
+                                             {"reportName": "Headcount", "startDateAndTime": f"{last}-03T08:00:00Z"},
+                                             {"reportName": "Payroll", "startDateAndTime": f"{last}-03T08:00:00Z"}]}
+    area, names = next(iter(model.feature_metrics(c)["areas"].items()))
+    c["workdayUsageMetrics"] = {"rows": [{"name": names[0], "value": True, "metricDate": f"{last}-28"}]}
+    m = model.build_model(c)
+    layers = {l["layer"]: l for l in m["heat_map"]["layers"]}
+    assert layers["People signing in"]["series"][-1] == 2
+    assert layers["Report runs"]["series"][-1] == 3 and layers["Reports run"]["series"][-1] == 2
+    assert layers[f"Usage metrics: {area}"]["series"][-1] == 1
+    assert all(l["source"] and l["retention"] for l in layers.values())
+    html = page.render(m)
+    assert "Other layers" in html and "indexedReportRunHistory" in html
