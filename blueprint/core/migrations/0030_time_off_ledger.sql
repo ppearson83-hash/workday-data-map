@@ -15,13 +15,17 @@
 -- * leave_lines(date, plan, employment) is the balance line by line with a running total, to today or a future date.
 -- * leave_team_overlap(request): approved or pending absences in the requester's team that overlap the request.
 -- * leave_cancel(request, reason, dry_run): a pending request is withdrawn; an approved one gets a 'cancelled' line
---   that reverses its 'taken' line. Agents may preview only (Correct Time Off is draft_only, SEC-002).
+--   that reverses its 'taken' line. The requester may cancel leave not yet started; started leave is HR's. Agents
+--   may preview only (Correct Time Off is draft_only, SEC-002).
+-- * Posted rule lines are the record: a request line that would land before one (approved late, or cancelled after
+--   the year closed) is dated today. Known limits: no pro-rating, calendar plan years, a request counts on its start
+--   date, and changing a plan's rules later adds lines rather than replacing posted ones.
 
 alter table leave_plan
   add column entitlement_days numeric(6,2) not null default 0 check (entitlement_days >= 0),
   add column accrual text not null default 'upfront' check (accrual in ('upfront', 'monthly')),
   add column carryover_max numeric(6,2) check (carryover_max >= 0),
-  add column carryover_expiry_months int check (carryover_expiry_months between 1 and 24),
+  add column carryover_expiry_months int check (carryover_expiry_months between 1 and 11),  -- expires within the year
   add column starts_on date not null default date_trunc('year', current_date)::date;
 comment on column leave_plan.opening_balance is 'HR-021 only: replaced by entitlement_days and ledger lines (HR-005). Kept for old readers.';
 update leave_plan set entitlement_days = opening_balance, accrual = 'upfront', carryover_max = 5, carryover_expiry_months = 3
@@ -32,15 +36,36 @@ alter table leave_ledger add constraint leave_ledger_entry_type_check
   check (entry_type in ('taken', 'cancelled', 'grant', 'accrual', 'expiry', 'adjustment'));
 alter table leave_ledger alter column leave_request_id drop not null, alter column bp_task_id drop not null,
   alter column submit_event_id drop not null, alter column decision_event_id drop not null;
-alter table leave_ledger add column note text;
+alter table leave_ledger add column note text,
+  add column event_id bigint references event_log;              -- the leave.accrued event behind a rule line
 -- A request's lines (taken, and cancelled when it is reversed) carry the request, its task and both events; rule
 -- lines carry none.
 alter table leave_ledger add constraint leave_ledger_request_lines check (
   (entry_type in ('taken', 'cancelled')) = (leave_request_id is not null)
-  and (leave_request_id is null or (bp_task_id is not null and submit_event_id is not null and decision_event_id is not null)));
+  and (leave_request_id is null or (bp_task_id is not null and submit_event_id is not null and decision_event_id is not null))
+  and (entry_type not in ('grant', 'accrual', 'expiry') or event_id is not null));
 create unique index leave_ledger_rule_once on leave_ledger (employment_id, plan_code, entry_type, effective_date)
   where leave_request_id is null and entry_type in ('grant', 'accrual', 'expiry');
 create index leave_ledger_employment on leave_ledger (employment_id, plan_code, effective_date);
+
+-- A request line dated before a rule line already posted (approved late, or cancelled after the year closed) is
+-- dated today instead: posted carry-over and expiry figures are the record and are never worked out again, so a
+-- late line must not reach back behind them (it would take or give the same days twice).
+create function leave_ledger_date_late_lines() returns trigger language plpgsql security definer as $$
+declare last_rule date;
+begin
+  if new.entry_type in ('taken', 'cancelled', 'adjustment') then
+    select max(l.effective_date) into last_rule from leave_ledger l
+    where l.employment_id = new.employment_id and l.plan_code = new.plan_code and l.leave_request_id is null
+      and l.entry_type in ('grant', 'accrual', 'expiry') and l.effective_date <= current_date;
+    if last_rule is not null and new.effective_date < last_rule then
+      new.note := coalesce(new.note || ' ', '') || format('(dated %s, after the plan lines already posted on %s)', new.effective_date, last_rule);
+      new.effective_date := current_date;
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger leave_ledger_late_lines before insert on leave_ledger for each row execute function leave_ledger_date_late_lines();
 comment on table leave_ledger is 'Leave balance movements (owner: HR). The balance is their sum. Taken and cancelled lines link the request, its task and events; grant, accrual and expiry lines come from the plan rules (leave_accrue). Never edited or deleted.';
 
 alter table leave_request add column cancel_event_id bigint references event_log;
@@ -154,18 +179,28 @@ begin
       and l.entry_type in ('grant', 'accrual', 'expiry') and not (l.id = any (r_id));
 end $$;
 
--- Post the rule lines that are due, for everyone or one employment. A daily job; safe to run again.
+-- Post the rule lines that are due, for everyone or one employment: one leave.accrued event per employment and plan
+-- that has lines to post, and the lines linked to it. A daily job; safe to run again.
 create function leave_accrue(p_as_of date default current_date, p_employment uuid default null) returns int
 language plpgsql volatile security definer as $$
-declare n int := 0; m int; x record;
+declare n int := 0; m int; x record; due jsonb; ev bigint;
 begin
   for x in select e.id, p.code from employment e cross join leave_plan p
            where p.active and p.entitlement_days > 0 and e.status in ('active', 'on_leave')
              and (p_employment is null or e.id = p_employment) loop
     perform pg_advisory_xact_lock(hashtext('leave_accrue'), hashtext(x.id::text || x.code));
-    insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note)
-    select x.id, x.code, s.entry_type, s.days, s.effective_date, s.note
-    from leave_schedule(x.id, x.code, p_as_of) s where s.status = 'due' and s.days <> 0
+    select jsonb_agg(jsonb_build_object('effective_date', s.effective_date, 'entry_type', s.entry_type, 'days', s.days,
+                                        'note', s.note) order by s.effective_date, s.entry_type) into due
+    from leave_schedule(x.id, x.code, p_as_of) s where s.status = 'due' and s.days <> 0;
+    if due is null then
+      continue;
+    end if;
+    insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
+    values ('leave.accrued', 'employment', x.id, p_as_of, jsonb_build_object('plan_code', x.code, 'lines', due), 'load')
+    returning id into ev;
+    insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note, event_id)
+    select x.id, x.code, l ->> 'entry_type', (l ->> 'days')::numeric, (l ->> 'effective_date')::date, l ->> 'note', ev
+    from jsonb_array_elements(due) l
     on conflict do nothing;
     get diagnostics m = row_count; n := n + m;
   end loop;
@@ -244,21 +279,24 @@ language sql stable security definer as $$
   select jsonb_build_object('date', p_date, 'plan_code', p_plan,
            'balance', coalesce(sum(l.days) filter (where l.status <> 'pending'), 0),
            'available', coalesce(sum(l.days), 0),
-           'lines', coalesce(jsonb_agg(to_jsonb(l) order by l.effective_date), '[]'))
-  from leave_lines(p_date, p_plan, p_employment) l
+           'lines', coalesce(jsonb_agg(to_jsonb(l) - 'n' order by l.n), '[]'))
+  from (select x.*, row_number() over () n from leave_lines(p_date, p_plan, p_employment) x) l
 $$;
 
 -- Approved or pending absences in the requester's team (their supervisory org on the start date) that overlap the
--- request. For the approver, or anyone who may read the requester's employment data.
+-- request. For the approver (or their delegate) and HR.
 create function leave_team_overlap(p_request uuid)
 returns table (leave_request_id uuid, person_name text, start_date date, end_date date, days numeric, status text)
 language plpgsql stable security definer as $$
 declare me uuid := core_person_id(); r leave_request; org uuid;
 begin
   select * into r from leave_request where id = p_request;
+  -- The approver, whoever may decide the task now (a delegate), or someone who may change the requester's
+  -- employment data (HR). Not the requester: that would show them their teammates' absences.
   if r.id is null or me is null or not (r.approver_person_id = me
        or exists (select 1 from bp_task t where t.id = r.bp_task_id and t.assignee_person_id = me)
-       or core_can_employment(r.employment_id, 'employment')) then
+       or coalesce((select a.allowed from inbox_access(r.bp_task_id, me) a), false)
+       or (r.requester_person_id <> me and core_can_employment(r.employment_id, 'employment', true))) then
     raise exception 'leave_team_overlap: no request % you may see', p_request using errcode = 'insufficient_privilege';
   end if;
   select a.supervisory_org_id into org from assignment a
@@ -280,16 +318,22 @@ create function leave_cancel(p_request uuid, p_reason text default null, p_dry_r
 language plpgsql volatile security definer as $$
 declare me uuid := core_person_id(); r leave_request; ev bigint; line bigint; warns jsonb := '[]';
 begin
+  -- Lock in the inbox's order (process, task, request) so a cancel and a decision cannot deadlock.
+  perform 1 from bp_instance where id = (select bp_instance_id from leave_request where id = p_request) for update;
+  perform 1 from bp_task where id = (select bp_task_id from leave_request where id = p_request) for update;
   select * into r from leave_request where id = p_request for update;
-  if r.id is null or me is null or not (r.requester_person_id = me or core_can_employment(r.employment_id, 'employment', true)) then
-    raise exception 'leave_cancel: no request % you may cancel', p_request using errcode = 'insufficient_privilege';
+  -- The requester may cancel leave that has not started; leave that has started or passed is HR's to cancel.
+  if r.id is null or me is null or not ((r.requester_person_id = me and r.start_date > current_date)
+                                        or (r.requester_person_id <> me and core_can_employment(r.employment_id, 'employment', true))) then
+    raise exception 'leave_cancel: no request % you may cancel (leave that has started is cancelled by HR)', p_request
+      using errcode = 'insufficient_privilege';
   end if;
   if r.status not in ('submitted', 'approved') then
     raise exception 'leave_cancel: request % is %', p_request, r.status using errcode = 'invalid_parameter_value';
   end if;
   if r.start_date < current_date then
     warns := warns || jsonb_build_object('rule_id', 'HR-005-STARTED', 'severity', 'warning',
-                                         'message', 'This leave started on ' || r.start_date || ': the days come back to the balance.');
+                                         'message', 'This leave started on ' || r.start_date || ': the days come back to the balance today.');
   end if;
   if coalesce(p_dry_run, true) then
     return jsonb_build_object('dry_run', true, 'leave_request_id', r.id, 'status', r.status,
@@ -321,18 +365,33 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- leave_submit (0011) with three changes: the requester's due rule lines are posted first, the balance checked is
--- the projected one on the start date as well as today's, and a cancelled request no longer blocks its dates.
+-- Who is submitting: the signed-in person from the token when there is one (and app.person_id, if also set, must
+-- name the same person); otherwise 0010's app.person_id, for callers not yet on tokens.
+create function leave_submit_actor() returns uuid language plpgsql stable security definer as $$
+declare tok uuid := core_person_id(); v text := nullif(current_setting('app.person_id', true), '');
+begin
+  if tok is not null then
+    if v is not null and v::uuid <> tok then
+      raise exception 'app.person_id names someone other than the signed-in person' using errcode = 'insufficient_privilege';
+    end if;
+    return tok;
+  end if;
+  return leave_actor();
+end $$;
+
+-- leave_submit (0011) with these changes: identity from the token when present, the requester's due rule lines are
+-- posted first, the balance checked is the lowest projected one from the start date on, and a cancelled request no
+-- longer blocks its dates.
 create or replace function leave_submit(p_plan_code text, p_start_date date, p_end_date date, p_reason text default null,
                              p_idempotency_key text default null, p_dry_run boolean default false,
                              p_via_agent text default null)
 returns jsonb language plpgsql volatile security definer as $$
 declare
-  me uuid := leave_actor();
+  me uuid := leave_submit_actor();
   params jsonb := jsonb_build_object('plan_code', p_plan_code, 'start_date', p_start_date, 'end_date', p_end_date,
                                      'reason', p_reason, 'via_agent', p_via_agent);
   prior leave_idempotency;
-  emp uuid; appr record; n int; bal jsonb; avail numeric; at_start numeric;
+  emp uuid; appr record; n int; bal jsonb; avail numeric; horizon date;
   inst uuid; task uuid; req uuid := gen_random_uuid(); ev bigint; result jsonb;
 begin
   if not p_dry_run then
@@ -378,8 +437,19 @@ begin
     raise exception 'these dates overlap a request you already made' using errcode = 'invalid_parameter_value';
   end if;
   bal := leave_balance_of(emp, p_plan_code);
-  at_start := (select coalesce(sum(s.days), 0) from leave_schedule(emp, p_plan_code, p_start_date) s);
-  avail := least((bal ->> 'available')::numeric, at_start);
+  -- What is free from the start date on: the lowest projected balance (pending requests counted) on the start date
+  -- or any later line up to the last day already booked, so a request cannot overdraw a later month.
+  horizon := greatest(p_end_date, (select max(r.end_date) from leave_request r where r.employment_id = emp
+                                   and r.plan_code = p_plan_code and r.status in ('submitted', 'approved')));
+  avail := (select min(x.rb) from (
+              select s.effective_date, sum(s.days) over (order by s.effective_date, case s.entry_type when 'expiry' then 0
+                       when 'grant' then 1 when 'accrual' then 1 else 2 end, s.ledger_id nulls last, s.leave_request_id
+                       rows between unbounded preceding and current row) rb,
+                     lead(s.effective_date) over (order by s.effective_date, case s.entry_type when 'expiry' then 0
+                       when 'grant' then 1 when 'accrual' then 1 else 2 end, s.ledger_id nulls last, s.leave_request_id) nxt
+              from leave_schedule(emp, p_plan_code, horizon) s) x
+            where x.effective_date >= p_start_date or x.nxt is null or x.nxt > p_start_date);
+  avail := coalesce(avail, 0);
   if avail < n then
     raise exception 'not enough leave: % days requested, % available', n, avail using errcode = 'invalid_parameter_value';
   end if;
@@ -388,7 +458,7 @@ begin
     return jsonb_build_object('dry_run', true, 'ok', true, 'days', n, 'approver_person_id', appr.assignee_person_id,
                               'approver_name', (select preferred_name from person where id = appr.assignee_person_id),
                               'fallback_reason', appr.fallback_reason,
-                              'balance_before', bal, 'available_on_start_date', at_start, 'available_after', avail - n);
+                              'balance_before', bal, 'available_from_start_date', avail, 'available_after', avail - n);
   end if;
 
   insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date)
@@ -425,7 +495,8 @@ do $$ declare f text; begin
   foreach f in array array['leave_schedule(uuid, text, date)', 'leave_accrue(date, uuid)', 'leave_balance_of(uuid, text)',
                            'leave_balance_check()', 'leave_employment_for(uuid)', 'leave_lines(date, text, uuid)',
                            'leave_projection(date, text, uuid)', 'leave_team_overlap(uuid)', 'leave_cancel(uuid, text, boolean)',
-                           'leave_submit(text, date, date, text, text, boolean, text)'] loop
+                           'leave_submit(text, date, date, text, text, boolean, text)', 'leave_submit_actor()',
+                           'leave_ledger_date_late_lines()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;

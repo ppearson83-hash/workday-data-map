@@ -183,7 +183,10 @@ def test_idempotency_key_replays_and_dry_run_writes_nothing(db):
     s, e = monday(7), monday(7) + timedelta(days=2)
     before = db.counts()
     dry = db.submit(49, s, e, dry_run=True)
-    assert dry['dry_run'] and dry['days'] == 3 and dry['available_after'] == 22
+    # HR-005: what is free is the projected balance from the start date on (seven weeks out can be next year,
+    # with its new grant and up to 5 days carried over).
+    free = 25 if s.year == date.today().year else 30
+    assert dry['dry_run'] and dry['days'] == 3 and dry['available_after'] == free - 3
     assert db.counts() == before
     key = uuid.uuid4().hex
     first = db.submit(49, s, e, key=key)

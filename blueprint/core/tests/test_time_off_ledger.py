@@ -67,6 +67,8 @@ def t():
 def test_every_balance_is_the_sum_of_its_ledger_lines(t):
     assert t.val('select count(*) from leave_balance_check()') == '0'
     assert int(t.val("select count(*) from leave_ledger where entry_type = 'grant'")) > 100
+    # Every plan line links the leave.accrued event that posted it.
+    assert t.val("select count(*) from leave_ledger l left join event_log e on e.id = l.event_id where l.entry_type = 'grant' and e.event_type is distinct from 'leave.accrued'") == '0'
     me = t.js(43, 'select leave_me();')
     assert float(me['balance']['balance']) == 25 and float(me['balance']['available']) == 25
     assert sum(float(x['days']) for x in t.lines(43, TODAY) if x['status'] == 'posted') == 25
@@ -78,7 +80,8 @@ def test_every_balance_is_the_sum_of_its_ledger_lines(t):
 def test_a_dry_run_shows_the_balance_after_and_the_approver_and_approval_writes_one_linked_line(t):
     start = monday(3)
     p = t.submit(44, start, start + datetime.timedelta(days=2), dry_run=True)
-    assert p['dry_run'] and p['days'] == 3 and float(p['available_after']) == 22
+    free = 25 if start.year == TODAY.year else 30        # next year: the new grant plus up to 5 carried over
+    assert p['dry_run'] and p['days'] == 3 and float(p['available_after']) == free - 3
     assert p['approver_person_id'] == pid(18) and p['approver_name']
     r = t.submit(44, start, start + datetime.timedelta(days=2))
     t.approve(r)
@@ -129,8 +132,9 @@ def test_the_approver_sees_overlapping_absences_in_the_team(t):
     rows = t.ok(18, f"select string_agg(leave_request_id || ' ' || status, ',') from leave_team_overlap('{a['leave_request_id']}');")
     assert rows == f"{b['leave_request_id']} approved"
     assert c['leave_request_id'] not in rows
-    r = t.as_(49, f"select * from leave_team_overlap('{a['leave_request_id']}');")    # someone in another team
-    assert r.returncode and 'no request' in r.stderr
+    for n in (49, 47):        # someone in another team; the requester (it would show them their teammates' absences)
+        r = t.as_(n, f"select * from leave_team_overlap('{a['leave_request_id']}');")
+        assert r.returncode and 'no request' in r.stderr, (n, r.stderr)
 
 
 def test_cancelling_reverses_with_a_new_line_and_never_edits_the_original(t):
@@ -154,9 +158,34 @@ def test_cancelling_reverses_with_a_new_line_and_never_edits_the_original(t):
         == 'taken -5.00,cancelled 5.00'
     assert t.val(f"select row_to_json(l)::text from leave_ledger l where leave_request_id = '{r['leave_request_id']}' and entry_type = 'taken'") == taken
     assert t.val(f"select e.event_type from leave_ledger l join event_log e on e.id = l.decision_event_id where l.entry_type = 'cancelled' and l.leave_request_id = '{r['leave_request_id']}'") == 'leave.cancelled'
+    # Leave that has started is HR's to cancel, not the requester's.
+    s2 = t.submit(53, start, start)
+    t.approve(s2)
+    t.sql(f"update leave_request set start_date = current_date - 3, end_date = current_date - 3 where id = '{s2['leave_request_id']}'")
+    r2 = t.as_(53, f"select leave_cancel('{s2['leave_request_id']}', null, false);")
+    assert r2.returncode and 'cancelled by HR' in r2.stderr
     # Cancelled dates can be requested again.
     assert t.submit(51, start, start)['ok']
     assert t.val('select count(*) from leave_balance_check()') == '0'
+
+
+def test_a_late_line_never_reaches_behind_posted_plan_lines(t):
+    # Posted grant and expiry figures are the record: a line dated before them (approved late, cancelled after the
+    # year closed) lands today, so carry-over is not worked out twice.
+    t.sql(f"""insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note)
+              values ('{emp(54)}', 'ANNUAL', 'adjustment', 2, date '{TODAY.year - 1}-12-15', 'test')""")
+    assert t.val(f"select effective_date from leave_ledger where employment_id = '{emp(54)}' and entry_type = 'adjustment'") == str(TODAY)
+    r = t.sql("update leave_plan set carryover_expiry_months = 12 where code = 'ANNUAL'", check=False)
+    assert r.returncode and 'check' in r.stderr                  # carried days expire within the year
+
+
+def test_next_years_leave_counts_next_years_grant(t):
+    y = TODAY.year + 1
+    start = datetime.date(y, 1, 11)
+    while start.weekday():
+        start += datetime.timedelta(days=1)
+    p = t.submit(55, start, start + datetime.timedelta(days=11), dry_run=True)       # 10 working days
+    assert p['ok'] and float(p['available_from_start_date']) >= 25
 
 
 def test_only_the_person_or_their_managers_see_the_lines(t):

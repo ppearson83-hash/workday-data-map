@@ -1330,3 +1330,4 @@ core,leave_plan,carryover_expiry_months,internal,"Leave plan rule, no personal d
 core,leave_plan,starts_on,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_ledger,note,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_request,cancel_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
