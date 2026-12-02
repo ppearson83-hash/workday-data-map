@@ -2,7 +2,7 @@
 // throwaway Postgres that staging/writer.py then writes out as a staging run. Targets read that run only.
 // Every id is derived from the source key, so the same extract always gives the same staging run.
 import { createHash } from 'node:crypto';
-import { getPath } from './transforms.js';
+import { getPath, cents } from './transforms.js';
 
 // A stable uuid (version 5 layout) from a namespace-like label and a source key.
 export function stableId(kind, key) {
@@ -99,7 +99,7 @@ function party(rows, { role, object, id, name }) {
   return { tables, rejects, cannot_map: [] };
 }
 
-const ORDER = ['currency', 'person', 'employment', 'party', 'external_ref'];
+const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'external_ref'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {
@@ -130,3 +130,86 @@ const roleList = v => { if (Array.isArray(v)) return v; try { const a = JSON.par
 const parties = (run, role) => (run['core.party'] || []).filter(p => roleList(p.roles).includes(role)).map(p => ({ party_number: p.party_number, name: p.name }));
 const PARTY_TABLES = ['core.party', 'core.external_ref'];
 export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES };
+
+// ---------- ledger history (INT-029): one period of posted journals into the blueprint's own ledger tables ----------
+// The blueprint ledger refuses what a ledger must refuse (a journal that does not balance, a summary or unknown
+// account, a date outside its period), so a period that stages is a period the hub itself would have accepted.
+const ACCOUNT_TYPES = { asset: 'asset', liability: 'liability', equity: 'equity', income: 'revenue', revenue: 'revenue', expense: 'expense' };
+const PINNED = '1970-01-01T00:00:00Z';
+const fixed2 = c => `${c < 0 ? '-' : ''}${Math.floor(Math.abs(c) / 100)}.${String(Math.abs(c) % 100).padStart(2, '0')}`;
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+
+// lines: the history mapping's payloads, source codes still in place ({ _line, account, postingDate, journalKey, amount, 'dim:<type>' }).
+// chart: [{ number, displayName, type }] from the chart of accounts source. period: 'YYYY-MM'.
+export function stageJournals(lines, { chart, period, currency, yearStartMonth = 1 }) {
+  const tables = { currency: [], company: [], fiscal_year: [], fiscal_period: [], ledger_account: [], journal: [], journal_line: [], external_ref: [] };
+  const rejects = {}; const reject = (code, n = 1) => { rejects[code] = (rejects[code] || 0) + n; };
+  const [py, pm] = period.split('-').map(Number);
+  const ccy = text(currency).toUpperCase();
+  if (!/^[A-Z]{3}$/.test(ccy)) { reject('no_base_currency'); return { tables, rejects, cannot_map: [], left_out: {} }; }
+  const company = stableId('company', 'source');
+  tables.currency.push({ code: ccy, name: ccy });
+  tables.company.push({ id: company, code: 'SOURCE', name: 'Source company', base_currency: ccy, valid_during: '[1970-01-01,)', created_at: PINNED });
+  // The fiscal year that holds the period, and the period itself, open so the history can post.
+  const fyYear = pm >= yearStartMonth ? py : py - 1, endMonth = yearStartMonth === 1 ? 12 : yearStartMonth - 1, endYear = yearStartMonth === 1 ? fyYear : fyYear + 1;
+  const fy = stableId('fiscal_year', String(fyYear));
+  tables.fiscal_year.push({ id: fy, company_id: company, code: `FY${endYear}`, starts_on: `${fyYear}-${String(yearStartMonth).padStart(2, '0')}-01`, ends_on: lastDay(endYear, endMonth) });
+  const fp = stableId('fiscal_period', period);
+  tables.fiscal_period.push({ id: fp, company_id: company, fiscal_year_id: fy, year: endYear, period: ((pm - yearStartMonth + 12) % 12) + 1, starts_on: `${period}-01`, ends_on: lastDay(py, pm), status: 'open' });
+  const accounts = new Map();
+  for (const a of chart || []) {
+    const number = text(a.number); if (!number || accounts.has(number)) continue;
+    const type = ACCOUNT_TYPES[text(a.type).toLowerCase()];
+    accounts.set(number, { id: stableId('ledger_account', number), type });
+    if (type) tables.ledger_account.push({ id: stableId('ledger_account', number), code: number, name: text(a.displayName) || number, account_type: type, valid_from: '1900-01-01' });
+  }
+  // Group the lines by source journal; a line with no amount is not a ledger line.
+  const journals = new Map(); let zero = 0, memos = 0;
+  for (const l of lines) {
+    const key = text(l.journalKey), c = cents(l.amount);
+    if (text(l.description)) memos++;
+    if (c === 0) { zero++; continue; }
+    if (!journals.has(key)) journals.set(key, []);
+    journals.get(key).push({ ...l, c });
+  }
+  const seenLines = new Set();
+  for (const [key, ls] of [...journals].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const dates = new Set(ls.map(l => day(l.postingDate)));
+    const bad = dates.has(undefined) || dates.has(null) ? 'bad_date'
+      : dates.size > 1 ? 'journal_with_two_dates'
+      : [...dates][0].slice(0, 7) !== period ? 'date_outside_period'
+      : ls.some(l => !accounts.has(text(l.account))) ? 'account_not_in_chart'
+      : ls.some(l => !accounts.get(text(l.account)).type) ? 'unknown_account_type'
+      : ls.reduce((t, l) => t + l.c, 0) !== 0 ? 'journal_not_balanced'
+      : ls.length < 2 ? 'journal_with_one_line'
+      : ls.some(l => !text(l._line) || seenLines.has(text(l._line))) || new Set(ls.map(l => text(l._line))).size !== ls.length ? 'duplicate_line_id' : null;
+    if (bad) { reject(bad); continue; }
+    const jid = stableId('journal', key);
+    tables.journal.push({ id: jid, company_id: company, fiscal_period_id: fp, journal_source: 'manual', accounting_date: [...dates][0], posted_at: PINNED, posted_by_type: 'integration', idempotency_key: `workday_journal:${jid}:v1` });
+    tables.external_ref.push({ system: 'workday', object: 'journal', external_id: key, internal_id: jid });
+    for (const l of ls) {
+      seenLines.add(text(l._line));
+      const dims = Object.fromEntries(Object.entries(l).filter(([k, v]) => k.startsWith('dim:') && text(v)).map(([k, v]) => [k.slice(4), text(v)]).sort(([a], [b]) => (a < b ? -1 : 1)));
+      tables.journal_line.push({ id: stableId('journal_line', text(l._line)), journal_id: jid, ledger_account_id: accounts.get(text(l.account)).id,
+        debit: fixed2(l.c > 0 ? l.c : 0), credit: fixed2(l.c < 0 ? -l.c : 0), currency: ccy, base_amount: fixed2(l.c), dimensions: JSON.stringify(dims) });
+    }
+  }
+  const cannot_map = memos ? [{ entity: 'journal_line', source_field: 'lineMemo', rows: memos, reason: 'the blueprint ledger line has no description column' }] : [];
+  return { tables, rejects, cannot_map, left_out: zero ? { zero_amount_lines: zero } : {} };
+}
+export const JOURNAL_TABLES = ['finance.journal', 'finance.journal_line', 'finance.ledger_account', 'core.external_ref'];
+
+// Staged ledger rows back into the history mapping's payload shape, source codes still in place.
+export function readJournals(run) {
+  const account = new Map((run['finance.ledger_account'] || []).map(a => [a.id, a.code]));
+  const key = new Map((run['core.external_ref'] || []).filter(x => x.system === 'workday' && x.object === 'journal').map(x => [x.internal_id, x.external_id]));
+  const journal = new Map((run['finance.journal'] || []).map(j => [j.id, j]));
+  const obj = v => { if (v && typeof v === 'object') return v; try { return JSON.parse(v || '{}') || {}; } catch { return {}; } };
+  return (run['finance.journal_line'] || []).map(l => {
+    const j = journal.get(l.journal_id) || {}, k = key.get(l.journal_id);
+    if (!k || !account.has(l.ledger_account_id) || !j.accounting_date) throw Object.assign(new Error('a staged ledger line does not join to its journal, account or source key'), { code: 'staging_readback_mismatch' });
+    const out = { account: account.get(l.ledger_account_id), postingDate: String(j.accounting_date).slice(0, 10), journalKey: k, documentNumber: k, description: '', amount: (cents(l.debit) - cents(l.credit)) / 100 };
+    for (const [t, v] of Object.entries(obj(l.dimensions))) out[`dim:${t}`] = v;
+    return out;
+  }).sort((a, b) => (a.postingDate + a.journalKey < b.postingDate + b.journalKey ? -1 : a.postingDate + a.journalKey > b.postingDate + b.journalKey ? 1 : 0));
+}

@@ -524,3 +524,51 @@ test('staging path: currencies, customers and suppliers go through the blueprint
   const stopped = await masters({ bc: bcC, wd: {} }, { ...cfg, entities: [inline('customer', custs)] }, { via: 'staging', stage, apply: true });
   assert.deepEqual([stopped.status, stopped.stopped_at, c.db.customers.length, stopped.steps[0].rejects.staging_no_party_name], ['stopped', 'customer', 0, 1]);
 });
+
+test('staging path: a period of journals goes through the blueprint ledger and comes back as the same ledger lines', async () => {
+  const { periodLines, history, loadConfig } = await import('../src/run.js');
+  const { stageJournals, readJournals, stageSql, stableId } = await import('../src/stage.js');
+  const cfg = loadConfig(); cfg.params = { company: 'c1', posted_status: 's1' };
+  const row = (id, j, date, acct, dr, cr, memo) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct, lineMemo: memo,
+    ledgerBudgetDebitAmount: { value: String(dr), currency: 'USD' }, ledgerBudgetCreditAmount: String(cr), cf_RPTLRVJournalLineCostCenterRefID: acct === '6000' ? '34000' : undefined });
+  const rows = [row('l3', 'jb', '2021-10-05', '6000', 10.1, 0, 'pay'), row('l4', 'jb', '2021-10-05', '2000', 0, 10.1), row('l5', 'jb', '2021-10-05', '2000', 0, 0), row('l1', 'ja', '2021-10-09', '6000', 5, 0), row('l2', 'ja', '2021-10-09', '2000', 0, 5)];
+  const wd = { wql: async () => rows };
+  const chart = [{ number: '6000', displayName: 'Salaries', type: 'Expense' }, { number: '2000', displayName: "Payables 'AP'", type: 'Liability' }, { number: '9000', displayName: 'Odd', type: 'Statistical' }];
+  // The hand-over without the database: the staged tables in the shape the staging run returns them.
+  const stage = (payloads, opt) => { const s = stageJournals(payloads, opt); return { lines: Object.keys(s.rejects).length ? [] : readJournals({ 'finance.journal': s.tables.journal, 'finance.journal_line': s.tables.journal_line.map(l => ({ ...l, debit: `${l.debit}00`, credit: `${l.credit}00` })), 'finance.ledger_account': s.tables.ledger_account, 'core.external_ref': s.tables.external_ref }), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, left_out: s.left_out, tables: {} } }; };
+  const staging = { stage, chart, currency: 'USD', yearStartMonth: 1, runId: 't' };
+  const direct = await periodLines(wd, cfg, '2021-10');
+  const staged = await periodLines(wd, cfg, '2021-10', {}, staging);
+  assert.equal(staged.rejects.length, 0);
+  // Same accounts, dates, document numbers, dimensions and amounts; the memo has no blueprint column and is reported.
+  const shape = ls => shapeLines(ls, { grain: 'journal', period: '2021-10' }).map(l => [l.documentNumber, l.externalDocumentNumber, l.postingDate, l.account, l.amountCents, l.dimensions]);
+  assert.deepEqual(shape(staged.lines), shape(direct.lines));
+  assert.equal(shape(staged.lines).length, 4);
+  assert.deepEqual(staged.staged.cannot_map.map(c => [c.source_field, c.rows]), [['lineMemo', 1]]);
+  assert.deepEqual(staged.staged.left_out, { zero_amount_lines: 1 });
+  // What is staged: stable ids, one debit or credit per line, the source key kept, nothing dated by the clock.
+  const payloads = rows.map(r => ({ _line: r.workdayID, account: r.cf_RPTLRVJournalLineLedgerAccountID, postingDate: r.accountingDate, journalKey: r.journal.id, amount: Number(r.ledgerBudgetDebitAmount.value) - Number(r.ledgerBudgetCreditAmount), 'dim:cost_center': r.cf_RPTLRVJournalLineCostCenterRefID }));
+  const s = stageJournals(payloads, { chart, period: '2021-10', currency: 'usd' });
+  assert.deepEqual(stageJournals(structuredClone(payloads).reverse(), { chart, period: '2021-10', currency: 'usd' }).tables.journal, s.tables.journal);
+  assert.deepEqual(s.tables.journal.map(j => [j.id, j.accounting_date, j.posted_at]), [[stableId('journal', 'ja'), '2021-10-09', '1970-01-01T00:00:00Z'], [stableId('journal', 'jb'), '2021-10-05', '1970-01-01T00:00:00Z']]);
+  assert.deepEqual(s.tables.journal_line.find(l => l.id === stableId('journal_line', 'l3')), { id: stableId('journal_line', 'l3'), journal_id: stableId('journal', 'jb'), ledger_account_id: stableId('ledger_account', '6000'), debit: '10.10', credit: '0.00', currency: 'USD', base_amount: '10.10', dimensions: '{"cost_center":"34000"}' });
+  assert.deepEqual(s.tables.fiscal_period.map(p => [p.year, p.period, p.starts_on, p.ends_on]), [[2021, 10, '2021-10-01', '2021-10-31']]);
+  assert.deepEqual(s.tables.ledger_account.map(a => [a.code, a.account_type]), [['6000', 'expense'], ['2000', 'liability']]);
+  const sql = stageSql(s.tables);
+  assert.ok(sql.indexOf('insert into "ledger_account"') < sql.indexOf('insert into "journal"') && sql.indexOf('insert into "journal"') < sql.indexOf('insert into "journal_line"'));
+  assert.match(sql, /'Payables ''AP'''/);
+  // What the ledger would refuse is refused before the build, one count per journal.
+  const j = (key, ls) => ls.map(([id, account, postingDate, amount]) => ({ _line: id, account, postingDate, journalKey: key, amount }));
+  const bad = [...j('unbal', [['a1', '6000', '2021-10-01', 5], ['a2', '2000', '2021-10-01', -4]]), ...j('nochart', [['b1', '7777', '2021-10-01', 5], ['b2', '2000', '2021-10-01', -5]]),
+    ...j('type', [['c1', '9000', '2021-10-01', 5], ['c2', '2000', '2021-10-01', -5]]), ...j('late', [['d1', '6000', '2021-11-01', 5], ['d2', '2000', '2021-11-01', -5]]),
+    ...j('twodates', [['e1', '6000', '2021-10-01', 5], ['e2', '2000', '2021-10-02', -5]]), ...j('baddate', [['f1', '6000', '2021-10-01x', 5], ['f2', '2000', '2021-10-01x', -5]]),
+    ...j('dupline', [['g1', '6000', '2021-10-01', 5], ['g1', '2000', '2021-10-01', -5]]), ...j('fine', [['h1', '6000', '2021-10-01', 5], ['h2', '2000', '2021-10-01', -5]])];
+  const refused = stageJournals(bad, { chart, period: '2021-10', currency: 'USD' });
+  assert.deepEqual(refused.rejects, { bad_date: 1, duplicate_line_id: 1, date_outside_period: 1, account_not_in_chart: 1, journal_with_two_dates: 1, unknown_account_type: 1, journal_not_balanced: 1 });
+  assert.equal(refused.tables.journal.length, 1);
+  assert.deepEqual(stageJournals(payloads, { chart, period: '2021-10', currency: '' }).rejects, { no_base_currency: 1 });
+  // A refused journal stops the period on the staged route, with only a code in the report.
+  const stopped = await periodLines({ wql: async () => [row('x1', 'jx', '2021-10-05', '6000', 3, 0), row('x2', 'jx', '2021-10-05', '2000', 0, 2)] }, cfg, '2021-10', {}, staging);
+  assert.deepEqual([stopped.lines.length, stopped.rejects.map(r => r.code)], [0, ['staging_journal_not_balanced']]);
+  await assert.rejects(history({ bc: { useCompany: async () => {} }, wd }, cfg, { via: 'stagin' }), e => e.code === 'unknown_route');
+});
