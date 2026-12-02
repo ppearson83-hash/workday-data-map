@@ -1,0 +1,333 @@
+area,bp_id,bp_name,initiating_groups,approving_groups,both_groups,conflict,bp_source,initiate_source,approve_source,money_event,assessment_checks,note
+Finance,account_certification_event,Account Certification Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_adjustment_event,Accounting Adjustment Event,Accountant | Accounting Manager,Accountant | Controller,Accountant,yes,"docs, tenant",docs,inferred,no,,
+Finance,accounting_center_batch_initiation_event,Accounting Center Batch Initiation Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_cancel_batch_event,Accounting Center Cancel Batch Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_detailed_accounting_event,Accounting Center Detailed Accounting Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_detailed_journal_approval_event,Accounting Center Detailed Journal Approval Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_detailed_journal_batch_initiation_event,Accounting Center Detailed Journal Batch Initiation Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_enrichment_event,Accounting Center Enrichment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_center_summarization_event,Accounting Center Summarization Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_journal_event,Accounting Journal Event,Accountant | Accounting Manager | Finance Administrator,Accountant | Accounting Manager | Controller,Accountant | Accounting Manager,yes,"docs, tenant",docs,docs,yes,CTL-BP-04a CTL-BP-04b,
+Finance,accounting_journal_intercompany_event,Accounting Journal Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_journal_unpost_intercompany_event,Accounting Journal Unpost Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,accounting_journal_unpost_reverse_event,Accounting Journal Unpost Reverse Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,ad_hoc_bank_transaction_event,Ad Hoc Bank Transaction Event,Cash Manager | Accountant,Controller,,no,"docs, tenant",docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,ad_hoc_bank_transaction_intercompany_event,Ad Hoc Bank Transaction Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,ad_hoc_bank_transaction_template_event,Ad Hoc Bank Transaction Template Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,ad_hoc_payment_event,Ad Hoc Payment Event,Accounts Payable Settlement Specialist,Controller,,no,docs,docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,ad_hoc_payment_intercompany_event,Ad Hoc Payment Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,ad_hoc_payment_template_event,Ad Hoc Payment Template Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,advanced_ship_notice_event,Advanced Ship Notice Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,allocation_finalize_event,Allocation Finalize Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,allocation_finalize_intercompany_event,Allocation Finalize Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,allocation_plan_event,Allocation Plan Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,allocation_plan_reprocess_event,Allocation Plan Reprocess Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,allocation_run,Allocation Run,Accountant | Accounting Manager,,,no_approval,"docs, tenant",docs,,no,,
+Finance,allocation_run_intercompany_event,Allocation Run Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,alternate_supplier_contract_event,Alternate Supplier Contract Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_adjust_in_service_date_event,Asset Adjust In Service Date Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_adjustment_event,Asset Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_assign_accounting_event,Asset Assign Accounting Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_cost_adjustment_event,Asset Cost Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_cost_adjustment_impairment,Asset Cost Adjustment / Impairment,Asset Accountant,Controller,,no,docs,docs,inferred,no,,
+Finance,asset_disposal_event,Asset Disposal Event,Asset Accountant,Controller,,no,docs,docs,inferred,no,,
+Finance,asset_impairment_event,Asset Impairment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_intercompany_transfer_in_event,Asset Intercompany Transfer In Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_intercompany_transfer_out_event,Asset Intercompany Transfer Out Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_issue_event,Asset Issue Event,Asset Specialist,Controller,,no,docs,docs,inferred,no,,
+Finance,asset_reclassification_event,Asset Reclassification Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_registration_event,Asset Registration Event,Asset Accountant | Asset Specialist,Controller,,no,"docs, tenant",docs,inferred,no,,
+Finance,asset_reinstatement_event,Asset Reinstatement Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_removal_event,Asset Removal Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_removal_retire,Asset Removal / Retire,Asset Accountant,Controller,,no,docs,docs,inferred,no,,
+Finance,asset_share_event,Asset Share Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,asset_transfer_event,Asset Transfer Event,Asset Accountant,Controller,,no,docs,docs,inferred,no,,
+Finance,asset_useful_life_update_event,Asset Useful Life Update Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,assign_plan_as_baseline_event,Assign Plan As Baseline Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,average_daily_balance_event,Average Daily Balance Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,award_amendment_event,Award Amendment Event,Award Contract Owner | Grant Manager,,,no_approval,docs,docs,,no,,
+Finance,award_billing,Award Billing (Grant Billing),Grant Billing Specialist,,,no_approval,docs,docs,,no,,
+Finance,award_billing_schedule_event,Award Billing Schedule Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,award_closeout_event,Award Closeout Event,Grant Manager,,,no_approval,docs,docs,,no,,
+Finance,award_costing_indirect_cost_run,Award Costing / Indirect Cost Run,Grants Accountant,,,no_approval,docs,docs,,no,,
+Finance,award_event,Award Event,Award Contract Owner | Grant Manager | Grants Accountant,Award Contract Owner,Award Contract Owner,yes,docs,docs,docs,no,,
+Finance,award_proposal_event,Award Proposal Event,Grant Manager | Principal Investigator,,,no_approval,docs,docs,,no,,
+Finance,backorder_event,Backorder Event,Buyer,,,no_approval,"docs, tenant",docs,,no,,
+Finance,bad_debt_write_off_event,Bad Debt Write off Event,Collector | Accounts Receivable Specialist,Customer Payment Specialist,,no,docs,docs,inferred,no,,
+Finance,bad_debt_writeoff_event,Bad Debt Writeoff Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,bank_account_event,Bank Account Event,Treasurer | Finance Administrator,Controller,,no,docs,docs,inferred,no,,
+Finance,bank_account_signatories_event,Bank Account Signatories Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,bank_account_transfer_event,Bank Account Transfer Event,Cash Manager | Treasurer,Controller,,no,docs,docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,bank_account_transfer_for_settlement_event,Bank Account Transfer for Settlement Event,Cash Manager | Settlement Specialist,Settlement Specialist | Controller,Settlement Specialist,yes,docs,docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,bank_account_transfer_for_settlement_intercompany_event,Bank Account Transfer for Settlement Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,bank_account_transfer_for_settlement_template_event,Bank Account Transfer for Settlement Template Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,bank_account_transfer_intercompany_event,Bank Account Transfer Intercompany Event,Cash Manager | Treasurer,Controller,,no,docs,docs,inferred,no,,
+Finance,bank_account_transfer_template_event,Bank Account Transfer Template Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,bank_reconciliation,Bank Reconciliation,Cash Manager | Accountant,,,no_approval,docs,docs,,no,,
+Finance,bank_statement_event,Bank Statement Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,bank_statement_load,Bank Statement Load,Cash Manager | Finance Integration Administrator,,,no_approval,docs,docs,,no,,
+Finance,billing_schedule_amendment_event,Billing Schedule Amendment Event,Customer Billing Specialist,Customer Billing Specialist,Customer Billing Specialist,yes,docs,docs,inferred,no,,
+Finance,billing_schedule_event,Billing Schedule Event,Customer Billing Specialist | Grant Billing Specialist,Customer Billing Specialist,Customer Billing Specialist,yes,docs,docs,inferred,no,,
+Finance,budget_amendment_event,Budget Amendment Event,Budget Analyst | Budget Manager,Controller,,no,"docs, tenant",docs,inferred,no,,
+Finance,budgetary_roll_forward_close_event,Budgetary Roll Forward Close Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,carve_in_carve_out_or_foreign_currency_adjustment_journal_event,Carve In Carve Out or Foreign Currency Adjustment Journal Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_balance_check_event,Cash Balance Check Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_basis_accounting_event,Cash Basis Accounting Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_forecast_event_2_0,Cash Forecast Event 2.0,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_forecast_intercompany_event_2_0,Cash Forecast Intercompany Event 2.0,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_forecast_report_event,Cash Forecast Report Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,cash_sale_event,Cash Sale Event,Customer Payment Specialist,Customer Payment Specialist | Customer Deposit Specialist | Controller,Customer Payment Specialist,yes,"docs, tenant",docs,inferred,no,,
+Finance,cash_sale_intercompany_event,Cash Sale Intercompany Event,Customer Payment Specialist | Accountant,Customer Payment Specialist,Customer Payment Specialist,yes,"docs, tenant",docs,inferred,no,,
+Finance,catalog_load,Catalog Load,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,change_order,Change Order,Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,no,,
+Finance,change_purchase_item_spend_category_request,Change Purchase Item Spend Category Request,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,check_budget,Check Budget (Financial),Budget Manager,,,no_approval,"docs, tenant",docs,,no,,
+Finance,company_accounting_details_update,Company Accounting Details Update,Finance Administrator,,,no_approval,docs,docs,,no,,
+Finance,consolidated_invoice_email_event,Consolidated Invoice Email Event,Customer Billing Specialist,,,no_approval,"docs, tenant",docs,,no,,
+Finance,consolidation,Consolidation (Translate & Consolidate),Controller | Accounting Manager,,,no_approval,docs,docs,,no,,
+Finance,consolidation_data_journal_creation_event,Consolidation Data Journal Creation Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,contract_rate_sheet_event,Contract Rate Sheet Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,convert_opportunity_project_to_project,Convert Opportunity Project to Project,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,create_change_order_from_contingent_worker_contract,Create Change Order From Contingent Worker Contract,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,create_project,Project Event,Project Manager | Project Accountant,,,no_approval,docs,docs,,no,,
+Finance,create_project_hierarchy,Create Project Hierarchy,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,create_purchase_order_from_contingent_worker_contract,Create Purchase Order From Contingent Worker Contract,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,create_supplier_contract_schedule_installments_for_receipt,Create Supplier Contract Schedule Installments For Receipt,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,credit_card_transaction_load,Credit Card Transaction Load,Expense Analyst | Finance Integration Administrator,,,no_approval,docs,docs,,no,,
+Finance,cta_run_event,Cta Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_banking_change_event,Customer Banking Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_contract_alternate_event,Customer Contract Alternate Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_contract_amendment_event,Customer Contract Amendment Event,Customer Contract Specialist,Customer Billing Specialist,,no,docs,docs,inferred,no,,
+Finance,customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_contract_event,Customer Contract Event,Customer Contract Specialist | Revenue Accountant,Customer Billing Specialist,,no,docs,docs,inferred,no,,
+Finance,customer_credit_change_event,Customer Credit Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_deposit_event,Customer Deposit Event,Customer Deposit Specialist,Customer Payment Specialist | Customer Deposit Specialist | Controller,Customer Deposit Specialist,yes,"docs, tenant",docs,inferred,no,,
+Finance,customer_dispute_collection_case,Customer Dispute / Collection Case,Collector,,,no_approval,docs,docs,,no,,
+Finance,customer_event,Customer Event,Customer Billing Specialist | Accounts Receivable Specialist,Customer Payment Specialist,,no,docs,docs,inferred,no,,
+Finance,customer_invoice_email_event,Customer Invoice Email Event,Customer Billing Specialist,,,no_approval,"docs, tenant",docs,,no,,
+Finance,customer_invoice_event,Customer Invoice Adjustment Event,Accounts Receivable Specialist | Customer Billing Specialist,Customer Payment Specialist,,no,docs,docs,inferred,no,,
+Finance,customer_invoice_intercompany_event,Customer Invoice Intercompany Event,Accounts Receivable Specialist | Customer Billing Specialist | Accountant,Customer Payment Specialist,,no,"docs, tenant",docs,inferred,no,,
+Finance,customer_invoice_maintenance_event,Customer Invoice Maintenance Event,Accounts Receivable Specialist | Customer Billing Specialist,Customer Payment Specialist,,no,"docs, tenant",docs,inferred,no,,
+Finance,customer_invoice_proposal_event,Customer Invoice Proposal Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_overpayment_event,Customer Overpayment Event,Customer Payment Specialist,Customer Payment Specialist | Customer Deposit Specialist | Controller,Customer Payment Specialist,yes,"docs, tenant",docs,inferred,no,,
+Finance,customer_payment_application_event,Customer Payment Application Event,Customer Payment Specialist,Customer Payment Specialist | Customer Deposit Specialist | Controller,Customer Payment Specialist,yes,"docs, tenant",docs,inferred,no,,
+Finance,customer_payment_change_event,Customer Payment Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_payment_event,Customer Payment Event,Customer Payment Specialist | Cash Manager,Customer Payment Specialist | Customer Deposit Specialist | Controller,Customer Payment Specialist,yes,docs,docs,inferred,no,,
+Finance,customer_refund_document_event,Customer Refund Document Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,customer_refund_event,Customer Refund Event,Accounts Receivable Specialist,Customer Payment Specialist | Customer Deposit Specialist | Controller,,no,"docs, tenant",docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,customer_request_event,Customer Request Event,Accounts Receivable Specialist | Customer Billing Specialist,Customer Payment Specialist,,no,docs,docs,inferred,no,,
+Finance,customer_statement_event,Customer Statement Event,Collector | Accounts Receivable Specialist,,,no_approval,"docs, tenant",docs,,no,,
+Finance,customer_summary_change_event,Customer Summary Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,depreciate_assets,Depreciate Assets (Depreciation Run),Asset Accountant,,,no_approval,docs,docs,,no,,
+Finance,direct_intercompany_netting_transaction_group_event,Direct Intercompany Netting Transaction Group Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,dock_logging_manifest_event,Dock Logging Manifest Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,dunning_letter_email_event,Dunning Letter Email Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,edit_project,Edit Project,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,equity_pickup_event,Equity Pickup Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,escheatment_item_event,Escheatment Item Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,expense_report_event,Expense Report Event,Employee as Self-Service | Expense Partner | Expense Analyst,Manager | Cost Center Manager | Expense Partner | Department Head | Project Manager | HR Partner,Expense Partner,yes,"docs, tenant",docs,docs,yes,CTL-BP-04a CTL-BP-04b,
+Finance,expense_report_intercompany_event,Expense Report Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,express_settlement_run_event,Express Settlement Run Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,form_1099_adjustment,Form 1099 Adjustment,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,form_1099_electronic_filing_run_event,Form 1099 Electronic Filing Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,funding_source_reclassification_event,Funding Source Reclassification Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,goods_delivery_event,Goods Delivery Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,goods_delivery_group,Goods Delivery Group,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,goods_delivery_run,Goods Delivery Run,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,grant_event,Grant Event,Grant Manager,,,no_approval,docs,docs,,no,,
+Finance,intercompany_customer_contract_event,Intercompany Customer Contract Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,interest_and_late_fee_event,Interest And Late Fee Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,internal_service_delivery_event,Internal Service Delivery Event,Internal Service Provider Specialist,Buyer | Supplier Contract Specialist | Services Coordinator,,no,"docs, tenant",docs,inferred,no,,
+Finance,internal_service_delivery_intercompany_event,Internal Service Delivery Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,intraday_bank_statement_event,Intraday Bank Statement Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_adjustment_event,Inventory Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_change_base_uom_request,Inventory Change Base UOM Request,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_cost_adjustment_event,Inventory Cost Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_count_event,Inventory Count Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_label_event,Inventory Label Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_move_event,Inventory Move Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_par_count_event,Inventory Par Count Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_par_removal,Inventory Par Removal,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_pick_list_event,Inventory Pick List Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_put_away_adjustment_event,Inventory Put-Away Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_put_away_event,Inventory Put-Away Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_quick_issue_event,Inventory Quick Issue Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_receipt_put_away_event,Inventory Receipt Put-Away Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_return_event,Inventory Return Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_return_to_supplier_event,Inventory Return to Supplier Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_shipment_event,Inventory Shipment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_stock_request_event,Inventory Stock Request Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,inventory_stock_request_work_area_event,Inventory Stock Request Work Area Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,ledger_account_event,Ledger Account Event,Finance Administrator,Accountant | Controller,,no,docs,docs,inferred,no,,
+Finance,mass_change_worker_on_procurement_document,Mass Change Worker On Procurement Document,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,mass_maintain_purchase_items_request,Mass Maintain Purchase Items Request,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,miscellaneous_payment_request_event,Miscellaneous Payment Request Event,Accounts Payable Operations Lead | Employee as Self-Service,Controller,,no,docs,docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,netting_transaction_event,Netting Transaction Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,new_hire_provisioning,New Hire Provisioning,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,new_purchase_items_request,New Purchase Items Request,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,noncontrolling_interest_group_run_event,Noncontrolling Interest Group Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,noncontrolling_interest_run_event,Noncontrolling Interest Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,opportunity_event,Opportunity Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,order_from_supplier_connection_event,Order-From Supplier Connection Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,outsourced_payment_release_event,Outsourced Payment Release Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,payment_election_enrollment_event,Payment Election Enrollment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,payment_printing_event,Payment Printing Event,Settlement Specialist,Settlement Specialist | Controller,Settlement Specialist,yes,docs,docs,inferred,no,CTL-SEC-01,
+Finance,payment_release_event,Payment Release Event,Settlement Specialist | Treasurer,Settlement Specialist | Controller,Settlement Specialist,yes,docs,docs,inferred,yes,CTL-SEC-01 CTL-BP-04a CTL-BP-04b,
+Finance,payment_return_event,Payment Return Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,payment_return_statement_event,Payment Return Statement Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,payment_stop_void,Payment Stop / Void,Settlement Specialist,,,no_approval,docs,docs,,no,CTL-SEC-01,
+Finance,percent_complete_project_event,Percent Complete Project Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,period_close_event,Period Close Event,Accounting Manager | Controller,Controller,Controller,yes,docs,docs,inferred,no,,
+Finance,period_close_notification_event,Period Close Notification Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,plan_event,Plan Event,Budget Analyst | Budget Manager,Controller,,no,"docs, tenant",docs,inferred,no,,
+Finance,planning_event,Planning Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,position_budget_event,Position Budget Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,position_budget_group,Position Budget Group,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,prenote_run_event,Prenote Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,prepaid_spend_amortization_event,Prepaid Spend Amortization Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,prepaid_spend_amortization_schedule_event,Prepaid Spend Amortization Schedule Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,print_checks_task,Print Checks Task,Settlement Specialist,Settlement Specialist | Controller,Settlement Specialist,yes,docs,docs,inferred,no,CTL-SEC-01,
+Finance,procurement_card_transaction_verification_event,Procurement Card Transaction Verification Event,Procurement Card Holder | Procurement Card Administrator,,,no_approval,"docs, tenant",docs,,yes,CTL-BP-04a CTL-BP-04b,
+Finance,procurement_card_transaction_verification_intercompany_event,Procurement Card Transaction Verification Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,procurement_document_mass_action_event,Procurement Document Mass Action Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,procurement_roll_forward,Procurement Roll Forward,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,project_budget_event,Project Budget Event,Project Manager | Project Accountant,,,no_approval,docs,docs,,no,,
+Finance,project_resource_plan_line,Project Resource Plan Line,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,project_transaction_adjustment_event,Project Transaction Adjustment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,prospective_supplier_request_event,Prospective Supplier Request Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,purchase_item_event,Purchase Item Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,purchase_order_acknowledgement_event,Purchase Order Acknowledgement Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,purchase_order_acknowledgment_event,Purchase Order Acknowledgment Event,Buyer,,,no_approval,docs,docs,,no,,
+Finance,purchase_order_event,Purchase Order Event,Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,purchase_order_intercompany_event,Purchase Order Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,purchase_order_issue_event,Purchase Order Issue Event,Buyer,,,no_approval,"docs, tenant",docs,,no,,
+Finance,purchase_order_xml_issue,Purchase Order XML Issue,Buyer,,,no_approval,"docs, tenant",docs,,no,,
+Finance,quick_issue,Quick Issue,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,recall_event,Recall Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,recall_reaction,Recall Reaction,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,recall_response_event,Recall Response Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,receipt,Receipt,Receiver | Employee as Self-Service | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,no,,
+Finance,receipt_accrual_event,Receipt Accrual Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,receipt_adjustment,Receipt Adjustment,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,receivable_repayment_event,Receivable Repayment Event,Expense Partner,,,no_approval,docs,docs,,no,,
+Finance,recognize_revenue,Recognize Revenue (Revenue Recognition Run),Revenue Accountant,,,no_approval,docs,docs,,no,,
+Finance,reconciliation_period_event,Reconciliation Period Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,record_intercompany_receipt_event,Record Intercompany Receipt Event,Accountant | Settlement Specialist,Accountant | Controller,Accountant,yes,"docs, tenant",docs,inferred,no,,
+Finance,recurring_journal_generation,Recurring Journal Generation,Accountant | Accounting Manager,,,no_approval,docs,docs,,no,,
+Finance,recurring_journal_template_event,Recurring Journal Template Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,recurring_supplier_invoice,Recurring Supplier Invoice,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,remit_to_supplier_connection_event,Remit-To Supplier Connection Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,remittance_release_event,Remittance Release Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,reopen_procurement_documents_event,Reopen Procurement Documents Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,request_for_quote_award_event,Request For Quote Award Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,request_for_quote_event,Request for Quote Event,Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,no,,
+Finance,request_for_quote_response_event,Request For Quote Response Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,requisition_change_event,Requisition Change Event,Employee as Self-Service | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,docs,docs,inferred,no,,
+Finance,requisition_event,Requisition Event,Employee as Self-Service | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,yes,CTL-BP-04a CTL-BP-04b,
+Finance,requisition_intercompany_event,Requisition Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,requisition_sourcing_event,Requisition Sourcing Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,return_to_supplier,Return to Supplier,Receiver | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Buyer,yes,"docs, tenant",docs,inferred,no,,
+Finance,revaluation_run_event,Revaluation Run Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,revenue_recognition_installment_event,Revenue Recognition Installment Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,revenue_recognition_schedule_event,Revenue Recognition Schedule Event,Revenue Accountant,,,no_approval,docs,docs,,no,,
+Finance,review_bank_statement_line,Review Bank Statement Line,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,review_credit_card_transaction_event,Review Credit Card Transaction Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,review_payment_acknowledgement,Review Payment Acknowledgement,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,settlement_run_cancel_event,Settlement Run Cancel Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,settlement_run_event,Settlement Run Event,Settlement Specialist | Accounts Payable Settlement Specialist,Settlement Specialist | Controller,Settlement Specialist,yes,docs,docs,inferred,yes,CTL-SEC-01 CTL-BP-04a CTL-BP-04b,
+Finance,source_from_storage_event,Source From Storage Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,spend_authorization_event,Spend Authorization Event,Employee as Self-Service | Expense Partner,,,no_approval,"docs, tenant",docs,,yes,CTL-BP-04a CTL-BP-04b,
+Finance,spend_authorization_mass_close_event,Spend Authorization Mass Close Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,stop_item_event,Stop Item Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_accounts_match_event,Supplier Accounts Match Event,Accounts Payable Operations Lead | Buyer,,,no_approval,"docs, tenant",docs,,no,CTL-SEC-01,
+Finance,supplier_accounts_match_exception_override_event,Supplier Accounts Match Exception Override Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_alternate_name_change_event,Supplier Alternate Name Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_change_event,Supplier Change Event,Supplier Administrator,Supplier Administrator,Supplier Administrator,yes,docs,docs,inferred,no,,
+Finance,supplier_classification_change_event,Supplier Classification Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_contact_info_change_event,Supplier Contact Info Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_contract_amendment_event,Supplier Contract Amendment Event,Supplier Contract Specialist | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Supplier Contract Specialist | Buyer,yes,docs,docs,inferred,no,,
+Finance,supplier_contract_event,Supplier Contract Event,Supplier Contract Specialist | Buyer,Buyer | Supplier Contract Specialist | Services Coordinator,Supplier Contract Specialist | Buyer,yes,docs,docs,inferred,no,,
+Finance,supplier_contract_invoice_schedule_event,Supplier Contract Invoice Schedule Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_contract_purchase_order_schedule_event,Supplier Contract Purchase Order Schedule Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_event,Supplier Event,Supplier Administrator,Supplier Administrator,Supplier Administrator,yes,docs,docs,inferred,no,,
+Finance,supplier_invoice_adjustment_event,Supplier Invoice Adjustment Event,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead,,,no_approval,docs,docs,,no,CTL-SEC-01,
+Finance,supplier_invoice_event,Supplier Invoice Event,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead | Accounts Payable Specialist,Supplier Invoice Designated Approver,,no,"docs, tenant",docs,docs,yes,CTL-SEC-01 CTL-BP-04a CTL-BP-04b,
+Finance,supplier_invoice_hold_allow_payment,Supplier Invoice Hold/Allow Payment,Accounts Payable Data Entry Specialist | Accounts Payable Operations Lead,,,no_approval,docs,docs,,no,CTL-SEC-01,
+Finance,supplier_invoice_intercompany_event,Supplier Invoice Intercompany Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_invoice_request_event,Supplier Invoice Request Event,Employee as Self-Service | Accounts Payable Data Entry Specialist,,,no_approval,"docs, tenant",docs,,no,,
+Finance,supplier_lease_contract_cancellation_event,Supplier Lease Contract Cancellation Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,supplier_refund_event,Supplier Refund Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,supplier_request_event,Supplier Request Event,Employee as Self-Service | Buyer,Supplier Administrator,,no,docs,docs,inferred,no,,
+Finance,supplier_settlement_bank_account_change_event,Supplier Settlement Bank Account Change Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,tax_declaration_event,Tax Declaration Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,tax_declaration_netting_transaction_event,Tax Declaration Netting Transaction Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,transaction_match_write_off_event,Transaction Match Write Off Event,,,,unknown,tenant,,,yes,CTL-BP-04a CTL-BP-04b,no group names in the KB
+Finance,update_supplier_items_event,Update Supplier Items Event,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,verify_capital_project_expense,Verify Capital Project Expense,,,,unknown,tenant,,,no,,no group names in the KB
+Finance,verify_project_labor_cost_summarization,Verify Project Labor Cost Summarization,,,,unknown,tenant,,,no,,no group names in the KB
+HR,add_additional_job,Add Additional Job,HR Partner | Manager | HR Administrator,Manager | HR Partner | Compensation Partner,HR Partner | Manager,yes,docs,docs,docs,no,,confidence medium
+HR,assign_pay_group,Assign Pay Group,Payroll Partner | HR Partner | Payroll Administrator,Payroll Partner,Payroll Partner,yes,docs,docs,docs,no,,confidence medium
+HR,benefit_change,Benefit Change (Benefit Event),Employee As Self | Benefits Partner | HR Partner,Benefits Partner,Benefits Partner,yes,docs,docs,docs,no,,confidence medium
+HR,change_contact_information,Change Contact Information,Employee As Self | HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,change_job,Change Job,Manager | HR Partner | HR Administrator,Manager | HR Partner | Compensation Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,change_legal_name,Change Legal Name,Employee As Self | HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,change_organization_assignments_for_worker,Change Organization Assignments for Worker,HR Partner | HR Administrator,HR Partner | Finance/Cost Center Manager,HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,change_personal_information,Change Personal Information,Employee As Self | HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,change_preferred_name,Change Preferred Name,Employee As Self | HR Partner,,,no_approval,docs,docs,,no,,confidence high
+HR,close_position,Close Position,HR Partner | Manager | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,compensation_review,Compensation Review,Compensation Administrator,Manager | Compensation Partner | Compensation Administrator,Compensation Administrator,yes,docs,docs,docs,no,,confidence medium
+HR,contract_contingent_worker,Contract Contingent Worker,HR Partner | Manager | HR Administrator,Manager | HR Partner,HR Partner | Manager,yes,docs,docs,docs,no,,confidence medium
+HR,correct_time_off,Correct Time Off,Employee As Self | Manager | Absence Partner,Manager,Manager,yes,docs,docs,docs,no,,confidence medium
+HR,create_job_requisition,Create Job Requisition,Manager | Recruiter | HR Partner,Manager | HR Partner | Finance/Budget Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,create_position,Create Position,Manager | HR Partner | HR Administrator,Manager | HR Partner | Finance/Budget Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,edit_government_ids,Edit Government IDs,HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,edit_position_restrictions,Edit Position Restrictions,HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,edit_worker_additional_data,Edit Worker Additional Data,HR Partner | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,end_additional_job,End Additional Job,HR Partner | Manager | HR Administrator,HR Partner,HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,end_contingent_worker_contract,End Contingent Worker Contract,Manager | HR Partner | HR Administrator,Manager | HR Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,hire,Hire,HR Partner | Recruiter | HR Administrator,Manager | HR Partner | Compensation Partner | Payroll Administrator,HR Partner,yes,docs,docs,docs,no,,confidence high
+HR,job_application,Job Application,Recruiter | Candidate | Employee As Self,Recruiter | Manager,Recruiter,yes,docs,docs,docs,no,,confidence medium
+HR,manage_goals,Manage Goals,Employee As Self | Manager,Manager,Manager,yes,docs,docs,docs,no,,confidence medium
+HR,mass_operation_management,Mass Operation Management,HR Administrator | HR Partner,HR Partner,HR Partner,yes,docs,inferred,inferred,no,,confidence low
+HR,offboarding,Offboarding,,,,unknown,docs,,,no,,confidence medium
+HR,offer,Offer,Recruiter,Manager | Compensation Partner | HR Partner,,no,docs,docs,docs,no,,confidence medium
+HR,onboarding,Onboarding,,HR Partner,,no,docs,,docs,no,,confidence high
+HR,open_enrollment_event,Open Enrollment Event,Benefits Administrator,Benefits Partner,,no,docs,docs,docs,no,,confidence medium
+HR,payroll_input,Payroll Input,Payroll Partner | Payroll Administrator,Payroll Partner,Payroll Partner,yes,docs,docs,docs,no,,confidence medium
+HR,performance_review,Performance Review (Employee Review),Manager | Talent Administrator | HR Partner,Manager | HR Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence medium
+HR,place_worker_on_leave,Place Worker on Leave,Employee As Self | Manager | Absence Partner,Manager | Absence Partner | HR Partner,Manager | Absence Partner,yes,docs,docs,docs,no,,confidence medium
+HR,propose_compensation_change,Propose Compensation Change,,Compensation Partner | Manager,,no,docs,,docs,no,,confidence high
+HR,propose_compensation_hire,Propose Compensation Hire,,Compensation Partner | Manager,,no,docs,,docs,no,,confidence high
+HR,reorganization,Reorganization / Assign Superior,HR Partner | HR Administrator | Organization Administrator,HR Partner,HR Partner,yes,docs,inferred,inferred,no,,confidence low
+HR,request_compensation_change,Request Compensation Change,Manager | HR Partner | Compensation Partner,Manager | Compensation Partner | HR Partner,Manager | HR Partner | Compensation Partner,yes,docs,docs,docs,no,,confidence high
+HR,request_on_demand_payment,Request On-Demand Payment,Payroll Partner | Payroll Administrator | Manager,Payroll Partner,Payroll Partner,yes,docs,inferred,inferred,no,,confidence low
+HR,request_one_time_payment,Request One-Time Payment,Manager | HR Partner | Compensation Partner,Manager | Compensation Partner,Manager | Compensation Partner,yes,docs,docs,docs,no,,confidence high
+HR,request_time_off,Request Time Off,Employee As Self | Manager | Absence Partner,Manager,Manager,yes,docs,docs,docs,no,,confidence high
+HR,return_from_leave,Return from Leave,Employee As Self | Manager | Absence Partner,Absence Partner,Absence Partner,yes,docs,docs,docs,no,,confidence medium
+HR,termination,Termination,Manager | HR Partner | HR Administrator | Employee As Self,Manager | HR Partner,Manager | HR Partner,yes,docs,docs,docs,no,,confidence high
+PSA,ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,Project Accountant | Project Billing Specialist,Accountant / Project Billing Specialist,,no,docs,inferred,inferred,no,,
+PSA,assign_roles,Assign Roles,Project Administrator | Project Owner | Security Administrator,Security Partner,,no,docs,inferred,inferred,no,,
+PSA,billing_schedule_event,Billing Schedule Event,Billing Specialist | Customer Contract Specialist,Billing Manager,,no,docs,inferred,inferred,no,,
+PSA,budget_amendment_event,Budget Amendment Event,Project Manager | Budget Analyst,Project Owner | Finance,,no,inferred,inferred,inferred,no,,
+PSA,contract_rate_sheet_event,Contract Rate Sheet Event,Billing Specialist | Customer Contract Specialist,Billing Manager | Project Manager,,no,docs,inferred,inferred,no,,
+PSA,create_project,Create Project,Project Administrator | Project Owner,Project Owner | Finance,Project Owner,yes,docs,inferred,inferred,no,,
+PSA,create_project_hierarchy,Create Project Hierarchy,Project Administrator,,,no_approval,docs,inferred,,no,,
+PSA,customer_contract_amendment_event,Customer Contract Amendment Event,Customer Contract Specialist,Revenue Accountant | Customer Contract Manager,,no,docs,inferred,inferred,no,,
+PSA,customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,Revenue Accountant,Accounting Manager,,no,docs,inferred,inferred,no,,
+PSA,customer_contract_event,Customer Contract Event,Customer Contract Specialist | Revenue Specialist,Customer Contract Manager / Revenue Accountant | Project Manager,,no,docs,inferred,inferred,no,,
+PSA,customer_invoice_event,Customer Invoice Event,Billing Specialist | Accounts Receivable Specialist | AR Specialist,Billing Manager / Accounts Receivable Manager | Billing Manager,,no,inferred,inferred,inferred,no,,
+PSA,customer_invoice_proposal_event,Customer Invoice Proposal Event,Project Billing Specialist / Billing Specialist,Project Manager | Billing Manager,,no,docs,inferred,inferred,no,,
+PSA,deferred_cost_installment_event,Deferred Cost Installment Event,Revenue Accountant,Revenue Manager,,no,docs,inferred,inferred,no,,
+PSA,edit_project,Edit Project,Project Manager | Project Administrator,Project Owner,,no,docs,inferred,inferred,no,,
+PSA,enter_time,Enter Time,Employee as Self | Manager | Time Tracking Partner,Manager | Project Manager,Manager,yes,inferred,inferred,inferred,no,,
+PSA,expense_report_event,Expense Report Event,Employee as Self | Expense Delegate,Manager | Project Manager | Expense Partner,,no,inferred,inferred,inferred,no,,
+PSA,maintain_project_plan,Project Plan Event,Project Manager,Project Owner,,no,inferred,inferred,inferred,no,,
+PSA,project_resource_plan_line,Project Resource Plan Line,Project Manager | Project Resource Manager,Resource Manager,,no,docs,inferred,inferred,no,,
+PSA,project_resource_request,Project Resource Request Event,Project Manager,Resource Manager | Worker Manager,,no,inferred,inferred,inferred,no,,
+PSA,project_transaction_adjustment_event,Project Transaction Adjustment Event,Project Billing Specialist | Project Accountant,Project Manager | Accountant,,no,docs,inferred,inferred,no,,
+PSA,request_time_off,Request Time Off,Employee as Self | Manager,Manager | Absence Partner,Manager,yes,inferred,inferred,inferred,no,,
+PSA,resource_forecast_generation,Resource Forecast Event,Resource Manager | Project Manager,,,no_approval,inferred,inferred,,no,,
+PSA,revenue_recognition_installment_event,Revenue Recognition Installment Event,Revenue Accountant | system,Revenue Manager,,no,docs,inferred,inferred,no,,
+PSA,revenue_recognition_schedule_event,Revenue Recognition Schedule Event,Revenue Accountant,Revenue Manager,,no,docs,inferred,inferred,no,,

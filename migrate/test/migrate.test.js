@@ -477,6 +477,50 @@ test('staging path: workers go through the blueprint tables and the target maps 
   const { scopeProblems, loadRegister } = await import('../src/peoplescope.js');
   const widened = structuredClone(cfg); widened.entities.find(x => x.id === 'employee').staging_fields.push({ dst: 'birthDate', src: 'date_of_birth' });
   assert.match(scopeProblems(widened, cfg.people_scope, loadRegister(), { employee: ['employeeID', 'dateOfBirth'] }).join(' '), /staged field birthDate is not on the people scope allow list.*Workday field dateOfBirth/);
-  const noPath = await masters({ bc, wd: {} }, { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'vendor'), source: { kind: 'inline', rows: [] } }] }, { via: 'staging', stage });
+  const noPath = await masters({ bc, wd: {} }, { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'vendor'), id: 'not_staged', staging_fields: undefined, source: { kind: 'inline', rows: [] } }] }, { via: 'staging', stage });
   assert.equal(noPath.reason, 'entity_has_no_staging_path');
+});
+
+test('staging path: currencies, customers and suppliers go through the blueprint tables', async () => {
+  const { masters, loadConfig } = await import('../src/run.js');
+  const { STAGERS, READERS, STAGED_TABLES, stageSql, stableId } = await import('../src/stage.js');
+  const cfg = loadConfig();
+  // Every master entity now has a stager, a reader, staged tables and a staged mapping.
+  for (const e of cfg.entities) assert.ok(STAGERS[e.id] && READERS[e.id] && STAGED_TABLES[e.id] && e.staging_fields, e.id);
+  const money = [{ id: 'usd', descriptor: 'US Dollar' }, { id: 'USD', descriptor: 'Again' }, { id: 'EURO', descriptor: 'Euro' }, { id: 'GBP' }, { descriptor: 'No code' }];
+  const cur = STAGERS.currency(money);
+  assert.deepEqual(cur.tables.currency, [{ code: 'USD', name: 'US Dollar' }]);
+  assert.deepEqual(cur.rejects, { duplicate_currency_code: 1, not_an_iso_currency_code: 1, no_currency_name: 1, no_currency_code: 1 });
+  const custs = [{ id: 'C-1', customer: { descriptor: "Dunn's  Supplies" } }, { id: 'C-1', customer: { descriptor: 'Twice' } }, { id: 'C-2' }, { customer: { descriptor: 'No id' } }];
+  const cu = STAGERS.customer(custs);
+  assert.deepEqual(cu.rejects, { duplicate_party_id: 1, no_party_name: 1, no_party_id: 1 });
+  // The same row twice is one party, not a conflict (as on the direct route).
+  assert.deepEqual(STAGERS.customer([custs[0], structuredClone(custs[0])]), STAGERS.customer([custs[0]]));
+  assert.deepEqual([cu.tables.external_ref[0].internal_id, cu.tables.party[0].created_at], [cu.tables.party[0].id, '1970-01-01T00:00:00Z']);
+  assert.match(stageSql(cur.tables), /insert into "currency" \("code", "name"\) values \('USD', 'US Dollar'\);/);
+  assert.deepEqual(cu.tables.party.map(p => [p.id, p.party_number, p.name, p.roles]), [[stableId('party:customer', 'C-1'), 'C-1', "Dunn's Supplies", '{customer}']]);
+  assert.deepEqual(STAGERS.customer(structuredClone(custs)), cu);
+  assert.match(stageSql(cu.tables), /'Dunn''s Supplies', '\{customer\}', '\[1970-01-01,\)'/);
+  // One supplier is one party, whichever of the two supplier sources it was seen in.
+  const v = STAGERS.vendor([{ supplierID: 'S-1', supplierName: 'Acme' }]), vl = STAGERS.vendor_ledger([{ id: 'S-1', supplier: { descriptor: 'Acme' } }]);
+  assert.deepEqual(vl.tables, v.tables);
+  // A reader takes only its own role, from the JSON text the writer returns or from a list.
+  assert.deepEqual(READERS.vendor({ 'core.party': [{ party_number: 'A', name: 'a', roles: '["supplier"]' }, { party_number: 'B', name: 'b', roles: '["customer"]' }, { party_number: 'C', name: 'c', roles: ['supplier', 'customer'] }] }).map(p => p.party_number), ['A', 'C']);
+  // The hand-over without the database: the writer returns roles as JSON text.
+  const stage = (e, rows, opt) => { const s = STAGERS[e.id](rows); return { rows: READERS[e.id]({ 'core.currency': s.tables.currency, 'core.party': (s.tables.party || []).map(p => ({ ...p, roles: JSON.stringify(p.roles.slice(1, -1).split(',')) })) }), source_rows: rows.length, info: { run_id: opt.runId, tables: {}, stage_rejects: s.rejects, cannot_map: s.cannot_map } }; };
+  const inline = (id, rows) => ({ ...cfg.entities.find(x => x.id === id), source: { kind: 'inline', rows } });
+  const good = [inline('currency', [money[0]]), inline('customer', [custs[0]]), inline('vendor', [{ supplierID: 'S-1', supplierName: 'Acme' }]), inline('vendor_ledger', [{ id: 'S-1', supplier: { descriptor: 'Renamed' } }, { id: 'S-9', supplier: { descriptor: 'Ledger only' } }])];
+  const a = fakeBc(), b = fakeBc(); const bcA = client(a), bcB = client(b); bcA.useCompany = bcB.useCompany = async () => {};
+  const direct = await masters({ bc: bcA, wd: {} }, { ...cfg, entities: good }, { apply: true });
+  const staged = await masters({ bc: bcB, wd: {} }, { ...cfg, entities: good }, { via: 'staging', stage, apply: true });
+  assert.equal(staged.status, 'ok');
+  assert.deepEqual(staged.steps.map(s => s.counts), direct.steps.map(s => s.counts));
+  // Both routes leave the target holding the same records; an existing vendor keeps its name.
+  const held = db => [db.currencies, db.customers, db.vendors].map(t => t.map(r => [r.code || r.number, r.displayName]).sort());
+  assert.deepEqual(held(b.db), held(a.db));
+  assert.deepEqual(held(b.db)[2], [['S-1', 'Acme'], ['S-9', 'Ledger only']]);
+  // A refused row stops a real load on the staged route.
+  const c = fakeBc(); const bcC = client(c); bcC.useCompany = async () => {};
+  const stopped = await masters({ bc: bcC, wd: {} }, { ...cfg, entities: [inline('customer', custs)] }, { via: 'staging', stage, apply: true });
+  assert.deepEqual([stopped.status, stopped.stopped_at, c.db.customers.length, stopped.steps[0].rejects.staging_no_party_name], ['stopped', 'customer', 0, 1]);
 });

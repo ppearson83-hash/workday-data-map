@@ -153,6 +153,62 @@ def forecast_chart(hist: dict, fc: dict, label: str, height: int = 200) -> str:
             f'<text x="30" y="12">{e(fmt(top))}</text>{labels}</svg>')
 
 
+def burn_chart(c: dict, height: int = 220) -> str:
+    months, cum = c["months"], c["cumulative"]
+    if not months:
+        return '<p class="ds-empty">Nothing to plot.</p>'
+    pool = c.get("pool") or 0
+    top = max(cum["high"] + [pool, 1]) * 1.05
+    w, n = 960, len(months)
+    X = lambda i: 50 + i * (w - 70) / max(n - 1, 1)
+    Y = lambda v: height - 24 - v / top * (height - 36)
+    band = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(cum["high"])) + " " + " ".join(
+        f"{X(i):.1f},{Y(v):.1f}" for i, v in reversed(list(enumerate(cum["low"]))))
+    line = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(cum["point"]))
+    pool_line = (f'<line x1="{X(0):.1f}" x2="{X(n - 1):.1f}" y1="{Y(pool):.1f}" y2="{Y(pool):.1f}" stroke="var(--critical)" stroke-dasharray="6 4"/>'
+                 f'<text x="{X(0):.1f}" y="{Y(pool) - 4:.1f}">Pool {e(fmt(pool))}</text>') if pool else ""
+    labels = "".join(f'<text x="{X(i) - 14:.1f}" y="{height - 6}">{e(m)}</text>' for i, m in enumerate(months) if i % 2 == 0)
+    return (f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="Cumulative Flex Credits used against the pool">'
+            f'<polygon points="{band}" fill="var(--accent-soft)"/><polyline points="{line}" fill="none" stroke="var(--series-1)" stroke-width="2"/>'
+            f'{pool_line}<text x="4" y="14">{e(fmt(top))}</text>{labels}</svg>')
+
+
+def credits_section(c: dict) -> str:
+    y = c["year"]
+    pool = c.get("pool")
+    run = c.get("runout") or {}
+    run_txt = (run.get("point") or (f"not this year (worst case {run['high']})" if run.get("high") else "not this year")) if pool else "no pool given"
+    money = c.get("money")
+    tiles = (stat("Flex Credits next 12 months", fmt(y["point"]), f"80% range {fmt(y['low'])} to {fmt(y['high'])}")
+             + stat("Credit pool", fmt(pool) if pool else "Not given", "from the order form")
+             + stat("Pool runs out", run_txt, "at the forecast rate")
+             + stat("Cost", f"{money['currency']} {fmt(money['year_point'])}" if money else "No price given",
+                    f"{fmt(money['year_low'])} to {fmt(money['year_high'])}" if money else "pass price_per_credit"))
+    rows = [{"l": e(l["label"]), "b": e(l["basis"]), "u": f"{sum(l['units']):,}", "p": f"{sum(l['point']):,}",
+             "r": f"{sum(l['low']):,} to {sum(l['high']):,}"} for l in c["lines"]]
+    def _alert(a):
+        pct = "{:.0%}".format(a["threshold"])
+        case = "forecast" if a["case"] == "point" else "worst case"
+        return f"<li>{badge(a['status'], pct)} {e(a['month'])} ({case})</li>"
+    alerts = "".join(_alert(a) for a in c["alerts"])
+    rc = c["rate_card"]
+    per = rc["api_rate"][1]
+    illus = (f'<p>{badge("warning", "Illustrative rates")} No rate card was given, so these credits use example rates, not Workday\'s. '
+             'Build with --ratecard to use the real card.</p>') if rc.get("illustrative") else ""
+    updated = f' (updated {e(rc["updated"])})' if rc.get("updated") else ""
+    api_rate = f'{e(str(rc["api_rate"][0]))} credits per {per:,} calls' if per else "its meter"
+    return (f'<section class="ds-section" aria-labelledby="h-credits"><div class="ds-section__head"><h2 id="h-credits">4. Flex Credits</h2>{illus}'
+            f'<p>The forecast above turned into Flex Credits with rate card {e(rc["version"])}{updated}: API calls above the yearly allowance at {api_rate}, '
+            'and each agent at its meter. Pool, allowance and price come from the order form.</p></div>'
+            f'<div class="ds-grid ds-grid--stats">{tiles}</div>'
+            f'<div class="ds-chart"><div class="ds-chart__head"><h3 class="ds-chart__title">Cumulative credits against the pool</h3>'
+            f'<p class="ds-chart__sub">Line: forecast. Shaded: 80% range. Dashed: the pool.</p></div>{burn_chart(c)}</div>'
+            + (f'<h3>Alerts</h3><ul>{alerts}</ul>' if alerts else "")
+            + table([("l", "Meter", False), ("b", "Basis", False), ("u", "Units, 12 months", True), ("p", "Credits", True), ("r", "Range", True)], rows, "Credits by meter")
+            + (f'<p class="use-small">{e(" ".join(c["notes"]))}</p>' if c["notes"] else "")
+            + f'<p class="use-small">Rate card: <a href="{e(rc["source"])}">{e(rc["source"])}</a>. Rates for skills Workday marks as not generally available may change.</p></section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -229,5 +285,6 @@ def render(m: dict) -> str:
 {table([('n', 'Integration system', False), ('r', 'Runs', True), ('last', 'Runs, last 12 months', True), ('er', 'Error share', True)], int_rows, 'Integrations')}
 <h3>API sign-ons by account</h3><p class="use-small">OAuth 2.0 sign-ons and Web Services sign-ons: API clients and integration system users. Workday keeps sign-on history for a limited window, so the daily snapshot keeps it.</p>
 {table([('a', 'Account', False), ('t', 'Sign-ons', True), ('m', 'Last months', False)], so_rows, 'API sign-ons')}</section>
+{credits_section(m['credits']) if m.get('credits') else ''}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""

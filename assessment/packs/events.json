@@ -1,0 +1,128 @@
+{
+ "pack": "events",
+ "title": "Process, close and services: the event and transaction layer (ASM-011)",
+ "version": "2026.1",
+ "notes": "Runs on the people extract plus the event and transaction tables (engine.EXTRA): business process steps, period close, journals and time blocks. Every figure is at organisation, process or project level; groups under the minimum cohort are suppressed as in every pack.",
+ "checks": [
+  {
+   "id": "ASM-EV-BP-02",
+   "pack": "events",
+   "catalogue_ref": "BP-02",
+   "output_level": "organisation",
+   "title": "Process steps waiting more than a week",
+   "question": "Where do processes wait, and on whom?",
+   "metric_sql": "SELECT 1.0 * SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) > 7) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM bp_step",
+   "detail_sql": "SELECT process, step, waiting_on, COUNT(DISTINCT approver) AS n, COUNT(*) AS steps, ROUND(AVG((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started))), 1) AS avg_days, SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) > 7) AS over_a_week, ROUND(SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) * absent_no_delegate), 1) AS days_absent_no_delegate FROM bp_step GROUP BY process, step, waiting_on ORDER BY over_a_week DESC",
+   "green_max": 0.1,
+   "amber_max": 0.2,
+   "basis": {
+    "type": "heuristic",
+    "source": "Inbox items aged more than 5 business days (7 calendar days) are stuck (process mining practice)",
+    "threshold_note": "share of step instances open or completed after more than 7 calendar days"
+   },
+   "why_it_matters": "Every stuck step is a person waiting: a new hire without access, a promotion not yet paid, an expense not repaid. Splitting the wait by owner shows whether the fix is a reminder to managers, more HR or finance partner capacity, or a delegate rule for absences. Each row counts the people it waited on (n), so a step one person handles is never shown on its own.",
+   "fix_hint": "Start with the step and owner holding most items over a week. Where approvers are on leave with no delegate, require a delegate before approved absence starts; otherwise add escalation after 5 business days.",
+   "basis_ref": "BM-EV-BP-02"
+  },
+  {
+   "id": "ASM-EV-BP-06",
+   "pack": "events",
+   "catalogue_ref": "BP-06",
+   "output_level": "organisation",
+   "title": "Business processes sent back, rescinded or corrected",
+   "question": "Which processes are error-prone?",
+   "metric_sql": "SELECT 1.0 * COUNT(DISTINCT CASE WHEN outcome IN ('sent_back', 'rescinded', 'corrected') THEN process || '|' || instance END) / NULLIF(COUNT(DISTINCT process || '|' || instance), 0) AS metric, COUNT(DISTINCT process || '|' || instance) AS population FROM bp_step",
+   "detail_sql": "SELECT process, COUNT(DISTINCT instance) AS n, COUNT(DISTINCT CASE WHEN outcome IN ('sent_back', 'rescinded', 'corrected') THEN instance END) AS reworked FROM bp_step GROUP BY process ORDER BY reworked DESC",
+   "green_max": 0.05,
+   "amber_max": 0.1,
+   "basis": {
+    "type": "heuristic",
+    "source": "Rescind or correct rate above 5% of instances (process optimisation practice)",
+    "threshold_note": "share of instances with a send-back, rescind or correction"
+   },
+   "why_it_matters": "Every send-back or rescind is the same work done twice, and a correction after completion often means someone was paid or set up wrongly in between.",
+   "fix_hint": "Look at the process with the most rework: add the missing validation or default to the initiating step, and make the condition that causes most send-backs a hard check at entry.",
+   "basis_ref": "BM-EV-BP-06"
+  },
+  {
+   "id": "ASM-EV-FIN-03",
+   "pack": "events",
+   "catalogue_ref": "FIN-03",
+   "output_level": "organisation",
+   "title": "Close cycle time",
+   "question": "How many days does close take versus peers?",
+   "metric_sql": "SELECT AVG(julianday(closed) - julianday(period_end)) AS metric, COUNT(*) AS population FROM period_close WHERE closed IS NOT NULL",
+   "detail_sql": "SELECT 'average days to close' AS measure, ROUND(AVG(julianday(closed) - julianday(period_end)), 1) AS value FROM period_close WHERE closed IS NOT NULL UNION ALL SELECT 'slowest close, days', ROUND(MAX(julianday(closed) - julianday(period_end)), 1) FROM period_close WHERE closed IS NOT NULL UNION ALL SELECT 'periods still open', COUNT(*) FROM period_close WHERE closed IS NULL",
+   "green_max": 4.8,
+   "amber_max": 6.4,
+   "basis": {
+    "type": "benchmark",
+    "source": "APQC Open Standards Benchmarking, days to complete the monthly close: top quartile 4.8 days or fewer, median about 6.4",
+    "threshold_note": "average calendar days from period end to period close"
+   },
+   "why_it_matters": "Every day of close is a day the business runs on last month's numbers, and a long close usually means manual reconciliations and late journals that are also where errors get in.",
+   "fix_hint": "Find the step that takes the most days (usually accruals, intercompany or reconciliations), move it before period end where it can be, and automate the recurring journals behind it.",
+   "basis_ref": "BM-EV-FIN-03"
+  },
+  {
+   "id": "ASM-EV-FIN-15",
+   "pack": "events",
+   "catalogue_ref": "FIN-15",
+   "output_level": "organisation",
+   "title": "Manual journals posted after the period closed",
+   "question": "Are hand-typed entries landing after the books should be closed?",
+   "metric_sql": "SELECT 1.0 * SUM(p.closed IS NOT NULL AND j.posted > p.closed) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM journal j JOIN period_close p ON p.period = j.period WHERE j.source = 'manual'",
+   "detail_sql": "SELECT 'manual journals into a period already closed' AS measure, SUM(p.closed IS NOT NULL AND j.posted > p.closed) AS value FROM journal j JOIN period_close p ON p.period = j.period WHERE j.source = 'manual' UNION ALL SELECT 'manual journals posted during close (after period end, before close)', SUM(j.posted > p.period_end AND (p.closed IS NULL OR j.posted <= p.closed)) FROM journal j JOIN period_close p ON p.period = j.period WHERE j.source = 'manual'",
+   "green_max": 0,
+   "amber_max": 0.02,
+   "basis": {
+    "type": "heuristic",
+    "source": "Any manual journal into a closed prior period is an exception (close controls review practice); up to 2% is amber while reopen approvals are put in place",
+    "threshold_note": "share of manual journals posted after their period had closed"
+   },
+   "why_it_matters": "A manual journal into a period that is already closed changes numbers that may already have been reported, and means the close control was bypassed or the period reopened. Journals posted during close are normal accrual work and are shown for context only.",
+   "fix_hint": "Lock closed periods for manual journals, route any reopening through a named approver, and alert on every journal posted into a closed period.",
+   "basis_ref": "BM-EV-FIN-15"
+  },
+  {
+   "id": "ASM-EV-PSA-01",
+   "pack": "events",
+   "catalogue_ref": "PSA-01",
+   "output_level": "organisation",
+   "title": "Billable utilisation shortfall",
+   "question": "Are consultants billable enough?",
+   "metric_sql": "SELECT 1.0 - 1.0 * SUM(hours * billable) / NULLIF(SUM(hours), 0) AS metric, COUNT(DISTINCT worker) AS population FROM time_block",
+   "detail_sql": "SELECT w.org AS org, COUNT(DISTINCT t.worker) AS n, 1.0 * SUM(t.hours * t.billable) / NULLIF(SUM(t.hours), 0) AS billable_share FROM time_block t JOIN worker w ON w.id = t.worker GROUP BY w.org ORDER BY billable_share",
+   "green_max": 0.3,
+   "amber_max": 0.34,
+   "basis": {
+    "type": "benchmark",
+    "source": "Service Performance Insight PS Maturity Benchmark, as recorded in the check catalogue: average billable utilisation about 66%, target 70-75%",
+    "threshold_note": "non-billable share of recorded hours (1 minus billable utilisation)"
+   },
+   "why_it_matters": "Utilisation is the margin of a services business: each point below target is paid time that earns nothing. The split by organisation shows whether it is a demand problem in one practice or a staffing model everywhere.",
+   "fix_hint": "In the lowest organisations, check bench time and internal projects first; move people to billable work or adjust the hiring plan before cutting rates.",
+   "basis_ref": "BM-EV-PSA-01"
+  },
+  {
+   "id": "ASM-EV-PSA-03",
+   "pack": "events",
+   "catalogue_ref": "PSA-03",
+   "output_level": "organisation",
+   "title": "Revenue leakage: billable hours more than 30 days old and still not billed",
+   "question": "How much billable work never becomes cash?",
+   "metric_sql": "SELECT 1.0 * SUM(CASE WHEN billable = 1 AND julianday((SELECT as_of FROM run_date)) - julianday(work_date) > 30 AND billed = 0 THEN hours ELSE 0 END) / NULLIF(SUM(CASE WHEN billable = 1 AND julianday((SELECT as_of FROM run_date)) - julianday(work_date) > 30 THEN hours ELSE 0 END), 0) AS metric, COUNT(DISTINCT worker) AS population FROM time_block",
+   "detail_sql": "SELECT project, COUNT(DISTINCT worker) AS n, ROUND(SUM(CASE WHEN billable = 1 AND billed = 0 AND julianday((SELECT as_of FROM run_date)) - julianday(work_date) > 30 THEN hours ELSE 0 END), 1) AS unbilled_hours_over_30_days FROM time_block GROUP BY project ORDER BY unbilled_hours_over_30_days DESC",
+   "green_max": 0.03,
+   "amber_max": 0.05,
+   "basis": {
+    "type": "benchmark",
+    "source": "Revenue leakage band of 3-5% as recorded in the check catalogue (SPI and a vendor claim); measured here in hours, not revenue",
+    "threshold_note": "share of billable hours more than 30 days old that are still not billed"
+   },
+   "why_it_matters": "Billable hours that are not billed within a month are rarely billed at full value later: they become write-offs, disputes or simply lost revenue.",
+   "fix_hint": "Review the projects with the most unbilled hours: fix the billing schedule or contract set-up, and make unbilled time over 30 days part of the monthly project review.",
+   "basis_ref": "BM-EV-PSA-03"
+  }
+ ]
+}
