@@ -10,9 +10,10 @@ The sign-off sits beside the spec as signoff.yaml:
     decisions_accepted: [DEC-001, ...]                          # decision register entries this mapping relies on
     sensitive_optional: [{field: ...}]                          # INT-016: sensitive optional fields agreed to send
 
-The hash covers what decides the file's content: each field's source, transform, send reason and decision. A field
-added, removed or re-sourced changes it, and the next run is refused until someone signs again. Catalog details that
-do not change what is sent (domain names, confidence) are left out, so a map refresh alone does not void a sign-off.
+The hash covers everything the runtime reads to produce the file: every mapping row (order, alias, type, name, source,
+transform, send reason, decision) and the spec's layout and format. A field added, removed, reordered or re-sourced, or
+a spec edit such as a new delimiter, changes it, and the next run is refused until someone signs again. Prose and
+catalog details that do not change the file (descriptions, domain names, confidence) are left out.
 Synthetic test runs (the build's test stage, `run_integration --synthetic`) are exempt and are marked as such.
 The engine cannot stop anyone deploying the Workday-side build (report, EIB, XSLT) inside the tenant; the TDD's
 deployment checklist says not to before sign-off.
@@ -20,16 +21,33 @@ deployment checklist says not to before sign-off.
 import hashlib, json, os
 import yaml
 
-SOURCE_KEYS = ('kind', 'table', 'column', 'calculated_field', 'value', 'name', 'fn', 'of', 'raas_field')
+# Left out of the hash: notes for reviewers and catalog facts that do not change what the file contains.
+ROW_SKIP = {'review', 'note', 'match', 'class', 'security_domain', 'concept'}
+SOURCE_SKIP = {'domain', 'confidence', 'path', 'data_type', 'ws_path', 'ref_tables'}
+SPEC_SKIP = {'description', 'source_notes', 'source_url', 'unsure'}
 FINANCE_CLASSES = {'bank', 'compensation'}
 
 
-def mapping_sha256(mapping):
-    rows = [{'record': r['record'], 'field_id': r['field_id'], 'required': r['required'],
-             'source': {k: r['source'][k] for k in SOURCE_KEYS if r['source'].get(k) is not None},
-             'transform': r.get('transform') or [], 'send_reason': r.get('send_reason'), 'decision': r.get('decision')}
-            for r in mapping['fields']]
-    return hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+def _strip(v, skip):
+    if isinstance(v, dict):
+        return {k: _strip(x, skip) for k, x in v.items() if k not in skip}
+    if isinstance(v, list):
+        return [_strip(x, skip) for x in v]
+    return v
+
+
+def mapping_sha256(mapping, spec=None):
+    """Hash of everything the runtime reads to produce the file: every mapping row (order, alias, type, header name,
+    source, transform, send reason, decision) and, when given, the spec's layout and format (delimiter, positions,
+    paths, codes). Prose (descriptions, notes) and catalog facts that change nothing in the file are left out."""
+    rows = [{**{k: v for k, v in r.items() if k not in ROW_SKIP and k != 'source'},
+             'source': {k: v for k, v in r['source'].items() if k not in SOURCE_SKIP}} for r in mapping['fields']]
+    doc = {'fields': rows, 'spec': _strip(spec, SPEC_SKIP) if spec is not None else None}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
+
+
+def _person(name):
+    return ' '.join(str(name).split()).casefold()
 
 
 def needs_finance(mapping):
@@ -58,11 +76,11 @@ def load(folder):
     return doc if isinstance(doc, dict) else {}
 
 
-def check(mapping, signoff):
+def check(mapping, signoff, spec=None):
     """Problems that stop a live run; [] means signed for this exact mapping."""
     if signoff is None:
         return ['no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it']
-    probs, now = [], mapping_sha256(mapping)
+    probs, now = [], mapping_sha256(mapping, spec)
     if signoff.get('mapping_sha256') != now:
         probs.append(f"the mapping changed since sign-off (signed {str(signoff.get('mapping_sha256'))[:12]}, now {now[:12]}): sign again")
     signed = [s for s in signoff.get('signed') or [] if isinstance(s, dict)]
@@ -71,23 +89,25 @@ def check(mapping, signoff):
         if not str(s.get('name') or '').strip() or not str(s.get('at') or '').strip():
             probs.append(f"sign-off for {s.get('role')} has no name or date")
             continue
-        by_role.setdefault(s.get('role'), []).append(str(s['name']).strip().lower())
+        by_role.setdefault(s.get('role'), []).append(_person(s['name']))
     for role in required_roles(mapping):
         if role not in by_role:
             why = ' (the file carries pay, pension or bank details: ' + ', '.join(needs_finance(mapping)[:4]) + ')' if role == 'finance_owner' else ''
             probs.append(f'missing sign-off: {role}{why}')
-    if 'finance_owner' in required_roles(mapping) and set(by_role.get('hr_owner', [])) & set(by_role.get('finance_owner', [])):
+    hr, fin = set(by_role.get('hr_owner', [])), set(by_role.get('finance_owner', []))
+    if 'finance_owner' in required_roles(mapping) and hr and fin and not any(h != f for h in hr for f in fin):
         probs.append('the same person signed as hr_owner and finance_owner: one person cannot be the only sign-off for both')
     for key, want in (('agreed_blanks', agreed_blanks(mapping)), ('decisions_accepted', decisions(mapping))):
-        if sorted(signoff.get(key) or []) != sorted(want):
+        got = signoff.get(key) or []
+        if not isinstance(got, list) or sorted(map(str, got)) != sorted(map(str, want)):
             probs.append(f'{key} in the sign-off does not match the mapping')
     return probs
 
 
-def status(mapping, signoff):
-    probs = check(mapping, signoff)
+def status(mapping, signoff, spec=None):
+    probs = check(mapping, signoff, spec)
     return {'status': 'signed' if not probs else 'unsigned' if signoff is None else 'not valid',
-            'mapping_sha256': mapping_sha256(mapping), 'required_roles': required_roles(mapping),
+            'mapping_sha256': mapping_sha256(mapping, spec), 'required_roles': required_roles(mapping),
             'signed': [] if signoff is None else [{'role': s.get('role'), 'at': s.get('at')} for s in signoff.get('signed') or [] if isinstance(s, dict)],
             'problems': probs, 'test_run': 'synthetic data: exempt from sign-off'}
 
@@ -95,8 +115,9 @@ def status(mapping, signoff):
 def request(folder):
     """Write signoff.yaml for the folder's current out/mapping.yaml, keeping names already given only if the hash holds."""
     mapping = yaml.safe_load(open(os.path.join(folder, 'out', 'mapping.yaml')))
+    spec = yaml.safe_load(open(os.path.join(folder, 'spec.yaml')))
     old = load(folder) or {}
-    h = mapping_sha256(mapping)
+    h = mapping_sha256(mapping, spec)
     keep = {x.get('role'): x for x in old.get('signed') or [] if isinstance(x, dict)} if old.get('mapping_sha256') == h else {}
     doc = {'mapping_sha256': h,
            'signed': [keep.get(r) or {'role': r, 'name': '', 'at': ''} for r in required_roles(mapping)],

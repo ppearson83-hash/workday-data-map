@@ -24,7 +24,7 @@ def main(argv=None):
     if a.synthetic:
         print('SYNTHETIC TEST RUN: exempt from sign-off (INT-015); not for real data', file=sys.stderr)
     else:
-        probs = signoff.check(mapping, signoff.load(a.folder))
+        probs = signoff.check(mapping, signoff.load(a.folder), spec)
         if probs:
             print(f"{os.path.basename(os.path.normpath(a.folder))}: run refused, sign-off not valid:\n- " + '\n- '.join(probs), file=sys.stderr)
             return 2

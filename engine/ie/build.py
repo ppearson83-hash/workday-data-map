@@ -186,7 +186,7 @@ def run(folder, n_rows=6, register=None):
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
     test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
-    test['signoff'] = signoff_mod.status(mapping, signed)        # INT-015: the test run itself is exempt and says so
+    test['signoff'] = signoff_mod.status(mapping, signed, spec)        # INT-015: the test run itself is exempt and says so
     test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))

@@ -23,7 +23,7 @@
   },
   "signoff": {
     "status": "unsigned",
-    "mapping_sha256": "9608420de7ba0067356fc0932cd78793d89479107568cd01749ff2dfe92ef8bb",
+    "mapping_sha256": "89bc3266ad4be1387e98f171bb3a06f82dce55bdad4856221c50dbd846f9b28c",
     "required_roles": [
       "hr_owner",
       "finance_owner"
