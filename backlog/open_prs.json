@@ -56,31 +56,19 @@
  {
   "number": 263,
   "title": "SEC-040: keep the model key off branch code",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/263"
- },
- {
-  "number": 264,
-  "title": "Five-section site structure and Tenant Atlas brand (BRAND-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/264"
  },
  {
   "number": 265,
   "title": "MAP-032: our own column summaries on the public site",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
- },
- {
-  "number": 266,
-  "title": "INT-031: approval processes become a workflow plan or a cannot-map entry",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/266"
  },
  {
   "number": 268,
   "title": "MAP-006: reconcile the HR, PSA and Finance knowledge bases",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/268"
  },
  {
@@ -88,5 +76,11 @@
   "title": "Fabric deploy: redact log tracebacks and uncaught errors",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/269"
+ },
+ {
+  "number": 271,
+  "title": "HR-002: Hire and Change Job as events with a dry-run diff (core 0026)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/271"
  }
 ]
