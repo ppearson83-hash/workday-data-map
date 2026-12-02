@@ -11,6 +11,7 @@ import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from 
 import { handleLive, config } from '../mcp/live.js';
 import { handleHealth } from '../health/server.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
+export { WriteLedger } from './ledger.js'; // SEC-025 write ledger (Durable Object class)
 
 // Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
 // search code here so the first find_object on a fresh isolate isn't paying for JIT compilation.

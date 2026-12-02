@@ -6,9 +6,11 @@ import { createHash, randomBytes } from 'node:crypto';
 import { handleLive, _setFetch, redirectAllowed, seal, unseal, config, xmlToJson, LIVE_TOOLS, LIVE_SIZE_LIMIT, writeGate, shapeBpParams, ASSISTANT_MARKER, _resetWrites } from '../live.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
 import { loadMap } from '../server.js';
+import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS } from '../ledger.js';
 import { TOOLS, _resetRateLimit } from '../server.js';
 
-const ENV = { WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test', WRITE_TENANTS: 'other_sbx=sandbox, acme_dev=demo' };
+let LEDGER = memoryLedgerNamespace();
+const ENV = { get WRITE_LEDGER() { return LEDGER; }, WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test', WRITE_TENANTS: 'other_sbx=sandbox, acme_dev=demo' };
 const CFG = config(ENV);
 const SVC = 'https://impl-services1.example.myworkday.com';
 const CB = 'https://claude.ai/api/mcp/auth_callback';
@@ -518,4 +520,92 @@ test('tenant_wql_fields uses the exact data source alias, not Workday\'s loose m
   const miss = await call(tk, 'tenant_wql_fields', { data_source: 'nothing' });
   assert.equal(miss.isError, true);
   assert.match(miss.content[0].text, /No WQL data source with alias "nothing"/);
+});
+
+// ---------------------------------------------------------------- write ledger (SEC-025)
+const ledgerRecs = () => LEDGER._core('tenant:acme_dev')?.find({ limit: 200 }).reverse() || [];
+
+test('ledger: preview, sending and sent are recorded with a pseudonym, the agent and subject references, never the body or a token', async () => {
+  LEDGER = memoryLedgerNamespace();
+  const { access_token: tk } = await connect();
+  const pv = env(await call(tk, 'tenant_soap_call', TIME_OFF));
+  env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'led-0001' }));
+  const recs = ledgerRecs();
+  assert.deepEqual(recs.map(r => r.event_type), ['tenant_write.previewed', 'tenant_write.sending', 'tenant_write.sent']);
+  const who = pseudonym(CFG.auditKey, 'w1');
+  for (const r of recs) {
+    assert.equal(r.actor_person_id, who); assert.match(who, /^wdp_[0-9a-f]{24}$/);
+    assert.equal(r.actor_service, null);
+    assert.match(r.via_agent, /^Claude \(client /);
+    assert.equal(r.tenant, 'acme_dev'); assert.equal(r.tool, 'tenant_soap_call'); assert.equal(r.operation, 'Absence_Management.Enter_Time_Off');
+    assert.deepEqual(r.subject_refs, ['Worker Employee_ID=21001']);
+    const flat = JSON.stringify(r);
+    for (const bad of ['2026-12-24', 'Logan', 'WDA1', 'WDR1', pv.confirm_token]) assert.ok(!flat.includes(bad), `record holds ${bad}`);
+    assert.deepEqual(Object.keys(r).filter(k => !['seq', 'prev_hash', 'hash'].includes(k)).sort(), [...LEDGER_FIELDS].sort());
+  }
+  assert.equal(recs[2].idempotency_key, 'led-0001'); assert.equal(recs[2].outcome, 'ok');
+  assert.deepEqual(LEDGER._core('tenant:acme_dev').verify(), { ok: true, broken_at: null });
+  // find by worker reference, and the person's own read tool
+  assert.equal(LEDGER._core('tenant:acme_dev').find({ subject: 'Employee_ID=21001' }).length, 3);
+  const mine = env(await call(tk, 'tenant_write_records', {}));
+  assert.equal(mine.you, who); assert.equal(mine.returned, 3); assert.equal(mine.scope, 'your records');
+  const all = await call(tk, 'tenant_write_records', { all_people: true });
+  assert.equal(all.isError, true); assert.match(all.content[0].text, /owner role/);
+});
+
+test('ledger: refused writes are recorded without a Workday call; failed sends record the status only', async () => {
+  LEDGER = memoryLedgerNamespace();
+  const { access_token: tk } = await connect();
+  calls.length = 0;
+  const r = await call(tk, 'tenant_soap_call', { ...TIME_OFF, mode: 'submit', idempotency_key: 'led-0002' });
+  assert.equal(r.isError, true);
+  assert.equal(sent().length, 0);
+  const [ref] = ledgerRecs();
+  assert.equal(ref.event_type, 'tenant_write.refused'); assert.match(ref.outcome, /^refused: mode "submit" needs the confirm_token/);
+  assert.equal(ref.idempotency_key, 'led-0002'); assert.deepEqual(ref.subject_refs, []); assert.match(ref.request_sha256, /^[A-Za-z0-9_-]{43}$/);
+  const bad = { ...TIME_OFF, request_xml: TIME_OFF.request_xml.replace('<wd:Date>', '<wd:Comment>REJECT_ME</wd:Comment><wd:Date>') };
+  const pv = env(await call(tk, 'tenant_soap_call', bad));
+  assert.equal(pv.confirm_token, null, 'validation failed in preview');
+  assert.equal(ledgerRecs().at(-1).outcome, 'validation_failed');
+});
+
+test('ledger: when the store is unavailable nothing is sent, and reads keep working', async () => {
+  LEDGER = memoryLedgerNamespace();
+  const { access_token: tk } = await connect();
+  const pv = env(await call(tk, 'tenant_soap_call', TIME_OFF));
+  LEDGER = memoryLedgerNamespace({ unavailable: true });
+  calls.length = 0;
+  const s = await call(tk, 'tenant_soap_call', { ...TIME_OFF, mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'led-0003' });
+  assert.equal(s.isError, true); assert.match(s.content[0].text, /write ledger is unavailable.*Nothing was sent/);
+  assert.equal(sent().length, 0, 'no write reached Workday');
+  const p2 = await call(tk, 'tenant_soap_call', TIME_OFF);
+  assert.equal(p2.isError, true); assert.match(p2.content[0].text, /write ledger is unavailable/);
+  assert.equal((await call(tk, 'tenant_info', {})).isError, false);
+  LEDGER = memoryLedgerNamespace();
+});
+
+test('ledger: no WRITE_LEDGER binding means no write tools', () => {
+  const { WRITE_LEDGER, ...rest } = Object.getOwnPropertyDescriptors(ENV);
+  const noLedger = Object.defineProperties({}, rest);
+  const c = config(noLedger);
+  assert.equal(c.writes.reason, 'no_write_ledger');
+  assert.throws(() => writeGate(c, 'tenant_soap_call', TIME_OFF), /no_write_ledger/);
+});
+
+test('ledger core: append-only, hash-chained, tamper shows in verify(), pseudonyms only', () => {
+  const core = new LedgerCore(memoryExec());
+  const base = { event_type: 'tenant_write.sent', actor_person_id: pseudonym('k', 'w1'), tenant: 't', tool: 'tenant_soap_call', subject_refs: ['Worker Employee_ID=1'], outcome: 'ok' };
+  core.append(base); core.append({ ...base, outcome: 'failed: Workday returned 500' });
+  assert.deepEqual(core.verify(), { ok: true, broken_at: null });
+  assert.throws(() => core.exec('UPDATE write_record SET outcome = ?', 'x'), /append-only/);
+  assert.throws(() => core.exec('DELETE FROM write_record'), /append-only/);
+  assert.throws(() => core.append({ ...base, actor_person_id: 'Logan McNeil' }), /pseudonym/);
+  assert.throws(() => core.append({ ...base, event_type: 'tenant_write.anything' }), /event_type/);
+  // someone with the account edits a row out of band: the chain breaks there
+  const rows = core.exec('SELECT * FROM write_record ORDER BY seq');
+  rows[0].outcome = 'refused';
+  const forged = new LedgerCore(() => []); forged.exec = (q) => /ORDER BY seq$/.test(q.trim()) ? rows : [];
+  assert.deepEqual(forged.verify(), { ok: false, broken_at: 1 });
+  assert.notEqual(pseudonym('k', 'w1'), pseudonym('k2', 'w1'));
+  assert.equal(pseudonym('k', 'w1'), pseudonym('k', 'w1'));
 });
