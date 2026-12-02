@@ -168,3 +168,6 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workday SOAP has a validate-only mode (`Workday_Common_Header/Validate_Only` in the SOAP header); REST does not, so a REST preview sends nothing and PUT/PATCH use a GET read-back instead.
 - Name-based family checks need wide patterns: the catalogue has `Put_Ad_Hoc_Payee` and `Put_Goal_Payout_Band`, which a plain `payment` match misses. Sweep every write op in the catalogue through the gate in a test.
 - Keep the allow-list as a JS module, not JSON: JSON imports need import attributes, which differ between Node 20, Node 22 and the Workers bundler.
+
+## CI gate (SEC-018)
+- Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
