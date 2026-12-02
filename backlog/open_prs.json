@@ -66,15 +66,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
  },
  {
-  "number": 278,
-  "title": "HR-023: awkward cases in the core seed (leaver, rehire, two jobs, pre-hire, part-time, delegation)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/278"
- },
- {
   "number": 280,
   "title": "SEC-039: a 'private' publish decision for raw source exports",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
  },
  {
@@ -82,5 +76,11 @@
   "title": "Operating model: private tenant overlay from process step history (OPM-002)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/282"
+ },
+ {
+  "number": 283,
+  "title": "HR-004: correct and rescind as one-step actions with an as-known timeline (core 0027)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/283"
  }
 ]
