@@ -251,7 +251,7 @@ def test_rls_test_person_has_rows_to_hide(db, signed_in):
         assert db.val(f"select count(*) from {t} where person_id = '{me}'") == '1', t
 
 
-@pytest.mark.parametrize('table', ('person',) + PERSON_SATELLITES + ('employment', 'assignment', 'event_log', 'event_log_status', 'worker_current'))
+@pytest.mark.parametrize('table', ('person',) + PERSON_SATELLITES + ('employment', 'assignment', 'event_log', 'event_log_status', 'worker_current', 'bp_task', 'bp_instance'))
 def test_signed_in_person_reads_no_rows(db, signed_in, table):
     role, me = signed_in
     who = 'id' if table == 'person' else 'person_id'
