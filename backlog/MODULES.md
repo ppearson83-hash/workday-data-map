@@ -130,9 +130,9 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 |---|---|---|---|---|
 | 1 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | in_progress | yes |
 | 2 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | in_progress | yes |
-| 3 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
-| 4 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |
-| 5 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | proposed | yes |
+| 3 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
+| 4 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
+| 5 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |
 | 6 | FIN-001 Score the Finance knowledge base against a written question set | P1 | proposed | yes |
 | 7 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | proposed | waits on FIN-018, FIN-019 |
 | 8 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008, FIN-018, FIN-019 |

@@ -2520,7 +2520,7 @@ Personas: cfo. From wishes: CFO-06, CFO-15, CFO-17. Depends on: FIN-005, FIN-018
 
 ### FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The shared core is on main, and the ordinary application role core_app can still choose the recorded time of its own entries: event_log.recorded_at and recorded_during are defaults, not enforced values, so an insert can claim to have happened before a period was locked. Period locks (FIN-008) and as-of balances (FIN-016) both read recorded time and inherit the hole. The inbox carries this as a follow-up for AI-002, which has no acceptance criterion for it; fixing it in the database covers every writer, not only those that go through the write contract. The core is shared infrastructure, so the migration needs a review from HR, PSA and Finance. No finance events exist yet, so nothing live is exposed today.
 
