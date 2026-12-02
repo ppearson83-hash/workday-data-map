@@ -109,7 +109,11 @@ A map that would merge two accounts is refused. A test checks both files against
 
 ## Data dictionary
 
-`DATA_DICTIONARY.md` lists every field the pipeline moves: Workday source and field, the staging column it passes
-through, the Business Central field, the rule applied and whether it is proven. It is generated from the config
-(`node migrate/tools/dictionary.mjs`), and CI fails when it is out of date or names a staging column that does
-not exist. Planned rows (people, approval processes) are marked as such.
+`DATA_DICTIONARY.md` lists every field the pipeline moves: Workday source and field, the blueprint (staging) column
+that holds the same value, the Business Central field, the rule the code applies and whether the Workday query
+has been run against the tenant. The pipeline does not write the staging tables yet (INT-029), so the blueprint
+column says where the value will sit, not where it passes today. The list of fields, their sources and the entity
+targets come from the config; the rule text and the other targets are written in `config/dictionary.json`.
+`node migrate/tools/dictionary.mjs` rebuilds it, and CI fails when it is out of date, names a blueprint column
+that does not exist, or a field's transform steps changed without its rule being reviewed. Planned rows (people,
+approval processes) are marked as such.

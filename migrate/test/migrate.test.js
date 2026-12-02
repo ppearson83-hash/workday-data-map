@@ -367,3 +367,14 @@ test('ledger map: one shape shared with the Finance export, applied to accounts 
   assert.equal(mapAccount({ account_map: { 2000: '2100' }, dimension_map: {} }, 2000), '2100');
   assert.match(validateLedgerMap({ account_map: { _x: '100', abc: '200' }, dimension_map: {} }).join('|'), /underscore.*not an account code the pipeline produces/);
 });
+
+test('data dictionary: every loaded field has a row, and dropped or renamed blueprint columns do not count', async () => {
+  const { build, stagingColumns } = await import('../tools/dictionary.mjs');
+  const { problems, rows } = build();
+  assert.deepEqual(problems, []);
+  assert.ok(rows.length > 30);
+  const cols = stagingColumns({ core: [
+    'create table a (\n  id uuid primary key, -- note );\n  name text\n);\ncreate table b  (id uuid);\nalter table a\n  add column x int,\n  add column y text;',
+    'alter table a drop column name;\nalter table a rename column x to z;\ndrop table b;' ] });
+  assert.deepEqual([...cols].sort(), ['core.a.id', 'core.a.y', 'core.a.z']);
+});
