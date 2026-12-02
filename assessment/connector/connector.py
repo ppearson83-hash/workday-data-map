@@ -66,7 +66,7 @@ def soap_name(source):
     """op:Human_Resources.get_workers -> ('Human_Resources', 'Get_Workers')."""
     service, op = source.split(':', 1)[1].split('.', 1)
     name = '_'.join('-'.join(w[:1].upper() + w[1:] for w in part.split('-')) for part in op.split('_'))
-    if not re.fullmatch(r'Get_[A-Za-z_]+', name):
+    if not re.fullmatch(r'Get_[A-Za-z][A-Za-z_-]*', name):     # the gate's pattern: some names hold a hyphen
         raise CannotRead(f'{source}: {name} is not a Get_ operation the gate allows, so it is not read')
     return service, name
 
@@ -79,7 +79,15 @@ def source_covers(plan, checks=None, cat=None):
     by_id = {c['check_id']: c for c in checks}
     allowed = set(plan['fields']) | set(plan['tables'])
     out = {s: set() for s in plan['sources']}
+    health = {c['id']: c for cs in planmod.load_health().values() for c in cs}
+    htables = planmod.health_tables() if any(cid not in by_id for cid in plan['checks']) else {}
     for cid in plan['checks']:
+        if cid not in by_id:   # a tenant health check (SEC-033): its sources stand for the catalog tables it names
+            if cid in health and cid not in plan.get('not_read', {}):
+                for s in health[cid]['sources']:
+                    if s in out:
+                        out[s] |= set(htables.get(cid, [])) & allowed
+            continue
         c = by_id[cid]
         text = c['data_needed']
         same = re.fullmatch(r'\s*as ([A-Z]+-\d+)\s*', text or '')
@@ -206,6 +214,9 @@ def check_reads(reads, plan, covers=None):
                 bad.append(f'{s}: list the WQL fields the query selects under "fields", so the customer sees them')
         if kind == 'report' and not (r.get('owner') and r.get('report')):
             bad.append(f'{s}: name the report owner and report')
+        elif kind == 'report' and r['report'] != s[7:]:
+            # The gate allows a report only under its source name (SEC-033), the name the staff notice lists.
+            bad.append(f'{s}: the report must be named {s[7:]} in the tenant (the source name the notice lists)')
         if kind == 'op':
             try:
                 want = soap_name(s)

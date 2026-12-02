@@ -21,13 +21,13 @@ Output (tenant data: private store only, never this repository; SEC-003):
   <out>/<run id>.md    the same in words: score or "Not scored", coverage, caps, every check, what was not tested.
 A result holds statuses, counts, rates, hashed ids and file names. It never holds a row of the store.
 """
-import glob, json, os, re, secrets, sys
+import glob, hashlib, json, os, re, secrets, sys
 
 import capture
 
 ROOT = capture.ROOT
 RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence", "pack", "title", "sources",
-               "rule_type", "threshold", "counts", "reports", "findings", "reason", "alternate"}
+               "rule_type", "threshold", "counts", "reports", "findings", "reason", "alternate", "query_hash"}
 NATIVE_PACK = os.path.join(ROOT, "assessment", "controls", "native_audits.json")
 NO_QUERY = "no runnable pack query"
 NOT_IN_STORE = "not in the store: no recorded call and no bulk read answers this check's query"
@@ -62,6 +62,17 @@ def _salt(store):
         return salt
 
 
+def pack_query_hash(chk, as_of):
+    """One hash of every query a pack check sends (population, failing, join), with the run date filled in, and every rule field (fail_when, metric, thresholds, the join's on and how,
+    max_rows, evidence_field): the same catalogue version and run date give the same hash, so two runs show they asked the same thing."""
+    qs = [chk[k] for k in ("population", "failing") if k in chk] + ([chk["join"]["query"]] if "join" in chk else [])
+    rule = {k: v for k, v in chk.items() if k not in ("id", "title", "notes", "population", "failing", "join")}
+    if "join" in chk:  # how the two answers are joined (on, how, prefix, ...), its query is in queries
+        rule["join"] = {k: v for k, v in chk["join"].items() if k != "query"}
+    body = {"queries": [[q["tool"], capture.runner.render(q["args"], as_of)] for q in qs], "rule": rule}
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
+
+
 def run_packs(store, as_of):
     """{check id: runner result + pack, title, sources} for every pack check, and the packs' header rows."""
     results, meta = {}, []
@@ -80,7 +91,8 @@ def run_packs(store, as_of):
                 f = files.setdefault(u["file"], {"file": u["file"], "captured_at": u["captured_at"], "rows": 0})
                 f["rows"] += u["rows"]
             results[chk["id"]] = dict({k: v for k, v in r.items() if k != "id"}, pack=pk["pack"],
-                                      title=chk.get("title") or chk["id"], sources=list(files.values()))
+                                      title=chk.get("title") or chk["id"], sources=list(files.values()),
+                                      query_hash=pack_query_hash(chk, as_of))
     return results, meta
 
 

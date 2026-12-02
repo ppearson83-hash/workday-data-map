@@ -442,7 +442,7 @@ def test_value_maps_match_delivered_reference_values():
     for ex in EXAMPLES:
         m = yaml.safe_load(open(os.path.join(EX, ex, 'out', 'mapping.yaml')))
         for r in m['fields']:
-            entry = v['maps'].get(r.get('concept'))
+            entry = v['maps'].get(r.get('code_set_of') or r.get('concept'))
             if not entry or not any(o['op'] == 'map' for o in r['transform']):
                 continue
             for value, lands in entry['delivered_values'].items():

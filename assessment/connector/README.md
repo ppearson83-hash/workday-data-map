@@ -14,7 +14,7 @@ The project's own Workday connectors (the MCP connector, `/live/mcp`, `capture/`
 python3 assessment/connector/connector.py preview run.json > what-we-read.md
 
 # 2. The read list: one entry per source of the plan, with the catalogue fields it stands for.
-#    Fill in the WQL text and its field list for wql: reads, the report owner and name for report: reads,
+#    Fill in the WQL text and its field list for wql: reads, the report owner and name for report: reads (the report must carry the source name, for example `compensation_review_results`, because the gate allows only that name),
 #    and optionally a response_group (Include_* flags) for op: reads. Then preview the filled list.
 python3 assessment/connector/connector.py reads run.json > reads.json
 python3 assessment/connector/connector.py preview run.json reads.json > what-we-read.md
@@ -39,7 +39,8 @@ python3 assessment/connector/connector.py pull run.json granted.csv reads.json -
 - Without a `response_group`, a SOAP Get_ call returns Workday's default response groups, which can hold more than the
   read's `covers`. Set `response_group` to switch off what the packs don't need; the preview shows it.
 - SOAP calls use version `v45.1` and pages of 100 rows. Rows are flattened to one level of `path.to.leaf` keys, and IDs are kept with their type (`Ref.ID_WID`).
-- `op:Human_Resources.get_user-based_security_group_assignments` has a hyphen that the gate's `Get_` pattern does not
-  allow, and `op:Agent_System_of_Record.find_asor_agent_definition` is not a `Get_` operation. Both are skipped with a
-  reason in the read list. Read that data with a custom report until security widens the gate.
-- Turning the raw extract into the engine's row shape (`assessment/engine.py`) is the next step (TH-004, ASM-011).
+- `op:Agent_System_of_Record.find_asor_agent_definition` is not a `Get_` operation, so it is skipped with a reason in
+  the read list. Read that data with a custom report. (Hyphenated Get_ names such as
+  `Get_User-Based_Security_Group_Assignments` are read: the gate allows them since security's #182.)
+- The health catalogue scores a pull's WQL reads with `health/extract.py score` (TH-004, see `health/README.md`).
+  Turning the raw extract into the assessment engine's row shape (`assessment/engine.py`) is ASM-011.

@@ -6,45 +6,51 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 123,
-  "title": "Make employment status and dates answerable as-of (HR-022)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
- },
- {
   "number": 178,
   "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
  },
  {
-  "number": 180,
-  "title": "FIN-017: request and response fields of the essential Finance operations",
+  "number": 189,
+  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
+ },
+ {
+  "number": 191,
+  "title": "INT-010: fill concept library gaps (pay result lines, UK auto-enrolment, benefit elections)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/191"
+ },
+ {
+  "number": 192,
+  "title": "Build the approvals inbox with dated delegation (HR-003)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/180"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/192"
  },
  {
-  "number": 183,
-  "title": "migrate: employees into Business Central, inside a published people-data scope (INT-030, INT-025)",
+  "number": 193,
+  "title": "migrate: employees through the shared staging run (INT-029, first slice)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/183"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/193"
  },
  {
-  "number": 185,
-  "title": "ASM-017: Finance controls pack with read paths from the Finance KB",
+  "number": 194,
+  "title": "SEC-033: gated pull plan from tenant health packs",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/185"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/194"
  },
  {
-  "number": 186,
-  "title": "SEC-032: Tenant Build credentials run main's code only",
+  "number": 196,
+  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0017)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/186"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 187,
-  "title": "TH-004: score a connector pull with the health checks",
+  "number": 197,
+  "title": "ASM-009: regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/187"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/197"
  }
 ]

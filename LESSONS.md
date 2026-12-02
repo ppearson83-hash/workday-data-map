@@ -440,3 +440,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Pin SOAP Get_ paging to one As_Of moment, kept across resumes, so pages fetched days apart still fit together.
 - `Credential.secrets()[-1]` is not always the Basic value. Build headers from the named fields, never from a secrets list.
 - A customer's free-text WQL can SELECT anything the FROM allows. Make the read list declare the fields and check the SELECT against them, so the preview the customer sees is what is pulled.
+
+## Assessment: privacy controls in the engine (ASM-003)
+
+- Recording only the sizes a run released is not enough for a differencing guard: secondary suppression can pick a different group next time and release the one that hid the small cell. Record which groups were hidden (a label hash, no size) and keep them hidden.
+- Key group rows by their GROUP BY column, not only by text values: layers and management levels are numbers.
+- When a check is withheld, keep the last released record as the baseline, or the next run compares with an empty one.
+- A figure that counts a guarded group (a total, a flagged count) leaks it as surely as the group row: withhold it or recount it from what is shown.

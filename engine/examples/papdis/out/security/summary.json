@@ -26,7 +26,7 @@
       "warning": "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "permission": "Get",
       "fields": [
         "AssessmentCode",
@@ -36,9 +36,43 @@
         "AEOptOutDate"
       ],
       "class": "compensation",
-      "class_from": "decisions.yaml",
+      "class_from": "concept library",
       "exposes_columns": null,
       "columns_per_mapped_field": null
+    },
+    {
+      "domain": "Worker Data: Current Staffing Information",
+      "permission": "Get",
+      "fields": [
+        "EmployeeId",
+        "EmploymentStartDate",
+        "ExitDate"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 86,
+      "columns_per_mapped_field": 28.7,
+      "calculated_field_inputs": [
+        "ExitReasonCode (its calculated field also reads worker.termination_date)"
+      ],
+      "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Person Data: Home Address",
+      "permission": "Get",
+      "fields": [
+        "Address1",
+        "Address2",
+        "Postcode"
+      ],
+      "class": "contact",
+      "class_from": "crosswalk",
+      "exposes_columns": 62,
+      "columns_per_mapped_field": 20.7,
+      "calculated_field_inputs": [
+        "Address2 (its calculated field also reads address.city)"
+      ],
+      "warning": "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Public Reporting Items",
@@ -55,43 +89,15 @@
       "warning": "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
-      "domain": "Worker Data: Current Staffing Information",
-      "permission": "Get",
-      "fields": [
-        "EmployeeId",
-        "EmploymentStartDate",
-        "ExitDate"
-      ],
-      "class": "employment",
-      "class_from": "crosswalk",
-      "exposes_columns": 86,
-      "columns_per_mapped_field": 28.7,
-      "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
-    },
-    {
-      "domain": "Person Data: Home Address",
-      "permission": "Get",
-      "fields": [
-        "Address1",
-        "Address2",
-        "Postcode"
-      ],
-      "class": "contact",
-      "class_from": "crosswalk",
-      "exposes_columns": 62,
-      "columns_per_mapped_field": 20.7,
-      "warning": "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
-    },
-    {
-      "domain": "Worker Data: Terminations",
+      "domain": "Worker Data: Active and Terminated Workers",
       "permission": "Get",
       "fields": [
         "ExitReasonCode"
       ],
       "class": "employment",
       "class_from": "crosswalk",
-      "exposes_columns": 4,
-      "columns_per_mapped_field": 4.0
+      "exposes_columns": 8,
+      "columns_per_mapped_field": 8.0
     },
     {
       "domain": "Person Data: Reporting Gender",
@@ -114,6 +120,18 @@
       "class_from": "crosswalk",
       "exposes_columns": 3,
       "columns_per_mapped_field": 3.0
+    },
+    {
+      "domain": "Person Data: Gender",
+      "permission": "Get",
+      "fields": [],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 4,
+      "columns_per_mapped_field": null,
+      "calculated_field_inputs": [
+        "Gender (its calculated field also reads worker.gender)"
+      ]
     }
   ],
   "permission": "Get only",
@@ -321,7 +339,7 @@
       "field_id": "exit_reason_code",
       "name": "ExitReasonCode",
       "source": "workday",
-      "domain": "Worker Data: Terminations",
+      "domain": "Worker Data: Active and Terminated Workers",
       "class": "employment"
     },
     {
@@ -329,7 +347,7 @@
       "field_id": "assessment_code",
       "name": "AssessmentCode",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -337,7 +355,7 @@
       "field_id": "event_code",
       "name": "EventCode",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -345,7 +363,7 @@
       "field_id": "event_date",
       "name": "EventDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -353,7 +371,7 @@
       "field_id": "deferral_date",
       "name": "DeferralDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -361,7 +379,7 @@
       "field_id": "ae_opt_out_date",
       "name": "AEOptOutDate",
       "source": "workday",
-      "domain": "Custom Object: UK Pension Enrolment",
+      "domain": "Worker Data: Payroll (Company Specific) - GBR",
       "class": "compensation"
     },
     {
@@ -433,9 +451,9 @@
   "exposure_ratio_limit": 10,
   "warnings": [
     "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
     "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

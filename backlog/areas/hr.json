@@ -800,7 +800,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/design.md (worker_as_of row); blueprint/core/migrations/0004_employment.sql (employment.status, hire_date, original_hire_date, termination_date as plain columns); 0005 assignment (valid_during, recorded_during, event_id); 0006_as_of.sql.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-023",
@@ -865,7 +865,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-025",
