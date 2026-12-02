@@ -1,0 +1,10 @@
+EmployeeID,AbsenceDate,Hours,AbsenceCode,Note
+21001,2026-11-02,8,HOL,Half day agreed
+21002,2026-11-03,3.75,SICK,Booked in tracker
+21002,2026-11-04,3.75,MED,
+21003,2026-11-04,8,MED,Half day agreed
+21003,2026-11-05,3.75,STUDY,
+21003,2026-11-06,8,HOL,Booked in tracker
+21004,2026-11-05,3.75,STUDY,
+21005,2026-11-06,7.5,HOL,Half day agreed
+21005,2026-11-07,8,SICK,Booked in tracker

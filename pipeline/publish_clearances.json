@@ -47,6 +47,25 @@
       "file": "*vendor/duckdb/*",
       "match": "emn178@gmail\\.com",
       "reason": "Open-source author credit in the js-sha256 licence header bundled inside DuckDB-WASM's worker (SEC-013 self-hosted copy), not tenant data"
+    },
+    {
+      "rule": "tenant_provenance",
+      "file": "*data/chain.*",
+      "field": "source",
+      "match": "^tenant$",
+      "reason": "MAP-007: chain.parquet's source is the weakest hop by the MAP-004 rule. On Finance process_link rows to a BP type known from a tenant read, that hop is 'tenant', the same tag cleared on data/processes.* above. No tenant value is carried, and kb/provenance.check_published fails any tenant tag outside Finance."
+    },
+    {
+      "rule": "person_field",
+      "file": "*data/process_model.json",
+      "field": "phone_interface",
+      "reason": "Catalog table name (Workday Data Cloud table phone_interface) used as a key in the process model's table index, not a column holding people's phone numbers. It appears since MAP-007 adds the HR knowledge base's process-to-table links."
+    },
+    {
+      "rule": "person_field",
+      "file": "*data/process_model.json",
+      "field": "internet_email_address",
+      "reason": "Catalog table name (Workday Data Cloud table internet_email_address) used as a key in the process model's table index, not a column holding e-mail addresses. It appears since MAP-007 adds the HR knowledge base's process-to-table links."
     }
   ]
 }

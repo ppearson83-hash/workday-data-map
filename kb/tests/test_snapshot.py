@@ -172,7 +172,7 @@ def test_manifest_and_bundle_record_the_same_snapshot_hashes():
 
 
 def test_pipeline_does_not_read_the_masters(tmp_path):
-    """processes.py runs from the snapshot alone: point the masters somewhere empty and rebuild into a temp dir."""
+    """processes.py and chain.py run from the snapshot alone: point the masters somewhere empty and rebuild into a temp dir."""
     out = tmp_path / "data"
     out.mkdir()
     shutil.copy(REPO / "data" / "tables.parquet", out)
@@ -180,5 +180,7 @@ def test_pipeline_does_not_read_the_masters(tmp_path):
             "snapshot.MASTERS = {k: Path('/nonexistent') for k in snapshot.MASTERS}; "
             f"sys.argv = ['processes.py', {str(out)!r}]; runpy.run_path('pipeline/processes.py', run_name='__main__')")
     subprocess.run([sys.executable, "-c", code], cwd=REPO, check=True, capture_output=True)
-    for n in ("processes", "process_tables", "process_apis", "security_groups", "process_steps"):
+    # MAP-007: pipeline/chain.py then rewrites the process link files as views of data/chain.parquet
+    subprocess.run([sys.executable, "pipeline/chain.py", str(out)], cwd=REPO, check=True, capture_output=True)
+    for n in ("processes", "process_tables", "process_apis", "security_groups", "process_steps", "chain"):
         assert (out / f"{n}.parquet").read_bytes() == (REPO / "data" / f"{n}.parquet").read_bytes()

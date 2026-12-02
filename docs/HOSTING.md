@@ -29,6 +29,7 @@ assets folder is the allow-listed output, that `worker/` holds only the allow-li
 | 50 external fetches per request | One live tool call makes 1-2 Workday calls. A tenant health run that makes hundreds of calls must be split into batches of under 50 per request, or move to Workers Paid ($5 a month: 30 s CPU, 10,000 fetches). |
 | 128 MB memory | The map uses ~25 MB |
 | 20,000 asset files, 25 MiB each | ~25 files, largest under 5 MB |
+| Durable Objects: SQLite storage only, 5 GB, 100,000 requests a day | The write ledger (SEC-025): 2-3 small records per write |
 
 No deployment cap: deploys come only from main through GitHub Actions.
 
@@ -63,6 +64,9 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
    - Secret: `WORKDAY_CLIENT_SECRET`, pasted by the owner. `keep_vars: true` keeps these across deploys.
    - Text (writes, optional): `WRITE_TENANTS` = `<tenant>=demo` to allow the allow-listed writes on that
      non-production tenant (empty: read-only); `LIVE_WRITES` = `off` is the off switch. See mcp/LIVE.md "Writes".
+   - Write ledger (SEC-025): the `WRITE_LEDGER` Durable Object needs no setup. Secret `AUDIT_PSEUDONYM_KEY` (32+
+     random bytes, pasted by the owner) and text `AUDIT_READERS` (the owner's Workday ID) are set here. See
+     mcp/LIVE.md "Write ledger".
 
 ## Cut-over (live MCP)
 

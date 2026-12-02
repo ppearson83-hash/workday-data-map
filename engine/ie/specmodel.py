@@ -3,7 +3,7 @@ means the spec is valid. Every ingest route (adapters, the PDF skill, a hand-wri
 import re
 
 TOP = {'spec_id', 'supplier', 'direction', 'business_purpose', 'domain', 'format', 'transport', 'mode', 'population',
-       'records', 'context'}
+       'records', 'context', 'control'}
 FORMATS = {'csv', 'fixed', 'json', 'xml'}
 TYPES = {'string', 'integer', 'decimal', 'date', 'datetime', 'boolean', 'enum'}
 REQUIRED = {'M', 'C', 'O'}
@@ -24,6 +24,16 @@ def validate(spec):
         p.append('spec_id must be kebab-case')
     if spec.get('direction') not in (None, 'outbound', 'inbound'):
         p.append('direction must be outbound or inbound')
+    if spec.get('direction') == 'inbound':
+        # INT-009: an inbound load is checked against the supplier's own record count and control total.
+        c = spec.get('control')
+        detail = [f.get('id') for r in (spec.get('records') or []) if r.get('occurs', 'per_worker') != 'once' for f in r.get('fields') or []]
+        if not isinstance(c, dict) or not all(c.get(k) for k in ('sidecar', 'count_key', 'total_key', 'total_of')):
+            p.append('inbound spec needs control: {sidecar, count_key, total_key, total_of}')
+        elif c['total_of'] not in detail:
+            p.append(f"control.total_of {c['total_of']} is not a detail field")
+    elif 'control' in spec:
+        p.append('control applies to inbound specs only')
     if not (spec.get('supplier') or {}).get('name'):
         p.append('supplier.name is required')
     fmt = (spec.get('format') or {}).get('type')
