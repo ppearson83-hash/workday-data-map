@@ -97,6 +97,20 @@ Controls `ds-btn` (`--primary`, `--ghost`), `ds-segmented`, `ds-theme-toggle` (a
 
 Dark mode follows the system setting, and `data-theme="light"` or `"dark"` on `<html>` overrides it (the theme toggle sets this).
 
+## Adding a page in a module
+
+1. Start from `design/dist/example.html`: copy the `<head>` links, `<body class="ds">`, the `ds-topbar` and a `ds-page`.
+2. Open with a `ds-hero`: an eyebrow, a title that states the finding, and a one-line lede that says what to do.
+3. Lead with insights (`insight()` or `checkRow()`), then the supporting charts, each with a `takeaway`.
+4. Use only `ds-` classes and tokens. If a page needs its own CSS, use `var(--…)` tokens in it, never hex.
+5. Check it in light, dark and at 390px wide before opening the pull request. The reviewer checks the same.
+
+## Proposing a change
+
+The design system belongs to the Platform and shared core module. Another module that needs a new token, component or chart
+opens its own small pull request that changes only `design/`, says which page needs it, and includes screenshots in light and dark.
+The Platform thread reviews it. Do not fork the CSS into a module folder.
+
 ## Changing the system
 
 Edit `design/src`, run `node design/build.mjs`, run `npm test`, and look at the example page in light, dark and at phone width.
