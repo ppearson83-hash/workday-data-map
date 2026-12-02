@@ -125,3 +125,14 @@ targets come from the config; the rule text and the other targets are written in
 `node migrate/tools/dictionary.mjs` rebuilds it, and CI fails when it is out of date, names a blueprint column
 that does not exist, or a field's transform steps changed without its rule being reviewed. Planned rows (people,
 approval processes) are marked as such.
+
+## People data scope (INT-025)
+
+`PEOPLE_SCOPE.md` is the published list of worker fields the migration may move, generated from
+`config/people_scope.json`. Loading the config fails, naming the field, if a person-related entity reads or writes
+a field that is not on the allow list, or one whose blueprint column is classed special category, government id,
+bank, compensation, contact or statutory in `security/sensitivity/register.csv` (a column with no class counts as
+excluded). A dry run of a person-related entity is always allowed. A real load stops with
+`people_scope_not_signed_off` until `sign_off` in the scope file names who signed (a role, not a personal name: the
+repository is public), the date and the scope id; changing the allow list changes the scope id and voids the
+sign-off. Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.

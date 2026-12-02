@@ -32,7 +32,7 @@
   "employee.givenName": ["core.person.legal_name", "Legal given name", "Trimmed, cut to 30 characters."],
   "employee.surname": ["core.person.legal_name", "Legal family name", "Trimmed, cut to 30 characters; required."],
   "employee.email": ["core.person.work_email", "Primary work email", "Trimmed, cut to 80 characters. Left out when blank."],
-  "employee.jobTitle": ["", "Business title", "Trimmed, cut to 30 characters. Left out when blank."],
+  "employee.jobTitle": ["core.job_profile.title", "Business title", "Trimmed, cut to 30 characters. Left out when blank."],
   "employee.employmentDate": ["core.employment.hire_date", "Hire date", "Must start with YYYY-MM-DD when present. Left out when blank."],
   "employee.terminationDate": ["core.employment.termination_date", "Leaving date", "Must start with YYYY-MM-DD when present. Left out when blank."],
   "employee.status": ["core.employment.status", "Employment status", "Not active in Workday gives Terminated; active and on leave gives Inactive; otherwise Active."]

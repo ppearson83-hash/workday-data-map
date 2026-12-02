@@ -395,3 +395,23 @@ test('in Actions the full result is sealed and only statuses, codes, dates and c
   assert.match(rf(`${dir}/result.json`, 'utf8'), /ACME/);
   assert.match(emitError(e, {}), /ACME/);
 });
+
+test('people scope: worker fields outside the allow list or in an excluded class stop the config, and a real load needs a sign-off for exactly this scope', async () => {
+  const { loadScope, loadRegister, scopeProblems, signedOff, scopeHash } = await import('../src/peoplescope.js');
+  const { loadConfig, masters } = await import('../src/run.js');
+  const cfg = loadConfig(), scope = loadScope(), register = loadRegister();
+  assert.deepEqual(scopeProblems(cfg, scope, register), []);
+  const seeded = (dst, src, col) => { const c = structuredClone(cfg), s = structuredClone(scope); const e = c.entities.find(x => x.id === 'employee'); e.fields.push({ dst, src }); if (col) { s.entities.employee.fields[dst] = col; s.entities.employee.workday_fields.push(src); } return scopeProblems(c, s, register); };
+  assert.match(seeded('birthDate', 'dateOfBirth').join(' '), /field birthDate is not on the people scope allow list.*Workday field dateOfBirth/);
+  assert.match(seeded('birthDate', 'dateOfBirth', 'core.person_sensitive.date_of_birth').join(' '), /excluded/);
+  assert.match(seeded('socialSecurityNumber', 'nationalID', 'core.person_identity.id_value').join(' '), /class gov_id, which is excluded/);
+  assert.match(seeded('salary', 'totalBasePay', 'core.made_up.salary').join(' '), /no sensitivity class \(treated as excluded\)/);
+  const hidden = structuredClone(cfg); hidden.entities.find(x => x.id === 'employee').source.query = hidden.entities.find(x => x.id === 'employee').source.query.replace('SELECT ', 'SELECT dateOfBirth, ');
+  assert.match(scopeProblems(hidden, scope, register).join(' '), /Workday field dateOfBirth is not on the people scope allow list/);
+  assert.equal(signedOff(scope), false);
+  assert.equal(signedOff({ ...scope, sign_off: { by: 'HR owner', date: '2026-12-02', scope: scopeHash(scope) } }), true);
+  const widened = structuredClone(scope); widened.sign_off = { by: 'HR owner', date: '2026-12-02', scope: scopeHash(scope) }; widened.entities.employee.fields.birthDate = 'core.person.legal_name';
+  assert.equal(signedOff(widened), false);
+  const r = await masters({ bc: { useCompany: async () => {} }, wd: null }, { ...cfg, people_scope: scope }, { entities: ['employee'], apply: true });
+  assert.deepEqual([r.status, r.reason, r.stopped_at], ['stopped', 'people_scope_not_signed_off', 'employee']);
+});

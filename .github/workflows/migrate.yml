@@ -5,9 +5,9 @@ name: migrate
 # names or ids are committed, and each result is sealed before it reaches the public job log.
 on:
   push:
-    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
   pull_request:
-    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
 # get a group unique to their run, so they never cancel each other or a deploy.
@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
       - run: node --test migrate/test/migrate.test.js
       - name: Data dictionary is current
-        run: node migrate/tools/dictionary.mjs --check
+        run: node migrate/tools/dictionary.mjs --check && node migrate/tools/people_scope.mjs --check
       - run: node -e "import('./migrate/src/run.js').then(m => { const c = m.loadConfig(); console.log(c.entities.length + ' entities in load order') })"
 
   run-request:

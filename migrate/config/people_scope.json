@@ -1,0 +1,26 @@
+{
+  "_about": "INT-025. The only worker data the migration may move to Business Central. A person-related entity in pipeline.json is refused unless every field it reads and writes is listed here and its blueprint column has an allowed sensitivity class in security/sensitivity/register.csv (a column missing from the register counts as excluded). No real load of a person-related entity runs until sign_off is filled in for exactly this scope.",
+  "recipient": "Business Central (the customer's own tenant)",
+  "purpose": "Employee records needed by finance in the target system: who the person is at work, and whether they are employed.",
+  "person_resources": ["employees"],
+  "allowed_classes": ["internal", "employment"],
+  "excluded_classes": ["special_category", "gov_id", "bank", "compensation", "contact", "statutory"],
+  "entities": {
+    "employee": {
+      "workday_fields": ["employeeID", "legalName_FirstName", "legalName_LastName", "email_PrimaryWork", "businessTitle", "hireDate", "terminationDate1", "activeStatus", "onLeave", "company"],
+      "fields": {
+        "number": "core.employment.worker_number",
+        "givenName": "core.person.legal_name",
+        "surname": "core.person.legal_name",
+        "email": "core.person.work_email",
+        "jobTitle": "core.job_profile.title",
+        "employmentDate": "core.employment.hire_date",
+        "terminationDate": "core.employment.termination_date",
+        "status": "core.employment.status"
+      }
+    }
+  },
+  "not_moved": ["Date of birth, gender, ethnicity, disability and other special-category data", "Government and tax identifiers", "Bank details", "Pay, grade and compensation history", "Home address, personal email and phone", "Dependants, beneficiaries and emergency contacts", "Leave, absence and performance history"],
+  "hr_system_of_record_after_cutover": { "decision": "undecided", "owner_question": "Which system holds hire, leave and pay history once finance has left Workday: does HR stay on Workday, move to the blueprint HR system, or move elsewhere? Owner: the customer's HR lead." },
+  "sign_off": null
+}
