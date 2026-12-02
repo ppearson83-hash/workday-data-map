@@ -12,15 +12,15 @@ GLYPH = {"red": "!", "amber": "▲", "green": "✓", "not_assessable": "–"}
 e = html.escape
 
 CSS = """
-:root{--bg:#f6f6f4;--surface:#ffffff;--ink:#191919;--ink-2:#666666;--rule:#e4e4e0;--track:#efefef;
+:root{color-scheme:light;--bg:#f6f6f4;--surface:#ffffff;--ink:#191919;--ink-2:#666666;--rule:#e4e4e0;--track:#efefef;
 --good:#0aac23;--warning:#fbb315;--critical:#dc3c3d;--na:#9c9c9c;--accent:#257de0;--accent-2:#f47230}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111111;--surface:#191919;--ink:#efefef;
---ink-2:#9c9c9c;--rule:#2c2c2c;--track:#383838;--accent:#338ced;--accent-2:#e76624}}
+--ink-2:#9c9c9c;--rule:#2c2c2c;--track:#383838;--accent:#338ced;--accent-2:#e76624;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#111111;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--rule:#2c2c2c;--track:#383838;
---accent:#338ced;--accent-2:#e76624}
+--accent:#338ced;--accent-2:#e76624;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1040px;margin:0 auto;padding:32px 16px 64px}
+main{max-width:1040px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:20px;margin:40px 0 12px}
 h3{font-size:16px;margin:0}.sub{color:var(--ink-2);margin:0}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
@@ -164,13 +164,17 @@ def card(r):
     return "".join(out)
 
 
-def render(res):
+def render(res, fragment=False):
+    """fragment=True leaves out doctype/html/head/body for hosts that wrap the page themselves."""
     rs = res["results"]
     count = {s: sum(r["status"] == s for r in rs) for s in RANK}
     act = [r for r in ordered(rs) if r["status"] in ("red", "amber")]
     top = [x for x in act if x["status"] == "red"][:5] or act[:5]
-    o = [f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-         f'<title>People assessment</title><style>{CSS}</style></head><body><main>',
+    head = (f'<title>People assessment</title><meta name="claude:viewport-fit-sides" content="cover"><style>{CSS}</style>'
+            if fragment else
+            f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>People assessment</title><style>{CSS}</style></head><body>')
+    o = [head + '<main>',
          f'<h1>People assessment</h1><p class="sub">As of {e(res["as_of"])} · {res["population"]} workers · {len(rs)} checks '
          f'across org design, job architecture, reward, pay equity and data quality</p><div class="tiles">']
     for s in RANK:
@@ -199,9 +203,9 @@ def render(res):
             o.append(f'<h2>{e(name)}</h2><div class="cards">' + "".join(card(r) for r in sec) + "</div>")
     o.append(f'<p class="basis" style="margin-top:32px">Groups under 5 people are hidden. No individual pay is shown. '
              f'Thresholds are tagged benchmark, regulation or heuristic; heuristics are defaults to tune.</p>'
-             f'</main><div id="tip" role="tooltip"></div><script>{JS}</script></body></html>')
+             f'</main><div id="tip" role="tooltip"></div><script>{JS}</script>' + ("" if fragment else "</body></html>"))
     return "".join(o)
 
 
 if __name__ == "__main__":
-    sys.stdout.write(render(json.load(open(sys.argv[1]))))
+    sys.stdout.write(render(json.load(open(sys.argv[1])), fragment="--fragment" in sys.argv))
