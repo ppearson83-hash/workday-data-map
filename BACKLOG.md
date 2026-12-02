@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-313 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+317 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5372,6 +5372,70 @@ P1 · value 4 · effort M · build · status done
 - [ ] CI fails if the committed fabric/workspace or fabric/out differ from a fresh build
 
 Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence: 
+
+### FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.
+
+**Outcome.** OneLake data access roles make bronze and silver readable only by admins; every other person reads through the secured semantic models.
+
+**Acceptance criteria**
+
+- [ ] A non-admin persona cannot read any bronze or silver table through OneLake.
+- [ ] The same persona can still read the gold models within its scope.
+- [ ] The roles are deployed from the repo, not set by hand.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
+
+**Outcome.** The SQL analytics endpoint enforces row-level security from the same sec_scope filters as the model, so both paths give the same answer.
+
+**Acceptance criteria**
+
+- [ ] A persona's SQL query returns only the rows its model view returns.
+- [ ] The policies are generated from the same source as the model filters.
+- [ ] A test compares the two paths for each core persona.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+
+### FAB-010 Run a persona leak test against the deployed Fabric workspace
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.
+
+**Outcome.** A test deploys and then checks that each core persona sees in Fabric exactly what the core leak suite allows, by row and by column.
+
+**Acceptance criteria**
+
+- [ ] Each core persona is checked through the model and the SQL endpoint.
+- [ ] Any extra row or column fails the deploy check with the persona and table named.
+- [ ] The expected results come from the core leak suite, not a second hand-kept list.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009. Evidence: 
+
+### FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope
+
+P1 · value 4 · effort M · safeguard · status proposed
+
+**Problem.** sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.
+
+**Outcome.** sec_scope carries company, cost centre and project scopes, and the Finance and PSA models filter by them.
+
+**Acceptance criteria**
+
+- [ ] A finance persona sees only its companies and cost centres.
+- [ ] A project manager sees only their projects' time and cost.
+- [ ] Scopes are derived from core role assignments.
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-004, FAB-005. Evidence: 
 
 ### FAB-004 Finance gold layer and model from the Finance blueprint
 
