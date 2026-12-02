@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 189,
-  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
- },
- {
   "number": 196,
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
@@ -70,5 +64,11 @@
   "title": "Change personal details only through events (HR-024)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
+ },
+ {
+  "number": 220,
+  "title": "PSA-004: approve time by rule, route exceptions with the reason",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  }
 ]

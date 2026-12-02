@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 293,
+  "items": 298,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -3905,6 +3905,34 @@
    "recommended": false
   },
   {
+   "id": "USE-009",
+   "title": "Flex Credit forecast and burn-down against the pool",
+   "type": "build",
+   "problem": "Customers cannot see how many Flex Credits their API calls and agents will use, or when their pool runs out.",
+   "outcome": "usage/credits.py turns the API forecast (calls above the allowance) and agent use (each agent at its meter) into credits per month with a range, a burn-down against the pool, a run-out month, alerts at 50/80/100% and cost when a price is given. Workday's rate card is kept private and passed in with --ratecard; the repo holds only an illustrative example.",
+   "personas": [
+    "cfo",
+    "cio",
+    "caio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page names the rate card version, and says when rates are illustrative",
+    "Pool, allowance and price come from a private contract file",
+    "Agent meters without a match are listed, not guessed"
+   ],
+   "depends_on": [
+    "USE-005"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "AI-004",
    "title": "Stand up the single command registry that generates MCP tools, validators and docs",
    "type": "build",
@@ -5223,6 +5251,56 @@
    ],
    "depends_on": [
     "USE-005"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-010",
+   "title": "Is this agent worth it: credits against time saved per agent",
+   "type": "build",
+   "problem": "Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.",
+   "outcome": "For each available agent, yearly credits (process volume x meter rate) against time value from the levers, as a proposal per agent.",
+   "personas": [
+    "caio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each agent cites its meter and the process volume it uses"
+   ],
+   "depends_on": [
+    "USE-009"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-011",
+   "title": "API diet: credits each integration fix would save",
+   "type": "build",
+   "problem": "The biggest API users and failing reruns are invisible as credit cost.",
+   "outcome": "Top API names and clients from the API Activity Report and integration runs, priced in credits, with the saving from change-only loads, less polling and fixing failing integrations.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Savings are ranges with a basis"
+   ],
+   "depends_on": [
+    "USE-009"
    ],
    "status": "proposed",
    "source_wishes": [],
@@ -7347,6 +7425,32 @@
    "recommended": false
   },
   {
+   "id": "USE-012",
+   "title": "Renewal pack: unused modules and the right credit pool",
+   "type": "build",
+   "problem": "At renewal customers neither know what they do not use nor how big a pool to buy.",
+   "outcome": "One page combining idle modules, falling areas and the credit forecast with a recommended pool size and its range.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Pool recommendation states the range and the case used"
+   ],
+   "depends_on": [
+    "USE-009",
+    "USE-007"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "ACT-004",
    "title": "Agent and delegation checks in tenant health",
    "type": "build",
@@ -9164,6 +9268,32 @@
    "evidence": "backlog/health/README.md (six source personas); backlog/health/checks.json HC-D-021, HC-D-016, HC-D-035, HC-D-012; SCORE.md pillar weights",
    "status": "proposed",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "USE-013",
+   "title": "Daily credit meter and spike alerts on the tenant timeline",
+   "type": "build",
+   "problem": "Credit spikes (a new integration, an agent going live) are seen only at month end.",
+   "outcome": "Daily credits used from the snapshots, month-on-month change, and an alert row on the tenant timeline when a meter jumps.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Alerts name the meter and the source rows"
+   ],
+   "depends_on": [
+    "USE-009",
+    "USE-006"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
    "recommended": false
   },
   {
