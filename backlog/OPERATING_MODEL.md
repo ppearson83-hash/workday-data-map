@@ -87,4 +87,5 @@ Set by the owner on 2026-12-01: "really nice visuals on everything" and "insight
 ## Rules that came from build threads
 
 - A pull request that changes the Parquet files the integration engine reads (columns, tables, apis) or the map version must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
+- Any new column in `blueprint/core/migrations` or `blueprint/{hr,finance,psa}/schema.sql` needs a row in `security/sensitivity/register.csv`, or CI fails naming the column. Run `python security/sensitivity/check_register.py` before pushing.
 - When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.

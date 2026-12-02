@@ -82,5 +82,11 @@
   "title": "Engine: decision register, never recode a value the supplier format cannot carry (INT-013)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/61"
+ },
+ {
+  "number": 62,
+  "title": "Run Finance security and control checks over a tenant capture (ASM-016)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/62"
  }
 ]

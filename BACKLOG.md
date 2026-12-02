@@ -1159,7 +1159,7 @@ Personas: caio, ciso, ceo, employee, manager. From wishes: CAIO-13, CISO-04, CEO
 
 ### SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The live /mcp endpoint has no sign-in, a rate limit kept in memory per server instance, CORS open to any origin with an Authorization header that nothing checks, and no request log. AI-001 shipped with its security lock-down review never done, and INT-007 plans to add engine tools that take a customer's spec on the same server. Iteration 3: this item covers the anonymous /mcp only; the signed-in /live/mcp endpoint is covered by SEC-024 to SEC-026.
 

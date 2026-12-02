@@ -1805,7 +1805,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/README.md ('No sign-in'; rate limit 'best-effort', counters in memory per instance); mcp/server.js RATE_LIMIT and CORS (Allow-Origin *, Authorization allowed); api/mcp.js (client key falls back to x-forwarded-for; 64,000 byte body cap; no request log); mcp/test/server.test.js 'exactly the six documented tools, all read-only, none takes SQL'; integration INT-007",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
