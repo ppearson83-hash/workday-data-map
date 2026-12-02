@@ -104,3 +104,16 @@ committed; `diff_detail.json` beside it holds counts and stays in the store. Kno
 
 The controls pack (`packs/controls.json`) is not run. It needs security groups, domain permissions and business
 process policies as tables; this pull reads the worker extract only, and there is no shaper for those reads yet.
+
+## Team sheets and board pack on a real pull (ASM-024)
+
+After `run_local.py`, issue the team sheets, then build the board pack, both inside the same private store:
+
+```sh
+python3 assessment/connector/run_board.py sheets <store_dir> --issue-on 2026-12-02
+python3 assessment/connector/run_board.py pack <store_dir> --today 2026-12-02
+```
+
+The pack is refused until every manager's sheet is issued for the same snapshot and the same team annotations
+(`annotations.json` in the store, if any). Files are owner-only and never leave the store. Dates after the real date
+are refused.

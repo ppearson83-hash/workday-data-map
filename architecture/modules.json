@@ -93,9 +93,11 @@
                "An event and transaction layer: process waits, close, journals and time blocks",
                "What-if scenarios: span, pay range and remediation budget",
                "A gated pull: a request file starts a two-stage GitHub Actions run that reads through the read-only connector and security's pull gate, shapes the worker extract into the engine's rows and runs the people pack",
-               "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store"],
+               "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store",
+               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do"],
       "paths": ["assessment", "assessment/connector/connector.py", "assessment/connector/demo_pull.py", "assessment/connector/shape.py",
-                "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh"],
+                "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh",
+                "assessment/connector/run_board.py"],
       "workflows": ["assessment-pull-request", "assessment-pull"],
       "ai": [],
       "docs": "assessment/README.md"

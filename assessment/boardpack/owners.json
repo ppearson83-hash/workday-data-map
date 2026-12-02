@@ -1,0 +1,67 @@
+{
+ "notes": "ASM-024: who can fix each people finding. 'accountable' is the function that decides the fix (a role, never a person), curated per check. 'map_key' points at assessment/attribution/roles.json, which names the Workday groups the map says may start the process that edits the data; the pack shows those groups with their basis. A check with no map_key says the groups are not yet named, so they are confirmed in the tenant.",
+ "checks": {
+  "ASM-ORG-01": {
+   "accountable": "the HR business partner with the line leader, through an organisation design review",
+   "map_key": "ORG-01"
+  },
+  "ASM-ORG-02": {
+   "accountable": "the HR business partner with the line leader, through an organisation design review",
+   "map_key": "ORG-01"
+  },
+  "ASM-ORG-03": {
+   "accountable": "the HR business partner with the line leader, through an organisation design review",
+   "map_key": "ORG-01"
+  },
+  "ASM-ORG-04": {
+   "accountable": "the executive team, with HR leadership owning the organisation design",
+   "map_key": "ORG-01"
+  },
+  "ASM-ORG-05": {
+   "accountable": "the executive team with the reward lead and finance business partner"
+  },
+  "ASM-ORG-06": {
+   "accountable": "the HR business partner with workplace and facilities"
+  },
+  "ASM-JA-01": {
+   "accountable": "the job architecture or reward lead, who owns the job catalogue"
+  },
+  "ASM-JA-02": {
+   "accountable": "the job architecture or reward lead, who owns the job catalogue"
+  },
+  "ASM-JA-03": {
+   "accountable": "HR operations, who keep the manager flag in step with the reporting line"
+  },
+  "ASM-JA-04": {
+   "accountable": "the job architecture or reward lead, who owns levels and grades"
+  },
+  "ASM-RW-01": {
+   "accountable": "the reward lead, through the pay review"
+  },
+  "ASM-RW-02": {
+   "accountable": "the reward lead, through the pay review"
+  },
+  "ASM-RW-03": {
+   "accountable": "the reward lead with the line leader, through the pay review"
+  },
+  "ASM-RW-04": {
+   "accountable": "the reward lead with talent acquisition, who set offer pay"
+  },
+  "ASM-RW-05": {
+   "accountable": "the reward lead with the performance lead, through the pay review"
+  },
+  "ASM-PE-01": {
+   "accountable": "the reward lead, reporting to the executive sponsor for pay equity"
+  },
+  "ASM-PE-02": {
+   "accountable": "the reward lead, reporting to the executive sponsor for pay equity"
+  },
+  "ASM-PE-03": {
+   "accountable": "the reward lead with employment legal advice, reporting to the executive sponsor for pay equity"
+  },
+  "ASM-DQ-01": {
+   "accountable": "HR operations, who own the worker record",
+   "note": "each missing field lists the groups that may set it, below"
+  }
+ }
+}
