@@ -226,7 +226,7 @@ update org_unit set manager_position_id = pg_temp.uid('position', 218) where id 
 -- All start as active (or pre_hire); terminations and leave follow once their events exist.
 create temp table case_emp as
 select n as emp_n, n as person_n, hire_date, original_hire_date, status, true as is_primary from case_staff
-union all select 301, 221, date '2019-04-01', date '2019-04-01', 'active', false
+union all select 301, 221, date '2019-04-01', date '2019-04-01', 'active', true    -- primary in its own period
 union all select 302, 222, date '2024-09-02', date '2022-05-02', 'active', false;
 
 insert into employment (id, person_id, worker_number, worker_type, status, hire_date, original_hire_date, is_primary)
@@ -265,12 +265,14 @@ select 'worker.hire_corrected', 'employment', pg_temp.uid('employment', 227), da
        '{"seed_key":"correct:227","field":"fte","before":1.0,"after":0.8}', 'seed', 'demo_load', e.id
 from event_log e where e.payload ->> 'seed_key' = 'hire:227';
 
--- The delegation event, as inbox_delegate() writes it: the delegator is the actor.
-insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, reason_code)
+-- The delegation event, as inbox_delegate() writes it: the delegator is the actor. actor_service 'seed' is added so
+-- an audit query can tell every seed row from one a person wrote (the check on event_log allows both).
+insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id,
+                       actor_service, reason_code)
 values ('inbox.delegated', 'person', pg_temp.uid('person', 214), '2026-10-05', date '2026-09-28'::timestamptz,
         jsonb_build_object('seed_key', 'delegate:214', 'delegate', pg_temp.uid('person', 212),
                            'from', '2026-10-05', 'to', '2027-01-29', 'bp_types', null),
-        pg_temp.uid('person', 214), 'demo_load');
+        pg_temp.uid('person', 214), 'seed', 'demo_load');
 
 create temp table case_event as
 select payload ->> 'seed_key' as seed_key, id from event_log where payload ? 'seed_key';
@@ -334,19 +336,26 @@ join case_event e on e.seed_key = a.seed_key
 order by a.seq;
 
 -- Company and cost center for every new employment, for as long as it runs; then 232's project membership.
+-- An employment that ended (220, 301) has two versions, like its assignment: open-ended as recorded from the hire
+-- until the termination was entered, then ending on the last day as recorded since, under the termination event.
 insert into org_assignment (employment_id, org_unit_id, org_type, valid_during, recorded_during, event_id)
-select pg_temp.uid('employment', m.emp_n), x.org_unit_id, x.org_type, daterange(m.hire_date, m.end_date),
-       tstzrange(m.recorded::timestamptz, null), e.id
+select pg_temp.uid('employment', m.emp_n), x.org_unit_id, x.org_type, daterange(m.hire_date, v.valid_to),
+       tstzrange(v.rec_from::timestamptz, v.rec_to::timestamptz), e.id
 from (select c.emp_n, c.hire_date,
              case c.emp_n when 220 then date '2026-09-01' when 301 then date '2022-10-01' end as end_date,
+             case c.emp_n when 220 then date '2026-08-03' when 301 then date '2022-09-01' end as end_entered,
              case c.emp_n when 226 then date '2026-11-02' else c.hire_date end as recorded,
              (case c.emp_n when 301 then 44 when 302 then 48 else s.org_k end % 8) + 1 as cc_n
       from case_emp c join case_staff s on s.n = c.person_n) m
-join case_event e on e.seed_key = 'hire:' || m.emp_n
+cross join lateral (
+  select 1 as version, null::date as valid_to, m.recorded as rec_from, m.end_entered as rec_to, 'hire:' || m.emp_n as seed_key
+  union all
+  select 2, m.end_date, m.end_entered, null, 'term:' || m.emp_n where m.end_date is not null) v
+join case_event e on e.seed_key = v.seed_key
 cross join lateral (values
   ('company', pg_temp.uid('org_company', case when m.cc_n <= 5 then 2 else 3 end)),
   ('cost_center', pg_temp.uid('cost_center', m.cc_n))) x(org_type, org_unit_id)
-order by m.emp_n, x.org_type;
+order by m.emp_n, v.version, x.org_type;
 insert into org_assignment (employment_id, org_unit_id, org_type, valid_during, recorded_during, event_id)
 select pg_temp.uid('employment', 232), pg_temp.uid('matrix', 1), 'matrix', daterange('2026-01-05', null),
        tstzrange(date '2026-01-05'::timestamptz, null), id

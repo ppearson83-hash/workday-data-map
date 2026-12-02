@@ -127,6 +127,39 @@ def test_the_seed_leaves_no_manager_projection_disagreeing_with_the_org_manager(
     assert q(db, 'select count(*) from manager_source_disagreement') == '0'
 
 
+def test_an_ended_employment_keeps_its_org_memberships_as_they_were_known_before_the_termination_was_entered(db):
+    # The leaver (entered 2026-08-03) and the rehire's first job (entered 2022-09-01): company and cost center each
+    # have an open-ended version recorded from the hire until that entry, then one ending on the last day under the
+    # termination event. A single version recorded from the hire would say the end was known on the first day.
+    for n, entered, end in ((220, '2026-08-03', '2026-09-01'), (301, '2022-09-01', '2022-10-01')):
+        rows = q(db, f"""select org_type || ' ' || coalesce(upper(valid_during)::text, 'open') || ' ' ||
+            coalesce(upper(recorded_during)::date::text, 'current') || ' ' || l.event_type
+          from org_assignment m join event_log l on l.id = m.event_id where m.employment_id = '{emp(n)}'
+          order by org_type, lower(recorded_during)""").splitlines()
+        assert rows == [f'company open {entered} worker.hired', f'company {end} current worker.terminated',
+                        f'cost_center open {entered} worker.hired', f'cost_center {end} current worker.terminated'], n
+        # As known the day before the entry, the membership had no end; the same holds for the assignment.
+        assert q(db, f"""select count(*) from org_assignment where employment_id = '{emp(n)}'
+          and recorded_during @> (timestamptz '{entered}' - interval '1 day') and upper_inf(valid_during)""") == '2'
+        assert q(db, f"""select upper_inf(valid_during) from assignment_as_of('{emp(n)}', date '{end}',
+          timestamptz '{entered}' - interval '1 day')""") == 't'
+
+
+def test_every_seed_event_is_marked_as_seed_data(db):
+    # actor_service 'seed' on every row, the delegation event included (it also names the delegator as the actor).
+    assert q(db, "select count(*) from event_log where actor_service is distinct from 'seed'") == '0'
+    assert q(db, f"""select e.actor_person_id || '|' || e.actor_service from task_delegation d
+      join event_log e on e.id = d.event_id""") == f"{pid(214)}|seed"
+
+
+def test_at_most_one_primary_employment_per_person_at_a_time(db):
+    # The rehire's first employment is primary in its own period; no two primary employments of a person overlap.
+    assert q(db, f"select string_agg(is_primary::text, ',' order by hire_date) from employment where person_id = '{pid(221)}'") == 'true,true'
+    assert q(db, """select count(*) from employment a join employment b on b.person_id = a.person_id and b.id > a.id
+      where a.is_primary and b.is_primary
+        and daterange(a.hire_date, a.termination_date + 1) && daterange(b.hire_date, b.termination_date + 1)""") == '0'
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # One named test per manager case: who is the approver.
 def test_vacant_manager_seat_approver_is_the_department_head(db):

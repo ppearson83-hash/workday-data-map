@@ -66,6 +66,12 @@
      "answer": "terminated, 2026-08-31",
      "sql": "select status || '|' || termination_date from worker_current where worker_number = 'W00220'",
      "expected": "terminated|2026-08-31"
+    },
+    {
+     "question": "Cost center on 2026-10-01, as known on 2026-08-01 (before the resignation was entered) and as known now?",
+     "answer": "CC500 as known then (nobody knew they would leave); none as known now",
+     "sql": "select coalesce((select o.code from org_assignment m join org_unit o on o.id = m.org_unit_id where m.employment_id = (select id from employment where worker_number = 'W00220') and m.org_type = 'cost_center' and m.valid_during @> date '2026-10-01' and m.recorded_during @> timestamptz '2026-08-01'), 'none') || '|' || coalesce((select o.code from org_assignment m join org_unit o on o.id = m.org_unit_id where m.employment_id = (select id from employment where worker_number = 'W00220') and m.org_type = 'cost_center' and m.valid_during @> date '2026-10-01' and upper_inf(m.recorded_during)), 'none')",
+     "expected": "CC500|none"
     }
    ]
   },
@@ -90,6 +96,18 @@
      "answer": "Yes, in the first employment",
      "sql": "select count(*) > 0 from worker_as_of(date '2022-09-30') w join person p on p.id = w.person_id where p.public_id = 'P-000221' and w.status in ('active', 'on_leave') and w.hire_date <= date '2022-09-30'",
      "expected": "t"
+    },
+    {
+     "question": "Cost center of the first employment on 2022-12-01, as known on 2022-08-01 (before the resignation was entered) and as known now?",
+     "answer": "CC500 as known then; none as known now",
+     "sql": "select coalesce((select o.code from org_assignment m join org_unit o on o.id = m.org_unit_id where m.employment_id = (select id from employment where worker_number = 'W00301') and m.org_type = 'cost_center' and m.valid_during @> date '2022-12-01' and m.recorded_during @> timestamptz '2022-08-01'), 'none') || '|' || coalesce((select o.code from org_assignment m join org_unit o on o.id = m.org_unit_id where m.employment_id = (select id from employment where worker_number = 'W00301') and m.org_type = 'cost_center' and m.valid_during @> date '2022-12-01' and upper_inf(m.recorded_during)), 'none')",
+     "expected": "CC500|none"
+    },
+    {
+     "question": "Is each employment the primary one in its own period?",
+     "answer": "Yes, both; they never overlap",
+     "sql": "select string_agg(is_primary::text, '|' order by hire_date) from employment e join person p on p.id = e.person_id where p.public_id = 'P-000221'",
+     "expected": "true|true"
     },
     {
      "question": "Employed on 2023-06-30?",
@@ -467,6 +485,12 @@
      "answer": "No, yes, yes, no",
      "sql": "select string_agg((d.valid_during @> x)::text, '|' order by x) from task_delegation d join person a on a.id = d.delegator_person_id join person b on b.id = d.delegate_person_id, unnest(array[date '2026-10-04', date '2026-10-05', date '2027-01-29', date '2027-01-30']) x where a.public_id = 'P-000214' and b.public_id = 'P-000212' and d.revoked_at is null",
      "expected": "false|true|true|false"
+    },
+    {
+     "question": "Who is recorded as the actor of the delegation event, and is it marked as seed data?",
+     "answer": "P-000214, with actor_service seed",
+     "sql": "select p.public_id || '|' || e.actor_service from task_delegation d join event_log e on e.id = d.event_id join person p on p.id = e.actor_person_id join person a on a.id = d.delegator_person_id where a.public_id = 'P-000214'",
+     "expected": "P-000214|seed"
     },
     {
      "question": "Status of P-000214 today?",
