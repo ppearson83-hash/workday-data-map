@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
  },
  {
-  "number": 283,
-  "title": "HR-004: correct and rescind as one-step actions with an as-known timeline (core 0027)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/283"
- },
- {
   "number": 284,
   "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
   "state": "Draft",
@@ -88,5 +82,17 @@
   "title": "Tenant Build TB-007: organisations loaded parent first",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/292"
+ },
+ {
+  "number": 293,
+  "title": "Operating model overlay: teams from a customer pull, no role names written (OPM-004)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/293"
+ },
+ {
+  "number": 294,
+  "title": "CONN-001: fix refused saves on /connections (Referrer-Policy same-origin)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/294"
  }
 ]
