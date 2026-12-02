@@ -78,15 +78,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
  },
  {
-  "number": 235,
-  "title": "Daily snapshot: name the business process type in bp_events",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/235"
- },
- {
   "number": 237,
   "title": "USE-006: read the daily snapshots into the usage capture",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/237"
+ },
+ {
+  "number": 238,
+  "title": "Fabric: fix FTE measure name clash",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/238"
+ },
+ {
+  "number": 239,
+  "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
  }
 ]
