@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 200,
-  "title": "FIN-003: Finance lineage chain from source document to payment and ledger",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/200"
- },
- {
   "number": 202,
   "title": "MAP-019: API field layer for the essential migration operations",
   "state": "Ready for review",
@@ -34,12 +28,6 @@
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
- },
- {
-  "number": 204,
-  "title": "migrate: Finance masters through the shared staging run (INT-029)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/204"
  },
  {
   "number": 205,
