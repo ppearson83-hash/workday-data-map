@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
  },
  {
-  "number": 188,
-  "title": "FIN-028: intercompany journals and eliminated consolidation",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/188"
- },
- {
   "number": 189,
   "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
   "state": "Draft",
