@@ -119,3 +119,11 @@ A run outside Actions needs a token. `EVAL_MODEL_TOKEN` is passed through, but t
 `nl2sql/cases.jsonl` holds golden questions for the explorer's "Ask in plain English" box, each with a reference query on `data/`. `python3 evals/nl2sql/run.py` (run by `tests/test_nl2sql.py` in CI) checks every reference query runs and passes the browser's checks; `--endpoint <site>/api/nl2sql` asks the deployed model each question and scores the SQL it writes (pass when the result holds the reference answer; min 0.75).
 
 Live score, 2026-12-02 (Workers AI `@cf/qwen/qwen2.5-coder-32b-instruct`, before the keyword and DISTINCT prompt rules): 13 of 15. The misses were an unquoted `check` column (NL-012) and a list cut short by repeated names under LIMIT 200 (NL-005).
+
+## Traces (AI-011)
+
+`node evals/run.mjs --model ... --trace` records each case as one agent run in the core's trace tables (the PGlite
+reference database; run `npm ci --prefix mcp/act` first), checks every trace is complete (person, agent, model and
+version, prompt and tool-schema versions, tool calls with latency and row counts, tokens, cost, outcome) and writes
+`scorecard-...-traces.json`. The daily free-model job runs the map suite this way. A model with no price in
+`PRICES` cannot be traced; the free Workers AI model is costed at 0.
