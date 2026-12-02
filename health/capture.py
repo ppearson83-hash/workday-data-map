@@ -115,6 +115,8 @@ _TOKEN = re.compile(r"""\s*("[^"]*"|'[^']*'|[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?
 _FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_MOMENT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})")
+_TZ_SPAN = datetime.timedelta(hours=14)  # widest offset from UTC: a moment this close to a day's edge has no certain date
 _OPS = ("=", "!=", "<", "<=", ">", ">=")
 
 
@@ -200,10 +202,27 @@ def _test(row, field, op, lit):
     else:
         if not isinstance(v, str):
             raise BulkUnusable(f"{field}: not a text value (an instance is filtered by its id, which is not supported)")
+        if op not in ("=", "!=") and _MOMENT.fullmatch(v) and _DATE.fullmatch(lit):
+            return _moment_vs_date(field, v, op, lit)
         if op not in ("=", "!=") and not (_DATE.fullmatch(v) and _DATE.fullmatch(lit)):
             raise BulkUnusable(f"{field}: only dates and numbers can be ordered")
         a, b = v, lit
     return {"=": a == b, "!=": a != b, "<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[op]
+
+
+def _moment_vs_date(field, v, op, lit):
+    """A date-time value (with its offset) ordered against a date literal. WQL reads the moment in the tenant's time
+    zone, which the bulk row does not carry, so the test is answered only when every offset (UTC-14 to UTC+14) gives the
+    same date relation; a moment within 14 hours of the literal day's edges raises BulkUnusable."""
+    m = datetime.datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    day = datetime.datetime.fromisoformat(lit)
+    if m < day - _TZ_SPAN:
+        rel = -1
+    elif m >= day + datetime.timedelta(days=1) + _TZ_SPAN:
+        rel = 1
+    else:
+        raise BulkUnusable(f"{field}: a date-time too close to {lit} to know its date without the tenant's time zone")
+    return {"<": rel < 0, "<=": rel <= 0, ">": rel > 0, ">=": rel >= 0}[op]
 
 
 def _newness(it):
@@ -447,6 +466,10 @@ def main(argv=None):
         import snapshot
         paths = snapshot.write(snapshot.build(a.store, a.as_of, a.run_id), a.out_dir or os.path.join(a.store, "snapshots"))
         print(json.dumps(paths))  # file names only: the numbers stay in the private files
+        if not a.out_dir:  # every new snapshot in the store also gets its area agents' findings (health/areas.py)
+            import areas
+            done = areas.run_store(a.store)
+            print(f"area findings: {', '.join(map(str, done)) or 'none new'}", file=sys.stderr)
         return 0
     if a.cmd == "replay":
         if a.no_network:

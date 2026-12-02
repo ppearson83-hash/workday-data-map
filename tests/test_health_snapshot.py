@@ -311,3 +311,15 @@ def test_private_store_gives_a_full_snapshot_with_no_row_text():
     assert doc["score"]["band"] == "Not scored" or isinstance(doc["score"]["score"], int)
     text = json.dumps(doc) + snapshot.markdown(doc)
     assert "descriptor" not in text and "untrusted" not in text
+
+
+def test_a_date_time_is_ordered_against_a_date_only_when_every_time_zone_agrees():
+    t = capture._test
+    assert t({"f": "2026-11-20T10:00:00Z"}, "f", ">", "2026-11-01") is True
+    assert t({"f": "2026-11-20T10:00:00.123+05:00"}, "f", "<", "2026-12-01") is True
+    assert t({"f": "2026-10-01T00:00:00Z"}, "f", ">=", "2026-11-01") is False
+    for edge in ("2026-11-01T03:00:00Z", "2026-10-31T23:00:00Z", "2026-11-02T08:00:00Z"):
+        with pytest.raises(capture.BulkUnusable):
+            t({"f": edge}, "f", ">", "2026-11-01")
+    with pytest.raises(capture.BulkUnusable):  # no offset: the moment itself is not certain
+        t({"f": "2026-11-20T10:00:00"}, "f", ">", "2026-11-01")

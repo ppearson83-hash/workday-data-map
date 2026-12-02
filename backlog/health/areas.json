@@ -1,0 +1,186 @@
+{
+ "version": "0.1",
+ "note": "Canonical area list for the tenant health catalogue (TH-033). Every check id in backlog/health/checks.json belongs to exactly one area. Research agents propose new checks under their area's proposal_prefix only (P-<AREA>-NN); the catalogue owner assigns the HC id when a proposal is accepted, so parallel agents never invent catalogue ids.",
+ "areas": [
+  {
+   "area": "security_access",
+   "title": "Security and access",
+   "scope": "Who can sign in, what they can see and change, and whether access is reviewed.",
+   "proposal_prefix": "P-SEC",
+   "checks": [
+    "HC-C-001",
+    "HC-C-002",
+    "HC-C-003",
+    "HC-C-005",
+    "HC-C-006",
+    "HC-C-011",
+    "HC-C-012",
+    "HC-C-013",
+    "HC-C-014",
+    "HC-C-015",
+    "HC-C-016",
+    "HC-C-025",
+    "HC-C-026"
+   ]
+  },
+  {
+   "area": "bp_config",
+   "title": "Business process configuration",
+   "scope": "Approval steps, delegations and exception audits on business process definitions.",
+   "proposal_prefix": "P-BPC",
+   "checks": [
+    "HC-C-004",
+    "HC-C-009",
+    "HC-C-027",
+    "HC-D-001",
+    "HC-D-021"
+   ]
+  },
+  {
+   "area": "hr_data",
+   "title": "HR data quality and compliance",
+   "scope": "Worker records complete, lawful and consistent: right to work, retention, duplicates, required fields.",
+   "proposal_prefix": "P-HRD",
+   "checks": [
+    "HC-C-020",
+    "HC-D-014",
+    "HC-D-015",
+    "HC-D-016",
+    "HC-D-017",
+    "HC-D-018",
+    "HC-D-019",
+    "HC-D-020",
+    "HC-D-022",
+    "HC-D-023",
+    "HC-C-029"
+   ]
+  },
+  {
+   "area": "comp_pay",
+   "title": "Compensation and payroll",
+   "scope": "Pay setup, pay results, elections, tax and pay-to-ledger.",
+   "proposal_prefix": "P-PAY",
+   "checks": [
+    "HC-C-021",
+    "HC-C-022",
+    "HC-D-024",
+    "HC-D-025",
+    "HC-D-026",
+    "HC-D-027",
+    "HC-D-028",
+    "HC-D-029",
+    "HC-D-030",
+    "HC-D-031",
+    "HC-D-032",
+    "HC-D-033",
+    "HC-D-034",
+    "HC-D-035",
+    "HC-D-036",
+    "HC-D-037",
+    "HC-I-002",
+    "HC-I-015"
+   ]
+  },
+  {
+   "area": "absence_time",
+   "title": "Absence and time tracking",
+   "scope": "Leave plans, balances, time entry and time exceptions.",
+   "proposal_prefix": "P-ABS",
+   "checks": []
+  },
+  {
+   "area": "finance_close",
+   "title": "Finance controls and close",
+   "scope": "Journals, suppliers, payments, reconciliations, period close and ledger setup.",
+   "proposal_prefix": "P-FIN",
+   "checks": [
+    "HC-C-018",
+    "HC-C-019",
+    "HC-D-002",
+    "HC-D-003",
+    "HC-D-004",
+    "HC-D-005",
+    "HC-D-006",
+    "HC-D-007",
+    "HC-D-008",
+    "HC-D-009",
+    "HC-D-010",
+    "HC-D-011",
+    "HC-D-012",
+    "HC-D-013",
+    "HC-I-003",
+    "HC-I-004",
+    "HC-I-016"
+   ]
+  },
+  {
+   "area": "psa",
+   "title": "Projects and professional services",
+   "scope": "Projects, time to bill, billing and revenue recognition, resourcing.",
+   "proposal_prefix": "P-PSA",
+   "checks": []
+  },
+  {
+   "area": "integrations",
+   "title": "Integrations",
+   "scope": "Integration runs, schedules, credentials, integration system users and feeds.",
+   "proposal_prefix": "P-INT",
+   "checks": [
+    "HC-I-001",
+    "HC-I-005",
+    "HC-I-006",
+    "HC-I-007",
+    "HC-I-008",
+    "HC-I-009",
+    "HC-I-011",
+    "HC-I-012",
+    "HC-I-013",
+    "HC-I-014",
+    "HC-I-017",
+    "HC-I-018",
+    "HC-I-019",
+    "HC-I-020"
+   ]
+  },
+  {
+   "area": "reporting",
+   "title": "Reporting and analytics",
+   "scope": "Custom reports, calculated fields, data sources and report integrity.",
+   "proposal_prefix": "P-RPT",
+   "checks": [
+    "HC-C-010",
+    "HC-C-023",
+    "HC-C-024",
+    "HC-C-028"
+   ]
+  },
+  {
+   "area": "ai_agents_oauth",
+   "title": "AI, agents and API clients",
+   "scope": "API clients, OAuth refresh tokens, Workday agents and delegated access.",
+   "proposal_prefix": "P-AIA",
+   "checks": [
+    "HC-I-010"
+   ]
+  },
+  {
+   "area": "change_hygiene",
+   "title": "Tenant change hygiene",
+   "scope": "Configuration changes, security policy activation, audit trail and tenant setup errors.",
+   "proposal_prefix": "P-CHG",
+   "checks": [
+    "HC-C-007",
+    "HC-C-008",
+    "HC-C-017",
+    "HC-C-030"
+   ]
+  },
+  {
+   "area": "release_adoption",
+   "title": "Release and feature adoption",
+   "scope": "Workday release readiness, deprecated features and feature opt-ins.",
+   "proposal_prefix": "P-REL",
+   "checks": []
+  }
+ ]
+}

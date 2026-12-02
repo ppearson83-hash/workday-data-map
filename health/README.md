@@ -243,7 +243,9 @@ fails on a stale module). Configuration comes in as
 Rules:
 - Give `failing` (its `total` is the failing count) **or** `fail_when` (rows of `population` are fetched, up to
   `max_rows`, default 2000, and filtered), not both. `population` is optional for `metric: "count"`. With a `join` (below), `fail_when` is optional.
-- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`
+- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`, `has_id` (a
+  multi-instance field holds any of the ids in `value`) and `shares_id_with` (the field and the field named in `value`
+  hold a common instance, e.g. one security group that both initiates and approves; TH-033)
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
 - A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than
