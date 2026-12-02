@@ -51,7 +51,7 @@ def test_every_column_is_classified_and_compared():
     assert cls['id'] == cls['person_id'] == 'derived' and cls['is_primary'] == 'constant'
     assert cls['worker_number'] == 'sourced'
     cmp = rep['target_schema_mapping']
-    assert cmp['rows'] and any('pre_hire' in d for d in cmp['differences'])
+    assert cmp['mapping_rows'] and any('pre_hire' in d for d in cmp['differences'])
 
 
 def test_example_builds_a_staging_run_that_checks_out():

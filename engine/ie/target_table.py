@@ -226,7 +226,7 @@ def compare(table, classes):
         diffs.append(f'{MAPPING_CSV} feeds {table} from {t}; the engine reads no column of it for {table}')
     for t in sorted(ours - theirs):
         diffs.append(f'the engine reads {t} for {table}; {MAPPING_CSV} has no row from {t} into {table}')
-    return {'file': MAPPING_CSV, 'rows': [{k: r[k] for k in ('workday_table_or_object', 'target_table', 'transform_rule', 'phase')} for r in rows],
+    return {'file': MAPPING_CSV, 'mapping_rows': [{k: r[k] for k in ('workday_table_or_object', 'target_table', 'transform_rule', 'phase')} for r in rows],
             'engine_reads': sorted(ours), 'differences': diffs}
 
 
