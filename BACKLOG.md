@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-246 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+251 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4119,6 +4119,22 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence: 
 
+### INT-032 Run the migration one company at a time
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
+
+**Outcome.** Each run names one company and one target company, with its own settings file, ledger map and manifest, so companies can be migrated, checked and signed off separately.
+
+**Acceptance criteria**
+
+- [ ] A run refuses to start without exactly one source company and one target company.
+- [ ] Two companies' runs write separate manifests and never mix records, shown by a test.
+- [ ] Each company can point at its own ledger map of the shared shape.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-029, INT-024. Evidence: 
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
 P1 · value 4 · effort M · build · status done
@@ -4187,6 +4203,56 @@ P1 · value 4 · effort M · research · status proposed
 - [ ] The paper says whether Workday-side artefacts or an Extend app would be validated, deployed and promoted from CI with wdcli, and that any tenant token comes from the secret store and is never committed
 
 Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005, FIN-004, AI-012. Evidence: ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit
+
+### INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.
+
+**Outcome.** Every migration runs as source adapter, then staging, then target adapter. Staging follows one written contract that the Fabric build also reads, so a new target only needs a target adapter. All reads and writes go through APIs.
+
+**Acceptance criteria**
+
+- [ ] The staging contract is one documented schema with a validator, and both the migration framework and the Fabric loader pass it in CI.
+- [ ] The existing Workday to Business Central run produces the same target records through the framework as before, shown by a test on fixtures.
+- [ ] A second target can be added by writing only a target adapter, shown by a stub adapter in tests.
+- [ ] No step reads or writes anything except through an API, and dry run is the default.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence: 
+
+### INT-030 Migrate people into Business Central as employees
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
+
+**Outcome.** Workers are staged and loaded into Business Central as employees for the chosen company, with a read-back check and a report of fields that have no target.
+
+**Acceptance criteria**
+
+- [ ] A dry run lists every employee that would be created or changed, with no write.
+- [ ] After a real run each loaded employee is read back and compared with staging, and differences are reported.
+- [ ] Fields with no Business Central target are listed in a cannot-map report rather than dropped silently.
+- [ ] Personal data stays out of the repo and logs; fixtures use fictional people.
+
+Personas: chro, cio. From wishes: . Depends on: INT-029, SEC-004. Evidence: 
+
+### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
+
+P1 · value 4 · effort L · build · status proposed
+
+**Problem.** Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.
+
+**Outcome.** Each Workday business process in scope is mapped to a Business Central workflow template where one fits, and a report names every step, condition or approver that cannot be mapped and why.
+
+**Acceptance criteria**
+
+- [ ] For each in-scope process the output is either a workflow definition or an entry in the cannot-map report, never neither.
+- [ ] Approvers come from the verified tenant definition, not from documentation alone, and each mapping records its source.
+- [ ] Creating workflows in the target is a separate step that needs a named go-ahead; the default run only writes the plan.
+
+Personas: cio, manager. From wishes: . Depends on: INT-029, MAP-007. Evidence: 
 
 ### INT-006 Confirm value maps against tenant reference values
 
@@ -4303,6 +4369,22 @@ P2 · value 3 · effort S · build · status proposed
 - [ ] The staff sheet and disclosure record from INT-014 export by the same step
 
 Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-033 Keep a migration playbook of rules and lessons for other targets
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
+
+**Outcome.** A maintained playbook in the repo states the rules every migration follows and the lessons from this one, written so a new target adapter author can follow it. It uses roles, never names or accounts.
+
+**Acceptance criteria**
+
+- [ ] The playbook covers order of load, dry run and read-back rules, sign-off, secrets handling and the cannot-map pattern.
+- [ ] Each lesson says what happened and what to do instead.
+- [ ] A test or CI check fails if a rule the code enforces is missing from the playbook's rule list.
+
+Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence: 
 
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 

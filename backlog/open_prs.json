@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
  },
  {
-  "number": 148,
-  "title": "Migration: remove the daily schedule, add the shared ledger map",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/148"
- },
- {
   "number": 149,
   "title": "Ask the explorer's SQL tab in plain English (AI-032)",
   "state": "Draft",
@@ -76,5 +70,11 @@
   "title": "Tenant timeline: usage and API activity sources for the usage module",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/154"
+ },
+ {
+  "number": 155,
+  "title": "FIN-006: posting engine first slice, manual journals to trial balance",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/155"
  }
 ]
