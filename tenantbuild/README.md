@@ -66,7 +66,8 @@ Auto Complete is N: the hire goes through the tenant's own approvals. Contact de
 
 Read-back: push a plan request for the step. It reads each Employee_ID (one per call, because Workday faults a whole
 request when any ID in it does not exist yet) and reports each row as `landed`, `differs` (with the fields) or
-`missing`. It never writes, under plan or apply. Missing is normal before the file is loaded; add
+`missing`. It reads as of the hire date when that is in the future, and counts only supervisory organisations
+where Workday gives the type. It never writes, under plan or apply. Missing is normal before the file is loaded; add
 `"expect_loaded": true` to make it fail the run. The supervisory organisation passes when the worker belongs to it.
 The workers file names supervisory organisations (`TB_SUP_*`), so load those first (TB-007).
 
@@ -95,10 +96,15 @@ cd tenantbuild && python3 -m tb.cli verify-guided security <store>/bulk/<capture
 ```
 
 It reports each group (`done`, or `differs` on type, role or inactive, or `missing`) and each domain permission
-(`done` only when the group holds that access in the active policy, so it passes once the changes are activated).
+(`done` when the group holds that access and the domain's policy is enabled). It has not yet been shown whether WQL
+shows a permission before Activate Pending Security Policy Changes runs, so the activation step is always reported as
+`unconfirmed` and listed under `needs_person`: the person who activated confirms it.
 It reads `allSecurityGroups` (displayID, type, inactive, assignableRole) and `domainSecurityPolicies` (the four
 group lists: modify, view only, put, get only). Both were checked on the demo tenant on 2026-12-02: the demo groups
-read as missing, and the Get and Put on Job Information granted to the integration group that morning read as done.
+read as missing, and the Get and Put on Job Information granted (and activated) that morning read as done.
+
+Real customer files for the offline commands go in `tenantbuild/local/`, which git ignores. Data paths must stay
+inside `tenantbuild/`, and nothing customer-specific may be committed.
 
 ## Offline
 

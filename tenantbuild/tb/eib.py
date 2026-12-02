@@ -95,6 +95,10 @@ def write_xlsx(t, rows, path):
     head, data = table(t, rows)
     for r in head + data:
         ws.append(r)
+    for row in ws.iter_rows(min_row=HEADER_ROWS + 1):   # always text: a value like =HYPERLINK(...) must not become a formula
+        for c in row:
+            if isinstance(c.value, str):
+                c.data_type = "s"
     bold, grey = Font(bold=True), PatternFill("solid", fgColor="DDDDDD")
     for row in ws.iter_rows(min_row=1, max_row=HEADER_ROWS):
         for c in row:

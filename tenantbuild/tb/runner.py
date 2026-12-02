@@ -78,7 +78,7 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     xsd = Validator(open(os.path.join(HERE, "schemas", f"{step['operation']}.xsd")).read())
     out = []
     for r in rows:
-        v = r["values"]; key = v[tmpl["key"]]
+        v = r["values"]; key = T.row_key(tmpl, v)
         want = adapter.desired(v)
         have = existing.get(key)
         item = {"line": r["line"], "key": key, "warnings": []}
@@ -127,7 +127,7 @@ def verify_eib_step(client, req, step, srep):
     try:
         tmpl = T.load(step["template"])
         adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
-        rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+        rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"])), encoding="utf-8-sig").read())
     except Exception as e:
         srep["result"] = f"error: {type(e).__name__}: {e}"[:500]
         print(json.dumps({"step": step["id"], "result": "error"})); return False
@@ -135,12 +135,15 @@ def verify_eib_step(client, req, step, srep):
     limit = int(req.get("max_reads", 200))
     items = []
     for r in rows:
-        key = r["values"][tmpl["key"]]
+        key = T.row_key(tmpl, r["values"])
         item = {"line": r["line"], "key": key}
         if limit <= 0:
             item["result"] = "not_read"; items.append(item); continue
         limit -= 1
-        status, body = client.soap(svc, adapter.read_body(ids=[key]))
+        try:   # a read that times out marks its row, not the whole run
+            status, body = client.soap(svc, adapter.read_body(ids=[key], as_of=adapter.as_of(r["values"])))
+        except Exception as e:
+            item.update(result="read_error", error=f"{type(e).__name__}: {e}"[:300]); items.append(item); continue
         if status != 200:
             f = fault(body) or ""
             item["result"] = "missing" if "not a valid ID value" in f else "read_error"

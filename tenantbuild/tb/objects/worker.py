@@ -3,6 +3,7 @@
 Get_Workers is asked for one Employee_ID at a time: Workday faults the whole request when any ID in it does not exist
 yet, and "not there yet" is the normal answer before the EIB is loaded.
 """
+import datetime
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 from .common import VERSION, W, rid, text
@@ -15,12 +16,19 @@ def desired(v):
     return {k: (v.get(k) or "") for k in OWNED}
 
 
-def read_body(ids=None, page=1, count=100):
+def as_of(v):
+    """Read as of the hire date when it is in the future: a hire dated next week shows no job data today."""
+    today = datetime.date.today().isoformat()
+    return max(v.get("hire_date") or today, today)
+
+
+def read_body(ids=None, page=1, count=100, as_of=None):
     if not ids or len(ids) != 1:
         raise ValueError("workers are read one Employee_ID at a time")
     return (f'<wd:Get_Workers_Request wd:version="{VERSION}"><wd:Request_References><wd:Worker_Reference>'
             f'<wd:ID wd:type="Employee_ID">{escape(ids[0])}</wd:ID></wd:Worker_Reference></wd:Request_References>'
-            f'<wd:Response_Filter><wd:Page>{int(page)}</wd:Page><wd:Count>{int(count)}</wd:Count></wd:Response_Filter>'
+            '<wd:Response_Filter>' + (f'<wd:As_Of_Effective_Date>{escape(as_of)}</wd:As_Of_Effective_Date>' if as_of else '') +
+            f'<wd:Page>{int(page)}</wd:Page><wd:Count>{int(count)}</wd:Count></wd:Response_Filter>'
             '<wd:Response_Group><wd:Include_Reference>true</wd:Include_Reference>'
             '<wd:Include_Personal_Information>true</wd:Include_Personal_Information>'
             '<wd:Include_Employment_Information>true</wd:Include_Employment_Information>'
@@ -39,7 +47,7 @@ def parse(xml_bytes):
         emp = d.find(W("Employment_Data"))
         pos = emp.find(f"{W('Worker_Job_Data')}/{W('Position_Data')}") if emp is not None else None
         status = emp.find(W("Worker_Status_Data")) if emp is not None else None
-        orgs = sorted({i.text for i in d.iter(W("ID")) if i.get(W("type")) == "Organization_Reference_ID" and i.text})
+        orgs = supervisory_orgs(d)
         out[key] = {
             "first_name": text(name, W("First_Name")), "last_name": text(name, W("Last_Name")),
             "name_country": rid(name, W("Country_Reference"), "ISO_3166-1_Alpha-2_Code"),
@@ -53,6 +61,21 @@ def parse(xml_bytes):
             "_organizations": orgs,
         }
     return out, 1, {}
+
+
+def supervisory_orgs(d):
+    """Organisation reference IDs of the worker's supervisory organisations. Where Workday gives no organisation type
+    the worker's organisations are all kept (looser: an ID shared with a company or cost centre would also pass)."""
+    typed, untyped = set(), set()
+    for wo in d.iter(W("Worker_Organization_Data")):
+        ids = {i.text for i in wo.iter(W("ID")) if i.get(W("type")) == "Organization_Reference_ID" and i.text}
+        types = {(i.text or "").upper() for i in wo.iter(W("ID")) if i.get(W("type")) == "Organization_Type_ID"}
+        if types:
+            if "SUPERVISORY" in types:
+                typed |= ids
+        else:
+            untyped |= ids
+    return sorted(typed | untyped)
 
 
 def compare(want, have):

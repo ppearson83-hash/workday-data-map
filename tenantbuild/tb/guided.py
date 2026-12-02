@@ -11,8 +11,9 @@ web service write for either. For these steps Tenant Build turns the simplified 
     python3 -m tb.cli verify-guided <package> <capture_run_dir> [<step>=<file.csv> ...]
 
 The read-back uses the WQL sources allSecurityGroups and domainSecurityPolicies, whose field names were read from
-the demo tenant on 2026-12-02. The domain read sees the active policy, so a permission passes only after the pending
-changes are activated.
+the demo tenant on 2026-12-02. It is not yet proven whether domainSecurityPolicies shows a pending change before it
+is activated, so the activation step is reported as `unconfirmed`: the person who ran Activate Pending Security Policy
+Changes confirms it, and the report says so instead of passing it.
 """
 import gzip, json, os
 from . import template as T
@@ -34,6 +35,10 @@ def _quote(v):
 
 def domain_item(i, domain):
     return {"name": f"tb_domain_{i:02d}", "query": f"SELECT {DOMAIN_FIELDS} FROM domainSecurityPolicies WHERE domainName = {_quote(domain)}"}
+
+
+def _true(v):
+    return v is True or str(v).strip().lower() in ("true", "1", "yes")
 
 
 def _names(v):
@@ -104,7 +109,7 @@ class SecurityGroups:
                     diffs["type"] = {"from": g.get("type"), "to": v["type"]}
                 if (v.get("role") or None) != (_names(g.get("assignableRole")) or [None])[0]:
                     diffs["role"] = {"from": _names(g.get("assignableRole")), "to": v.get("role")}
-                if g.get("inactive"):
+                if _true(g.get("inactive")):
                     diffs["inactive"] = {"from": True, "to": False}
                 item["result"] = "differs" if diffs else "done"
                 if diffs:
@@ -146,7 +151,8 @@ class DomainPolicies:
         by_domain = {}
         for q, name in items.items():
             for d in cap.get(name, []):
-                by_domain.setdefault(d.get("domainName") or d.get("displayID"), d)
+                name = (_names(d.get("domainName")) or _names(d.get("displayID")) or [None])[0]
+                by_domain.setdefault(name, d)
         out = []
         for r in rows:
             v = r["values"]
@@ -159,7 +165,7 @@ class DomainPolicies:
                 item["result"] = "missing"; item["differences"] = {"domain": "no domain with this name"}
                 out.append(item); continue
             diffs = {}
-            if not d.get("policyIsActive"):
+            if not _true(d.get("policyIsActive")):
                 diffs["policy"] = "the domain's policy is not active"
             for want, fields, label in ((v["report_access"], REPORT_FIELD, "report_access"),
                                         (v["integration_access"], INTEGRATION_FIELD, "integration_access")):
@@ -186,13 +192,15 @@ class Activation:
             "Comment: Tenant Build security package",
             "Read the list of pending changes: it should hold only the permissions above (and anything a colleague "
             "is part way through, which you should check with them first).",
-            "Tick Confirm and click OK."], "check": "the domain permissions read back as active"}]
+            "Tick Confirm and click OK."], "check": None}]
 
     def queries(self, rows):
         return []
 
     def verify(self, rows, cap):
-        return []
+        return [{"key": "activation", "result": "unconfirmed",
+                 "note": "Confirm in Workday that Activate Pending Security Policy Changes ran after the permission "
+                         "changes (its event shows in the security history). The read-back can't tell yet."}]
 
 
 HANDLERS = {"security_group": SecurityGroups, "domain_security_policy": DomainPolicies,
@@ -273,6 +281,8 @@ def verify(pkg, cap, data=None):
     for s, h, rows, rej in steps(pkg, data):
         items = h.verify(rows, cap)
         rep["steps"].append({"step": s["id"], "rejected": rej, "items": items,
-                             "counts": {k: sum(1 for i in items if i["result"] == k) for k in ("done", "differs", "missing", "not_read")}})
-    rep["ok"] = all(not st["rejected"] and st["counts"]["done"] == len(st["items"]) for st in rep["steps"])
+                             "counts": {k: sum(1 for i in items if i["result"] == k) for k in ("done", "differs", "missing", "not_read", "unconfirmed")}})
+    # ok: every row read back as done; activation stays a person's confirmation, listed under needs_person
+    rep["ok"] = all(not st["rejected"] and st["counts"]["done"] + st["counts"]["unconfirmed"] == len(st["items"]) for st in rep["steps"])
+    rep["needs_person"] = [i["note"] for st in rep["steps"] for i in st["items"] if i["result"] == "unconfirmed"]
     return rep

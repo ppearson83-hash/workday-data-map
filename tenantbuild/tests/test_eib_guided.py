@@ -294,3 +294,67 @@ def test_capture_handoff_accepts_the_read_back_request(tmp_path):
 
 def test_composite_key_in_column_guide():
     assert "Domain + Group name" in T.guide_md(T.load("domain_security_policy"))
+
+
+# --- review follow-ups ----------------------------------------------------------------------------------------------
+
+def test_eib_cells_are_text_not_formulas(tmp_path):
+    from openpyxl import load_workbook
+    t, rows = worker_rows()
+    rows[0]["values"]["first_name"] = '=HYPERLINK("http://x","y")'
+    wb = load_workbook(eib.write_xlsx(t, rows, str(tmp_path / "f.xlsx")))
+    cells = [c for r in wb["Hire Employee"].iter_rows(min_row=eib.HEADER_ROWS + 1) for c in r]
+    assert all(c.data_type != "f" for c in cells)
+
+
+class FlakyFake(WorkerFake):
+    def soap(self, svc, body):
+        if "TB_E003" in body:
+            raise TimeoutError("read timed out")
+        return super().soap(svc, body)
+
+
+def test_eib_read_error_marks_the_row_not_the_run(tmp_path):
+    runner.run(FlakyFake(), hr_req(), str(tmp_path))
+    rep = json.load(open(tmp_path / "report.json"))
+    by = {i["key"]: i["result"] for i in rep["steps"][0]["items"]}
+    assert by["TB_E003"] == "read_error" and by["TB_E004"] == "missing" and "aborted" not in rep
+
+
+def test_future_hire_is_read_as_of_its_hire_date():
+    from tb.objects import worker
+    assert worker.as_of({"hire_date": "2999-01-01"}) == "2999-01-01"
+    assert worker.as_of({"hire_date": "2000-01-01"}) > "2000-01-01"
+    b = worker.read_body(ids=["TB_E001"], as_of="2999-01-01")
+    assert "<wd:Response_Filter><wd:As_Of_Effective_Date>2999-01-01</wd:As_Of_Effective_Date><wd:Page>" in b
+
+
+def test_only_supervisory_organisations_count_when_typed():
+    from tb.objects import worker
+    x = worker_xml("TB_E001").replace(
+        b"</wd:Organization_Reference></wd:Worker_Organization_Data>",
+        b'</wd:Organization_Reference><wd:Organization_Data><wd:Organization_Type_Reference><wd:ID wd:type="Organization_Type_ID">'
+        b"COST_CENTER</wd:ID></wd:Organization_Type_Reference></wd:Organization_Data></wd:Worker_Organization_Data>")
+    assert worker.parse(x)[0]["TB_E001"]["_organizations"] == []
+
+
+def test_activation_is_never_passed_by_the_read_back(tmp_path):
+    rep = guided.verify("security", {})
+    act = [s for s in rep["steps"] if s["step"] == "activate_policies"][0]
+    assert act["items"][0]["result"] == "unconfirmed" and rep["needs_person"]
+
+
+def test_string_flags_from_wql_are_read_as_flags(tmp_path):
+    groups = [grp("TB Job Architect", "User-Based Security Group", inactive="true")]
+    dom = {"tb_domain_01": [{"domainName": {"descriptor": "Job Information", "id": "d"}, "policyIsActive": "false",
+                             "modifySecurityGroups": ids("TB Job Architect")}]}
+    rep = guided.verify("security", guided.load_capture(capture_dir(tmp_path, {"tb_security_groups": groups, **dom})))
+    st = {s["step"]: {i["key"]: i for i in s["items"]} for s in rep["steps"]}
+    assert st["security_groups"]["TB Job Architect"]["differences"] == {"inactive": {"from": True, "to": False}}
+    assert "policy" in st["domain_policies"]["Job Information | TB Job Architect"]["differences"]
+
+
+def test_key_columns_refuse_the_key_separator():
+    t = T.load("domain_security_policy")
+    _, rejects = T.read(t, "Domain,Group name,Report and task access\nA | B,TB X,View only\n")
+    assert rejects
