@@ -3349,7 +3349,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-21, CEO-17, CHRO-22, MGR-17. Depends 
 
 ### ASM-012 Run checks continuously and diff results at each Workday release
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A one-off review goes stale; a subscription needs change over time.
 

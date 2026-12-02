@@ -9029,7 +9029,7 @@
     "ASM-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
