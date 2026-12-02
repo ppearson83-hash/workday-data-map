@@ -162,7 +162,7 @@ begin
   if not found then
     raise exception 'inbox_post_task: unknown process %', p_instance using errcode = 'invalid_parameter_value';
   end if;
-  if (core_person_id() is not null or not inbox_owner_session()) and i.initiator_person_id is distinct from core_person_id() then
+  if not inbox_owner_session() and (core_person_id() is null or i.initiator_person_id is distinct from core_person_id()) then
     raise exception 'inbox_post_task: only the process''s initiator can post to it' using errcode = 'insufficient_privilege';
   end if;
   if i.status not in ('draft', 'in_progress') then
@@ -310,8 +310,15 @@ begin
     status_after := i.status;
   elsif not exists (select 1 from bp_task where bp_instance_id = i.id and status = 'open') then
     -- Approved only when an approval or review said so and none was left sent back; only to-dos: completed.
+    -- When the definition lists approval or review steps, every one of them must be approved (an area posts them in
+    -- turn: manager, then HR or finance); the process waits for the next one until then.
     status_after := case
       when i.bp_type = 'leave_request' then 'completed'
+      when exists (select 1 from bp_definition d, jsonb_array_elements(d.steps) st
+                   where d.bp_type = i.bp_type and d.version = i.bp_version
+                     and st ->> 'type' in ('approval', 'review')
+                     and not exists (select 1 from bp_task x where x.bp_instance_id = i.id and x.step_key = st ->> 'key'
+                                     and x.status = 'approved')) then i.status
       when exists (select 1 from bp_task where bp_instance_id = i.id and step_type in ('approval', 'review')
                    and status = 'approved') then 'approved'
       when exists (select 1 from bp_task where bp_instance_id = i.id and step_type in ('approval', 'review')) then i.status
@@ -455,12 +462,11 @@ begin
   if t.step_type in ('approval', 'review') and (i.initiator_person_id = me or subj = me) then
     raise exception 'core_decide_task: you cannot approve your own request' using errcode = 'insufficient_privilege';
   end if;
-  update bp_task set status = p_decision, decision = p_decision, comment = coalesce(p_comment, comment),
-                     assignee_person_id = coalesce(assignee_person_id, me)
-   where id = p_task;
-  perform core_insert_event('bp_task.decided', 'bp_task', p_task, current_date,
-    jsonb_build_object('decision', p_decision, 'step_key', t.step_key, 'step_type', t.step_type),
-    null, null, null, t.bp_instance_id, null, null, null);
+  -- The decision itself is the inbox's: same event, same effect on the process and on leave.
+  if t.assignee_person_id is null then
+    update bp_task set assignee_person_id = me where id = p_task;
+  end if;
+  perform inbox_decide(p_task, p_decision, p_comment);
   return p_task;
 end $$;
 

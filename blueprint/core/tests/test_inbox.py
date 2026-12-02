@@ -195,3 +195,20 @@ def test_bad_diff_or_figures_entries_are_refused(w):
         r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
 select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, {diff}::jsonb, {ctx}::jsonb) from i;""")
         assert r.returncode and ('bp_task_diff_check' in r.stderr or 'bp_task_context_check' in r.stderr), r.stderr
+
+
+def test_steps_follow_the_definition_in_turn(w):
+    w.sql("""insert into bp_definition (bp_type, version, active, input_schema, steps) values ('two_step', 1, true, '{}',
+      '[{"key": "manager", "type": "approval"}, {"key": "finance", "type": "approval"}]')""")
+    inst = w.ok(42, f"select inbox_start('two_step', 'employment', '{emp(42)}');")
+    t1 = w.ok(42, f"select inbox_post_task('{inst}', 'manager', 'approval', 'First', '{pid(18)}');")
+    assert json.loads(w.ok(18, f"select inbox_decide('{t1}', 'approved');"))['process_status'] == 'in_progress'
+    t2 = w.ok(42, f"select inbox_post_task('{inst}', 'finance', 'approval', 'Second', '{pid(19)}');")
+    assert json.loads(w.ok(19, f"select inbox_decide('{t2}', 'approved');"))['process_status'] == 'approved'
+
+
+def test_the_older_decide_function_moves_the_process_too(w):
+    task = w.test_process(47, emp(47), pid(18))
+    w.ok(18, f"select core_decide_task('{task}', 'approved');")
+    assert w.val(f"select i.status from bp_instance i join bp_task t on t.bp_instance_id = i.id where t.id = '{task}'") == 'approved'
+    assert w.val(f"select payload ->> 'owning_role' from event_log where event_type = 'bp_task.decided' and subject_id = '{task}'") == 'finance_partner'
