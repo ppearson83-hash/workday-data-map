@@ -260,8 +260,8 @@ workflow; how they get created is a decision to take with the owner, not somethi
 Another target tool is one more file in `config/approval_targets/`.
 
 The run stops, with a reason, when it read no definitions, no step history, or rows missing what the plan
-depends on (a process type, a group on any step) (a source user without access
-reads as "nothing exists", which is not a finding) and when a definition of an in-scope process could not be
+depends on (a process type, a group on any step): a source user without access reads as "nothing exists",
+which is not a finding. It also stops when a definition of an in-scope process could not be
 read or staged. A refused definition of a process outside the scope is only counted.
 
 The staged row keeps what the blueprint can hold (the steps, their order, type and role), under a key that
