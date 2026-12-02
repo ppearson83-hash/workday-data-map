@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
  },
  {
-  "number": 117,
-  "title": "Engine: least-privilege security design per integration (SEC-023)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/117"
- },
- {
   "number": 118,
   "title": "AI-025: named write records in the event_log shape, with readable receipts",
   "state": "Draft",
@@ -79,8 +73,20 @@
  },
  {
   "number": 121,
-  "title": "TH-018: capture list counts chunked sources once",
+  "title": "TH-018 follow-ups: capture list row counts, page size for a slow source",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/121"
+ },
+ {
+  "number": 122,
+  "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/122"
+ },
+ {
+  "number": 123,
+  "title": "Make employment status and dates answerable as-of (HR-022)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
  }
 ]
