@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/215"
  },
  {
-  "number": 216,
-  "title": "migrate: ledger history through the blueprint ledger tables (INT-029)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/216"
- },
- {
   "number": 217,
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
   "state": "Ready for review",

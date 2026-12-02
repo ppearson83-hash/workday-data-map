@@ -52,9 +52,11 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
 | 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
 | 10 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 11 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
-| 12 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 13 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, HR-008 |
+| 11 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 12 | MAP-031 Measure HR migration coverage column by column | P2 | proposed | yes |
+| 13 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
+| 14 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
+| 15 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, HR-008 |
 
 ## MCP and AI platform
 

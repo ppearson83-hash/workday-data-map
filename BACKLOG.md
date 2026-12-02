@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-303 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+305 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -530,6 +530,38 @@ P2 · value 3 · effort M · explore · status proposed
 - [ ] The 'sent to suppliers' section shows 'no integrations published yet' until an engine mapping is available, and never lists a real person's data.
 
 Personas: employee, manager, chro. From wishes: EMP-22, EMP-15. Depends on: MAP-004, MAP-007, MAP-013, INT-014. Evidence: mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)
+
+### MAP-030 Work the Finance migration coverage worklist
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.
+
+**Outcome.** Each uncovered Finance column is either hand mapped to an operation field or catalog column, or marked 'defaulted by the new system' with a reason.
+
+**Acceptance criteria**
+
+- [ ] No Finance table is under 50% covered, except tables marked defaulted
+- [ ] A hand-map file feeds the migration coverage build, with confidence shown as medium
+- [ ] The Coverage view shows the defaulted columns separately from the unmapped ones
+
+Personas: cio, cfo. From wishes: . Depends on: MAP-009, MAP-019. Evidence: Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)
+
+### MAP-031 Measure HR migration coverage column by column
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.
+
+**Outcome.** HR target columns are read from the HR blueprint schema and matched to the fields of the worker operations, the same way as Finance and PSA.
+
+**Acceptance criteria**
+
+- [ ] Every HR schema column appears exactly once in the migration coverage data
+- [ ] The per-table percentage works for HR
+- [ ] The Finance and PSA counts do not change
+
+Personas: cio, cfo. From wishes: . Depends on: MAP-009. Evidence: Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)
 
 ### MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables
 
