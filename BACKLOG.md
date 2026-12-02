@@ -4739,7 +4739,7 @@ Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence
 
 ### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
 
-P1 · value 4 · effort S · config · status in_progress
+P1 · value 4 · effort S · config · status done
 
 **Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
 
@@ -4755,7 +4755,7 @@ Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/
 
 ### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
 
