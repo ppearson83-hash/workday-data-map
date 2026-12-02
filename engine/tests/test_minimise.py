@@ -104,7 +104,38 @@ def test_check_reads_the_produced_file_in_every_format(fmt):
         params, field = {}, 'title'
     text = runtime.render(spec, m, entries, params)
     assert minimise.report([], validate.validate(spec, text, minimise.must_be_blank(m)))['status'] == 'pass'
-    res = validate.validate(spec, text, {field})
+    res = validate.validate(spec, text, {(r['id'], field) for r in spec['records'] if any(f['id'] == field for f in r['fields'])})
     rep = minimise.report([], res)
     assert rep['status'] == 'fail' and rep['sent_without_reason'], res
     assert {i['field'] for i in rep['sent_without_reason']} == {next(f['name'] for r in spec['records'] for f in r['fields'] if f['id'] == field)}
+
+
+def _census(tmp_path, change):
+    from test_security_design import copy as cp_ex
+    d = cp_ex(tmp_path, 'census')
+    spec = yaml.safe_load(open(os.path.join(d, 'spec.yaml')))
+    change(spec)
+    open(os.path.join(d, 'spec.yaml'), 'w').write(yaml.safe_dump(spec, sort_keys=False))
+    return d
+
+
+def test_blank_check_is_per_record_so_a_header_constant_with_the_same_id_is_not_flagged(tmp_path):
+    def change(spec):
+        hdr = next(r for r in spec['records'] if r['id'] == 'header')
+        det = next(r for r in spec['records'] if r['id'] == 'member')
+        n = max(f['seq'] for f in hdr['fields']) + 1
+        hdr['fields'].append({'id': 'scheme_ref', 'name': 'Scheme Ref', 'seq': n, 'type': 'string', 'required': 'O', 'value': 'SCH1'})
+        m = max(f['seq'] for f in det['fields']) + 1
+        det['fields'].append({'id': 'scheme_ref', 'name': 'Member Scheme Ref', 'seq': m, 'type': 'string', 'required': 'O', 'concept': 'person.legal_middle_name'})
+    d = _census(tmp_path, change)
+    build.run(d)
+    t = json.load(open(os.path.join(d, 'out', 'test', 'test_report.json')))
+    assert t['minimisation']['status'] == 'pass', t['minimisation']
+    assert ('member', 'scheme_ref') in {(c['record'], c['field_id']) for c in t['minimisation']['blanked_by_default']}
+
+
+def test_an_optional_field_a_trailer_sums_is_still_sent(tmp_path):
+    d = _census(tmp_path, lambda spec: [f.update(required='O') for r in spec['records'] for f in r['fields'] if f['id'] == 'annual_salary'])
+    build.run(d)
+    m = yaml.safe_load(open(os.path.join(d, 'out', 'mapping.yaml')))
+    assert next(r for r in m['fields'] if r['field_id'] == 'annual_salary')['source']['kind'] == 'workday'

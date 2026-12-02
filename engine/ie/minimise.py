@@ -28,12 +28,14 @@ def apply(mapping, decisions):
     """Blank optional Workday fields that have no send_reason. Returns (changed, problems); mutates mapping."""
     dec = (decisions or {}).get('fields') or {}
     changed, problems = [], []
+    # A detail field a header or trailer total sums is needed for that total, so the supplier requires it (INT-004).
+    summed = {r['source'].get('of') for r in mapping['fields'] if r['source'].get('kind') == 'aggregate'}
     for r in mapping['fields']:
         d = dec.get(r['field_id']) or {}
         if 'send_reason' in d and not _reason(d):
             problems.append(f"{r['name']} ({r['field_id']}): send_reason is empty; name the reason or remove it")
             continue
-        if r['required'] != 'O' or r['source'].get('kind') != 'workday':
+        if r['required'] != 'O' or r['source'].get('kind') != 'workday' or r['field_id'] in summed:
             continue
         reason = _reason(d)
         if reason:
@@ -54,17 +56,20 @@ def apply(mapping, decisions):
 
 def sensitive(mapping, signoff=None):
     """Problems for optional fields of a sensitive class that are still sent (run after the security design)."""
-    listed = {str(x.get('field') if isinstance(x, dict) else x) for x in ((signoff or {}).get('sensitive_optional') or [])}
+    listed = set()
+    for x in (signoff or {}).get('sensitive_optional') or []:
+        x = x if isinstance(x, dict) else {'field': x}
+        listed.add((x.get('record'), str(x.get('field'))))      # record is optional; give it when ids repeat across records
     return [f"{r['name']} ({r['field_id']}): {r['class']} data the supplier marks optional; it is sent only when the "
             "integration sign-off lists it (signoff.yaml sensitive_optional)"
             for r in mapping['fields']
             if r['required'] == 'O' and r['source'].get('kind') == 'workday' and r.get('class') in SENSITIVE
-            and r['field_id'] not in listed]
+            and (r['record'], r['field_id']) not in listed and (None, r['field_id']) not in listed]
 
 
 def must_be_blank(mapping):
-    """Optional fields the file must leave empty: minimised ones and optional fields with no source."""
-    return {r['field_id'] for r in mapping['fields']
+    """(record, field id) of the optional fields the file must leave empty: minimised ones and ones with no source."""
+    return {(r['record'], r['field_id']) for r in mapping['fields']
             if r['required'] == 'O' and r['source'].get('kind') in ('blank', 'unmapped')}
 
 

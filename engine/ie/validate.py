@@ -229,13 +229,13 @@ VALIDATORS = {'csv': validate_csv, 'json': validate_json, 'xml': validate_xml}
 
 def validate(spec, text, must_be_blank=()):
     """Validate a produced supplier file against its spec. Same report shape for every format.
-    must_be_blank: field ids that must be empty in every record (INT-016 minimisation)."""
+    must_be_blank: (record id, field id) pairs that must be empty in every record of that type (INT-016)."""
     t = spec['format']['type']
     if must_be_blank:
         spec = copy.deepcopy(spec)
         for rec in spec['records']:
             for f in rec['fields']:
-                if f['id'] in must_be_blank:
+                if (rec['id'], f['id']) in must_be_blank:
                     f['_must_blank'] = True
     if t not in VALIDATORS:
         return {**report(t, 0, []), 'status': 'not_checked', 'note': f'no validator for {t} output yet'}
