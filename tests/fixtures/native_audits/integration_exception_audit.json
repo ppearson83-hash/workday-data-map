@@ -1,0 +1,76 @@
+{
+ "report": "synthetic",
+ "row_count": 7,
+ "rows": [
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 1",
+    "id": "00000000000000000000000000000001"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 1: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 2",
+    "id": "00000000000000000000000000000002"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 2: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 3",
+    "id": "00000000000000000000000000000003"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 3: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 4",
+    "id": "00000000000000000000000000000004"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 4: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 5",
+    "id": "00000000000000000000000000000005"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 5: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 6",
+    "id": "00000000000000000000000000000006"
+   },
+   "Classification": "Service",
+   "Severity": "Warning",
+   "Problem": "Synthetic problem 6: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  },
+  {
+   "Integration_System": {
+    "descriptor": "Sample Interface 7",
+    "id": "00000000000000000000000000000007"
+   },
+   "Classification": "Service",
+   "Severity": "Info",
+   "Problem": "Synthetic problem 7: a launch parameter has no value.",
+   "Solution": "Set the launch parameter or remove it."
+  }
+ ]
+}
