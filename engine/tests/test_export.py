@@ -63,3 +63,46 @@ def test_export_before_build_says_what_to_do(tmp_path):
         assert False
     except FileNotFoundError as e:
         assert 'python -m ie build' in str(e)
+
+
+def _doc(md):
+    return etree.fromstring(export.to_docx_xml(md).encode())       # also proves the XML is well formed
+
+
+def _texts(doc, xpath):
+    return [''.join(e.itertext()) for e in doc.iterfind(xpath, NS)]
+
+
+def test_tricky_markdown_with_hand_written_expectations():
+    md = "# A\n#### Deep\n```\n# not a heading\n| a | b |\n```\n- top\n  - nested\n\n" \
+         "| `code` | b \\| c |\n|---|:---:|\n| --dry-run | x |\n\nName: O\x1bBrien\n"
+    doc = _doc(md)
+    styles = [(e.get(f'{{{export.W}}}val'), ''.join(e.getparent().getparent().itertext())) for e in doc.iterfind('.//w:pStyle', NS)]
+    assert ('Heading1', 'A') in styles and ('Heading3', 'Deep') in styles
+    assert not any(t == 'not a heading' for st, t in styles)          # fenced text is never parsed
+    assert '# not a heading' in _texts(doc, './/w:p') and '| a | b |' in _texts(doc, './/w:p')
+    assert len(doc.findall('.//w:tbl', NS)) == 1
+    rows = [[''.join(c.itertext()) for c in tr.findall('w:tc', NS)] for tr in doc.iterfind('.//w:tr', NS)]
+    assert rows == [['code', 'b | c'], ['--dry-run', 'x']]             # a data row starting with -- is kept
+    assert 'Name: OBrien' in _texts(doc, './/w:p')                    # control character dropped, XML stays legal
+    nested = [p for p in doc.iterfind('.//w:p', NS) if ''.join(p.itertext()) == '• nested'][0]
+    assert nested.find('w:pPr/w:ind', NS) is not None
+
+
+def test_a_table_of_only_dash_rows_does_not_crash():
+    rows = [[''.join(c.itertext()) for c in tr.findall('w:tc', NS)] for tr in _doc("| --verbose | flag |\n|---|---|\n").iterfind('.//w:tr', NS)]
+    assert rows == [['--verbose', 'flag']]
+
+
+def test_run_and_paragraph_properties_follow_schema_order():
+    order_rpr = ['rFonts', 'b', 'i', 'sz']
+    order_ppr = ['pStyle', 'keepNext', 'spacing', 'ind', 'outlineLvl']
+    doc = _doc("| `code` | *x* |\n|---|---|\n| a | b |\n\n- a\n  - b\n")
+    styles = etree.fromstring(export.STYLES.encode())
+    for root in (doc, styles):
+        for rpr in root.iterfind('.//w:rPr', NS):
+            names = [etree.QName(c).localname for c in rpr]
+            assert names == sorted(names, key=order_rpr.index), names
+        for ppr in root.iterfind('.//w:pPr', NS):
+            names = [etree.QName(c).localname for c in ppr]
+            assert names == sorted(names, key=order_ppr.index), names

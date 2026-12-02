@@ -43,11 +43,20 @@ STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
           '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="100"/></w:pPr></w:style>'
           + _style('Heading1', 'heading 1', 32) + _style('Heading2', 'heading 2', 26) + _style('Heading3', 'heading 3', 23)
           + '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/>'
-          '<w:pPr><w:ind w:left="360" w:hanging="240"/><w:spacing w:after="40"/></w:pPr></w:style>'
+          '<w:pPr><w:spacing w:after="40"/><w:ind w:left="360" w:hanging="240"/></w:pPr></w:style>'
           '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>'
           + ''.join(f'<w:{b} w:val="single" w:sz="4" w:space="0" w:color="A0A0A0"/>' for b in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'))
           + '</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>'
           '</w:styles>')
+
+ILLEGAL = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+SEPARATOR = re.compile(r'^\s*\|?(\s*:?-{3,}:?\s*\|)*\s*:?-{3,}:?\s*\|?\s*$')   # |---|:--:| and nothing else
+
+
+def xml_text(t):
+    """Text that is legal inside XML 1.0 (control characters dropped), escaped."""
+    return escape(ILLEGAL.sub('', t))
+
 
 INLINE = re.compile(r'(\*\*.+?\*\*|`[^`]+`|(?<![*\w])\*[^*\s][^*]*?\*(?!\*))')
 
@@ -64,26 +73,32 @@ def runs(text, bold=False):
             code, t = True, part[1:-1]
         elif part.startswith('*') and part.endswith('*') and len(part) > 2:
             i, t = True, part[1:-1]
-        rpr = ('<w:b/>' if b else '') + ('<w:i/>' if i else '') + \
-              ('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/>' if code else '')
-        out.append(f'<w:r>{"<w:rPr>" + rpr + "</w:rPr>" if rpr else ""}<w:t xml:space="preserve">{escape(t)}</w:t></w:r>')
+        # CT_RPr child order: rFonts, b, i, ..., sz
+        rpr = ('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>' if code else '') + ('<w:b/>' if b else '') + \
+              ('<w:i/>' if i else '') + ('<w:sz w:val="19"/>' if code else '')
+        out.append(f'<w:r>{"<w:rPr>" + rpr + "</w:rPr>" if rpr else ""}<w:t xml:space="preserve">{xml_text(t)}</w:t></w:r>')
     return ''.join(out)
 
 
-def para(text, style=None, bold=False):
-    ppr = f'<w:pPr><w:pStyle w:val="{style}"/></w:pPr>' if style else ''
-    return f'<w:p>{ppr}{runs(text, bold)}</w:p>'
+def para(text, style=None, bold=False, indent=0, code=False):
+    ind = f'<w:ind w:left="{360 + 360 * indent}" w:hanging="240"/>' if indent else ''
+    ppr = f'<w:pPr>{f"<w:pStyle w:val=\"{style}\"/>" if style else ""}{ind}</w:pPr>' if (style or ind) else ''
+    body = runs(text, bold) if not code else \
+        f'<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">{xml_text(text)}</w:t></w:r>'
+    return f'<w:p>{ppr}{body}</w:p>'
 
 
 def cells(line):
     s = line.strip()
     s = s[1:] if s.startswith('|') else s
-    s = s[:-1] if s.endswith('|') else s
-    return [c.strip() for c in s.split('|')]
+    s = s[:-1] if s.endswith('|') and not s.endswith('\\|') else s
+    return [c.strip().replace('\x00', '|') for c in s.replace('\\|', '\x00').split('|')]
 
 
 def table(lines):
-    rows = [cells(l) for l in lines if not re.match(r'^\s*\|?\s*:?-{2,}', l)]
+    rows = [cells(l) for l in lines if not SEPARATOR.match(l)]
+    if not rows:
+        return ''
     n = max(len(r) for r in rows)
     xml = ['<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/></w:tblPr>',
            '<w:tblGrid>' + '<w:gridCol/>' * n + '</w:tblGrid>']
@@ -101,6 +116,13 @@ def to_docx_xml(md):
     body, lines, i = [], md.splitlines(), 0
     while i < len(lines):
         l = lines[i]
+        if l.strip().startswith('```'):                    # code block: kept verbatim, monospace, never parsed
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith('```'):
+                body.append(para(lines[i], code=True))
+                i += 1
+            i += 1
+            continue
         if l.lstrip().startswith('|'):
             j = i
             while j < len(lines) and lines[j].lstrip().startswith('|'):
@@ -109,15 +131,14 @@ def to_docx_xml(md):
             body.append('<w:p/>')
             i = j
             continue
-        m = re.match(r'^(#{1,3})\s+(.*)', l)
+        m = re.match(r'^(#{1,6})\s+(.*)', l)
+        lead = (len(l) - len(l.lstrip(' '))) // 2              # nested list level, two spaces per level
         if m:
-            body.append(para(m.group(2), f'Heading{len(m.group(1))}'))
+            body.append(para(m.group(2), f'Heading{min(len(m.group(1)), 3)}'))   # #### and deeper read as level 3
         elif re.match(r'^\s*[-*]\s+', l):
-            body.append(para('• ' + re.sub(r'^\s*[-*]\s+', '', l), 'ListParagraph'))
+            body.append(para('• ' + re.sub(r'^\s*[-*]\s+', '', l), 'ListParagraph', indent=lead))
         elif re.match(r'^\s*\d+\.\s+', l):
-            body.append(para(l.strip(), 'ListParagraph'))
-        elif l.strip().startswith('```'):
-            pass
+            body.append(para(l.strip(), 'ListParagraph', indent=lead))
         elif l.strip():
             body.append(para(l.strip()))
         i += 1
