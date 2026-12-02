@@ -943,6 +943,32 @@
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
    "status": "proposed"
+  },
+  {
+   "id": "MAP-032",
+   "title": "Replace verbatim Workday catalog descriptions on the public site with our own short summaries",
+   "type": "build",
+   "problem": "columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.",
+   "outcome": "The public map keeps table, column and operation names and flags, and carries descriptions written in our own words. The verbatim text stays in the private store for local use.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No published file contains a verbatim catalog description, checked by a test against the private source when it is present.",
+    "Every column still has a usable description in the explorer.",
+    "The rights register rows for the derived tables are updated.",
+    "The local viewer can still show the original text from the private store."
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "status": "proposed"
   }
  ]
 }

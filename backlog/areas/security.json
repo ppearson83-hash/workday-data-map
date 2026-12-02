@@ -1265,6 +1265,53 @@
     "SEC-009"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "SEC-039",
+   "title": "Record a 'private' publish decision for raw source rows in the rights register",
+   "type": "safeguard",
+   "problem": "After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.",
+   "outcome": "Source rows carry a 'private' publish decision that check_rights.py understands, and the rights README describes where raw sources live and how to rerun the pipeline with them.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "F-SOURCE rows for the raw exports are marked private and the check passes.",
+    "The check fails if a file matching a private source row appears in the repo.",
+    "The rights README is updated."
+   ],
+   "depends_on": [
+    "SEC-035",
+    "SEC-019"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-040",
+   "title": "Gate the live model eval behind an environment so pull requests cannot use the API key",
+   "type": "safeguard",
+   "problem": "The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.",
+   "outcome": "The key is only available to a job that runs from main or behind a protected environment, in the same two-stage pattern as the tenant workflows.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No pull_request job can read ANTHROPIC_API_KEY.",
+    "The eval still runs on main and reports its result.",
+    "The workflow lint covers this secret."
+   ],
+   "depends_on": [
+    "SEC-034"
+   ],
+   "status": "proposed"
   }
  ]
 }
