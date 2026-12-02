@@ -22,5 +22,5 @@ condition = "AND"
 regexTarget = "secret"
 # SEC-037 adds variants of the same plants: a marker prefix in front, or a marker word spliced into the middle; and
 # ab12CD34ef56GH78, a plant from an early SEC-037 commit that stays in the history gitleaks scans.
-regexes = ['''^(?:fake_|placeholder-|DUMMY_|notreal_|Test-|test_|sample-|example_)?(?:Zq81kP0|Rt4kW9pQ2z|Ab1/xY2\+zQ9=kLm8nP0)''', '''^(?:dummy\.)?ab12CD34ef56GH78''']
+regexes = ['''^(?:fake_|placeholder-|DUMMY_|notreal_|Test-|test_|test-|EXAMPLE_|sample-|example_)?(?:Zq81kP0|Rt4kW9pQ2z|Ab1/xY2\+zQ9=kLm8nP0)''', '''^(?:dummy\.)?ab12CD34ef56GH78''']
 paths = ['''^security/tests/test_pull_gate\.py$''']
