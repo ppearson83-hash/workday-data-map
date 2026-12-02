@@ -235,7 +235,7 @@ Owns: `activity/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
+| 1 | ACT-004 Agent and delegation checks in tenant health | P2 | in_progress | yes |
 | 2 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
 
 ## Tenant build

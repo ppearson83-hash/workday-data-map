@@ -4770,7 +4770,7 @@ Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily led
 
 ### ACT-004 Agent and delegation checks in tenant health
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
 

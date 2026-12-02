@@ -7499,7 +7499,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "agents-activity",
    "recommended": false
   },
