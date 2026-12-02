@@ -1,6 +1,6 @@
 # People-side assessment engine
 
-First slice of the "consultant in a box" (backlog ASM-001, ASM-002, ASM-019, part of ASM-003). It runs the checks a reward or org design consultancy would run in a diagnostic, straight from one extract, and says which threshold each finding uses and why.
+First slice of the "consultant in a box" (backlog ASM-001, ASM-002, ASM-019, ASM-003). It runs the checks a reward or org design consultancy would run in a diagnostic, straight from one extract, and says which threshold each finding uses and why.
 
 ## Run it
 
@@ -47,6 +47,14 @@ A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in th
 - Non-restricted detail rows must carry `n` (group size) or a `measure`/`field` label, and may not carry id, pay or rating columns; otherwise the check is refused.
 - Gender gaps need at least 5 women and 5 men in the group (category) or population (adjusted gap).
 - No individual pay amount leaves the engine at any level.
+
+### Privacy controls for pay equity and special-category checks (ASM-003)
+
+- **Minimum cohort per pack.** A pack may set `"min_cohort"` (a whole number, never below 5; regulation packs often want 10). Every group rule and every pay equity builtin uses it: a category needs that many women and that many men, and so does the headline gap. A check that reads special-category data on a population under the minimum is withheld.
+- **Suppression log.** `suppression_log` in the results lists every suppression by check, reason and number of groups: a small group, secondary suppression, a category short of either gender, a population under the minimum, or a differencing guard. The same lines go to the `assessment.privacy` logger. Neither ever holds a label, a value or an id.
+- **Special-category fields** (`engine.SPECIAL_CATEGORY`: gender, ethnicity, religion, disability, health, sexual orientation and the rest) may group an aggregate (women and men per grade) but never describe one person. Evidence SQL that names one is refused, and so is an evidence row with such a column. `engine.for_prompt(results)` is the only shape of results that may go into a model prompt: no evidence, hashes, annotations, attribution, privacy record or special-category keys.
+- **Differencing.** Pass the earlier run's results as `prior` (`run_pack(..., prior=earlier)`). A check whose people count moved by 1 to `min_cohort - 1` is withheld; a group whose size moved that way is suppressed, with secondary suppression after it (a threshold that drops one person from a cell suppresses that cell); and a check on special-category data whose definition changed (a threshold, the controls) is withheld until a new reporting cycle. Results carry a `privacy` record (`min_cohort`, the date compared with, and per check its definition hash, people count and the sizes of the groups it released) so the next run can be compared. It holds no suppressed group. The sealed pay equity job (`security/sealed_run`, SEC-021) keeps its own ledger with a person digest on top of this.
+- **Limits.** The guard only compares with the run it is given: keep the last released results with the snapshot. It tracks group sizes, not who is in them; a swap that keeps every size is released (the sealed job's person digest catches that one). A move of `min_cohort` or more is released.
 
 ## The synthetic tenant
 
