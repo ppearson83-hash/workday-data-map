@@ -91,4 +91,5 @@ Set by the owner on 2026-12-01: "really nice visuals on everything" and "insight
 - Any new anonymous tool on `/mcp` must pass `anonToolViolations()` in `mcp/server.js` once SEC-017 merges: read-only, string inputs of at most 100 characters, no objects or files.
 - Every `SECURITY DEFINER` function in the core or a blueprint schema pins its search path to the schema it needs with `pg_temp` last. Never use `SET search_path FROM CURRENT`: it leaves `pg_temp` searched first, so a caller's temporary table can shadow a core table. Migration 0010's leave functions had this; 0011 fixes them and carries a test for the attack.
 - Any app server that connects as a `core_app` login sends `request.jwt.claims` on every connection. Since migration 0013 (FIN-023) the core refuses event writes without them. The leave demo had this gap and CI caught it.
+- A new FIN row goes into `backlog/areas/finance.json` and `blueprint/finance/ledger_target/README.md` in the same pull request. A test compares the two lists, and the light backlog check does not run it.
 - When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.

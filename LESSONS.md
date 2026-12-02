@@ -424,6 +424,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A multi-instance prompt took a single quoted id; a parenthesised list of ids was refused.
 - businessProcessTransactions with all 370 fields times out; five named fields return 60,000 rows in one run.
 - "Empty in the demo" is not "blocked": the API Activity Report, Usage Metrics and agent sessions run fine but have no rows in a demo tenant.
+- Adding a FIN row to backlog/areas/finance.json also needs a row in blueprint/finance/ledger_target/README.md (needed, reduced or not needed). blueprint/finance/tests/test_ledger_target.py compares the two lists, and the backlog-only CI job does not run it, so a status PR can pass and still turn main red. FIN-026 and FIN-027 did this on 2026-12-02.
 
 ## Growing the health catalogue by area (TH-033, 2026-12-02)
 - Coverage is severity-weighted over the whole catalogue, so a new check that cannot run lowers it. Research every area, but admit only checks that replay from the capture store; keep the rest in backlog/health/proposals/ until a source exists.
