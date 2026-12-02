@@ -2761,7 +2761,7 @@
     "AI-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_plan, time_off_request, time_off_ledger; balance = sum(ledger)); hr-kb/docs/business-processes.md Request Time Off and Correct Time Off; roadmap phase 1",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2802,7 +2802,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -6356,7 +6356,7 @@
     "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },

@@ -2253,7 +2253,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-01, MGR-03, MGR-04, MGR-15. Depe
 
 ### HR-005 Run time off on a ledger: request, approve, balance and projection
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Employees cannot check how a balance was reached and managers approve leave without seeing who else is off. The roadmap's phase 1 exit test is one real team running leave in the system. HR-021 ships the first slice (one plan, request and approve); this item adds accruals, carryover, projection and team overlap. Needs the AI-004 command registry for the request_time_off and time_off_balance tools. PSA-011 (booking and forecast collision check for time off) consumes this item.
 
@@ -2271,7 +2271,7 @@ Personas: employee, manager, chro. From wishes: EMP-04, EMP-05, MGR-05, CHRO-06.
 
 ### HR-007 Publish governed people analytics views with written definitions
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status picked
 
 **Problem.** Headcount and people cost come from two spreadsheets that disagree, and board numbers are rebuilt by hand each month. Text-to-SQL and reconciliation both need stable, documented views to read. Needs SEC-005 RLS on rpt views and SEC-010 small-cell suppression. Headcount, turnover and length of service must read employment as-of and as-known (HR-022) and be tested on the awkward cases in the seed (HR-023). AI-009 (plain-language questions over rpt views) and FIN-014 (position and headcount budget versus actual) consume these views.
 
@@ -2359,7 +2359,7 @@ Personas: chro, manager, cfo. From wishes: CHRO-02, MGR-15, CFO-15. Depends on: 
 
 ### HR-011 Give employees a self-service page for their own details, with safe bank changes
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Employees raise tickets for things they could do themselves, and a bank change made by chat or by a fraudster can redirect a salary. Needs the SEC-011 'My data' page, the SEC-008 sensitive-read log visible to the employee, SEC-006 autonomy enforcement (no agent bank changes) and AI-009 for plain-language self-service questions. Every detail change goes through the HR-024 event path.
 

@@ -40,12 +40,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
-### First HR slice (hr#1)
-- **Blocks 14** (1 directly: HR-005)
-- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The order of HR items can change at any refresh.
-
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 12** (3 directly: HR-012, HR-017, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
@@ -153,6 +147,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### First HR slice (hr#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The order of HR items can change at any refresh.
 
 ### Legal sign-off to publish Workday-derived material (security#2)
 - **Blocks 0** (0 directly: none)
