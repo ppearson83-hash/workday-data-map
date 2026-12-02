@@ -54,22 +54,29 @@ def price(prices: dict | None, hm: dict, sku_map: dict = MAP) -> dict | None:
     lines, legacy = _lines(prices)
     out, unmapped = [], []
     for ln in lines:
+        if not isinstance(ln, dict):
+            raise ValueError(f"order-form line must be an object: {ln!r}")
         sku = str(ln.get("sku") or "").strip()
         amt = ln.get("annual_price")
         if not sku or not isinstance(amt, (int, float)) or isinstance(amt, bool) or amt < 0:
             raise ValueError(f"order-form line needs a sku and a non-negative annual_price: {ln!r}")
-        areas = ln.get("areas") or lookup(sku, sku_map)
+        areas = ln.get("areas")
+        if isinstance(areas, str):
+            areas = [areas]
+        if areas is not None and not (isinstance(areas, list) and all(isinstance(a, str) for a in areas)):
+            raise ValueError(f"order-form line areas must be a list of functional area names: {ln!r}")
+        areas = areas or lookup(sku, sku_map)
         if not areas:
             unmapped.append({"sku": sku, "annual_price": amt})
             continue
-        found = [{"area": a, "state": by_area[a]["state"]} for a in areas if a in by_area and by_area[a]["enabled"] is not False]
+        found = [{"area": a, "state": by_area[a]["state"]} for a in areas if a in by_area and by_area[a]["enabled"]]
         v = verdict([f["state"] for f in found])
         out.append({"sku": sku, "annual_price": amt, "areas": found,
-                    "missing": [a for a in areas if a not in by_area or by_area[a]["enabled"] is False],
+                    "missing": [a for a in areas if a not in by_area or not by_area[a]["enabled"]],
                     "verdict": v, "in_total": v in ("idle", "falling")})
     illustrative = bool(prices.get("illustrative"))
-    return {"currency": prices.get("currency") or "", "illustrative": illustrative, "legacy_shape": legacy,
-            "map_version": sku_map.get("version"), "map_basis": sku_map.get("basis"), "lines": out, "unmapped": unmapped,
+    return {"currency": str(prices.get("currency") or ""), "illustrative": illustrative, "legacy_shape": legacy,
+            "map_version": str(sku_map.get("version") or ""), "map_basis": str(sku_map.get("basis") or ""), "lines": out, "unmapped": unmapped,
             "idle": sum(l["annual_price"] for l in out if l["verdict"] == "idle"),
             "falling": sum(l["annual_price"] for l in out if l["verdict"] == "falling"),
             "basis": "illustrative" if illustrative else "contract"}

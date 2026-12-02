@@ -16,7 +16,8 @@ e = html.escape
 STATE = {"in_use": ("good", "In use"), "falling": ("warning", "Falling"), "idle": ("serious", "On, no activity"),
          "no_processes": ("neutral", "On, nothing to count"), "off": ("neutral", "Switched off")}
 BASIS = {"computed": "Computed from the capture", "contract": "From the order form", "third_party": "Third-party figure, check the order form",
-         "heuristic": "Assumption, replace with the customer's own", "not_priced": "Not priced"}
+         "heuristic": "Assumption, replace with the customer's own", "not_priced": "Not priced",
+         "illustrative": "Illustrative order form, not the customer's"}
 
 EXTRA_CSS = """
 .use-heat{border-collapse:separate;border-spacing:2px;font-size:var(--fs-xs);min-width:100%}
@@ -77,7 +78,8 @@ def value_line(v: dict | None) -> str:
     if "low" in v:
         rng = f"{fmt(v['low'])}" + (f" to {fmt(v['high'])}" if v["high"] != v["low"] else "")
         inc = "counts in the total" if v.get("in_total") else "left out of the total"
-        return f'<p class="use-val"><b>Value:</b> {e(rng)} {e(v.get("unit", ""))}. {e(basis)}; {inc}. <span class="ds-meta">{e(v.get("formula", ""))}</span></p>'
+        tag = badge("warning", "Illustrative prices") + " " if v.get("basis") == "illustrative" else ""
+        return f'<p class="use-val">{tag}<b>Value:</b> {e(rng)} {e(v.get("unit", ""))}. {e(basis)}; {inc}. <span class="ds-meta">{e(v.get("formula", ""))}</span></p>'
     return f'<p class="use-val"><b>Value:</b> {e(basis)}. {e(v.get("reason", ""))}</p>'
 
 

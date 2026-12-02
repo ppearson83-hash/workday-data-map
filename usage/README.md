@@ -124,5 +124,5 @@ source into column chunks with no workdayID to join them on.
 [sku_areas.json](sku_areas.json) (versioned) maps each line to the functional areas it switches on; a line's own `areas` list wins. A line
 counts in the total only when none of its areas is in use, because part of a line cannot be dropped: all idle (or with no process types)
 prices the idle-modules proposal, any falling and none in use prices the falling-areas proposal. Lines with no mapping are listed in
-section 8 and not priced. The older shape, functional area to yearly price, still works. [orderform.example.json](orderform.example.json)
+section 8 and not priced. The older shape, functional area to yearly price, still works. A line that is not an object, has no price or a negative price, or whose `areas` is not a list of names stops the build with an error. Country payroll lines map to their country area only; the shared Core Payroll area is its own `Workday Payroll` line, so one unused country is not hidden by another that runs. [orderform.example.json](orderform.example.json)
 is made up (`"illustrative": true`); figures from it carry basis `illustrative` and an Illustrative prices badge.

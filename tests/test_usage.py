@@ -564,3 +564,32 @@ def test_sku_map_names_are_known_areas():
     m = json.loads((ROOT / "usage/sku_areas.json").read_text())
     assert m["version"] and all(isinstance(v, list) and v for v in m["skus"].values())
     assert all(t in m["skus"] for t in m["aliases"].values())
+
+
+def test_order_form_odd_inputs_and_unlisted_areas(cap):
+    from usage import orderform
+    hm = copy.deepcopy(model.heat_map(cap))
+    of = orderform.price({"currency": 840, "lines": [{"sku": "X", "annual_price": 1, "areas": "Expenses"}]}, hm)
+    assert of["lines"][0]["verdict"] == "falling" and of["currency"] == "840"
+    page.orderform_section(of)
+    for bad in ({"lines": [None]}, {"lines": [{"sku": "X", "annual_price": 1, "areas": 5}]}, {"lines": [{"sku": "X", "annual_price": -1}]}):
+        with pytest.raises(ValueError):
+            orderform.price(bad, hm)
+    # an area outside the functional area list (enabled None) never counts, matching the idle proposal
+    next(a for a in hm["areas"] if a["area"] == "Talent Pipeline")["enabled"] = None
+    of = orderform.price({"lines": [{"sku": "Workday Talent Management", "annual_price": 40000}]}, hm)
+    assert of["lines"][0]["verdict"] == "not_in_tenant" and not of["lines"][0]["in_total"]
+
+
+def test_country_payroll_is_not_hidden_by_shared_core(cap):
+    from usage import orderform
+    hm = {"areas": [{"area": "USA Payroll", "enabled": True, "state": "in_use"}, {"area": "Core Payroll", "enabled": True, "state": "in_use"},
+                    {"area": "UK Payroll", "enabled": True, "state": "idle"}]}
+    of = orderform.price({"lines": [{"sku": "Workday Payroll for UK", "annual_price": 20000}, {"sku": "Workday Payroll for US", "annual_price": 60000}]}, hm)
+    assert [l["verdict"] for l in of["lines"]] == ["idle", "in_use"] and of["idle"] == 20000
+
+
+def test_illustrative_value_is_badged(cap):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()))
+    p = next(p for p in m["proposals"] if p["id"] == "USE-L01")
+    assert "Illustrative prices" in page.insight(p)
