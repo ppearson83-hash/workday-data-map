@@ -123,7 +123,7 @@
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 17 Gender <- Reporting Gender -->
+      <!-- 17 Gender <- CF_Reporting_Gender_Or_Gender -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:gender/@wd:Descriptor | wd:gender[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
@@ -145,7 +145,7 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 20 Address2 <- Address Line 2 -->
+      <!-- 20 Address2 <- CF_Address_Line2_Or_Town -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:address2/@wd:Descriptor | wd:address2[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
@@ -192,21 +192,21 @@
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 27 ExitDate <- Termination Date - All -->
+      <!-- 27 ExitDate <- CF_Pension_Exit_Date -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:exit_date/@wd:Descriptor | wd:exit_date[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string($v0) != ''"><xsl:value-of select="concat(substring($v0, 1, 4), '-', substring($v0, 6, 2), '-', substring($v0, 9, 2))"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 28 ExitReasonCode <- CF_PAPDIS_Exit_Reason -->
+      <!-- 28 ExitReasonCode <- CF_Pension_Exit_Reason -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:exit_reason_code/@wd:Descriptor | wd:exit_reason_code[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 29 AssessmentCode <- UK Pension Enrolment > Assessment Category (custom object) -->
+      <!-- 29 AssessmentCode <- CF_Pension_Assessment_Category -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:assessment_code/@wd:Descriptor | wd:assessment_code[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
@@ -214,7 +214,7 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 30 EventCode <- UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object) -->
+      <!-- 30 EventCode <- CF_Pension_Enrolment_Event -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:event_code/@wd:Descriptor | wd:event_code[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
@@ -222,21 +222,21 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 31 EventDate <- UK Pension Enrolment > Enrolment Event Date (custom object) -->
+      <!-- 31 EventDate <- CF_Pension_Enrolment_Event_Date -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:event_date/@wd:Descriptor | wd:event_date[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string($v0) != ''"><xsl:value-of select="concat(substring($v0, 1, 4), '-', substring($v0, 6, 2), '-', substring($v0, 9, 2))"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 32 DeferralDate <- UK Pension Enrolment > Postponement End Date (custom object) -->
+      <!-- 32 DeferralDate <- Don't Assess Until -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:deferral_date/@wd:Descriptor | wd:deferral_date[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string($v0) != ''"><xsl:value-of select="concat(substring($v0, 1, 4), '-', substring($v0, 6, 2), '-', substring($v0, 9, 2))"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 33 AEOptOutDate <- UK Pension Enrolment > Opt-out Date (custom object) -->
+      <!-- 33 AEOptOutDate <- CF_Pension_Opt_Out_Date -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:ae_opt_out_date/@wd:Descriptor | wd:ae_opt_out_date[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:if test="string($v0) != ''"><xsl:value-of select="concat(substring($v0, 1, 4), '-', substring($v0, 6, 2), '-', substring($v0, 9, 2))"/></xsl:if></xsl:variable>
@@ -255,7 +255,7 @@
           <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 36 EmployerContributionsAmount <- Payroll Results (Completed) -->
+      <!-- 36 EmployerContributionsAmount <- CF_Pension_ER_Amount -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:employer_contributions_amount/@wd:Descriptor | wd:employer_contributions_amount[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:variable name="g1" select="starts-with($t1, '-')"/><xsl:variable name="a1" select="substring($t1, 1 + number($g1))"/><xsl:if test="string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-')) and (string-length(substring-before(concat($a1, '.'), '.')) - string-length(substring-before(substring-before(concat($a1, '.'), '.'), substring(translate(substring-before(concat($a1, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a1, '.'), '.'), '0', '') != '') + 2 &lt;= 15"><xsl:variable name="f1" select="substring-after($a1, '.')"/><xsl:variable name="n1" select="number(concat(0, substring-before(concat($a1, '.'), '.'), substring(concat($f1, '0000000000000000'), 1, 2))) + number(number(substring(concat($f1, '0000000000000000'), 3, 1)) &gt;= 5)"/><xsl:variable name="d1" select="format-number($n1, '0')"/><xsl:variable name="q1" select="concat(substring('0000000000000000', 1, 3 - string-length($d1)), $d1)"/><xsl:value-of select="concat(substring('-', 1, number($g1 and $n1 != 0)), substring($q1, 1, string-length($q1) - 2))"/><xsl:value-of select="concat('.', substring($q1, string-length($q1) - 1))"/></xsl:if></xsl:variable>
@@ -263,7 +263,7 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 37 EmployeeContributionsAmount <- Payroll Results (Completed) -->
+      <!-- 37 EmployeeContributionsAmount <- CF_Pension_EE_Amount -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:employee_contributions_amount/@wd:Descriptor | wd:employee_contributions_amount[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:variable name="g1" select="starts-with($t1, '-')"/><xsl:variable name="a1" select="substring($t1, 1 + number($g1))"/><xsl:if test="string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-')) and (string-length(substring-before(concat($a1, '.'), '.')) - string-length(substring-before(substring-before(concat($a1, '.'), '.'), substring(translate(substring-before(concat($a1, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a1, '.'), '.'), '0', '') != '') + 2 &lt;= 15"><xsl:variable name="f1" select="substring-after($a1, '.')"/><xsl:variable name="n1" select="number(concat(0, substring-before(concat($a1, '.'), '.'), substring(concat($f1, '0000000000000000'), 1, 2))) + number(number(substring(concat($f1, '0000000000000000'), 3, 1)) &gt;= 5)"/><xsl:variable name="d1" select="format-number($n1, '0')"/><xsl:variable name="q1" select="concat(substring('0000000000000000', 1, 3 - string-length($d1)), $d1)"/><xsl:value-of select="concat(substring('-', 1, number($g1 and $n1 != 0)), substring($q1, 1, string-length($q1) - 2))"/><xsl:value-of select="concat('.', substring($q1, string-length($q1) - 1))"/></xsl:if></xsl:variable>
@@ -271,7 +271,7 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 38 AdditionalVoluntaryContributionsAmount <- Payroll Results (Completed) -->
+      <!-- 38 AdditionalVoluntaryContributionsAmount <- CF_Pension_AVC_Amount -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:additional_voluntary_contributions_amount/@wd:Descriptor | wd:additional_voluntary_contributions_amount[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:variable name="g1" select="starts-with($t1, '-')"/><xsl:variable name="a1" select="substring($t1, 1 + number($g1))"/><xsl:if test="string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-')) and (string-length(substring-before(concat($a1, '.'), '.')) - string-length(substring-before(substring-before(concat($a1, '.'), '.'), substring(translate(substring-before(concat($a1, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a1, '.'), '.'), '0', '') != '') + 2 &lt;= 15"><xsl:variable name="f1" select="substring-after($a1, '.')"/><xsl:variable name="n1" select="number(concat(0, substring-before(concat($a1, '.'), '.'), substring(concat($f1, '0000000000000000'), 1, 2))) + number(number(substring(concat($f1, '0000000000000000'), 3, 1)) &gt;= 5)"/><xsl:variable name="d1" select="format-number($n1, '0')"/><xsl:variable name="q1" select="concat(substring('0000000000000000', 1, 3 - string-length($d1)), $d1)"/><xsl:value-of select="concat(substring('-', 1, number($g1 and $n1 != 0)), substring($q1, 1, string-length($q1) - 2))"/><xsl:value-of select="concat('.', substring($q1, string-length($q1) - 1))"/></xsl:if></xsl:variable>
@@ -284,7 +284,7 @@
           <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 40 PensionableEarningsAmount <- Payroll Results (Completed) -->
+      <!-- 40 PensionableEarningsAmount <- CF_Pension_Pensionable_Pay -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:pensionable_earnings_amount/@wd:Descriptor | wd:pensionable_earnings_amount[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:variable name="g1" select="starts-with($t1, '-')"/><xsl:variable name="a1" select="substring($t1, 1 + number($g1))"/><xsl:if test="string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-')) and (string-length(substring-before(concat($a1, '.'), '.')) - string-length(substring-before(substring-before(concat($a1, '.'), '.'), substring(translate(substring-before(concat($a1, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a1, '.'), '.'), '0', '') != '') + 2 &lt;= 15"><xsl:variable name="f1" select="substring-after($a1, '.')"/><xsl:variable name="n1" select="number(concat(0, substring-before(concat($a1, '.'), '.'), substring(concat($f1, '0000000000000000'), 1, 2))) + number(number(substring(concat($f1, '0000000000000000'), 3, 1)) &gt;= 5)"/><xsl:variable name="d1" select="format-number($n1, '0')"/><xsl:variable name="q1" select="concat(substring('0000000000000000', 1, 3 - string-length($d1)), $d1)"/><xsl:value-of select="concat(substring('-', 1, number($g1 and $n1 != 0)), substring($q1, 1, string-length($q1) - 2))"/><xsl:value-of select="concat('.', substring($q1, string-length($q1) - 1))"/></xsl:if></xsl:variable>
@@ -309,7 +309,7 @@
           <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 44 TotalGrossQualifyingEarningsAmount <- Payroll Results (Completed) -->
+      <!-- 44 TotalGrossQualifyingEarningsAmount <- CF_Pension_Qualifying_Earnings -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:total_gross_qualifying_earnings_amount/@wd:Descriptor | wd:total_gross_qualifying_earnings_amount[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:variable name="g1" select="starts-with($t1, '-')"/><xsl:variable name="a1" select="substring($t1, 1 + number($g1))"/><xsl:if test="string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-')) and (string-length(substring-before(concat($a1, '.'), '.')) - string-length(substring-before(substring-before(concat($a1, '.'), '.'), substring(translate(substring-before(concat($a1, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a1, '.'), '.'), '0', '') != '') + 2 &lt;= 15"><xsl:variable name="f1" select="substring-after($a1, '.')"/><xsl:variable name="n1" select="number(concat(0, substring-before(concat($a1, '.'), '.'), substring(concat($f1, '0000000000000000'), 1, 2))) + number(number(substring(concat($f1, '0000000000000000'), 3, 1)) &gt;= 5)"/><xsl:variable name="d1" select="format-number($n1, '0')"/><xsl:variable name="q1" select="concat(substring('0000000000000000', 1, 3 - string-length($d1)), $d1)"/><xsl:value-of select="concat(substring('-', 1, number($g1 and $n1 != 0)), substring($q1, 1, string-length($q1) - 2))"/><xsl:value-of select="concat('.', substring($q1, string-length($q1) - 1))"/></xsl:if></xsl:variable>

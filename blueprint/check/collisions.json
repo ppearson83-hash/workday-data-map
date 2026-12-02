@@ -109,7 +109,14 @@
        "normal_assignee_person_id",
        "fallback_reason",
        "rule_id",
-       "rule_version"
+       "rule_version",
+       "summary",
+       "diff",
+       "context",
+       "waiting_on",
+       "owning_role",
+       "delegation_id",
+       "requester_written"
       ]
      }
     ]

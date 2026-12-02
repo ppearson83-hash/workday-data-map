@@ -32,13 +32,14 @@ security:
   group: constrained
   domains:
   - 'Reports: Pay Calculation Results for Worker (Results)'
-  - 'Custom Object: UK Pension Enrolment'
-  - Public Reporting Items
+  - 'Worker Data: Payroll (Company Specific) - GBR'
   - 'Worker Data: Current Staffing Information'
   - 'Person Data: Home Address'
-  - 'Worker Data: Terminations'
+  - Public Reporting Items
+  - 'Worker Data: Active and Terminated Workers'
   - 'Person Data: Reporting Gender'
   - 'Person Data: Date of Birth'
+  - 'Person Data: Gender'
   summary: security/summary.json
 runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
   (INT-015)

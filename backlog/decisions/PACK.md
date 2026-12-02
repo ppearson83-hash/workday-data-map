@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### First HR slice (hr#1)
-- **Blocks 76** (2 directly: HR-003, HR-005)
-- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The order of HR items can change at any refresh.
-
 ### One API and event style (ai-platform#3)
 - **Blocks 62** (3 directly: AI-004, AI-005, HR-002)
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
@@ -52,8 +46,14 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
+### First HR slice (hr#1)
+- **Blocks 14** (1 directly: HR-005)
+- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The order of HR items can change at any refresh.
+
 ### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 13** (4 directly: ASM-009, HR-012, HR-017, HR-018)
+- **Blocks 12** (3 directly: HR-012, HR-017, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
@@ -100,12 +100,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
-### Showing Finance capture findings outside (assessment#3)
-- **Blocks 1** (1 directly: ASM-017)
-- **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Publishing later is a release, and nothing has been shown yet.
-
 ### Undocumented Finance approvers (data-map#3)
 - **Blocks 1** (1 directly: MAP-024)
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Splitting it out later is packaging, not code.
+
+### Showing Finance capture findings outside (assessment#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Publishing later is a release, and nothing has been shown yet.
 
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
 - **Blocks 0** (0 directly: none)

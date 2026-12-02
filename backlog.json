@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 284,
+  "items": 285,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -827,7 +827,7 @@
     "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -1663,7 +1663,7 @@
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2358,7 +2358,7 @@
     "ASM-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2705,7 +2705,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -3032,7 +3032,7 @@
     "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -3065,7 +3065,7 @@
     "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -3531,7 +3531,7 @@
     "SEC-032"
    ],
    "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3623,7 +3623,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4415,7 +4415,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5518,7 +5518,7 @@
     "SEC-003"
    ],
    "evidence": "finance-kb/README.md key finding 1 and Known gaps (about 31% of operations hit a catalog table); finance-kb/apis/operations.csv (1,395 resolved operations, 184 unresolved); blueprint/finance/apis.md sources table (Resource_Management WSDL v45.2 mirror, REST manifest, community.workday.com blocked)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6398,7 +6398,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -6685,7 +6685,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -7459,7 +7459,7 @@
     "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -8879,7 +8879,7 @@
     "TH-004"
    ],
    "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -9029,7 +9029,7 @@
     "ASM-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -9060,6 +9060,37 @@
    "recommended": false
   },
   {
+   "id": "FIN-028",
+   "title": "Post intercompany journals and an eliminated consolidation view",
+   "type": "build",
+   "problem": "The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.",
+   "outcome": "One balanced intercompany request writes a journal in each company with a shared group id and due-to and due-from lines, and a consolidated balance view sums a parent's companies, translates them into the parent's currency and eliminates matched intercompany lines.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Posting a 1,000 USD recharge from company A to company B writes two journals with the same group id; each balances in its own company, A has a due-from line and B a due-to line, and each line names the other company",
+    "If either company's period is closed, nothing is written for either company (one transaction)",
+    "The consolidated balance for the parent of A and B shows 0 on the due-to and due-from accounts and the original expense once, and equals the sum of the two trial balances minus the eliminated lines",
+    "With B in EUR and a dated closing rate, the consolidated view translates B's balances at that rate; a missing rate is an error, never a silent 1.0",
+    "A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006"
+   ],
+   "depends_on": [
+    "FIN-006",
+    "FIN-008",
+    "FIN-015"
+   ],
+   "evidence": "blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02",
+   "status": "done",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "INT-010",
    "title": "Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail",
    "type": "explore",
@@ -9086,7 +9117,7 @@
     "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -9364,7 +9395,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
