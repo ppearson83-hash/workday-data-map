@@ -1,0 +1,779 @@
+{
+ "cards": [
+  {
+   "banner": "Based on Workday as delivered and on inference, not on your company's configuration.",
+   "id": "move-to-my-team",
+   "manager_groups": [
+    "HR Manager"
+   ],
+   "processes": [
+    {
+     "approvers": {
+      "groups": [
+       "Manager (current and proposed)",
+       "HR Partner",
+       "Compensation Partner"
+      ],
+      "inferred": true,
+      "source": "workday_docs"
+     },
+     "area": "HR",
+     "asked_for": [
+      {
+       "inferred": true,
+       "object": "Company",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Cost Center",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Custom Organization",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Future Payment Plan Assignment",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Job Family",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Job Level",
+       "source": "inferred"
+      }
+     ],
+     "asked_for_more": 0,
+     "bp_id": "change_job",
+     "confidence": "high",
+     "inferred": true,
+     "name": "Change Job",
+     "not_visible": {
+      "basis": "catalog domains of the tables it touches, minus the typical domains of HR Manager",
+      "domains": [
+       "Job Information",
+       "Job Profile: View",
+       "Location: View",
+       "Manage: Company",
+       "Manage: Cost Center",
+       "Manage: Custom Organization",
+       "Manage: Region",
+       "Manage: Supervisory Organization"
+      ],
+      "groups_source": [
+       "workday_docs"
+      ],
+      "inferred": true,
+      "more": 7,
+      "of": 15
+     },
+     "source": "workday_docs",
+     "steps": [
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "initiation",
+       "n": 1,
+       "name": "Change Job (reason: transfer/promotion/demotion/lateral)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "starts"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "approver": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "approval",
+       "n": 2,
+       "name": "Proposed manager approval (transfer)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "HR Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "subprocess",
+       "n": 3,
+       "name": "Change Organization Assignments for Worker",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs a sub-process within"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "subprocess",
+       "n": 4,
+       "name": "Propose Compensation Change",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs a sub-process within"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Compensation Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "approver": {
+        "groups": [
+         "Compensation Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "approval",
+       "n": 5,
+       "name": "Compensation approval",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "HR Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "approver": {
+        "groups": [
+         "HR Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "approval",
+       "n": 6,
+       "name": "HR Partner approval",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Payroll Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "subprocess",
+       "n": 7,
+       "name": "Assign Pay Group",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs a sub-process within"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Employee As Self"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "subprocess",
+       "n": 8,
+       "name": "Onboarding (internal mover)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs a sub-process within"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Employee As Self"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "notification",
+       "n": 9,
+       "name": "Notify worker / managers",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "notifies people about"
+      }
+     ]
+    }
+   ],
+   "question": "What happens when I move someone to my team?",
+   "title": "Move someone to my team"
+  },
+  {
+   "banner": "Based on Workday as delivered and on inference, not on your company's configuration.",
+   "id": "change-pay",
+   "manager_groups": [
+    "HR Manager"
+   ],
+   "processes": [
+    {
+     "approvers": {
+      "groups": [
+       "Manager (chain)",
+       "Compensation Partner",
+       "HR Partner"
+      ],
+      "inferred": true,
+      "source": "workday_docs"
+     },
+     "area": "HR",
+     "asked_for": [
+      {
+       "inferred": true,
+       "object": "Compensation Pay Range",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Future Payment Plan Assignment",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Position",
+       "source": "inferred"
+      },
+      {
+       "inferred": true,
+       "object": "Worker",
+       "source": "inferred"
+      }
+     ],
+     "asked_for_more": 0,
+     "bp_id": "request_compensation_change",
+     "confidence": "high",
+     "inferred": true,
+     "name": "Request Compensation Change",
+     "not_visible": {
+      "basis": "catalog domains of the tables it touches, minus the typical domains of HR Manager",
+      "domains": [
+       "Audits: Workday Support",
+       "Set Up: Compensation Guidelines",
+       "Set Up: Compensation Packages",
+       "Worker Data: All Positions",
+       "Worker Data: Compensation by Organization",
+       "Worker Data: Public Worker Reports"
+      ],
+      "groups_source": [
+       "workday_docs"
+      ],
+      "inferred": true,
+      "more": 0,
+      "of": 6
+     },
+     "source": "workday_docs",
+     "steps": [
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "initiation",
+       "n": 1,
+       "name": "Request Compensation Change",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "starts"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "approver": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "approval",
+       "n": 2,
+       "name": "Manager chain approval",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Compensation Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "approver": {
+        "groups": [
+         "Compensation Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "approval",
+       "n": 3,
+       "name": "Compensation Partner approval",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Payroll Partner"
+        ],
+        "inferred": true,
+        "source": "workday_docs"
+       },
+       "kind": "notification",
+       "n": 4,
+       "name": "Notify payroll",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "notifies people about"
+      }
+     ]
+    }
+   ],
+   "question": "What happens when I change someone's pay?",
+   "title": "Change someone's pay"
+  },
+  {
+   "banner": "Based on Workday as delivered and on inference, not on your company's configuration.",
+   "id": "approve-timesheet",
+   "manager_groups": [
+    "PSA Manager",
+    "PSA Project Manager"
+   ],
+   "processes": [
+    {
+     "approvers": {
+      "not_documented": "approver not documented",
+      "reason": "no_documentation_source",
+      "why": "no Workday documentation source names one"
+     },
+     "area": "PSA",
+     "asked_for": [
+      {
+       "inferred": true,
+       "object": "Time Block",
+       "source": "workday_docs"
+      }
+     ],
+     "asked_for_more": 0,
+     "bp_id": "review_project_time",
+     "confidence": "high",
+     "inferred": true,
+     "name": "Review Project Time",
+     "not_visible": {
+      "basis": "catalog domains of the tables it touches, minus the typical domains of PSA Manager, PSA Project Manager",
+      "domains": [
+       "Manage: Advanced Project Resource Management",
+       "Self-Service: Resource Management",
+       "Set Up: Project Hierarchy",
+       "Set Up: Project Tracking",
+       "Worker Data: Public Worker Reports",
+       "Worker Data: Time Tracking High Volume Enter Time"
+      ],
+      "groups_source": [
+       "inferred",
+       "workday_docs"
+      ],
+      "inferred": true,
+      "more": 0,
+      "of": 10
+     },
+     "source": "workday_docs",
+     "steps": [
+      {
+       "actor": {
+        "groups": [
+         "Project Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "initiation",
+       "n": 1,
+       "name": "Open report",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "starts"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Approver per BP policy (Projects and delivery)"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "approver": {
+        "not_documented": "approver not documented",
+        "reason": "no_documentation_source",
+        "why": "no Workday documentation source names one"
+       },
+       "kind": "approval",
+       "n": 2,
+       "name": "Approve or Send Back entries",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      }
+     ]
+    }
+   ],
+   "question": "What happens when I approve time on my project?",
+   "title": "Approve a timesheet"
+  },
+  {
+   "banner": "Based on Workday as delivered and on inference, not on your company's configuration.",
+   "id": "raise-requisition",
+   "manager_groups": [
+    "Finance Manager"
+   ],
+   "processes": [
+    {
+     "approvers": {
+      "groups": [
+       "Buyer",
+       "Supplier Contract Specialist",
+       "Services Coordinator"
+      ],
+      "inferred": true,
+      "source": "workday_docs"
+     },
+     "area": "Finance",
+     "asked_for": [
+      {
+       "inferred": true,
+       "object": "Purchase Order",
+       "source": "workday_docs"
+      },
+      {
+       "inferred": true,
+       "object": "Requisition",
+       "source": "workday_docs"
+      }
+     ],
+     "asked_for_more": 0,
+     "bp_id": "requisition_event",
+     "confidence": "high",
+     "inferred": true,
+     "name": "Requisition Event",
+     "not_visible": {
+      "basis": "catalog domains of the tables it touches, minus the typical domains of Finance Manager",
+      "domains": [
+       "Manage: Cost Center",
+       "Process: Internal Catalogs",
+       "Process: Internal Service Delivery",
+       "Process: Purchase Order - Reporting",
+       "Process: Purchase Order - View",
+       "Process: Supplier Catalogs",
+       "Process: Supplier Invoice - View",
+       "Process: Supplier Portal - Invoices"
+      ],
+      "groups_source": [
+       "workday_docs"
+      ],
+      "inferred": true,
+      "more": 7,
+      "of": 17
+     },
+     "source": "workday_docs",
+     "steps": [
+      {
+       "actor": {
+        "groups": [
+         "Employee As Self"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "initiation",
+       "n": 1,
+       "name": "Initiation (self-service requester)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "starts"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Workday (system)"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "system",
+       "n": 2,
+       "name": "Check Budget",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs automatically in"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "approver": {
+        "groups": [
+         "Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "approval",
+       "n": 3,
+       "name": "Approval chain (manager, cost center, spend category)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Workday (system)"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "system",
+       "n": 4,
+       "name": "Source Requisition (auto via sourcing rules or Buyer)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "runs automatically in"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Workday (system)"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "completion",
+       "n": 5,
+       "name": "Completion",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "completes"
+      }
+     ]
+    }
+   ],
+   "question": "What happens when I ask to buy something?",
+   "title": "Raise a requisition"
+  },
+  {
+   "banner": "Based on Workday as delivered and on inference, not on your company's configuration.",
+   "id": "staff-project",
+   "manager_groups": [
+    "PSA Project Manager"
+   ],
+   "processes": [
+    {
+     "approvers": {
+      "groups": [
+       "Resource Manager (on resource pool)",
+       "Worker Manager (optional consent)"
+      ],
+      "inferred": true,
+      "source": "workday_docs"
+     },
+     "area": "PSA",
+     "asked_for": [
+      {
+       "inferred": true,
+       "object": "Project Resource Plan",
+       "source": "workday_docs"
+      },
+      {
+       "inferred": true,
+       "object": "Project Resource Plan Detail",
+       "source": "workday_docs"
+      },
+      {
+       "inferred": true,
+       "object": "Staffing Event",
+       "source": "workday_docs"
+      },
+      {
+       "inferred": true,
+       "object": "Unnamed Resource",
+       "source": "workday_docs"
+      }
+     ],
+     "asked_for_more": 0,
+     "bp_id": "project_resource_request",
+     "confidence": "high",
+     "inferred": true,
+     "name": "Project Resource Request",
+     "not_visible": {
+      "basis": "catalog domains of the tables it touches, minus the typical domains of PSA Project Manager",
+      "domains": [
+       "Job Profile: View",
+       "Location: View",
+       "Manage: Advanced Project Resource Management",
+       "Manage: Project Resource Requests",
+       "Manage: Resource Pool",
+       "Person Data: Competencies",
+       "Self-Service: Resource Management",
+       "Set Up: Advanced Project Resource Management"
+      ],
+      "groups_source": [
+       "workday_docs"
+      ],
+      "inferred": true,
+      "more": 5,
+      "of": 15
+     },
+     "source": "workday_docs",
+     "steps": [
+      {
+       "actor": {
+        "groups": [
+         "Project Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "initiation",
+       "n": 1,
+       "name": "Initiation",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "starts"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Resource Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "approver": {
+        "groups": [
+         "Resource Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "review",
+       "n": 2,
+       "name": "Review (resource manager)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "reviews"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Resource Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "approver": {
+        "groups": [
+         "Resource Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "approval",
+       "n": 3,
+       "name": "Approval",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "approves"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Project Manager"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "action",
+       "n": 4,
+       "name": "Fill: assign worker (Resource Plan Line (Assignment) for Request)",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "carries out"
+      },
+      {
+       "actor": {
+        "groups": [
+         "Workday (system)"
+        ],
+        "inferred": true,
+        "source": "inferred"
+       },
+       "kind": "notification",
+       "n": 5,
+       "name": "Notification",
+       "step_inferred": true,
+       "step_source": "workday_docs",
+       "verb": "notifies people about"
+      }
+     ]
+    }
+   ],
+   "question": "What happens when I ask for someone to work on my project?",
+   "title": "Staff a project"
+  }
+ ],
+ "version": "sources of 2026-12-01, data 496c50bc685d"
+}

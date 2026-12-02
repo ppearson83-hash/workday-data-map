@@ -30,7 +30,7 @@
     {
       "id": "explorer", "layer": "surfaces", "section": "platform", "open": [{"label": "See the architecture", "href": "#arch"}, {"label": "Design system", "href": "/design/dist/example.html"}], "name": "Explorer site", "backlog": "data-map",
       "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
-      "does": ["Five sections named for the job people come to do: Map, Check, Build, Move and Platform (docs/BRAND.md)", "Finding things: section drop-downs, Find a page (/ or Ctrl+K, the Menu on phones) and All pages, all from one page list (explorer/nav.js)", "Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
+      "does": ["Five sections named for the job people come to do: Map, Check, Build, Move and Platform (docs/BRAND.md)", "Finding things: section drop-downs, Find a page (/ or Ctrl+K, the Menu on phones) and All pages, all from one page list (explorer/nav.js)", "Every page uses the shared design system (tokens, charts, insights)", "Task cards tab: one printable card per everyday manager task, generated from the map by pipeline/task_cards.py (MAP-022)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
       "paths": ["index.html", "app.js", "explorer", "docs/EXPLORER.md", "docs/BRAND.md", "map.js", "procmap.js", "design", "architecture", "local"],
       "workflows": ["e2e"],
       "docs": "README.md"
