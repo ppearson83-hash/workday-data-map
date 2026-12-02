@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "dee22a70e1cf111234ea1f6d5deb05dc5aa378877b32351bcf7af513c0ed250c",
+    "code_sha256": "823bb84dc847ce1c65fecc29f5f9b7c8180a66338007a1f0e03e5806d50a23e0",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -86,19 +86,19 @@
     },
     "coverage.parquet": {
       "rows": 1250,
-      "sha256": "97945aa85621ff6073ce9e68235b55cddb993196e64170cd2e9a205c9e4c94cc"
+      "sha256": "06e44a0f4b175f97f43e00fe2339e3d007d1130d6ba96a1aa9955d8038480c39"
     },
     "coverage.arrow": {
       "rows": 1250,
-      "sha256": "2a943b873f91e2e7f11c08774b5a67adbb7ba058bab756455fc6584663c9fe75"
+      "sha256": "d8ee5359aabe327c1b6e320321595c43498381a02850347e965c852a28358300"
     },
     "coverage_areas.parquet": {
       "rows": 3,
-      "sha256": "d3eb9b6910d861a801d16453a514f851bdb8bc0920b313c32935f0c1cca9e477"
+      "sha256": "e3c1850d124f9101f00d680cca8f25b83fe063ae8f4425c7be92daef84c0161f"
     },
     "coverage_areas.arrow": {
       "rows": 3,
-      "sha256": "de1c0c801d7dac8dbe79e658348941f8365d904ff883a561b19de6b2029ef56b"
+      "sha256": "28637f60c7addffe4ec4e975015710a2e8086f6f836be17fd6bb84370c143591"
     },
     "domains.parquet": {
       "rows": 10436,

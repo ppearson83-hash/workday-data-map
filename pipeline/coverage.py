@@ -30,9 +30,9 @@ STATEMENTS = {
                   'process step flows are inferred from Workday documentation.',
         evidence_file='kb/snapshot/hr/docs/security-model.md'),
     'finance': dict(
-        live_read='Business process definitions and security policies were read from read-only reports in the demo '
-                  'Workday system and are counted separately below. Group lists there are truncated, and the read '
-                  'itself is not published.',
+        live_read='Business process definitions (their row count is shown separately above) and security policies '
+                  'were read from read-only reports in the demo Workday system. Group lists there are truncated, and '
+                  'the read itself is not published.',
         evidence_file='kb/snapshot/finance/README_FOR_AGENTS.md'),
     'psa': dict(
         live_read='Nothing. Most business process step flows and security group assignments are inferred and still '
@@ -78,7 +78,7 @@ def main(data):
         conf = next((kbs[k][t.table_name] for k in ([kb] if kb in listed else listed) if kbs[k][t.table_name]), None)
         rows.append(dict(table_name=t.table_name, area=t.area, subarea=t.subarea, n_columns=int(t.n_columns),
                          is_stub=bool(t.n_columns <= STUB_MAX_COLUMNS), has_api=t.table_name in with_api,
-                         in_kb=', '.join(listed) if listed else None, kb_confidence=conf))
+                         in_kb=', '.join(listed) if listed else None, in_own_kb=kb in listed, kb_confidence=conf))
     cov = pd.DataFrame(rows).sort_values('table_name').reset_index(drop=True)
     cov.to_parquet(f'{data}/coverage.parquet', index=False)
 
@@ -90,7 +90,7 @@ def main(data):
         areas.append(dict(
             area=area, kb=kb, kb_loaded=loaded,
             tables=len(sub), stub_tables=int(sub.is_stub.sum()), api_tables=int(sub.has_api.sum()),
-            kb_tables=int(sub.in_kb.notna().sum()),
+            kb_tables=int(sub.in_own_kb.sum()),  # the area's own KB, matching the conformance figure beside it
             kb_errors=int(rep['summary']['errors']) if rep else None,
             kb_warnings=int(rep['summary']['warnings']) if rep else None,
             live_read=STATEMENTS[kb]['live_read'], evidence_file=STATEMENTS[kb]['evidence_file'],

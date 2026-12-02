@@ -236,8 +236,14 @@ test('MAP-003: coverage tab shows per-area counts that drill down to tables', as
   await stubs.click();
   await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
   await expect(page.locator('#covlist')).toContainText('bank_statement');
+  await page.locator('#covq').fill('lockbox');
+  await expect(page.locator('#covlist')).toContainText('No tables match these filters');
+  await expect(page.locator('#covlist')).not.toContainText('not in the catalog');
   await page.locator('#covq').fill('journal');
   await expect(page.locator('#covlist')).toContainText('not in the catalog');
+  await fin.locator('button.n[data-k="stub"]').click();
+  await expect(page.locator('#covq')).toHaveValue('');
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
 });
 
 test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {

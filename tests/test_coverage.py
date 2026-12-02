@@ -33,7 +33,7 @@ def test_stub_rule_matches_columns(con):
 def test_area_rows_match_table_rows(con):
     rows = con.execute(f"""
         select a.area, a.tables, a.stub_tables, a.api_tables, a.kb_tables,
-               count(*), sum(c.is_stub::int), sum(c.has_api::int), count(c.in_kb)
+               count(*), sum(c.is_stub::int), sum(c.has_api::int), sum(c.in_own_kb::int)
         from '{AREAS}' a join '{COV}' c using (area)
         group by all""").fetchall()
     assert {r[0] for r in rows} == {"HR", "Finance", "PSA"}
