@@ -2769,7 +2769,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-12, CIO-11, CEO-02, CFO-21, CEO-19. De
 
 ### FIN-017 Capture request and response fields for the essential finance operations as a map layer
 
-P1 · value 4 · effort M · explore · status in_progress
+P1 · value 4 · effort M · explore · status done
 
 **Problem.** The catalog has no journal, ledger or balance tables and 75% of Finance tables are id-only stubs, so a migration field-coverage report built on catalog columns will show Finance as mostly unsourced, which is false. The real source side for journals, balances, assets and tax is what the API operations return, and nobody has recorded those fields.
 

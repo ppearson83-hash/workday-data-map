@@ -5518,7 +5518,7 @@
     "SEC-003"
    ],
    "evidence": "finance-kb/README.md key finding 1 and Known gaps (about 31% of operations hit a catalog table); finance-kb/apis/operations.csv (1,395 resolved operations, 184 unresolved); blueprint/finance/apis.md sources table (Resource_Management WSDL v45.2 mirror, REST manifest, community.workday.com blocked)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
