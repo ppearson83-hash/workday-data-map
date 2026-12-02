@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-318 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+319 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -41,7 +41,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | done |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
-| SEC-035 | Move the raw Workday exports out of the public repo and keep only derived data public | Security and trust | 5 | M | ciso, cio | in_progress |
+| SEC-035 | Move the raw Workday exports out of the public repo and keep only derived data public | Security and trust | 5 | M | ciso, cio | done |
 | TB-002 | Give Tenant Build a guarded Workday client that runs from GitHub Actions and returns sealed results | Tenant build | 5 | M | cio, chro, cfo | done |
 | TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
@@ -430,7 +430,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.
 
@@ -1242,7 +1242,7 @@ Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23,
 
 ### SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The repo is public and pipeline/source/ holds the raw Workday catalog spreadsheet and API operations export. The right to redistribute them is not confirmed, and the owner has decided they should not be public. Today pipeline/run.sh, the manifest, the tests and CI all read those files, so they cannot simply be deleted.
 
@@ -1639,7 +1639,7 @@ Personas: ciso. From wishes: . Depends on: SEC-020. Evidence:
 
 ### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status picked
 
 **Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
 
@@ -1673,7 +1673,7 @@ Personas: ciso, employee, chro. From wishes: CISO-22. Depends on: SEC-004, INT-0
 
 ### SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** SEC-001 left unattended jobs open: scheduled work has no signed-in person. The core schema already ships event_log.actor_service as free text with no account table, owner or grant, so the schema has picked the answer without the controls. The outbox, the Workday to Business Central pipeline, continuous health checks and the finance jobs (bank statement import, payroll cost import, recurring journals, journal export) each need a non-person actor and will each invent a key unless the register exists first.
 
@@ -1900,6 +1900,22 @@ P2 · value 3 · effort S · safeguard · status proposed
 
 Personas: ciso. From wishes: . Depends on: SEC-035, SEC-019. Evidence: 
 
+### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
+
+P3 · value 2 · effort S · safeguard · status proposed
+
+**Problem.** The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.
+
+**Outcome.** The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.
+
+**Acceptance criteria**
+
+- [ ] Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.
+- [ ] Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.
+- [ ] Tests cover each fix.
+
+Personas: ciso. From wishes: . Depends on: SEC-006. Evidence: 
+
 
 ## HR system
 
@@ -2030,7 +2046,7 @@ Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001
 
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Managers submit job and pay changes blind and they bounce two weeks later; Workday's Hire operation alone is an 860 KB schema. The two most-used staffing processes need to prove the event, projection and preview pattern before anything else is added. Needs from other areas: the AI-002 write contract (dry run, idempotency key, requires_approval), SEC-005 bp_policy initiate and approve checks, and the SEC-009 self-approval block.
 
@@ -2084,7 +2100,7 @@ Personas: chro, ceo, manager, cfo. From wishes: CHRO-08, CEO-02, CEO-05, CEO-06,
 
 ### HR-024 Change personal details only through events: no silent update or delete on the person tables
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** assignment and org_assignment carry an event_id and a recorded range, but person_contact, person_identity, person_sensitive and person_relationship have neither, and migration 0007 grants core_app update and delete on them. An address, emergency contact or recorded gender can change or vanish with no record of who did it, through which agent or what it was before, and the AI-002 write contract can be bypassed for exactly this data. Nothing live holds real people yet (seed data only), so this is P1 and must land before HR-011 or any load of real data. From the inbox (thread 'Publish the shared HR core schema'): core_app can also set recorded_during itself on insert; the server should set it.
 
@@ -5098,7 +5114,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbui
 
 ### TB-008 Turn human_only steps into EIB files and guided checklists
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Hire, compensation, security groups, business process definitions and Finance postings cannot be written by Tenant Build (SEC-002), so those packages stop.
 
@@ -5298,7 +5314,7 @@ Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.m
 
 ### USE-007 Price idle modules from the order form
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** Idle-area proposals are not priced without the customer's subscription lines.
 
@@ -5313,7 +5329,7 @@ Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
 
 ### USE-012 Renewal pack: unused modules and the right credit pool
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status done
 
 **Problem.** At renewal customers neither know what they do not use nor how big a pool to buy.
 

@@ -205,9 +205,14 @@ def test_a_decided_step_names_a_person_or_a_rule(w):
     err = w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id)
       values ('{inst}', 'x', 'system', 'approved', 'R-1');""", check=False).stderr
     assert 'bp_task_rule_has_version' in err
-    # A rule's decision, with its version, is allowed.
+    # SEC-006: a rule that is not in the autonomy policy never completes a step.
+    err = w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
+      values ('{inst}', 'rule', 'system', 'approved', 'R-1', 3);""", check=False).stderr
+    assert 'not in the autonomy policy' in err
+    # A policy rule's decision, at its current version, is allowed.
+    v = w.val("select version from autonomy_rule where rule_id = 'R-TOFF-001'")
     w.val(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
-      values ('{inst}', 'rule', 'system', 'approved', 'R-1', 3) returning id""")
+      values ('{inst}', 'rule', 'system', 'approved', 'R-TOFF-001', {v}) returning id""")
 
 
 # --- recorded_during -------------------------------------------------------------------------------------------

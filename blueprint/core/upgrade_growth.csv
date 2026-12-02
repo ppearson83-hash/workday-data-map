@@ -1,0 +1,7 @@
+migration,table,reason
+0022_person_detail_events.sql,event_log,HR-024 backfill: one 'load' event per existing personal-detail row so every history version names its event
+0022_person_detail_events.sql,person_history,HR-024 backfill: first version of every existing person row
+0022_person_detail_events.sql,person_contact_history,HR-024 backfill: first version of every existing contact row
+0022_person_detail_events.sql,person_identity_history,HR-024 backfill: first version of every existing identity row
+0022_person_detail_events.sql,person_relationship_history,HR-024 backfill: first version of every existing relationship row
+0022_person_detail_events.sql,sensitivity_register,HR-024 registers its four new history tables
