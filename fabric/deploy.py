@@ -62,6 +62,21 @@ def item_id(api, ws, item_type, name):
     sys.exit(f'{item_type} {name} not found in workspace {ws}: publish first')
 
 
+def preflight(api, ws):
+    """Say which Fabric setting is missing before fabric-cicd fails with a generic permissions error."""
+    r = api.call('GET', f'{FABRIC}/workspaces', ok=(200, 401, 403))
+    if r.status_code != 200:
+        code = (r.json() if r.headers.get('content-type', '').startswith('application/json') else {}).get('errorCode', '')
+        sys.exit(f'Fabric refused the service principal ({r.status_code} {code}). A Fabric admin must turn on '
+                 '"Service principals can call Fabric public APIs" (Admin portal > Tenant settings > Developer settings) '
+                 'for the whole organization or a security group holding the app; it can take 15 minutes to apply.')
+    names = {w['id']: w.get('displayName') for w in r.json().get('value', [])}
+    if ws not in names:
+        sys.exit(f'The service principal can call Fabric but is not a member of workspace {ws} (it sees {len(names)} '
+                 'workspaces). Add the app as Contributor or Admin under the workspace\'s Manage access.')
+    print(f'preflight ok: service principal is a member of workspace "{names[ws]}"')
+
+
 def publish(cred, ws, item_types):
     from fabric_cicd import FabricWorkspace, publish_all_items
     target = FabricWorkspace(workspace_id=ws, repository_directory=str(ROOT / 'fabric/workspace'),
@@ -137,6 +152,7 @@ def main(argv=None):
     cred = ClientSecretCredential(os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET'])
     ws = os.environ['FABRIC_WORKSPACE_ID']
     api = Api(cred)
+    preflight(api, ws)
     if not args.skip_publish:
         publish(cred, ws, ['Lakehouse', 'Notebook'])
     if not args.skip_load:

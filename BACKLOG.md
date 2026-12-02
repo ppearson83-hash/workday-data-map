@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-285 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+290 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -287,7 +287,7 @@ Personas: caio, cio. From wishes: CAIO-03, CIO-06, CIO-01. Depends on: MAP-002, 
 
 ### MAP-008 Finish the business process and lifecycle view in the explorer
 
-P1 · value 4 · effort M · explore · status proposed
+P1 · value 4 · effort M · explore · status in_progress
 
 **Problem.** A Processes tab now exists (list, search, area filter, steps, initiators, approvers, tables, operations, shareable #processes/<id> links), built alongside the pipeline work. It still has no lifecycle grouping, shows initiator and approver groups without saying they are inferred, has no security domains or target table, and is not covered by any browser test, so a CHRO or manager cannot yet review hire-to-retire end to end or trust what they see.
 
@@ -410,7 +410,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** app.js is one 301-line module with six views wired inline (overview, tables, security, processes, blueprint, SQL); coverage, migration, security-crosswalk, task-card and worker-data views are all queued behind it and will collide if added ad hoc.
 
@@ -1270,7 +1270,7 @@ Personas: caio, ciso, cfo. From wishes: CAIO-15, CISO-12, CAIO-08. Depends on: S
 
 ### SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The map is public and now served to any AI client, and the Finance knowledge base added content from Workday Education course manuals and from reports run in an implementation tenant. SEC-003 checks for customer data and MAP-004 records the source, but nothing records whether we have the right to publish or sell it, and the repo has no licence file.
 
@@ -1396,7 +1396,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.
 
@@ -1413,7 +1413,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-032. Evidence: Follow-up rep
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process. Also waits on the Finance role design for AP/AR and journals, which has no backlog item yet.
 
@@ -1900,7 +1900,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** The core seed is 209 people who are all active, each with one position and one worker.hired event, in a clean four-level tree of teams of seven. Headcount, FTE, turnover, as-known queries, approval routing and dry-run warnings will all pass their tests on data where they cannot fail, and PSA-001 and AI-014 will copy whatever shape this seed has.
 
@@ -2238,7 +2238,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-08, CEO-04, CEO-03. Depends on: PS
 
 ### PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. SEC-002 (decided 2026-12-01) settles the disagreement between the HR and PSA knowledge bases: a named deterministic rule may complete in-policy time, with no model in the decision. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control. The decision also says rule-completed steps are sampled for human review and have a kill switch; the review digest and pull-back are PSA-019, and this item must leave the fields PSA-019 reads.
 
@@ -2788,7 +2788,7 @@ Personas: cio, cfo. From wishes: CIO-20. Depends on: FIN-002, MAP-005, MAP-009, 
 
 ### FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Workday routes journals, supplier invoices, budgets and plans to Cost Center Manager, Fund Manager, Project Manager and Region Costing Manager resolved from the line's worktags, but the published schema has only one undated manager_party_id per dimension value and an opaque approval_policy rule. An invoice split across cost centers needs several approvers, and a value with no holder stalls or falls to an administrator.
 
@@ -2842,7 +2842,7 @@ Personas: cfo, ciso, caio, cio. From wishes: . Depends on: MAP-011, SEC-003. Evi
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
-P2 · value 4 · effort M · explore · status in_progress
+P2 · value 4 · effort M · explore · status done
 
 **Problem.** The Finance KB ships finance_chain.csv (2,156 rows) but it is a table to business process to operation to security chain, not a document-to-document lineage: it cannot yet answer 'follow this supplier invoice line back to its requisition and forward to its payment and journal'. The CFO wants that trace before trusting any posting design.
 
@@ -3365,7 +3365,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
 
-P2 · value 3 · effort L · explore · status in_progress
+P2 · value 3 · effort L · explore · status done
 
 **Problem.** Process, finance and PSA checks need history, not just current state.
 
@@ -3413,7 +3413,7 @@ Personas: chro, cfo. From wishes: . Depends on: ASM-002. Evidence: /mnt/project-
 
 ### ASM-015 Model what-if scenarios: spans, range redesign, remediation budget
 
-P3 · value 2 · effort L · build · status proposed
+P3 · value 2 · effort L · build · status done
 
 **Problem.** Leaders need to choose between fixes.
 
@@ -4889,6 +4889,22 @@ P1 · value 5 · effort M · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: USE-001. Evidence: usage/README.md
 
+### USE-009 Flex Credit forecast and burn-down against the pool
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Customers cannot see how many Flex Credits their API calls and agents will use, or when their pool runs out.
+
+**Outcome.** usage/credits.py turns the API forecast (calls above the allowance) and agent use (each agent at its meter) into credits per month with a range, a burn-down against the pool, a run-out month, alerts at 50/80/100% and cost when a price is given. Workday's rate card is kept private and passed in with --ratecard; the repo holds only an illustrative example.
+
+**Acceptance criteria**
+
+- [ ] The page names the rate card version, and says when rates are illustrative
+- [ ] Pool, allowance and price come from a private contract file
+- [ ] Agent meters without a match are listed, not guessed
+
+Personas: cfo, cio, caio. From wishes: . Depends on: USE-005. Evidence: usage/README.md
+
 ### USE-004 Base use against AI use
 
 P1 · value 4 · effort S · build · status done
@@ -4918,6 +4934,34 @@ P1 · value 4 · effort S · build · status proposed
 
 Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.md
 
+### USE-010 Is this agent worth it: credits against time saved per agent
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.
+
+**Outcome.** For each available agent, yearly credits (process volume x meter rate) against time value from the levers, as a proposal per agent.
+
+**Acceptance criteria**
+
+- [ ] Each agent cites its meter and the process volume it uses
+
+Personas: caio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.md
+
+### USE-011 API diet: credits each integration fix would save
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** The biggest API users and failing reruns are invisible as credit cost.
+
+**Outcome.** Top API names and clients from the API Activity Report and integration runs, priced in credits, with the saving from change-only loads, less polling and fixing failing integrations.
+
+**Acceptance criteria**
+
+- [ ] Savings are ranges with a basis
+
+Personas: cio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.md
+
 ### USE-007 Price idle modules from the order form
 
 P2 · value 4 · effort S · build · status proposed
@@ -4932,6 +4976,34 @@ P2 · value 4 · effort S · build · status proposed
 - [ ] Unmapped SKUs are listed
 
 Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
+
+### USE-012 Renewal pack: unused modules and the right credit pool
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** At renewal customers neither know what they do not use nor how big a pool to buy.
+
+**Outcome.** One page combining idle modules, falling areas and the credit forecast with a recommended pool size and its range.
+
+**Acceptance criteria**
+
+- [ ] Pool recommendation states the range and the case used
+
+Personas: cfo, ceo. From wishes: . Depends on: USE-009, USE-007. Evidence: usage/README.md
+
+### USE-013 Daily credit meter and spike alerts on the tenant timeline
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** Credit spikes (a new integration, an agent going live) are seen only at month end.
+
+**Outcome.** Daily credits used from the snapshots, month-on-month change, and an alert row on the tenant timeline when a meter jumps.
+
+**Acceptance criteria**
+
+- [ ] Alerts name the meter and the source rows
+
+Personas: cio, cfo. From wishes: . Depends on: USE-009, USE-006. Evidence: usage/README.md
 
 ### USE-008 Active users per area and report runs on the heat map
 

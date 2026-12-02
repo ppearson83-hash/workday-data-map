@@ -9,6 +9,7 @@ const EXAMPLES = {
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
   'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
   'Trace one process: tables, operations, domains (chain)': `select kb, table_id, bp_access, op_id, domain_ids, evidence_grade, src_table_to_bp, src_bp_to_op\nfrom chain where bp_id = 'expense_report_event'\norder by evidence_grade, table_id nulls last, op_id;`,
+  'Response fields of Get_Journals (debit, credit, account, period)': `select field_path, xsd_type, required\nfrom fld where op_id = 'Financial_Management.Get_Journals' and direction = 'response' and kind in ('value', 'reference')\n  and regexp_matches(field_name, 'Debit|Credit|Ledger_Account_Reference|Period')\norder by field_path;`,
   'Chain rows by knowledge base and evidence grade': `select kb, origin, evidence_grade, count(*) n\nfrom chain group by all order by all;`,
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
@@ -37,7 +38,7 @@ const NL_EXAMPLES = [
   'Which security groups approve expense reports?',
   'Health checks with severity 5',
 ];
-const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : [])];
+const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : []), ...(window.HAS_FIELDS ? ['fld'] : [])];
 async function initAsk() {
   let on = false;
   try { const r = await fetch('api/nl2sql', {headers: {Accept: 'application/json'}}); on = r.ok && (await r.json()).enabled === true; } catch { on = false; }

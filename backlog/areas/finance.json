@@ -97,7 +97,7 @@
     "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-004",
@@ -716,7 +716,7 @@
     "SEC-009"
    ],
    "evidence": "finance-kb/README.md key finding 3; finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv (approving groups by BP); finance_chain.csv bp_approvers for accounting_journal_event (Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager); blueprint/finance/schema.sql dimension_value.manager_party_id and approval_policy(rule jsonb)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-022",

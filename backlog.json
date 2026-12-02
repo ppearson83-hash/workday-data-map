@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 285,
+  "items": 290,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -3141,7 +3141,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -3288,7 +3288,7 @@
     "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3531,7 +3531,7 @@
     "SEC-032"
    ],
    "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3837,6 +3837,34 @@
    ],
    "depends_on": [
     "USE-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-009",
+   "title": "Flex Credit forecast and burn-down against the pool",
+   "type": "build",
+   "problem": "Customers cannot see how many Flex Credits their API calls and agents will use, or when their pool runs out.",
+   "outcome": "usage/credits.py turns the API forecast (calls above the allowance) and agent use (each agent at its meter) into credits per month with a range, a burn-down against the pool, a run-out month, alerts at 50/80/100% and cost when a price is given. Workday's rate card is kept private and passed in with --ratecard; the repo holds only an illustrative example.",
+   "personas": [
+    "cfo",
+    "cio",
+    "caio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page names the rate card version, and says when rates are illustrative",
+    "Pool, allowance and price come from a private contract file",
+    "Agent meters without a match are listed, not guessed"
+   ],
+   "depends_on": [
+    "USE-005"
    ],
    "status": "done",
    "source_wishes": [],
@@ -4223,7 +4251,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4568,7 +4596,7 @@
     "HR-026"
    ],
    "evidence": "blueprint/core/seed/seed.sql (every employment 'active', manager_k = 18 + (n - 42) / 7, no matrix, vacancy, delegation or leave case); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); blueprint/core/tests/test_core.py; AI-014, PSA-001, ASM-001, SEC-005 acceptance (project manager who is not line manager).",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -5081,6 +5109,56 @@
    "recommended": false
   },
   {
+   "id": "USE-010",
+   "title": "Is this agent worth it: credits against time saved per agent",
+   "type": "build",
+   "problem": "Switching on an agent costs credits per action, and nobody compares that with the work it takes off people.",
+   "outcome": "For each available agent, yearly credits (process volume x meter rate) against time value from the levers, as a proposal per agent.",
+   "personas": [
+    "caio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each agent cites its meter and the process volume it uses"
+   ],
+   "depends_on": [
+    "USE-009"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-011",
+   "title": "API diet: credits each integration fix would save",
+   "type": "build",
+   "problem": "The biggest API users and failing reruns are invisible as credit cost.",
+   "outcome": "Top API names and clients from the API Activity Report and integration runs, priced in credits, with the saving from change-only loads, less polling and fixing failing integrations.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Savings are ranges with a basis"
+   ],
+   "depends_on": [
+    "USE-009"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "AI-007",
    "title": "Add hybrid semantic search over the map as an MCP search tool",
    "type": "build",
@@ -5555,7 +5633,7 @@
     "SEC-009"
    ],
    "evidence": "finance-kb/README.md key finding 3; finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv (approving groups by BP); finance_chain.csv bp_approvers for accounting_journal_event (Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager); blueprint/finance/schema.sql dimension_value.manager_party_id and approval_policy(rule jsonb)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -5954,7 +6032,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -6685,7 +6763,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -7168,6 +7246,32 @@
    "recommended": false
   },
   {
+   "id": "USE-012",
+   "title": "Renewal pack: unused modules and the right credit pool",
+   "type": "build",
+   "problem": "At renewal customers neither know what they do not use nor how big a pool to buy.",
+   "outcome": "One page combining idle modules, falling areas and the credit forecast with a recommended pool size and its range.",
+   "personas": [
+    "cfo",
+    "ceo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Pool recommendation states the range and the case used"
+   ],
+   "depends_on": [
+    "USE-009",
+    "USE-007"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "ACT-004",
    "title": "Agent and delegation checks in tenant health",
    "type": "build",
@@ -7459,7 +7563,7 @@
     "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -8958,6 +9062,32 @@
    "recommended": false
   },
   {
+   "id": "USE-013",
+   "title": "Daily credit meter and spike alerts on the tenant timeline",
+   "type": "build",
+   "problem": "Credit spikes (a new integration, an agent going live) are seen only at month end.",
+   "outcome": "Daily credits used from the snapshots, month-on-month change, and an alert row on the tenant timeline when a meter jumps.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Alerts name the meter and the source rows"
+   ],
+   "depends_on": [
+    "USE-009",
+    "USE-006"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "ASM-010",
    "title": "Score maturity and operating model, and generate a board pack",
    "type": "build",
@@ -9395,7 +9525,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -9851,7 +9981,7 @@
     "ASM-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   }
