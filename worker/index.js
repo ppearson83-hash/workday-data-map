@@ -3,17 +3,22 @@
 // only the paths in wrangler.jsonc assets.run_worker_first reach this code.
 //   /mcp                                  read-only map MCP (mcp/server.js)
 //   /live/mcp, /oauth/*, /.well-known/*   live tenant MCP and its OAuth proxy (mcp/live.js)
+//   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
+//                                         returns on /oauth/workday/callback and goes to health/auth.mjs
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';
 import { callTool, handleHttp, loadMapFromGzip } from '../mcp/server.js';
-import { handleLive } from '../mcp/live.js';
+import { handleLive, config } from '../mcp/live.js';
+import { handleHealth } from '../health/server.mjs';
+import { isHealthState, healthCallback } from '../health/auth.mjs';
 
 // Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
 // search code here so the first find_object on a fresh isolate isn't paying for JIT compilation.
 loadMapFromGzip(new Uint8Array(mapGz));
 for (const q of ['worker', 'er', 'hire']) callTool('find_object', { query: q });
 
-const BODY_MAX = 64_000;
+const BODY_MAX = 64_000, HEALTH_BODY_MAX = 200_000;
+const HEALTH = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
 const LIVE = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token' };
 function liveRoute(p) {
   if (LIVE[p]) return LIVE[p];
@@ -23,10 +28,10 @@ function liveRoute(p) {
 }
 
 // Read at most BODY_MAX + 1 bytes, like the Vercel entries: never buffer a large body (free plan isolates have 128 MB).
-async function readBody(request) {
+async function readBody(request, max = BODY_MAX) {
   if (request.method !== 'POST') return undefined;
-  const tooBig = 'x'.repeat(BODY_MAX + 1); // oversize -> 413 in the handlers
-  if (Number(request.headers.get('content-length') || 0) > BODY_MAX) return tooBig;
+  const tooBig = 'x'.repeat(max + 1); // oversize -> 413 in the handlers
+  if (Number(request.headers.get('content-length') || 0) > max) return tooBig;
   if (!request.body) return '';
   const reader = request.body.getReader();
   const parts = []; let n = 0;
@@ -34,7 +39,7 @@ async function readBody(request) {
     const { done, value } = await reader.read();
     if (done) break;
     n += value.length;
-    if (n > BODY_MAX) { reader.cancel().catch(() => {}); return tooBig; }
+    if (n > max) { reader.cancel().catch(() => {}); return tooBig; }
     parts.push(value);
   }
   const buf = new Uint8Array(n); let o = 0;
@@ -64,11 +69,20 @@ export default {
       if (p === '/mcp' || p === '/api/mcp') {
         return send(handleHttp({ method: request.method, body: await readBody(request), ip }), request.method);
       }
+      const cfgEnv = { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin };
+      const hroute = HEALTH[p];
+      if (hroute) {
+        const out = await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
+        return send(out, request.method);
+      }
       const route = liveRoute(p);
       if (route) {
         const query = Object.fromEntries(url.searchParams);
         const headers = Object.fromEntries(request.headers);
-        const out = await handleLive({ method: request.method, route, query, body: await readBody(request), headers, ip }, { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin });
+        const cfg = config(cfgEnv);
+        const out = route === 'callback' && isHealthState(cfg, query.state)
+          ? await healthCallback({ query, headers, ip }, cfg)
+          : await handleLive({ method: request.method, route, query, body: await readBody(request), headers, ip }, cfgEnv);
         return send(out, request.method);
       }
     } catch (e) {
