@@ -218,3 +218,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Keeping real people out of sample files (SEC-022)
+
+- Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
+- A report about personal data should give the rule, the place and the length, never a masked value: even two letters plus the last one narrow a name down.
+- A header line can look like CSV and match a key pattern ("date of birth" in prose). Only treat text as a table when it has at least one data row.
+- Scrubbing replaces values with placeholder names; add the placeholder words to the allow list, or the second scan flags them.
