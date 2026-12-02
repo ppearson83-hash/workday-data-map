@@ -5,6 +5,7 @@ node_modules/
 .pytest_cache/
 public/
 playwright-report/
+playwright-report-leave/
 test-results/
 .wrangler/
 mcp/act/out/

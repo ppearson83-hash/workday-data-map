@@ -181,6 +181,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## First leave slice (HR-021)
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Use `SET search_path FROM CURRENT`: it keeps the creation-time path wherever the migration runs, and a caller still cannot redirect it.
+- Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
+- `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
+- With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
+- Agree migration numbers between threads before writing: migrate.sh applies in file order and tolerates gaps, so leaving numbers free for a parallel thread costs nothing.
+
+
 ## Map tab (macro to micro visual)
 - One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
 - A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
@@ -334,3 +342,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - WQL sign-ons need the range filter: `FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = "...Z", toMoment = "...Z")`. Workday keeps sign-on history only for a limited window, so capture it every day.
 - All-field WQL reads come back in column chunks that share workdayID; merge by key before diffing or every row looks changed.
 - Record `not_compared` when a source failed on either side of a diff, so a gap never reads as "no change".
+## Agents and activity (ACT-001)
+- Workday exposes agents as WQL sources: allAgentDefinitions (what exists, who built it, skills) and allAgentRegistrations (what the customer switched on; skillConfiguration descriptors end in "(Enabled)" or "(Disabled)"). Search data sources for "agent" and "adoption", not "AI".
+- Delegated agents are visible in oAuth20RefreshTokenDataSource: each descriptor reads "Refresh Token belonging to <account> for <API client>". Our own map MCP and the migration pipeline appear there exactly as a customer's AI agent would, which made a good live test.
+- Sign-ons say who was acting: authenticationType "OAuth 2.0" with originator Internal (REST/WQL) or Web Services (SOAP) is the API client; "UI" is the person. Workday keeps sign-on history for a limited window, so capture it daily.
+- `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
+- The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
+- A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.

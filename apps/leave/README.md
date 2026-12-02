@@ -1,0 +1,42 @@
+# Leave: the first usable slice (HR-021)
+
+An employee signs in, asks for leave on one plan, their manager approves or denies it on an approvals page, and both steps land in `event_log`. Deliberately narrow: one plan (Annual leave, 25 days), a fixed opening balance, no accrual, no delegation, no agent. HR-003 (the inbox) and HR-005 (time off) widen it.
+
+## Run it
+
+```
+apps/leave/run.sh
+```
+
+From a clean checkout this starts Postgres 16 in Docker (the CI image), applies `blueprint/core/migrations` (including `0010_leave_request.sql`, this slice's migration), loads the seed, creates the `leave_web` login role, installs `pg` if needed and serves http://127.0.0.1:4100/. To use a Postgres you already have, set `PGHOST`, `PGPORT`, `PGUSER` and `PGPASSWORD` to a user that can create databases and roles. Running it again reuses the `leave_demo` database.
+
+Then, in two browser windows (or one after signing out):
+
+1. Sign in as `person42@demo.invalid` (Demo Person 42, an employee). Pick a first and last day and send the request.
+2. Sign in as `person18@demo.invalid` (Demo Person 18, their manager). Open **Approvals** and approve or deny it.
+3. Back as person 42: the request shows approved and the available balance has gone down.
+
+Sign-in is demo-only: a seeded work email and no password. The server binds 127.0.0.1 and must never be deployed.
+
+To see the two events for a request:
+
+```
+psql -d leave_demo -f apps/leave/queries/request_events.sql                   # the latest request
+psql -d leave_demo -v request_id=<id> -f apps/leave/queries/request_events.sql
+```
+
+## How it is built
+
+- **Everything goes through the database.** `server.mjs` logs in as `leave_web`, which holds only `core_app`, sets `app.person_id` for each transaction and calls functions: `leave_submit`, `leave_decide`, `leave_me`, `leave_my_requests`, `leave_my_approvals`, `leave_demo_sign_in`. `core_app` has no privilege on the leave tables, so a direct `INSERT` into `leave_ledger` is refused.
+- **Submit** writes one `bp_instance`, one open `bp_task` assigned to the requester's manager from `assignment`, one `leave_request` and one `leave.requested` event.
+- **Approve** writes a `leave.approved` event with `decided_by`, closes the task and writes one `taken` line in `leave_ledger` that points at both events. **Deny** writes `leave.denied` and no ledger line.
+- **Who can decide**: only the task's assignee, never the requester. A task you are not assigned answers exactly like one that does not exist.
+- **For agents (AI-002)**: both write functions take an idempotency key (the same key and arguments return the first result) and a dry-run flag (validate, write nothing), and record `via_agent`.
+- **Identity**: `app.person_id` is demo-grade, since any `core_app` session can set it. SEC-005 swaps `leave_actor()` for a lookup of `auth.uid()` against `person.auth_user_id`; nothing else changes.
+- **Row-level security**: the leave tables force it with no policies, so only the functions reach them. The functions are `SECURITY DEFINER` and need an owner with `BYPASSRLS` (the superuser that runs `migrate.sh`, or `postgres` on Supabase), because SEC-027 puts the core tables under forced row-level security too.
+
+## Tests
+
+- Database: `blueprint/core/tests/test_leave.py` (runs with the core tests in the `blueprint-schemas` workflow).
+- Browser: `apps/leave/e2e/leave.spec.js` at 375 px, run by the `leave-slice` workflow:
+  `apps/leave/run.sh --no-serve`, then `LEAVE_DATABASE_URL=postgres://leave_web:leave_web_local@localhost:5432/leave_demo npx playwright test -c apps/leave/playwright.config.js`.

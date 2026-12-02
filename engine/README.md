@@ -124,6 +124,27 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 - **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
 - **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
 
+## Engine tools for an agent (INT-007)
+
+`python3 -m ie.mcp_server` is a local MCP server (stdio) with five tools: `check_spec`, `resolve`, `pick_pattern`,
+`compile` and `validate_output`. Each returns what the command line produces (tests/test_tools.py compares them
+byte for byte with the committed examples), and every result carries the `map_version`.
+
+```json
+{"mcpServers": {"integration-engine": {"command": "python3", "args": ["-m", "ie.mcp_server"], "cwd": "<repo>/engine"}}}
+```
+
+- **Who is signed in.** The OS account that started the server, recorded as `os:<account>`. A tool argument can't
+  name a caller (unknown arguments are refused), and `tools.Session` refuses to run without one.
+- **Where specs go.** The spec and decisions arrive as YAML text in the call, so they never pass through the public
+  site. `compile` writes only to `~/.local/share/ie-engine/runs/os_<account>/<run id>/` (change with `--workspace`),
+  never to the repository, `data/` or `knowledge/`.
+- **Audit.** Every call, refused or not, appends a line to `audit.jsonl` in the workspace: time, caller, tool, a
+  SHA-256 of the spec (never the spec itself), outcome and `map_version`.
+- **Not on `/mcp`.** The anonymous map endpoint keeps its six read-only tools (SEC-017). There is no network
+  transport here on purpose: a hosted engine server belongs behind the AI platform's sign-in, which passes its
+  verified subject to `tools.Session`.
+
 ## Files
 
 | Path | What |
@@ -137,6 +158,7 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
 
