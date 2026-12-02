@@ -1,0 +1,86 @@
+[
+  {
+    "id": "EMP-23",
+    "persona": "employee",
+    "title": "Deny by default on the person tables before anyone is told to grant core_app to signed-in users",
+    "story": "As an employee (a consultant who logs time to client projects), I want the shared core to ship a migration 0008 that switches row-level security on with no policies for person_contact, person_identity, person_sensitive and person_relationship, and a test that signs in as one seeded person and gets zero rows for any of the other 208, so that the first Supabase install that follows the design note does not let every colleague read and delete my date of birth, gender, ethnicity, disability record and government id.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "blueprint/core/migrations/0007_app_role.sql: 'grant select, insert, update, delete on person, person_contact, person_identity, person_sensitive, person_relationship ... to core_app' and the comment 'Row-level security policies come with SEC-005'; blueprint/core/design.md 'On Supabase, run grant core_app to authenticated; after migrating'; SEC-005 is still proposed",
+    "value": 5,
+    "why_now": "HR-001 is on main and PSA-001, FIN-005 and HR-003 are told to build on it now, so the window in which the core is installable but open is this iteration, not later.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "EMP-24",
+    "persona": "employee",
+    "title": "Make every change to my personal details an event, with no silent update or delete",
+    "story": "As an employee (a consultant who logs time to client projects), I want person_contact, person_identity, person_sensitive and person_relationship to change only through an event that records who did it, through which agent and what the value was before, the same way my job assignment already does, and I want delete taken away from the application role on those tables, so that if my address, emergency contact or recorded gender changes I can see who changed it and get the old value back.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql: assignment and org_assignment carry 'event_id bigint not null references event_log' and recorded_during; blueprint/core/migrations/0002_person.sql: the four person satellite tables have no event_id, no valid or recorded range (only person_relationship has valid_during) and 0007 grants core_app update and delete on them; design.md rule 'One event log. Every area writes its business events to event_log'",
+    "value": 5,
+    "why_now": "AI-002 is about to build the write contract on event_log, and if the person tables stay directly writable the contract can be bypassed for exactly the data I care most about.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "EMP-25",
+    "persona": "employee",
+    "title": "Split 'gender' into what the law needs and what I told you, and let me decline",
+    "story": "As an employee (a consultant who logs time to client projects), I want person_sensitive to hold legal sex for statutory files separately from the gender I describe myself with, each with who recorded it (me or HR), the date and an explicit 'prefer not to say' value that is not the same as empty, plus my pronouns beside preferred_name where colleagues can see them only if I choose, so that the pension file gets the code its spec demands without that code becoming who the system says I am.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb): one free-text gender column with no source or declined value; person has preferred_name and legal_name already split, which is the pattern to copy; /mnt/project-files/integration-engine/ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'",
+    "value": 4,
+    "why_now": "The column was fixed in a migration this week and the open PAPDIS gender decision from iteration 2 now has a target column that cannot express either answer to it.",
+    "reacts_to": "HR-001; EMP-18"
+  },
+  {
+    "id": "EMP-26",
+    "persona": "employee",
+    "title": "Hold the live tenant write tools to the autonomy policy, and give me a receipt",
+    "story": "As an employee (a consultant who logs time to client projects), I want tenant_soap_call and tenant_rest_write to refuse, by a list in the server and not by a prompt, any operation that SEC-002 marks human_only (pay, hire and termination, bank and payment elections, role assignment), to mark every accepted write in the Workday event comment as made through an assistant where the operation has one, and to show me afterwards a list of what was changed in my name in that session, so that an assistant signed in as me cannot resign for me or move my salary because of something it read, and I can tell its changes from mine.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md: tenant_soap_call accepts 'Any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)'; protection is 'destructiveHint: true, so Claude clients ask before each call' plus server instructions; the write audit line carries 'a session hash that ... does not name a person' and no request body; backlog/decisions/SEC-002-autonomy-policy.md human_only tier; SEC-001 open point 1 (via_agent) exists in the blueprint event_log but has no equivalent on the live tenant path",
+    "value": 5,
+    "why_now": "The write tools are live today on a real tenant, while the policy that would limit them was decided the same day and is enforced nowhere yet.",
+    "reacts_to": "SEC-002; SEC-001; live tenant MCP (mcp/LIVE.md)"
+  },
+  {
+    "id": "EMP-27",
+    "persona": "employee",
+    "title": "Tell me when a rule, not a person, decided my request, and make an agent decision impossible in the table",
+    "story": "As an employee (a consultant who logs time to client projects), I want every time entry, expense or leave request completed under the rule_completed tier to show me 'decided by rule <id>, version, threshold' instead of an approver's name, with one tap to ask for a human to look again, and I want bp_task to carry the rule id and to reject a row where an approval step is decided with via_agent set, so that 'an agent is never the deciding actor' is something the database refuses and I never wonder whether my manager actually saw it.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md ('Each completion is logged with the rule id, sampled for human review'; 'An agent is never the deciding actor in any tier'); blueprint/core/migrations/0005_events_and_processes.sql bp_task: 'decided_by uuid references person, via_agent text' with no rule id column and no check constraint tying via_agent to step_type; event_log has reason_code but nothing naming the rule",
+    "value": 4,
+    "why_now": "HR-003 builds the inbox on bp_task next and PSA-004 approves time by rule on top of it, so the column and the constraint are a one-line migration now and a data clean-up afterwards.",
+    "reacts_to": "SEC-002; HR-003; PSA-004"
+  },
+  {
+    "id": "EMP-28",
+    "persona": "employee",
+    "title": "Stop the health score rewarding HR for filling in what I chose not to say, or for chasing me over a shared bank account",
+    "story": "As an employee (a consultant who logs time to client projects), I want the checks that are person-level by nature to carry a 'legitimate reasons' list and a fair route: HC-D-020 must count a recorded 'prefer not to say' gender as complete, HC-D-032 must treat a declared joint account as green without anyone opening my file, and any check whose fix means contacting or changing a named worker (HC-D-015 work authorisation, HC-D-027 payment election changed near pay date) must state who may contact me and that nothing about my pay is paused on the finding alone, so that a red score is never cleared by guessing my gender or holding my salary.",
+    "area": "tenant-health",
+    "kind": "safeguard",
+    "evidence": "backlog/health/checks.json HC-D-020 ('Active workers where any required attribute is null', fields include gender; red above 2% missing), HC-D-032 (amber '1-2 documented (e.g. spouses)', red '> 2 or any undocumented'), HC-D-015, HC-D-027; backlog/health/SCORE.md (red earns 0 credit, repeat reds weigh 1.5 times, so there is pressure to clear them); TH-017 limits what evidence is stored but says nothing about what is done to the person found",
+    "value": 4,
+    "why_now": "TH-003 runs the first scored snapshot and TH-008 and TH-009 ship the HR and payroll packs next, and thresholds are far cheaper to word correctly before a score has been shown to a board.",
+    "reacts_to": "TH-017; TH-008; TH-009"
+  },
+  {
+    "id": "EMP-29",
+    "persona": "employee",
+    "title": "Add a staff-side pack to the health check: is this tenant healthy for the people in it?",
+    "story": "As an employee (a consultant who logs time to client projects), I want a small pack of checks written from the worker's side, using data the catalogue already reads (how long requests that staff started sit before a decision, split by leave, expenses and personal data changes; share of self-service corrections reversed or redone by HR; data subject requests overdue; pay results with errors or retro payments per head), reported as counts and ages with no person-level list, and counted in the score, so that a tenant cannot be rated 'Very good' while my leave request waits three weeks.",
+    "area": "tenant-health",
+    "kind": "build",
+    "evidence": "backlog/health/README.md: checks came from six personas (CFO, CHRO, CISO, CIO, payroll lead, auditor) and none from staff; checks.json HC-D-021 ages only Hire, Termination, Propose Compensation and Change Job events, HC-D-016 data subject requests overdue, HC-D-035 retro and off-cycle payment volume, HC-D-012 rescinded and corrected transactions; SCORE.md pillar weights config 40, data 35, integration 25",
+    "value": 3,
+    "why_now": "The catalogue is at version 0.1 and TH-016 is about to govern versions and calibrate severities, so adding a handful of checks over sources already queried costs little before the first published score fixes the baseline.",
+    "reacts_to": "TH-016; TH-003; backlog/health/checks.json"
+  }
+]

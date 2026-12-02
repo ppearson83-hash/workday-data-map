@@ -16,12 +16,23 @@
 --     row can be semantically searched without widening business tables.
 --     Tables where semantic search pays off are marked  -- EMBED: ...
 --   * Every table comment names the Workday table_id(s) it replaces.
+--   * PSA-017: every table, view, index and function below is created in the `psa` schema. The shared core
+--     (company, org_unit, event_log, bp_task, outbox, person, employment) stays where blueprint/core put it and is
+--     found through the search_path, so PSA loads beside HR and Finance in one database. Which PSA table is
+--     PSA-owned, shared-core or dropped (and what each foreign key will point to) is in blueprint/psa/ownership.csv
+--     and fk_targets.csv; blueprint/psa/check_ownership.py keeps them in step with this file.
+--     Apps that read PSA set `search_path = psa, <core schema>` (or qualify names as psa.project).
 -- =====================================================================
+
+CREATE SCHEMA IF NOT EXISTS psa;
+-- Put psa first and keep whatever the session already searches (public, or core in blueprint/check), so new
+-- objects land in psa and core names still resolve. A DO block keeps psql output clean.
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path'), false); END $$;
 
 -- ---------- Shared / reference ---------------------------------------
 -- company and org_unit are in the shared core (blueprint/core, HR-001), applied before this file.
 -- PSA's org kinds (team, practice, business_unit) are org_unit.org_type values there. PSA-001 moves worker onto
--- the core person and employment tables; until then worker keeps its own columns.
+-- the core person and employment tables; until then worker keeps its own columns (ownership.csv: dropped, transitional).
 
 CREATE TABLE worker (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -101,6 +112,7 @@ CREATE TABLE resource_pool_member (
 );
 COMMENT ON TABLE resource_pool_member IS 'Static pool membership. Workday: resource_pool (membership not exposed in catalog).';
 
+-- customer is dropped in favour of Finance party with role 'customer' (FIN-005); transitional until then (ownership.csv).
 CREATE TABLE customer (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name             text NOT NULL,
@@ -637,6 +649,7 @@ COMMENT ON TABLE ai_embedding IS 'Semantic index for any entity text (RAG, staff
 -- event_log is in the shared core (HR-001): entity_type/entity_id -> subject_type/subject_id, action -> event_type,
 -- occurred_at -> recorded_at, actor -> actor_person_id (+ via_agent when an agent acted, SEC-001), rationale kept.
 
+-- approval_task is dropped in favour of the core bp_task (PSA-001); transitional until then (ownership.csv).
 CREATE TABLE approval_task (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   entity_type  text NOT NULL,
