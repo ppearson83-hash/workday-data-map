@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-273 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+274 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1212,6 +1212,23 @@ P1 · value 5 · effort S · safeguard · status done
 - [ ] The SEC-003 scan covers the engine folder and passes before draft PR #6 merges
 
 Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. Evidence: integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)
+
+### SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it
+
+P1 · value 5 · effort S · build · status picked
+
+**Problem.** The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.
+
+**Outcome.** The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.
+
+**Acceptance criteria**
+
+- [ ] The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch
+- [ ] The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main
+- [ ] A test shows a branch that edits the guard or the demo list is refused
+- [ ] Done before any non-demo tenant is configured for Tenant build
+
+Personas: ciso, cio. From wishes: CISO-02. Depends on: TB-006. Evidence: Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)
 
 ### SEC-004 Publish one sensitivity-class register for every column, enforced by CI
 
