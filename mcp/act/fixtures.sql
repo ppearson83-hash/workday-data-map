@@ -32,16 +32,14 @@ with accrued as (
 insert into time_off_ledger (employment_id, plan_code, entry_type, quantity, effective_date, event_id)
 select subject_id, 'PTO', 'accrual', 20, date '2026-01-01', id from accrued;
 
--- PSA: a worker row for each person (PSA keys workers by email), 37.5 hours a week, bill rate 150.
-insert into worker (id, company_id, full_name, email, weekly_capacity_hours, cost_rate, cost_currency, attributes)
-select pg_temp.uid('psa_worker', n), pg_temp.uid('company', 2), 'Demo Person ' || n, p.work_email, 37.5, 60, 'GBP',
-       '{"bill_rate":150}'
-from generate_series(1, 209) n join person p on p.id = pg_temp.uid('person', n);
-insert into project (id, code, name, company_id, manager_id, status, billing_type, currency, start_date, end_date)
-values (pg_temp.uid('project', 1), 'PRJ-001', 'Demo implementation', pg_temp.uid('company', 2), pg_temp.uid('psa_worker', 18),
+-- PSA: a worker profile for each employment (PSA-001: workers are core employments), 37.5 hours a week, bill rate 150.
+insert into worker_profile (employment_id, weekly_capacity_hours, cost_rate, cost_currency, attributes)
+select pg_temp.uid('employment', n), 37.5, 60, 'GBP', '{"bill_rate":150}' from generate_series(1, 209) n;
+insert into project (id, code, name, company_id, manager_person_id, status, billing_type, currency, start_date, end_date)
+values (pg_temp.uid('project', 1), 'PRJ-001', 'Demo implementation', pg_temp.uid('company', 2), pg_temp.uid('person', 18),
         'active', 'time_and_materials', 'GBP', date '2026-01-01', date '2027-12-31');
-insert into resource_assignment (project_id, worker_id)
-select pg_temp.uid('project', 1), pg_temp.uid('psa_worker', n) from generate_series(42, 48) n;
+insert into resource_assignment (project_id, employment_id)
+select pg_temp.uid('project', 1), pg_temp.uid('employment', n) from generate_series(42, 48) n;
 
 -- Finance: 2026 periods for Demo Group UK, all open, and two ledger accounts.
 insert into fiscal_period (company_id, year, period, starts_on, ends_on, status)

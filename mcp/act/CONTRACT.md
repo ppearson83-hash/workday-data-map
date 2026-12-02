@@ -162,7 +162,7 @@ Dry-run:
 ```json
 { "tier": "rule_completed", "summary": "10 hours on PRJ-001 Demo implementation for Demo Person 42 on 2026-11-25",
   "diff": [ { "op": "insert", "table": "time_entry", "applies": "on_approval",
-    "row": { "worker_id": "…", "project_id": "…", "work_date": "2026-11-25", "hours": 10, "time_type": "project", "is_billable": true, "status": "approved", "source": "ai_drafted" } } ],
+    "row": { "employment_id": "…", "project_id": "…", "work_date": "2026-11-25", "hours": 10, "time_type": "project", "is_billable": true, "status": "approved", "source": "ai_drafted" } } ],
   "routing": { "outcome": "awaiting_approval", "requires_approval": true,
     "rule": { "id": "R-TIME-001", "version": 1, "verdict": "route", "reasons": ["10 hours that day is more than the scheduled 7.5."], "accountable_role": "Project Manager" },
     "approver": { "role": "Project Manager", "person_id": "<person 18>" },

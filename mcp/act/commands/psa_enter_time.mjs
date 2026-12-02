@@ -17,32 +17,35 @@ export default {
   },
 
   async plan(tx, input, actor) {
-    const w = (await tx.query(`select w.id, w.full_name, w.weekly_capacity_hours, w.attributes from worker w
-      join person p on lower(p.work_email) = lower(w.email) where p.id = $1 and w.active`, [actor.person_id])).rows[0];
-    if (!w) throw new ActError('INPUT_INVALID', 'The signed-in person has no PSA worker record');
-    const p = (await tx.query(`select id, code, name, status, start_date, end_date, manager_id from project where code = $1`, [input.project_code])).rows[0];
+    // PSA-001: a worker is the person's active core employment, with PSA facts in worker_profile.
+    const w = (await tx.query(`select e.id, p.preferred_name as full_name, coalesce(wp.weekly_capacity_hours, 37.5) as weekly_capacity_hours,
+        coalesce(wp.attributes, '{}') as attributes from employment e join person p on p.id = e.person_id
+        left join worker_profile wp on wp.employment_id = e.id
+      where e.person_id = $1 and e.status = 'active' order by e.is_primary desc, e.hire_date limit 1`, [actor.person_id])).rows[0];
+    if (!w) throw new ActError('INPUT_INVALID', 'The signed-in person has no active employment');
+    const p = (await tx.query(`select id, code, name, status, start_date, end_date, manager_person_id from project where code = $1`, [input.project_code])).rows[0];
     if (!p) throw new ActError('INPUT_INVALID', `No project ${input.project_code}`);
     const q = async (sql, args) => Number((await tx.query(sql, args)).rows[0].v);
-    const assigned = await q(`select count(*)::int as v from resource_assignment where project_id = $1 and worker_id = $2`, [p.id, w.id]);
-    const dayHours = await q(`select coalesce(sum(hours), 0) as v from time_entry where worker_id = $1 and work_date = $2 and status <> 'rejected'`, [w.id, input.work_date]);
-    const weekHours = await q(`select coalesce(sum(hours), 0) as v from time_entry where worker_id = $1 and status <> 'rejected'
+    const assigned = await q(`select count(*)::int as v from resource_assignment where project_id = $1 and employment_id = $2`, [p.id, w.id]);
+    const dayHours = await q(`select coalesce(sum(hours), 0) as v from time_entry where employment_id = $1 and work_date = $2 and status <> 'rejected'`, [w.id, input.work_date]);
+    const weekHours = await q(`select coalesce(sum(hours), 0) as v from time_entry where employment_id = $1 and status <> 'rejected'
       and date_trunc('week', work_date) = date_trunc('week', $2::date)`, [w.id, input.work_date]);
     const future = (await tx.query(`select $1::date > current_date as f`, [input.work_date])).rows[0].f;
-    const pm = (await tx.query(`select p.id from worker m join person p on lower(p.work_email) = lower(m.email) where m.id = $1`, [p.manager_id])).rows[0]?.id ?? null;
+    const pm = p.manager_person_id ?? null;
     const billable = input.is_billable ?? true;
     const rate = Number(w.attributes?.bill_rate ?? 0);
     return {
       subject_type: 'project', subject_id: p.id, effective_date: input.work_date,
       summary: `${input.hours} hours on ${p.code} ${p.name} for ${w.full_name} on ${input.work_date}`,
       reads: {
-        worker_id: w.id, project: { id: p.id, status: p.status, start_date: p.start_date, end_date: p.end_date }, assigned: assigned > 0,
+        employment_id: w.id, project: { id: p.id, status: p.status, start_date: p.start_date, end_date: p.end_date }, assigned: assigned > 0,
         scheduled_hours_per_day: Number(w.weekly_capacity_hours) / 5, hours_already_that_day: dayHours, hours_already_that_week: weekHours,
         future_date: future, billable_value: billable ? input.hours * rate : 0,
       },
       approver: { role: 'Project Manager', person_id: pm },
       warnings: [],
       changes: [{ op: 'insert', table: 'time_entry', row: {
-        worker_id: w.id, project_id: p.id, work_date: input.work_date, hours: input.hours, time_type: 'project',
+        employment_id: w.id, project_id: p.id, work_date: input.work_date, hours: input.hours, time_type: 'project',
         is_billable: billable, status: 'approved', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
     };
   },
@@ -69,8 +72,8 @@ export default {
     out_of_policy: { project_code: 'PRJ-001', work_date: '2026-11-25', hours: 10 },
     // The worker logs an hour on the same day from another device between the preview and the submit.
     async perturb(db, ids) {
-      await db.query(`insert into time_entry (worker_id, project_id, work_date, hours, status)
-        select w.id, p.id, date '2026-11-30', 1, 'submitted' from worker w, project p where w.email = $1 and p.code = 'PRJ-001'`, [ids.email]);
+      await db.query(`insert into time_entry (employment_id, project_id, work_date, hours, status)
+        select $1, p.id, date '2026-11-30', 1, 'submitted' from project p where p.code = 'PRJ-001'`, [ids.employment]);
     },
   },
 };
