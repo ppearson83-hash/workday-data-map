@@ -131,6 +131,11 @@ def ids():
           f"from contract_line cl join project p on p.id = cl.project_id where p.code = 'PRJ-005' limit 1")
         out['override'] = imported('PSA-0005', 'PRJ-005', WEEK, 2.5)
         out['own_time'] = imported(BILLING['admin'], 'PRJ-006', WEEK, 3)
+        out['already_billed'] = q(f"insert into time_entry (employment_id, project_id, work_date, hours, status, source) "
+                                  f"select '{emp('PSA-0006')}', id, date '2026-10-05', 4, 'billed', 'import' from project "
+                                  f"where code = 'PRJ-006' returning id").split('\n')[0]
+        q(f"delete from worker_profile where employment_id = '{emp('PSA-0007')}'")
+        out['no_cost'] = imported('PSA-0007', 'PRJ-007', WEEK, 1)
         yield out
     finally:
         subprocess.run(['dropdb', '--if-exists', DB], capture_output=True)
@@ -239,7 +244,13 @@ def test_hold_release_and_write_off_need_a_reason_write_an_event_and_never_chang
     # The priced amounts are unchanged, and nothing but these functions moves a row.
     assert q(f"select string_agg(amount::text, ',' order by id) from billable_transaction where id in ({', '.join(repr(r) for r in rows)})") == before
     refused(psql(f"update billable_transaction set amount = amount + 1 where id = '{rows[2]}'"), 'never changes')
-    refused(psql(f"update billable_transaction set status = 'written_off' where id = '{rows[2]}'"), 'only through')
+    # The status moves only as the schema owner (inside the functions): a session that can see the rows and sets any
+    # setting it likes still cannot move it.
+    q("do $$ begin if not exists (select 1 from pg_roles where rolname = 'billing_probe') then "
+      "create role billing_probe bypassrls; end if; end $$; grant core_app to billing_probe")
+    r = psql(f"begin; set local role billing_probe; set local psa.billable_action = 'on'; "
+             f"update billable_transaction set status = 'written_off' where id = '{rows[2]}'; commit;")
+    refused(r, 'only through')
     refused(psql(f"delete from billable_transaction where id = '{rows[2]}'"), 'never deleted')
     refused(psql("delete from billable_action"), 'append-only')
     # Nobody writes off their own time; a written-off row cannot be held.
@@ -247,6 +258,12 @@ def test_hold_release_and_write_off_need_a_reason_write_an_event_and_never_chang
     refused(session(person(BILLING['admin']), f"select write_off_billable(array['{own}']::uuid[], 'My own time')"), 'their own time')
     assert as_person(person(BILLING['approver']), f"select write_off_billable(array['{own}']::uuid[], 'Not chargeable')") == '1'
     refused(session(person(BILLING['admin']), f"select hold_billable(array['{rows[1]}']::uuid[], 'Again')"), 'cannot be held')
+    # A billing admin who manages the project still needs someone else to write its time off.
+    q(f"update project set manager_person_id = '{person(BILLING['admin'])}' where code = 'PRJ-008'")
+    r8 = q("select b.id from billable_transaction b join project p on p.id = b.project_id where p.code = 'PRJ-008' "
+           "and b.status = 'unbilled' limit 1")
+    refused(session(person(BILLING['admin']), f"select write_off_billable(array['{r8}']::uuid[], 'My project')"), 'may not')
+    assert as_person(person(BILLING['admin']), f"select hold_billable(array['{r8}']::uuid[], 'Checking with the customer')") == '1'
     # core_app sees no rows directly (row security, no policy): an update finds nothing and changes nothing.
     assert as_person(pm, f"update billable_transaction set status = 'unbilled' where id = '{rows[1]}' returning id") == ''
     assert as_person(pm, "select count(*) from billable_transaction") == '0'
@@ -271,6 +288,11 @@ def test_time_that_is_not_billed_gets_a_cost_only_row_with_its_reason(ids):
     assert (status, amount, rule, billable) == ('on_hold', '0.00', 'none', 't') and 'No bill rate' in reason
     no_rate = billable_of(ids['no_rate'])
     refused(session(person(BILLING['admin']), f"select release_billable(array['{no_rate}']::uuid[], 'Bill it')"), 'needs a rate')
+    # Time imported as already billed is recorded as invoiced, not as work in progress.
+    status, amount, rule, reason, billable = row('already_billed')
+    assert status == 'invoiced' and rule == 'role' and float(amount) > 0
+    # A worker with no cost rate is costed at 0 with a note, never silently.
+    assert 'no cost rate' in q(f"select memo from project_transaction where source_id = '{ids['no_cost']}'")
     # Every approved entry has its cost row, billable or not.
     assert q("select count(*) from time_entry e where e.status = 'approved' and e.project_id is not null and not exists "
              "(select 1 from project_transaction t where t.source_type = 'time' and t.source_id = e.id)") == '0'

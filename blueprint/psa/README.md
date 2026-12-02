@@ -72,10 +72,10 @@ unique key on the source means a replay adds nothing.
   entry gives `do_not_bill`, amount 0 and the reason in words. Billable time with no rate goes `on_hold` with the
   reason. It is never priced at 0 and never dropped.
 - **The priced row never changes**: amount, rate, quantity and dates are fixed, and nothing is deleted or truncated.
-  `hold_billable`, `release_billable` and `write_off_billable` change only the status. Each needs a reason, writes a
+  Only the schema owner moves the status (inside `hold_billable`, `release_billable` and `write_off_billable`, or invoicing later), and the invoice line is fixed once set. Time imported as already billed is recorded as `invoiced`, never as WIP. Each needs a reason, writes a
   `billable_action` row (append-only) and a `billable_item.held`, `.released` or `.written_off` event.
 - **Who**: the project's manager or a `billing_admin` reads (`get_unbilled`, `explain_rate`, `wip_ageing`) and holds
-  or releases. A `billing_admin` or `invoice_approver` writes off, never their own time. Agents read only. No function
+  or releases. A `billing_admin` or `invoice_approver` who is not the project's manager writes off, never their own time. Agents read only. No function
   returns cost (SEC-030).
 - **WIP**: `v_wip_ageing` (owner reports) and `wip_ageing(as_of)` give unbilled and held amounts per project, customer
   and status in 0-30, 31-60 and 61+ day buckets.

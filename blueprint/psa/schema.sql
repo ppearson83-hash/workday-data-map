@@ -2222,9 +2222,9 @@ GRANT EXECUTE ON FUNCTION approve_time(uuid[], jsonb, text), my_returned_time(),
 --     deleted. Hold, release and write-off change only the status, through hold_billable, release_billable and
 --     write_off_billable, each with a reason, an action row and an event (billable_item.held, .released,
 --     .written_off).
---   * Who may: the project's manager or a billing_admin reads (get_unbilled, explain_rate, wip_ageing) and holds or
---     releases; a billing_admin or invoice_approver writes off, never their own time. Agents may read and never write
---     these. Cost stays with the owner (SEC-030): no function here returns a cost amount.
+--   * Who may: the project's manager, a billing_admin or an invoice_approver reads (get_unbilled, explain_rate,
+--     wip_ageing); the manager or a billing_admin holds or releases; a billing_admin or invoice_approver who is not
+--     the project's manager writes off, never their own time. Agents may read and never write these. Cost stays with the owner (SEC-030): no function here returns a cost amount.
 
 DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
 
@@ -2363,13 +2363,14 @@ BEGIN
                       (SELECT ra.project_role_id FROM resource_assignment ra
                         WHERE ra.employment_id = e.employment_id AND ra.project_id = e.project_id
                         ORDER BY ra.created_at LIMIT 1));
-  SELECT round(e.hours * wp.cost_rate, 2), coalesce(p.currency, r.currency, wp.cost_currency, 'XXX')
-    INTO cost, cur FROM worker_profile wp WHERE wp.employment_id = e.employment_id;
-  cur := coalesce(cur, p.currency, r.currency, 'XXX');
+  -- The currency is the project's or the rate card's, never the worker's cost currency (compensation, SEC-030).
+  SELECT round(e.hours * wp.cost_rate, 2) INTO cost FROM worker_profile wp WHERE wp.employment_id = e.employment_id;
+  cur := coalesce(p.currency, r.currency, 'XXX');
   INSERT INTO project_transaction (project_id, task_id, employment_id, project_role_id, source_type, source_id, txn_date,
                                    quantity, cost_amount, currency, is_billable, memo)
   VALUES (e.project_id, e.task_id, e.employment_id, role_id, 'time', e.id, e.work_date, e.hours, coalesce(cost, 0), cur,
-          why IS NULL, 'Approved time')
+          why IS NULL, CASE WHEN cost IS NULL THEN 'Approved time; no cost rate for this worker, so costed at 0'
+                            ELSE 'Approved time' END)
   ON CONFLICT (source_type, source_id) WHERE source_id IS NOT NULL DO NOTHING
   RETURNING id INTO ptx;
   IF ptx IS NULL THEN
@@ -2382,9 +2383,12 @@ BEGIN
           CASE WHEN why IS NULL THEN r.rate END,
           CASE WHEN why IS NULL AND r.rate IS NOT NULL THEN round(e.hours * r.rate, 2) ELSE 0 END,
           cur,
-          CASE WHEN why IS NOT NULL THEN 'do_not_bill' WHEN r.rate IS NULL THEN 'on_hold' ELSE 'unbilled' END,
-          coalesce(why, CASE WHEN r.rate IS NULL THEN 'No bill rate for this time on ' || p.code
-                             || ': check the worker''s role and the project''s rate card, then bill it again.' END),
+          -- Time already invoiced before the hub (status billed, from history) is recorded as invoiced, never as WIP.
+          CASE WHEN why IS NOT NULL THEN 'do_not_bill' WHEN e.status = 'billed' THEN 'invoiced'
+               WHEN r.rate IS NULL THEN 'on_hold' ELSE 'unbilled' END,
+          coalesce(why, CASE WHEN r.rate IS NULL AND e.status = 'billed' THEN 'Invoiced before the billing hub; no rate found to price it.'
+                             WHEN r.rate IS NULL THEN 'No bill rate for this time on ' || p.code
+                             || ': it stays on hold until it is priced (re-pricing is a later change); write it off if it will not be billed.' END),
           r.rate_card_line_id, CASE WHEN why IS NOT NULL THEN 'not_billed' ELSE r.rule END,
           r.valid_from, r.valid_to, now())
   RETURNING id INTO btx;
@@ -2398,9 +2402,9 @@ BEGIN
   RETURN NULL;
 END $$;
 CREATE TRIGGER trg_time_entry_bill AFTER INSERT OR UPDATE OF status ON time_entry
-  FOR EACH ROW WHEN (NEW.status = 'approved') EXECUTE FUNCTION time_entry_bill_on_approval();
+  FOR EACH ROW WHEN (NEW.status IN ('approved', 'billed')) EXECUTE FUNCTION time_entry_bill_on_approval();
 
--- Bill the approved time that exists already (history approved before this migration).
+-- Bill the approved time that exists already (history approved before this migration; billed history as invoiced).
 SELECT count(bill_time_entry(id)) FROM time_entry WHERE status IN ('approved', 'billed');
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -2414,16 +2418,18 @@ BEGIN
   END IF;
   IF (NEW.project_transaction_id, NEW.contract_line_id, NEW.project_id, NEW.employment_id, NEW.txn_date, NEW.quantity,
       NEW.rate, NEW.amount, NEW.currency, NEW.rate_card_line_id, NEW.rate_rule, NEW.rate_valid_from, NEW.rate_valid_to,
-      NEW.priced_at, NEW.unbillable_reason)
+      NEW.priced_at, NEW.unbillable_reason, CASE WHEN OLD.invoice_line_id IS NULL THEN NULL ELSE NEW.invoice_line_id END)
      IS DISTINCT FROM
      (OLD.project_transaction_id, OLD.contract_line_id, OLD.project_id, OLD.employment_id, OLD.txn_date, OLD.quantity,
       OLD.rate, OLD.amount, OLD.currency, OLD.rate_card_line_id, OLD.rate_rule, OLD.rate_valid_from, OLD.rate_valid_to,
-      OLD.priced_at, OLD.unbillable_reason) THEN
-    RAISE EXCEPTION 'billable_transaction %: the priced row never changes (amount, rate, quantity, dates, reason)', OLD.id
+      OLD.priced_at, OLD.unbillable_reason, OLD.invoice_line_id) THEN
+    RAISE EXCEPTION 'billable_transaction %: the priced row never changes (amount, rate, quantity, dates, reason, invoice line once set)', OLD.id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF NEW.status IS DISTINCT FROM OLD.status AND coalesce(current_setting('psa.billable_action', true), '') <> 'on'
-     AND NOT (OLD.status = 'unbilled' AND NEW.status = 'invoiced') THEN
+  -- The status moves only as the schema owner: inside the SECURITY DEFINER functions (hold, release, write-off, and
+  -- invoicing later), or an owner session. A session setting would not do: any session can set one.
+  IF (NEW.status IS DISTINCT FROM OLD.status OR NEW.invoice_line_id IS DISTINCT FROM OLD.invoice_line_id)
+     AND current_user <> (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = TG_RELID) THEN
     RAISE EXCEPTION 'billable_transaction %: % to % only through hold_billable, release_billable or write_off_billable',
       OLD.id, OLD.status, NEW.status USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -2445,11 +2451,16 @@ CREATE TRIGGER trg_billable_action_append_only BEFORE UPDATE OR DELETE OR TRUNCA
   FOR EACH STATEMENT EXECUTE FUNCTION billable_action_append_only();
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Who may: read and hold (the project's manager or a billing_admin), write off (billing_admin or invoice_approver).
+-- Who may: read (the project's manager, a billing_admin or an invoice_approver), hold and release (the project's
+-- manager or a billing_admin), write off (a billing_admin or invoice_approver who is not the project's manager, so a
+-- write-off always takes a second person from outside the project).
 CREATE FUNCTION billable_may(p_project uuid, p_what text) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
   SELECT core_person_id() IS NOT NULL AND CASE p_what
-    WHEN 'write_off' THEN core_has_role('billing_admin') OR core_has_role('invoice_approver')
+    WHEN 'write_off' THEN (core_has_role('billing_admin') OR core_has_role('invoice_approver'))
+         AND NOT EXISTS (SELECT 1 FROM project WHERE id = p_project AND manager_person_id = core_person_id())
+    WHEN 'read' THEN core_has_role('billing_admin') OR core_has_role('invoice_approver')
+         OR EXISTS (SELECT 1 FROM project WHERE id = p_project AND manager_person_id = core_person_id())
     ELSE core_has_role('billing_admin')
          OR EXISTS (SELECT 1 FROM project WHERE id = p_project AND manager_person_id = core_person_id())
   END
@@ -2530,10 +2541,9 @@ BEGIN
   IF p_ids IS NULL OR cardinality(p_ids) = 0 OR cardinality(p_ids) > 500 THEN
     RAISE EXCEPTION '%: give between 1 and 500 rows', p_action USING ERRCODE = '22023';
   END IF;
-  PERFORM set_config('psa.billable_action', 'on', true);
   FOR b IN SELECT * FROM billable_transaction WHERE id = ANY (p_ids) ORDER BY id FOR UPDATE LOOP
     IF NOT billable_may(b.project_id, CASE WHEN p_action = 'write_off' THEN 'write_off' ELSE 'hold' END) THEN
-      RAISE EXCEPTION '%: you may not % row % (project manager or billing admin holds; billing admin or invoice approver writes off)',
+      RAISE EXCEPTION '%: you may not % row % (project manager or billing admin holds; a billing admin or invoice approver who is not the project''s manager writes off)',
         p_action, replace(p_action, '_', ' '), b.id USING ERRCODE = 'insufficient_privilege';
     END IF;
     SELECT person_id INTO worker FROM employment WHERE id = b.employment_id;
@@ -2561,7 +2571,6 @@ BEGIN
     VALUES (b.id, p_action, b.status, to_st, p_reason, b.amount, me, ev);
     n := n + 1;
   END LOOP;
-  PERFORM set_config('psa.billable_action', '', true);
   IF n <> cardinality(p_ids) THEN
     RAISE EXCEPTION '%: % of % rows not found', p_action, cardinality(p_ids) - n, cardinality(p_ids) USING ERRCODE = '22023';
   END IF;
