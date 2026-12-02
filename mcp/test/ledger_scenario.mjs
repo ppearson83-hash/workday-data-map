@@ -7,10 +7,11 @@
 // Everything here is invented: the tenant, the people and the IDs.
 import { handleLive, _setFetch, _resetWrites, seal, config } from '../live.js';
 import { memoryLedgerNamespace, toEventLog } from '../ledger.js';
+import { memorySessionNamespace } from '../sessions.js';
 
 const T = 'scenario_dev';
 export function scenarioEnv(ledger = memoryLedgerNamespace()) {
-  return { WRITE_LEDGER: ledger, WORKDAY_CLIENT_ID: 'sc-client', WORKDAY_CLIENT_SECRET: 'sc-secret-not-real', WORKDAY_TENANT_URL: `https://impl.scenario.invalid/${T}`,
+  return { WRITE_LEDGER: ledger, LIVE_SESSIONS: memorySessionNamespace(), LIVE_SEALING_KEY: 'scenario-'.repeat(5), WORKDAY_CLIENT_ID: 'sc-client', WORKDAY_CLIENT_SECRET: 'sc-secret-not-real', WORKDAY_TENANT_URL: `https://impl.scenario.invalid/${T}`,
     WORKDAY_SERVICES_HOST: 'svc.scenario.invalid', PUBLIC_BASE_URL: 'https://map.scenario.invalid', WRITE_TENANTS: `${T}=demo`, AUDIT_PSEUDONYM_KEY: 'scenario-audit-key-not-real' };
 }
 const env = (xml) => ({ ok: true, status: 200, text: async () => `<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>${xml}</env:Body></env:Envelope>`, headers: { get: () => 'text/xml' } });
@@ -32,7 +33,10 @@ export async function runScenario() {
   const cfg = config(ENV);
   _resetWrites();
   _setFetch(async (url, opts) => mock(url, opts));
-  const token = seal(cfg, 'access', { c: 'scenarioclient01', wa: 'WD-ACCESS-SCENARIO', we: Date.now() + 3600e3, ag: 'Claude' }, 3600);
+  // A write session (SEC-026): registered in the session registry, scope read and write, ending in an hour.
+  const sid = 'scenariosession0001', sx = Math.floor(Date.now() / 1000) + 3600;
+  await ENV.LIVE_SESSIONS.get(ENV.LIVE_SESSIONS.idFromName('tenant:' + T)).open({ sid, actor: 'unknown', agent: 'Claude', scope: 'tenant.read tenant.write', expires_at: sx });
+  const token = seal(cfg, 'access', { c: 'scenarioclient01', wa: 'WD-ACCESS-SCENARIO', we: Date.now() + 3600e3, ag: 'Claude', sid, sc: 'rw', sx, rg: 1 }, 3600);
   let id = 0;
   const call = async (name, args) => {
     const r = await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
