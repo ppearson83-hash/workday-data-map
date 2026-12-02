@@ -118,9 +118,7 @@
     "HR-001",
     "HR-021",
     "HR-026",
-    "SEC-009",
-    "SEC-002",
-    "AI-004"
+    "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
    "status": "proposed"
@@ -154,7 +152,6 @@
     "HR-001",
     "HR-002",
     "HR-022",
-    "HR-010",
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
@@ -268,8 +265,7 @@
     "HR-002",
     "HR-022",
     "HR-023",
-    "SEC-005",
-    "SEC-010"
+    "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
    "status": "proposed"
@@ -307,7 +303,6 @@
     "HR-002",
     "HR-007",
     "INT-019",
-    "MAP-016",
     "MAP-009",
     "MAP-017",
     "SEC-003"
@@ -428,11 +423,7 @@
     "HR-001",
     "HR-003",
     "HR-005",
-    "HR-024",
-    "SEC-011",
-    "SEC-008",
-    "SEC-006",
-    "AI-009"
+    "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
    "status": "proposed"
@@ -872,8 +863,7 @@
    "depends_on": [
     "HR-001",
     "AI-002",
-    "SEC-004",
-    "SEC-011"
+    "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
    "status": "proposed"
