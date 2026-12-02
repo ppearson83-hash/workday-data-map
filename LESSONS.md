@@ -425,3 +425,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - businessProcessTransactions with all 370 fields times out; five named fields return 60,000 rows in one run.
 - "Empty in the demo" is not "blocked": the API Activity Report, Usage Metrics and agent sessions run fine but have no rows in a demo tenant.
 - Adding a FIN row to backlog/areas/finance.json also needs a row in blueprint/finance/ledger_target/README.md (needed, reduced or not needed). blueprint/finance/tests/test_ledger_target.py compares the two lists, and the backlog-only CI job does not run it, so a status PR can pass and still turn main red. FIN-026 and FIN-027 did this on 2026-12-02.
+
+## Assessment: the read-only tenant connector (ASM-004)
+
+- urllib follows redirects and copies the Authorization header to the new host, so a gate that checks only the first URL can be bypassed. Any client that sends a tenant token must refuse redirects.
+- A resumable pull must key saved pages by a hash of the read's definition (query, operation, covers, plan), not by the source name alone. Otherwise an edited query quietly reuses old pages, and leftover pages get counted.
+- Pin SOAP Get_ paging to one As_Of moment, kept across resumes, so pages fetched days apart still fit together.
+- `Credential.secrets()[-1]` is not always the Basic value. Build headers from the named fields, never from a secrets list.
+- A customer's free-text WQL can SELECT anything the FROM allows. Make the read list declare the fields and check the SELECT against them, so the preview the customer sees is what is pulled.
