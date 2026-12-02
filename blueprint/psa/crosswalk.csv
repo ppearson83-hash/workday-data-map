@@ -19,9 +19,9 @@ contract_line,contract_line_fee,merged,
 contract_line,contract_discount_premium,merged,
 contract_line,contract_line_renewal,merged,
 contract_line,revenue_treatment,merged,
-customer,customer,primary,
-customer,customer_category,merged,
-customer,payment_terms,merged,
+customer_account,customer,primary,PSA-only account fields; the customer itself is core party (PSA-021)
+customer_account,customer_category,merged,
+customer_account,payment_terms,merged,payment terms live on core party
 customer_contract,customer_contract,primary,
 customer_contract,customer_contract_type,merged,
 customer_contract,alternate_customer_contract,merged,
