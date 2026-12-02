@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
  },
  {
-  "number": 73,
-  "title": "Write contract and conformance kit for act tools (AI-002)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/73"
- },
- {
   "number": 74,
   "title": "Finance: close the control holes in the published schema (FIN-018)",
   "state": "Ready for review",
