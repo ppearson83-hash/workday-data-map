@@ -6,34 +6,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 178,
-  "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
- },
- {
-  "number": 189,
-  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
- },
- {
   "number": 196,
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
- },
- {
-  "number": 200,
-  "title": "FIN-003: Finance lineage chain from source document to payment and ledger",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/200"
- },
- {
-  "number": 202,
-  "title": "MAP-019: API field layer for the essential migration operations",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
  },
  {
   "number": 203,
@@ -42,15 +18,63 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
  },
  {
-  "number": 204,
-  "title": "migrate: Finance masters through the shared staging run (INT-029)",
+  "number": 213,
+  "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/204"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
-  "number": 205,
-  "title": "MAP-009: migration field coverage report",
+  "number": 214,
+  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
+ },
+ {
+  "number": 217,
+  "title": "FIN-021: route finance approvals to dated role holders on dimension values",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
+ },
+ {
+  "number": 219,
+  "title": "Change personal details only through events (HR-024)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
+ },
+ {
+  "number": 220,
+  "title": "PSA-004: approve time by rule, route exceptions with the reason",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
+ },
+ {
+  "number": 225,
+  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
+ },
+ {
+  "number": 226,
+  "title": "Architecture: Fabric module lists its workflow",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
+ },
+ {
+  "number": 227,
+  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
+ },
+ {
+  "number": 230,
+  "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
+ },
+ {
+  "number": 231,
+  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
  }
 ]

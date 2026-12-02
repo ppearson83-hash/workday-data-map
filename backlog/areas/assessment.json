@@ -401,7 +401,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-012",
@@ -523,7 +523,7 @@
     "ASM-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ASM-016",
@@ -770,6 +770,170 @@
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
    "status": "done"
+  },
+  {
+   "id": "ASM-023",
+   "title": "Run the first real gated pull end to end on the demo tenant",
+   "type": "build",
+   "problem": "Every pack has run on synthetic data only, so the connector, extract shaping, privacy guard and snapshot store have never met real Workday output.",
+   "outcome": "One Actions run pulls through the connector and pull gate, shapes the people extract, runs the people and controls packs, and writes a private snapshot.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The run completes from a request file",
+    "Findings and the tenant name land only in the private store, and the public scan is clean",
+    "A written diff against synthetic expectations lists every column that came back empty or with a different type"
+   ],
+   "depends_on": [
+    "ASM-004",
+    "ASM-005",
+    "ASM-016"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "in_progress"
+  },
+  {
+   "id": "ASM-024",
+   "title": "Build the board pack and team sheets on real results",
+   "type": "build",
+   "problem": "The board pack and team sheets are proven only on samples.",
+   "outcome": "The board pack and team sheets are built from the first real snapshot, with one shared annotations digest.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The same annotations digest appears on the sheets and the pack",
+    "Every finding shows why it matters, an owner and a fix",
+    "Nothing with a group under 5 is published",
+    "The output stays private"
+   ],
+   "depends_on": [
+    "ASM-023",
+    "ASM-010",
+    "ASM-020"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-025",
+   "title": "Shape connector pages into the event tables for the events pack",
+   "type": "build",
+   "problem": "The events layer defines business process steps, period closes, journals and time blocks, but nothing turns connector pages into those rows.",
+   "outcome": "A shaping step turns Business Process Events, ledger periods, journals and time blocks into the event tables, with approver ids replaced by salted keys.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "It runs on the demo captures and the loader accepts its output",
+    "No worker id survives in the output",
+    "The business process wait check and the journals-after-close check produce a figure on the demo tenant"
+   ],
+   "depends_on": [
+    "ASM-011",
+    "ASM-023"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-026",
+   "title": "Guard against differencing across runs and scenarios",
+   "type": "build",
+   "problem": "Coarse inputs and rounding narrow the leak from comparing many runs of one snapshot, but do not close it: stepping a threshold can still single out one person.",
+   "outcome": "A private per-snapshot query log refuses or holds back a run whose result would differ from a logged run by fewer than the minimum group size.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The stepped-floor and stepped-target probes from the scenario review are refused",
+    "Normal reruns are unaffected",
+    "The query log stays private"
+   ],
+   "depends_on": [
+    "ASM-003",
+    "ASM-015"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-027",
+   "title": "Finish the event checks and count business days",
+   "type": "build",
+   "problem": "Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.",
+   "outcome": "The four checks are in the events pack with a library basis, and an optional holiday calendar lets waits count business days.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each new check has one planted finding in the synthetic events and a test",
+    "The check library validates clean",
+    "With a holiday calendar supplied, waits are reported in business days"
+   ],
+   "depends_on": [
+    "ASM-011"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "ASM-028",
+   "title": "Show scenarios and rerun differences as charts with insights",
+   "type": "build",
+   "problem": "The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.",
+   "outcome": "Pages on the shared design system show span by layer, range cost by grade, remediation before and after, and new, resolved and withheld findings between runs, each with the why.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Pages render from the samples",
+    "Every chart passes the design system's insight rule (why it matters and what to do)",
+    "No ids appear on the pages"
+   ],
+   "depends_on": [
+    "ASM-012",
+    "ASM-015",
+    "AI-030"
+   ],
+   "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
   }
  ]
 }

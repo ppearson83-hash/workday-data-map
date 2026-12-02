@@ -269,7 +269,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-009",
@@ -308,7 +308,7 @@
     "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-010",
@@ -404,7 +404,7 @@
     "SEC-005"
    ],
    "evidence": "data/domains.parquet; hr-kb/data/security_domains_hr.csv, table_security_domains.csv, docs/security-model.md; psa-kb/security/domains.csv, table_domain_map.csv (1,023 rows)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-013",
@@ -430,7 +430,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-014",
@@ -618,7 +618,7 @@
     "FIN-002"
    ],
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-021",
@@ -867,6 +867,82 @@
    ],
    "evidence": "kb/snapshot/, data/processes",
    "status": "done"
+  },
+  {
+   "id": "MAP-029",
+   "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
+   "type": "build",
+   "problem": "The owner wants the architecture view updated after every addition. Today that depends on each thread remembering to edit architecture/modules.json, so the diagram drifts as soon as a module or workflow is added.",
+   "outcome": "A fast check compares the repo with architecture/modules.json and fails the pull request when a top-level module folder, a workflow or an AI model in use is not listed, with the exact entry to add.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A check in CI fails when a top-level module folder or a file under .github/workflows is not in architecture/modules.json, and names the missing entry",
+    "AI models named in code or configuration are compared with the models listed in the architecture view",
+    "A short allow list covers folders that are not modules (for example tests, vendor and docs)",
+    "The check passes on main when it lands, with every current module and workflow listed",
+    "architecture/README.md explains the rule in two or three sentences"
+   ],
+   "depends_on": [],
+   "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-030",
+   "title": "Work the Finance migration coverage worklist",
+   "type": "build",
+   "problem": "The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.",
+   "outcome": "Each uncovered Finance column is either hand mapped to an operation field or catalog column, or marked 'defaulted by the new system' with a reason.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No Finance table is under 50% covered, except tables marked defaulted",
+    "A hand-map file feeds the migration coverage build, with confidence shown as medium",
+    "The Coverage view shows the defaulted columns separately from the unmapped ones"
+   ],
+   "depends_on": [
+    "MAP-009",
+    "MAP-019"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-031",
+   "title": "Measure HR migration coverage column by column",
+   "type": "build",
+   "problem": "HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.",
+   "outcome": "HR target columns are read from the HR blueprint schema and matched to the fields of the worker operations, the same way as Finance and PSA.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every HR schema column appears exactly once in the migration coverage data",
+    "The per-table percentage works for HR",
+    "The Finance and PSA counts do not change"
+   ],
+   "depends_on": [
+    "MAP-009"
+   ],
+   "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "proposed"
   }
  ]
 }

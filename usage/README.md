@@ -47,3 +47,37 @@ python -m usage.synthetic && python -m usage.build usage/fixtures/synthetic_capt
 
 Writes `model.json` and `usage.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
 Tests: `python -m pytest -q tests/test_usage.py` (synthetic data only).
+
+## Flex Credits (USE-009)
+
+Workday publishes its Flex Credits rate card as a PDF marked confidential
+(https://www.workday.com/content/dam/web/en-us/documents/legal/flex-credits-rate-card-v262.pdf, v262), so its figures are not kept
+in this public repo. A transcription lives in the private project store and is passed in with `--ratecard` (or `USAGE_RATECARD`).
+Without it, [ratecard.example.json](ratecard.example.json) is used: illustrative numbers, not Workday's, and the page says so.
+Price per credit, pool size and API allowance come from the customer's order form in a private contract file:
+
+```
+{"pool_credits": 20000, "api_allowance_calls": 2500000, "price_per_credit": 1.0, "currency": "USD", "agent_meters": {"<agent name>": "<meter id>"}}
+python -m usage.build <capture.json> --out <private dir> --contract <private contract.json> --ratecard <private ratecard.json>
+```
+
+`build.py` refuses to write into the repo whenever a contract, prices, headcount or rate card is given.
+`credits.plan()` charges forecast API calls only after the yearly allowance is used up, prices each agent at its meter (flat from the last
+3 months of sessions or agent-started processes, +-50%, a heuristic until Workday's consumption figures are captured), and draws the
+cumulative burn-down against the pool with the run-out month and alerts at 50%, 80% and 100%. Agents with no meter on the card are listed.
+
+## Is this agent worth it (USE-010)
+
+`worth.assess()` (section 5 of the page) takes each agent with a meter on the loaded rate card, finds the processes it could work on
+(by a word in its name, `agent_worth.agent_processes` in [levers.json](levers.json)), and compares the yearly credits for 20-60% of
+those processes' people-started events with the time that work costs now (`time_value`). With a price per credit in the contract it
+gives a verdict per event (take-up cancels out): worth it, not worth it, or depends. Without one it shows credits per hour saved. All of it is heuristic: replace the
+take-up and minutes with a pilot's numbers.
+
+## API diet (USE-011)
+
+`apidiet.assess()` (section 6) shares next year's forecast calls out over integrations by their runs in the last 12 months (Workday's
+top 10 API list is shown alongside) and prices each fix as the drop in charged credits, with the allowance taken off first.
+Fixes (`api_diet` in [levers.json](levers.json), heuristic): integrations whose runs fail often (each failure assumed rerun once) and
+integrations that run at least daily (change-only or event-driven loads save 50-90% of their calls). Fixes on the same integration
+overlap, so they are not added up.

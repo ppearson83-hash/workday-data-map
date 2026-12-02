@@ -307,6 +307,8 @@
         "SEC-010",
         "SEC-016",
         "SEC-019",
+        "SEC-035",
+        "SEC-036",
         "TH-008",
         "TH-009",
         "TH-017",
@@ -314,7 +316,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 28
+      "blocks_count": 30
     },
     {
       "key": "finance#2",
@@ -514,6 +516,29 @@
       "blocks_count": 4
     },
     {
+      "key": "security#2",
+      "area": "security",
+      "short": "Legal sign-off to publish Workday-derived material",
+      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
+      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low. Withdrawn rows can be republished once signed off.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "SEC-019"
+      ],
+      "blocks": [
+        "SEC-019",
+        "SEC-035",
+        "SEC-036"
+      ],
+      "blocks_count": 3
+    },
+    {
       "key": "integration#2",
       "area": "integration",
       "short": "Who runs a generated integration",
@@ -641,27 +666,6 @@
       ],
       "blocks": [
         "FIN-020"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "security#2",
-      "area": "security",
-      "short": "Legal sign-off to publish Workday-derived material",
-      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
-      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Low. Withdrawn rows can be republished once signed off.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "SEC-019"
-      ],
-      "blocks": [
-        "SEC-019"
       ],
       "blocks_count": 1
     },

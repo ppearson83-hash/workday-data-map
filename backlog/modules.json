@@ -201,5 +201,15 @@
   "areas": [
    "usage"
   ]
+ },
+ {
+  "key": "connections",
+  "name": "Tenant connections",
+  "owns": [
+   "connections/"
+  ],
+  "areas": [
+   "connections"
+  ]
  }
 ]

@@ -32,9 +32,20 @@ The explorer's **Coverage** view shows, for HR, Finance and PSA, how many catalo
 
 A **stub** is a table with 3 columns or fewer (`n_columns <= 3`). The catalog publishes only its ids, so it has no business fields to map. Each area also says what, if anything, was read from a live system, linking to the KB file that says so. Finance process rows read from a demo system are counted separately and never added to the inferred figures.
 
+## Rights and licence (SEC-019)
+
+The code and documents written in this project are licensed under the Apache License 2.0 ([LICENSE](LICENSE)),
+including the facts about Workday's product that they state in our own words. Material copied or derived from
+Workday material (the catalog export and its column descriptions, the MCP tool catalogue, web service schema slices,
+documentation, course manuals and demo tenant reads) stays under Workday's terms and is not cleared for commercial use
+until the legal sign-off. [NOTICE](NOTICE) lists those folders. The register
+[security/rights/register.csv](security/rights/register.csv) records each source and file group, the terms relied on
+and the decision to publish, rewrite or withdraw it; `python3 security/rights/check_rights.py` fails when a file or a
+source has no row. See [security/rights/README.md](security/rights/README.md).
+
 ## Publish boundary (SEC-003)
 
-The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.
+The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold Workday catalog metadata cleared of tenant data (SEC-003; the right to publish it is pending, SEC-019): no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.
 
 ## Data
 
@@ -50,6 +61,8 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table and process to API operation (views of `chain.parquet`: its distinct pairs), and ordered steps |
 | `data/security_groups.parquet` | Security groups per area with typical domains and processes |
 | `data/health_checks.parquet` | Health check catalogue (from `backlog/health/checks.json`): pillar, domain, severity, metric, thresholds, query type and source, frameworks, tables. Tenant-free fields only; `pipeline/health_checks.py` fails the build if text from the demo tenant capture gets through |
+| `data/migration_coverage.parquet` | **Migration field coverage (MAP-009)**: one row per target column of `blueprint/finance/schema.sql` and the PSA KB's `postgres_schema.sql`, and one row per target table of the HR KB's `target_schema_mapping.csv` (column `*`), with `feed_type` (web_service, data_lake, raas_report or none), the operation and response field or catalog column that would feed it, `match_basis`, `generated` for columns the new system makes, `source = inferred` and confidence medium (hand map, crosswalk) or low (name match). Built by `pipeline/migration_coverage.py`; shown in the Coverage view (percent covered per table, worst first, and the worklist); SQL view `mig` |
+| `data/api_fields.parquet` | **API field layer (MAP-019)**: one row per request or response field of the essential migration operations (154 operations: Finance from `blueprint/finance/apis.md`, HR from the HR KB's key operations, PSA from the PSA KB's migration pull order), with path, XSD type, minOccurs/maxOccurs, required, `version` of the published Workday schema it was read from, `source = public_api_directory`. The fields describe the published interface, not what a given tenant has configured. Lists and worklist in `api_fields/`; built by `pipeline/api_fields.py`; SQL view `fld`, and in a process's detail an operation with fields opens its field list |
 | `data/blueprint.json` | Rendered Blueprint tab (from `blueprint/*.md`) |
 | `data/*.arrow` | Same data as Arrow IPC, used only if the browser can't load DuckDB's Parquet extension |
 
