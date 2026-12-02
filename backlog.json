@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 234,
+  "items": 235,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2925,7 +2925,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012; blueprint/core/migrations/0002_person.sql (person_sensitive)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5433,6 +5433,39 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-031",
+   "title": "Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another",
+   "type": "build",
+   "problem": "The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.",
+   "outcome": "Date of birth and legal sex sit in their own table and grant. Ethnicity, disability and gender identity sit in a separately granted special_category table, with legal sex kept apart from gender identity, and each value records who declared it, when, for what purpose, a 'prefer not to say' state, and history.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "EMP-09"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A core migration (number from Platform) creates the two tables and moves the columns; the sensitivity register has a row for every new column and its check passes",
+    "Each special-category value stores who declared it, when, the purpose, and a 'prefer not to say' state, and changes keep history",
+    "A test shows the payroll role reads date of birth and legal sex and nothing from the special_category table",
+    "Legal sex and gender identity are separate fields in separate tables"
+   ],
+   "depends_on": [
+    "SEC-004",
+    "SEC-028"
+   ],
+   "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
    "status": "proposed",
    "area": "security",
    "recommended": false

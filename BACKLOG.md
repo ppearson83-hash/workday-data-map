@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-234 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+235 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1193,7 +1193,7 @@ Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. E
 
 ### SEC-004 Publish one sensitivity-class register for every column, enforced by CI
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Workday secures fields, not tables (18,869 of 19,331 columns sit in a different domain from their table), and the replacement swaps about 1,000 domains for eight classes. Unless every target column carries exactly one class, RLS views, masking, embeddings and logging all rest on memory. Iteration 3: the shared core puts date of birth, gender, ethnicity and disability in one person_sensitive table under one class, with no source or dates. Payroll, pensions and pay reporting need date of birth and legal sex every month, so one class forces the payroll role to hold the special-category grant; the table has to be split before classes and policies are written on it.
 
@@ -1443,6 +1443,23 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The SEC-001 decision record is updated to close open point 2 with this model
 
 Personas: cfo, ciso, cio. From wishes: CFO-25, CISO-28. Depends on: SEC-001, SEC-002, SEC-028. Evidence: backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22
+
+### SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.
+
+**Outcome.** Date of birth and legal sex sit in their own table and grant. Ethnicity, disability and gender identity sit in a separately granted special_category table, with legal sex kept apart from gender identity, and each value records who declared it, when, for what purpose, a 'prefer not to say' state, and history.
+
+**Acceptance criteria**
+
+- [ ] A core migration (number from Platform) creates the two tables and moves the columns; the sensitivity register has a row for every new column and its check passes
+- [ ] Each special-category value stores who declared it, when, the purpose, and a 'prefer not to say' state, and changes keep history
+- [ ] A test shows the payroll role reads date of birth and legal sex and nothing from the special_category table
+- [ ] Legal sex and gender identity are separate fields in separate tables
+
+Personas: ciso, chro, employee. From wishes: CISO-02, EMP-09. Depends on: SEC-004, SEC-028. Evidence: security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
