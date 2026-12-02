@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 310,
+  "items": 313,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4662,7 +4662,7 @@
     "ASM-015"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5144,6 +5144,31 @@
    ],
    "depends_on": [
     "SEC-020"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-040",
+   "title": "Gate the live model eval behind an environment so pull requests cannot use the API key",
+   "type": "safeguard",
+   "problem": "The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.",
+   "outcome": "The key is only available to a job that runs from main or behind a protected environment, in the same two-stage pattern as the tenant workflows.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No pull_request job can read ANTHROPIC_API_KEY.",
+    "The eval still runs on main and reports its result.",
+    "The workflow lint covers this secret."
+   ],
+   "depends_on": [
+    "SEC-034"
    ],
    "status": "proposed",
    "area": "security",
@@ -6575,6 +6600,34 @@
    ],
    "evidence": "kb/snapshot/, data/processes",
    "status": "done",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-032",
+   "title": "Replace verbatim Workday catalog descriptions on the public site with our own short summaries",
+   "type": "build",
+   "problem": "columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.",
+   "outcome": "The public map keeps table, column and operation names and flags, and carries descriptions written in our own words. The verbatim text stays in the private store for local use.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No published file contains a verbatim catalog description, checked by a test against the private source when it is present.",
+    "Every column still has a usable description in the explorer.",
+    "The rights register rows for the derived tables are updated.",
+    "The local viewer can still show the original text from the private store."
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "status": "proposed",
    "area": "data-map",
    "recommended": false
   },
@@ -9473,6 +9526,32 @@
    "recommended": false
   },
   {
+   "id": "SEC-039",
+   "title": "Record a 'private' publish decision for raw source rows in the rights register",
+   "type": "safeguard",
+   "problem": "After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.",
+   "outcome": "Source rows carry a 'private' publish decision that check_rights.py understands, and the rights README describes where raw sources live and how to rerun the pipeline with them.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "F-SOURCE rows for the raw exports are marked private and the check passes.",
+    "The check fails if a file matching a private source row appears in the repo.",
+    "The rights README is updated."
+   ],
+   "depends_on": [
+    "SEC-035",
+    "SEC-019"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "TH-010",
    "title": "Ship the data quality and configuration integrity pack",
    "type": "build",
@@ -9566,7 +9645,7 @@
     "USE-009",
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -10053,7 +10132,7 @@
    "depends_on": [
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
