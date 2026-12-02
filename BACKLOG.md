@@ -4971,7 +4971,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-019. Evidence:
 
 ### INT-036 Integration types page: connector types, what each maps to, and a private tenant inventory
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** There is no single view of the kinds of Workday integration (EIBs, connectors, Studio and the rest), what each one maps to in the data map, or which version each runs on in a tenant.
 

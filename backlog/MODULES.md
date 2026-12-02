@@ -193,12 +193,11 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | in_progress | yes |
-| 2 | INT-036 Integration types page: connector types, what each maps to, and a private tenant inventory | P1 | in_progress | yes |
-| 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
-| 4 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 5 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 6 | INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load | P1 | proposed | waits on INT-019 |
-| 7 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
+| 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
+| 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
+| 5 | INT-034 Extract core.person (with external_ref) through the engine for the Business Central employee load | P1 | proposed | waits on INT-019 |
+| 6 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

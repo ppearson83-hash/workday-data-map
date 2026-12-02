@@ -6631,7 +6631,7 @@
    ],
    "depends_on": [],
    "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
