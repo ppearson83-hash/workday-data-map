@@ -77,7 +77,12 @@ export async function discover({ wd }, { search, fields }) {
   for (let id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
     out.fields ||= {}; out.filters ||= {};
     // A source can be named by its alias: it is looked up by exact alias, so no tenant id needs to sit in a request file.
-    if (!/^[0-9a-f]{32}$/.test(id)) { const hit = (await wd.wqlDataSources(id)).find(d => d.alias === id); if (!hit) { out.fields[id] = { error: 'no data source with this alias' }; continue; } out.aliases = { ...(out.aliases || {}), [id]: hit.id }; id = hit.alias; var realId = hit.id; } else { var realId = id; }
+    let realId = id;
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      let hit; try { hit = (await wd.wqlDataSources(id)).find(d => d.alias === id); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; continue; }
+      if (!hit) { out.fields[id] = { error: 'no data source with this alias' }; continue; }
+      realId = hit.id;
+    }
     try { out.fields[id] = (await wd.wqlFields(realId)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
     try { out.filters[id] = (await wd.wqlFilters(realId)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
   }
@@ -90,7 +95,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
     // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
-    if (apply && isPersonEntity(e, cfg.people_scope || {}) && !signedOff(cfg.people_scope || {})) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'people_scope_not_signed_off'; return report; }
+    if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.

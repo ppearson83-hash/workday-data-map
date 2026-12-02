@@ -135,4 +135,12 @@ bank, compensation, contact or statutory in `security/sensitivity/register.csv` 
 excluded). A dry run of a person-related entity is always allowed. A real load stops with
 `people_scope_not_signed_off` until `sign_off` in the scope file names who signed (a role, not a personal name: the
 repository is public), the date and the scope id; changing the allow list changes the scope id and voids the
-sign-off. Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.
+sign-off. An entity counts as person-related when it writes a people resource or reads a worker data source,
+whatever its target is called.
+
+Limits, stated plainly: the sign-off is a record in this repository, so it shows who agreed and to what, but it
+does not stop someone with push access from writing one; and the scope id covers which fields move and where, not
+which workers (the company filter is ordinary config). A blank value from Workday never clears a value already in
+Business Central (for example a leaving date after a rehire). The first load request (0037) was pushed before
+this gate existed and was cancelled before it ran; the load that ran (0038) came after the sign-off.
+Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.

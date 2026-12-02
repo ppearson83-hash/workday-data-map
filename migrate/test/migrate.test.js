@@ -368,6 +368,15 @@ test('ledger map: one shape shared with the Finance export, applied to accounts 
   assert.match(validateLedgerMap({ account_map: { _x: '100', abc: '200' }, dimension_map: {} }).join('|'), /underscore.*not an account code the pipeline produces/);
 });
 
+test('employee status: a missing active flag rejects the row instead of terminating the person', () => {
+  const spec = { dst: 'status', ops: [['employee_status', 'activeStatus', 'onLeave']] };
+  const one = row => transformRow({ fields: [{ dst: 'number', src: 'id' }, spec], target: { key: 'number' } }, { id: '1', ...row });
+  assert.equal(one({ activeStatus: true, onLeave: false }).payload.status, 'Active');
+  assert.equal(one({ activeStatus: true, onLeave: true }).payload.status, 'Inactive');
+  assert.equal(one({ activeStatus: false }).payload.status, 'Terminated');
+  assert.equal(one({}).reject.code, 'required');
+});
+
 test('data dictionary: every loaded field has a row, and dropped or renamed blueprint columns do not count', async () => {
   const { build, stagingColumns } = await import('../tools/dictionary.mjs');
   const { problems, rows } = build();
@@ -411,8 +420,19 @@ test('people scope: worker fields outside the allow list or in an excluded class
   const hidden = structuredClone(cfg); hidden.entities.find(x => x.id === 'employee').source.query = hidden.entities.find(x => x.id === 'employee').source.query.replace('SELECT ', 'SELECT dateOfBirth, ');
   assert.match(scopeProblems(hidden, scope, register).join(' '), /Workday field dateOfBirth is not on the people scope allow list/);
   assert.equal(signedOff(scope), false);
-  assert.equal(signedOff({ ...scope, sign_off: { by: 'HR owner', date: '2026-12-02', scope: scopeHash(scope) } }), true);
-  const widened = structuredClone(scope); widened.sign_off = { by: 'HR owner', date: '2026-12-02', scope: scopeHash(scope) }; widened.entities.employee.fields.birthDate = 'core.person.legal_name';
+  const ok = { by: 'HR owner', date: '2026-12-02', record: 'decision 1', scope: scopeHash(scope) };
+  assert.equal(signedOff({ ...scope, sign_off: ok }), true);
+  assert.equal(signedOff({ ...scope, sign_off: { ...ok, date: '2026-99-99' } }), false);
+  assert.equal(signedOff({ ...scope, sign_off: { ...ok, record: '' } }), false);
+  // Switching detection off voids the sign-off, and an employee entity sent to another target is still a person entity.
+  assert.equal(signedOff({ ...scope, person_resources: [], sign_off: ok }), false);
+  const elsewhere = structuredClone(cfg); const moved = elsewhere.entities.find(x => x.id === 'employee'); moved.id = 'contact_copy'; moved.target.resource = 'contacts';
+  assert.match(scopeProblems(elsewhere, { ...scope, person_resources: [] }, register).join(' '), /contact_copy moves worker data but is not in the people scope/);
+  const nested = structuredClone(cfg); nested.entities.find(x => x.id === 'employee').fields[1].src = 'employeeID.dateOfBirth';
+  assert.match(scopeProblems(nested, scope, register).join(' '), /reads a nested value/);
+  const noScope = await masters({ bc: { useCompany: async () => {} }, wd: null }, { ...cfg, people_scope: undefined }, { entities: ['employee'], apply: true });
+  assert.equal(noScope.reason, 'people_scope_not_loaded');
+  const widened = structuredClone(scope); widened.sign_off = ok; widened.entities.employee.fields.birthDate = 'core.person.legal_name';
   assert.equal(signedOff(widened), false);
   const r = await masters({ bc: { useCompany: async () => {} }, wd: null }, { ...cfg, people_scope: scope }, { entities: ['employee'], apply: true });
   assert.deepEqual([r.status, r.reason, r.stopped_at], ['stopped', 'people_scope_not_signed_off', 'employee']);

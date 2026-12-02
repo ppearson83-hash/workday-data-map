@@ -12,11 +12,19 @@ export function loadRegister(path = here('../../security/sensitivity/register.cs
 }
 
 // The sign-off covers exactly this scope: any change to what may move makes it void.
-export const scopeHash = scope => createHash('sha256').update(JSON.stringify([scope.recipient, scope.allowed_classes, scope.entities])).digest('hex').slice(0, 16);
-export const isPersonEntity = (e, scope) => !!e.person_data || (scope.person_resources || []).includes(e.target?.resource);
+export const scopeHash = scope => createHash('sha256').update(JSON.stringify([scope.recipient, scope.purpose, scope.person_resources, scope.worker_sources, scope.allowed_classes, scope.entities])).digest('hex').slice(0, 16);
+// An entity moves worker data when it says so, when it writes a people resource, or when it reads a worker data
+// source (a listed one, or any whose name mentions workers or employees), whatever its target is called.
+export function isPersonEntity(e, scope) {
+  const target = String(e.target?.resource || '').toLowerCase();
+  const from = (/\bFROM\s+(\w+)/i.exec(e.source?.query || '') || [])[1] || '';
+  return !!e.person_data || (scope.person_resources || []).some(r => r.toLowerCase() === target) || /employee|worker/i.test(target)
+    || (scope.worker_sources || []).includes(from) || /worker|employee/i.test(from);
+}
 export function signedOff(scope) {
   const s = scope.sign_off;
-  return !!(s && s.by && /^\d{4}-\d{2}-\d{2}$/.test(s.date || '') && s.scope === scopeHash(scope));
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s?.date || '') && !Number.isNaN(Date.parse(s.date)) && new Date(s.date).toISOString().slice(0, 10) === s.date;
+  return !!(s && typeof s.by === 'string' && s.by.trim() && typeof s.record === 'string' && s.record.trim() && day && s.scope === scopeHash(scope));
 }
 
 // Every reason a person-related entity is outside the scope. Empty means the config may run.
@@ -32,7 +40,7 @@ export function scopeProblems(cfg, scope, register) {
     if (select) for (const part of select[1].split(',')) read.add(part.trim().split(/\s+AS\s+/i)[0].trim());
     else if (e.source?.kind !== 'wql') problems.push(`entity ${e.id}: only a WQL source with a field list can be checked against the people scope`);
     for (const f of e.fields) {
-      if (f.src) read.add(String(f.src).split('.')[0]);
+      if (f.src) { if (String(f.src).includes('.')) problems.push(`entity ${e.id}: field ${f.dst} reads a nested value (${f.src}); worker fields must be named directly`); read.add(String(f.src).split('.')[0]); }
       for (const op of f.ops || []) if (Array.isArray(op) && ['employee_status', 'debit_minus_credit', 'concat'].includes(op[0])) for (const a of op.slice(1)) if (typeof a === 'string') read.add(a.replace(/^\$/, '').split('.')[0]);
       const col = allow.fields?.[f.dst];
       if (!col) { problems.push(`entity ${e.id}: field ${f.dst} is not on the people scope allow list`); continue; }
