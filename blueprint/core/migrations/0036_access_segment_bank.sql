@@ -9,7 +9,8 @@
 --    it covers, for example {"management_level": ["Executive"]} or {"pay_grade": ["E1", "E2"], "location": ["LOC-UK"]}.
 --    A person is in the segment when one of their current employments matches every key (any listed value per key).
 --    Keys: worker_type, management_level, job_level, pay_grade, job_profile (code), location (org code). Finance's
---    approval routing segment {"dimension_value_id": ...} (FIN-021) stays valid and still grants no data. A segment
+--    approval routing segment {"dimension_value_id": ...} (FIN-021) stays valid and still grants no data. Like the
+--    org scopes, a match opens the class for the person, so pay on all of their employments. A segment
 --    role grants data access only: business-process checks (hr_can_initiate, hr_can_act, route resolution) and
 --    core_has_role ignore it, as before, so it never starts or approves a process.
 -- 3. explain_access(person, field) refuses a person the caller cannot see (no person behind the token, or an id
@@ -140,10 +141,13 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['core_segment_match(uuid, jsonb)', 'core_my_segment_grants()',
+  -- The two shape functions too: the role_assignment check calls them, and pg_restore runs with an empty search_path.
+  foreach f in array array['core_segment_people(jsonb)', 'core_segment_valid(jsonb)',
+                           'core_segment_match(uuid, jsonb)', 'core_my_segment_grants()',
                            'core_access_chain(uuid, text, boolean)', 'explain_access(uuid, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
 end $$;
+-- Only core_access_chain (security definer, run as the owner) calls these. A session that could call
+-- core_segment_match itself could test any person against any segment and learn their grade, job and location.
 revoke execute on function core_segment_match(uuid, jsonb), core_my_segment_grants() from public;
-grant execute on function core_segment_match(uuid, jsonb), core_my_segment_grants() to core_app;

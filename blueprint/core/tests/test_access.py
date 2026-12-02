@@ -494,6 +494,12 @@ def test_segment_scope_reaches_only_people_in_the_segment(world):
                 assert not w.visible('payroll_admin:segment', w.t_in, cls, agent), (cls, agent)
         got = json.loads(w.as_person(holder, f"select explain_access('{w.t_in}', 'compensation.amount');").stdout.strip().splitlines()[-1])
         assert got['allowed'] and {'role': 'payroll_admin', 'scope': 'segment'}.items() <= got['grants'][0].items()
+        # The matcher is not callable by a session: it would tell anyone any worker's grade, job and location.
+        for viewer in (holder, w.viewers['employee_self']['person']):
+            r = w.as_person(viewer, f"""select core_segment_match('{other}', '{seg}');""")
+            assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
+            r = w.as_person(viewer, "select * from core_my_segment_grants();")
+            assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
         # A segment role starts and approves no process, and is not the role for core_has_role.
         r = w.as_person(holder, "select core_has_role('payroll_admin');")
         assert r.stdout.strip().splitlines()[-1] == 'f'
@@ -578,3 +584,16 @@ def test_bank_writes_follow_the_bank_grant(world):
       values ('{w.viewers['employee_self']['person']}', daterange(current_date, null));""")
     assert r.returncode != 0 and 'check constraint' in r.stderr
 
+
+
+def test_role_assignment_writes_work_without_the_core_on_the_search_path(world):
+    """pg_restore runs with an empty search_path: the segment shape check must still find its functions."""
+    w = world
+    schema = w.db.val("select nspname from pg_namespace n join pg_proc p on p.pronamespace = n.oid where p.proname = 'core_segment_valid'")
+    pos = position_of(w.db, w.spare[2])
+    r = w.db.sql(f"""begin; set local search_path = '';
+      insert into {schema}.role_assignment (position_id, role_code, scope, segment)
+        values ('{pos}', 'hr_admin', 'segment', '{{"job_profile": ["X"]}}');
+      insert into {schema}.role_assignment (position_id, role_code, scope) values ('{pos}', 'manager', 'org_subtree');
+      rollback;""", check=False)
+    assert r.returncode == 0, r.stderr
