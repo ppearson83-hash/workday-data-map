@@ -190,7 +190,119 @@ def test_deploy_refuses_anything_but_synthetic(tmp_path):
 
 def test_lakehouse_is_default_deny():
     # FAB-008 / SEC-041: no OneLake data access role, so no Viewer reads bronze, silver or gold directly.
-    roles = json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text())
-    assert roles == {'value': []}
-    deploy = (ROOT / 'fabric/deploy.py').read_text()
-    assert 'lock_lakehouse(api, ws' in deploy and 'check_workspace_roles(api, ws' in deploy
+    assert json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text()) == {'value': []}
+
+
+# Behaviour of the deploy security checks against a fake Fabric API (FAB-008 review M1-M5).
+deploy = _load('fabric_deploy_sec', ROOT / 'fabric/deploy.py')
+F_WS, F_LH, F_SP, F_ADMIN, F_OTHER = ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222',
+                            '33333333-3333-3333-3333-333333333333', '44444444-4444-4444-4444-444444444444',
+                            '55555555-5555-5555-5555-555555555555')
+
+
+class FakeResp:
+    def __init__(self, status, body):
+        self.status_code, self._body, self.headers, self.text = status, body, {}, json.dumps(body)
+
+    def json(self):
+        return self._body
+
+
+class FakeApi(deploy.Api):
+    def __init__(self, routes):
+        self.routes, self.calls = routes, []
+
+    def call(self, method, url, scope=None, ok=(200, 201, 202), **kw):
+        self.calls.append((method, url))
+        key = (method, url) if (method, url) in self.routes else (method, url.split('?')[0])
+        status, body = self.routes[key]
+        r = FakeResp(status, body)
+        if status not in ok:
+            raise SystemExit(f'{method} {deploy.what(url)} -> {status} {deploy.error_code(r)}')
+        return r
+
+
+ROLES = f'{deploy.FABRIC}/workspaces/{F_WS}/roleAssignments'
+DAR = f'{deploy.FABRIC}/workspaces/{F_WS}/items/{F_LH}/dataAccessRoles'
+
+
+def assignment(pid, role, kind='User'):
+    return {'principal': {'id': pid, 'type': kind}, 'role': role}
+
+
+def run_roles(body, capsys, status=200):
+    api = FakeApi({('GET', ROLES): (status, body)})
+    try:
+        deploy.check_workspace_roles(api, F_WS, {F_ADMIN}, F_SP)
+        err = None
+    except SystemExit as e:
+        err = str(e)
+    out = capsys.readouterr().out + (err or '')
+    for gid in (F_WS, F_LH, F_SP, F_ADMIN, F_OTHER):
+        assert gid not in out, 'an id reached the log'
+    return err
+
+
+def test_roles_pass_with_only_the_app_and_named_admin(capsys):
+    assert run_roles({'value': [assignment(F_SP, 'Member', 'ServicePrincipal'), assignment(F_ADMIN, 'Admin')]}, capsys) is None
+
+
+@pytest.mark.parametrize('body, needle', [
+    ({'value': []}, 'empty'),
+    ({}, 'without a value list'),
+    ({'value': 'x'}, 'without a value list'),
+    ({'value': [assignment(F_ADMIN, 'Admin')]}, 'service principal is not in the list'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Viewer')]}, 'Viewer'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Contributor', 'Group')]}, 'group'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Admin')]}, 'outside FABRIC_ADMIN_OBJECT_IDS'),
+])
+def test_roles_fail_closed(body, needle, capsys):
+    err = run_roles(body, capsys)
+    assert err and needle in err
+
+
+def test_roles_read_every_page(capsys):
+    page2 = f'{ROLES}?continuationToken=abc'
+    api = FakeApi({('GET', ROLES): (200, {'value': [assignment(F_SP, 'Member')], 'continuationUri': page2}),
+                   ('GET', page2): (200, {'value': [assignment(F_OTHER, 'Admin')]})})
+    with pytest.raises(SystemExit, match='outside FABRIC_ADMIN_OBJECT_IDS'):
+        deploy.check_workspace_roles(api, F_WS, {F_ADMIN}, F_SP)
+
+
+def test_roles_refuse_a_non_200(capsys):
+    assert '202' in run_roles({'value': [assignment(F_SP, 'Member')]}, capsys, status=202)
+
+
+@pytest.mark.parametrize('put, got, needle', [
+    ((403, {'errorCode': 'InsufficientPrivileges'}), (200, {'value': []}), 'Admin or Member'),
+    ((404, {}), (200, {'value': []}), 'refused'),
+    ((200, {}), (200, {'value': [{'name': 'DefaultReader', 'decisionRules': [], 'members': {}}]}), 'drifted'),
+    ((200, {}), (200, {}), 'without a value list'),
+])
+def test_lock_fails_closed(put, got, needle, capsys):
+    api = FakeApi({('PUT', DAR): put, ('GET', DAR): got})
+    with pytest.raises(SystemExit) as e:
+        deploy.lock_lakehouse(api, F_WS, F_LH)
+    assert needle in str(e.value)
+    out = capsys.readouterr().out + str(e.value)
+    assert F_WS not in out and F_LH not in out
+
+
+def test_lock_passes_when_the_set_matches(capsys):
+    api = FakeApi({('PUT', DAR): (200, {}), ('GET', DAR): (200, {'value': []})})
+    deploy.lock_lakehouse(api, F_WS, F_LH)
+    assert ('PUT', DAR) in api.calls
+
+
+def test_errors_never_print_ids():
+    assert deploy.what(f'{deploy.FABRIC}/workspaces/{F_WS}/items/{F_LH}/jobs?x={F_WS}') == '/workspaces/<id>/items/<id>/jobs'
+    assert F_WS not in deploy.error_code(FakeResp(400, {'errorCode': f'Bad {F_WS}'}))
+
+
+def test_deploy_order_locks_before_loading():
+    src = (ROOT / 'fabric/deploy.py').read_text()
+    main = src[src.index('def main('):]
+    assert main.index('check_workspace_roles(') < main.index('upload(')
+    assert main.index('lock_lakehouse(api, ws, lh)') < main.index('upload(')
+    assert main.index('lock_lakehouse(api, ws, lh, apply=False)') > main.index('refresh_model(')
+    assert main.rindex('check_workspace_roles(') > main.index('refresh_model(')

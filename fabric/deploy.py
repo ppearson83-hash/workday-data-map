@@ -8,14 +8,17 @@ Steps, each a documented Fabric or Power BI REST call (no portal clicks):
   3. run the LoadStaging notebook with run_id (Job Scheduler API) and wait for it: this creates the gold tables
   4. publish the SemanticModel, now that the Delta tables its Direct Lake partitions name exist
   5. refresh the Workforce semantic model, which for Direct Lake reframes it onto the new Delta versions
-  6. lock the lakehouse (FAB-008, SEC-041): apply fabric/out/onelake_roles.json (no roles, so no Viewer reads OneLake
-     directly), read the roles back, and check that only the service principal and the admins named in
-     FABRIC_ADMIN_COUNT hold a workspace role above Viewer
+Security (FAB-008, SEC-041), checked before anything is loaded and again at the end:
+  - workspace roles: no Viewers, no groups, and above Viewer only this service principal and FABRIC_ADMIN_OBJECT_IDS
+  - the lakehouse's OneLake data access roles equal fabric/out/onelake_roles.json (none), applied after the lakehouse is
+    published and before the upload, then read back again after the model is published
+Logs are public: ids are masked or replaced by <id>, and errors print status and error code only.
 
-Environment (GitHub environment `fabric`; Phill adds the values, Claude never sees them):
+Environment (GitHub environment `fabric` secrets; Phill adds the values, Claude never sees them):
   FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET   an Entra app (service principal)
   FABRIC_WORKSPACE_ID                                       the workspace, on a trial or F capacity
-The service principal must be a Contributor (or Admin) of the workspace, and a Fabric admin must allow service
+  FABRIC_ADMIN_OBJECT_IDS                                   comma-separated Entra object ids of the named admins
+The service principal must be a Member (or Admin) of the workspace, to manage OneLake security, and a Fabric admin must allow service
 principals to call Fabric public APIs. Only synthetic staging runs may be loaded from this public repository (SEC-003).
 """
 from __future__ import annotations
@@ -23,6 +26,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import base64
 import sys
 import time
 from pathlib import Path
@@ -53,16 +58,53 @@ class Api:
                 break
             time.sleep(int(r.headers.get('Retry-After', '30')))
         if r.status_code not in ok:
-            sys.exit(f'{method} {url.split("?")[0]} -> {r.status_code}: {r.text[:500]}')
+            sys.exit(f'{method} {what(url)} -> {r.status_code} {error_code(r)}')
         return r
+
+
+GUID = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+
+
+def what(url):
+    """An API path with every id replaced, safe for public job logs (SEC-003, M4)."""
+    return GUID.sub('<id>', url.split('?')[0].replace(FABRIC, '').replace(POWERBI, '').replace(ONELAKE, 'onelake'))
+
+
+def error_code(r):
+    try:
+        body = r.json()
+    except ValueError:
+        return ''
+    code = body.get('errorCode') or (body.get('error') or {}).get('code') or ''
+    return GUID.sub('<id>', str(code))[:80]
+
+
+def mask(value):
+    """Ask GitHub Actions to mask an id in the rest of the log. Prints nothing useful outside Actions."""
+    if value and os.environ.get('GITHUB_ACTIONS') == 'true':
+        print(f'::add-mask::{value}')
+
+
+def get_all(api, url):
+    """Every item of a paged Fabric list. Fails unless each page is a 200 whose value is a list (M1)."""
+    items, page = [], url
+    while page:
+        r = api.call('GET', page, ok=(200,))
+        body = r.json()
+        if not isinstance(body, dict) or not isinstance(body.get('value'), list):
+            sys.exit(f'GET {what(url)} -> 200 without a value list; refusing to treat it as empty')
+        items += body['value']
+        page = body.get('continuationUri')
+    return items
 
 
 def item_id(api, ws, item_type, name):
     r = api.call('GET', f'{FABRIC}/workspaces/{ws}/items?type={item_type}')
     for it in r.json().get('value', []):
         if it['displayName'] == name:
+            mask(it['id'])
             return it['id']
-    sys.exit(f'{item_type} {name} not found in workspace {ws}: publish first')
+    sys.exit(f'{item_type} {name} not found in the workspace: publish first')
 
 
 def preflight(api, ws):
@@ -76,12 +118,12 @@ def preflight(api, ws):
     seen = {w['id']: w for w in r.json().get('value', [])}
     names = {k: w.get('displayName') for k, w in seen.items()}
     if ws not in names:
-        sys.exit(f'The service principal can call Fabric but is not a member of workspace {ws} (it sees {len(names)} '
+        sys.exit(f'The service principal can call Fabric but is not a member of the workspace (it sees {len(names)} '
                  'workspaces). Add the app as Contributor or Admin under the workspace\'s Manage access.')
     if not seen[ws].get('capacityId'):
-        sys.exit(f'Workspace "{names[ws]}" has no capacity. Assign the trial or an F capacity under Workspace settings > '
+        sys.exit(f'The workspace has no capacity. Assign the trial or an F capacity under Workspace settings > '
                  'License info > Edit.')
-    print(f'preflight ok: service principal is a member of workspace "{names[ws]}", which has a capacity')
+    print('preflight ok: the service principal is a member of the workspace, which has a capacity')
 
 
 def publish(cred, ws, item_types):
@@ -120,7 +162,7 @@ def run_notebook(api, ws, nb, run_id, timeout_s=1800):
         if status == 'Completed':
             return
         if status in ('Failed', 'Cancelled', 'Deduped'):
-            sys.exit(f'notebook {status}: {json.dumps(r.json().get("failureReason"))[:800]}')
+            sys.exit(f'notebook {status}: ' + GUID.sub('<id>', json.dumps(r.json().get('failureReason')))[:400])
     sys.exit('notebook did not finish in time')
 
 
@@ -135,35 +177,68 @@ def refresh_model(api, ws, model):
             print('semantic model refreshed')
             return
         if status == 'Failed':
-            sys.exit(f'refresh failed: {r.json()["value"][0].get("serviceExceptionJson", "")[:800]}')
+            sys.exit('refresh failed: ' + GUID.sub('<id>', str(r.json()['value'][0].get('serviceExceptionJson', '')))[:400])
     sys.exit('refresh did not finish in time')
 
 
-def lock_lakehouse(api, ws, lh):
-    """Apply the generated OneLake data access roles and prove they hold (FAB-008)."""
-    want = json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text())
+def canonical(roles):
+    keep = ('name', 'decisionRules', 'members')
+    return sorted(json.dumps({k: r.get(k) for k in keep}, sort_keys=True) for r in roles)
+
+
+def lock_lakehouse(api, ws, lh, apply=True):
+    """Apply the generated OneLake data access roles and prove the whole set matches (FAB-008, SEC-041).
+
+    Fails closed: the PUT must return 200 and the read-back, every page of it, must equal the generated set exactly.
+    Managing these roles needs workspace Admin or Member; a Contributor service principal gets 403 here.
+    """
+    want = json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text())['value']
     url = f'{FABRIC}/workspaces/{ws}/items/{lh}/dataAccessRoles'
-    r = api.call('PUT', url, ok=(200, 400, 403, 404), json=want)
-    if r.status_code != 200:
-        sys.exit(f'OneLake data access roles refused ({r.status_code}): {r.text[:300]}\n'
-                 'OneLake security must be switched on for WorkdayLakehouse once (portal only, no API): open the '
-                 'lakehouse, Manage OneLake security (preview), and confirm. Then rerun the deploy.')
-    got = api.call('GET', url).json().get('value', [])
-    names = sorted(x.get('name', '?') for x in got)
-    if names != sorted(x['name'] for x in want['value']):
-        sys.exit(f'OneLake data access roles are {names} after the update, expected {[x["name"] for x in want["value"]]}')
-    print(f'lakehouse locked: OneLake data access roles {names or "none"} (no Viewer reads bronze, silver or gold directly)')
+    if apply:
+        r = api.call('PUT', url, ok=(200, 400, 401, 403, 404), json={'value': want})
+        if r.status_code != 200:
+            sys.exit(f'OneLake data access roles refused ({r.status_code} {error_code(r)}). The deploy app must be '
+                     'workspace Admin or Member, and OneLake security must be on for the lakehouse with its SQL endpoint '
+                     "in user identity mode (portal only, see fabric/README.md). Nothing was loaded.")
+    got = get_all(api, url)
+    if canonical(got) != canonical(want):
+        sys.exit(f'OneLake data access roles drifted: {len(got)} role(s) in the lakehouse, {len(want)} generated')
+    print(f'lakehouse locked: {len(got)} OneLake data access role(s), as generated')
 
 
-def check_workspace_roles(api, ws, admins: int):
-    """SEC-041 rule 4: above Viewer only the deploy service principal and the named admins. Prints counts, never ids."""
-    r = api.call('GET', f'{FABRIC}/workspaces/{ws}/roleAssignments')
-    held = [a for a in r.json().get('value', []) if a.get('role') in ('Admin', 'Member', 'Contributor')]
-    viewers = sum(1 for a in r.json().get('value', []) if a.get('role') == 'Viewer')
-    print(f'workspace roles: {len(held)} above Viewer, {viewers} Viewer')
-    if len(held) > admins + 1:
-        sys.exit(f'{len(held)} principals hold Admin, Member or Contributor; the limit is the service principal plus '
-                 f'{admins} named admins (fabric/README.md). Move the rest to Viewer: workspace roles override model RLS.')
+def token_oid(cred):
+    """The service principal's own object id, from its token (no extra API or permission)."""
+    tok = cred.get_token('https://api.fabric.microsoft.com/.default').token
+    part = tok.split('.')[1]
+    return json.loads(base64.urlsafe_b64decode(part + '=' * (-len(part) % 4)))['oid']
+
+
+def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
+    """SEC-041 rule 4: above Viewer only the deploy service principal and the allow-listed admins; no Viewers and no
+    groups at all, since workspace roles override model security and a group hides who is in it. Prints counts only."""
+    got = get_all(api, f'{FABRIC}/workspaces/{ws}/roleAssignments')
+    if not got:
+        sys.exit('workspace role assignments came back empty; refusing to pass an empty read')
+    problems = []
+    holders = set()
+    for a in got:
+        p = a.get('principal') or {}
+        pid, kind, role = p.get('id'), p.get('type'), a.get('role')
+        if not pid or role not in ('Admin', 'Member', 'Contributor', 'Viewer'):
+            problems.append('an assignment without a principal id or a known role')
+            continue
+        holders.add(pid)
+        if kind == 'Group':
+            problems.append(f'a group holds {role}')
+        elif role == 'Viewer':
+            problems.append('a principal holds Viewer (readers get item Read on the model, never a workspace role)')
+        elif pid != sp_oid and pid not in allowed:
+            problems.append(f'a principal outside FABRIC_ADMIN_OBJECT_IDS holds {role}')
+    if sp_oid not in holders:
+        problems.append('the deploy service principal is not in the list, so the read is incomplete')
+    print(f'workspace roles: {len(got)} assignment(s) checked')
+    if problems:
+        sys.exit('workspace roles fail SEC-041:\n  ' + '\n  '.join(sorted(set(problems))))
 
 
 def main(argv=None):
@@ -182,22 +257,32 @@ def main(argv=None):
     missing = [k for k in ('FABRIC_TENANT_ID', 'FABRIC_CLIENT_ID', 'FABRIC_CLIENT_SECRET', 'FABRIC_WORKSPACE_ID') if not os.environ.get(k)]
     if missing:
         sys.exit(f'missing environment: {", ".join(missing)}')
+    allowed = {x.strip() for x in os.environ.get('FABRIC_ADMIN_OBJECT_IDS', '').split(',') if x.strip()}
+    if not allowed:
+        sys.exit('missing environment: FABRIC_ADMIN_OBJECT_IDS (the named admins, a fabric environment secret)')
     from azure.identity import ClientSecretCredential
     cred = ClientSecretCredential(os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET'])
     ws = os.environ['FABRIC_WORKSPACE_ID']
+    mask(ws)
     api = Api(cred)
     preflight(api, ws)
+    sp = token_oid(cred)
+    mask(sp)
+    check_workspace_roles(api, ws, allowed, sp)
     if not args.skip_publish:
         publish(cred, ws, ['Lakehouse', 'Notebook'])
+    lh = item_id(api, ws, 'Lakehouse', LAKEHOUSE)
+    lock_lakehouse(api, ws, lh)                      # before any data goes in (M3)
+    check_workspace_roles(api, ws, allowed, sp)      # after every step that could touch access
     if not args.skip_load:
-        upload(api, ws, item_id(api, ws, 'Lakehouse', LAKEHOUSE), args.staging, run_id)
+        upload(api, ws, lh, args.staging, run_id)
         run_notebook(api, ws, item_id(api, ws, 'Notebook', NOTEBOOK), run_id)
     if not args.skip_publish:
         publish(cred, ws, ['SemanticModel'])
     if not args.skip_load:
         refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
-    lock_lakehouse(api, ws, item_id(api, ws, 'Lakehouse', LAKEHOUSE))
-    check_workspace_roles(api, ws, int(os.environ.get('FABRIC_ADMIN_COUNT', '1')))
+    lock_lakehouse(api, ws, lh, apply=False)         # re-publishing must not have reset it
+    check_workspace_roles(api, ws, allowed, sp)
     print(f'done: run {run_id} is in the workspace')
 
 
