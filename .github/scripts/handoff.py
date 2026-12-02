@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SEC-032, SEC-034: check a request handed over from a branch run before main's code reads it.
 
-Usage: handoff.py <kind> <handoff dir>, kind tenantbuild, capture or migrate. Prints `file=<path>` for $GITHUB_OUTPUT,
+Usage: handoff.py <kind> <handoff dir>, kind tenantbuild, capture, migrate or assessment-pull. Prints `file=<path>` for $GITHUB_OUTPUT,
 or exits 1 with a reason that never quotes the file. The request is data: one JSON object, small, with the fields its
 runner knows, and a file name that matches the request pattern. Everything else is checked by main's runner code.
 The request is copied to <kind's request folder>/<name> beside the handoff folder (main's checkout), and refused when
@@ -40,6 +40,17 @@ def _migrate(req):
         raise ValueError('args must be a JSON object')
 
 
+def _assessment_pull(req):
+    # ASM-023: the request only picks a run file template that main already holds (assessment/connector/demo/<name>.json)
+    # and may say why. Packs, tenant, reads and dates are main's, so a branch cannot widen what is read.
+    if set(req) - {'template', 'reason'}:
+        raise ValueError('the request may hold only template and reason')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,40}', str(req.get('template', ''))):
+        raise ValueError('the request needs a template name (lower-case letters, digits and -)')
+    if not isinstance(req.get('reason', ''), str) or len(req.get('reason', '')) > 300:
+        raise ValueError('reason must be text of at most 300 characters')
+
+
 def _items(req, required):
     items = req.get('items')
     if required and not (isinstance(items, list) and items):
@@ -53,6 +64,7 @@ KINDS = {   # kind: (request folder on main, largest request in bytes, shape che
     'tenantbuild': ('tenantbuild/requests', 65536, _tenantbuild),
     'capture': ('capture/requests', 262144, _capture),
     'migrate': ('migrate/requests', 65536, _migrate),
+    'assessment-pull': ('assessment/pull_requests', 4096, _assessment_pull),
 }
 
 
