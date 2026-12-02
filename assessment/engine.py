@@ -157,7 +157,8 @@ def category_gaps(db, params):
         detail.append({"category": " / ".join(key), "n": n, "women": len(g["F"]), "men": len(g["M"]),
                        "median_gap": round(gap, 4), "at_or_over_trigger": hit})
     return {"metric": flagged if assessable else None, "population": assessable, "detail": detail,
-            "suppressed": suppressed}
+            "suppressed": suppressed,
+            "note": None if assessable else f"no category has at least {MIN_COHORT} women and {MIN_COHORT} men"}
 
 
 def headline_gap(db, params):
@@ -222,7 +223,9 @@ def run_check(db, chk, as_of, salt=None):
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
     res = {"id": chk["id"], "pack": chk["pack"], "title": chk["title"], "catalogue_ref": chk.get("catalogue_ref"),
-           "output_level": level, "basis": chk["basis"]}
+           "output_level": level, "basis": chk["basis"], "question": chk.get("question"),
+           "why_it_matters": chk.get("why_it_matters"), "fix_hint": chk.get("fix_hint"),
+           "green_max": chk["green_max"], "amber_max": chk["amber_max"], "unit": chk.get("unit")}
     if "builtin" in chk:
         out = BUILTINS[chk["builtin"]](db, dict(chk.get("params", {}), as_of=as_of))
     else:

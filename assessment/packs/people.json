@@ -4,153 +4,367 @@
  "version": "0.1",
  "notes": "Rows come from one extract in the canonical schema (assessment/README.md). basis.type is benchmark, regulation or heuristic; heuristics are defaults to tune per customer. catalogue_ref points at /mnt/project-files/consultant-in-a-box/check_catalogue.csv.",
  "checks": [
-  {"id": "ASM-ORG-01", "pack": "org_design", "catalogue_ref": "ORG-01", "output_level": "organisation",
+  {
+   "id": "ASM-ORG-01",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-01",
+   "output_level": "organisation",
    "title": "Managers with narrow spans (fewer than 3 direct reports)",
    "question": "Where is management too thin?",
    "metric_sql": "SELECT 1.0 * SUM(span BETWEEN 1 AND 2) / NULLIF(SUM(span > 0), 0) AS metric, SUM(span > 0) AS population FROM worker",
    "detail_sql": "SELECT org, COUNT(*) AS managers, SUM(span BETWEEN 1 AND 2) AS narrow, ROUND(AVG(span), 1) AS avg_span, COUNT(*) AS n FROM worker WHERE span > 0 GROUP BY org ORDER BY narrow DESC",
-   "green_max": 0.15, "amber_max": 0.3,
-   "basis": {"type": "benchmark", "source": "McKinsey span archetypes (player-coach 3-5); Gallup 2025: 37% of US managers have fewer than 5 reports", "threshold_note": "share of managers with span 1-2"},
-   "fix_hint": "Merge single- and two-person teams into a neighbouring team, or make the lead a player-coach without a separate management layer."},
-  {"id": "ASM-ORG-02", "pack": "org_design", "catalogue_ref": "ORG-01", "output_level": "restricted",
+   "green_max": 0.15,
+   "amber_max": 0.3,
+   "basis": {
+    "type": "benchmark",
+    "source": "McKinsey span archetypes (player-coach 3-5); Gallup 2025: 37% of US managers have fewer than 5 reports",
+    "threshold_note": "share of managers with span 1-2"
+   },
+   "why_it_matters": "Every manager with one or two reports is a salary spent on coordination rather than output, and it adds a hand-off to every decision. Thin teams are usually the cheapest place to remove cost without losing capacity.",
+   "fix_hint": "Merge single- and two-person teams into a neighbouring team, or make the lead a player-coach without a separate management layer."
+  },
+  {
+   "id": "ASM-ORG-02",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-01",
+   "output_level": "restricted",
    "title": "Managers of one",
    "question": "Who manages exactly one person?",
    "metric_sql": "SELECT SUM(span = 1) AS metric, SUM(span > 0) AS population FROM worker",
    "evidence_sql": "SELECT id FROM worker WHERE span = 1",
-   "green_max": 0, "amber_max": 2,
-   "basis": {"type": "heuristic", "source": "Common org design practice: a manager of one is a layer without a team"},
-   "fix_hint": "Remove the layer or give the manager a real team."},
-  {"id": "ASM-ORG-03", "pack": "org_design", "catalogue_ref": "ORG-01", "output_level": "organisation",
+   "green_max": 0,
+   "amber_max": 2,
+   "basis": {
+    "type": "heuristic",
+    "source": "Common org design practice: a manager of one is a layer without a team"
+   },
+   "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.",
+   "fix_hint": "Remove the layer or give the manager a real team."
+  },
+  {
+   "id": "ASM-ORG-03",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-01",
+   "output_level": "organisation",
    "title": "Managers with wide spans (more than 15 direct reports)",
    "question": "Where are managers stretched?",
    "metric_sql": "SELECT SUM(span > 15) AS metric, SUM(span > 0) AS population FROM worker",
    "detail_sql": "SELECT org, MAX(span) AS widest_span, COUNT(*) AS n FROM worker WHERE span > 15 GROUP BY org",
-   "green_max": 0, "amber_max": 1,
-   "basis": {"type": "benchmark", "source": "McKinsey: coordinator archetype 15+ only for highly standardised work; Bain best in class 10-15"},
-   "fix_hint": "Check the work is standardised; otherwise add a team lead."},
-  {"id": "ASM-ORG-04", "pack": "org_design", "catalogue_ref": "ORG-02", "output_level": "organisation",
+   "green_max": 0,
+   "amber_max": 1,
+   "basis": {
+    "type": "benchmark",
+    "source": "McKinsey: coordinator archetype 15+ only for highly standardised work; Bain best in class 10-15"
+   },
+   "why_it_matters": "Very wide spans mean little coaching, slow feedback and higher attrition risk, unless the work is highly standardised. Burnout of the manager is the usual first symptom.",
+   "fix_hint": "Check the work is standardised; otherwise add a team lead."
+  },
+  {
+   "id": "ASM-ORG-04",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-02",
+   "output_level": "organisation",
    "title": "Layers from the top",
    "question": "Is the hierarchy deeper than the headcount needs?",
    "metric_sql": "SELECT MAX(layer) AS metric, COUNT(*) AS population FROM worker",
    "detail_sql": "SELECT layer, COUNT(*) AS n FROM worker GROUP BY layer ORDER BY layer",
-   "green_max": 7, "amber_max": 8,
-   "basis": {"type": "benchmark", "source": "Bain: best-in-class companies run at most 7 layers; average 8-9"},
-   "fix_hint": "Remove a layer where a manager has one or two managers below them."},
-  {"id": "ASM-ORG-05", "pack": "org_design", "catalogue_ref": "ORG-04", "output_level": "aggregate",
+   "green_max": 7,
+   "amber_max": 8,
+   "basis": {
+    "type": "benchmark",
+    "source": "Bain: best-in-class companies run at most 7 layers; average 8-9"
+   },
+   "why_it_matters": "Each extra layer slows decisions and distorts information on its way to the top. Bain finds best-in-class firms run at most 7 layers.",
+   "fix_hint": "Remove a layer where a manager has one or two managers below them.",
+   "unit": "layers, counting the top role"
+  },
+  {
+   "id": "ASM-ORG-05",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-04",
+   "output_level": "aggregate",
    "title": "Cost of management (manager share of base pay)",
    "question": "What share of base pay goes to people who manage others?",
    "metric_sql": "SELECT SUM(CASE WHEN span > 0 THEN base_pay END) / SUM(base_pay) AS metric, COUNT(*) AS population FROM worker WHERE base_pay > 0",
    "detail_sql": "SELECT 'people per manager' AS measure, ROUND(1.0 * COUNT(*) / NULLIF(SUM(span > 0), 0), 1) AS value FROM worker",
-   "green_max": 0.35, "amber_max": 0.5,
-   "basis": {"type": "heuristic", "source": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice", "threshold_note": "tune by industry"},
-   "fix_hint": "Model a span target in the what-if tool (ASM-015) and cost the saving as a range."},
-  {"id": "ASM-ORG-06", "pack": "org_design", "catalogue_ref": "ORG-07", "output_level": "organisation",
+   "green_max": 0.35,
+   "amber_max": 0.5,
+   "basis": {
+    "type": "heuristic",
+    "source": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice",
+    "threshold_note": "tune by industry"
+   },
+   "why_it_matters": "This is the cost of management as a share of pay. A high share means the organisation pays a lot to coordinate itself, and is the first number a cost review asks for.",
+   "fix_hint": "Model a span target in the what-if tool (ASM-015) and cost the saving as a range."
+  },
+  {
+   "id": "ASM-ORG-06",
+   "pack": "org_design",
+   "catalogue_ref": "ORG-07",
+   "output_level": "organisation",
    "title": "Single-person locations",
    "question": "Which sites have one person, so no cover?",
    "metric_sql": "SELECT SUM(c = 1) AS metric, COUNT(*) AS population FROM (SELECT location, COUNT(*) AS c FROM worker GROUP BY location)",
    "detail_sql": "SELECT location, COUNT(*) AS n FROM worker GROUP BY location ORDER BY n",
-   "green_max": 1, "amber_max": 3,
-   "basis": {"type": "heuristic", "source": "Location strategy practice: control roles need at least two people per hub"},
-   "fix_hint": "Check whether the person holds a control role; if so, plan cover."},
-  {"id": "ASM-JA-01", "pack": "job_architecture", "catalogue_ref": "JA-02", "output_level": "aggregate",
+   "green_max": 1,
+   "amber_max": 3,
+   "basis": {
+    "type": "heuristic",
+    "source": "Location strategy practice: control roles need at least two people per hub"
+   },
+   "why_it_matters": "A site with one person has no cover for absence or leaving, and no second pair of eyes for control roles. It is also a sign of drift in the location strategy.",
+   "fix_hint": "Check whether the person holds a control role; if so, plan cover."
+  },
+  {
+   "id": "ASM-JA-01",
+   "pack": "job_architecture",
+   "catalogue_ref": "JA-02",
+   "output_level": "aggregate",
    "title": "Single-incumbent job profiles",
    "question": "Are there too many bespoke job profiles?",
    "metric_sql": "SELECT 1.0 * SUM(c = 1) / COUNT(*) AS metric, COUNT(*) AS population FROM (SELECT profile, COUNT(*) AS c FROM worker GROUP BY profile)",
    "detail_sql": "SELECT 'profiles in use' AS measure, COUNT(DISTINCT profile) AS value FROM worker UNION ALL SELECT 'people per profile', ROUND(1.0 * COUNT(*) / COUNT(DISTINCT profile), 1) FROM worker",
-   "green_max": 0.3, "amber_max": 0.4,
-   "basis": {"type": "heuristic", "source": "Job architecture practice: more than 30-40% single-incumbent profiles signals proliferation"},
-   "fix_hint": "Group single-incumbent profiles into generic profiles by family and level."},
-  {"id": "ASM-JA-02", "pack": "job_architecture", "catalogue_ref": "JA-03", "output_level": "organisation",
+   "green_max": 0.3,
+   "amber_max": 0.4,
+   "basis": {
+    "type": "heuristic",
+    "source": "Job architecture practice: more than 30-40% single-incumbent profiles signals proliferation"
+   },
+   "why_it_matters": "When many job profiles have one person, pay ranges, career paths and reporting stop working: you cannot benchmark or compare like with like. It also inflates admin.",
+   "fix_hint": "Group single-incumbent profiles into generic profiles by family and level."
+  },
+  {
+   "id": "ASM-JA-02",
+   "pack": "job_architecture",
+   "catalogue_ref": "JA-03",
+   "output_level": "organisation",
    "title": "Manager or director titles on individual-contributor levels",
    "question": "Do titles outrun the management level?",
    "metric_sql": "SELECT SUM(mlevel >= 7 AND (profile LIKE '%Manager%' OR profile LIKE '%Director%' OR profile LIKE '%Vice President%')) AS metric, SUM(mlevel >= 7) AS population FROM worker",
    "detail_sql": "SELECT profile, COUNT(*) AS n FROM worker WHERE mlevel >= 7 AND (profile LIKE '%Manager%' OR profile LIKE '%Director%' OR profile LIKE '%Vice President%') GROUP BY profile",
-   "green_max": 0, "amber_max": 5,
-   "basis": {"type": "heuristic", "source": "Leveling practice (paraphrasing point-factor methods): title words should match level", "threshold_note": "mlevel 7+ = individual contributor in the demo tenant's level list"},
-   "fix_hint": "Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people."},
-  {"id": "ASM-JA-03", "pack": "job_architecture", "catalogue_ref": "DQ-05", "output_level": "restricted",
+   "green_max": 0,
+   "amber_max": 5,
+   "basis": {
+    "type": "heuristic",
+    "source": "Leveling practice (paraphrasing point-factor methods): title words should match level",
+    "threshold_note": "mlevel 7+ = individual contributor in the demo tenant's level list"
+   },
+   "why_it_matters": "Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong.",
+   "fix_hint": "Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people."
+  },
+  {
+   "id": "ASM-JA-03",
+   "pack": "job_architecture",
+   "catalogue_ref": "DQ-05",
+   "output_level": "restricted",
    "title": "Manager flag that disagrees with the reporting line",
    "question": "Who is flagged as a manager with no reports, or has reports without the flag?",
    "metric_sql": "SELECT SUM((is_manager = 1 AND span = 0) OR (is_manager = 0 AND span > 0)) AS metric, COUNT(*) AS population FROM worker",
    "evidence_sql": "SELECT id FROM worker WHERE (is_manager = 1 AND span = 0) OR (is_manager = 0 AND span > 0)",
-   "green_max": 0, "amber_max": 2,
-   "basis": {"type": "heuristic", "source": "Data quality: manager role and supervisory structure must agree for routing and security"},
-   "fix_hint": "Fix the supervisory org assignment or the manager role; check business process routing for the same orgs."},
-  {"id": "ASM-JA-04", "pack": "job_architecture", "catalogue_ref": "RW-06", "output_level": "organisation",
+   "green_max": 0,
+   "amber_max": 2,
+   "basis": {
+    "type": "heuristic",
+    "source": "Data quality: manager role and supervisory structure must agree for routing and security"
+   },
+   "why_it_matters": "Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not.",
+   "fix_hint": "Fix the supervisory org assignment or the manager role; check business process routing for the same orgs."
+  },
+  {
+   "id": "ASM-JA-04",
+   "pack": "job_architecture",
+   "catalogue_ref": "RW-06",
+   "output_level": "organisation",
    "title": "One management level spread across several grades",
    "question": "Are profiles graded consistently with their level?",
    "metric_sql": "SELECT SUM(g > 2) AS metric, COUNT(*) AS population FROM (SELECT mlevel, COUNT(DISTINCT grade) AS g FROM worker WHERE grade IS NOT NULL GROUP BY mlevel)",
    "detail_sql": "SELECT mlevel AS management_level, COUNT(DISTINCT grade) AS grades, COUNT(*) AS n FROM worker WHERE grade IS NOT NULL GROUP BY mlevel ORDER BY mlevel",
-   "green_max": 0, "amber_max": 1,
-   "basis": {"type": "heuristic", "source": "Grading practice: a level should map to one or two grades"},
-   "fix_hint": "Review the grade on each profile at that level; split the level or merge grades."},
-  {"id": "ASM-RW-01", "pack": "reward", "catalogue_ref": "RW-03", "output_level": "organisation",
+   "green_max": 0,
+   "amber_max": 1,
+   "basis": {
+    "type": "heuristic",
+    "source": "Grading practice: a level should map to one or two grades"
+   },
+   "why_it_matters": "If one level spans many grades, the grade no longer says what the job is worth. That undermines pay ranges and makes equal-pay comparisons hard to defend.",
+   "fix_hint": "Review the grade on each profile at that level; split the level or merge grades."
+  },
+  {
+   "id": "ASM-RW-01",
+   "pack": "reward",
+   "catalogue_ref": "RW-03",
+   "output_level": "organisation",
    "title": "Pay off market position (compa-ratio below 0.80 or above 1.20)",
    "question": "Who is paid far from the range midpoint?",
    "metric_sql": "SELECT 1.0 * SUM(compa_ratio < 0.8 OR compa_ratio > 1.2) / COUNT(*) AS metric, COUNT(*) AS population FROM worker WHERE compa_ratio IS NOT NULL",
    "detail_sql": "SELECT grade, COUNT(*) AS n, SUM(compa_ratio < 0.8) AS below_080, SUM(compa_ratio > 1.2) AS above_120, ROUND(AVG(compa_ratio), 3) AS avg_compa FROM worker WHERE compa_ratio IS NOT NULL GROUP BY grade ORDER BY grade",
-   "green_max": 0.05, "amber_max": 0.15,
-   "basis": {"type": "benchmark", "source": "Compa-ratio practice: 0.80-1.20 acceptable band (AIHR; University of Missouri guide)"},
-   "fix_hint": "Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade."},
-  {"id": "ASM-RW-02", "pack": "reward", "catalogue_ref": "RW-03", "output_level": "organisation",
+   "green_max": 0.05,
+   "amber_max": 0.15,
+   "basis": {
+    "type": "benchmark",
+    "source": "Compa-ratio practice: 0.80-1.20 acceptable band (AIHR; University of Missouri guide)"
+   },
+   "why_it_matters": "People far below midpoint are a flight risk; people far above are paying a premium that is hard to justify. Both are where pay review budget goes wrong.",
+   "fix_hint": "Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade."
+  },
+  {
+   "id": "ASM-RW-02",
+   "pack": "reward",
+   "catalogue_ref": "RW-03",
+   "output_level": "organisation",
    "title": "Pay outside the range (green or red circled)",
    "question": "Who is paid below the minimum or above the maximum?",
    "metric_sql": "SELECT SUM(penetration < 0 OR penetration > 1) AS metric, COUNT(*) AS population FROM worker WHERE penetration IS NOT NULL",
    "detail_sql": "SELECT grade, COUNT(*) AS n, SUM(penetration < 0) AS below_min, SUM(penetration > 1) AS above_max FROM worker WHERE penetration IS NOT NULL GROUP BY grade ORDER BY above_max DESC",
-   "green_max": 0, "amber_max": 3,
-   "basis": {"type": "benchmark", "source": "Range practice: pay below min (green circle) or above max (red circle) needs a documented reason"},
-   "fix_hint": "Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade."},
-  {"id": "ASM-RW-03", "pack": "reward", "catalogue_ref": "RW-04", "output_level": "restricted",
+   "green_max": 0,
+   "amber_max": 3,
+   "basis": {
+    "type": "benchmark",
+    "source": "Range practice: pay below min (green circle) or above max (red circle) needs a documented reason"
+   },
+   "why_it_matters": "Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.",
+   "fix_hint": "Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade."
+  },
+  {
+   "id": "ASM-RW-03",
+   "pack": "reward",
+   "catalogue_ref": "RW-04",
+   "output_level": "restricted",
    "title": "Reports paid at or above their manager",
    "question": "Where is pay inverted along the reporting line?",
    "metric_sql": "SELECT COUNT(*) AS metric, (SELECT COUNT(*) FROM worker WHERE manager IS NOT NULL AND manager <> id) AS population FROM worker w JOIN worker m ON w.manager = m.id AND w.manager <> w.id WHERE w.pay_fte >= m.pay_fte",
    "evidence_sql": "SELECT w.id FROM worker w JOIN worker m ON w.manager = m.id AND w.manager <> w.id WHERE w.pay_fte >= m.pay_fte",
-   "green_max": 0, "amber_max": 2,
-   "basis": {"type": "benchmark", "source": "Pay compression practice (SHRM): manager typically 10-15% above top report"},
-   "fix_hint": "Check whether the report is a specialist on a higher market rate; otherwise adjust the manager's pay or grade."},
-  {"id": "ASM-RW-04", "pack": "reward", "catalogue_ref": "RW-04", "output_level": "restricted",
+   "green_max": 0,
+   "amber_max": 2,
+   "basis": {
+    "type": "benchmark",
+    "source": "Pay compression practice (SHRM): manager typically 10-15% above top report"
+   },
+   "why_it_matters": "When a report earns as much as their manager, promotion stops paying, managers disengage, and it is often a sign of compression from market hiring.",
+   "fix_hint": "Check whether the report is a specialist on a higher market rate; otherwise adjust the manager's pay or grade."
+  },
+  {
+   "id": "ASM-RW-04",
+   "pack": "reward",
+   "catalogue_ref": "RW-04",
+   "output_level": "restricted",
    "title": "Recent hires paid above longer-serving peers",
    "question": "Are new hires out-earning incumbents in the same job and range?",
-   "builtin": "new_hire_premium", "params": {"recent_years": 2},
-   "green_max": 0, "amber_max": 2,
-   "basis": {"type": "benchmark", "source": "Pay compression practice (SHRM)"},
-   "fix_hint": "Review incumbents in the same profile at the next pay review; budget the gap as remediation."},
-  {"id": "ASM-RW-05", "pack": "reward", "catalogue_ref": "RW-05", "output_level": "aggregate",
+   "builtin": "new_hire_premium",
+   "params": {
+    "recent_years": 2
+   },
+   "green_max": 0,
+   "amber_max": 2,
+   "basis": {
+    "type": "benchmark",
+    "source": "Pay compression practice (SHRM)"
+   },
+   "why_it_matters": "New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.",
+   "fix_hint": "Review incumbents in the same profile at the next pay review; budget the gap as remediation."
+  },
+  {
+   "id": "ASM-RW-05",
+   "pack": "reward",
+   "catalogue_ref": "RW-05",
+   "output_level": "aggregate",
    "title": "Pay position out of line with performance",
    "question": "Are low performers paid high in range and high performers low?",
    "metric_sql": "SELECT 1.0 * SUM((rating <= 2 AND compa_ratio > 1.1) OR (rating >= 4 AND compa_ratio < 0.9)) / COUNT(*) AS metric, COUNT(*) AS population FROM worker WHERE rating IS NOT NULL AND compa_ratio IS NOT NULL",
    "detail_sql": "SELECT 'low rating, compa-ratio above 1.10' AS measure, SUM(rating <= 2 AND compa_ratio > 1.1) AS value FROM worker UNION ALL SELECT 'high rating, compa-ratio below 0.90', SUM(rating >= 4 AND compa_ratio < 0.9) FROM worker",
-   "green_max": 0.1, "amber_max": 0.2,
-   "basis": {"type": "heuristic", "source": "Merit matrix practice: increases follow rating x position in range"},
-   "fix_hint": "Use a merit matrix that gives more to high performers low in range at the next cycle."},
-  {"id": "ASM-PE-01", "pack": "pay_equity", "catalogue_ref": "PE-01", "output_level": "aggregate",
+   "green_max": 0.1,
+   "amber_max": 0.2,
+   "basis": {
+    "type": "heuristic",
+    "source": "Merit matrix practice: increases follow rating x position in range"
+   },
+   "why_it_matters": "If pay position does not follow performance, the reward budget is not buying performance. Top performers low in range are the people competitors hire first.",
+   "fix_hint": "Use a merit matrix that gives more to high performers low in range at the next cycle."
+  },
+  {
+   "id": "ASM-PE-01",
+   "pack": "pay_equity",
+   "catalogue_ref": "PE-01",
+   "output_level": "aggregate",
    "title": "Unadjusted gender pay gap (median, pay per FTE)",
    "question": "What would we have to publish today?",
    "builtin": "headline_gap",
-   "green_max": 0.05, "amber_max": 0.1,
-   "basis": {"type": "regulation", "source": "UK gender pay gap reporting (250+ employees); EU Directive 2023/970 Art. 9 indicators", "threshold_note": "the law requires publication, not a threshold; 5%/10% bands are for triage"},
-   "fix_hint": "Explain the gap by grade mix first (see ASM-PE-03); act on what is left."},
-  {"id": "ASM-PE-02", "pack": "pay_equity", "catalogue_ref": "PE-02", "output_level": "aggregate",
+   "green_max": 0.05,
+   "amber_max": 0.1,
+   "basis": {
+    "type": "regulation",
+    "source": "UK gender pay gap reporting (250+ employees); EU Directive 2023/970 Art. 9 indicators",
+    "threshold_note": "the law requires publication, not a threshold; 5%/10% bands are for triage"
+   },
+   "why_it_matters": "This is the figure UK law (250+ staff) and the EU Pay Transparency Directive require you to publish. It shapes employer brand and invites questions from staff and regulators.",
+   "fix_hint": "Explain the gap by grade mix first (see ASM-PE-03); act on what is left."
+  },
+  {
+   "id": "ASM-PE-02",
+   "pack": "pay_equity",
+   "catalogue_ref": "PE-02",
+   "output_level": "aggregate",
    "title": "Worker categories with a gap of 5% or more",
    "question": "Would any equal-value category trigger a joint pay assessment?",
-   "builtin": "category_gaps", "params": {"category": ["grade", "grade_profile"], "trigger": 0.05},
-   "green_max": 0, "amber_max": 0,
-   "basis": {"type": "regulation", "source": "EU Directive 2023/970 Art. 10: gap of at least 5% in a category, not justified by objective gender-neutral criteria, triggers a joint pay assessment", "threshold_note": "category proxy = compensation grade x grade profile until worker categories are defined"},
-   "fix_hint": "For each flagged category, document the objective factors or budget remediation within 6 months."},
-  {"id": "ASM-PE-03", "pack": "pay_equity", "catalogue_ref": "PE-02", "output_level": "aggregate",
+   "builtin": "category_gaps",
+   "params": {
+    "category": [
+     "grade",
+     "grade_profile"
+    ],
+    "trigger": 0.05
+   },
+   "green_max": 0,
+   "amber_max": 0,
+   "basis": {
+    "type": "regulation",
+    "source": "EU Directive 2023/970 Art. 10: gap of at least 5% in a category, not justified by objective gender-neutral criteria, triggers a joint pay assessment",
+    "threshold_note": "category proxy = compensation grade x grade profile until worker categories are defined"
+   },
+   "why_it_matters": "Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.",
+   "fix_hint": "For each flagged category, document the objective factors or budget remediation within 6 months."
+  },
+  {
+   "id": "ASM-PE-03",
+   "pack": "pay_equity",
+   "catalogue_ref": "PE-02",
+   "output_level": "aggregate",
    "title": "Unexplained gender gap after grade, level and location",
    "question": "How much of the gap is not explained by legitimate factors?",
-   "builtin": "adjusted_gap", "params": {"controls": ["grade", "mlevel", "location"], "min_n": 30},
-   "green_max": 0.02, "amber_max": 0.05,
-   "basis": {"type": "regulation", "source": "Regression method common in pay equity audits; EU 5% trigger; 2-3% internal standard"},
-   "fix_hint": "Run cohort outliers (ASM-PE-05, coming) and cost remediation."},
-  {"id": "ASM-DQ-01", "pack": "data_quality", "catalogue_ref": "DQ-02", "output_level": "aggregate",
+   "builtin": "adjusted_gap",
+   "params": {
+    "controls": [
+     "grade",
+     "mlevel",
+     "location"
+    ],
+    "min_n": 30
+   },
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "basis": {
+    "type": "regulation",
+    "source": "Regression method common in pay equity audits; EU 5% trigger; 2-3% internal standard"
+   },
+   "why_it_matters": "This is the part of the gap that grade, level and location do not explain. It is the number that drives equal-pay claims and the remediation budget.",
+   "fix_hint": "Run cohort outliers (ASM-PE-05, coming) and cost remediation."
+  },
+  {
+   "id": "ASM-DQ-01",
+   "pack": "data_quality",
+   "catalogue_ref": "DQ-02",
+   "output_level": "aggregate",
    "title": "Missing fields that pay equity and reward checks need",
    "question": "Which records break reporting?",
    "metric_sql": "SELECT 1.0 * SUM(gender IS NULL OR grade IS NULL OR grade_profile IS NULL OR rating IS NULL OR compa_ratio IS NULL) / COUNT(*) AS metric, COUNT(*) AS population FROM worker",
    "detail_sql": "SELECT 'no gender' AS field, SUM(gender IS NULL) AS missing FROM worker UNION ALL SELECT 'no grade', SUM(grade IS NULL) FROM worker UNION ALL SELECT 'no grade profile (range)', SUM(grade_profile IS NULL) FROM worker UNION ALL SELECT 'no current rating', SUM(rating IS NULL) FROM worker UNION ALL SELECT 'no compa-ratio', SUM(compa_ratio IS NULL) FROM worker",
-   "green_max": 0.02, "amber_max": 0.1,
-   "basis": {"type": "heuristic", "source": "Workday data quality practice; EU reporting needs gender and category for every worker"},
-   "fix_hint": "Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews."}
+   "green_max": 0.02,
+   "amber_max": 0.1,
+   "basis": {
+    "type": "heuristic",
+    "source": "Workday data quality practice; EU reporting needs gender and category for every worker"
+   },
+   "why_it_matters": "Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.",
+   "fix_hint": "Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews."
+  }
  ]
 }

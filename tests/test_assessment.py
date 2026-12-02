@@ -27,6 +27,7 @@ def test_pack_is_well_formed():
         assert c["output_level"] in engine.LEVELS
         assert c["basis"]["type"] in ("benchmark", "regulation", "heuristic") and c["basis"]["source"]
         assert c["green_max"] <= c["amber_max"]
+        assert len(c.get("why_it_matters", "")) > 40 and len(c.get("fix_hint", "")) > 20  # every finding says why and what to do
         assert ("builtin" in c) != ("metric_sql" in c)
         if "builtin" in c:
             assert c["builtin"] in engine.BUILTINS
@@ -172,3 +173,17 @@ def test_secondary_suppression_hides_a_lone_suppressed_person():
 def test_gap_direction_is_reported():
     r = _run()["ASM-PE-01"]
     assert r["signed_metric"] is not None and abs(r["signed_metric"]) == r["metric"]
+
+
+def test_reports_lead_with_insights_and_leak_nothing():
+    import report, report_html
+    rows = synthetic.build()[0]
+    res = engine.run_pack(PACK, rows, "2026-12-01", "s")
+    md, page = report.render(res), report_html.render(res)
+    assert md.index("## Key insights") < md.index("## Scorecard")
+    assert "Why it matters" in page and "What to do" in page and "<svg" in page
+    for r in res["results"]:
+        if r["status"] in ("red", "amber"):
+            assert r["why_it_matters"] in md
+    ids = {r["id"] for r in rows}
+    assert not any(i in md or i in page for i in ids)

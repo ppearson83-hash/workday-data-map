@@ -6,7 +6,8 @@ First slice of the "consultant in a box" (backlog ASM-001, ASM-002, ASM-019, par
 
 ```sh
 python3 assessment/engine.py assessment/packs/people.json extract.tsv 2026-12-01 > results.json
-python3 assessment/report.py results.json assessment/packs/people.json > report.md
+python3 assessment/report.py results.json > report.md          # insights first, then each check
+python3 assessment/report_html.py results.json > report.html  # same, with charts (self-contained page)
 python3 -m pytest tests/test_assessment.py     # seeded synthetic tenant, privacy rules
 ```
 
@@ -15,6 +16,10 @@ Stdlib only (SQLite in memory). Keep real extracts and results out of this repo 
 ## Extract schema
 
 One row per worker, tab separated: `id manager org mlevel profile family is_manager grade grade_profile compa_ratio penetration base_pay fte gender hire_date location rating`. `base_pay_usd` is accepted as `base_pay`. The engine derives `span`, `layer`, `top`, `female` and `pay_fte`. On a Workday tenant the fields come from the WQL data source `allWorkers` (see the Workday field aliases in LESSONS.md).
+
+## Every finding explains itself
+
+Each check carries `why_it_matters` (business impact) and `fix_hint` (what to do); the tests fail if either is missing. Both reports open with the key insights (reds first), then a scorecard by area, then a card per check with a gauge of the metric against its green and amber thresholds. `sample/` holds both reports for the synthetic tenant.
 
 ## Packs
 
