@@ -221,6 +221,7 @@ create table journal (
   journal_source text not null,  -- manual, supplier_invoice, settlement, depreciation, allocation, revaluation, ...
   source_document_id uuid references document, accounting_date date not null, memo text,
   reverses_journal_id uuid unique references journal,  -- a correction is a reversing journal; each journal is reversed at most once
+  intercompany_group_id uuid,   -- FIN-015 reserve: the journals of one intercompany transaction share this id (one per company)
   posted_at timestamptz not null default now(), posted_by uuid,
   posted_by_type text not null check (posted_by_type in ('human','agent','integration','system')),  -- no default: say who
   idempotency_key text,         -- FIN-006: '<source kind>:<source id>:v<n>'; a retry with the same key posts nothing new
@@ -231,6 +232,8 @@ create table journal_line (
   id uuid primary key default gen_random_uuid(), journal_id uuid not null references journal, ledger_account_id uuid not null references ledger_account,
   debit numeric(20,4) not null default 0, credit numeric(20,4) not null default 0, currency char(3) not null references currency,
   txn_amount numeric(20,4), base_amount numeric(20,4) not null, dimensions jsonb not null default '{}',  -- denormalised copy for fast reporting
+  company_id uuid references company,               -- FIN-015: set from the journal by trigger; a line never names another company
+  intercompany_company_id uuid references company,  -- FIN-015 reserve: the other company of an intercompany line (Workday: intercompany_affiliate)
   check (debit >= 0 and credit >= 0 and (debit = 0 or credit = 0) and debit + credit > 0),
   check (debit <> 'NaN' and credit <> 'NaN' and txn_amount <> 'NaN'));  -- NaN = NaN is true in Postgres, so the check above lets it through
 
@@ -298,6 +301,14 @@ declare a ledger_account; d date;
 begin
   select * into a from ledger_account where id = new.ledger_account_id;
   select accounting_date into d from journal where id = new.journal_id;
+  -- FIN-015: every line carries its journal's company, and an intercompany partner is always a different company.
+  if new.company_id is not null and new.company_id <> (select company_id from journal where id = new.journal_id) then
+    raise exception 'journal line company must be its journal''s company' using errcode = 'check_violation';
+  end if;
+  new.company_id := (select company_id from journal where id = new.journal_id);
+  if new.intercompany_company_id = new.company_id then
+    raise exception 'an intercompany partner must be a different company' using errcode = 'check_violation';
+  end if;
   if not a.is_posting then
     raise exception 'ledger account % is a summary account: post to one of its posting accounts', a.code using errcode = 'check_violation';
   end if;
