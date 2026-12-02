@@ -778,28 +778,6 @@
       "blocks_count": 2
     },
     {
-      "key": "assessment#2",
-      "area": "assessment",
-      "short": "Assessment: own product or front door",
-      "question": "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
-      "default": "Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Splitting it out later is packaging, not code.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "ASM-010"
-      ],
-      "blocks": [
-        "ASM-010",
-        "ASM-014"
-      ],
-      "blocks_count": 2
-    },
-    {
       "key": "finance#3",
       "area": "finance",
       "short": "Events that end free hosting, and the paid plan",
@@ -934,6 +912,23 @@
       "default": "Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.",
       "take_by": "2026-12-02",
       "reverse": "Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "assessment#2",
+      "area": "assessment",
+      "short": "Assessment: own product or front door",
+      "question": "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
+      "default": "Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Splitting it out later is packaging, not code.",
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "standing approval",

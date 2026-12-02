@@ -128,7 +128,7 @@ function render(){
   const ml=document.getElementById("modList");ml.replaceChildren();
   (D.modules||[]).forEach(m=>{const r=el("div","pr");r.style.gridTemplateColumns="minmax(0,1fr) auto";const act=m.queue.filter(q=>q.status!=="proposed"),nx=m.queue.find(q=>q.status==="proposed"&&q.ready);
     const t=el("span","t");t.append(el("b",null,m.name+" "));t.append(act.length?"Building "+act.map(q=>q.id).join(", ")+". ":"Nothing building. ");t.append(nx?"Next: "+nx.id+" "+nx.title:"Next: nothing ready");
-    t.title="Owns "+m.owns.join(", ");r.append(t,el("span","pill",m.done+" of "+m.total+" done"));ml.append(r)});
+    t.title="Owns "+m.owns.join(", ");if(/^https:\/\//.test(m.link||"")){const a=el("a",null,m.link_label||"Design");a.href=m.link;a.target="_blank";a.rel="noopener";t.append(" ",a)}r.append(t,el("span","pill",m.done+" of "+m.total+" done"));ml.append(r)});
   document.getElementById("modsec").hidden=!ml.children.length;
   const pl=document.getElementById("prList");pl.replaceChildren();
   (D.open_prs||[]).forEach(p=>{const r=el("div","pr");const a=el("a",null,"#"+p.number);if(/^https:\/\//.test(p.link||"")){a.href=p.link;a.target="_blank";a.rel="noopener"}
