@@ -1,0 +1,352 @@
+{
+ "synthetic": true,
+ "captured_at": "2030-01-15T09:00:00Z",
+ "note": "Made-up data shaped like the raw WQL results. No real person, account or client.",
+ "allAgentDefinitions": {
+  "rows": [
+   {
+    "agent": {
+     "descriptor": "Self-Service Agent",
+     "id": "x"
+    },
+    "builtBy": {
+     "descriptor": "Workday",
+     "id": "x"
+    },
+    "registered": true,
+    "createdMoment": "2029-03-01T00:00:00Z",
+    "skill": [
+     {
+      "descriptor": "Guide",
+      "id": "x"
+     },
+     {
+      "descriptor": "Policy Intelligence",
+      "id": "x"
+     },
+     {
+      "descriptor": "ESS - Payroll - Base",
+      "id": "x"
+     }
+    ]
+   },
+   {
+    "agent": {
+     "descriptor": "Payroll Agent",
+     "id": "x"
+    },
+    "builtBy": {
+     "descriptor": "Workday",
+     "id": "x"
+    },
+    "registered": true,
+    "createdMoment": "2029-04-01T00:00:00Z",
+    "skill": [
+     {
+      "descriptor": "Payroll Data Insights",
+      "id": "x"
+     },
+     {
+      "descriptor": "Minimum Wage Rate Analysis",
+      "id": "x"
+     }
+    ]
+   },
+   {
+    "agent": {
+     "descriptor": "Recruiting Agent",
+     "id": "x"
+    },
+    "builtBy": {
+     "descriptor": "Workday",
+     "id": "x"
+    },
+    "registered": false,
+    "createdMoment": "2029-05-01T00:00:00Z",
+    "skill": [
+     {
+      "descriptor": "Hiring Insights",
+      "id": "x"
+     }
+    ]
+   }
+  ]
+ },
+ "allAgentRegistrations": {
+  "rows": [
+   {
+    "agent": {
+     "descriptor": "Self-Service Agent",
+     "id": "x"
+    },
+    "agentStatus": "Active",
+    "agentActive": true,
+    "registrationDate": "2029-06-01",
+    "lastActivationDate": "2029-06-01",
+    "skillConfiguration": [
+     {
+      "descriptor": "Self-Service Agent (aaaa) - Guide (Enabled)",
+      "id": "x"
+     },
+     {
+      "descriptor": "Self-Service Agent (aaaa) - Policy Intelligence (Enabled)",
+      "id": "x"
+     },
+     {
+      "descriptor": "Self-Service Agent (aaaa) - ESS - Payroll - Base (Disabled)",
+      "id": "x"
+     }
+    ]
+   },
+   {
+    "agent": {
+     "descriptor": "Payroll Agent",
+     "id": "x"
+    },
+    "agentStatus": "Inactive",
+    "agentActive": false,
+    "registrationDate": "2029-07-01",
+    "lastActivationDate": "2029-07-01",
+    "skillConfiguration": [
+     {
+      "descriptor": "Payroll Agent (bbbb) - Payroll Data Insights (Enabled)",
+      "id": "x"
+     }
+    ]
+   }
+  ]
+ },
+ "allAdoptionItems": {
+  "rows": [
+   {
+    "adoptionItemName": "Example AI Feature",
+    "adoptionItemStatus": {
+     "descriptor": "On Roadmap",
+     "id": "x"
+    },
+    "adoptionItemTiedToWorkdayRelease": {
+     "descriptor": "Example Release",
+     "id": "x"
+    }
+   }
+  ]
+ },
+ "oAuth20RefreshTokenDataSource": {
+  "rows": [
+   {
+    "oAuth20RefreshToken": {
+     "descriptor": "Refresh Token belonging to candidate-001 for Recruiting System Internal Client",
+     "id": "x"
+    },
+    "createdMoment": "2029-01-01T00:00:00Z",
+    "non_ExpiringRefreshToken": true
+   },
+   {
+    "oAuth20RefreshToken": {
+     "descriptor": "Refresh Token belonging to adoe / Alex Doe for Example Copilot Connector",
+     "id": "x"
+    },
+    "createdMoment": "2030-01-10T08:00:00Z",
+    "non_ExpiringRefreshToken": false,
+    "refreshTokenExpirationTime": "2030-02-09T08:00:00Z"
+   },
+   {
+    "oAuth20RefreshToken": {
+     "descriptor": "Refresh Token belonging to bsmith / Bo Smith for Example Copilot Connector",
+     "id": "x"
+    },
+    "createdMoment": "2030-01-11T08:00:00Z",
+    "non_ExpiringRefreshToken": false,
+    "refreshTokenExpirationTime": "2030-02-10T08:00:00Z"
+   },
+   {
+    "oAuth20RefreshToken": {
+     "descriptor": "Refresh Token belonging to cfin / Casey Finch for Example Nightly Script",
+     "id": "x"
+    },
+    "createdMoment": "2030-01-05T02:00:00Z",
+    "non_ExpiringRefreshToken": true
+   }
+  ]
+ },
+ "allSystemAccountSignons": {
+  "rows": [
+   {
+    "sign_OnTime": "2030-01-14T08:59:00Z",
+    "systemAccount1": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "SAML",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "UI",
+     "id": "x"
+    },
+    "failedSignOn": true,
+    "deviceType": {
+     "descriptor": "Desktop",
+     "id": "x"
+    }
+   },
+   {
+    "sign_OnTime": "2030-01-14T09:00:00Z",
+    "systemAccount1": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "SAML",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "UI",
+     "id": "x"
+    },
+    "failedSignOn": false,
+    "deviceType": {
+     "descriptor": "Desktop",
+     "id": "x"
+    }
+   },
+   {
+    "sign_OnTime": "2030-01-14T09:05:00Z",
+    "systemAccount1": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "OAuth 2.0",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "Internal",
+     "id": "x"
+    },
+    "failedSignOn": false
+   },
+   {
+    "sign_OnTime": "2030-01-15T07:30:00Z",
+    "systemAccount1": {
+     "descriptor": "adoe / Alex Doe",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "OAuth 2.0",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "Web Services",
+     "id": "x"
+    },
+    "failedSignOn": false
+   },
+   {
+    "sign_OnTime": "2030-01-14T10:00:00Z",
+    "systemAccount1": {
+     "descriptor": "bsmith / Bo Smith",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "SAML",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "UI",
+     "id": "x"
+    },
+    "failedSignOn": false,
+    "deviceType": {
+     "descriptor": "Desktop",
+     "id": "x"
+    }
+   },
+   {
+    "sign_OnTime": "2030-01-15T02:00:00Z",
+    "systemAccount1": {
+     "descriptor": "cfin / Casey Finch",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "OAuth 2.0",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "Internal",
+     "id": "x"
+    },
+    "failedSignOn": false
+   },
+   {
+    "sign_OnTime": "2030-01-15T03:00:00Z",
+    "systemAccount1": {
+     "descriptor": "ISU Example Payroll Extract",
+     "id": "x"
+    },
+    "authenticationType": {
+     "descriptor": "Trusted",
+     "id": "x"
+    },
+    "requestOriginator": {
+     "descriptor": "Internal",
+     "id": "x"
+    },
+    "failedSignOn": false
+   }
+  ]
+ },
+ "businessProcessTransactions": {
+  "rows": [
+   {
+    "businessProcessType": {
+     "descriptor": "Request Time Off",
+     "id": "x"
+    },
+    "initiator": {
+     "descriptor": "Alex Doe",
+     "id": "x"
+    },
+    "initiatingPerson": {
+     "descriptor": "Alex Doe",
+     "id": "x"
+    },
+    "dateAndTimeInitiated": "2030-01-14T09:10:00Z"
+   },
+   {
+    "businessProcessType": {
+     "descriptor": "Change Contact Information",
+     "id": "x"
+    },
+    "initiatingPerson": {
+     "descriptor": "Alex Doe",
+     "id": "x"
+    },
+    "initiatingAgent": {
+     "descriptor": "Self-Service Agent",
+     "id": "x"
+    },
+    "dateAndTimeInitiated": "2030-01-15T07:31:00Z"
+   },
+   {
+    "businessProcessType": {
+     "descriptor": "Expense Report",
+     "id": "x"
+    },
+    "initiatingPerson": {
+     "descriptor": "Bo Smith",
+     "id": "x"
+    },
+    "initiatedOnBehalfOf": {
+     "descriptor": "Alex Doe",
+     "id": "x"
+    },
+    "dateAndTimeInitiated": "2030-01-14T11:00:00Z"
+   }
+  ]
+ },
+ "blocked": {
+  "userActivity": "Example: needs the User Activity Logging domain"
+ }
+}

@@ -147,5 +147,15 @@
    "INT-025",
    "INT-026"
   ]
+ },
+ {
+  "key": "agents-activity",
+  "name": "Agents and activity",
+  "owns": [
+   "activity/"
+  ],
+  "areas": [
+   "agents-activity"
+  ]
  }
 ]

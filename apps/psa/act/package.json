@@ -1,0 +1,12 @@
+{
+  "name": "workday-data-map-psa-act",
+  "private": true,
+  "type": "module",
+  "description": "PSA act commands (PSA-002 log_time and submit_timesheet) on the AI-002 write contract, with their conformance run and free-text fixture.",
+  "scripts": {
+    "test": "node --test test/psa_act.test.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  }
+}
