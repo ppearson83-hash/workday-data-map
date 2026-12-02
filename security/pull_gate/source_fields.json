@@ -1,0 +1,11 @@
+{
+ "about": "SEC-043: fields a Workday data source returns that the map's catalog (data/columns.parquet) does not hold, added to the read plan of the checks named here. Each one was decided by the security module: its table must already be in the catalog, it names the domains that secure it (never the whole table's, which would widen the grant), and the staff notice lists it under the organisation (personal false) with its label. A field about a person never goes here. Field names only: no tenant value belongs in this file.",
+ "fields": [
+  {"field": "event_record.awaiting_roles", "label": "Awaiting Roles", "checks": ["BP-02"], "personal": false,
+   "domains": ["Public Reporting Items"],
+   "domains_basis": "assumed: every other event_record field the catalog holds (step, step type, status, the dates) is secured by Public Reporting Items. The catalog does not hold this one, so the first gated read confirms it: if the field comes back empty or absent, the shaper falls back to the step type and the run says so. A wrong guess can only narrow the read, never widen the grant.",
+   "source": "wql:businessProcessSteps (awaitingRoles)",
+   "why": "the names of the roles or security groups a step is waiting on: configuration, not who holds them. The shaper maps each label to a fixed code (step_roles) and writes 'other' for any it does not match, so no raw label reaches a table, the run file or a log. awaitingPersons, assignedToWorker and completedBy stay out of every gated pull.",
+   "decided": "SEC-043, 2026-12-02"}
+ ]
+}

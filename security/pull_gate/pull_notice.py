@@ -58,6 +58,7 @@ def field_labels(fields, data=planmod.DATA):
     rows = duckdb.connect().execute(
         f"select table_name || '.' || column_name, field from read_parquet('{data / 'columns.parquet'}')").fetchall()
     labels = dict(rows)
+    labels.update({e['field']: e['label'] for e in planmod.load_source_fields() if e.get('label')})   # SEC-043
     return {f: labels.get(f) or f.split('.', 1)[1].replace('_', ' ') for f in fields}
 
 

@@ -193,7 +193,7 @@ def closes_pages(workers):
 
 
 GATED = ('workdayID', 'dateAndTimeInitiated', 'dateAndTimeCompleted', 'transactionStatus')
-STEP_GATED = ['workdayID', 'createdOn', 'completedOn', 'status', 'step', 'stepType', 'businessProcessName']
+STEP_GATED = ['workdayID', 'createdOn', 'completedOn', 'status', 'step', 'stepType', 'businessProcessName', 'awaitingRoles']
 
 
 def gated(rows):
@@ -285,16 +285,19 @@ def test_a_gated_read_selects_only_fields_the_plan_names(workers):
     pf = set(cx.planmod.build_plan(['BP-02'])['fields'])
     assert {'event_record.step', 'event_record.created_on', 'event_record.completed_on', 'event_record.status'} <= pf
     q = evx.query(sm, pf, TODAY)
-    assert q == ('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName FROM businessProcessSteps('
+    assert q == ('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles FROM businessProcessSteps('
                  'eventRecordStartMoment = "2026-09-02T00:00:00Z", eventRecordEndMoment = "2026-12-02T00:00:00Z") '
                  'WHERE createdOn >= "2026-09-02"')
-    assert 'dateAndTimeInitiated' not in json.dumps(sm) and 'awaiting' not in q and 'businessProcessTransaction' not in q
+    assert 'dateAndTimeInitiated' not in json.dumps(sm) and 'businessProcessTransaction' not in q
+    # SEC-043: the awaiting roles are read, never a person field
+    assert 'awaitingRoles' in q and not any(f in q for f in ('awaitingPersons', 'assignedToWorker', 'completedBy'))
     st = evx.scope(sm, pf, TODAY)
     assert st[0] == ('Workday data source businessProcessSteps: one row per business process event record (a step) of every '
                      'business process type, not performance reviews only.')
     assert st[1].startswith('Fields selected, and no others: workdayID (the row key') and st[1].endswith(
-        'createdOn, completedOn, status, step, stepType, businessProcessName.')
-    assert st[2:] == ['Filtered on createdOn (not selected): rows on or after 2026-09-02 only.',
+        'createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles.')
+    assert st[2] == sm['fields']['awaiting_roles']['notice'] and 'not who holds them' in st[2]
+    assert st[3:] == ['Filtered on createdOn (not selected): rows on or after 2026-09-02 only.',
                       'Prompted with eventRecordStartMoment and eventRecordEndMoment (not selected): records last updated from '
                       '2026-09-02 to the day of the read only.']
     assert evx.outside_plan(sm, set()) == ['created', 'status']
@@ -477,13 +480,19 @@ def test_event_records_become_step_rows_and_bp_02_gets_its_figure(step_pages, wo
 
 
 def test_step_rows_say_what_they_could_not_read(step_pages, workers):
-    # a gated pull reads no person, role or transaction: every step is still a row, nobody is keyed, the type decides the owner
+    # a gated pull reads no person or transaction: every step is still a row and nobody is keyed. Since SEC-043 it
+    # reads the awaiting roles, so the owner is the same fixed code a full read gives
     gated_rows = [{k: v for k, v in r.items() if k in STEP_GATED} for r in step_pages]
     tables, observed = evx.shape({'bp_step': gated_rows}, PRIMARY, SALT)
     rows, o = tables['bp_step'], observed['bp_step']
     assert (o['step_gap'], o['approver_read']) == (None, False)
     assert {r['approver'] for r in rows} == {None}
-    assert {r['waiting_on'] for r in rows} == {'other'}
+    full_rows = evx.shape({'bp_step': step_pages}, PRIMARY, SALT)[0]['bp_step']
+    assert [r['waiting_on'] for r in rows] == [r['waiting_on'] for r in full_rows]
+    # without the roles the step type decides, as before
+    no_roles = evx.shape({'bp_step': [{k: v for k, v in r.items() if k != 'awaitingRoles'} for r in gated_rows]},
+                         PRIMARY, SALT)[0]['bp_step']
+    assert {r['waiting_on'] for r in no_roles} == {'other'}
     assert len({r['instance'] for r in rows}) == len(rows), 'no transaction read: each record is its own instance'
     res = _run(tables, workers, observed)
     full = _run(*[x for x in [evx.shape({'bp_step': step_pages}, PRIMARY, SALT)[0]]], workers)[evx.BP02]
@@ -521,6 +530,11 @@ def test_step_rows_say_what_they_could_not_read(step_pages, workers):
                         (['Employee As Self'], 'employee'), (['Recruiter'], 'other'), ([], 'other')):
         assert one(awaitingRoles=[label(x) for x in roles])[0]['waiting_on'] == want, roles
     assert one(stepType=label('Approval by Manager'))[0]['waiting_on'] == 'manager'
+    # SEC-043: a role that was read but matches no word is 'other', even when the step type would match; the raw
+    # label (here an org and a person's name) reaches no field of the row
+    raw = 'Northwind EMEA Close Committee (Jo Bloggs)'
+    row = one(awaitingRoles=[label(raw)], stepType=label('Approval by Manager'))[0]
+    assert row['waiting_on'] == 'other' and not any(w in json.dumps(row) for w in ('Northwind', 'Close Committee', 'Bloggs'))
     assert one(step=label('Finance step b - Approval'))[0]['waiting_on'] == 'other', 'the step label names a definition, not a role'
     # several awaiting people get no key (n counts people, never sets); the order of the fields is awaiting, assigned, completed by
     a = one(awaitingPersons=[person('W0001'), person('W0002')], completedBy=person('W0009'))[0]['approver']
@@ -935,8 +949,12 @@ def test_an_event_request_runs_through_the_gate_with_one_read_only_get(tmp_path,
         assert 'business process event record (a step) of every business process type' in notice and 'workdayID (the row key' in notice
         assert 'Filtered on createdOn (not selected): rows on or after 2026-09-02 only.' in notice
         assert 'Prompted with eventRecordStartMoment and eventRecordEndMoment (not selected)' in notice
+        # SEC-043: the notice names the role field, as organisation data, and says it is not who holds the role
+        assert 'The names of the roles or security groups a step is waiting on (awaitingRoles), not who holds them.' in notice
+        org = notice.split('## What is read about the organisation', 1)[1].split('##', 1)[0]
+        assert 'Awaiting Roles (`event_record.awaiting_roles`)' in org
         q = [parse_qs(urlparse(u).query)['query'][0] for meth, u in tr.requests if meth == 'GET'][0]
-        assert q.startswith('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName FROM businessProcessSteps(')
+        assert q.startswith('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles FROM businessProcessSteps(')
         # step-level rows give BP-02 its figure; the share of instances reworked needs the transaction source
         assert res[evx.BP02]['status'] in ('green', 'amber', 'red') and evx.STEP_NOTE in res[evx.BP02]['note']
         assert evx.NO_APPROVER_NOTE in res[evx.BP02]['note'] and evx.WINDOW_NOTE in res[evx.BP02]['note']
