@@ -1195,7 +1195,7 @@
    "id": "SEC-036",
    "title": "Purge the raw Workday exports from git history at a quiet time",
    "type": "build",
-   "problem": "After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo.",
+   "problem": "After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo. Separately, Workday rate-card figures were briefly pushed on the usage module's branch (pull request 189); they were rewritten out, but the old commits are still reachable by id.",
    "outcome": "The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.",
    "personas": [
     "ciso",
@@ -1210,12 +1210,13 @@
     "No commit reachable from main or any remaining branch contains workday_core_catalog.xlsx or workday_api_operations.csv, and old branches that held them are deleted",
     "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
     "Every active thread has re-cloned or reset to the new main, and CI is green on it",
-    "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views"
+    "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
    ],
    "depends_on": [
     "SEC-035"
    ],
-   "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC",
+   "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed"
   }
  ]
