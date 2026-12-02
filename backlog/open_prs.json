@@ -66,27 +66,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 221,
-  "title": "USE-010: is this agent worth it (credits against time saved)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/221"
- },
- {
-  "number": 222,
-  "title": "Fabric deploy: preflight checks workspace capacity",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/222"
- },
- {
-  "number": 223,
-  "title": "Architecture: update the Tenant Build entry (jobs package, SEC-032 workflows)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/223"
- },
- {
   "number": 224,
   "title": "Architecture: agents and activity reads the daily snapshots",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/224"
+ },
+ {
+  "number": 225,
+  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
+ },
+ {
+  "number": 226,
+  "title": "Architecture: Fabric module lists its workflow",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
  }
 ]
