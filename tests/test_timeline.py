@@ -1,0 +1,120 @@
+"""TH-024: daily tenant snapshot, sealing, change ledger and timeline. Synthetic data only."""
+import datetime as dt, gzip, json, os, re, subprocess, sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "timeline"))
+import tl_synthetic as synthetic  # noqa: E402
+import tl  # noqa: E402
+
+DAILY = json.loads((ROOT / "timeline/requests/daily.json").read_text())
+WF = (ROOT / ".github/workflows/tenant-daily.yml").read_text()
+
+
+def test_prepare_fills_the_window():
+    r = tl.prepare(DAILY, dt.datetime(2026, 12, 2, 5, 17, tzinfo=dt.timezone.utc))
+    assert r["window"] == {"since": "2026-12-01T03:17:00Z", "until": "2026-12-02T05:17:00Z"}
+    text = json.dumps(r["items"])
+    assert "{since" not in text and "{until}" not in text
+    assert '2026-12-01T03:17:00Z' in next(i["query"] for i in r["items"] if i["name"] == "sign_ons")
+
+
+def test_every_daily_source_is_classified():
+    names = [i["name"] for i in DAILY["items"]]
+    assert len(names) == len(set(names))
+    for i in DAILY["items"]:
+        assert i["mode"] in ("full", "hashed", "events"), i["name"]
+        assert i["domain"] and i["feeds"], i["name"]
+        assert ("source" in i) != ("query" in i), i["name"]
+    people = [i for i in DAILY["items"] if i["domain"] == "people"]
+    assert people and all(i["mode"] == "hashed" for i in people)
+
+
+def test_minimise_hashes_personal_fields_and_drops_unkept():
+    row = {"workdayID": "w1", "legalName": "A Person", "email_Primary": "a@b.c", "location": "Site", "salary": 1}
+    full = tl.minimise(row, {"mode": "full"})
+    assert full["legalName"].startswith("h:") and full["email_Primary"].startswith("h:") and full["salary"].startswith("h:")
+    assert full["location"] == "Site"
+    hashed = tl.minimise(row, {"mode": "hashed", "keep": ["(?i)location"]})
+    assert set(hashed) == {"workdayID", "location", "_row"}
+    assert tl.minimise({**row, "legalName": "B"}, {"mode": "hashed"})["_row"] != hashed["_row"]
+
+
+def test_reduce_merges_column_chunks(tmp_path):
+    bulk = tmp_path / "raw"; bulk.mkdir()
+    parts = []
+    for n, rows in enumerate([[{"workdayID": "a", "x": 1}, {"workdayID": "b", "x": 2}], [{"workdayID": "a", "y": 3}]]):
+        blob = "".join(json.dumps(r) + "\n" for r in rows).encode()
+        with gzip.open(bulk / f"s.{n}.jsonl.gz", "wb") as g:
+            g.write(blob)
+        parts.append({"file": f"s.{n}.jsonl.gz", "row_count": len(rows)})
+    (bulk / "manifest.json").write_text(json.dumps({"items": [{"name": "s", "status": "ok", "parts": parts},
+                                                              {"name": "bad", "status": "error", "error": "HTTP 500"}]}))
+    m = tl.reduce({"items": [{"name": "s", "domain": "security", "mode": "full"}]}, bulk, tmp_path / "snap")
+    assert m["items"][0]["rows"] == 2 and m["items"][1]["status"] == "error"
+    assert tl.load(tmp_path / "snap", m["items"][0])["a"] == {"workdayID": "a", "x": 1, "y": 3}
+    tl.verify(tmp_path / "snap")
+
+
+def test_ledger_and_timeline(tmp_path):
+    t = synthetic.build(tmp_path, days=7)
+    assert len(t["snapshots"]) == 7 and len(t["pairs"]) == 6
+    lines = [json.loads(l) for f in sorted((tmp_path / "daily/ledger").iterdir()) for l in f.read_text().splitlines()]
+    pol = [l for l in lines if l["source"] == "domain_security_policies"]
+    assert [(l["op"], l["key"], l["fields"][0]["field"]) for l in pol] == [("changed", "dp2", "viewAccess")]
+    assert any(l["op"] == "added" and l["source"] == "all_security_groups" for l in lines)
+    assert any(l["op"] == "schema" and l["added_fields"] == ["newReleaseField"] for l in lines)
+    assert not any(l["source"] == "agent_registrations" and l["op"] == "changed" for l in lines)  # volatile field only
+    events = [l for l in lines if l["op"] == "event"]
+    assert events and len({l["key"] for l in events}) == len(events)
+    people = [l for l in lines if l["source"] == "all_active_employees"]
+    assert all(l["label"] == l["key"] for l in people)
+    assert "Person" not in json.dumps(lines)  # names never reach the ledger
+    # idempotent: a second diff rewrites nothing
+    before = {f.name: f.stat().st_mtime_ns for f in (tmp_path / "daily/ledger").iterdir()}
+    tl.diff_store(tmp_path)
+    assert before == {f.name: f.stat().st_mtime_ns for f in (tmp_path / "daily/ledger").iterdir()}
+
+
+def test_failed_source_is_not_compared(tmp_path):
+    synthetic.build(tmp_path, days=2)
+    last = tl.snapshots(tmp_path)[-1]
+    m = json.loads((last / "manifest.json").read_text())
+    m["items"][0].update(status="error"); m["items"][0].pop("file")
+    (last / "manifest.json").write_text(json.dumps(m))
+    for f in (tmp_path / "daily/ledger").iterdir():
+        f.unlink()
+    t = tl.diff_store(tmp_path)
+    assert t["pairs"][0]["counts"]["security"]["all_security_groups"] == {"not_compared": 1}
+
+
+@pytest.mark.skipif(subprocess.run(["which", "openssl"], capture_output=True).returncode, reason="needs openssl")
+def test_seal_and_unseal_round_trip(tmp_path):
+    key, cert = tmp_path / "k.pem", tmp_path / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert,
+                    "-days", "1", "-subj", "/CN=test"], check=True, capture_output=True)
+    synthetic.build(tmp_path / "store", days=1)
+    src = tl.snapshots(tmp_path / "store")[0]
+    snap = tmp_path / "snap"
+    subprocess.run(["cp", "-r", src, snap], check=True)
+    out = tmp_path / "s.cms"
+    subprocess.run([ROOT / "timeline/seal.sh", snap, out], check=True, env={**os.environ, "SEAL_CERT": str(cert)}, capture_output=True)
+    assert not snap.exists() and b"Example" not in out.read_bytes()
+    m = tl.unseal(out, key, tmp_path / "back")
+    assert m == json.loads((src / "manifest.json").read_text())
+
+
+def test_committed_recipient_is_a_certificate_only():
+    pem = (ROOT / "timeline/recipient.pem").read_text()
+    assert "BEGIN CERTIFICATE" in pem and "PRIVATE KEY" not in pem
+
+
+def test_workflows_never_upload_plain_tenant_data():
+    assert re.search(r"(?m)^on:\n  schedule:\n    - cron: .+\n  workflow_dispatch:\n", WF)
+    assert "pull_request" not in WF and "refs/heads/main" in WF
+    for wf in (WF, (ROOT / ".github/workflows/capture.yml").read_text()):
+        uploads = re.findall(r"upload-artifact@[0-9a-f]{40}.*?\n(?:.*\n)*?\s+path: (\S+)", wf)
+        assert uploads and all(p.endswith(".cms") for p in uploads), uploads
+    assert "> /dev/null" in WF  # bulk.py output stays out of the public log

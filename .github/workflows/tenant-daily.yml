@@ -1,0 +1,47 @@
+name: tenant-daily
+# TH-024: one read-only snapshot of the tenant's configuration and data every day (token + GET only, see
+# capture/bulk.py). The output is minimised (timeline/tl.py reduce), sealed to timeline/recipient.pem
+# (timeline/seal.sh) and uploaded as a short-lived artifact. The repository is public, so nothing readable
+# ever leaves the job: the log carries source names and status only, and only the private key in the private
+# store opens the artifact (python3 timeline/tl.py ingest). To snapshot more often, add cron lines below.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tenant-daily
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secrets.
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Window
+        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json
+      - name: Capture
+        env:
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+          CAPTURE_BUDGET_MIN: '45'
+        run: python3 capture/bulk.py request.json raw > /dev/null
+      - name: Reduce
+        if: always()
+        run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap
+      - name: Seal
+        if: always()
+        run: |
+          rm -rf raw
+          mkdir -p sealed && test -d snap && timeline/seal.sh snap sealed/snapshot.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: tenant-snapshot-${{ github.run_id }}
+          path: sealed/snapshot.cms
+          if-no-files-found: ignore
+          retention-days: 14

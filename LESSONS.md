@@ -322,3 +322,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `gzip.open()` has no `mtime` argument; use `gzip.GzipFile(fileobj=..., mtime=0)`. A first bulk run spent 90 minutes and lost every item to that one line at the write step, so test the write path offline with a fake client before a long run.
 - Many WQL fields need parameters ("Parms are required"), and some sources need them for every field. Record field errors and pass them as `skip_fields` on the next run instead of paying one call per field again.
 - The repo is public, so Actions artifacts are downloadable by any GitHub user while they exist: fetch each capture artifact straight away (fetch_artifact.sh deletes it), and log only names and counts. The artifact blob host (productionresultssa31.blob.core.windows.net) had to be allowed in the cloud environment.
+
+## Tenant timeline (TH-024, 2026-12-02)
+
+- A public repository makes Actions artifacts and run logs readable by any signed-in GitHub user. Anything from the tenant is sealed (timeline/seal.sh, CMS to a committed certificate) before upload, and logs carry source names and status only.
+- WQL sign-ons need the range filter: `FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = "...Z", toMoment = "...Z")`. Workday keeps sign-on history only for a limited window, so capture it every day.
+- All-field WQL reads come back in column chunks that share workdayID; merge by key before diffing or every row looks changed.
+- Record `not_compared` when a source failed on either side of a diff, so a gap never reads as "no change".

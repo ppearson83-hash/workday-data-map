@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Tenant timeline (TH-024): daily snapshots of tenant data and configuration, a change ledger, and a summary
+that every other module reads. Stdlib only, so it runs in GitHub Actions without installs.
+
+  prepare  <template.json> <out.json> [--now ISO]     fill {since} {until} {since_date} for this run's window
+  reduce   <template.json> <bulk_out> <snap_dir>      bulk.py output -> one sorted, minimised file per source
+  unseal   <sealed.cms> <key.pem> <snap_dir>          decrypt a sealed snapshot (see seal.sh) and verify it
+  ingest   <store> --key <key.pem> [--keep]           pull new tenant-daily artifacts into <store>/daily/snapshots
+  diff     <store>                                    ledger for every new pair of snapshots, then timeline.json
+
+Privacy: snapshots only ever exist in the private store (SEC-003). Inside the store they are still minimised:
+fields that look personal are replaced by a short hash, and 'hashed' sources keep only a row hash plus named
+non-personal fields, so a change is seen without keeping the values.
+"""
+from __future__ import annotations
+
+import argparse, datetime as dt, gzip, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
+from pathlib import Path
+
+SCHEMA = "wdmap-timeline/1"
+# Field aliases that hold personal data. Their values are replaced by "h:<hash>" in every mode.
+PII = re.compile(r"(?i)(^|_)(legal|preferred|first|last|middle|full|given|family)?_?name$|e_?mail|phone|address|birth|"
+                 r"national_?id|ssn|social_?security|passport|bank|iban|routing|account_?number|salary|base_?pay|"
+                 r"compensation|gender|ethnic|race|marital|disability|religio|sexual|medical|home_")
+GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time)$")
+KEY_FIELDS = ("workdayID", "id")
+
+
+def now_utc() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+
+def iso(t: dt.datetime) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def h(v) -> str:
+    return "h:" + hashlib.sha256(json.dumps(v, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- prepare
+def prepare(template: dict, now: dt.datetime) -> dict:
+    since = now - dt.timedelta(hours=template.get("window_hours", 26))
+    subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d")}
+    out = json.loads(json.dumps(template))
+    for it in out["items"]:
+        for k in ("query", "where", "filter"):
+            if k in it:
+                for a, b in subs.items():
+                    it[k] = it[k].replace(a, b)
+    out["window"] = {"since": subs["{since}"], "until": subs["{until}"]}
+    return out
+
+
+# ---------------------------------------------------------------- reduce
+def _key(row: dict):
+    for k in KEY_FIELDS:
+        if row.get(k):
+            return str(row[k])
+    return h(row)[2:]
+
+
+def minimise(row: dict, item: dict) -> dict:
+    mode = item.get("mode", "full")
+    keep = [re.compile(p) for p in item.get("keep", [])]
+    out = {}
+    for f, v in row.items():
+        if f in KEY_FIELDS:
+            out[f] = v
+        elif mode == "hashed" and not any(p.search(f) for p in keep):
+            continue
+        elif PII.search(f):
+            out[f] = h(v)
+        else:
+            out[f] = v
+    if mode == "hashed":
+        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS})
+    return out
+
+
+def reduce(template: dict, bulk: Path, snap: Path) -> dict:
+    bm = json.loads((bulk / "manifest.json").read_text())
+    by_name = {it["name"]: it for it in template["items"]}
+    snap.mkdir(parents=True, exist_ok=True)
+    items = []
+    for rec in bm["items"]:
+        item = by_name.get(rec["name"], {"mode": "full"})
+        rows: dict[str, dict] = {}
+        for p in rec.get("parts", []):  # all-field reads come back in column chunks that share workdayID
+            with gzip.open(bulk / p["file"], "rt", encoding="utf-8") as f:
+                for line in f:
+                    r = json.loads(line)
+                    rows.setdefault(_key(r), {}).update(r)
+        blob = "".join(json.dumps(minimise(rows[k], item), sort_keys=True, ensure_ascii=False) + "\n"
+                       for k in sorted(rows)).encode()
+        entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
+                 "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
+                 "volatile": item.get("volatile", [])}
+        if rec.get("status") == "ok":
+            fn = f"{rec['name']}.jsonl.gz"
+            with open(snap / fn, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as g:
+                g.write(blob)
+            entry.update(file=fn, rows=len(rows), sha256=hashlib.sha256(blob).hexdigest())
+        else:
+            entry["error"] = (rec.get("error") or "")[:300]
+        fields = bulk / f"{rec['name']}.fields.json"
+        if fields.exists():  # the data source's field list, so schema drift (a Workday release) shows too
+            entry["fields"] = sorted(f.get("alias") for f in json.loads(fields.read_text()) if f.get("alias"))
+        items.append(entry)
+    m = {"schema": SCHEMA, "captured_at": iso(now_utc()), "window": template.get("window"),
+         "read_only": bm.get("read_only"), "calls": bm.get("calls"), "items": items}
+    (snap / "manifest.json").write_text(json.dumps(m, indent=1))
+    return m
+
+
+# ---------------------------------------------------------------- unseal / verify
+def verify(snap: Path) -> dict:
+    m = json.loads((snap / "manifest.json").read_text())
+    if m.get("schema") != SCHEMA:
+        raise SystemExit(f"{snap}: not a timeline snapshot")
+    for it in m["items"]:
+        if it.get("file"):
+            blob = gzip.open(snap / it["file"]).read()
+            if hashlib.sha256(blob).hexdigest() != it["sha256"] or blob.count(b"\n") != it["rows"]:
+                raise SystemExit(f"{snap}: {it['file']} does not match its manifest")
+    return m
+
+
+def unseal(sealed: Path, key: Path, dest: Path) -> dict:
+    with tempfile.TemporaryDirectory() as tmp:
+        tar = Path(tmp) / "snap.tar"
+        subprocess.run(["openssl", "cms", "-decrypt", "-binary", "-inform", "DER", "-in", str(sealed),
+                        "-inkey", str(key), "-out", str(tar)], check=True)
+        part = dest.with_name(dest.name + ".part")
+        shutil.rmtree(part, ignore_errors=True)
+        part.mkdir(parents=True)
+        with tarfile.open(tar) as t:
+            for mem in t.getmembers():  # flat archive of regular files only
+                if not mem.isfile() or "/" in mem.name.strip("./") or mem.name.startswith(".."):
+                    raise SystemExit(f"unexpected entry in sealed snapshot: {mem.name}")
+                (part / Path(mem.name).name).write_bytes(t.extractfile(mem).read())
+        m = verify(part)
+        os.chmod(part, 0o700)
+        part.rename(dest)
+        return m
+
+
+# ---------------------------------------------------------------- ingest (GitHub artifacts -> store)
+def gh(*args, binary=False):
+    r = subprocess.run(["gh", "api", *args], check=True, capture_output=True)
+    return r.stdout if binary else json.loads(r.stdout or b"null")
+
+
+def ingest(store: Path, key: Path, repo: str, keep: bool) -> list[str]:
+    snaps = store / "daily" / "snapshots"
+    snaps.mkdir(parents=True, exist_ok=True)
+    have = {p.name.split("_run")[-1] for p in snaps.iterdir() if "_run" in p.name}
+    got = []
+    arts = gh(f"repos/{repo}/actions/artifacts?per_page=100&name=tenant-snapshot")["artifacts"]
+    for a in sorted(arts, key=lambda a: a["created_at"]):
+        run = str(a["workflow_run"]["id"])
+        if a["expired"] or run in have:
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            z = Path(tmp) / "a.zip"
+            z.write_bytes(gh(f"repos/{repo}/actions/artifacts/{a['id']}/zip", binary=True))
+            zipfile.ZipFile(z).extract("snapshot.cms", tmp)
+            stamp = a["created_at"].replace("-", "").replace(":", "")[:13]  # 20261202T0517
+            m = unseal(Path(tmp) / "snapshot.cms", key, snaps / f"{stamp}_run{run}")
+        got.append(f"{stamp}_run{run}: {sum(i['status'] == 'ok' for i in m['items'])}/{len(m['items'])} sources")
+        if not keep:
+            gh("-X", "DELETE", f"repos/{repo}/actions/artifacts/{a['id']}")
+    return got
+
+
+# ---------------------------------------------------------------- diff
+def load(snap: Path, item: dict) -> dict[str, dict]:
+    if not item.get("file"):
+        return {}
+    with gzip.open(snap / item["file"], "rt", encoding="utf-8") as f:
+        return {_key(r): r for r in map(json.loads, f)}
+
+
+def label(row: dict, item: dict | None = None) -> str:
+    if (item or {}).get("mode") == "hashed":  # people-like sources: the key only, never a descriptor
+        return _key(row)
+    for f, v in sorted(row.items()):
+        if isinstance(v, dict) and v.get("descriptor") and not PII.search(f):
+            return str(v["descriptor"])[:120]
+    return _key(row)
+
+
+def diff_items(old: dict, new: dict, item: dict) -> list[dict]:
+    vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
+    out = []
+    if item.get("mode") == "events":
+        return [{"op": "event", "key": k, "label": label(new[k], item), "row": new[k]} for k in sorted(new.keys() - old.keys())]
+    for k in sorted(new.keys() - old.keys()):
+        out.append({"op": "added", "key": k, "label": label(new[k], item)})
+    for k in sorted(old.keys() - new.keys()):
+        out.append({"op": "removed", "key": k, "label": label(old[k], item)})
+    for k in sorted(old.keys() & new.keys()):
+        a, b = old[k], new[k]
+        fields = [f for f in sorted(a.keys() | b.keys()) if a.get(f) != b.get(f) and not any(p.search(f) for p in vol)]
+        if fields:
+            out.append({"op": "changed", "key": k, "label": label(b, item),
+                        "fields": [{"field": f, "old": a.get(f), "new": b.get(f)} for f in fields]})
+    return out
+
+
+def snapshots(store: Path) -> list[Path]:
+    d = store / "daily" / "snapshots"
+    return sorted(p for p in d.iterdir() if p.is_dir() and not p.name.endswith(".part")) if d.exists() else []
+
+
+def diff_store(store: Path) -> dict:
+    snaps = snapshots(store)
+    ledger = store / "daily" / "ledger"
+    ledger.mkdir(parents=True, exist_ok=True)
+    timeline = {"schema": SCHEMA, "built_at": iso(now_utc()), "snapshots": [], "pairs": []}
+    prev_m = None
+    for i, s in enumerate(snaps):
+        m = json.loads((s / "manifest.json").read_text())
+        timeline["snapshots"].append({"id": s.name, "captured_at": m["captured_at"], "window": m.get("window"),
+                                      "sources": {it["name"]: {"status": it["status"], "rows": it.get("rows"),
+                                                               "domain": it["domain"]} for it in m["items"]}})
+        if i == 0:
+            prev_m = m; continue
+        prev = snaps[i - 1]
+        lf = ledger / f"{s.name}.jsonl"
+        if not lf.exists():
+            pm = {it["name"]: it for it in prev_m["items"]}
+            lines = []
+            for it in m["items"]:
+                p = pm.get(it["name"])
+                base = {"from": prev.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
+                if not p or p["status"] != "ok" or it["status"] != "ok":  # no comparison: say so, never guess
+                    lines.append({**base, "op": "not_compared", "why": "source missing or failed in one of the two snapshots"})
+                    continue
+                for c in diff_items(load(prev, p), load(s, it), it):
+                    lines.append({**base, **c})
+                if p.get("fields") and it.get("fields") and p["fields"] != it["fields"]:
+                    lines.append({**base, "op": "schema", "added_fields": sorted(set(it["fields"]) - set(p["fields"])),
+                                  "removed_fields": sorted(set(p["fields"]) - set(it["fields"]))})
+            tmp = lf.with_suffix(".part")
+            tmp.write_text("".join(json.dumps(x, sort_keys=True, ensure_ascii=False) + "\n" for x in lines))
+            tmp.rename(lf)
+        counts: dict = {}
+        top = []
+        for x in map(json.loads, lf.read_text().splitlines()):
+            c = counts.setdefault(x["domain"], {}).setdefault(x["source"], {})
+            c[x["op"]] = c.get(x["op"], 0) + 1
+            if x["op"] in ("added", "removed", "changed", "schema") and len(top) < 200:
+                top.append({k: x.get(k) for k in ("source", "domain", "op", "key", "label", "added_fields", "removed_fields")}
+                           | ({"fields": [f["field"] for f in x["fields"]]} if x.get("fields") else {}))
+        timeline["pairs"].append({"from": prev.name, "to": s.name, "at": m["captured_at"], "counts": counts, "changes": top})
+        prev_m = m
+    (store / "daily" / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))
+    return timeline
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--now")
+    p = sub.add_parser("reduce"); p.add_argument("template"); p.add_argument("bulk"); p.add_argument("snap")
+    p = sub.add_parser("unseal"); p.add_argument("sealed"); p.add_argument("key"); p.add_argument("dest")
+    p = sub.add_parser("ingest"); p.add_argument("store"); p.add_argument("--key", required=True)
+    p.add_argument("--repo", default=os.environ.get("REPO", "ppearson83-hash/workday-data-map")); p.add_argument("--keep", action="store_true")
+    p = sub.add_parser("diff"); p.add_argument("store")
+    a = ap.parse_args(argv)
+    if a.cmd == "prepare":
+        now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
+        Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now), indent=1))
+    elif a.cmd == "reduce":
+        m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap))
+        for it in m["items"]:  # the Actions log is public: names and status only
+            print(f"{it['name']}: {it['status']}")
+    elif a.cmd == "unseal":
+        m = unseal(Path(a.sealed), Path(a.key), Path(a.dest))
+        print(f"{a.dest}: {sum(i['status'] == 'ok' for i in m['items'])}/{len(m['items'])} sources ok")
+    elif a.cmd == "ingest":
+        for line in ingest(Path(a.store), Path(a.key), a.repo, a.keep) or ["nothing new"]:
+            print(line)
+    elif a.cmd == "diff":
+        t = diff_store(Path(a.store))
+        print(f"{len(t['snapshots'])} snapshots, {len(t['pairs'])} compared pairs")
+
+
+if __name__ == "__main__":
+    main()

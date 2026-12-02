@@ -71,7 +71,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 229,
+  "items": 237,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1919,6 +1919,57 @@
    "recommended": false
   },
   {
+   "id": "TH-025",
+   "title": "Seal every tenant artifact that leaves GitHub Actions now the repository is public",
+   "type": "build",
+   "problem": "Actions artifacts and logs on a public repository can be read by any signed-in GitHub user, and the capture and migrate workflows uploaded or printed tenant rows in the clear.",
+   "outcome": "One sealing step (timeline/seal.sh, CMS to a committed certificate) used by every workflow that touches tenant data, and a CI check that no tenant workflow uploads anything but a sealed file.",
+   "personas": [
+    "cio",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "capture.yml and tenant-daily.yml upload only .cms files (tests/test_timeline.py)",
+    "migrate.yml is checked the same way or shown to upload nothing from the tenant",
+    "The private key lives only in the private store, with a recorded rotation step"
+   ],
+   "depends_on": [],
+   "evidence": "timeline/README.md",
+   "status": "in_progress",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-030",
+   "title": "Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events)",
+   "type": "build",
+   "problem": "Workday keeps sign-on history for a limited window, so agent and user activity is lost unless it is captured every day.",
+   "outcome": "Sign-ons, OAuth refresh tokens, agent definitions and registrations are in the daily request as events or snapshots, and the agent usage work reads them from the ledger.",
+   "personas": [
+    "cio",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Sign-ons for the previous 26 hours land each day with no duplicates across runs",
+    "Business process events by initiator are added once the agent usage work verifies the filter"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "AI-017",
    "title": "Serve Finance and the contract ids from the map MCP server, built from the KB manifests",
    "type": "build",
@@ -3291,6 +3342,63 @@
     "TH-001"
    ],
    "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-024",
+   "title": "Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice)",
+   "type": "build",
+   "problem": "Every module reads the tenant once, by hand, so nobody can say what changed between two days, and the demo tenant expires on 8 December 2026 with no history kept.",
+   "outcome": "A scheduled GitHub Action reads 23 configuration, security, agent, integration, finance and people sources each day (token and GET only), minimises and seals the output, and a private ingest builds a change ledger, timeline.json and a local timeline page from the private store.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenant-daily runs on a schedule and by hand from main only, and uploads only a sealed .cms file",
+    "The Actions log holds source names and status only",
+    "Personal fields are hashed and people sources keep only a row hash plus named non-personal fields",
+    "A diff of two snapshots lists added, removed, changed (with fields), schema and not_compared rows; volatile fields are ignored",
+    "Tests run on synthetic data only"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "in_progress",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-027",
+   "title": "Show who-can-see drift: which people gained or lost access to which domains, day by day",
+   "type": "build",
+   "problem": "Security group, domain policy and membership changes are seen one by one, not as a change in who can see a given kind of data.",
+   "outcome": "From the security sources in the ledger, compute per domain the groups and (hashed) accounts that gained or lost view or modify, and show it on the timeline and through who_can_see with an as-of date.",
+   "personas": [
+    "cio",
+    "security_admin",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "who_can_see accepts an as_of date and answers from the snapshot of that day",
+    "A planted policy change in the synthetic history appears as gained and lost access for that domain"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
    "status": "proposed",
    "area": "tenant-health",
    "recommended": false
@@ -7038,6 +7146,87 @@
    "recommended": false
   },
   {
+   "id": "TH-026",
+   "title": "Trend the Tenant Health Score from the daily snapshots",
+   "type": "build",
+   "problem": "The score is computed from one capture, so it cannot show whether health is improving or why it moved.",
+   "outcome": "Replay the health packs over each daily snapshot and plot the score and each check over time, with the ledger rows that explain each move.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A score per snapshot, restated under one scoring version",
+    "Every move of 5 points or more links to the ledger rows behind it"
+   ],
+   "depends_on": [
+    "TH-024",
+    "TH-001"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-028",
+   "title": "Version business process definitions and redraw the process maps when a definition changes",
+   "type": "build",
+   "problem": "Process maps and the BP knowledge base are built from one read and go stale silently when a step, condition or approver changes.",
+   "outcome": "Ledger changes on business process definitions trigger a step-level diff and a flag on the affected L4 and L5 maps, with old and new shown side by side.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A changed definition flags its map as stale within one daily run",
+    "The diff names the step, condition or group that changed"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-029",
+   "title": "Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes",
+   "type": "build",
+   "problem": "Companies, cost centers, ledger accounts and suppliers change in Workday after the value maps and the Business Central load were built, so migrated data drifts.",
+   "outcome": "Ledger changes in finance setup open a value-map delta for the engine and a reconciliation row for the Dynamics migration, with counts per day from the snapshots.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A new cost center in the ledger shows as unmapped in the engine check",
+    "The migration reconciliation compares Workday counts per snapshot date with Business Central"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "AI-014",
    "title": "Seed a 500-person demo company that runs hire to first invoice",
    "type": "build",
@@ -8177,6 +8366,33 @@
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
    "status": "proposed",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "TH-031",
+   "title": "Raise the snapshot frequency for fast-moving sources and keep storage bounded",
+   "type": "build",
+   "problem": "Daily is enough for configuration but not for sign-ons, integration events or a busy cut-over week.",
+   "outcome": "Per-source frequency in the request file (hourly for events, daily for configuration), a retention rule (dailies for 90 days, then weekly), and snapshots stored as deltas against a weekly base.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "An hourly cron runs only the sources marked hourly",
+    "Store size for 90 days of the demo tenant stays under 1 GB"
+   ],
+   "depends_on": [
+    "TH-024"
+   ],
+   "evidence": "timeline/README.md",
+   "status": "proposed",
+   "area": "tenant-health",
    "recommended": false
   },
   {
