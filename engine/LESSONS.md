@@ -11,3 +11,8 @@
   givenName/familyName, so they stay blank and the test proves only those two differ.
 - The blueprint's worker_current view (migration 0006) is the right spine; joining assignment directly needs the
   bitemporal filters repeated everywhere.
+
+## INT-006 value maps against the tenant
+- The tenant's delivered Genders and Frequencies reports (search the name) list reference values without any API
+  access, so a value check needs only a signed-in browser.
+- Record the tenant values with the map and test them, so a later map edit can't silently drop one.

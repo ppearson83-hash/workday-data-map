@@ -77,6 +77,11 @@ fields (preferred given and family name, which the blueprint holds only as one d
 SCIM 10 of 12 fields, PAPDIS 9 of 28 (address keys, pension and payroll results are not in the blueprint yet),
 census 5 of 6. The database test needs Postgres (`PGHOST=... python -m pytest engine/tests`); CI runs one.
 
+**Value maps checked against the tenant (INT-006).** `knowledge/value_maps_verified.yaml` records the demo tenant's
+own reference values for each value map (read from its Genders and Frequencies reports) and where each one lands. A
+test fails if a map change sends any of them somewhere else. The tenant has three genders (Male, Female, Not
+declared; the last follows DEC-001). Its pay frequencies map to PAPDIS codes except Semimonthly, which has none.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
