@@ -45,22 +45,21 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
+| 1 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | in_progress | yes |
 | 2 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
 | 3 | MAP-022 Publish manager task cards generated from the map | P1 | in_progress | yes |
 | 4 | MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries | P1 | in_progress | yes |
 | 5 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
-| 6 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 8 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | proposed | waits on MAP-032 |
-| 9 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 10 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 11 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 12 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
-| 13 | MAP-031 Measure HR migration coverage column by column | P2 | proposed | yes |
+| 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 7 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | proposed | waits on MAP-032 |
+| 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 10 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
+| 11 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 12 | MAP-031 Measure HR migration coverage column by column | P2 | proposed | yes |
+| 13 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
 | 14 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
-| 15 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 16 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, HR-008 |
+| 15 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
 ## MCP and AI platform
 
@@ -74,7 +73,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 4 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | waits on PSA-004 |
 | 5 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002 |
 | 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-005 |
+| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
 | 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
 | 10 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |

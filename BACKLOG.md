@@ -272,7 +272,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence: Owner instruc
 
 ### MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** pipeline/apis.py links an operation to a table by stripping the verb and singularising the object name; about 57% map and none carry a confidence or read/write direction. Migration estimates built on this cannot be audited.
 
@@ -289,7 +289,7 @@ Personas: cio, caio. From wishes: CIO-04, CAIO-02. Depends on: MAP-002, MAP-004.
 
 ### MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement
 
-P1 · value 4 · effort M · research · status proposed
+P1 · value 4 · effort M · research · status in_progress
 
 **Problem.** The knowledge bases were built separately over the same catalog and overlap on worker, organisation, time, expense, supplier and security objects. Where they classify a table, name a BP or map a domain differently, the shared-core schema and the MCP will inherit the contradiction silently. Finance arrived after iteration 1 and is the only one with tenant-read security, so it will disagree with the inferred HR and PSA mappings.
 
