@@ -172,17 +172,28 @@ def test_with_setup_never_lowers_support_and_lifts_the_count(reports):
 
 
 def test_with_setup_rules():
-    setup = {"a": {"setup_id": "a", "evidence": "evidenced", "readable": True},
+    setup = {"a": {"setup_id": "a", "evidence": "evidenced", "readable": True, "evidence_areas": ["all"]},
              "b": {"setup_id": "b", "evidence": "documented", "readable": True},
              "n": {"setup_id": "n", "evidence": "none", "readable": False}}
     base = dict(pack="p", tables=1, columns=0, derived_from=[])
     checks = [dict(base, check_id="X1", computed="partial"), dict(base, check_id="X2", computed="not_in_map"),
               dict(base, check_id="X3", computed="not_in_map"), dict(base, check_id="X4", computed="partial"),
-              dict(base, check_id="D", computed="partial", tables=0, derived_from=["X1", "X2"])]
-    libraries.with_setup(checks, {"X1": ["a"], "X2": ["a", "b"], "X3": ["n"], "X4": ["a", "n"]}, setup)
+              dict(base, check_id="X5", computed="partial"),
+              dict(base, check_id="D", computed="partial", tables=0, derived_from=["X1", "X2"]),
+              dict(base, check_id="E", computed="partial", tables=0, derived_from=["X1", "X3"])]
+    libraries.with_setup(checks, {"X1": ["a"], "X2": ["a", "b"], "X3": ["n"], "X4": ["a", "n"], "X5": ["a", "typo"],
+                                  "E": ["b"]}, setup)
     got = {c["check_id"]: (c["with_setup"], c["setup_basis"]) for c in checks}
     assert got == {"X1": ("supported", "evidenced"), "X2": ("supported", "documented"), "X3": ("not_in_map", ""),
-                   "X4": ("partial", "evidenced"), "D": ("supported", "")}
+                   "X4": ("partial", "evidenced"), "X5": ("partial", "evidenced"), "D": ("supported", ""),
+                   "E": ("partial", "documented")}
+    assert next(c for c in checks if c["check_id"] == "X5")["setup_gaps"] == ["typo"]
+
+
+def test_finance_only_evidence_is_not_evidence_for_other_packs(reports):
+    checks = {c["check_id"]: c for c in reports["assessment"]["library"]["checks"]}
+    assert checks["SEC-03"]["setup_basis"] == "documented"      # BP security policies were read for Finance only
+    assert checks["FIN-02"]["setup_basis"] == "evidenced"      # worktags were read for Finance
 
 
 def test_unknown_setup_is_an_error(tmp_path, resolver):

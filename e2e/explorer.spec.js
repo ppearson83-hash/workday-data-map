@@ -287,7 +287,7 @@ test('ASM-008: a fix plan step can be followed in the explorer', async ({ page }
 test('ASM-006: coverage tab shows assessment checks before and after the setup layer', async ({ page }) => {
   await openExplorer(page, 'coverage');
   const panel = page.locator('#covsetup');
-  await expect(panel).toContainText(/Assessment checks supported: 32 → 54 of 62 with the setup layer/);
+  await expect(panel).toContainText(/Assessment checks supported: 32 → 53 of 62 with the setup layer/);
   await expect(panel).toContainText('Why it matters');
   await panel.locator('summary', { hasText: 'setup objects, their read paths' }).click();
   await expect(panel).toContainText('domain_security_policies');

@@ -20,13 +20,13 @@
    "stated_supported": 24,
    "stated_partial": 27,
    "stated_not_in_map": 11,
-   "with_setup_supported": 54,
-   "with_setup_partial": 4,
-   "with_setup_not_in_map": 4,
-   "setup_objects": 30,
-   "setup_evidenced": 5,
+   "with_setup_supported": 53,
+   "with_setup_partial": 6,
+   "with_setup_not_in_map": 3,
+   "setup_objects": 32,
+   "setup_evidenced": 6,
    "setup_documented": 18,
-   "setup_none": 7
+   "setup_none": 8
   },
   "checks": [
    {
@@ -487,11 +487,14 @@
     "stated": "supported",
     "computed": "partial",
     "setup_needed": [
-     "compensation_plans"
+     "compensation_plans",
+     "bonus_payments"
     ],
-    "setup_gaps": [],
+    "setup_gaps": [
+     "bonus_payments"
+    ],
     "setup_basis": "documented",
-    "with_setup": "supported"
+    "with_setup": "partial"
    },
    {
     "check_id": "PE-02",
@@ -650,7 +653,7 @@
      "bp_security_policies"
     ],
     "setup_gaps": [],
-    "setup_basis": "evidenced",
+    "setup_basis": "documented",
     "with_setup": "supported"
    },
    {
@@ -770,7 +773,7 @@
      "bp_definitions_and_steps"
     ],
     "setup_gaps": [],
-    "setup_basis": "evidenced",
+    "setup_basis": "documented",
     "with_setup": "supported"
    },
    {
@@ -979,7 +982,7 @@
      "worktags"
     ],
     "setup_gaps": [],
-    "setup_basis": "evidenced",
+    "setup_basis": "documented",
     "with_setup": "supported"
    },
    {
@@ -1218,9 +1221,11 @@
      "project_billing",
      "time_blocks"
     ],
-    "setup_gaps": [],
+    "setup_gaps": [
+     "project_billing"
+    ],
     "setup_basis": "documented",
-    "with_setup": "supported"
+    "with_setup": "partial"
    },
    {
     "check_id": "PSA-04",
@@ -1268,8 +1273,10 @@
     "setup_needed": [
      "project_billing"
     ],
-    "setup_gaps": [],
-    "setup_basis": "documented",
+    "setup_gaps": [
+     "project_billing"
+    ],
+    "setup_basis": "",
     "with_setup": "supported"
    },
    {
@@ -1395,11 +1402,9 @@
     "setup_needed": [
      "signon_usage"
     ],
-    "setup_gaps": [
-     "signon_usage"
-    ],
-    "setup_basis": "",
-    "with_setup": "not_in_map"
+    "setup_gaps": [],
+    "setup_basis": "documented",
+    "with_setup": "supported"
    },
    {
     "check_id": "PLT-06",
@@ -1502,7 +1507,8 @@
     "computed": "not_in_map",
     "setup_needed": [
      "bp_events",
-     "agent_registry"
+     "agent_registry",
+     "data_quality_results"
     ],
     "setup_gaps": [],
     "setup_basis": "documented",
@@ -1517,13 +1523,14 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
     "op_ids": 2,
     "op_ids_resolved": 2,
     "data_sources": [],
-    "read_path": "Get_Compensation_Grades returns each grade with its profiles and pay range segments; the catalog grade table has no min, mid or max.",
+    "read_path": "Get_Compensation_Grades returns each grade with its profiles and pay range segments. The catalog pay range table has minimum, maximum, spread and segment tops but no midpoint.",
     "limits": "Ranges per grade profile can differ by location; read the profile data, not only the grade."
    },
    {
@@ -1533,6 +1540,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [
@@ -1551,6 +1559,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1569,6 +1578,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "catalog",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1585,6 +1595,9 @@
     "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "Finance"
+    ],
     "tables": 3,
     "tables_resolved": 3,
     "stub_tables": [
@@ -1607,6 +1620,9 @@
     "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "Finance"
+    ],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1625,6 +1641,9 @@
     "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "Finance"
+    ],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1644,6 +1663,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1662,6 +1682,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "catalog",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1675,9 +1696,12 @@
     "setup_id": "bp_delegations",
     "name": "Business process delegations",
     "area": "Platform",
-    "evidence": "documented",
+    "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "all"
+    ],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1694,6 +1718,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1712,6 +1737,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1730,6 +1756,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1746,6 +1773,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 3,
     "tables_resolved": 3,
     "stub_tables": [
@@ -1765,6 +1793,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1783,6 +1812,9 @@
     "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "Finance"
+    ],
     "tables": 2,
     "tables_resolved": 2,
     "stub_tables": [
@@ -1804,6 +1836,9 @@
     "evidence": "evidenced",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [
+     "Finance"
+    ],
     "tables": 3,
     "tables_resolved": 3,
     "stub_tables": [
@@ -1826,6 +1861,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1842,6 +1878,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1858,6 +1895,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1874,6 +1912,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [
@@ -1894,6 +1933,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -1903,7 +1943,7 @@
      "wql:any"
     ],
     "read_path": "WQL on the time block data source.",
-    "limits": "time_block in the catalog has only quantity fields."
+    "limits": "time_block in the catalog has only quantity fields. Some Finance and PSA document sources returned a generic WQL error for the account used on 2026-12-01 (missing prompts or domain security), so test the source first."
    },
    {
     "setup_id": "configuration_audit",
@@ -1912,6 +1952,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1927,19 +1968,21 @@
     "setup_id": "signon_usage",
     "name": "Sign-ons and usage",
     "area": "Platform",
-    "evidence": "none",
-    "readable": false,
-    "source": "inferred",
+    "evidence": "documented",
+    "readable": true,
+    "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
     "op_ids": 0,
     "op_ids_resolved": 0,
     "data_sources": [
+     "wql:allSystemAccountSignons",
      "report:signon_and_usage"
     ],
-    "read_path": "Delivered sign-on and usage reports.",
-    "limits": ""
+    "read_path": "WQL allSystemAccountSignons with the workdaySystemAccountSignonsInRange filter (fromMoment, toMoment); delivered usage reports for feature adoption.",
+    "limits": "Workday keeps sign-on history only for a limited window, so capture it daily. Feature usage needs the delivered reports."
    },
    {
     "setup_id": "release_features",
@@ -1948,6 +1991,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -1967,6 +2011,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 2,
     "tables_resolved": 2,
     "stub_tables": [
@@ -1985,6 +2030,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 1,
     "tables_resolved": 1,
     "stub_tables": [],
@@ -2001,6 +2047,7 @@
     "evidence": "none",
     "readable": false,
     "source": "inferred",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -2016,9 +2063,10 @@
     "setup_id": "project_billing",
     "name": "Billing schedules, contracts and revenue recognition",
     "area": "PSA",
-    "evidence": "documented",
-    "readable": true,
-    "source": "catalog",
+    "evidence": "none",
+    "readable": false,
+    "source": "inferred",
+    "evidence_areas": [],
     "tables": 3,
     "tables_resolved": 3,
     "stub_tables": [],
@@ -2027,8 +2075,8 @@
     "data_sources": [
      "wql:any"
     ],
-    "read_path": "WQL on the customer contract, billing schedule and revenue recognition data sources; the billing read operations are not chosen yet.",
-    "limits": ""
+    "read_path": "WQL on the customer contract, billing schedule and revenue recognition data sources is the likely path, but the billing read operations are not chosen yet.",
+    "limits": "Some PSA document sources returned a generic WQL error for the account used on 2026-12-01."
    },
    {
     "setup_id": "agent_registry",
@@ -2037,6 +2085,7 @@
     "evidence": "documented",
     "readable": true,
     "source": "workday_docs",
+    "evidence_areas": [],
     "tables": 0,
     "tables_resolved": 0,
     "stub_tables": [],
@@ -2045,6 +2094,42 @@
     "data_sources": [],
     "read_path": "The agent system of record REST resource (find_asor_agent_definition).",
     "limits": ""
+   },
+   {
+    "setup_id": "bonus_payments",
+    "name": "Bonus and one-time payments per worker",
+    "area": "HR",
+    "evidence": "none",
+    "readable": false,
+    "source": "inferred",
+    "evidence_areas": [],
+    "tables": 0,
+    "tables_resolved": 0,
+    "stub_tables": [],
+    "op_ids": 0,
+    "op_ids_resolved": 0,
+    "data_sources": [
+     "report:bonus_payments"
+    ],
+    "read_path": "Payroll results or one-time payment history per worker; which field holds bonus depends on the bonus plan setup, so the path is chosen per customer.",
+    "limits": "Plan definitions (compensation_plans) do not hold what was paid."
+   },
+   {
+    "setup_id": "data_quality_results",
+    "name": "Data quality check results",
+    "area": "Platform",
+    "evidence": "documented",
+    "readable": true,
+    "source": "inferred",
+    "evidence_areas": [],
+    "tables": 0,
+    "tables_resolved": 0,
+    "stub_tables": [],
+    "op_ids": 0,
+    "op_ids_resolved": 0,
+    "data_sources": [],
+    "read_path": "The assessment engine computes them from the worker extract; they are an output of this assessment, not a Workday read.",
+    "limits": "Only as good as the extract the DQ checks ran on."
    }
   ]
  },
@@ -2249,10 +2334,10 @@
   {
    "path": "setup_objects.csv",
    "format": "csv",
-   "declared_rows": 30,
-   "actual_rows": 30,
-   "declared_lines": 31,
-   "actual_lines": 31,
+   "declared_rows": 32,
+   "actual_rows": 32,
+   "declared_lines": 33,
+   "actual_lines": 33,
    "sha256_ok": true,
    "primary_key": [
     "setup_id"
@@ -2267,10 +2352,10 @@
      "kind": "source_ref",
      "multi": true,
      "separator": " | ",
-     "rows": 30,
-     "rows_empty": 13,
-     "values": 24,
-     "distinct": 22,
+     "rows": 32,
+     "rows_empty": 14,
+     "values": 26,
+     "distinct": 24,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "unresolved_soft_rows": 0,
@@ -2287,8 +2372,8 @@
      "kind": "op_id",
      "multi": true,
      "separator": " | ",
-     "rows": 30,
-     "rows_empty": 11,
+     "rows": 32,
+     "rows_empty": 13,
      "values": 26,
      "distinct": 24,
      "format_fail_rows": 0,
@@ -2307,8 +2392,8 @@
      "kind": "table_id",
      "multi": true,
      "separator": " | ",
-     "rows": 30,
-     "rows_empty": 10,
+     "rows": 32,
+     "rows_empty": 12,
      "values": 30,
      "distinct": 26,
      "format_fail_rows": 0,

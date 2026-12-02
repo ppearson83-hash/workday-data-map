@@ -53,7 +53,7 @@ def main(data):
     so = [dict(setup_id=r['setup_id'], name=r['name'], area=r['area'], what_it_holds=r['what_it_holds'],
                tables=v(r['tables']), op_ids=v(r['op_ids']), candidate_ops=v(r['candidate_ops']),
                data_sources=v(r['data_sources']), read_path=r['read_path'], evidence=r['evidence'],
-               evidence_note=r['evidence_note'] or None, limits=r['limits'] or None,
+               evidence_areas=v(r['evidence_areas']), evidence_note=r['evidence_note'] or None, limits=r['limits'] or None,
                stub_tables=setup[r['setup_id']]['stub_tables'], used_by=used.get(r['setup_id'], []), source=r['source'])
           for r in setup_rows]
     pd.DataFrame(so).to_parquet(f'{data}/setup_objects.parquet', index=False)

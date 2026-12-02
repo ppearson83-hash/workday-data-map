@@ -77,13 +77,13 @@ Rules: supported: every table and column resolves, no stub table, nothing listed
 
 ## The setup layer (ASM-006)
 
-With the setup layer read, 54 checks are supported (up from 32), 4 partial and 4 not in map. 30 setup objects: 5 with an evidenced read path, 18 documented, 7 with no documented read path yet.
+With the setup layer read, 53 checks are supported (up from 32), 6 partial and 3 not in map. 32 setup objects: 6 with an evidenced read path, 18 documented, 8 with no documented read path yet.
 
 Rules: with the setup layer: supported when already supported or when every setup object the check needs has a read path (evidenced or documented); partial when only some do; derived checks combine the with-setup values of the checks they name.
 
 | Setup object | Area | Evidence | Tables resolved | op_ids resolved | Read path | Limits |
 |---|---|---|---|---|---|---|
-| `compensation_grade_ranges` Compensation grades, grade profiles and pay ranges | HR | documented | 1 of 1 | 2 of 2 | Get_Compensation_Grades returns each grade with its profiles and pay range segments; the catalog grade table has no min, mid or max. | Ranges per grade profile can differ by location; read the profile data, not only the grade. |
+| `compensation_grade_ranges` Compensation grades, grade profiles and pay ranges | HR | documented | 1 of 1 | 2 of 2 | Get_Compensation_Grades returns each grade with its profiles and pay range segments. The catalog pay range table has minimum, maximum, spread and segment tops but no midpoint. | Ranges per grade profile can differ by location; read the profile data, not only the grade. |
 | `compensation_plans` Compensation and bonus plans | HR | documented | 1 of 1 | 1 of 1 | Get_Compensation_Plans returns plan definitions and targets; bonus_plan in the catalog is a stub. | Plan assignments per worker come from worker data, not from the plan. |
 | `compensation_review_results` Compensation review cycle results | HR | none | 1 of 1 | 0 of 0 | A custom report on the compensation review process; no read operation in the API catalog returns cycle results. | Needs a report built in the customer system. |
 | `job_profiles` Job profiles and job families | HR | documented | 1 of 1 | 1 of 1 | Get_Job_Profiles; job_profile in the catalog has the fields. |  |
@@ -92,7 +92,7 @@ Rules: with the setup layer: supported when already supported or when every setu
 | `domain_security_policies` Security group to domain policies | Platform | evidenced | 1 of 1 | 0 of 0 | Report 'Domain Security Policy Summary' per functional area; 'View Security for Securable Item' per domain for full group lists. | The summary report shows about five groups per cell and then More (n), so its group lists are truncated: read View Security for Securable Item for each domain that matters. Group types were inferred from names, and members were not read. Only Finance functional areas were read. |
 | `security_groups` Security groups, types and members | Platform | documented | 1 of 1 | 1 of 1 | Get_User-Based_Security_Group_Assignments for user-based members; report 'Security Groups for Type' for types. | Role-based group members come from role assignments (role_assignments). |
 | `role_assignments` Role assignments | HR | documented | 1 of 1 | 1 of 1 | role_assignment in the catalog, or Get_Role_Assignments_for_Role_Assigners. |  |
-| `bp_delegations` Business process delegations | Platform | documented | 0 of 0 | 1 of 1 | Get_Business_Process_Delegations. |  |
+| `bp_delegations` Business process delegations | Platform | evidenced | 0 of 0 | 1 of 1 | Get_Business_Process_Delegations. |  |
 | `bp_events` Business process event history | Platform | documented | 1 of 1 | 2 of 2 | The REST businessProcessEvents resources (find_business_process_event and its steps), or WQL on the event data source of each process. | Event volume is large; read a dated window. |
 | `custom_reports` Custom report inventory | Platform | none | 0 of 0 | 0 of 0 | Delivered report listing all custom reports (run as a report or exposed as a web service). | No read operation in the API catalog lists report definitions. |
 | `integration_systems` Integration systems, events and users | Platform | documented | 0 of 0 | 4 of 4 | Get_Integration_Systems, Get_Integration_Events and Get_Event_Detail; Get_Integration_System_Users for the accounts. |  |
@@ -104,15 +104,17 @@ Rules: with the setup layer: supported when already supported or when every setu
 | `journals` Journals and journal sources | Finance | documented | 0 of 0 | 2 of 2 | Get_Journals and Get_Journal_Sources; journals are not in the catalog. |  |
 | `account_reconciliations` Account reconciliations | Finance | documented | 0 of 0 | 1 of 1 | Get_Account_Reconciliation_Definitions. | Reconciliation status needs the reconciliation reports. |
 | `project_costing` Project plans, budgets and costs | PSA | documented | 1 of 1 | 1 of 1 | Get_Projects for the projects; cost and budget lines from project costing reports (the catalog tables are stubs). |  |
-| `time_blocks` Time blocks | PSA | documented | 1 of 1 | 0 of 0 | WQL on the time block data source. | time_block in the catalog has only quantity fields. |
+| `time_blocks` Time blocks | PSA | documented | 1 of 1 | 0 of 0 | WQL on the time block data source. | time_block in the catalog has only quantity fields. Some Finance and PSA document sources returned a generic WQL error for the account used on 2026-12-01 (missing prompts or domain security), so test the source first. |
 | `configuration_audit` Configuration audit trail | Platform | none | 0 of 0 | 0 of 0 | Delivered audit trail reports. |  |
-| `signon_usage` Sign-ons and usage | Platform | none | 0 of 0 | 0 of 0 | Delivered sign-on and usage reports. |  |
+| `signon_usage` Sign-ons and usage | Platform | documented | 0 of 0 | 0 of 0 | WQL allSystemAccountSignons with the workdaySystemAccountSignonsInRange filter (fromMoment, toMoment); delivered usage reports for feature adoption. | Workday keeps sign-on history only for a limited window, so capture it daily. Feature usage needs the delivered reports. |
 | `release_features` Feature releases against setup | Platform | none | 0 of 0 | 0 of 0 | Workday release notes compared with the setup reports. |  |
 | `skills_on_profiles` Skills and their link to job profiles | HR | documented | 2 of 2 | 1 of 1 | Get_Job_Profiles returns the profile with its required skills; the catalog skill table is a stub. | Worker-held skills come from worker profiles, not from the profile. |
 | `job_posting_pay_ranges` Pay ranges on job requisitions and postings | HR | documented | 1 of 1 | 1 of 1 | Get_Job_Requisitions returns the requisition with its compensation; the posting itself shows the range. | Which jurisdictions require a range is outside Workday. |
 | `authentication_policies` Authentication policies and integration system users | Platform | none | 0 of 0 | 1 of 1 | Get_Integration_System_Users for the accounts; no read operation in the API catalog returns authentication policies, so a delivered report is needed. | Policies need the security reports. |
-| `project_billing` Billing schedules, contracts and revenue recognition | PSA | documented | 3 of 3 | 0 of 0 | WQL on the customer contract, billing schedule and revenue recognition data sources; the billing read operations are not chosen yet. |  |
+| `project_billing` Billing schedules, contracts and revenue recognition | PSA | none | 3 of 3 | 0 of 0 | WQL on the customer contract, billing schedule and revenue recognition data sources is the likely path, but the billing read operations are not chosen yet. | Some PSA document sources returned a generic WQL error for the account used on 2026-12-01. |
 | `agent_registry` Agent definitions | Platform | documented | 0 of 0 | 1 of 1 | The agent system of record REST resource (find_asor_agent_definition). |  |
+| `bonus_payments` Bonus and one-time payments per worker | HR | none | 0 of 0 | 0 of 0 | Payroll results or one-time payment history per worker; which field holds bonus depends on the bonus plan setup, so the path is chosen per customer. | Plan definitions (compensation_plans) do not hold what was paid. |
+| `data_quality_results` Data quality check results | Platform | documented | 0 of 0 | 0 of 0 | The assessment engine computes them from the worker extract; they are an output of this assessment, not a Workday read. | Only as good as the extract the DQ checks ran on. |
 
 | Check | Setup needed | Without setup | With setup | Basis | Gaps |
 |---|---|---|---|---|---|
@@ -124,22 +126,22 @@ Rules: with the setup layer: supported when already supported or when every setu
 | RW-06 | compensation_grade_ranges | supported | supported | documented |  |
 | RW-07 | compensation_grade_ranges | supported | supported | documented |  |
 | RW-08 | compensation_plans | supported | supported | documented |  |
-| PE-01 | compensation_plans | partial | supported | documented |  |
+| PE-01 | compensation_plans, bonus_payments | partial | partial | documented | bonus_payments |
 | PE-04 | job_posting_pay_ranges | supported | supported | documented |  |
 | SEC-01 | domain_security_policies, bp_security_policies, bp_definitions_and_steps, role_assignments, bp_delegations | supported | supported | documented |  |
 | SEC-02 | role_assignments | supported | supported | documented |  |
-| SEC-03 | bp_security_policies | partial | supported | evidenced |  |
+| SEC-03 | bp_security_policies | partial | supported | documented |  |
 | SEC-04 | security_groups | partial | supported | documented |  |
 | SEC-05 | security_groups, domain_security_policies | partial | supported | documented |  |
 | SEC-06 | security_groups, domain_security_policies | partial | supported | documented |  |
 | SEC-07 | authentication_policies, integration_systems | not_in_map | partial | documented | authentication_policies |
-| BP-01 | bp_definitions_and_steps | supported | supported | evidenced |  |
+| BP-01 | bp_definitions_and_steps | supported | supported | documented |  |
 | BP-02 | bp_events | partial | supported | documented |  |
 | BP-03 | bp_definitions_and_steps, role_assignments | partial | supported | documented |  |
 | BP-04 | bp_definitions_and_steps, bp_events | partial | supported | documented |  |
 | BP-05 | bp_events | not_in_map | supported | documented |  |
 | BP-06 | bp_events | not_in_map | supported | documented |  |
-| DQ-04 | worktags | supported | supported | evidenced |  |
+| DQ-04 | worktags | supported | supported | documented |  |
 | FIN-01 | ledger_structure, account_posting_rules | supported | supported | documented |  |
 | FIN-02 | worktags | partial | supported | evidenced |  |
 | FIN-03 | period_close, fiscal_calendar | partial | partial | documented | period_close |
@@ -148,17 +150,17 @@ Rules: with the setup layer: supported when already supported or when every setu
 | FIN-06 | worktags | supported | supported | evidenced |  |
 | PSA-01 | time_blocks | partial | supported | documented |  |
 | PSA-02 | project_costing | partial | supported | documented |  |
-| PSA-03 | project_billing, time_blocks | partial | supported | documented |  |
+| PSA-03 | project_billing, time_blocks | partial | partial | documented | project_billing |
 | PSA-04 | project_costing | partial | supported | documented |  |
-| PSA-05 | project_billing | supported | supported | documented |  |
+| PSA-05 | project_billing | supported | supported |  | project_billing |
 | PLT-01 | custom_reports | not_in_map | not_in_map |  | custom_reports |
 | PLT-02 | custom_reports | partial | partial |  | custom_reports |
 | PLT-03 | integration_systems | not_in_map | supported | documented |  |
 | PLT-04 | release_features | not_in_map | not_in_map |  | release_features |
-| PLT-05 | signon_usage | not_in_map | not_in_map |  | signon_usage |
+| PLT-05 | signon_usage | not_in_map | supported | documented |  |
 | PLT-06 | configuration_audit | not_in_map | not_in_map |  | configuration_audit |
 | OM-01 |  | partial | supported |  |  |
-| OM-03 | bp_events, agent_registry | not_in_map | supported | documented |  |
+| OM-03 | bp_events, agent_registry, data_quality_results | not_in_map | supported | documented |  |
 
 ## Files and declared keys
 
@@ -169,7 +171,7 @@ Rules: with the setup layer: supported when already supported or when every setu
 |  | | | | | `data_sources` | source_ref | 35 | 0 | 0 | 0 |
 |  | | | | | `op_ids` | op_id | 27 | 0 | 0 | 0 |
 |  | | | | | `tables` | table_id | 47 | 0 | 0 | 0 |
-| `setup_objects.csv` | 30 / 30 | 31 | ok | 0 | `data_sources` | source_ref | 17 | 0 | 0 | 0 |
+| `setup_objects.csv` | 32 / 32 | 33 | ok | 0 | `data_sources` | source_ref | 18 | 0 | 0 | 0 |
 |  | | | | | `op_ids` | op_id | 19 | 0 | 0 | 0 |
 |  | | | | | `tables` | table_id | 20 | 0 | 0 | 0 |
 

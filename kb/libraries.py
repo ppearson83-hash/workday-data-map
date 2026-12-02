@@ -134,6 +134,7 @@ def setup_objects(rows, resolver, n_columns):
         out[r["setup_id"]] = {
             "setup_id": r["setup_id"], "name": r["name"], "area": r["area"], "evidence": r["evidence"],
             "readable": r["evidence"] in READABLE, "source": r["source"],
+            "evidence_areas": _vals(r.get("evidence_areas")) or (["all"] if r["evidence"] == "evidenced" else []),
             "tables": len(tables), "tables_resolved": len(t_ok),
             "stub_tables": [t for t in t_ok if n_columns.get(t, 0) <= STUB_MAX_COLUMNS],
             "op_ids": len(ops), "op_ids_resolved": sum(resolver.resolves("op_id", o) for o in ops),
@@ -141,20 +142,28 @@ def setup_objects(rows, resolver, n_columns):
     return out
 
 
+def _evidenced_for(s, pack):
+    """An evidenced read path counts as evidence for a check only in the areas it was read for."""
+    return s["evidence"] == "evidenced" and ("all" in s["evidence_areas"] or pack in s["evidence_areas"])
+
+
 def with_setup(checks, needed, setup):
-    """Add map_support_with_setup, the setup basis and the setup gaps to each check (ASM-006)."""
+    """Add map_support_with_setup, the setup basis and the setup gaps to each check (ASM-006).
+
+    An unknown setup id counts as a gap (never as readable). A derived check combines the
+    with-setup values of the checks it names; setup_needed on a derived check is refused by
+    validation, and ignored here."""
     out = {c["check_id"]: c for c in checks}
     for c in checks:
         ids = needed.get(c["check_id"], [])
-        known = [setup[i] for i in ids if i in setup]
-        readable = [s for s in known if s["readable"]]
+        readable = [setup[i] for i in ids if i in setup and setup[i]["readable"]]
         c["setup_needed"] = ids
-        c["setup_gaps"] = [s["setup_id"] for s in known if not s["readable"]]
-        c["setup_basis"] = ("" if not readable else "evidenced" if all(s["evidence"] == "evidenced" for s in readable)
+        c["setup_gaps"] = [i for i in ids if i not in setup or not setup[i]["readable"]]
+        c["setup_basis"] = ("" if not readable else "evidenced" if all(_evidenced_for(s, c["pack"]) for s in readable)
                             else "documented")
-        if c["derived_from"] and not ids and c["tables"] == 0 and c["columns"] == 0:
+        if c["derived_from"] and c["tables"] == 0 and c["columns"] == 0:
             c["with_setup"] = None
-        elif c["computed"] == "supported" or (known and len(readable) == len(known)):
+        elif c["computed"] == "supported" or (ids and not c["setup_gaps"]):
             c["with_setup"] = "supported"
         elif readable or c["computed"] == "partial":
             c["with_setup"] = "partial"
@@ -182,6 +191,14 @@ def assessment(kb_dir_, resolver, data_dir):
     checks = check_support(rows, resolver, n_columns)
     setup_rows = _read(kb_dir_ / "setup_objects.csv") if (kb_dir_ / "setup_objects.csv").is_file() else []
     setup = setup_objects(setup_rows, resolver, n_columns)
+    seen = set()
+    for r in setup_rows:
+        if r["setup_id"] in seen:
+            issues.append(("error", "setup_objects.csv", "duplicate_setup", f"{r['setup_id']} is listed twice"))
+        seen.add(r["setup_id"])
+        if r["evidence"] == "evidenced" and not _vals(r.get("evidence_areas")):
+            issues.append(("error", "setup_objects.csv", "evidence_scope",
+                           f"{r['setup_id']} is evidenced but names no evidence_areas (a pack name, or all)"))
     for r in setup_rows:
         if r["evidence"] not in EVIDENCE:
             issues.append(("error", "setup_objects.csv", "bad_evidence",
@@ -195,6 +212,9 @@ def assessment(kb_dir_, resolver, data_dir):
             if ref not in setup:
                 issues.append(("error", "checks.csv", "unknown_setup",
                                f"{r['check_id']} setup_needed names {ref}, which is not in setup_objects.csv"))
+        if _vals(r["derived_from"]) and needed[r["check_id"]]:
+            issues.append(("error", "checks.csv", "derived_with_setup",
+                           f"{r['check_id']} is derived; name the setup on the checks it combines instead"))
         if r["map_support_stated"] == "partial" and not _vals(r["derived_from"]) and not needed[r["check_id"]]:
             issues.append(("error", "checks.csv", "partial_without_setup",
                            f"{r['check_id']} is partial but names no setup object it is missing"))
