@@ -93,9 +93,11 @@
                "An event and transaction layer: process waits, close, journals and time blocks",
                "What-if scenarios: span, pay range and remediation budget",
                "A gated pull: a request file starts a two-stage GitHub Actions run that reads through the read-only connector and security's pull gate, shapes the worker extract into the engine's rows and runs the people pack",
-               "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store"],
+               "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store",
+               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do"],
       "paths": ["assessment", "assessment/connector/connector.py", "assessment/connector/demo_pull.py", "assessment/connector/shape.py",
-                "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh"],
+                "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh",
+                "assessment/connector/run_board.py"],
       "workflows": ["assessment-pull-request", "assessment-pull"],
       "ai": [],
       "docs": "assessment/README.md"
@@ -139,7 +141,7 @@
     {
       "id": "migrate", "layer": "products", "name": "Business Central migration", "backlog": "integration",
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers, ledger history and open invoices can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Reports carry counts and statuses only"],
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
@@ -157,7 +159,7 @@
     {
       "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
       "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
       "workflows": ["pipeline"],
       "ai": [],

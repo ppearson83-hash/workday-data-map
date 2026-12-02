@@ -6,7 +6,7 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { sealCreds, openCreds, keyId } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
-import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits } from '../server.mjs';
+import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility } from '../server.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 
 const SEAL = 'k'.repeat(40);
@@ -46,10 +46,12 @@ class MemoryStore {
   get(id) { const r = this.rows.get(id); return r ? { ...r } : null; }
   upsert(row, by) {
     const old = this.rows.get(row.id), t = this.now();
+    if (old && row.expect !== undefined && old.creds !== row.expect) return null;
     const creds = row.creds === undefined ? old?.creds ?? null : row.creds;
     const base = old || { created_at: t, is_default: this.rows.size === 0, last_test_at: null, last_test_note: null };
-    const { note, ...fields } = row;
-    this.rows.set(row.id, { ...base, ...fields, settings: row.settings ?? null, creds, updated_at: t, updated_by: by ?? null });
+    const { note, expect, reset_checks: reset, ...fields } = row;
+    this.rows.set(row.id, { person_check: null, ...base, ...fields, settings: row.settings ?? null, creds, updated_at: t, updated_by: by ?? null });
+    if (reset) this.rows.get(row.id).person_check = null;
     this.log(row.id, old ? 'updated' : 'added', by, note ?? null);
     return this.pub(this.rows.get(row.id));
   }
@@ -61,7 +63,15 @@ class MemoryStore {
     this.log(id, action, by);
     return true;
   }
-  recordTest(id, status, note, by) { const r = this.rows.get(id); if (!r) return false; Object.assign(r, { status, last_test_at: this.now(), last_test_note: String(note || '').slice(0, 300) }); this.log(id, status === 'ready' ? 'test_passed' : 'test_failed', by); return true; }
+  markPerson(id, by) { const r = this.rows.get(id); if (!r) return false; r.person_check = 'person'; this.log(id, 'person_detected', by); return true; }
+  recordTest(id, status, note, by, person = null, expect = undefined) {
+    const r = this.rows.get(id);
+    if (!r || (expect !== undefined && r.creds !== expect)) return false;
+    Object.assign(r, { status, last_test_at: this.now(), last_test_note: String(note || '').slice(0, 300) });
+    if (r.person_check !== 'person' && person != null) r.person_check = person;
+    this.log(id, status === 'ready' ? 'test_passed' : 'test_failed', by);
+    return true;
+  }
   setDefault(id, by) { if (!this.rows.has(id)) return false; for (const r of this.rows.values()) r.is_default = r.id === id; this.log(id, 'made_default', by); return true; }
   remove(id, by) { if (!this.rows.delete(id)) return false; this.log(id, 'deleted', by); return true; }
   claimState(h, exp) { const t = Math.floor(Date.now() / 1000); for (const [k, e] of this.used) if (e < t) this.used.delete(k); if (this.used.has(h)) return false; this.used.set(h, exp); return true; }
@@ -73,7 +83,7 @@ function sqlStore() {
   const db = new DatabaseSync(':memory:');
   return new ConnectionsCore((q, ...args) => {
     const st = db.prepare(q);
-    return /^\s*(SELECT|WITH)/i.test(q) ? st.all(...args) : (st.run(...args), []);
+    return /^\s*(SELECT|WITH|PRAGMA)/i.test(q) ? st.all(...args) : (st.run(...args), []);
   });
 }
 
@@ -497,4 +507,201 @@ test('the connections rate limit is its own: public /mcp traffic cannot use it u
   const t = setup();
   for (let i = 0; i < 1300; i++) rateLimited('anon-' + i);
   assert.equal((await t.call('GET', '/connections')).status, 200);
+});
+
+// ---------------------------------------------------------------- security review round 2 (before CONN-002)
+test('job eligibility: only attested service accounts whose test passed and that no test found to be a person', async () => {
+  const t = setup();
+  // a refresh token that turns out to be a person's: workers/me answers
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{"id":"w1"}', { status: 200 }));
+  await post(t, '/connections/save', { ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  const id = t.store.list()[0].id;
+  let c = t.store.list()[0];
+  assert.equal(c.status, 'ready');
+  assert.equal(c.person_check, 'person');
+  assert.deepEqual(jobEligibility(c).eligible, false);
+  assert.match(jobEligibility(c).reason, /person/);
+  // re-saving with the same secrets keeps the finding; it is not cleared by an edit
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, label: 'Renamed', service_account: 'on', method: 'refresh_token', client_id: 'cid-1' });
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  // a new token that is not a worker's, attested as a service account, is eligible
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', refresh_token: 'fake-new-isu-token-8' });
+  c = t.store.list()[0];
+  assert.equal(jobEligibility(c).eligible, true, jobEligibility(c).reason);
+  // without the attestation it is not
+  await post(t, '/connections/save', { id, ...DEMO, ...OWNED, method: 'refresh_token', client_id: 'cid-1' });
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  assert.match((await t.call('GET', '/connections')).body, /Not for unattended jobs: not attested as a service account/);
+  // Authorise is never eligible
+  assert.equal(jobEligibility({ method: 'oauth_code', status: 'ready', settings: '{"service_account":true}' }).eligible, false);
+});
+
+test('save is compare-and-swap: it cannot put back a token a test rotated meanwhile', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', { ...DEMO, ...OWNED, method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  const id = t.store.list()[0].id;
+  const realGet = t.store.get.bind(t.store);
+  let once = true;
+  t.store.get = (x) => {
+    const r = realGet(x);
+    if (once && r) { once = false; const c = realGet(x); t.store.setCreds(x, c, sealCreds(SEAL, c, { client_secret: SECRETS.client_secret, refresh_token: SECRETS.rotated }), 'ready', 'x'); }
+    return r;
+  };
+  const r = await post(t, '/connections/save', { id, ...DEMO, ...OWNED, label: 'Renamed', method: 'refresh_token', client_id: 'cid-1' });
+  t.store.get = realGet;
+  assert.equal(location(r).searchParams.get('m'), 'changed_meanwhile');
+  assert.equal(open(t.store.get(id)).refresh_token, SECRETS.rotated);
+});
+
+test('an empty key list from Access is authoritative: cached keys are dropped, every token is refused', async () => {
+  const t = setup();
+  const tok = jwt({ exp: Math.floor(Date.now() / 1000) + 7200 });
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access), { email: OWNER });
+  _setAccessFetch(async () => new Response(JSON.stringify({ keys: [] }), { status: 200 }));
+  // 11 minutes on, the cache is stale and the team now publishes no keys
+  assert.equal((await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access, Date.now() + 11 * 60_000)).error, 'unknown_key');
+  // whereas an unreachable team keeps the last good keys for the grace period
+  _resetJwks();
+  _setAccessFetch(async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }));
+  await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access);
+  _setAccessFetch(async () => new Response('down', { status: 503 }));
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': tok }, t.cfg.access, Date.now() + 11 * 60_000), { email: OWNER });
+});
+
+// ---------------------------------------------------------------- security review round 3
+const RT = (extra = {}) => ({ ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', ...extra });
+
+test('a person check that cannot finish is inconclusive, never eligible (network error, 503, 429)', async () => {
+  for (const meAnswer of [() => { throw new TypeError('network'); }, () => new Response('', { status: 503 }), () => new Response('', { status: 429 }), () => new Response('', { status: 401 }), () => new Response('', { status: 302, headers: { Location: 'https://x.invalid/' } })]) {
+    const t = setup();
+    workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : meAnswer());
+    await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+    const c = t.store.list()[0];
+    assert.equal(c.status, 'ready');
+    assert.equal(c.person_check, 'inconclusive');
+    assert.equal(jobEligibility(c).eligible, false);
+    assert.match(jobEligibility(c).reason, /could not confirm/);
+  }
+});
+
+test('the person mark is sticky: a later "no worker" answer does not clear it; new secrets do', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 200 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const id = t.store.list()[0].id;
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/test', { id });
+  assert.equal(t.store.list()[0].person_check, 'person');
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  // an edit that keeps the secrets keeps the mark
+  await post(t, '/connections/save', RT({ id, label: 'Renamed', client_secret: '', refresh_token: '' }));
+  assert.equal(t.store.list()[0].person_check, 'person');
+  // another API client, even with the same secret strings typed again, clears it (clientSame)
+  await post(t, '/connections/save', RT({ id, client_id: 'cid-2', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  assert.equal(t.store.list()[0].person_check, 'not_worker');
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, true);
+});
+
+test('a save racing a test cannot drop the person mark, and a stale test cannot overwrite the save', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const id = t.store.list()[0].id;
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, true);
+  const page = await t.call('GET', '/connections');
+  const form = formToken(page.body);
+  // the test finds a person while the owner's save (same secrets, new owner of record) lands in between
+  let saveDone;
+  workdayHandler = async (url) => {
+    if (url.endsWith('/token') && saveDone) return tokenOk();
+    if (url.endsWith('/token')) {
+      saveDone = true;
+      await t.call('POST', '/connections/save', { body: new URLSearchParams({ form, ...RT({ id, owner_of_record: 'New owner', client_secret: '', refresh_token: '' }) }).toString() });
+      return tokenOk();
+    }
+    return new Response('{}', { status: 200 });
+  };
+  await t.call('POST', '/connections/test', { body: new URLSearchParams({ form, id }).toString() });
+  assert.ok(saveDone);
+  const c = t.store.list()[0];
+  assert.equal(c.person_check, 'person', 'the person finding survives the race');
+  assert.equal(JSON.parse(c.settings).owner_of_record, 'New owner', 'the save survives the race');
+  assert.equal(jobEligibility(c).eligible, false);
+});
+
+test('a test whose secrets were replaced meanwhile is dropped, not recorded against the new ones', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: null }) : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const id = t.store.list()[0].id;
+  assert.equal(t.store.list()[0].person_check, 'not_worker');
+  const page = await t.call('GET', '/connections');
+  const form = formToken(page.body);
+  // The outer test's workers/me answers 503 (inconclusive) only after new secrets were saved and tested (404).
+  let raced = false;
+  workdayHandler = async (url) => {
+    if (url.endsWith('/token')) return tokenOk({ refresh: null });
+    if (!raced) {
+      raced = true;
+      await t.call('POST', '/connections/save', { body: new URLSearchParams({ form, ...RT({ id, refresh_token: 'fake-refresh-token-10' }) }).toString() });
+      return new Response('{}', { status: 503 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+  const blobAfterSave = () => t.store.get(id).creds;
+  await t.call('POST', '/connections/test', { body: new URLSearchParams({ form, id }).toString() });
+  assert.ok(raced);
+  const c = t.store.list()[0];
+  assert.equal(c.person_check, 'not_worker', 'the stale inconclusive result was not stored over the new secrets\' result');
+  assert.ok(blobAfterSave());
+  assert.ok(t.store.history().filter((h) => h.action === 'test_passed').length >= 2);
+});
+
+test('eligibility needs a passing last test; the attestation is in history; ISU relies on the attestation alone', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const id = t.store.list()[0].id;
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, true);
+  workdayHandler = async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 });
+  await post(t, '/connections/test', { id });
+  assert.equal(t.store.list()[0].status, 'failing');
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  assert.match(jobEligibility(t.store.list()[0]).reason, /last test did not pass/);
+  assert.ok(t.store.history().some((h) => /attested: an Integration System User, not a person/.test(h.note || '')));
+  workdayHandler = async () => new Response('<ok/>', { status: 200 });
+  await post(t, '/connections/save', { ...DEMO, tenant: 'demo_t3', ...OWNED, service_account: 'on', method: 'isu_password', username: 'u', password: SECRETS.password });
+  const isu = t.store.list().find((c) => c.tenant === 'demo_t3');
+  assert.equal(jobEligibility(isu).eligible, true);
+  assert.match(jobEligibility(isu).reason, /no technical person check/);
+});
+
+test('a person found by a test is marked even when the result itself is dropped by a racing save (L2)', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: null }) : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const id = t.store.list()[0].id;
+  const form = formToken((await t.call('GET', '/connections')).body);
+  let raced = false;
+  workdayHandler = async (url) => {
+    if (url.endsWith('/token')) return tokenOk({ refresh: null });
+    if (!raced) {
+      raced = true;
+      await t.call('POST', '/connections/save', { body: new URLSearchParams({ form, ...RT({ id, refresh_token: 'fake-refresh-token-11' }) }).toString() });
+      return new Response('{}', { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+  await t.call('POST', '/connections/test', { body: new URLSearchParams({ form, id }).toString() });
+  assert.ok(raced);
+  assert.equal(t.store.list()[0].person_check, 'person', 'erring on the safe side: a person was seen, so the connection is not job-eligible');
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+});
+
+test('a refresh-token connection whose person check never ran is not eligible', () => {
+  const row = { method: 'refresh_token', status: 'ready', person_check: null, settings: JSON.stringify({ service_account: true }) };
+  assert.equal(jobEligibility(row).eligible, false);
+  assert.equal(jobEligibility({ ...row, person_check: 'not_worker' }).eligible, true);
 });

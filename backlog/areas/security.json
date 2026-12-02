@@ -1312,6 +1312,37 @@
     "SEC-034"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "SEC-041",
+   "title": "Fabric enforces the core access model",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.",
+   "outcome": "Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.",
+    "Default deny: bronze and silver are admin-only (FAB-008).",
+    "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
+    "Workspace roles for readers are capped at Viewer.",
+    "Security has reviewed each piece before it is switched on."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009",
+    "FAB-010",
+    "FAB-011",
+    "FAB-007"
+   ],
+   "status": "proposed"
   }
  ]
 }
