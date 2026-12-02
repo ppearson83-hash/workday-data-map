@@ -81,10 +81,13 @@ jobs:
         run: python -m kb.validate --all --report-dir kb/reports
       - name: Rebuild data from sources
         run: pipeline/run.sh
+      - name: Reconcile the HR, PSA and Finance knowledge bases (MAP-006)
+        # Reads the snapshot and the rebuilt data/; kb/reports/reconcile.* is checked for drift below.
+        run: python -m kb.reconcile --report-dir kb/reports
       - name: Fail on drift between committed and rebuilt data
         run: |
           if ! git diff --quiet -- data/ mcp/data/ mcp/test/expected_counts.json kb/reports/; then
-            echo "::error::Rebuilt data/, mcp/data/ or kb/reports/ differs from what is committed. Run pipeline/run.sh and python -m kb.validate --all --report-dir kb/reports with requirements.lock and commit the results (including data/manifest.json)."
+            echo "::error::Rebuilt data/, mcp/data/ or kb/reports/ differs from what is committed. Run pipeline/run.sh, python -m kb.validate --all --report-dir kb/reports and python -m kb.reconcile with requirements.lock and commit the results (including data/manifest.json)."
             git diff --stat -- data/ mcp/data/ mcp/test/expected_counts.json kb/reports/
             exit 1
           fi
