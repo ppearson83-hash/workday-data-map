@@ -177,7 +177,7 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-023 Run the first real gated pull end to end on the demo tenant | P0 | proposed | yes |
+| 1 | ASM-023 Run the first real gated pull end to end on the demo tenant | P0 | in_progress | yes |
 | 2 | ASM-026 Guard against differencing across runs and scenarios | P1 | proposed | yes |
 | 3 | ASM-024 Build the board pack and team sheets on real results | P1 | proposed | waits on ASM-023 |
 | 4 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | proposed | waits on ASM-023 |
