@@ -13,8 +13,10 @@ on:
 permissions:
   contents: read
   actions: read      # to download the request handed over by stage 1
+# One queue per branch: GitHub keeps only the newest pending run of a group, so a shared group could drop another
+# branch's request.
 concurrency:
-  group: tenant-build
+  group: tenant-build-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
   run:
@@ -52,7 +54,7 @@ jobs:
       # The handed-over request is data from a branch: check its name and shape before anything reads it.
       - id: req
         if: steps.dl.outcome == 'success'
-        run: python3 .github/scripts/tb_request.py handoff >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/handoff.py tenantbuild handoff >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: steps.req.outputs.file != ''
         with:

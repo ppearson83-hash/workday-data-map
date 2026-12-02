@@ -38,8 +38,12 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "40fbc24a0b511f156f5ea327d53bb4d00833f21776b8ca8092835e73565f9717",
+      "sha256": "7f05ba440249fe8b44fbb7f594868bfc1cd57871859b00377d71a24dca750a12",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
+    },
+    "api_fields/": {
+      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
       "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
@@ -47,7 +51,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "ef11c9648cab54bbae18f3f6fbd2a4a30e65d5c1613643d7281be520317d0285",
+    "code_sha256": "922e14d1567e6ea9944eb8e3b5ac151d386f2a7d6afa15fe62049c7467cfa02c",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -59,6 +63,7 @@
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
       "pipeline/checks.py",
+      "pipeline/api_fields.py",
       "security/sod/build_matrix.py",
       "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
@@ -75,6 +80,14 @@
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
   },
   "outputs": {
+    "api_fields.parquet": {
+      "rows": 28085,
+      "sha256": "ecad49bcbf127dddc372d31568fbfcb71e0d2c3c39ec212bc75da22cf619e565"
+    },
+    "api_fields.arrow": {
+      "rows": 28085,
+      "sha256": "4494052b0280941cb4c6ff7036f5ceba42d6c44df6a85fd2444f4c664ce0d07a"
+    },
     "apis.parquet": {
       "rows": 3362,
       "sha256": "f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1"
@@ -212,7 +225,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "b1583cb8a77562e8b7d2e98bdc4d167bcbcf84fb23c1b5f3e53adf7ea983da3b"
+      "sha256": "853411254fafb1566cafc8f897421f0751eb33fbfa82be6f3002d53c54bd6db5"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"

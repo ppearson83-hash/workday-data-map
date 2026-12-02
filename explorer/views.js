@@ -1,0 +1,11 @@
+// MAP-013: the explorer's views, in nav order. Adding a view: one new explorer/view-<id>.js that calls
+// registerView() from ./core.js, plus one import line here (docs: docs/EXPLORER.md).
+import './view-overview.js';
+import './view-map.js';
+import './view-tables.js';
+import './view-processes.js';
+import './view-security.js';
+import './view-coverage.js';
+import './view-health.js';
+import './view-blueprint.js';
+import './view-sql.js';
