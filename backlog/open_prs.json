@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
  },
  {
-  "number": 91,
-  "title": "Move the explorer onto the shared design system (AI-030 adoption)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/91"
- },
- {
   "number": 93,
   "title": "SEC-025: append-only write ledger for live tenant writes",
   "state": "Draft",
@@ -46,5 +40,17 @@
   "title": "Migration: open supplier and customer invoices in Business Central",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
+ },
+ {
+  "number": 96,
+  "title": "Engine: ingest adapters for OpenAPI, XSD and field tables, and a PDF ingest skill (INT-002)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/96"
+ },
+ {
+  "number": 97,
+  "title": "/health: use the design system's DOM builders (insightNode, checkRowNode, badgeNode)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/97"
  }
 ]
