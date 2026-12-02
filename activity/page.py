@@ -7,9 +7,13 @@ from __future__ import annotations
 
 import html
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from design.chrome import SITE, site_footer, site_header  # noqa: E402  (AI-036: the shared header and footer)
 CSS = (ROOT / "design/dist/design.css").read_text()
 UI_JS = (ROOT / "design/dist/ui.js").read_text()
 STATUSES = {"good", "warning", "serious", "critical", "info", "neutral"}
@@ -129,7 +133,7 @@ def render(m: dict) -> str:
               else "PRIVATE: tenant data, including named people. Do not publish or commit this page (SEC-003).")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent and activity audit</title><style>{CSS}{EXTRA_CSS}</style></head>
-<body class="ds"><main class="ds-page">
+<body class="ds">{site_header("check", "Agents and activity", base=SITE)}<main class="ds-page">
 <section class="ds-hero"><p class="ds-eyebrow">Check · Agents and activity</p><h1 class="ds-title">Who and what is acting in Workday</h1>
 <p class="ds-lede">Workday's own agents the customer switched on, the API clients that act as named people (delegated agents), and a timeline for any one person. Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div></section>
@@ -152,7 +156,7 @@ def render(m: dict) -> str:
 {('<p class="act-sum">Names shared by more than one account, so their business processes are left off the timeline: ' + e(', '.join(m.get('ambiguous_names', []))) + '</p>') if m.get('ambiguous_names') else ''}
 <section class="ds-section" aria-labelledby="h-gaps"><div class="ds-section__head"><h2 id="h-gaps">Not in this capture yet</h2><p>Sources that exist but the capture account could not read. Each needs a security domain or tenant setting first.</p></div><ul class="act-gaps">{blocked or '<li>None</li>'}</ul></section>
 <footer class="ds-footer">Built by activity/build.py from a tenant capture. Sources and queries: activity/sources.json.</footer>
-</main>
+</main>{site_footer(base=SITE, local=True)}
 <script type="application/json" id="act-data">{data}</script>
 <script>{TIMELINE_JS % json.dumps(KINDS)}
 document.querySelectorAll('a[data-person]').forEach(a => a.addEventListener('click', () => {{ const s = document.getElementById('act-person'); s.value = a.dataset.person; s.dispatchEvent(new Event('change')); }}));</script>
