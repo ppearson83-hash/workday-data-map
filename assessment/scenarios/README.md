@@ -1,0 +1,39 @@
+# What-if scenarios (ASM-015)
+
+Leaders choose between fixes. A scenario changes one input, reruns the affected finding through the assessment
+engine, and says what the change would mean for the organisation as a whole.
+
+| Scenario | Changes | Recomputes | Adds |
+|---|---|---|---|
+| `span TARGET` | the target span of control | ASM-ORG-01 (narrow spans) | teams below the target by layer, after project span and annotations |
+| `range LOW HIGH` | the compa-ratio range | ASM-RW-01 (pay outside range) | the yearly cost of lifting everyone to the new floor, by grade |
+| `remediation GAP` | the target median pay gap per grade and job family | ASM-PE-02 style category gaps | the yearly budget to reach the target, and the headline gap before and after |
+
+```
+python3 assessment/scenarios/scenario.py extract.tsv span 6 --annotations annotations.json
+python3 assessment/scenarios/scenario.py extract.tsv range 0.9 1.1
+python3 assessment/scenarios/scenario.py extract.tsv remediation 0.02 --format json
+```
+
+Each report opens with **Key insights** that say why the result matters, then the table behind them.
+
+## Privacy rules
+
+- **Organisation level only.** No scenario lists a person, a manager, a team or a role. The span scenario gives
+  how many teams sit below the target and how far, never which ones, and no figure is expressed as posts or people
+  to remove.
+- **Minimum cohort.** Every group goes through the engine, so groups under 5 people are suppressed with secondary
+  suppression, exactly as in a normal run.
+- **Costs.** A cost is shown only where at least 5 people share it. When some costs are held back, the smallest
+  shown costs are hidden too until the people behind every hidden cost number at least 5, so the total minus the
+  shown rows never isolates a small group. If that is not possible the total is held back.
+- **Remediation counts.** A category with fewer than 5 women or 5 men is not assessed. The number of women raised
+  in a category is shown only from 5.
+- **Annotations and project span.** Annotated teams (task-based, player-coach, interim) are kept as they are and
+  counted apart. A manager whose project span or combined span reaches the target is not counted below it.
+
+## Reading the remediation result
+
+Raising women below the category line closes gaps inside each grade and family. It does not close a headline gap
+that comes from who sits in which grade; that needs progression and hiring, not pay. A negative headline gap means
+women's median pay is above men's.
