@@ -3092,7 +3092,7 @@
     "FIN-005"
    ],
    "evidence": "hr-kb/data/target_schema_mapping.csv; psa-kb/data_model/postgres_schema.sql, README.md key findings 1, 5, 7; data/columns.parquet (dl_eligible, dl_opted); data/apis.parquet (read_only); finance-kb/README.md key finding 1, blueprint/finance/apis.md (essential migration operations and load order), blueprint/finance/schema.sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
