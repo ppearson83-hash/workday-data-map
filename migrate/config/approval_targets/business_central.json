@@ -22,6 +22,5 @@
     "line_manager": { "approver_type": "Approver", "approver_limit_type": "Direct Approver", "needs": "Approval User Setup: an Approver ID for each requester" },
     "line_manager_chain": { "approver_type": "Approver", "approver_limit_type": "Approver Chain", "needs": "Approval User Setup: an Approver ID and an approval amount limit for each user" },
     "role_group": { "approver_type": "Workflow User Group", "needs": "A workflow user group named after the role, with its members and their sequence numbers entered by hand" }
-  },
-  "one_approver_per_workflow_step": true
+  }
 }

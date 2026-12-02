@@ -232,17 +232,24 @@ cannot-map report that says why. A process with a workflow can still have steps 
 | Where it comes from | What | Why it can be trusted |
 |---|---|---|
 | The tenant's process definitions | each definition, its steps in order, each step's type | it is the tenant's own configuration |
-| The tenant's step history (step letter and group only) | which group each approval step was routed to | it is what the tenant actually did |
+| The tenant's step history (step letter and group only) | which group each approval step was routed to | it is what the tenant actually did, over the period read |
 | Documentation | nothing | documented approvers were mostly wrong against a real tenant |
 
 An approval step that has never run has no known approver: it is reported as `approver_not_observed`, never
 guessed. The history query selects no person, subject, date or comment.
 
+History has limits, and the report shows them. The approver planned for a step is the group it was routed to
+most often since `history_start` in `config/approvals.json`; any other group seen on that step is reported as
+`step_also_routed_to_another_group`, which is also how a step re-pointed to a new group shows up. Set
+`history_start` to the date of the last change to make the history recent. The history is read whole, which is
+fine on the demo tenant and may need a narrower period on a large one. History on a step letter that is no
+longer an approval step is left out and counted.
+
 | Report level | Reasons |
 |---|---|
-| `process` (no workflow is planned) | `not_in_source`, `inactive_in_source`, `no_target_workflow_for_this_record`, `no_approval_step_in_source`, `no_approver_could_be_mapped` |
+| `process` (no workflow is planned) | `not_in_source`, `only_non_default_definitions_in_source`, `inactive_in_source`, `no_target_workflow_for_this_record`, `no_approval_step_in_source`, `no_approver_could_be_mapped` |
 | `step` (left out of the workflow) | `step_type_has_no_equivalent` (actions, to-dos, integrations, services, consolidated approvals), `approver_not_observed`, `approver_kind_has_no_equivalent` |
-| `gap` (planned, but not the same) | `step_conditions_not_readable` (a step's entry conditions cannot be read through the API, so every planned step is unconditional), `role_is_resolved_per_organisation_in_source` (the target needs a user group filled in by hand), `steps_at_one_order_become_sequential`, `alternative_steps_become_one_approval`, `step_also_routed_to_another_group`, `rule_based_definition` |
+| `gap` (planned, but not the same) | `step_conditions_not_readable` (a step's entry conditions cannot be read through the API, so every planned step is unconditional), `role_is_resolved_per_organisation_in_source` (the target needs a user group filled in by hand), `manager_comes_from_target_user_setup` (the target takes "the manager" from its own approval user setup, not from the organisation), `approval_chain_becomes_one_approval`, `steps_at_one_order_become_sequential`, `alternative_steps_become_one_approval`, `step_also_routed_to_another_group`, `rule_based_definition` |
 | `variant` | `definition_for_one_organisation_or_purpose` (a second definition of the same process; only the default one is planned) |
 
 The files: `config/approvals.json` lists the processes in scope, how a source step type is read and which
@@ -252,7 +259,12 @@ a workflow (they are made from templates or imported as a file in the client), s
 workflow; how they get created is a decision to take with the owner, not something this command does.
 Another target tool is one more file in `config/approval_targets/`.
 
-The staged row keeps what the blueprint can hold (the steps, their order, type and role). Who may start a
+The run stops, with a reason, when it read no definitions or no step history (a source user without access
+reads as "nothing exists", which is not a finding) and when a definition of an in-scope process could not be
+read or staged. A refused definition of a process outside the scope is only counted.
+
+The staged row keeps what the blueprint can hold (the steps, their order, type and role), under a key that
+starts `workday_` so it can never collide with one of the blueprint's own. Who may start a
 process has no column on the definition row and is reported under staging's own `cannot_map`. The blueprint
 ships seed definitions of its own; only the rows a run staged are read back, and each must come back exactly as
 staged or the run stops (`staging_readback_mismatch`). `--via direct` plans without a staging run.

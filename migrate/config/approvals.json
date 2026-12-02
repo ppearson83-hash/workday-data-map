@@ -2,8 +2,9 @@
   "_about": "INT-031. Which source processes the approval mapping looks at, how a source step type is read, and which approver groups mean 'the requester's own manager'. Names here are Workday's delivered names for process types, step types and groups: product vocabulary, not a tenant's data. What a run finds in a tenant (its definitions, its groups) is never committed.",
   "source": {
     "definitions": { "kind": "wql", "query": "SELECT businessProcessType, defaultDefinition, inactive, ruleBasedDefinition, businessProcessSteps, initiatingSecurityGroups FROM businessProcessDefinitions" },
-    "history": { "kind": "wql", "note": "Step history, read only for the step letter and the group it was routed to: no person, subject, date or comment is selected.", "query": "SELECT businessProcessDefinition, stepType, order1, workflowStepSecurityGroup FROM businessProcessSteps(eventRecordStartMoment = \"2000-01-01T00:00:00Z\", eventRecordEndMoment = \"{history_end}\")" }
+    "history": { "kind": "wql", "note": "Step history, read only for the step letter and the group it was routed to: no person, subject, date or comment is selected.", "query": "SELECT businessProcessDefinition, stepType, order1, workflowStepSecurityGroup FROM businessProcessSteps(eventRecordStartMoment = \"{history_start}\", eventRecordEndMoment = \"{history_end}\")" }
   },
+  "history_start": "2000-01-01",
   "step_types": [
     ["Approval Chain", "approval_chain"], ["Consolidated Approval", "consolidated_approval"], ["Approval", "approval"],
     ["Initiation", "initiation"], ["Action", "action"], ["To Do", "todo"], ["Tasks", "todo"], ["Review Documents", "review"],

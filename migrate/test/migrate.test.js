@@ -861,7 +861,7 @@ test('approval processes: each in-scope process ends as a workflow plan or a can
   assert.equal(readProcesses([{ businessProcessType: { descriptor: 'X' }, businessProcessSteps: [{ descriptor: 'no letter here' }] }, { businessProcessSteps: [] }], [], acfg).rejects.length, 2);
   // Staged as blueprint rows: one per definition, a variant under its own key, initiators reported as having no column.
   const staged = stageProcesses(read.processes, acfg);
-  assert.deepEqual([staged.tables.bp_definition.map(r => [r.bp_type, r.version, r.active]).slice(3, 5), staged.rejects, staged.cannot_map[0].definitions], [[['ledger_event', 1, true], ['ledger_event--ledger_event_for_north', 1, false]], {}, 9]);
+  assert.deepEqual([staged.tables.bp_definition.map(r => [r.bp_type, r.version, r.active]).slice(3, 5), staged.rejects, staged.cannot_map[0].definitions], [[['workday_ledger_event', 1, true], ['workday_ledger_event--ledger_event_for_north', 1, false]], {}, 9]);
   assert.deepEqual(JSON.parse(staged.tables.bp_definition[0].steps).slice(0, 2).map(s => [s.key, s.type, s.role, s.condition, s.evidence]), [['d', 'approval', 'Cost Lead', null, 'tenant_history'], ['e', 'approval', null, null, 'tenant_definition']]);
   assert.deepEqual(stageProcesses([...read.processes, read.processes[0]], acfg).rejects, { duplicate_definition: 1 });
   // The plan is made from what staging holds. A database returns jsonb as text with its keys in another order.
@@ -871,7 +871,7 @@ test('approval processes: each in-scope process ends as a workflow plan or a can
   const cfg = { approvals: acfg, params: {} };
   const report = await approvals({ wd }, cfg, { stage: s => asRun(s), today: new Date('2026-01-10T12:00:00Z') });
   assert.deepEqual([report.status, report.mode, report.route, report.target, report.source, report.counts], ['ok', 'plan_only', 'staging', 'business_central',
-    { definitions: 9, history_rows: history.length, processes: 9, unreadable: 0, history_steps_not_in_definition: 1 }, { in_scope: 9, workflows: 4, workflow_steps: 6, cannot_map_processes: 5, cannot_map_steps: 7, gaps: 10, variants: 1 }]);
+    { definitions: 9, history_rows: history.length, processes: 9, unreadable: 0, history_steps_not_in_definition: 1, history_from: '2000-01-01', refused_in_scope: 0 }, { in_scope: 9, workflows: 4, workflow_steps: 6, cannot_map_processes: 5, cannot_map_steps: 7, gaps: 12, variants: 1 }]);
   const wf = Object.fromEntries(report.workflows.map(w => [w.process, w]));
   assert.deepEqual(wf['Bill Event'].steps.map(s => [s.sequence, s.source_step, s.approver_type, s.group, s.evidence.source, s.evidence.observed]), [[1, 'd', 'Workflow User Group', 'Cost Lead', 'tenant_history', 7], [2, 'f', 'Workflow User Group', 'Finance Head', 'tenant_history', 3]]);
   assert.deepEqual([wf['Bill Event'].record, wf['Bill Event'].create.api, wf['Bill Event'].sources], ['purchase invoice', false, ['tenant_definition', 'tenant_history']]);
@@ -894,12 +894,29 @@ test('approval processes: each in-scope process ends as a workflow plan or a can
   assert.deepEqual([direct.route, direct.staging, direct.counts, direct.workflows], ['direct', undefined, report.counts, report.workflows]);
   // The source is asked for history up to tomorrow, and only for configuration columns.
   const asked = []; await approvals({ wd: { wql: async q => { asked.push(q); return []; } } }, cfg, { via: 'direct', today: new Date('2026-01-10T12:00:00Z') });
-  assert.deepEqual([asked.length, /eventRecordEndMoment = "2026-01-11T00:00:00Z"/.test(asked[1]), /worker|person|subject|comment|completedBy|initiator\b/i.test(asked.join(' '))], [2, true, false]);
+  assert.deepEqual([asked.length, /eventRecordStartMoment = "2000-01-01T00:00:00Z", eventRecordEndMoment = "2026-01-11T00:00:00Z"/.test(asked[1]), /worker|person|subject|comment|completedBy|initiator\b/i.test(asked.join(' '))], [2, true, false]);
   // Stops: a definition lost or changed on the way through staging, a step that cannot be read, creating workflows, a bad route.
   await assert.rejects(approvals({ wd }, cfg, { stage: s => { const r = asRun(s); r.tables['core.bp_definition'].pop(); return r; } }), e => e.code === 'staging_readback_mismatch');
   await assert.rejects(approvals({ wd }, cfg, { stage: s => { const r = asRun(s); r.tables['core.bp_definition'][1].steps = '[]'; return r; } }), e => e.code === 'staging_readback_mismatch');
-  const broken = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? [...definitions, { businessProcessType: { descriptor: 'Odd' }, businessProcessSteps: [{ descriptor: 'unreadable' }] }] : history) } }, cfg, { via: 'direct' });
-  assert.deepEqual([broken.status, broken.reason, broken.source.unreadable], ['stopped', 'source_definitions_refused', 1]);
+  // An unreadable step stops the run when its process is in scope, and is only counted when it is not.
+  const withBad = name => ({ wql: async q => (/Definitions/.test(q) ? [...definitions, { businessProcessType: { descriptor: name }, businessProcessSteps: [{ descriptor: 'unreadable' }] }] : history) });
+  const broken = await approvals({ wd: withBad('Gone Event') }, cfg, { via: 'direct' }), elsewhere = await approvals({ wd: withBad('Something Else') }, cfg, { via: 'direct' });
+  assert.deepEqual([broken.status, broken.reason, broken.source.unreadable, elsewhere.status, elsewhere.source.unreadable, elsewhere.source.refused_in_scope], ['stopped', 'source_definitions_refused', 1, 'ok', 1, 0]);
+  // Nothing read is not a finding: a source user without access must not produce a report that says nothing exists.
+  const empty = await approvals({ wd: { wql: async () => [] } }, cfg, { via: 'direct' }), noHistory = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? definitions : []) } }, cfg, { via: 'direct' });
+  assert.deepEqual([empty.status, empty.reason, noHistory.status, noHistory.reason], ['stopped', 'no_definitions_read', 'stopped', 'no_step_history_read']);
+  // A process with only a second definition says so; a chain routed to a role group loses its chain and says so;
+  // a step label that happens to contain " step 2 - " is not split there; a name with no Latin letters still gets a key.
+  const few = [d('Ledger Event', 'Ledger Event for North', [['a', 'Initiation'], ['b', 'Approval Chain']], { defaultDefinition: false }), d('Bill Event', `Bill Event ${D}`, [['a', 'Initiation'], ['b', 'Approval Chain'], ['c', 'Action  Review step 2 - final'], ['e.e2', 'To Do'], ['d1', 'Action']]), d('请假', `请假 ${D}`, [['a', 'Initiation']])];
+  const fewRead = readProcesses(few, [...h(`Bill Event ${D}`, 'b', 'Approval Chain', ['Cost Lead'], 2)], acfg), fewStaged = stageProcesses(fewRead.processes, acfg);
+  assert.deepEqual([fewRead.rejects, fewRead.processes[1].steps.map(s => [s.key, s.source_type]), /^workday_[0-9a-f]{12}$/.test(fewStaged.tables.bp_definition[2].bp_type), fewStaged.rejects], [[], [['a', 'initiation'], ['b', 'approval_chain'], ['c', 'action'], ['d1', 'action'], ['e.e2', 'todo']], true, {}]);
+  const fewPlan = planApprovals(readStaged(fewStaged.tables), acfg, bc);
+  assert.deepEqual([fewPlan.cannot_map.find(c => c.process === 'Ledger Event' && c.level === 'process').reason, fewPlan.cannot_map.filter(c => c.process === 'Bill Event' && c.level === 'gap').map(c => c.reason).sort()],
+    ['only_non_default_definitions_in_source', ['approval_chain_becomes_one_approval', 'role_is_resolved_per_organisation_in_source', 'step_conditions_not_readable']]);
+  // Each planned step records where its approver came from, and a manager step says the target's user setup decides who that is.
+  assert.deepEqual([why('Order Event', 'gap'), report.cannot_map.find(c => c.reason === 'no_approver_could_be_mapped').source, report.workflows.every(w => w.steps.every(s => s.evidence.source === 'tenant_history' && s.evidence.observed > 0))],
+    [['manager_comes_from_target_user_setup:b', 'manager_comes_from_target_user_setup:c', 'step_conditions_not_readable'], 'tenant_history', true]);
+  await assert.rejects(approvals({ wd }, cfg, { target: true }), e => e.code === 'unknown_target');
   await assert.rejects(approvals({ wd }, cfg, { apply: true, stage: s => asRun(s) }), e => e.code === 'approvals_plan_only');
   await assert.rejects(approvals({ wd }, cfg, { via: 'sideways' }), e => e.code === 'unknown_route');
   await assert.rejects(approvals({ wd }, cfg, { target: '../x' }), e => e.code === 'unknown_target');
