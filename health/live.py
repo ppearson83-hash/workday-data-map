@@ -58,7 +58,8 @@ def run(config, credential, granted, transport, record_key, store, log_path, as_
             lf.write(line + "\n")
             lf.flush()
         g, reader = access.open_reader(config, credential, granted, transport, record_key, [store, log_path],
-                                       as_of=at, covers_for=covers_for, today=today, now=now, log=log)
+                                       as_of=at if as_of >= at[:10] else f"{as_of}T23:59:59Z",  # SOAP reads as of the run date
+                                       covers_for=covers_for, today=today, now=now, log=log)
         call, refused = recording(store, reader, at)
         try:
             with g:

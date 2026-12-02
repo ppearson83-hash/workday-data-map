@@ -1,5 +1,5 @@
 {
- "about": "TH-020: the read-only rules for the four tenant read tools, one copy for every path to a Workday tenant. tenant/access.py (Python) and tenant/rules.mjs (mcp/live.js, the health page) both check calls against this file; read_rules.mjs is generated from it by `python3 tenant/access.py build`.",
+ "about": "TH-020: the read-only rules for the four tenant read tools, one copy for every path to a Workday tenant. tenant/access.py (Python) and tenant/rules.mjs (mcp/live.js, the health page) both check calls against this file; read_rules.mjs is generated from it by `python3 tenant/access.py build`. Patterns use only ASCII classes ([0-9], [ \\t\\r\\n]) so Python and JavaScript read them the same way; Python anchors a final $ at the very end, as JavaScript does.",
  "version": 1,
  "segment": {"pattern": "^[A-Za-z0-9_.~-]+$", "flags": ""},
  "params": {"key": {"pattern": "^[A-Za-z0-9_.!-]{1,80}$", "flags": ""}, "max_keys": 20, "max_value": 500,
@@ -8,7 +8,7 @@
   "tenant_wql_query": {
    "args": ["query", "limit", "cursor"],
    "checks": [
-    {"field": "query", "pattern": "^\\s*select\\s", "flags": "i", "message": "Only a single WQL SELECT statement is allowed."},
+    {"field": "query", "pattern": "^[ \\t\\r\\n]*select[ \\t\\r\\n]", "flags": "i", "message": "Only a single WQL SELECT statement is allowed."},
     {"field": "query", "forbid": "[;]", "flags": "", "message": "Only a single WQL SELECT statement is allowed."}
    ]
   },
@@ -16,7 +16,7 @@
    "args": ["service", "version", "resource", "params", "limit", "cursor"],
    "checks": [
     {"field": "service", "pattern": "^[A-Za-z][A-Za-z0-9]*$", "flags": "", "message": "service must be letters and digits, e.g. common, staffing."},
-    {"field": "version", "pattern": "^v\\d+(\\.\\d+)?$", "flags": "", "message": "version must look like v1 or v6.1."},
+    {"field": "version", "pattern": "^v[0-9]+(\\.[0-9]+)?$", "flags": "", "message": "version must look like v1 or v6.1."},
     {"field": "resource", "path": true, "message": "resource must be path segments of letters, digits, _ . ~ - (no .. and no query string; use params)."},
     {"field": "params", "params": true}
    ]
@@ -26,7 +26,7 @@
    "checks": [
     {"field": "service", "pattern": "^[A-Z][A-Za-z_]*$", "flags": "", "message": "service must look like Human_Resources."},
     {"field": "operation", "pattern": "^Get_[A-Za-z0-9_-]+$", "flags": "", "message": "Only Get_ operations are allowed."},
-    {"field": "version", "pattern": "^v\\d+(\\.\\d+)?$", "flags": "", "optional": true, "message": "version must look like v45.0."},
+    {"field": "version", "pattern": "^v[0-9]+(\\.[0-9]+)?$", "flags": "", "optional": true, "message": "version must look like v45.0."},
     {"field": "request_xml", "forbid": "<[!?]|Response_Filter|_Request\\b|Envelope|:Body|:Header|xmlns", "flags": "i", "optional": true,
      "message": "request_xml may only hold request children (criteria, references, response group) with the wd: prefix; no declarations, comments, CDATA, namespaces, Response_Filter or request elements."}
    ]

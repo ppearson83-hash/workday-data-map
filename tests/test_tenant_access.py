@@ -201,3 +201,24 @@ def test_the_health_runner_has_no_other_path_to_a_tenant():
 def test_no_credential_shape_in_the_access_layer_or_the_health_code():
     hits = scanmod.scan([str(ROOT / "tenant"), str(ROOT / "health")])
     assert not hits, hits
+
+
+def test_rest_paging_without_a_total_reads_every_page():
+    pages = [[{"id": i} for i in range(100)], [{"id": i} for i in range(100, 150)]]
+
+    class G:
+        config = {"tenant": {"host": HOST, "name": TENANT}}
+
+        def request(self, method, url, body=None, headers=None):
+            off = int(urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["offset"][0])
+            return {"data": pages[off // 100] if off // 100 < len(pages) else []}
+
+        def read(self, source, covers, fetch):
+            return fetch(self)
+
+    class S:
+        def headers(self, gate, extra=None):
+            return {}
+    r = access.Reader(G(), S(), lambda s: ["worker"])
+    got = r("tenant_rest_get", {"service": "common", "version": "v1", "resource": "workers"})
+    assert got["total"] == 150

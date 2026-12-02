@@ -43,7 +43,12 @@ class Refused(ValueError):
 
 
 def _rx(rule):
-    return re.compile(rule['pattern'] if 'pattern' in rule else rule['forbid'], re.I if 'i' in rule.get('flags', '') else 0)
+    """The rule's regular expression read as JavaScript reads it: ASCII only, and a final $ only at the very end
+    (Python's $ also matches before a trailing newline)."""
+    pat = rule['pattern'] if 'pattern' in rule else rule['forbid']
+    if pat.endswith('$') and not pat.endswith('\\$'):
+        pat = pat[:-1] + r'\Z'
+    return re.compile(pat, re.ASCII | (re.I if 'i' in rule.get('flags', '') else 0))
 
 
 _SEG = _rx(RULES['segment'])
@@ -163,8 +168,11 @@ class Reader:
                 if not isinstance(out.get('data'), list):
                     return [out]
                 rows += out['data']
-                if not out['data'] or len(rows) >= int(out.get('total') or 0):
+                done = len(rows) >= int(out['total']) if out.get('total') is not None else len(out['data']) < 100
+                if not out['data'] or done:
                     return rows
+                if len(rows) >= MAX_ROWS:
+                    raise RuntimeError(f'{source}: more than {MAX_ROWS} rows; read it with a bulk pull')
         return fetch
 
     def __call__(self, tool, args):
