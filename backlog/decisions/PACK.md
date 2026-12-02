@@ -53,13 +53,13 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### First HR slice (hr#1)
-- **Blocks 77** (3 directly: HR-003, HR-005, HR-021)
+- **Blocks 78** (3 directly: HR-003, HR-005, HR-021)
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
 
 ### One API and event style (ai-platform#3)
-- **Blocks 75** (4 directly: AI-004, AI-005, HR-002, PSA-002)
+- **Blocks 76** (4 directly: AI-004, AI-005, HR-002, PSA-002)
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.

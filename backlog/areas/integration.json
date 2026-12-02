@@ -536,7 +536,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-019",
@@ -844,7 +844,7 @@
    "depends_on": [
     "SEC-022"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }

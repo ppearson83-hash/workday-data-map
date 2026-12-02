@@ -71,7 +71,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 228,
+  "items": 229,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1247,7 +1247,7 @@
     "SEC-027"
    ],
    "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "picked",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3144,6 +3144,43 @@
    "recommended": false
   },
   {
+   "id": "SEC-030",
+   "title": "Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths",
+   "type": "build",
+   "problem": "SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.",
+   "outcome": "The leak suite covers every sensitive table and every way in, so a project manager cannot see pay, bank or cost rates outside their line through SQL, REST or an MCP tool, and explain_access only answers for people the caller may see.",
+   "personas": [
+    "ciso",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "CISO-03",
+    "MGR-14"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Compensation and bank tables have policies and leak cases for every role, as a person and as an agent",
+    "PSA project tables and blended or banded cost rates have policies; a project manager sees rates only in the form their role allows (test)",
+    "The segment scope works in role_assignment and has positive and negative cases",
+    "The same leak cases run through the REST API and every MCP tool once an API over the core exists, and the report is published as a build artefact",
+    "explain_access refuses a person id the caller cannot see (test), and the artefact upload no longer adds a second error when the job fails early"
+   ],
+   "depends_on": [
+    "SEC-005",
+    "HR-002",
+    "PSA-001"
+   ],
+   "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "TH-004",
    "title": "Run checks.json through the ASM-002 check engine",
    "type": "build",
@@ -3488,7 +3525,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3811,7 +3848,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -3967,7 +4004,7 @@
    "depends_on": [
     "SEC-022"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -5181,7 +5218,7 @@
     "MAP-011"
    ],
    "evidence": "data/*.parquet, app.js",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -8230,7 +8267,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G11; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },

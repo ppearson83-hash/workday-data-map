@@ -811,7 +811,7 @@
     "MAP-011"
    ],
    "evidence": "data/*.parquet, app.js",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-027",

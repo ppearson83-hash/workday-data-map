@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-228 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+229 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -42,7 +42,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | in_progress |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
-| SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
+| SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | in_progress |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | done |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
@@ -352,7 +352,7 @@ Personas: manager, ciso, cfo. From wishes: MGR-29, CISO-29. Depends on: MAP-023,
 
 ### MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The explorer shows tables and chains as lists, so nobody can see the whole of Workday at once or how a single field sits inside it. Asked for directly by the owner on 2026-12-01, not by a persona wish.
 
@@ -1119,7 +1119,7 @@ Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23,
 
 ### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
 
-P0 · value 5 · effort L · build · status picked
+P0 · value 5 · effort L · build · status done
 
 **Problem.** Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.
 
@@ -1335,6 +1335,24 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] core_app cannot insert, update or delete bp_definition; it changes only by migration or a named admin function (test), and the AI-002 write contract cites these functions as the only write path
 
 Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends on: SEC-001, SEC-002, HR-001. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md
+
+### SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.
+
+**Outcome.** The leak suite covers every sensitive table and every way in, so a project manager cannot see pay, bank or cost rates outside their line through SQL, REST or an MCP tool, and explain_access only answers for people the caller may see.
+
+**Acceptance criteria**
+
+- [ ] Compensation and bank tables have policies and leak cases for every role, as a person and as an agent
+- [ ] PSA project tables and blended or banded cost rates have policies; a project manager sees rates only in the form their role allows (test)
+- [ ] The segment scope works in role_assignment and has positive and negative cases
+- [ ] The same leak cases run through the REST API and every MCP tool once an API over the core exists, and the report is published as a build artefact
+- [ ] explain_access refuses a person id the caller cannot see (test), and the artefact upload no longer adds a second error when the job fails early
+
+Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depends on: SEC-005, HR-002, PSA-001. Evidence: Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
@@ -3067,7 +3085,7 @@ Personas: cfo, ceo, ciso. From wishes: CFO-20. Depends on: FIN-002. Evidence: /m
 
 ### ASM-020 Produce a one-page team sheet for each manager from the same extract and rules
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Every assessment output goes to leadership. The manager being measured first hears of a finding in a restructuring meeting and cannot correct what is wrong.
 
@@ -3205,7 +3223,7 @@ Personas: ceo, chro. From wishes: . Depends on: ASM-010. Evidence: /mnt/project-
 
 ### ASM-013 Import customer market pay data
 
-P3 · value 2 · effort M · build · status proposed
+P3 · value 2 · effort M · build · status in_progress
 
 **Problem.** Market pricing needs the customer's own survey data.
 
@@ -3840,7 +3858,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-26. Depends on: INT-021, FIN-019, FIN-
 
 ### INT-018 Build a second target from the same spec: source fields from the blueprint schema
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Every integration built today resolves only to Workday columns, so each one is more sunk cost tying the customer to Workday.
 
@@ -3892,7 +3910,7 @@ Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, 
 
 ### INT-028 Run the personal-data gate on every sample file before any model call, and export the engine's fictional names
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.
 

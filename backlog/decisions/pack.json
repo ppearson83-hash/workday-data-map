@@ -328,6 +328,7 @@
         "SEC-014",
         "SEC-015",
         "SEC-016",
+        "SEC-030",
         "TH-008",
         "TH-009",
         "TH-011",
@@ -338,7 +339,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 77
+      "blocks_count": 78
     },
     {
       "key": "ai-platform#3",
@@ -426,6 +427,7 @@
         "SEC-014",
         "SEC-015",
         "SEC-016",
+        "SEC-030",
         "TH-008",
         "TH-009",
         "TH-011",
@@ -436,7 +438,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 75
+      "blocks_count": 76
     },
     {
       "key": "finance#2",
