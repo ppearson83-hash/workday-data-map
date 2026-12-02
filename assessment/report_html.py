@@ -5,6 +5,9 @@ usage: report_html.py results.json > report.html
 No external assets; inline SVG charts; light and dark themes; hover tooltips; every chart has its numbers in text.
 The page shows only what the engine returned, so the engine's privacy rules carry over unchanged."""
 import html, json, sys
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+import library  # noqa: E402
 from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding
 
 LABEL = {"red": "Red", "amber": "Amber", "green": "Green", "not_assessable": "Not assessable"}
@@ -158,8 +161,9 @@ def card(r):
         notes.append(f'{r["suppressed_groups"]} group(s) hidden to protect individuals.')
     if r.get("evidence"):
         notes.append(f'{len(r["evidence"])} people affected; hashed ids are in the restricted results file.')
+    notes.insert(0, library.basis_line(r))
     out.append(f'<p class="basis">Threshold basis ({e(r["basis"]["type"])}): {e(r["basis"]["source"])}'
-               f'{(" · " + " ".join(notes)) if notes else ""}</p>')
+               f'{(" · " + e(" ".join(n for n in notes if n))) if any(notes) else ""}</p>')
     out.append(table(r.get("detail")) + "</article>")
     return "".join(out)
 

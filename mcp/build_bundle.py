@@ -14,14 +14,17 @@ Every row in the bundle carries `source`, one of:
   public_api_directory Workday web service operation catalogue (via the Workday MCP tool list)
   workday_docs         stated in Workday documentation (as recorded by the KB authors)
   inferred             derived by name matching, heuristics or general knowledge
-A chain row takes the weakest source of its hops; `hops` keeps the per-hop source.
+A chain row keeps one source per hop in `hops` (table, table_to_bp, bp, bp_to_op, op, domains), an
+`evidence_grade` (A-D) computed from them and a `confidence` for its process-to-operation link, by the rule in
+kb/kb-contract.md section 5 (kb/provenance.py). Its `source` is the weakest hop, kept for clients that read only
+`source`; rank and filter chain rows by evidence_grade (MAP-004).
 """
 import duckdb, pandas as pd, json, gzip, hashlib, re, sys, os, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'data')
 sys.path.insert(0, ROOT)
-from kb import coverage, snapshot, keys  # noqa: E402  snapshot: the one module that knows where the knowledge bases live
+from kb import coverage, snapshot, keys, provenance  # noqa: E402  snapshot: the one module that knows where the knowledge bases live
 OUT = os.path.join(ROOT, 'mcp', 'data', 'map.json.gz')
 RANK = {'catalog': 0, 'public_api_directory': 1, 'workday_docs': 2, 'inferred': 3}
 
@@ -85,9 +88,10 @@ KB_FILES = {  # what the bundle reads from each snapshot (every file must be lis
            'data/web_services_hr.csv'],
     'psa': ['business_processes/business_processes.csv', 'security/bp_security.csv', 'psa_chain.csv',
             'security/domains.csv', 'security/security_groups.csv', 'data_model/postgres_schema.sql',
-            'apis/operations.csv', 'bp_aliases.csv'],
+            'apis/operations.csv', 'bp_aliases.csv', 'business_processes/bp_object_map.csv'],
     'finance': ['business_processes/business_processes.csv', 'security/bp_security.csv', 'finance_chain.csv',
-                'security/security_groups.csv', 'data_model/postgres_schema.sql', 'apis/operations.csv'],
+                'security/security_groups.csv', 'data_model/postgres_schema.sql', 'apis/operations.csv',
+                'business_processes/bp_object_map.csv'],
 }
 CHAIN_FILE = {'hr': 'data/bp_op_links.csv', 'psa': 'psa_chain.csv', 'finance': 'finance_chain.csv'}
 MANIFEST = {kb: {f['path']: f for f in snapshot.manifest(kb)['files']} for kb in KB_FILES}
@@ -296,6 +300,13 @@ bp_src = {(b['kb'], b['bp_id']): b['source'] for b in bps}
 # One bundle row per row of each KB's chain file (hr bp_op_links.csv, psa_chain.csv, finance_chain.csv).
 tdom = {t['id']: t['domains'] for t in B['tables']}
 chain = []
+# MAP-004: a table -> process hop is as good as the KB's bp_object_map row for that pair (same rule as
+# data/process_tables.parquet); a pair the map does not list stays inferred.
+T2BP = {}
+for _kb in ('psa', 'finance'):
+    for r in kb_csv(_kb, 'business_processes/bp_object_map.csv').itertuples():
+        k = (_kb, canon_bp(_kb, blank(r.bp_id)), blank(r.table_id))
+        T2BP[k] = provenance.best([(T2BP.get(k), None), (provenance.source_of(r.source), None)])[0]
 
 # HR: bp -> op from bp_op_links.csv; bp -> tables from the KB graph ('touches', inferred via business object)
 edges = pd.read_csv(snapshot.path('hr', 'data/kb_graph_edges.csv'), dtype=str, keep_default_na=False)
@@ -324,7 +335,7 @@ for r in kb_csv('psa', 'psa_chain.csv').itertuples():
     bid = canon_bp('psa', blank(r.bp_id))
     op = blank(r.op_id)
     cat = catalog_op(op)
-    hops = dict(table='catalog' if r.table_id in table_ids else 'inferred', table_to_bp='inferred',
+    hops = dict(table='catalog' if r.table_id in table_ids else 'inferred', table_to_bp=T2BP.get(('psa', bid, r.table_id), 'inferred') if bid else None,
                 bp=bp_src.get(('psa', bid), 'inferred') if bid else None,
                 bp_to_op=('workday_docs' if r.op_confidence == 'high' else 'inferred') if op else None,
                 op=('public_api_directory' if cat else 'inferred') if op else None, domains='catalog')
@@ -341,7 +352,7 @@ for r in kb_csv('finance', 'finance_chain.csv').itertuples():
     bid, op, tab = blank(r.bp_id), blank(r.op_id), blank(r.table_id)
     cat = catalog_op(op)
     hops = dict(table='catalog' if r.table_in_catalog == 'True' else 'inferred',
-                table_to_bp='inferred' if bid else None,
+                table_to_bp=T2BP.get(('finance', bid, tab), 'inferred') if bid else None,
                 bp=bp_src.get(('finance', bid), 'inferred') if bid else None,
                 bp_to_op=('workday_docs' if r.op_confidence == 'high' else 'inferred') if op else None,
                 op=('public_api_directory' if cat else 'inferred') if op else None,
@@ -355,6 +366,8 @@ for r in kb_csv('finance', 'finance_chain.csv').itertuples():
                       fact_origin=sorted(origin), in_workday_docs=fbp_docs.get(bid, True) if bid else True))
 seen = {}
 for c in chain:
+    c['evidence_grade'] = provenance.grade(c['hops'])
+    c['confidence'] = provenance.norm_confidence(c['op_confidence']) or 'low' if c['op_id'] else 'low'
     base = f"{c['kb']}/{c['table_id'] or c['object_id'] or '-'}>{c['bp_id'] or '-'}>{c['op_id'] or '-'}" + (f">{c['access']}" if c['access'] else '')
     seen[base] = seen.get(base, 0) + 1
     c['id'] = base if seen[base] == 1 else f'{base}#{seen[base]}'

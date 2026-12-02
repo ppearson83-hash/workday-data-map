@@ -4,7 +4,7 @@ Nothing is deployed anywhere: the build is a set of artefacts a consultant confi
 import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
-from . import catalog, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -68,32 +68,45 @@ def catalog_check(spec, concepts, decisions):
     return out
 
 
+class SpecNotReady(ValueError):
+    """The spec fails the Interface Spec Model checks, or still has fields a drafting route marked unsure (INT-002)."""
+
+
 class DecisionMissing(ValueError):
     """A coded field would recode values the supplier cannot carry without a recorded register decision (INT-013)."""
 
 
+def resolved_mapping(spec, decisions, register=None, concepts=None, label='spec'):
+    """The mapping exactly as the build writes it to out/mapping.yaml: resolved fields, the map pin, and each field's
+    decision register id. Shared by build.run and the engine MCP tools (INT-007) so both return the same thing."""
+    if concepts is None:
+        concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
+    mapping = {'map': mapver.pin(), **resolve.resolve(spec, concepts, decisions)}
+    links, problems = register_mod.link(spec, mapping, register_mod.load(register))
+    if problems:
+        raise DecisionMissing(f"{label}: build stopped, decision register incomplete:\n- " + '\n- '.join(problems))
+    for r in mapping['fields']:
+        if (r['record'], r['field_id']) in links:
+            r['decision'] = links[(r['record'], r['field_id'])]['id']
+    return mapping, links
+
+
 def run(folder, n_rows=6, register=None):
     spec = load(os.path.join(folder, 'spec.yaml'))
+    probs = specmodel.validate(spec) + [f'{r}.{f} is marked unsure: {why}' for r, f, why in specmodel.unsure(spec)]
+    if probs:
+        raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: build stopped, spec not ready:\n- " + '\n- '.join(probs))
     decisions = load(os.path.join(folder, 'decisions.yaml'), {})
     concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
     kb = load(os.path.join(ENGINE, 'knowledge', 'patterns.yaml'))
     out = os.path.join(folder, 'out')
-    for d in ('build', 'test'):
+    for d in ('build', 'test', 'blueprint'):
         os.makedirs(os.path.join(out, d), exist_ok=True)
     w = lambda rel, txt: open(os.path.join(out, rel), 'w', newline='').write(txt)
 
-    mapping = resolve.resolve(spec, concepts, decisions)
-    pin = mapver.pin()
-    mapping = {'map': pin, **mapping}
+    mapping, links = resolved_mapping(spec, decisions, register, concepts, label=os.path.basename(os.path.normpath(folder)))
+    pin = mapping['map']
     missing = catalog_check(spec, concepts, decisions)
-    reg = register_mod.load(register)
-    links, problems = register_mod.link(spec, mapping, reg)
-    if problems:
-        raise DecisionMissing(f"{os.path.basename(os.path.normpath(folder))}: build stopped, decision register incomplete:\n- "
-                              + '\n- '.join(problems))
-    for r in mapping['fields']:
-        if (r['record'], r['field_id']) in links:
-            r['decision'] = links[(r['record'], r['field_id'])]['id']
     summ = resolve.summary(mapping)
     pat = pattern.choose(spec, kb)
     name = report_name(spec)
@@ -111,6 +124,12 @@ def run(folder, n_rows=6, register=None):
         'transport': spec.get('transport'), 'security': {'issg': sec['issg_name'], 'domains': [d['domain'] for d in sec['domains']]},
         'runtime': 'python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)',
     }, sort_keys=False, allow_unicode=True, width=140))
+    # ---- second target (INT-018): the same mapping sourced from the blueprint schema
+    bp_cov = blueprint.coverage(mapping)
+    w('blueprint/coverage.json', json.dumps(bp_cov, indent=2, ensure_ascii=False))
+    bp_sql = blueprint.extract_sql(mapping)
+    if bp_sql:
+        w('blueprint/extract.sql', bp_sql)
     xsl = xslt.compile_xslt(spec, mapping, name)
     if xsl:
         w('build/transform.xslt', xsl)
@@ -124,7 +143,7 @@ def run(folder, n_rows=6, register=None):
     rt = runtime.render(spec, mapping, entries, params)
     w(f'test/output_runtime.{ext}', rt)
     test = {'map_version': pin['map_version'], 'rows': n_rows, 'runtime_vs_xslt': 'n/a (no XSLT for this format)',
-            'catalog_check': missing}
+            'catalog_check': missing, 'blueprint_coverage': bp_cov['summary']}
     if xsl:
         tr = etree.XSLT(etree.fromstring(xsl.encode()))
         res = tr(etree.fromstring(xml.encode()), **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})

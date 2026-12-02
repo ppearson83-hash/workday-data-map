@@ -1,10 +1,10 @@
 map:
-  map_version: map-2790e1aac7
+  map_version: map-bca21afb98
   built_at: '2026-12-01'
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
     tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
-    apis.parquet: 47deccc101559fe301baf77c6fe5ea782396bf7f71b2cf8be3a4bb2dab9b9216
+    apis.parquet: f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1
   data_files_not_matching_manifest: []
 spec_id: salary-census-hdt
 fields:

@@ -1,0 +1,3 @@
+Pay Result,Object ID,Classification,Severity,Problem,Solution,Worker Name,Net Pay Amount
+Sample Pay Result 1,SYN-PAY-001,Pay Result,Critical,Synthetic problem: net pay is negative.,Review the result and correct inputs before completing the run.,Planted Person-Three,-4321.09
+Sample Pay Result 2,SYN-PAY-002,Pay Result,Warning,Synthetic problem: no tax was withheld.,Check the worker's tax elections.,Planted Person-Four,5555.55

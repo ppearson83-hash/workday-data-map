@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Workday -> Business Central pipeline CLI. Same library as the Vercel function; no time limit here.
 //   node migrate/cli.mjs check
-//   node migrate/cli.mjs discover --search journal [--fields <dataSourceId>]
+//   node migrate/cli.mjs discover --search journal,ledger [--fields <dataSourceId>,<dataSourceId>]
 //   node migrate/cli.mjs setup [--apply]      (chart of accounts, dimensions, accounting periods)
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
 import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile } from './src/run.js';
+import { openItems } from './src/openitems.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -34,6 +35,7 @@ export async function run(command, args, env = process.env) {
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write });
+    case 'open-items': return openItems(c, loadConfig(), { apply: write });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
@@ -44,6 +46,6 @@ export async function run(command, args, env = process.env) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   let { command, args } = parse(process.argv.slice(2));
   if (command === 'request') { const req = JSON.parse(readFileSync(args._, 'utf8')); command = req.command; args = req.args || {}; }
-  run(command, args).then(r => { console.log(JSON.stringify(r, null, 2)); if (r.status && !['ok', 'pass'].includes(r.status)) process.exitCode = 2; })
+  run(command, args).then(r => { console.log(JSON.stringify(r, null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
     .catch(e => { console.error(`failed: ${e.message}`); process.exitCode = 1; });
 }

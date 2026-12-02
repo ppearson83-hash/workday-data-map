@@ -10,6 +10,17 @@ name: deploy-cloudflare
 on:
   push:
     branches: [main]
+    # AI-031: nothing under these paths is served or feeds data/, so a push that changes only them skips the gate
+    # and the deploy (backlog-light.yml checks it instead). Same list as the pull_request filter in pipeline.yml.
+    paths:
+      - '**'
+      - '.github/**'
+      - '!backlog/**'
+      - 'backlog/health/**'      # feeds data/health_checks.parquet
+      - 'backlog/tools/**'       # tested by pytest
+      - '!BACKLOG.md'
+      - '!backlog.json'
+      - '!docs/**'
   workflow_dispatch:
 
 permissions:
@@ -61,6 +72,11 @@ jobs:
       - name: Install wrangler from its lock file (hash-checked)
         if: steps.token.outputs.present == 'true'
         run: npm ci --prefix .github/deploy --no-audit --no-fund
+      - name: Check the bundled health page (design system builders inlined as source survive esbuild keepNames)
+        if: steps.token.outputs.present == 'true'
+        env:
+          REQUIRE_ESBUILD: '1'
+        run: node --test mcp/test/health-bundle.test.js
       - name: Deploy the Worker
         id: deploy
         if: steps.token.outputs.present == 'true'

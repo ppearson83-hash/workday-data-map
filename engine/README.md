@@ -67,6 +67,40 @@ significant digits before the point plus decimals (leading zeros do not count), 
 (`transforms.number`) and the XSLT do the same digit arithmetic, so their files are byte-identical; a test runs both
 over a few hundred half-way and edge values.
 
+**Blueprint as a second source (INT-018).** `knowledge/concepts_blueprint.yaml` binds each concept to a SQL
+expression over the free-to-run blueprint schema (`blueprint/core/migrations`, `blueprint/hr/schema.sql`), or records
+a gap with its reason; nothing is guessed. Every build also writes `out/blueprint/coverage.json` (which fields the
+blueprint can source, and why the rest can't) and `out/blueprint/extract.sql`, which returns the same JSON shape as
+the Workday report. Those rows go through the same runtime, so transforms, decisions and validation are shared. A test
+loads the same synthetic people into both shapes and checks the SCIM output is identical apart from the two gap
+fields (preferred given and family name, which the blueprint holds only as one display name). Coverage today:
+SCIM 10 of 12 fields, PAPDIS 9 of 28 (address keys, pension and payroll results are not in the blueprint yet),
+census 5 of 6. The database test needs Postgres (`PGHOST=... python -m pytest engine/tests`); CI runs one.
+
+**PII gate at ingest (INT-028, SEC-022).** Supplier samples, spec extracts and attachments reach a model only
+through `ie.ingest.prepare(text, name)` (or `python3 -m ie ingest SAMPLE`). It runs `gate()` from
+`security/pii/detect.py`, hands on only the scrubbed text and a report that names rules and places, never values,
+and raises `SampleRefused` when real-looking people remain, so unsafe text cannot be forwarded by forgetting a check.
+Then ask the supplier for a synthetic file. `ie.testdata.FICTIONAL_NAMES` and its docstring state the generator's
+safe ranges.
+
+**Value maps checked (INT-006).** `knowledge/value_maps_verified.yaml` lists Workday's delivered reference values
+for each value map, confirmed against a Workday tenant on 2026-12-02, and where each lands; a test fails if a map
+change sends one elsewhere. Genders other than Male and Female follow DEC-001, and Semimonthly has no PAPDIS
+frequency code. A customer's own values go in that integration's `decisions.yaml`, never in the repo.
+
+**Ingest adapters (INT-002).** `ie/adapters.py` converts machine-readable supplier specs into the Interface Spec
+Model: `from_openapi` (one OpenAPI 3 component schema becomes a JSON record), `from_xsd` (one repeating element
+becomes an XML record) and `from_field_table` (a CSV field list, for csv or fixed-width files). A small base file
+supplies what a machine spec never says (supplier, transport, population). Every source passes the PII gate in strict
+mode first: a field list holding a real-looking person is refused, not scrubbed. Anything an adapter had to guess is
+marked `unsure: <reason>`, and `ie/specmodel.py` checks the result (`python3 -m ie check-spec`). The build refuses a
+spec that is invalid or still has an unsure field, so a person must review each guess. PDFs go through
+`skills/pdf-spec-ingest.md`, a prompt that drafts a spec from gated text and marks every uncertain field.
+`ingest/conversions.yaml` lists each conversion; `python3 -m ie convert-all` regenerates `ingest/out/`, and a test
+fails when the committed output is stale or when converted PAPDIS and SCIM differ from the hand-written specs
+anywhere not listed in `ingest/differences.yaml`.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
@@ -90,6 +124,27 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 - **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
 - **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
 
+## Engine tools for an agent (INT-007)
+
+`python3 -m ie.mcp_server` is a local MCP server (stdio) with five tools: `check_spec`, `resolve`, `pick_pattern`,
+`compile` and `validate_output`. Each returns what the command line produces (tests/test_tools.py compares them
+byte for byte with the committed examples), and every result carries the `map_version`.
+
+```json
+{"mcpServers": {"integration-engine": {"command": "python3", "args": ["-m", "ie.mcp_server"], "cwd": "<repo>/engine"}}}
+```
+
+- **Who is signed in.** The OS account that started the server, recorded as `os:<account>`. A tool argument can't
+  name a caller (unknown arguments are refused), and `tools.Session` refuses to run without one.
+- **Where specs go.** The spec and decisions arrive as YAML text in the call, so they never pass through the public
+  site. `compile` writes only to `~/.local/share/ie-engine/runs/os_<account>/<run id>/` (change with `--workspace`),
+  never to the repository, `data/` or `knowledge/`.
+- **Audit.** Every call, refused or not, appends a line to `audit.jsonl` in the workspace: time, caller, tool, a
+  SHA-256 of the spec (never the spec itself), outcome and `map_version`.
+- **Not on `/mcp`.** The anonymous map endpoint keeps its six read-only tools (SEC-017). There is no network
+  transport here on purpose: a hosted engine server belongs behind the AI platform's sign-in, which passes its
+  verified subject to `tools.Session`.
+
 ## Files
 
 | Path | What |
@@ -103,6 +158,7 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
 

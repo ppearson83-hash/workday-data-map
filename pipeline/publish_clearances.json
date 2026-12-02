@@ -18,9 +18,16 @@
     {
       "rule": "tenant_provenance",
       "file": "*data/processes.*",
-      "field": "source",
-      "match": "^finance-kb: Workday-delivered BP type \\(tenant security groups not published\\)$",
+      "field": "source_note",
+      "match": "^Workday-delivered BP type \\(tenant security groups not published\\)$",
       "reason": "85 finance BPs are listed because the demo tenant has a BP security policy for them. Only the Workday-delivered BP type name and functional area are published; these names are product metadata, identical in every tenant and in Workday's documentation. The tenant's initiating and approving groups are dropped by pipeline/processes.py (and the tenant_* columns are stripped from kb/snapshot/ by kb.refresh). Decision: Phill can ask to drop these rows entirely."
+    },
+    {
+      "rule": "tenant_provenance",
+      "file": "*data/processes.*",
+      "field": "source",
+      "match": "^tenant$",
+      "reason": "MAP-004 provenance tag on the same Finance BP-type rows (source_note above): the contract value 'tenant' says the row exists because a tenant has that BP type. It carries no tenant value; the groups stay dropped. kb/provenance.check_published fails any tenant tag outside Finance."
     },
     {
       "rule": "row_count",
@@ -34,6 +41,31 @@
       "field": "",
       "match": "demo tenant",
       "reason": "Prose in the live endpoint's code (server title, instructions, metadata) that names the demo tenant as a concept; the file holds no tenant values, and the tenant host and credentials come from Vercel environment variables at runtime"
+    },
+    {
+      "rule": "email",
+      "file": "*vendor/duckdb/*",
+      "match": "emn178@gmail\\.com",
+      "reason": "Open-source author credit in the js-sha256 licence header bundled inside DuckDB-WASM's worker (SEC-013 self-hosted copy), not tenant data"
+    },
+    {
+      "rule": "tenant_provenance",
+      "file": "*data/chain.*",
+      "field": "source",
+      "match": "^tenant$",
+      "reason": "MAP-007: chain.parquet's source is the weakest hop by the MAP-004 rule. On Finance process_link rows to a BP type known from a tenant read, that hop is 'tenant', the same tag cleared on data/processes.* above. No tenant value is carried, and kb/provenance.check_published fails any tenant tag outside Finance."
+    },
+    {
+      "rule": "person_field",
+      "file": "*data/process_model.json",
+      "field": "phone_interface",
+      "reason": "Catalog table name (Workday Data Cloud table phone_interface) used as a key in the process model's table index, not a column holding people's phone numbers. It appears since MAP-007 adds the HR knowledge base's process-to-table links."
+    },
+    {
+      "rule": "person_field",
+      "file": "*data/process_model.json",
+      "field": "internet_email_address",
+      "reason": "Catalog table name (Workday Data Cloud table internet_email_address) used as a key in the process model's table index, not a column holding e-mail addresses. It appears since MAP-007 adds the HR knowledge base's process-to-table links."
     }
   ]
 }

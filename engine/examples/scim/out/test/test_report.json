@@ -1,8 +1,14 @@
 {
-  "map_version": "map-2790e1aac7",
+  "map_version": "map-bca21afb98",
   "rows": 6,
   "runtime_vs_xslt": "n/a (no XSLT for this format)",
   "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 10,
+    "gap": 2,
+    "unbound": 0,
+    "workday_sourced_fields": 12
+  },
   "validation": {
     "format": "json",
     "status": "fail",

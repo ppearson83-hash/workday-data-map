@@ -58,3 +58,5 @@ The decision pack (AI-029) found one loop of 52 open items and five loops of two
 - SEC-016: HR-009
 - At the next refresh, have each PM confirm these and add a loop check to build_backlog.py (done below if present).
 - Data map: kb/snapshot/finance/data_model/postgres_schema.sql no longer matches blueprint/finance/schema.sql (drifted after HR-001 and again with FIN-018). Add a re-sync item, or a CI check that the snapshot and the blueprint schema agree, at the next refresh.
+- INT-006 finding (PR #75): the tenant's Semimonthly pay frequency has no PAPDIS code. Open point for the payroll owner and the provider; add to the integration open questions at the next refresh. Pension assessment category cannot be checked until INT-010.
+- Idea from the map view thread (2026-12-02): link the Map tab's transit lines to the process map at #flows/bp:<bp_id>.

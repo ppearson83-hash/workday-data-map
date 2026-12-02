@@ -183,7 +183,7 @@ export const TOOLS = [
       section: { type: 'string', enum: ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations'], description: 'Detail rows to return (default columns).' }, ...page },
       required: ['table'], additionalProperties: false }, annotations: { title: 'Describe a table', ...ann } },
   { name: 'trace_chain', title: 'Trace table, process, operation and domain',
-    description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id. For a business process, subject.group_status says per knowledge base whether initiate, approve and view groups are known or not_known with a reason.',
+    description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id. For a business process, subject.group_status says per knowledge base whether initiate, approve and view groups are known or not_known with a reason. Each row has hops (one source per hop) and evidence_grade: A a named process and every hop documented, B operation link documented but another hop inferred or no process named, C operation link inferred, D no operation; rank by evidence_grade, not by source (the weakest hop).',
     inputSchema: { type: 'object', properties: { start: { type: 'string', maxLength: 100, description: 'Business process name or bp_id, operation (op_id or bare name), or table id.' },
       kb: { type: 'string', enum: KBS, description: 'Limit to one knowledge base.' }, ...page },
       required: ['start'], additionalProperties: false }, annotations: { title: 'Trace a chain', ...ann } },
@@ -237,7 +237,7 @@ function describeTable(m, a) {
 }
 
 const chainRow = c => ({ id: c.id, kb: c.kb, table_id: c.table_id, table_ids: c.table_ids, object_id: c.object_id, bp_id: c.bp_id, bp_name: c.bp_name, access: c.access,
-  op_id: c.op_id, catalog_op: c.catalog_op, op_confidence: c.op_confidence, link_status: c.link_status, domains: c.domains, hops: c.hops, source: c.source,
+  op_id: c.op_id, catalog_op: c.catalog_op, op_confidence: c.op_confidence, link_status: c.link_status, domains: c.domains, hops: c.hops, evidence_grade: c.evidence_grade, confidence: c.confidence, source: c.source,
   fact_origin: c.fact_origin, in_workday_docs: c.kb === 'finance' ? c.in_workday_docs : undefined, kb_conformant: c.kb_conformant });
 function traceChain(m, a) {
   const s = String(a.start || '').trim();
@@ -260,7 +260,7 @@ function listOps(m, a) {
   const fromChain = (c, link) => {
     const o = c.op_id && m.idx.opByKey.get(opKey(c.op_id));
     return { id: c.op_id, op_id: c.op_id, catalog_name: o?.catalog_name ?? null, kb: c.kb, segment: o?.segment ?? null, verb: o?.verb ?? null, read_only: o ? o.read_only : null,
-      link, link_source: c.hops.bp_to_op || 'inferred', op_confidence: c.op_confidence, source: o ? (c.hops.bp_to_op && c.hops.bp_to_op !== 'inferred' ? c.hops.bp_to_op : 'inferred') : 'inferred' };
+      link, link_source: c.hops.bp_to_op || 'inferred', op_confidence: c.op_confidence, evidence_grade: c.evidence_grade, source: o ? (c.hops.bp_to_op && c.hops.bp_to_op !== 'inferred' ? c.hops.bp_to_op : 'inferred') : 'inferred' };
   };
   if (tb) {
     subject = { as: 'table', table_id: tb.id };

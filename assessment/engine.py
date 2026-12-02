@@ -18,6 +18,9 @@ guards against accidental leaks and rejects the obvious shapes:
 import re
 import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+import library  # noqa: E402
 
 MIN_COHORT = 5
 SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "grade", "grade_profile",
@@ -125,7 +128,7 @@ def adjusted_gap(db, params):
     controls = params.get("controls", ["grade", "mlevel", "location"])
     rows = [dict(r) for r in db.execute("SELECT * FROM worker WHERE female IS NOT NULL AND pay_fte > 0")]
     women = sum(r["female"] for r in rows)
-    if len(rows) < params.get("min_n", 30) or min(women, len(rows) - women) < MIN_COHORT:
+    if len(rows) < params["min_n"] or min(women, len(rows) - women) < MIN_COHORT:
         return {"metric": None, "population": len(rows), "detail": [], "note": "too few people of each gender to model"}
     levels = {c: sorted({str(r[c]) for r in rows})[1:] for c in controls}  # drop first level as baseline
     X = [[1.0, float(r["female"])] + [1.0 if str(r[c]) == lv else 0.0 for c in controls for lv in levels[c]] for r in rows]
@@ -140,7 +143,7 @@ def adjusted_gap(db, params):
 def category_gaps(db, params):
     """Gap in median pay per FTE by worker category (equal-value proxy). Metric = categories at or over the trigger."""
     by = params.get("category", ["grade"])
-    trigger = params.get("trigger", 0.05)
+    trigger = params["trigger"]  # no default: every threshold comes from the pack and the library
     groups = defaultdict(lambda: {"F": [], "M": []})
     for r in db.execute(f"SELECT {', '.join(by)}, gender, pay_fte FROM worker WHERE gender IN ('F','M') AND pay_fte > 0"):
         groups[tuple(str(r[c]) for c in by)][r["gender"]].append(r["pay_fte"])
@@ -182,7 +185,7 @@ def headline_gap(db, params):
 
 def new_hire_premium(db, params):
     """Compression: recent hires paid above the median of longer-serving peers in the same profile and grade profile."""
-    as_of, years = params["as_of"], params.get("recent_years", 2)
+    as_of, years = params["as_of"], params["recent_years"]
     cut = f"{int(as_of[:4]) - years}{as_of[4:]}"
     groups = defaultdict(list)
     for r in db.execute("SELECT id, profile, grade_profile, hire_date, pay_fte FROM worker WHERE pay_fte > 0 "
@@ -223,7 +226,7 @@ def run_check(db, chk, as_of, salt=None):
     if level not in LEVELS:
         raise ValueError(f"{chk['id']}: output_level must be one of {LEVELS}")
     res = {"id": chk["id"], "pack": chk["pack"], "title": chk["title"], "catalogue_ref": chk.get("catalogue_ref"),
-           "output_level": level, "basis": chk["basis"], "question": chk.get("question"),
+           "output_level": level, "basis": chk["basis"], "basis_ref": chk.get("basis_ref"), "question": chk.get("question"),
            "why_it_matters": chk.get("why_it_matters"), "fix_hint": chk.get("fix_hint"),
            "green_max": chk["green_max"], "amber_max": chk["amber_max"], "unit": chk.get("unit")}
     if "builtin" in chk:
@@ -271,8 +274,9 @@ def run_pack(pack, rows, as_of, salt=None):
     only); keep it privately if restricted evidence must be traced back to workers later."""
     db = load(derive(normalise(rows)))
     salt = salt or secrets.token_hex(16)
-    return {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
-            "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
+    res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
+           "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
+    return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
 
 
 def read_tsv(path):

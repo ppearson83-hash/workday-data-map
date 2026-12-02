@@ -26,6 +26,12 @@ Then open http://localhost:4000/hub. It links every page and document:
 
 `local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. The explorer loads DuckDB-WASM from cdn.jsdelivr.net, so it needs internet; everything else works offline.
 
+## Coverage scorecard
+
+The explorer's **Coverage** view shows, for HR, Finance and PSA, how many catalog tables there are, how many are stubs, how many have a mapped API operation, and how many are in a knowledge base, with each number clickable to list the tables behind it. `pipeline/coverage.py` builds it into `data/coverage.parquet` (one row per table) and `data/coverage_areas.parquet` (one row per area), reading the KB conformance counts from `kb/reports/<kb>.json`.
+
+A **stub** is a table with 3 columns or fewer (`n_columns <= 3`). The catalog publishes only its ids, so it has no business fields to map. Each area also says what, if anything, was read from a live system, linking to the KB file that says so. Finance process rows read from a demo system are counted separately and never added to the inferred figures.
+
 ## Publish boundary (SEC-003)
 
 The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.
@@ -40,7 +46,8 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/domains.parquet` | Security domain to table/column assignments |
 | `data/apis.parquet` | Workday API operations (from the Workday MCP catalog), with a best-effort match to tables by name |
 | `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
-| `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table, process to API operation, ordered steps |
+| `data/chain.parquet` | **The one chain dataset (MAP-007)**: table to business process to API operation to security domains, HR, PSA and Finance, in contract ids (`table_id`, `bp_id`, `op_id`, `domain_ids`). `origin = kb_chain` rows are every row of each KB's chain file, the same rows the MCP `trace_chain` tool answers from; `origin = process_link` rows are process links the KBs give outside their chain files. Each row has `kb`, per-hop sources (`src_table`, `src_table_to_bp`, `src_bp`, `src_bp_to_op`, `src_op`, `src_domains`), `confidence` and `evidence_grade` (MAP-004, `kb/kb-contract.md` section 5). Built by `pipeline/chain.py` |
+| `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table and process to API operation (views of `chain.parquet`: its distinct pairs), and ordered steps |
 | `data/security_groups.parquet` | Security groups per area with typical domains and processes |
 | `data/health_checks.parquet` | Health check catalogue (from `backlog/health/checks.json`): pillar, domain, severity, metric, thresholds, query type and source, frameworks, tables. Tenant-free fields only; `pipeline/health_checks.py` fails the build if text from the demo tenant capture gets through |
 | `data/blueprint.json` | Rendered Blueprint tab (from `blueprint/*.md`) |
@@ -51,6 +58,15 @@ Parquet is the source of truth; open it with DuckDB, pandas, Polars, etc.
 ```sql
 -- duckdb CLI
 select area, subarea, count(*) from 'data/tables.parquet' group by all;
+```
+
+Trace one process through the chain (explorer SQL tab: use `chain` instead of the file path):
+
+```sql
+-- Expense Report Event: its tables, operations and security domains, each row naming its knowledge base
+select kb, table_id, bp_access, op_id, domain_ids, evidence_grade, src_table_to_bp, src_bp_to_op
+from 'data/chain.parquet' where bp_id = 'expense_report_event'
+order by evidence_grade, table_id nulls last, op_id;
 ```
 
 ## MCP server

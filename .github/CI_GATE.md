@@ -45,7 +45,15 @@ branches are `main` only. Pull request workflows never reference it, and every w
 - Wrangler: change `.github/deploy/package.json`, run `npm install --package-lock-only` in `.github/deploy/`,
   commit both.
 
-## Branch protection: not available on this plan
+## Branch protection
+
+**Update 2026-12-02:** the repository is now public, so branch protection and rulesets are available on GitHub Free.
+It is not switched on yet. If it is, require only checks that run on every pull request (`pipeline / supply-chain`
+would be skipped for backlog-only changes under AI-031's path filters, and a required check that never runs blocks
+the merge), or require the `backlog-light / check` and `pipeline` checks through a ruleset that allows skipped checks.
+The history below is kept for the record.
+
+### Before 2026-12-02: not available on the private plan
 
 The repository is private on GitHub Free. The branch protection and rulesets APIs answer "Upgrade to GitHub Pro
 or make this repository public to enable this feature" (checked 2026-12-01). So required status checks and
@@ -56,3 +64,41 @@ for CI in the same run. `.github/CODEOWNERS` requests the owner's review on the 
 If the repo moves to GitHub Pro (or Team), turn on for `main`: require a pull request, require code-owner review,
 require the checks `pipeline / supply-chain`, `pipeline / rebuild-and-test` and `e2e / smoke`, and block force
 pushes. Record the date here.
+
+## Speed and the Actions budget (AI-031)
+
+On 2 December 2026 the repository ran about 1,300 workflow runs in two days, used up the included Actions
+minutes, and every check and deploy stopped for about six hours. The repository is now public, so standard
+GitHub-hosted runners cost nothing. The rules below are kept for speed: fewer queued runs means checks finish
+sooner and merges wait less.
+
+### Which workflow runs when
+
+| Workflow | Runs on | Why |
+|---|---|---|
+| `pipeline.yml` | pull requests, except changes only to `backlog/` (other than `backlog/health/` and `backlog/tools/`), `BACKLOG.md`, `backlog.json` or `docs/`; and inside the deploy gate | Supply chain, secret scan, rebuild and drift checks cover almost every folder, so it filters out only what nothing reads |
+| `e2e.yml` | same filter as `pipeline.yml`; inside the deploy gate; daily against production | The site can change from any folder that feeds `data/` or the Worker |
+| `engine.yml` | pull requests touching `engine/`, `data/`, `mcp/data/`; inside the deploy gate | Engine outputs depend only on these |
+| `blueprint-schemas.yml` | pull requests touching `blueprint/`; inside the deploy gate | Schemas depend only on `blueprint/` |
+| `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/` | Scores the MCP server |
+| `migrate.yml` | pushes and pull requests touching `migrate/` | Migration code only |
+| `backlog-light.yml` | pull requests and pushes to `main` touching `backlog/`, `BACKLOG.md`, `backlog.json`, `docs/` | The one light job for those changes: JSON parses, `build_backlog.py` output is current (rebuilt with the committed date via `BACKLOG_DATE`), backlog tool tests pass, and the same gitleaks secret scan as `pipeline.yml` |
+| `deploy-cloudflare.yml` | pushes to `main` with the same filter as `pipeline.yml` | A backlog-only or docs-only push serves nothing new, so it skips the gate and the deploy. Any other push runs every gate workflow, so the deploy still needs every check that covers the change |
+| `actions-usage.yml` | weekly (Monday) and on demand | Reports this month's runs and run time against the budget below |
+
+A change to `backlog/health/` or `backlog/tools/` still runs the full pipeline, because `backlog/health/checks.json`
+feeds `data/health_checks.parquet` and pytest runs the backlog tool tests.
+
+### Superseded runs
+
+Every pull request workflow has a concurrency group per pull request with `cancel-in-progress`, so a new push
+cancels the older run on the same pull request. Runs called by the deploy gate get a group unique to their run, so
+they never cancel each other. `deploy-cloudflare.yml` keeps `cancel-in-progress: false`: a running deploy always
+finishes, and only the newest waiting push deploys after it.
+
+### Budget
+
+**2,000 wall-clock minutes a month**, the allowance GitHub Free gives a private repository. It costs nothing
+while the repository is public, but it is the line to stay under if the repository goes private again (FIN-025
+trigger T5). `actions-usage.yml` reports against it weekly and warns when it is passed. Run it now from the Actions
+tab, or locally: `GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=ppearson83-hash/workday-data-map python3 .github/scripts/actions_usage.py`.
