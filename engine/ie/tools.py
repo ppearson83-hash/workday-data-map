@@ -143,8 +143,14 @@ class Session:
             return {'operation': name, 'binding': {slot: {'field': fid, 'path': op['slots'][slot]['path'], 'transform': ops}
                                                    for slot, (fid, ops) in binding.items()}}
         mapping, _ = build.resolved_mapping(spec, decisions, label=spec.get('spec_id', 'spec'))
-        from . import resolve as resolve_mod
-        return {'mapping': mapping, 'summary': resolve_mod.summary(mapping)}
+        from . import resolve as resolve_mod, security
+        out = {'summary': resolve_mod.summary(mapping)}
+        try:
+            build.annotate_security(mapping, security.design(spec, mapping, decisions, build.report_name(spec)))
+        except security.SecurityIncomplete as e:
+            out['security_gaps'] = str(e).splitlines()[1:]   # resolving still works; compile will refuse until these close
+        out['mapping'] = mapping
+        return out
 
     def pick_pattern(self, args):
         spec = _yaml(args.get('spec'), 'spec')

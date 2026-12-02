@@ -32,6 +32,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
 - record: user
   field_id: user_name
   name: userName
@@ -56,6 +58,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: internal
+  security_domain: 'Manage: Flex Teams'
 - record: user
   field_id: given_name
   name: name.givenName
@@ -80,6 +84,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: family_name
   name: name.familyName
@@ -104,6 +110,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: display_name
   name: displayName
@@ -128,6 +136,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: title
   name: title
@@ -152,6 +162,8 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: All Positions'
 - record: user
   field_id: email_work
   name: emails.work.value
@@ -176,6 +188,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: contact
+  security_domain: 'Person Data: Work Email'
 - record: user
   field_id: active
   name: active
@@ -210,6 +224,8 @@ fields:
       '0': 'false'
     else: ''
   decision: DEC-004
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: employee_number
   name: enterprise:employeeNumber
@@ -234,6 +250,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
 - record: user
   field_id: cost_center
   name: enterprise:costCenter
@@ -259,6 +277,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: department
   name: enterprise:department
@@ -292,6 +312,8 @@ fields:
     path: Worker
   transform:
   - op: trim
+  class: public
+  security_domain: Public Reporting Items
 - record: user
   field_id: manager_id
   name: enterprise:manager.value
@@ -316,3 +338,5 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: All Positions'

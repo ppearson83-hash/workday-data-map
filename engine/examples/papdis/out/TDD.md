@@ -38,7 +38,7 @@ Alternatives considered: **Custom report as RaaS web service (REST/SOAP) pulled 
 | Component | Name | Built from |
 |---|---|---|
 | Integration System User | `ISU_INT_PAPDIS_1_1_Outbound` | manual (tenant) |
-| Integration System Security Group (unconstrained) | `ISSG_INT_PAPDIS_1_1_Outbound` | `out/TDD.md` section 6 |
+| Integration System Security Group (constrained) | `ISSG_INT_PAPDIS_1_1_Outbound` | `out/TDD.md` section 6, `out/security/summary.json` |
 | Custom report, web-service enabled | `INT_PAPDIS_1_1_Outbound` | `out/build/report_definition.yaml` |
 | Document transformation (XSLT 1.0) | `INT_PAPDIS_1_1_Outbound_XSLT` | `out/build/transform.xslt` |
 | Integration system (eib_outbound) | `INT_PAPDIS_1_1_Outbound` | `out/build/integration.yaml` |
@@ -147,21 +147,34 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 Format **csv**, delimiter `,`, quote `"` (only when needed, inner quotes doubled), header row True, encoding utf-8, line ending crlf. One record per per_worker_per_period.
 
 ## 6. Security
-ISSG `ISSG_INT_PAPDIS_1_1_Outbound` needs **Get** on these domains (one domain per field chosen from the catalog; confirm in the tenant's domain policy):
+ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the pay groups enrolled in this pension scheme) needs **Get** only, on the smallest domain set that covers the fields sent. Domain classes come from the SEC-004 crosswalk (inferred, not read from a tenant); confirm each domain in the tenant's policy before go-live.
 
-| Domain | Fields |
-|---|---|
-| Custom object domain (define with the custom object) | ExitReasonCode, AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate |
-| Person Data: Date of Birth | BirthDate |
-| Person Data: Government IDs | NationalInsuranceNumber |
-| Person Data: Home Address | Address1, Address2, Address3, Address4, Postcode, Country |
-| Person Data: Reporting Gender | Gender |
-| Person Data: Work Email | EmailAddress |
-| Public Reporting Items | Title, Forename1, Forename2, Surname |
-| Reports: Pay Calculation Results for Worker (Results) | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount |
-| Worker Data: Current Staffing Information | EmployeeId, EmploymentStartDate, ExitDate |
+| Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
+|---|---|---|---|---|
+| Person Data: Home Address | contact | Address1, Address2, Address3, Address4, Postcode, Country | 13 | 2.2 |
+| Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 81 | 16.2 ⚠ |
+| Custom Object: UK Pension Enrolment | compensation (set in decisions) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
+| Public Reporting Items | public | Title, Forename1, Forename2, Surname | 14343 | 3585.8 ⚠ |
+| Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 76 | 25.3 ⚠ |
+| Worker Data: Terminations | employment | ExitReasonCode | 1 | 1.0 |
+| Person Data: Work Email | contact | EmailAddress | 1 | 1.0 |
+| Person Data: Government IDs | gov_id | NationalInsuranceNumber | 9 | 9.0 |
+| Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
+| Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
 
-ISU: password expiry off, UI sessions disabled. Transport credentials and PGP keys held in the integration's attachments / credential store, never in the repo.
+- ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 81 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 14343 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: Current Staffing Information exposes 76 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+
+Classes sent: **public** (6), **internal** (7), **employment** (4), **contact** (7), **compensation** (10), **gov_id** (1), **special_category** (2). Highest: **special_category**.
+
+Transport: sftp, payload encrypted with pgp, key owner Payroll systems lead (holds the provider's public key; rotates on the provider's notice). Keys and credentials live in the tenant's credential store, never in the repository.
+
+Owners: integration HRIS integration lead; data Head of Payroll.
+
+| Exception setting | Reason | Rotation | Owner |
+|---|---|---|---|
+| ISU password expiry off | Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI | Rotate the ISU password every 90 days and when anyone who knew it leaves | HRIS integration lead |
 
 ## 7. Change detection
 None native. Approximate with report prompts on 'Last Updated' / effective-date calculated fields and a launch parameter for the last run date; accept that terminations, deletes and retro changes may be missed. Use a Core Connector, PECI or Studio when the spec demands a true change file. json and fixed formats require custom XSLT.

@@ -23,6 +23,7 @@ fields:
     value: H
     confidence: high
   transform: []
+  class: public
 - record: header
   field_id: policy_number
   name: PolicyNumber
@@ -41,6 +42,7 @@ fields:
   transform:
   - op: truncate
     len: 12
+  class: internal
 - record: header
   field_id: file_date
   name: FileDate
@@ -59,6 +61,7 @@ fields:
   transform:
   - op: date
     to: YYYYMMDD
+  class: internal
 - record: member
   field_id: record_type
   name: RecordType
@@ -74,6 +77,7 @@ fields:
     value: D
     confidence: high
   transform: []
+  class: public
 - record: member
   field_id: employee_id
   name: EmployeeId
@@ -100,6 +104,8 @@ fields:
   - op: trim
   - op: truncate
     len: 20
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
 - record: member
   field_id: surname
   name: Surname
@@ -126,6 +132,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: member
   field_id: forename
   name: Forename
@@ -152,6 +160,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: member
   field_id: date_of_birth
   name: DateOfBirth
@@ -177,6 +187,8 @@ fields:
   transform:
   - op: date
     to: YYYYMMDD
+  class: special_category
+  security_domain: 'Person Data: Date of Birth'
 - record: member
   field_id: gender
   name: Gender
@@ -211,6 +223,8 @@ fields:
       F: F
     else: ''
   decision: DEC-001
+  class: special_category
+  security_domain: 'Person Data: Gender'
 - record: member
   field_id: annual_salary
   name: AnnualSalary
@@ -236,6 +250,8 @@ fields:
   transform:
   - op: number
     decimals: 2
+  class: employment
+  security_domain: 'Worker Data: All Positions'
 - record: trailer
   field_id: record_type
   name: RecordType
@@ -251,6 +267,7 @@ fields:
     value: T
     confidence: high
   transform: []
+  class: public
 - record: trailer
   field_id: record_count
   name: RecordCount
@@ -268,6 +285,7 @@ fields:
   transform:
   - op: number
     decimals: 0
+  class: internal
 - record: trailer
   field_id: total_salary
   name: TotalAnnualSalary
@@ -286,3 +304,4 @@ fields:
   transform:
   - op: number
     decimals: 2
+  class: employment

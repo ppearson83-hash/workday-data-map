@@ -124,6 +124,30 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 - **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
 - **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
 
+## Security design per integration (SEC-023)
+
+Every outbound build designs the integration's own security and stops if a control is missing
+(`ie/security.py`):
+
+- **Classes.** Each field sent carries one SEC-004 class (`class` in `mapping.yaml`), read from
+  `security/sensitivity/domain_classes.csv` through the field's domain. Constants are `public`, launch parameters
+  `internal`, and sums take the class of what they add up. A field with no domain (a calculated field or custom
+  object) needs `fields.<id>.security: {domain, class}` in decisions.yaml. A decision may raise a class but never
+  lower it.
+- **Domains.** The smallest Get-only set that covers the fields, chosen from data domains (Person Data, Worker Data,
+  Public Reporting Items, Reports). Among equals it picks the least sensitive class, then the fewest exposed columns.
+  Each domain shows how many catalog columns it exposes, and gets a ⚠ above 10 per mapped field.
+- **Controls in decisions.yaml `security:`:**
+  - `group` is constrained with a `scope`, or unconstrained with a `reason`.
+  - A file transport needs payload `encryption` (pgp, cms or age) and a `key_owner`. `https_api` needs a
+    `credential_owner`.
+  - `owners.integration_owner` and `owners.data_owner` are required.
+  - Every exception, such as ISU password expiry off, needs a reason, a rotation rule and an owner.
+  - All owners are roles, never people.
+- **Output.** `out/security/summary.json` lists the domains, the classes sent, the recipient, the transport, the
+  owners and the exceptions. It is what disclosure sign-off (INT-014/015) and minimisation (INT-016) read. TDD
+  section 6 and FDD section 7 render the same design.
+
 ## Inbound loads (INT-009)
 
 A spec with `direction: inbound` builds a load into Workday instead of a report out of it.
@@ -182,6 +206,7 @@ byte for byte with the committed examples), and every result carries the `map_ve
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/security.py` | Least-privilege security design, sensitivity classes and the build gate for missing controls (SEC-023) |
 | `ie/inbound.py`, `knowledge/inbound_operations.yaml`, `knowledge/wsdl/`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
 | `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
