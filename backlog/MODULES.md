@@ -275,4 +275,4 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only | P2 | picked | yes |
+| 1 | OPM-004 Map the roles read in a customer pull to the operating model's 24 teams | P2 | picked | yes |

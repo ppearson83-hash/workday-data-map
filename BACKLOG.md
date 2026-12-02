@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-335 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+336 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5870,6 +5870,24 @@ P1 · value 5 · effort M · build · status done
 
 Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
 
+### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
+
+P2 · value 4 · effort M · build · status picked
+
+**Problem.** A gated pull now reads the roles each step waited on, but the shaper only codes them as manager, hr_partner, finance_partner, employee or other. That is too coarse for the overlay to say which team really does a step.
+
+**Outcome.** Routed roles from a customer pull are mapped to the operating model's 24 teams, so the overlay's confirmed, documented only and tenant only columns work from a pull as they do from the demo capture.
+
+**Acceptance criteria**
+
+- [ ] Each canonical role code maps to one team in teams.json, and a test fails when a role has no team
+- [ ] Still role level only: no people and no raw tenant labels are stored or shown, as Security decided in SEC-043
+- [ ] Roles that cannot be mapped are counted and listed as unclaimed, never guessed
+- [ ] The overlay built from a gated pull shows teams per process, with a test using invented data
+- [ ] Security reviews any widening of the role code list before merge
+
+Personas: cio, chro, cfo. From wishes: . Depends on: OPM-003, SEC-043. Evidence: Asked for by the coordinator after pull request 287, 2026-12-02
+
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 
 P2 · value 4 · effort L · build · status done
@@ -5890,7 +5908,7 @@ Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM
 
 ### OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** A gated pull cannot show who really does each step, because the pull plan has no field for the routed group. Security decided (SEC-043) that the awaiting roles on the event record may be read, as canonical role codes only.
 
@@ -5903,5 +5921,5 @@ P2 · value 3 · effort S · build · status picked
 - [ ] The overlay's who columns are filled from a gated pull and a test covers it
 - [ ] Security reviews the change before merge
 
-Personas: cio, chro, ciso. From wishes: . Depends on: OPM-002, SEC-043. Evidence: Security's SEC-043 decision, 2026-12-02; opmodel/README.md
+Personas: cio, chro, ciso. From wishes: . Depends on: OPM-002, SEC-043. Evidence: Security's SEC-043 decision, 2026-12-02; opmodel/README.md; delivered by pull request 287
 

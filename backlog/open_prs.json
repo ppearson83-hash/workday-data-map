@@ -66,18 +66,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/285"
  },
  {
-  "number": 286,
-  "title": "CONN-001: free GitHub sign-in lock for /connections (no Zero Trust)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/286"
- },
- {
-  "number": 287,
-  "title": "Gated pull reads the routed role of a step, role level only (SEC-043)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/287"
- },
- {
   "number": 289,
   "title": "INT-035: remove the copied Workday XSD, check inbound requests against our field list",
   "state": "Draft",
@@ -88,5 +76,17 @@
   "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
+ },
+ {
+  "number": 291,
+  "title": "INT-036: integration types page and private integration inventory",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/291"
+ },
+ {
+  "number": 292,
+  "title": "Tenant Build TB-007: organisations loaded parent first",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/292"
  }
 ]
