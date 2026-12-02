@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
  },
  {
-  "number": 125,
-  "title": "HR-027: preferred names, fixed address keys and pay frequency codes",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
- },
- {
   "number": 151,
   "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
   "state": "Ready for review",
@@ -58,5 +52,17 @@
   "title": "USE: module usage heat map, savings proposals and API call forecast",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
+ },
+ {
+  "number": 161,
+  "title": "Keep tenant details out of public Actions logs (secret-first settings, mask step, lint)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
+ },
+ {
+  "number": 162,
+  "title": "INT-016: send optional supplier fields blank unless a reason is named",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/162"
  }
 ]
