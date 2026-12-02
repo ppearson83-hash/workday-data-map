@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-328 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+329 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1982,7 +1982,7 @@ Personas: ciso. From wishes: . Depends on: SEC-035, SEC-019. Evidence:
 
 ### SEC-043 Decide whether gated pulls may read the security group each process step was routed to
 
-P2 · value 3 · effort S · decision · status proposed
+P2 · value 3 · effort S · decision · status done
 
 **Problem.** The pull plan for business process step history names step and step type but not the security group a step was routed to, and a gated read selects only plan fields. So a customer pull cannot show who really does each step, and the operating model overlay (OPM-002) reports the who columns as not read.
 
@@ -5777,4 +5777,21 @@ P2 · value 4 · effort L · build · status done
 - [ ] Separation-of-duties breaches found in history use the same rule ids as the security module
 
 Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM-004. Evidence: Asked for by the coordinator on the owner's operating model thread, 2026-12-02
+
+### OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** A gated pull cannot show who really does each step, because the pull plan has no field for the routed group. Security decided (SEC-043) that the awaiting roles on the event record may be read, as canonical role codes only.
+
+**Outcome.** The pull plan and the staff notice include the awaiting roles on the event record, mapped to canonical role codes, and the operating model overlay fills its who columns from a customer pull.
+
+**Acceptance criteria**
+
+- [ ] The field is in the pull plan, the staff notice and the sensitivity register before any pull reads it
+- [ ] Values are mapped to canonical role codes; people and raw tenant labels are never stored or shown
+- [ ] The overlay's who columns are filled from a gated pull and a test covers it
+- [ ] Security reviews the change before merge
+
+Personas: cio, chro, ciso. From wishes: . Depends on: OPM-002, SEC-043. Evidence: Security's SEC-043 decision, 2026-12-02; opmodel/README.md
 

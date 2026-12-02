@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 328,
+  "items": 329,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -9846,6 +9846,36 @@
    "recommended": false
   },
   {
+   "id": "OPM-003",
+   "title": "Read the roles each process step was waiting on in a gated pull, as role codes only",
+   "type": "build",
+   "problem": "A gated pull cannot show who really does each step, because the pull plan has no field for the routed group. Security decided (SEC-043) that the awaiting roles on the event record may be read, as canonical role codes only.",
+   "outcome": "The pull plan and the staff notice include the awaiting roles on the event record, mapped to canonical role codes, and the operating model overlay fills its who columns from a customer pull.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The field is in the pull plan, the staff notice and the sensitivity register before any pull reads it",
+    "Values are mapped to canonical role codes; people and raw tenant labels are never stored or shown",
+    "The overlay's who columns are filled from a gated pull and a test covers it",
+    "Security reviews the change before merge"
+   ],
+   "depends_on": [
+    "OPM-002",
+    "SEC-043"
+   ],
+   "evidence": "Security's SEC-043 decision, 2026-12-02; opmodel/README.md",
+   "status": "picked",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-021",
    "title": "Move PSA foreign keys from the transitional customer table onto core party, then drop the table",
    "type": "build",
@@ -9953,7 +9983,7 @@
     "OPM-002"
    ],
    "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

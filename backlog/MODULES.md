@@ -29,13 +29,12 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-032, MAP-033 |
-| 6 | SEC-043 Decide whether gated pulls may read the security group each process step was routed to | P2 | proposed | yes |
-| 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 10 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 11 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
-| 12 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
+| 6 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 7 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 8 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 9 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 10 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
+| 11 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -273,3 +272,4 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+| 1 | OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only | P2 | picked | yes |

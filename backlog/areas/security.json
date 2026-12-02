@@ -1395,7 +1395,7 @@
     "OPM-002"
    ],
    "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }
