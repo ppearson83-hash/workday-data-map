@@ -28,3 +28,11 @@ test('a DuckDB wasm with one changed byte is refused', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#status')).toHaveText(/Failed to load: DuckDB wasm failed its integrity check/, { timeout: 60_000 });
 });
+
+test('the design reference page renders under the CSP (no inline script)', async ({ page }) => {
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('/design/dist/example.html');
+  await expect(page.locator('#score > *').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

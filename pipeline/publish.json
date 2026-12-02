@@ -19,7 +19,8 @@
       "charts.mjs",
       "design.mjs",
       "ui.js",
-      "example.html"
+      "example.html",
+      "example.mjs"
     ],
     "vendor/duckdb": [
       "duckdb-browser.mjs",
