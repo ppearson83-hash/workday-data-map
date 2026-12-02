@@ -307,7 +307,7 @@ Personas: caio, cio. From wishes: CAIO-03, CIO-06, CIO-01. Depends on: MAP-002, 
 
 ### MAP-008 Finish the business process and lifecycle view in the explorer
 
-P1 · value 4 · effort M · explore · status in_progress
+P1 · value 4 · effort M · explore · status done
 
 **Problem.** A Processes tab now exists (list, search, area filter, steps, initiators, approvers, tables, operations, shareable #processes/<id> links), built alongside the pipeline work. It still has no lifecycle grouping, shows initiator and approver groups without saying they are inferred, has no security domains or target table, and is not covered by any browser test, so a CHRO or manager cannot yet review hire-to-retire end to end or trust what they see.
 
