@@ -17,3 +17,6 @@ Ideas sent in by other threads between iterations. The product managers turn the
 - (thread building the golden-question evals, 2026-12-02) "Project Event" cannot be a negative eval case: the Finance KB uses it as the display name of create_project while the PSA KB says it is not real. Data map module to reconcile.
 
 - (thread building the map view, 2026-12-02) The area heuristic puts Finance tables such as purchase_order and supplier invoices under HR. Data map module to fix the area assignment.
+
+- (thread building the process map, 2026-12-02) Follow-ups after MAP-028: (1) tenant-verified lanes as a local, private overlay from tenant business process steps; (2) embed the process map as the process layer of the map view (MAP-026); (3) align its styles with the shared design system (AI-030); (4) replace pattern-only steps for about 84 Finance processes that have only a delivered type name; (5) per-process cycle time and approval rate insights from tenant history, private only.
+- SEC-002/SEC-001 residue: PSA master-KB text edits (security.md s3, ai_native_notes.md) need their own kb.refresh PR. SEC-004 follow-ups: person_sensitive split migration in core (after SEC-027) and class display in explorer/MCP (MAP-012).
