@@ -3873,7 +3873,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "done",
+   "status": "in_progress",
    "area": "agents-activity",
    "recommended": false
   },
@@ -3899,7 +3899,7 @@
     "ACT-001"
    ],
    "evidence": "Daily ledger thread 'Track tenant changes over time'",
-   "status": "done",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
