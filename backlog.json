@@ -3103,7 +3103,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

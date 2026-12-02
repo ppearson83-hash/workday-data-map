@@ -1302,7 +1302,7 @@ Personas: ciso, ceo, cfo, chro, cio. From wishes: CISO-24, CEO-25, CFO-23, CHRO-
 
 ### SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The live endpoint advertises tenant.read and tenant.write but seals every token with both and always lists the write tools, so the scope is never enforced and every read-only use (ASM-004, TH-003, an eval run) carries write power. The sealing key is derived from WORKDAY_CLIENT_SECRET, nothing is stored on the server and the refresh token lasts 30 days, so one leaked refresh token is 30 days of read and write as that person with no way to cancel it short of signing everyone out. Split with the AI platform area: the separate sealing key and per-sign-in revocation are being proposed there as AI-026; this item owns the read-only default and the write grant, and the two should be built once.
 
