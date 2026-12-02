@@ -3410,7 +3410,7 @@
     "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

@@ -35,7 +35,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Finance approvers in the published map (ai-platform#1)
-- **Blocks 30** (3 directly: AI-017, MAP-024, SEC-019)
+- **Blocks 27** (2 directly: AI-017, MAP-024)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
@@ -75,12 +75,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
-
-### Legal sign-off to publish Workday-derived material (security#2)
-- **Blocks 3** (1 directly: SEC-019)
-- **Default**: Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low. Withdrawn rows can be republished once signed off.
 
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
@@ -159,6 +153,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### Legal sign-off to publish Workday-derived material (security#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low. Withdrawn rows can be republished once signed off.
 
 ### Which tenants may ever receive a write (security#3)
 - **Blocks 0** (0 directly: none)
