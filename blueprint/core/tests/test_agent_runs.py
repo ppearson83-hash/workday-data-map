@@ -48,6 +48,7 @@ def w():
         run(os.path.join(CORE, 'seed.sh'), '-d', name)
         w = W(name, login)
         w.sql(f"update person set auth_user_id = gen_random_uuid(); create role {login} nologin; grant core_app to {login};")
+        w.sql("delete from model_budget;")   # the shipped free-models-only budget (0034); these runs cost money
         people = w.val('select string_agg(id::text, \' \' order by public_id) from person').split()
         w.me, w.other = people[0], people[1]
         yield w
