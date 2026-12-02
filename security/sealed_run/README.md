@@ -85,7 +85,7 @@ which refuses to start while `WDMAP_PERSON_KEY` is set and never takes a key:
   new store gets an empty ledger. These guards stop mistakes, not a determined operator; each run record names its
   registry so a review can see it. Run sealed jobs from one place.
 - A changed check, an engine change or relabelled categories withhold or refuse until a new reporting cycle (a
-  new store and registration, recorded). That fails safe at the cost of availability.
+  new store, registered under a new customer key). That fails safe at the cost of availability.
 - Net counts that move by 5 or more release the check even when they include a swap; only a smaller or equal-count
   change is caught.
 - The pull plan (SEC-020) does not yet list grade profile, management level or compa-ratio; ASM-004 adds them. Keep reruns of the sealed pack to the reporting cycle (ASM-012).
