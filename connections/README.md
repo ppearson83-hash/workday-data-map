@@ -29,6 +29,8 @@ it): a connection is eligible for unattended jobs only if all of these hold. Any
   change. A network error, 5xx, 429 or any other answer is `inconclusive`, which is also "no". The person mark is
   written before the rest of the result, and a test whose secrets were replaced meanwhile is dropped, so a save and a
   test racing cannot lose or forge it.
+  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe); pasting
+  the same token again keeps the mark, and only a different token or API client clears it.
 - An ISU has no technical person check: Workday ISUs are not workers, so eligibility rests on the owner's attestation,
   the owner of record and the grant.
 

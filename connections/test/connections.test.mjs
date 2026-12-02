@@ -574,7 +574,7 @@ test('an empty key list from Access is authoritative: cached keys are dropped, e
 const RT = (extra = {}) => ({ ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', ...extra });
 
 test('a person check that cannot finish is inconclusive, never eligible (network error, 503, 429)', async () => {
-  for (const meAnswer of [() => { throw new TypeError('network'); }, () => new Response('', { status: 503 }), () => new Response('', { status: 429 })]) {
+  for (const meAnswer of [() => { throw new TypeError('network'); }, () => new Response('', { status: 503 }), () => new Response('', { status: 429 }), () => new Response('', { status: 401 }), () => new Response('', { status: 302, headers: { Location: 'https://x.invalid/' } })]) {
     const t = setup();
     workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : meAnswer());
     await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
@@ -615,9 +615,10 @@ test('a save racing a test cannot drop the person mark, and a stale test cannot 
   // the test finds a person while the owner's save (same secrets, new owner of record) lands in between
   let saveDone;
   workdayHandler = async (url) => {
+    if (url.endsWith('/token') && saveDone) return tokenOk();
     if (url.endsWith('/token')) {
-      await t.call('POST', '/connections/save', { body: new URLSearchParams({ form, ...RT({ id, owner_of_record: 'New owner', client_secret: '', refresh_token: '' }) }).toString() });
       saveDone = true;
+      await t.call('POST', '/connections/save', { body: new URLSearchParams({ form, ...RT({ id, owner_of_record: 'New owner', client_secret: '', refresh_token: '' }) }).toString() });
       return tokenOk();
     }
     return new Response('{}', { status: 200 });
@@ -697,4 +698,10 @@ test('a person found by a test is marked even when the result itself is dropped 
   assert.ok(raced);
   assert.equal(t.store.list()[0].person_check, 'person', 'erring on the safe side: a person was seen, so the connection is not job-eligible');
   assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+});
+
+test('a refresh-token connection whose person check never ran is not eligible', () => {
+  const row = { method: 'refresh_token', status: 'ready', person_check: null, settings: JSON.stringify({ service_account: true }) };
+  assert.equal(jobEligibility(row).eligible, false);
+  assert.equal(jobEligibility({ ...row, person_check: 'not_worker' }).eligible, true);
 });
