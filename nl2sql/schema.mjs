@@ -1403,6 +1403,99 @@ export default {
      ]
     }
    ]
+  },
+  {
+   "name": "mig",
+   "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none",
+   "rows": 788,
+   "columns": [
+    {
+     "name": "area",
+     "type": "VARCHAR",
+     "values": [
+      "finance",
+      "hr",
+      "psa"
+     ]
+    },
+    {
+     "name": "target_table",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "target_column",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "generated",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "workday_object",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "feed_type",
+     "type": "VARCHAR",
+     "values": [
+      "data_lake",
+      "none",
+      "raas_report",
+      "web_service"
+     ]
+    },
+    {
+     "name": "op_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "response_field",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "workday_table",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "workday_column",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "match_basis",
+     "type": "VARCHAR",
+     "values": [
+      "api_field",
+      "api_operation",
+      "catalog_column",
+      "catalog_table",
+      "documented_gap",
+      "none"
+     ]
+    },
+    {
+     "name": "dl_eligible",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR",
+     "values": [
+      "inferred"
+     ]
+    },
+    {
+     "name": "confidence",
+     "type": "VARCHAR",
+     "values": [
+      "low",
+      "medium"
+     ]
+    },
+    {
+     "name": "note",
+     "type": "VARCHAR"
+    }
+   ]
   }
  ],
  "joins": [
@@ -1411,6 +1504,7 @@ export default {
   "proc.bp_id = proc_tbl.bp_id = proc_api.bp_id = proc_step.bp_id = chain.bp_id",
   "proc_api.op_id = chain.op_id; api.name is the operation name (op_id is '<Service>.<Operation>', api.segment is the service)",
   "fld.op_id = proc_api.op_id = chain.op_id; fld.api_name = api.name; fld.direction is request or response",
+  "mig.op_id = fld.op_id and mig.response_field = fld.field_path; mig.workday_table = tbl.table_name; mig.generated rows are created by the new system",
   "chk.setup_needed (list) -> setup.setup_id; hc.tables, chk.tables, api.tables, tbl.domains are lists of names"
  ]
 };
