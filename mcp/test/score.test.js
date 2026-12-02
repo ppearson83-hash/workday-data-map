@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { FUNCTIONS, DEFAULT_CONFIG, SCORING_VERSION, DISCLAIMER, score, runRecord, restate, explainRuns, checkParameterSet } from '../../health/score.mjs';
 import CATALOGUE from '../../health/catalogue.mjs';
+import { simScore, simModel, redRuns } from '../../health/whatif.mjs';
+import { pyRound } from '../../health/pycompat.mjs';
 
 const read = (rel) => JSON.parse(fs.readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8'));
 const DOC = read('tests/fixtures/health/score_cases.json');
@@ -125,4 +127,50 @@ test('parameter set: per_company is capped in size and key length', () => {
   assert.throws(() => checkParameterSet(many), /at most 200/);
   const long = base(); long.materiality.per_company = { ['x'.repeat(65)]: 1 };
   assert.throws(() => checkParameterSet(long), /up to 64/);
+});
+
+// ---- what-if (health/whatif.mjs): the page's own copy of the arithmetic must give the server's numbers exactly.
+test('whatif: simScore matches score() on every score fixture case, and on statuses with repeat reds', () => {
+  const run = (catalogue, snapshot, history, config) => {
+    const cfg = config || DEFAULT_CONFIG, checks = catalogue.checks || catalogue;
+    const model = simModel(cfg, checks);
+    const statuses = Object.fromEntries(Object.entries(snapshot.results).map(([id, r]) => [id, r.status]));
+    const mine = simScore(model.config, model.checks, statuses, redRuns(history || []));
+    const theirs = score(catalogue, snapshot, history || [], config || null);
+    assert.deepEqual([mine.score, mine.uncapped, mine.cap, mine.band, mine.capped_by, mine.not_tested_cap_by],
+      [theirs.score, theirs.uncapped, theirs.cap, theirs.band, theirs.capped_by, theirs.not_tested_cap_by], snapshot.run_id || '');
+    assert.equal(pyRound(mine.coverage, 3), theirs.coverage);
+    for (const [cid, v] of Object.entries(theirs.contributions)) assert.equal(pyRound(mine.contributions[cid], 2) + 0, v + 0, cid);
+    for (const [p, v] of Object.entries(theirs.pillars)) assert.equal(mine.pillars[p], v.score, p);
+    return mine;
+  };
+  let seen = 0;
+  for (const c of DOC.cases) {
+    if (c.fn !== 'score') continue;
+    let args;
+    try { args = resolve(c.args); } catch { continue; }
+    try { score(args[0], args[1], args[2], args[3]); } catch { continue; } // the ValueError cases have nothing to compare
+    run(args[0], args[1], args[2], args[3]);
+    seen++;
+  }
+  assert.ok(seen >= 15, `${seen} score cases compared`);
+  // a red open long enough to carry the repeat weight, and snapshots with every status in them
+  const ids = CATALOGUE.checks.map((c) => c.id);
+  const mix = ['green', 'amber', 'red', 'error', 'skipped'];
+  const snapAt = (k) => ({ run_id: 'r' + k, results: Object.fromEntries(ids.map((id, i) => [id, { status: mix[(i * 7 + k) % 5] }])) });
+  const red = { run_id: 'allred', results: Object.fromEntries(ids.map((id) => [id, { status: 'red' }])) };
+  for (const history of [[], [red], [red, red], [red, red, red], [snapAt(1), red, red, red, red]])
+    for (const snap of [red, snapAt(2), snapAt(3)]) run(CATALOGUE, snap, history);
+  // stake: the points a check would lose if it turned red, so over a fully green run they add up to the whole scale
+  const allGreen = { run_id: 'g', results: Object.fromEntries(ids.map((id) => [id, { status: 'green' }])) };
+  const out = run(CATALOGUE, allGreen, []);
+  assert.ok(Math.abs(Object.values(out.stake).reduce((t, v) => t + v, 0) - 550) < 1e-9, 'the stake of every check adds up to the whole scale');
+});
+
+test('whatif: redRuns counts the trailing red runs of each check', () => {
+  const h = (statuses) => ({ results: Object.fromEntries(Object.entries(statuses).map(([id, st]) => [id, { status: st }])) });
+  assert.deepEqual(redRuns([]), {});
+  assert.deepEqual(redRuns([h({ A: 'red' }), h({ A: 'red' }), h({ A: 'green' })]), {});
+  assert.deepEqual(redRuns([h({ A: 'red', B: 'green' }), h({ A: 'red', B: 'red' })]), { A: 2, B: 1 });
+  assert.deepEqual(redRuns([h({ A: 'green' }), h({ A: 'error' }), h({ A: 'red' })]), { A: 1 });
 });
