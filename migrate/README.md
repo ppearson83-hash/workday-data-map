@@ -91,6 +91,6 @@ invoice date; only customers and suppliers with ledger activity or open invoices
 
 `node migrate/cli.mjs sync [--apply]` is the whole repeatable run: setup, suppliers and customers, the last
 `sync.months_back` months that have ended, then open invoices. It stops at the first step that is not clean and
-reports counts and statuses only. `.github/workflows/migrate-sync.yml` runs it from main every day at 05:17 UTC
+reports counts and statuses only. A month is loaded once and never amended, so it only counts as ended `sync.settle_days` days after its last day. Payments are not copied across: an invoice part-paid in Workday after the load stays at its loaded amount. `.github/workflows/migrate-sync.yml` runs it from main every day at 05:17 UTC
 and on demand (Actions, migrate-sync, Run workflow; untick "apply" for a dry run). A red run means Workday and
 Business Central no longer agree, for example a late posting into a month that was already loaded.

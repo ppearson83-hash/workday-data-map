@@ -148,7 +148,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     }
     report.periods.push(row);
     // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
-    console.error(`${period} ${r.status} lines=${r.source_lines} debit=${r.debit}`);
+    console.error(`${period} ${r.status} lines=${r.source_lines}`);
     if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
   }
   report.status = 'ok';
@@ -177,8 +177,10 @@ export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = 
 // The repeatable run: every step is safe to repeat, and the run stops at the first step that is not clean.
 // History is loaded a whole month at a time, so only months that have ended are touched.
 export function syncWindow(cfg, now = new Date()) {
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - Math.max(0, (cfg.sync?.months_back ?? 3) - 1), 1));
+  // A month is loaded once and never amended, so it must have settled: late journals keep arriving for a few days.
+  const settled = new Date(now.getTime() - (cfg.sync?.settle_days ?? 10) * 86400000);
+  const end = new Date(Date.UTC(settled.getUTCFullYear(), settled.getUTCMonth() - 1, 1));
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - (Math.max(1, cfg.sync?.months_back ?? 3) - 1), 1));
   const ym = d => d.toISOString().slice(0, 7);
   return { from: ym(start) < cfg.history.from ? cfg.history.from : ym(start), to: ym(end) };
 }

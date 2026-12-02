@@ -283,6 +283,7 @@ test('open items: sides, credit notes and rejects, with no values in the reject 
   assert.equal(named.lines.length, 1);
   assert.deepEqual([...named.newParties], [[named.lines[0].accountNumber, 'Secret Name']]);
   assert.match(named.lines[0].accountNumber, /^W-NOBODY$/);
+  assert.deepEqual(planOpenItems(kind, [row('WD-202603-00001', 'w1', '5', '5')], new Map([['w1', 'S-1']]), '2000', 'WD').rejects, { document_looks_like_history: 1 });
 });
 
 test('open items: dry run writes nothing, apply posts once, a rerun posts nothing, a clashing document stops', async () => {
@@ -334,6 +335,10 @@ test('sync: stops at the first step that is not clean, reports failures without 
   assert.equal(failed.steps[0].status, 'failed');
   assert.ok(!JSON.stringify(failed).includes('Secret'));
   const { syncWindow } = await import('../src/run.js');
-  assert.deepEqual(syncWindow({ sync: { months_back: 3 }, history: { from: '2021-10' } }, new Date('2026-12-02T05:00:00Z')), { from: '2026-09', to: '2026-11' });
-  assert.deepEqual(syncWindow({ sync: { months_back: 3 }, history: { from: '2026-11' } }, new Date('2027-01-01T00:00:00Z')), { from: '2026-11', to: '2026-12' });
+  const w = (now, sync, from = '2021-10') => syncWindow({ sync, history: { from } }, new Date(now));
+  assert.deepEqual(w('2026-12-02T05:00:00Z', { months_back: 3, settle_days: 0 }), { from: '2026-09', to: '2026-11' });
+  assert.deepEqual(w('2026-12-02T05:00:00Z', { months_back: 3, settle_days: 10 }), { from: '2026-08', to: '2026-10' });
+  assert.deepEqual(w('2026-02-15T00:00:00Z', { months_back: 3, settle_days: 10 }), { from: '2025-11', to: '2026-01' });
+  assert.deepEqual(w('2027-01-01T00:00:00Z', { months_back: 0, settle_days: 0 }, '2026-11'), { from: '2026-12', to: '2026-12' });
+  assert.equal(failed.steps[0].http_status, null);
 });
