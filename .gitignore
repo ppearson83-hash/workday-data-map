@@ -7,3 +7,4 @@ public/
 playwright-report/
 test-results/
 .wrangler/
+mcp/act/out/

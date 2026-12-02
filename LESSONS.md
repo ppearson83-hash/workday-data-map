@@ -250,6 +250,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
 - Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.
 
+## The write contract and conformance kit (AI-002)
+- The shared core, the HR, PSA and Finance schemas and the seed all load in PGlite 0.5 in about three seconds, with btree_gist and pgcrypto from its contrib set. There is no pgvector build, so the HR embedding column loads as `real[]`. Build once, `dumpDataDir`, then restore a fresh copy per check in about half a second.
+- The PSA schema prepends `psa` to the session search_path, so anything loaded after it in the same session lands in schema psa. Reset the search_path after loading PSA, and look up columns with `to_regclass` rather than `current_schema()`.
+- Bind the dry-run token to the person, the agent, the input and a hash of the diff and everything the plan read. Then one recheck at submit catches stale data, a swapped input and a borrowed token. Making the token single-use is what stops a retry under a fresh key from double-writing.
+- A rule decides only between "yes" and "route to a named person". Keep the domain writes out of the rule, so a refusal can never be completed by a rule, and have the kit scan every written row for adverse statuses and events.
+- As with AI-027, prove the kit can fail. Wrap the reference server to break one clause at a time (trust the caller's via_agent, drop requires_approval, ignore the key, write in a dry-run, skip the stale check), and test that the matching check fails.
+
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
 - A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
