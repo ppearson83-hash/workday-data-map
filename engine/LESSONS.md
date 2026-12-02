@@ -28,3 +28,11 @@
   follows.
 - The runtime writes XML elements only, so XSD attributes are reported in source_notes rather than emitted as
   fields the build would fail on.
+
+## INT-007 engine tools
+- Take the caller from the transport, never from tool arguments, and refuse unknown arguments, or a caller can
+  name someone else in the audit log.
+- Make the tool and the build share one function for each stage (build.resolved_mapping) and test the tool against
+  the committed CLI output byte for byte; two copies of a stage drift.
+- Log a hash of the spec, not the spec: the audit log should prove what ran without becoming a second copy of a
+  customer's layout.
