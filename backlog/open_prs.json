@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
  },
  {
-  "number": 243,
-  "title": "USE-013: daily credit meter and spike alerts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/243"
- },
- {
   "number": 245,
   "title": "SEC-035: keep the raw Workday exports out of the repository",
   "state": "Draft",
