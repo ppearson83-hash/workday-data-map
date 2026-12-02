@@ -110,6 +110,19 @@ def bps_by_object(kb):
     return out
 
 
+def captured_ops(kb):
+    """Operations whose request and response fields FIN-017 recorded in apis/op_fields.csv."""
+    return {r['op_id'] for r in kb.rows('apis/op_fields.csv')} if (kb.d / 'apis/op_fields.csv').exists() else set()
+
+
+def captured(o, cap):
+    """Route, close text and whether fields are known, for an object whose operations are o."""
+    hit = sorted(x for x in o if x in cap)
+    if hit:
+        return 'fin017_captured', f'Fields captured from {pick_op(hit)} (FIN-017, apis/op_fields.csv); confirm against a tenant read before relying on them', True
+    return None
+
+
 def pick_op(ops):
     gets = sorted(o for o in ops if '.Get_' in o)
     return (gets or sorted(ops))[0]
@@ -119,6 +132,7 @@ def coverage(kb):
     ops, ops_obj = ops_by_table(kb)
     bps = bps_by_object(kb)
     bp_sub = {r['bp_id']: r['subdomain'] for r in kb.rows('business_processes/business_processes.csv')}
+    cap = captured_ops(kb)
     rows = []
     for t in kb.rows('data_model/tables.csv'):
         tid, stub = t['table_id'], t['is_stub'] == 'True'
@@ -127,6 +141,9 @@ def coverage(kb):
             verdict, route, close = 'catalog-backed', 'none', ''
         elif t['scope'] == 'psa_owned':
             verdict, route, close = 'missing', 'design_decision', 'Designed in the PSA KB (scope psa_owned); Finance takes no decision here'
+        elif o and captured(o, cap):
+            verdict = 'API-only'
+            route, close, _ = captured(o, cap)
         elif o:
             verdict, route = 'inferred', 'fin017_capture'
             close = f'FIN-017: capture a {pick_op(o)} response to read the fields of this stub'
@@ -157,6 +174,8 @@ def coverage(kb):
                      else f'Custom report on {name} (used by {b[0]}) to list its fields; no operation names it')
             src = 'workday_docs (business process objects); verdict derived (FIN-002)'
         verdict = 'API-only' if o else 'inferred'
+        if route == 'fin017_capture' and captured(o, cap):
+            route, close, _ = captured(o, cap)
         rows.append(dict(object_id=oid, table_id='', business_object=name, subdomain=sub, scope='finance_core', in_catalog='False',
                          column_count='', is_stub='', operations=SEP.join(o), n_operations=len(o),
                          business_processes=SEP.join(sorted(bps.get(oid, ()))), verdict=verdict, close_gap_route=route,
@@ -186,6 +205,9 @@ def check(kb, item):
         return kb.find('data_model/columns.csv', lambda r: r['table_id'] == t and r['column'] == c)
     if kind == 'op':
         return kb.find('apis/operations.csv', lambda r: r['op_id'] == val)
+    if kind == 'fields':  # fields:<op_id>><path suffix>, a request or response field FIN-017 recorded
+        op, suffix = val.split('>')
+        return kb.find('apis/op_fields.csv', lambda r: r['op_id'] == op and r['field_path'].endswith('/' + suffix))
     if kind == 'bp':
         return kb.find('business_processes/business_processes.csv', lambda r: r['bp_id'] == val)
     if kind == 'link':

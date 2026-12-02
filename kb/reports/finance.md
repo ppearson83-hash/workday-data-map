@@ -1,6 +1,6 @@
 # KB conformance report: finance
 
-Contract version 1.0. 27 files, 46 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
+Contract version 1.0. 30 files, 48 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
 
 **0 contract errors, 0 coverage gaps**.
 
@@ -33,6 +33,9 @@ None.
 | `apis/apis.md` | - / - | 84 | ok |  | | | | | | |
 | `apis/op_bp_links.csv` | 19 / 19 | 20 | ok | 0 | `bp_id` | bp_id | 19 | 0 | 0 | 0 |
 |  | | | | | `op_id` | op_id | 19 | 0 | 0 | 0 |
+| `apis/op_field_coverage.csv` | 7 / 7 | 8 | ok | 0 | | | | | | |
+| `apis/op_field_map.csv` | 63 / 63 | 64 | ok | 0 | `op_id` | op_id | 47 | 0 | 0 | 0 |
+| `apis/op_fields.csv` | 14873 / 14873 | 14874 | ok | 0 | `op_id` | op_id | 14873 | 0 | 0 | 0 |
 | `apis/op_table_map.csv` | 452 / 452 | 453 | ok | 0 | `op_id` | op_id | 452 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 452 | 0 | 0 | 0 |
 | `apis/operations.csv` | 1401 / 1401 | 1402 | ok | 0 | `op_id` | op_id | 1401 | 0 | 0 | 0 |

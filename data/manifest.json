@@ -15,10 +15,10 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "723b36764218e741c3f6c3480f1b757967b0a597e1762f5b49a8b3709482b5e2",
+      "sha256": "759363171bfc05abbdd8c105d0953c6832fdfa10cfd4ee01dffa46045f340b42",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "49f8cd675c525e46341cfc646fa514d092275a60e521b2aefbf1b8080dafcba6",
-      "files": 27,
+      "manifest_sha256": "762cae77021447202663510f63787cbf8031958acc2e9e8c96501cfaa4f21b5b",
+      "files": 30,
       "contract_version": "1.0"
     },
     "hr": {
@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "a2a142f5a85ef9ef386bd7b671b6301f7437c350c288d2e28e3472f231d842ce",
+      "sha256": "f871d6189496949b466686c5e478cb0f6953ec3780eb50242acd1722da61798d",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
