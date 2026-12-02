@@ -238,8 +238,11 @@ __PILLARS__
 
 // The DOM builders go into the page script as source (Function.prototype.toString), in their own scope. They lean on
 // three small private helpers in design/dist/charts.mjs; these are copies of them, word for word, and
-// mcp/test/health.test.js fails if they drift. If a bundler ever renamed the builders or their helpers, the guard
-// below stops the module loading rather than shipping a page script that cannot run.
+// mcp/test/health.test.js fails if they drift. Wrangler bundles with esbuild's keepNames, which wraps inner arrow
+// functions as __name(fn, "name"), so the scope defines a pass-through __name. If a bundler ever renamed the builders
+// or their helpers (a name clash gives STATUSES2 and the like), the guard below stops the module loading rather than
+// shipping a page script that cannot run. mcp/test/health-bundle.test.js bundles this module the way Wrangler does
+// and runs the builders from the page script: that is the real check.
 const DS_HELPERS = String.raw`const safeHref = (h) => /^(https?:\/\/|\/(?!\/)|\.{0,2}\/|#|\?)/i.test(String(h).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(h).trim());
 const el = (doc, tag, cls, text) => {
   const n = doc.createElement(tag);
@@ -256,10 +259,11 @@ const proseNode = (doc, v) => {
 const DS_FNS = { badgeNode, insightNode, checkRowNode };
 for (const [name, fn] of Object.entries(DS_FNS)) {
   const src = String(fn);
-  if (!src.startsWith(`function ${name}(doc, `) || /\b(badgeNode|insightNode|el|proseNode)\d/.test(src))
+  if (!src.startsWith(`function ${name}(doc, `) || /\b(badgeNode|insightNode|checkRowNode|el|proseNode|safeHref|STATUSES|STATUS_LABEL)\d/.test(src))
     throw new Error(`health/page: design system ${name}() cannot be inlined as source (renamed by a bundler?)`);
 }
 const DS_NODES = `var dsn = (function () {
+var __name = function (f) { return f; };
 const STATUSES = ${JSON.stringify(STATUSES)}, STATUS_LABEL = ${JSON.stringify(STATUS_LABEL)};
 ${DS_HELPERS}
 ${Object.values(DS_FNS).map(String).join('\n')}
