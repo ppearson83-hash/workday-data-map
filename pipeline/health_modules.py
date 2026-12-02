@@ -6,6 +6,8 @@ Usage: python pipeline/health_modules.py [--check]
 - health/catalogue.mjs: health/catalogue.json (the trimmed, scrubbed catalogue pipeline/health_checks.py writes; each
   check keeps id, title, pillar, domain, severity, fix_hint and the six "why" fields: why_it_matters, business_risk,
   affected, next_step, source, impact_area).
+- health/scoring.mjs: health/scoring.json, the versioned scoring config (weights, caps, thresholds; no tenant data)
+  that health/score.mjs and backlog/health/score.py both read.
 
 The function runs on hosts without a file system (Cloudflare Workers), so health/server.mjs imports these modules.
 Each module is `export default <the JSON, as written by json.dumps>`, a pure function of the JSON files, so
@@ -47,6 +49,7 @@ def outputs():
     return {
         os.path.join(HEALTH, 'packs', 'index.mjs'): module('health/packs/*.json (not example.json)', packs),
         os.path.join(HEALTH, 'catalogue.mjs'): module('health/catalogue.json', cat),
+        os.path.join(HEALTH, 'scoring.mjs'): module('health/scoring.json', json.load(open(os.path.join(HEALTH, 'scoring.json'), encoding='utf-8'))),
     }
 
 
@@ -63,7 +66,7 @@ def main(argv):
                 f.write(text)
     if stale:
         sys.exit(f'health_modules: out of date: {", ".join(stale)}; run python3 pipeline/health_modules.py')
-    print('health_modules:', len(pack_files()), 'packs, catalogue module', 'checked' if '--check' in argv else 'written')
+    print('health_modules:', len(pack_files()), 'packs, catalogue and scoring modules', 'checked' if '--check' in argv else 'written')
 
 
 if __name__ == '__main__':

@@ -42,12 +42,12 @@
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
-      "sha256": "75c214c3761ea2bd804b8559b78a2da46c2aa05e3cc43f89f796b1e3d88a754a",
+      "sha256": "d1af34078a1307c6e338fbc03ce2bb4e3897adfc8af94c351e85288fe04e6750",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "458fda9ddd31503a61d59cecfb5c3506afe9e27da54bd9e4ead069a4d663255d",
+    "code_sha256": "c6719b19dc5d999cc08a7648155aadc904cd79ad13fdc6fd03071b10adae7289",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",

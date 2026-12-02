@@ -26,10 +26,24 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    the join) would not fit the calls left, after 15 checks, or after 20 s; the rest come back in `remaining`, which the
    browser sends next. A check that still runs past 45 calls ends as `error` with detail `CallBudgetExceeded`, never a
    crash; no Workday call is made after 30 s; a batch also stops starting checks once 1,500 rows were read, to keep CPU per request low (`DeadlineExceeded`).
-3. `POST /health/score` with `{run, results: {id: {status}}, history}` returns `{meta, score, moved, checks}`. Statuses
-   only (scoring reads nothing else), so the body stays small; no Workday call. `meta` is the snapshot header
-   (`run_id, extracted_at, as_of, scoring_version, catalogue_version, packs`); the browser adds the results it collected
-   to make the same snapshot as before and keeps it (localStorage, last 12).
+3. `POST /health/score` with `{run, results: {id: {status, detail?}}, history, parameters?}` returns
+   `{meta, score, moved, checks}`. Statuses only (plus a result's error class name as `detail`, the reason a check was
+   not tested), so the body stays small; no Workday call. `meta` is the snapshot header (`run_id, extracted_at, as_of,
+   scoring_version, catalogue_version, parameter_set, packs`); the browser adds the results it collected to make the
+   snapshot and keeps it (localStorage, last 12).
+   - `parameters` is the run's parameter set: `{materiality: {overall, per_company: {company: amount}}, currency,
+     set_by, set_at}`. It comes back cleaned as `meta.parameter_set` (`null` when none was sent), so it is stored with
+     the run; a malformed one is a 400 `bad_parameters`. History entries may carry their own `parameter_set`.
+   - `score` (see `backlog/health/SCORE.md`) carries `catalogue_version` and `scoring_version`, `not_tested` (each
+     check that was skipped, errored or has no result, with its reason), `not_tested_cap_by` (the severity-5 ones,
+     which cap the score at 669), `frameworks` (per framework: checks, tested, passed, amber, failed, not_tested),
+     `not_run.line` (the people and payroll checks that did not run) and the fixed `disclaimer`. A run under 60%
+     coverage has `band: "Not scored"` and `score`, `uncapped` and the pillar scores are `null`.
+   - `score.catalogue_reach` is `{runnable, total, top_severity_not_runnable}`: the score covers the checks a pack can
+     run, and the severity-5 checks no pack runs yet are named there because they are outside the score and its caps.
+   - `moved` is `null` without history. When the previous run's parameter set differs (materiality or currency; who
+     set it and when do not count) it is `{refused: "parameter_set", delta: null, moves: [], notes: [why]}`: the two
+     runs are not compared until the earlier one is restated.
 
 Workday answers 401 both for an expired sign-in and for a resource outside the API client's scopes. Each batch reports
 `answered` and `unauthorized_calls`; when a whole run had 401s and nothing answered, the page treats the sign-in as
@@ -38,13 +52,33 @@ expired and posts `/health/signout`.
 Guards on every POST: `Origin` must be this site (or `Sec-Fetch-Site: same-origin` without one), signed-in session,
 `Content-Type: application/json` exactly, body at most 200 KB and a JSON object, run token valid for this session
 (409 `run_expired` otherwise), check ids distinct and from the plan, results and history `{check id: {status}}` with
-known statuses. Per session and 10 minutes (`RUN_LIMIT`, in memory per instance): 4 runs started, 40 requests to
+known statuses, and a well-formed parameter set where one is given. Per session and 10 minutes (`RUN_LIMIT`, in memory per instance): 4 runs started, 40 requests to
 `run` and `score`, and 4 x the runnable checks run; plus the per-IP limit of the map server.
 
-Packs and the catalogue are imported, never read from disk: `pipeline/health_modules.py` (run by `pipeline/run.sh`)
-writes `packs/index.mjs` from `packs/*.json` (not `example.json`) and `catalogue.mjs` from `catalogue.json`; edit the
-JSON and rerun it (`tests/test_health_modules.py` fails on a stale module). Configuration comes in as
+Packs, the catalogue and the scoring config are imported, never read from disk: `pipeline/health_modules.py` (run by
+`pipeline/run.sh`) writes `packs/index.mjs` from `packs/*.json` (not `example.json`), `catalogue.mjs` from
+`catalogue.json` and `scoring.mjs` from `scoring.json`; edit the JSON and rerun it (`tests/test_health_modules.py`
+fails on a stale module). Configuration comes in as
 `handleHealth(req, env)`: `api/health.js` passes Node's environment, a Worker passes its `env`.
+
+## Scoring (`score.mjs`, `scoring.json`)
+
+`score.mjs` is the JavaScript twin of `backlog/health/score.py`; design in `backlog/health/SCORE.md`.
+
+- `scoring.json` is the one versioned config: pillar weights, severity weights, status credit (the amber credit),
+  repeat-finding weight, minimum coverage, caps, bands, framework families and the people/payroll domains. Change a
+  number there, bump `scoring_version` (and the `scoring_version` in `backlog/health/checks.json`), run
+  `pipeline/run.sh`, and both implementations score with it; no code changes. It holds no tenant data.
+- `catalogue.json` keeps each check's `frameworks` and `domain` for the framework table and the not-run line.
+- Run records: `runRecord(catalogue, snapshot, parameterSet)` gives the row to store (versions, parameter set,
+  results, score, `restated: false`); `restate(record, catalogue, parameterSet?, history?, config?, restatedAt?)`
+  returns a new row with `restated: true` and `restates` (what the original was scored under) and never changes the
+  original; `explainRuns(catalogue, prev, cur)` throws `NotComparable` when the two rows differ in parameter set,
+  catalogue version or scoring version. They are pure functions over JSON: where the rows are kept is TH-011.
+- Lockstep: `tests/fixtures/health/score_cases.json` holds synthetic cases with their expected outputs. Python
+  (`tests/test_health_score.py`, full `checks.json`) and JS (`mcp/test/score.test.js`, trimmed `catalogue.json`) must
+  both give them exactly; `tests/test_health_conformance.py` adds generated cases. After an intended change,
+  `UPDATE_HEALTH_FIXTURES=1 python -m pytest tests/test_health_score.py` rewrites the expectations: review the diff.
 
 ## Pack format (`packs/<pack>.json`)
 

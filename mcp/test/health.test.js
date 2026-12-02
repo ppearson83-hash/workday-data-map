@@ -132,7 +132,7 @@ test('tampered, foreign or expired cookies are rejected', async () => {
 
 const post = (route, cookie, body = {}, extra = {}, opts) => H(route, { method: 'POST', body: JSON.stringify(body), headers: { cookie, 'content-type': 'application/json', origin: 'https://map.test', ...extra } }, opts);
 /** What the page script does: plan, batches until nothing remains, then score. Returns everything it saw. */
-async function fullRun(cookie, opts = OPTS, history = []) {
+async function fullRun(cookie, opts = OPTS, history = [], parameters = undefined) {
   const plan = JSON.parse((await run(cookie, {}, {}, opts)).body);
   const batches = [], results = {};
   let ids = plan.checks;
@@ -147,8 +147,8 @@ async function fullRun(cookie, opts = OPTS, history = []) {
     ids = b.remaining;
   }
   const before = calls.length;
-  const statuses = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { status: v.status }]));
-  const sr = await post('score', cookie, { run: plan.run, results: statuses, history }, {}, opts);
+  const statuses = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, v.detail ? { status: v.status, detail: v.detail } : { status: v.status }]));
+  const sr = await post('score', cookie, { run: plan.run, results: statuses, history, parameters }, {}, opts);
   assert.equal(sr.status, 200, sr.body);
   assert.equal(calls.length, before, 'scoring makes no Workday call');
   return { plan, batches, results, scored: JSON.parse(sr.body) };
@@ -184,7 +184,7 @@ test('run: allow-listed read tools only, scored, no tokens in the response', asy
   assert.ok(!batches[0].raw.includes('WDA1') && !batches[0].raw.includes('x1'), 'no token and no raw ids, only hashes');
   assert.equal(typeof scored.score.coverage, 'number');
   assert.equal(scored.moved, null);
-  assert.deepEqual(Object.keys(scored.meta), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'packs']);
+  assert.deepEqual(Object.keys(scored.meta), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'parameter_set', 'packs']);
   assert.equal(scored.meta.run_id, plan.run_id);
   assert.equal(scored.meta.as_of, plan.as_of);
   await assert.rejects(healthReadTool('tenant_info', {}, { cfg: CFG, wdAccess: 'WDA1' }), /not a read tool/);
@@ -196,8 +196,40 @@ test('chunked score equals scoring the whole snapshot in one go (score semantics
   const prev = { run_id: 'p', extracted_at: '2026-11-01T00:00:00Z', results: { 'HC-D-001': { status: 'green' }, 'HC-C-001': { status: 'red' }, 'HC-C-002': { status: 'green' } } };
   const { results, scored } = await fullRun(cookie, OPTS, [prev]);
   const snapshot = { ...scored.meta, results };
-  assert.deepEqual(scored.score, { ...score(CATALOGUE.checks, snapshot, [prev]), catalogue_reach: { runnable: 3, total: 3 } });
-  assert.deepEqual(scored.moved, explain(CATALOGUE.checks, prev, snapshot, []));
+  assert.deepEqual(scored.score, { ...score(CATALOGUE, snapshot, [prev]), catalogue_reach: { runnable: 3, total: 3, top_severity_not_runnable: [] } });
+  assert.deepEqual(scored.moved, explain(CATALOGUE, prev, snapshot, []));
+  assert.deepEqual([scored.score.catalogue_version, scored.score.scoring_version], [CATALOGUE.catalogue_version, scored.meta.scoring_version]);
+});
+
+test('score: not-tested output, parameter set stored with the run, and no comparison across parameter sets (TH-001)', async () => {
+  const cookie = await signIn();
+  const P = { materiality: { overall: 50000, per_company: { UK01: 10000 } }, currency: 'GBP', set_by: 'finance.controller', set_at: '2026-12-01T09:00:00Z' };
+  const prev = { run_id: 'p', extracted_at: '2026-11-01T00:00:00Z', parameter_set: P, results: { 'HC-D-001': { status: 'green' }, 'HC-C-001': { status: 'green' }, 'HC-C-002': { status: 'green' } } };
+  const same = (await fullRun(cookie, OPTS, [prev], { ...P, set_by: 'someone.else' })).scored;
+  assert.deepEqual(same.meta.parameter_set, { ...P, set_by: 'someone.else' });
+  assert.ok(same.moved.moves.length && !same.moved.refused);
+  // the severity-5 check errored (refused tool): listed as not tested with its reason, and it caps
+  assert.deepEqual(same.score.not_tested[0], { check: 'HC-C-001', pillar: 'config', severity: 5, status: 'error', reason: 'error: the query failed (RefusedTool)', caps: true });
+  assert.deepEqual([same.score.cap, same.score.not_tested_cap_by], [669, ['HC-C-001']]);
+  assert.equal(same.score.disclaimer, 'This score is a diagnostic of the checks that ran. It is not an audit opinion.');
+  assert.ok(Array.isArray(same.score.frameworks) && typeof same.score.not_run.line === 'string');
+  for (const params of [{ ...P, materiality: { overall: 1 } }, { ...P, currency: 'EUR' }, undefined]) {
+    const { scored } = await fullRun(cookie, OPTS, [prev], params);
+    assert.deepEqual([scored.moved.refused, scored.moved.delta, scored.moved.moves], ['parameter_set', null, []]);
+    assert.match(scored.moved.notes[0], /different parameter set/);
+  }
+  _resetRunLimit();
+  const plan = JSON.parse((await run(cookie, {}, {}, OPTS)).body);
+  for (const bad of [{ ...P, currency: 'pounds' }, { ...P, set_at: 'now' }, 'x', { materiality: { overall: -1 } }])
+    assert.equal((await post('score', cookie, { run: plan.run, results: {}, parameters: bad }, {}, OPTS)).status, 400);
+  assert.equal((await post('score', cookie, { run: plan.run, results: {}, history: [{ parameter_set: { currency: 1 }, results: {} }] }, {}, OPTS)).status, 400);
+  // a detail that is not an error class name never reaches the score output
+  const odd = JSON.parse((await post('score', cookie, { run: plan.run, results: { 'HC-C-001': { status: 'error', detail: '<b>x</b> 123' } } }, {}, OPTS)).body);
+  assert.equal(odd.score.not_tested.find((n) => n.check === 'HC-C-001').reason, 'error: the query failed');
+  // severity-5 checks that no pack can run are named next to the reach
+  const wide = { ...OPTS, catalogue: { ...CATALOGUE, checks: [...CATALOGUE.checks, { id: 'HC-C-009', title: 'C9', pillar: 'config', severity: 5 }] } };
+  const reach = JSON.parse((await post('score', cookie, { run: plan.run, results: {} }, {}, wide)).body).score.catalogue_reach;
+  assert.deepEqual(reach, { runnable: 3, total: 4, top_severity_not_runnable: ['HC-C-009'] });
 });
 
 test('batches: at most 45 Workday calls per request, the rest come back in remaining, a check over budget is an error', async () => {
@@ -354,7 +386,7 @@ test('generated modules equal the JSON files: packs (not example.json) and the t
 });
 
 test('no fs and no process.env in what the health function imports from health/', () => {
-  for (const f of ['server.mjs', 'auth.mjs', 'runner.mjs', 'score.mjs', 'pycompat.mjs', 'page.mjs', 'catalogue.mjs', 'packs/index.mjs']) {
+  for (const f of ['server.mjs', 'auth.mjs', 'runner.mjs', 'score.mjs', 'scoring.mjs', 'pycompat.mjs', 'page.mjs', 'catalogue.mjs', 'packs/index.mjs']) {
     const src = fs.readFileSync(new URL(`../../health/${f}`, import.meta.url), 'utf8');
     const top = src.split(/\nif \(typeof process !== 'undefined'/)[0]; // the CLI block of runner.mjs/score.mjs never runs when imported
     assert.doesNotMatch(top, /node:fs|readFileSync|readdirSync|process\.env/, f);
@@ -407,7 +439,7 @@ test('page script: drives a chunked run (plan, batches, score) and stores a snap
   assert.match(els.get('status').textContent, /^Done: 3 checks, 2 read calls\./);
   assert.deepEqual(posted, ['plan', 'batch', 'score']);
   const [snap] = JSON.parse(store.get('wdmap-health-history'));
-  assert.deepEqual(Object.keys(snap), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'packs', 'results']);
+  assert.deepEqual(Object.keys(snap), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'parameter_set', 'packs', 'results']);
   assert.deepEqual(Object.keys(snap.results), ['HC-D-001', 'HC-C-001', 'HC-C-002']);
   assert.deepEqual(Object.keys(snap.results['HC-D-001']), ['status', 'metric', 'population', 'failing', 'evidence', 'pack', 'title']);
   assert.notEqual(els.get('dnum').textContent, '');
