@@ -5,36 +5,170 @@
 
 create extension if not exists pgcrypto;
 
--- ---------- reference / setup ----------
--- currency and company are in the shared core (blueprint/core, HR-001), applied before this file.
+-- ---------- foundation (FIN-005): ledger target, fiscal calendar, rates, chart of accounts ----------
+-- company, currency, org_unit, person, employment and party are in the shared core (blueprint/core, HR-001 and
+-- FIN-005), applied before this file. Nothing here redefines them; the crosswalk is blueprint/finance/crosswalk.csv.
+
+create table ledger_target_setting (
+  company_id uuid primary key references company,
+  target text not null check (target in ('builtin', 'business_central')),
+  effective_from date not null,
+  changed_by uuid not null,
+  changed_at timestamptz not null default now());
+comment on table ledger_target_setting is 'Where a company''s posted journals go (FIN-019): its own ledger or an external package. No row means builtin. New, no Workday source.';
+comment on column ledger_target_setting.company_id is 'The company (shared core).';
+comment on column ledger_target_setting.target is 'builtin (journal tables below) or business_central (journal export, blueprint/finance/ledger_target).';
+comment on column ledger_target_setting.effective_from is 'First accounting date that goes to this target.';
+comment on column ledger_target_setting.changed_by is 'Person who set it.';
+comment on column ledger_target_setting.changed_at is 'When it was set.';
+
+create table fiscal_year (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references company,
+  code text not null,
+  starts_on date not null,
+  ends_on date not null,
+  status text not null default 'open' check (status in ('open', 'closed')),
+  unique (company_id, code),
+  check (ends_on > starts_on),
+  exclude using gist (company_id with =, daterange(starts_on, ends_on, '[]') with &&));
+comment on table fiscal_year is 'A company''s fiscal year; years of one company never overlap. Workday: fiscal_year (stub in the KB), fiscal_schedule (stub).';
+comment on column fiscal_year.id is 'Surrogate key.';
+comment on column fiscal_year.company_id is 'The company (shared core).';
+comment on column fiscal_year.code is 'Year label, e.g. FY2026.';
+comment on column fiscal_year.starts_on is 'First day of the year.';
+comment on column fiscal_year.ends_on is 'Last day of the year.';
+comment on column fiscal_year.status is 'open or closed (year-end close done).';
+
 create table fiscal_period (
   id uuid primary key default gen_random_uuid(), company_id uuid not null references company,
-  year int not null, period int not null, starts_on date not null, ends_on date not null,
-  status text not null default 'open' check (status in ('future','open','closing','closed')), unique (company_id, year, period));
+  fiscal_year_id uuid not null references fiscal_year,
+  year int not null, period int not null check (period between 1 and 12), starts_on date not null, ends_on date not null,
+  status text not null default 'open' check (status in ('future','open','closing','closed')), unique (company_id, year, period),
+  check (ends_on >= starts_on),
+  exclude using gist (company_id with =, daterange(starts_on, ends_on, '[]') with &&));
+comment on table fiscal_period is 'A posting period. Periods of one company never overlap and lie inside their fiscal year. Adjustment periods are out of scope for version 1. Workday: fiscal_period, ledger_period_status (stub).';
+comment on column fiscal_period.id is 'Surrogate key.';
+comment on column fiscal_period.company_id is 'The company (shared core); must equal the fiscal year''s.';
+comment on column fiscal_period.fiscal_year_id is 'The year it belongs to.';
+comment on column fiscal_period.year is 'Fiscal year number, e.g. 2026 (Workday monetary_year).';
+comment on column fiscal_period.period is 'Period number in the year, 1 to 12 (Workday fiscal_posting_interval).';
+comment on column fiscal_period.starts_on is 'First day (Workday fiscal_period_start_date).';
+comment on column fiscal_period.ends_on is 'Last day (Workday fiscal_period_end_date).';
+comment on column fiscal_period.status is 'future, open, closing or closed. Journals go only into open or closing periods (FIN-018). In keep-your-ledger mode this mirrors the external ledger (FIN-008).';
+
+-- A period lies inside its fiscal year and belongs to the same company.
+create function fin_period_in_year() returns trigger language plpgsql as $$
+declare y fiscal_year;
+begin
+  select * into y from fiscal_year where id = new.fiscal_year_id;
+  if y.company_id <> new.company_id then
+    raise exception 'fiscal period and fiscal year belong to different companies' using errcode = 'check_violation';
+  end if;
+  if new.starts_on < y.starts_on or new.ends_on > y.ends_on then
+    raise exception 'fiscal period % to % is outside fiscal year % (% to %)', new.starts_on, new.ends_on, y.code, y.starts_on, y.ends_on
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+create trigger fiscal_period_in_year before insert or update on fiscal_period for each row execute function fin_period_in_year();
+
 create table currency_rate (from_ccy char(3) references currency, to_ccy char(3) references currency, rate_type text not null default 'spot',
-  effective_on date not null, rate numeric(20,10) not null, primary key (from_ccy, to_ccy, rate_type, effective_on));
+  effective_on date not null, rate numeric(20,10) not null check (rate > 0), primary key (from_ccy, to_ccy, rate_type, effective_on),
+  check (from_ccy <> to_ccy));
+comment on table currency_rate is 'Exchange rate from one currency to another, by rate type and date. Workday: currency_rate_type (stub); rates themselves are API-only in the KB.';
+comment on column currency_rate.from_ccy is 'Currency converted from (shared core currency).';
+comment on column currency_rate.to_ccy is 'Currency converted to.';
+comment on column currency_rate.rate_type is 'spot, average or budget (Workday currency_rate_type).';
+comment on column currency_rate.effective_on is 'Date the rate applies from.';
+comment on column currency_rate.rate is 'Units of to_ccy for one unit of from_ccy.';
+
 create table ledger_account (
   id uuid primary key default gen_random_uuid(), code text unique not null, name text not null,
   account_type text not null check (account_type in ('asset','liability','equity','revenue','expense')),
   parent_id uuid references ledger_account,   -- replaces account sets / summaries
-  is_retained_earnings boolean default false, valid_from date not null default current_date, valid_to date);
+  is_posting boolean not null default true,
+  is_retained_earnings boolean not null default false, external_code text,
+  valid_from date not null, valid_to date,
+  check (valid_to is null or valid_to >= valid_from));
+comment on table ledger_account is 'Chart of accounts, one chart for all companies; summaries are rows with is_posting false. Workday: ledger_account, ledger_account_summary, account_set (stub), ledger_account_type (stub).';
+comment on column ledger_account.id is 'Surrogate key.';
+comment on column ledger_account.code is 'Account code, e.g. 6000 (Workday identifier / reference_id).';
+comment on column ledger_account.name is 'Account name (Workday account_name).';
+comment on column ledger_account.account_type is 'asset, liability, equity, revenue or expense; required (Workday ledger_account_type). Normal balance follows from it.';
+comment on column ledger_account.parent_id is 'Summary account it rolls up to (Workday included_by_ledger_account_summary).';
+comment on column ledger_account.is_posting is 'False for summary accounts, which journals cannot use.';
+comment on column ledger_account.is_retained_earnings is 'The account year-end close moves profit and loss into (Workday target_for_year_end_closing_rule).';
+comment on column ledger_account.external_code is 'Account number in the external ledger, for keep-your-ledger mode (FIN-019 account map).';
+comment on column ledger_account.valid_from is 'First date the account can be used.';
+comment on column ledger_account.valid_to is 'Last date the account can be used (Workday retired).';
 
 -- ---------- dimensions (Workday worktags) ----------
-create table dimension_type (code text primary key, name text not null, is_hierarchical boolean default false); -- cost_center, fund, project, grant, region, custom_01..
+-- Dimension values that are core objects point at them: a cost center is an org_unit, a worker an employment,
+-- a customer or supplier a party. Approval routing reads dated role holders on the org_unit (core role_assignment,
+-- FIN-021), so dimension_value has no manager column. A project is PSA's: project_id has no foreign key here,
+-- because Finance loads before and without PSA; the combined deployment adds it.
+create table dimension_type (code text primary key, name text not null, is_hierarchical boolean not null default false,
+  source text not null default 'own' check (source in ('own', 'org_unit', 'employment', 'party', 'project')),
+  external_code text);
+comment on table dimension_type is 'A kind of dimension: cost_center, project, customer, supplier, worker, fund, region, custom_01.. . Workday: the worktag types and custom_worktag_01..15 (stubs).';
+comment on column dimension_type.code is 'Dimension code, e.g. cost_center.';
+comment on column dimension_type.name is 'Display name.';
+comment on column dimension_type.is_hierarchical is 'Whether values have parents.';
+comment on column dimension_type.source is 'Where its values come from: own rows, or a core object (org_unit, employment, party) or a PSA project.';
+comment on column dimension_type.external_code is 'Dimension code in the external ledger, for keep-your-ledger mode (FIN-019 dimension map).';
+
 create table dimension_value (
   id uuid primary key default gen_random_uuid(), dimension_type text not null references dimension_type,
   code text not null, name text not null, parent_id uuid references dimension_value, company_id uuid references company,
-  manager_party_id uuid, valid_from date not null default current_date, valid_to date, unique (dimension_type, code));
+  org_unit_id uuid references org_unit, employment_id uuid references employment, party_id uuid references party,
+  project_id uuid,
+  valid_from date not null default current_date, valid_to date, unique (dimension_type, code),
+  check (num_nonnulls(org_unit_id, employment_id, party_id, project_id) <= 1),
+  check (valid_to is null or valid_to >= valid_from));
+comment on table dimension_value is 'A value of a dimension, e.g. cost center CC100. Workday: cost_center, region, fund, project (stub), customer and the custom worktags.';
+comment on column dimension_value.id is 'Surrogate key.';
+comment on column dimension_value.dimension_type is 'Its dimension type.';
+comment on column dimension_value.code is 'Value code, unique within the type.';
+comment on column dimension_value.name is 'Display name.';
+comment on column dimension_value.parent_id is 'Parent value, for hierarchical types.';
+comment on column dimension_value.company_id is 'Company it is restricted to, if any.';
+comment on column dimension_value.org_unit_id is 'The org_unit it is, when the type''s source is org_unit (cost center, region).';
+comment on column dimension_value.employment_id is 'The employment it is, when the type''s source is employment (worker).';
+comment on column dimension_value.party_id is 'The party it is, when the type''s source is party (customer, supplier).';
+comment on column dimension_value.project_id is 'The PSA project it is, when the type''s source is project. No foreign key in this file (see above).';
+comment on column dimension_value.valid_from is 'First date it can be used.';
+comment on column dimension_value.valid_to is 'Last date it can be used.';
+
+-- A value points at the core object its type names, and only that one.
+create function fin_dimension_value_source() returns trigger language plpgsql as $$
+declare src text;
+begin
+  select source into src from dimension_type where code = new.dimension_type;
+  if (src = 'org_unit') <> (new.org_unit_id is not null)
+     or (src = 'employment') <> (new.employment_id is not null)
+     or (src = 'party') <> (new.party_id is not null)
+     or (src = 'project') <> (new.project_id is not null) then
+    raise exception 'dimension value %/% must point at its % (and nothing else)', new.dimension_type, new.code, src
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+create trigger dimension_value_source before insert or update on dimension_value for each row execute function fin_dimension_value_source();
+
 create table dimension_rule (  -- which dimensions are required/allowed, e.g. per ledger account or spend category
   id uuid primary key default gen_random_uuid(), applies_to text not null, applies_to_id uuid,
   dimension_type text not null references dimension_type, requirement text not null check (requirement in ('required','optional','not_allowed')));
+comment on table dimension_rule is 'Which dimensions a ledger account or category requires, allows or refuses. Workday: account posting rule conditions and worktag requirements (no table in the KB).';
+comment on column dimension_rule.id is 'Surrogate key.';
+comment on column dimension_rule.applies_to is 'ledger_account or category.';
+comment on column dimension_rule.applies_to_id is 'The account or category; null means every one.';
+comment on column dimension_rule.dimension_type is 'The dimension the rule is about.';
+comment on column dimension_rule.requirement is 'required, optional or not_allowed.';
 
--- ---------- parties (supplier, customer, worker-as-payee, ad hoc payee) ----------
-create table party (
-  id uuid primary key default gen_random_uuid(), name text not null, tax_id text, country char(2),
-  roles text[] not null default '{}',   -- {'supplier','customer','worker','payee'}
-  status text not null default 'active', default_currency char(3) references currency,
-  payment_terms_days int, external_ids jsonb not null default '{}', valid_from date not null default current_date, valid_to date);
+-- ---------- parties ----------
+-- party is in the shared core (0012_party.sql). Worker payees are parties with the worker role and a person_id;
+-- their pay account is HR's person_bank_account, so party_bank_account below holds counterparty accounts only.
 -- Bank details are a fraud target (FIN-018): each version has validity dates, who entered it and who approved it
 -- (never the same person), changing the details clears the approval, and every earlier version is kept.
 create table party_bank_account (id uuid primary key default gen_random_uuid(), party_id uuid not null references party,
@@ -67,7 +201,9 @@ create table document (
 create table document_line (
   id uuid primary key default gen_random_uuid(), document_id uuid not null references document on delete cascade,
   line_no int not null, category_id uuid references category, description text, quantity numeric(20,6), unit_price numeric(20,6),
-  amount numeric(20,4) not null, tax_code text, ledger_account_id uuid references ledger_account,
+  amount numeric(20,4) not null,
+  tax_code text,  -- out of scope for version 1: FIN-020 replaces it with tax_code_id references a dated tax_code table
+  ledger_account_id uuid references ledger_account,
   source_line_id uuid references document_line,  -- 3-way match: invoice line -> receipt line -> PO line
   unique (document_id, line_no));
 create table line_dimension (  -- splits: one line can carry several rows with share < 1
@@ -134,6 +270,22 @@ begin
   return new;
 end $$;
 create trigger journal_line_same_transaction before insert on journal_line for each row execute function fin_journal_line_same_transaction();
+
+-- 3b. A line posts to a posting account (not a summary) that is valid on the journal's date (FIN-005).
+create function fin_journal_line_account() returns trigger language plpgsql as $$
+declare a ledger_account; d date;
+begin
+  select * into a from ledger_account where id = new.ledger_account_id;
+  select accounting_date into d from journal where id = new.journal_id;
+  if not a.is_posting then
+    raise exception 'ledger account % is a summary account: post to one of its posting accounts', a.code using errcode = 'check_violation';
+  end if;
+  if d < a.valid_from or d > coalesce(a.valid_to, d) then
+    raise exception 'ledger account % is not valid on %', a.code, d using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+create trigger journal_line_account before insert on journal_line for each row execute function fin_journal_line_account();
 
 -- 4. Debits equal credits, checked at commit for every journal touched, and a journal has at least two lines.
 create function fin_journal_balanced() returns trigger language plpgsql as $$

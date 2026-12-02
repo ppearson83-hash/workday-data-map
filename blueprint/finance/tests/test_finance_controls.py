@@ -56,13 +56,15 @@ def db():
           insert into currency (code, name) values ('ZZT', 'Test currency') on conflict do nothing;
           insert into company (id, code, name, base_currency)
             values ('00000000-0000-0000-0000-0000000000c1', 'FIN018', 'Control test company', 'ZZT');
-          insert into fiscal_period (id, company_id, year, period, starts_on, ends_on, status) values
-            ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', 2026, 11, '2026-11-01', '2026-11-30', 'open'),
-            ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1', 2026, 10, '2026-10-01', '2026-10-31', 'closed');
-          insert into ledger_account (id, code, name, account_type) values
-            ('00000000-0000-0000-0000-0000000000d1', 'T1000', 'Test cash', 'asset'),
-            ('00000000-0000-0000-0000-0000000000d2', 'T4000', 'Test revenue', 'revenue');
-          insert into party (id, name) values ('00000000-0000-0000-0000-0000000000e1', 'Test supplier');
+          insert into fiscal_year (id, company_id, code, starts_on, ends_on)
+            values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', 'FY2026', '2026-01-01', '2026-12-31');
+          insert into fiscal_period (id, company_id, fiscal_year_id, year, period, starts_on, ends_on, status) values
+            ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1', 2026, 11, '2026-11-01', '2026-11-30', 'open'),
+            ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1', 2026, 10, '2026-10-01', '2026-10-31', 'closed');
+          insert into ledger_account (id, code, name, account_type, valid_from) values
+            ('00000000-0000-0000-0000-0000000000d1', 'T1000', 'Test cash', 'asset', '2000-01-01'),
+            ('00000000-0000-0000-0000-0000000000d2', 'T4000', 'Test revenue', 'revenue', '2000-01-01');
+          insert into party (id, party_number, name, roles) values ('00000000-0000-0000-0000-0000000000e1', 'S-TEST', 'Test supplier', '{supplier}');
           insert into bank_account (id, company_id, name, currency)
             values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1', 'Test bank', 'ZZT');
         """)
