@@ -55,8 +55,9 @@ def matches(row, rule, as_of):
     if op in ("text_contains", "text_not_contains"):  # a string, or an instance's descriptor (any item of a list)
         if not isinstance(want, str) or not want:
             raise ValueError("text_contains needs a non-empty string value")
-        hit = any(want in t for t in _texts(v))
-        return hit if op == "text_contains" else not hit
+        texts = _texts(v)  # no text at all (empty, an instance with no descriptor): neither op holds
+        hit = any(want in t for t in texts)
+        return bool(texts) and (hit if op == "text_contains" else not hit)
     if empty:
         return False
     if op == "gt":

@@ -300,7 +300,8 @@ Rules:
   multi-instance field holds any of the ids in `value`) and `shares_id_with` (the field and the field named in `value`
   hold a common instance, e.g. one security group that both initiates and approves; TH-033), `text_contains` and
   `text_not_contains` (a string field, or an instance's descriptor, or any item of a list of them, holds the text in
-  `value`, a non-empty string; case-sensitive. An empty field never contains it)
+  `value`, a non-empty string; case-sensitive, by code point. A field with no text, empty or an instance with no
+  descriptor, matches neither)
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
 - A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than

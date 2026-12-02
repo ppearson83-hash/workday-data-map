@@ -22,6 +22,12 @@ const get = (row, k) => {
 };
 const isoDate = (v) => isoDateOrdinal(Array.from(pyStr(v)).slice(0, 10).join(''));
 
+// Python's `in` on str compares code points; String.includes compares UTF-16 units (a lone surrogate could match half a pair)
+const cpIncludes = (t, w) => {
+  const T = Array.from(t), W = Array.from(w);
+  outer: for (let i = 0; i + W.length <= T.length; i++) { for (let j = 0; j < W.length; j++) if (T[i + j] !== W[j]) continue outer; return true; }
+  return false;
+};
 const texts = (v) => (Array.isArray(v) ? v : [v])
   .map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (Object.hasOwn(x, 'descriptor') ? x.descriptor : null) : x))
   .filter((x) => typeof x === 'string');
@@ -41,8 +47,9 @@ export function matches(row, rule, asOf) {
   if (op === 'not_in') return !pyIn(v, want);
   if (op === 'text_contains' || op === 'text_not_contains') { // a string, or an instance's descriptor (any item of a list)
     if (typeof want !== 'string' || want === '') throw pyErr('ValueError', 'text_contains needs a non-empty string value');
-    const hit = texts(v).some((t) => t.includes(want));
-    return op === 'text_contains' ? hit : !hit;
+    const ts = texts(v); // no text at all (empty, an instance with no descriptor): neither op holds
+    const hit = ts.some((t) => cpIncludes(t, want));
+    return ts.length > 0 && (op === 'text_contains' ? hit : !hit);
   }
   if (empty) return false;
   if (op === 'gt') return pyFloat(v) > pyFloat(want);
