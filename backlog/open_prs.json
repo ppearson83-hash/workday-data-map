@@ -34,11 +34,5 @@
   "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/320"
- },
- {
-  "number": 321,
-  "title": "AI-010, AI-005, AI-012: describe tool (core 0036), OpenAPI and event feed, model-call costs",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/321"
  }
 ]
