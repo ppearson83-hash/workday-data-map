@@ -186,6 +186,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
 - `pipeline/publish.mjs` fails on any unlisted file in a published folder, so publish a generated `dist/` folder rather than a source folder with tests and docs in it. Add new published folders to the `repo_copy` fixture in `tests/test_publish.py` too.
 
+- Inlining builder source into a Worker page breaks: Wrangler's esbuild keepNames wraps inner functions in `__name()`, which only exists in the bundle. Use the DOM variants, or shim `__name` and test the bundled output (see mcp/test/health-bundle.test.js).
+
 ## Golden-question eval (AI-003)
 - Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
 - Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.

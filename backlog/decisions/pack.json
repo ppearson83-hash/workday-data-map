@@ -3,201 +3,11 @@
   "counts": {
     "questions": 7,
     "decisions": 27,
-    "needs_owner": 7,
-    "taken": 20,
-    "items_blocked_by_open": 61
+    "needs_owner": 1,
+    "taken": 26,
+    "items_blocked_by_open": 2
   },
   "decisions": [
-    {
-      "key": "psa#1",
-      "area": "psa",
-      "short": "Revenue recognition in the first PSA release",
-      "question": "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
-      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006.",
-      "take_by": "2026-12-09",
-      "reverse": "Low. It only orders the work; nothing is posted until PSA-008 is built.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Touches invoices and reported revenue (SEC-002 human_only).",
-      "record": null,
-      "direct": [
-        "FIN-006",
-        "PSA-005",
-        "PSA-007",
-        "PSA-008"
-      ],
-      "blocks": [
-        "AI-004",
-        "AI-005",
-        "AI-008",
-        "AI-009",
-        "AI-010",
-        "AI-013",
-        "AI-014",
-        "AI-022",
-        "AI-026",
-        "FIN-006",
-        "FIN-007",
-        "FIN-009",
-        "FIN-010",
-        "FIN-011",
-        "FIN-012",
-        "FIN-016",
-        "FIN-020",
-        "FIN-022",
-        "HR-005",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-011",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "HR-025",
-        "INT-024",
-        "PSA-005",
-        "PSA-007",
-        "PSA-008",
-        "PSA-009",
-        "PSA-011",
-        "PSA-012",
-        "PSA-014",
-        "PSA-016",
-        "SEC-007",
-        "SEC-008",
-        "SEC-010",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015",
-        "SEC-016",
-        "TH-008",
-        "TH-009",
-        "TH-011",
-        "TH-013",
-        "TH-015",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 54
-    },
-    {
-      "key": "hr#3",
-      "area": "hr",
-      "short": "Pay transparency: country and what 'pay' means",
-      "question": "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store.",
-      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country.",
-      "take_by": "2026-12-09",
-      "reverse": "Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Touches pay, and the first country is a market choice.",
-      "record": null,
-      "direct": [
-        "ASM-009",
-        "HR-012",
-        "HR-017",
-        "HR-018"
-      ],
-      "blocks": [
-        "ASM-009",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-014",
-        "HR-015",
-        "HR-016",
-        "HR-017",
-        "HR-018",
-        "HR-019",
-        "SEC-016"
-      ],
-      "blocks_count": 13
-    },
-    {
-      "key": "security#1",
-      "area": "security",
-      "short": "Paid tier and privacy regime for real data",
-      "question": "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
-      "default": "No real personal data until a paid tier with backups and a tested restore is funded. Design for UK GDPR in a UK or EU region.",
-      "take_by": "2026-12-09",
-      "reverse": "Low before real data is loaded; high after.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Commits you to spend money.",
-      "record": null,
-      "direct": [
-        "SEC-011",
-        "SEC-014"
-      ],
-      "blocks": [
-        "AI-022",
-        "AI-026",
-        "HR-013",
-        "HR-015",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015"
-      ],
-      "blocks_count": 7
-    },
-    {
-      "key": "hr#2",
-      "area": "hr",
-      "short": "Identity and payroll targets",
-      "question": "Which identity provider and which payroll provider do we build against first (Entra ID or Google; which payroll bureau file format)? HR-009 and HR-010 cannot be accepted without one named target each.",
-      "default": "Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau.",
-      "take_by": "2026-12-09",
-      "reverse": "Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "The payroll half touches pay (SEC-002), and the bureau is your commercial choice.",
-      "record": null,
-      "direct": [
-        "HR-009",
-        "HR-010",
-        "SEC-016"
-      ],
-      "blocks": [
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "SEC-016"
-      ],
-      "blocks_count": 4
-    },
-    {
-      "key": "tenant-health#2",
-      "area": "tenant-health",
-      "short": "Extend the demo tenant past 8 December",
-      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
-      "take_by": "2026-12-05",
-      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Needs your Workday account, and may cost money.",
-      "record": null,
-      "direct": [
-        "TH-003",
-        "TH-018"
-      ],
-      "blocks": [
-        "TH-003",
-        "TH-018"
-      ],
-      "blocks_count": 2
-    },
     {
       "key": "finance#3",
       "area": "finance",
@@ -219,27 +29,6 @@
         "SEC-014"
       ],
       "blocks_count": 2
-    },
-    {
-      "key": "security#2",
-      "area": "security",
-      "short": "Legal sign-off to publish Workday-derived material",
-      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
-      "default": "Until someone you name signs off, withdraw the tenant-derived Finance rows and course-manual content from the public site and /mcp. Catalog metadata stays.",
-      "take_by": "2026-12-09",
-      "reverse": "Low. Withdrawn rows can be republished once signed off.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Needs a legal sign-off only you can arrange.",
-      "record": null,
-      "direct": [
-        "SEC-019"
-      ],
-      "blocks": [
-        "SEC-019"
-      ],
-      "blocks_count": 1
     },
     {
       "key": "hr#1",
@@ -614,6 +403,83 @@
         "TH-023"
       ],
       "blocks_count": 62
+    },
+    {
+      "key": "psa#1",
+      "area": "psa",
+      "short": "Revenue recognition in the first PSA release",
+      "question": "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
+      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low. It only orders the work; nothing is posted until PSA-008 is built.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "FIN-006",
+        "PSA-005",
+        "PSA-007",
+        "PSA-008"
+      ],
+      "blocks": [
+        "AI-004",
+        "AI-005",
+        "AI-008",
+        "AI-009",
+        "AI-010",
+        "AI-013",
+        "AI-014",
+        "AI-022",
+        "AI-026",
+        "FIN-006",
+        "FIN-007",
+        "FIN-009",
+        "FIN-010",
+        "FIN-011",
+        "FIN-012",
+        "FIN-016",
+        "FIN-020",
+        "FIN-022",
+        "HR-005",
+        "HR-006",
+        "HR-009",
+        "HR-010",
+        "HR-011",
+        "HR-012",
+        "HR-013",
+        "HR-015",
+        "HR-016",
+        "HR-018",
+        "HR-025",
+        "INT-024",
+        "PSA-005",
+        "PSA-007",
+        "PSA-008",
+        "PSA-009",
+        "PSA-011",
+        "PSA-012",
+        "PSA-014",
+        "PSA-016",
+        "SEC-007",
+        "SEC-008",
+        "SEC-010",
+        "SEC-011",
+        "SEC-014",
+        "SEC-015",
+        "SEC-016",
+        "TH-008",
+        "TH-009",
+        "TH-011",
+        "TH-013",
+        "TH-015",
+        "TH-017",
+        "TH-019",
+        "TH-021",
+        "TH-023"
+      ],
+      "blocks_count": 54
     },
     {
       "key": "integration#1",
@@ -1043,6 +909,70 @@
       "blocks_count": 21
     },
     {
+      "key": "hr#3",
+      "area": "hr",
+      "short": "Pay transparency: country and what 'pay' means",
+      "question": "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store.",
+      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "ASM-009",
+        "HR-012",
+        "HR-017",
+        "HR-018"
+      ],
+      "blocks": [
+        "ASM-009",
+        "HR-006",
+        "HR-009",
+        "HR-010",
+        "HR-012",
+        "HR-013",
+        "HR-014",
+        "HR-015",
+        "HR-016",
+        "HR-017",
+        "HR-018",
+        "HR-019",
+        "SEC-016"
+      ],
+      "blocks_count": 13
+    },
+    {
+      "key": "security#1",
+      "area": "security",
+      "short": "Paid tier and privacy regime for real data",
+      "question": "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
+      "default": "It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low before real data is loaded; high after.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "SEC-011",
+        "SEC-014"
+      ],
+      "blocks": [
+        "AI-022",
+        "AI-026",
+        "HR-013",
+        "HR-015",
+        "SEC-011",
+        "SEC-014",
+        "SEC-015"
+      ],
+      "blocks_count": 7
+    },
+    {
       "key": "tenant-health#3",
       "area": "tenant-health",
       "short": "Untested severity 5 checks",
@@ -1123,6 +1053,32 @@
       "blocks_count": 4
     },
     {
+      "key": "hr#2",
+      "area": "hr",
+      "short": "Identity and payroll targets",
+      "question": "Which identity provider and which payroll provider do we build against first (Entra ID or Google; which payroll bureau file format)? HR-009 and HR-010 cannot be accepted without one named target each.",
+      "default": "Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "HR-009",
+        "HR-010",
+        "SEC-016"
+      ],
+      "blocks": [
+        "HR-006",
+        "HR-009",
+        "HR-010",
+        "SEC-016"
+      ],
+      "blocks_count": 4
+    },
+    {
       "key": "psa#2",
       "area": "psa",
       "short": "Real PSA data for migration tests",
@@ -1171,6 +1127,29 @@
       "blocks_count": 2
     },
     {
+      "key": "tenant-health#2",
+      "area": "tenant-health",
+      "short": "Extend the demo tenant past 8 December",
+      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
+      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-05",
+      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "TH-003",
+        "TH-018"
+      ],
+      "blocks": [
+        "TH-003",
+        "TH-018"
+      ],
+      "blocks_count": 2
+    },
+    {
       "key": "assessment#3",
       "area": "assessment",
       "short": "Showing Finance capture findings outside",
@@ -1209,6 +1188,27 @@
       ],
       "blocks": [
         "MAP-024"
+      ],
+      "blocks_count": 1
+    },
+    {
+      "key": "security#2",
+      "area": "security",
+      "short": "Legal sign-off to publish Workday-derived material",
+      "question": "Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?",
+      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low. Withdrawn rows can be republished once signed off.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "SEC-019"
+      ],
+      "blocks": [
+        "SEC-019"
       ],
       "blocks_count": 1
     },
