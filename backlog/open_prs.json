@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 290,
-  "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
- },
- {
   "number": 303,
   "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
@@ -56,7 +50,7 @@
  {
   "number": 312,
   "title": "HR-005: daily time-off accrual as a SEC-029 service account (core 0033)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
  },
  {
