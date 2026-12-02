@@ -120,7 +120,7 @@
     "TH-018"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-004",

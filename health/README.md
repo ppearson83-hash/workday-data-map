@@ -15,6 +15,29 @@ exported delivered audits with the NativeAudit rule (`assessment/controls/native
 Nothing in this folder is published as a static file: only the private `/health` function bundles the code, the
 generated modules below and nothing else (`pipeline/publish.json`). Fixtures are synthetic, never tenant data.
 
+## Offline: the scored snapshot of a capture store (`capture.py score`, `snapshot.py`)
+
+`python3 health/capture.py score <store> [--as-of D] [--no-network] [--run-id R]` scores a private capture store
+(`capture/README.md`) with no tenant connection and writes `<store>/snapshots/<run id>.json` and `.md`.
+
+- **Pack checks** run from the store. A recorded call answers first. A query that is a plain
+  `SELECT fields FROM source [WHERE ...]` and has no recording is answered from a bulk read whose text after FROM is
+  the same (white space aside) and whose parts hold every field; parts are put together by `workdayID`. A part that
+  differs from its manifest hash, is incomplete or does not line up makes the check an `error` (`BulkUnusable`), and a
+  query nothing answers is an `error` (`NotRecorded`). Write a new pack check as a column select plus `fail_when`
+  when it should replay from bulk data (`packs/people_data.md`).
+- **Delivered audits** exported to `<store>/native_audits` run through the NativeAudit importer. When a check has
+  both, the audit wins over the pack's stand-in query and the other result is kept as `alternate`.
+- **Everything else** is `skipped` with the reason from the store's `capture_list.json`.
+- **Score**: `score` is SCORE.md over all 87 checks (not run lowers coverage, an untested severity-5 check caps,
+  under 60% coverage is "Not scored"). `score_runnable` is the `/health` page's scope: the checks a pack or an
+  exported audit could run, with `catalogue_reach`.
+- **Format**: `snapshot` has the page's snapshot keys (`run_id, extracted_at, as_of, scoring_version,
+  catalogue_version, parameter_set, packs, results`) plus `mode: "offline"`, so it is a valid history entry, and the
+  file has the keys of the page's "Download snapshot JSON" (`snapshot, score, moved, trend`). Each result adds
+  `sources` (store file names). Results hold statuses, counts, rates, hashed ids and file names, never a row.
+- A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository.
+
 ## Chunked runs (`/health/run`, `/health/score`)
 
 The page has to work on a free Cloudflare Worker (at most 50 outbound fetches and about 10 ms CPU per request, no

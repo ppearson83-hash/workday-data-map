@@ -3316,7 +3316,7 @@ Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-
 
 ### TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold
 
-P1 · value 5 · effort S · explore · status proposed
+P1 · value 5 · effort S · explore · status in_progress
 
 **Problem.** The score has never been computed on real tenant data. The run uses captures we already hold, which cannot supply transaction or person-level data, so the first number shown will have most severity 5 finance and people checks untested; the captures still missing must be taken before the demo tenant expires on 2026-12-08 (TH-018).
 

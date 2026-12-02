@@ -183,8 +183,8 @@ Owns: `health/`, `backlog/health/`.
 |---|---|---|---|---|
 | 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
 | 2 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
-| 3 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | waits on TH-018 |
-| 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-018 |
+| 3 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | in_progress | waits on TH-018 |
+| 4 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | waits on TH-018 |
 | 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004 |
 | 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
 | 7 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |

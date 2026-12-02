@@ -1,0 +1,68 @@
+{
+ "pack": "people_data",
+ "as_of": "2026-12-01",
+ "note": "Synthetic. Invented ids, dates and values, no tenant values. Covers green, amber and red.",
+ "responses": [
+  {
+   "tool": "tenant_wql_query",
+   "match": "hasFormI_9",
+   "total": 5,
+   "rows": [
+    {"workdayID": "emp-1", "workAddress_Country": "United States of America", "hasFormI_9": true, "hireDate": "2020-03-01"},
+    {"workdayID": "emp-2", "workAddress_Country": "United States of America", "hasFormI_9": false, "hireDate": "2026-11-01"},
+    {"workdayID": "emp-3", "workAddress_Country": "United States of America", "hireDate": "2026-11-30"},
+    {"workdayID": "emp-4", "workAddress_Country": "Canada", "hasFormI_9": false, "hireDate": "2019-06-01"},
+    {"workdayID": "emp-5", "workAddress_Country": "United States of America", "hireDate": "2019-06-01"}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "gender, compensationGrade",
+   "total": 4,
+   "rows": [
+    {"workdayID": "emp-1", "gender": {"descriptor": "Synthetic A", "id": "g-a"}, "compensationGrade": {"descriptor": "Synthetic grade", "id": "cg-1"}},
+    {"workdayID": "emp-2", "gender": {"descriptor": "Synthetic B", "id": "g-b"}},
+    {"workdayID": "emp-3", "gender": {"descriptor": "Synthetic A", "id": "g-a"}, "compensationGrade": {"descriptor": "Synthetic grade", "id": "cg-1"}},
+    {"workdayID": "emp-4", "gender": {"descriptor": "Synthetic B", "id": "g-b"}, "compensationGrade": {"descriptor": "Synthetic grade", "id": "cg-1"}}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "gender, costCenter",
+   "total": 2,
+   "rows": [
+    {"workdayID": "emp-1", "gender": {"descriptor": "Synthetic A", "id": "g-a"}, "costCenter": {"descriptor": "Synthetic cc", "id": "cc-1"}, "location": {"descriptor": "Synthetic site", "id": "loc-1"}, "jobProfile": {"descriptor": "Synthetic job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Synthetic org", "id": "org-1"}},
+    {"workdayID": "emp-2", "gender": {"descriptor": "Synthetic B", "id": "g-b"}, "costCenter": {"descriptor": "Synthetic cc", "id": "cc-1"}, "location": {"descriptor": "Synthetic site", "id": "loc-1"}, "jobProfile": {"descriptor": "Synthetic job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Synthetic org", "id": "org-1"}}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "payRangePenetration",
+   "total": 5,
+   "rows": [
+    {"workdayID": "emp-1", "payRangePenetration": "0.5"},
+    {"workdayID": "emp-2", "payRangePenetration": "1.2"},
+    {"workdayID": "emp-3", "payRangePenetration": "-0.1"},
+    {"workdayID": "emp-4"},
+    {"workdayID": "emp-5", "payRangePenetration": "1"}
+   ]
+  },
+  {
+   "tool": "tenant_wql_query",
+   "match": "payGroup",
+   "total": 3,
+   "rows": [
+    {"workdayID": "emp-1", "payGroup": {"descriptor": "Synthetic pay group", "id": "pg-1"}},
+    {"workdayID": "emp-2"},
+    {"workdayID": "emp-3", "payGroup": {"descriptor": "Synthetic pay group", "id": "pg-1"}}
+   ]
+  }
+ ],
+ "expected": {
+  "HC-D-014": {"status": "amber", "failing": 2, "population": 5, "metric": 2},
+  "HC-D-018": {"status": "red", "failing": 1, "population": 4, "metric": 0.25},
+  "HC-D-020": {"status": "green", "failing": 0, "population": 2, "metric": 0.0},
+  "HC-D-024": {"status": "red", "failing": 2, "population": 5, "metric": 0.4},
+  "HC-D-030": {"status": "amber", "failing": 1, "population": 3, "metric": 1}
+ }
+}

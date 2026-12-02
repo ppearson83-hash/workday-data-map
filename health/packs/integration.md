@@ -35,13 +35,19 @@ The fixture `health/fixtures/integration.json` is synthetic.
   that carry a scheduled future process on the system record (those two are not among them), and none of the 14 has
   completed a run in 35 days: red. These are different populations, so the results don't conflict.
 - **Launched by an implementer account.** The prototype is amber (1 event). The live read agrees (the
-  `ranAsSystemUser` of that event is an implementer account), but this is not in the pack (see HC-I-018 below).
+  `ranAsSystemUser` of that event is an implementer account). HC-I-018 now checks this with a join (TH-003).
 - **Checks the prototype doesn't have.** unused ISUs 33/36 (red), certificates 0/16
   (green), integrations with no owner contact 24/24 (red), scheduled future EIB exceptions 0 (green).
 
+## HC-I-018 (launched by implementer or personal accounts), added by TH-003
+- The event's `ranAsSystemUser` is joined to `allWorkdayAccounts.workdayID` with the runner's join step, and an event
+  fails when that account is not an integration system user (`isIntegrationUser`).
+- The window is 90 days and the query has no other WHERE, so it is the same text as the TH-018 bulk read of
+  `allIntegrationEvents` and can be replayed offline from it (`health/capture.py` `bulk_call`).
+- Not separated: implementer against worker accounts, and scheduled against ad hoc runs. An event whose launching
+  account is not in `allWorkdayAccounts` is not counted (inner join).
+
 ## Catalogue checks not built, and why
-- **HC-I-018 (launched by implementer or personal accounts):** this needs the event's `ranAsSystemUser` joined to
-  the account flags `isImplementer` and `isIntegrationUser`. One WQL query can't do that join, and the runner has no join step.
 - **HC-I-010 (API clients):** there is no WQL data source for API clients (searched "client" and "API"), no read
   operation in the map, and the RaaS "View API Clients" report would need a custom web-service report.
 - **HC-I-013 (EIB/import load errors):** `Get_Import_Processes` requires `Request_References` and

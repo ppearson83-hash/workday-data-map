@@ -8,14 +8,22 @@ Store layout (private, never in the repo or on the public site; SEC-003):
   <store>/calls/<key>.json   {"key", "tool", "args", "captured_at", "query_hash", "total", "returned",
                               "next_cursor", "row_count", "rows": [untrusted_record, ...], "purpose": [...]}
 
+  <store>/bulk/<run>/        capture/bulk.py output: manifest.json and <name>.<n>.jsonl.gz parts
+
+A pack query that is a plain `SELECT fields FROM source [WHERE ...]` and has no recorded call is answered from a bulk
+read of the same source and filter when its parts hold every field asked for (bulk_call).
+
 Commands:
   put     <store> <tool> <args.json|-> <response.json> [--purpose P]   save one live tool response (the MCP envelope)
   plan    <store> [--as-of D]        calls the packs would make that are not recorded yet (JSON list on stdout)
   replay  <store> [--as-of D] [--no-network] [--out F]   run every pack from the store and score all catalogue checks
+  score   <store> [--as-of D] [--no-network] [--run-id R] [--out-dir D]   the scored snapshot (TH-003, snapshot.py):
+                                     packs, the delivered audits in <store>/native_audits, and a reason for every
+                                     check that did not run. Writes <run id>.json and .md to <store>/snapshots.
   verify  <store>                    read-only proof: every recorded call is a read tool (and Get_ for SOAP)
   index   <store> [--out F]          one line per recorded call: tool, key, total, rows, time, purpose
 """
-import argparse, datetime, glob, hashlib, json, os, socket, sys
+import argparse, datetime, glob, gzip, hashlib, json, os, re, socket, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -97,16 +105,121 @@ def records(store):
             yield json.load(f)
 
 
-def store_call(store, missing=None):
-    """A runner `call` that answers from the store. Misses go to `missing` (a dict) and raise NotRecorded."""
+class BulkUnusable(Exception):
+    """A bulk source fits the query but cannot be trusted (differs from its manifest, incomplete, parts do not line up)."""
+
+
+_SELECT = re.compile(r"^\s*SELECT\s+(.+?)\s+FROM\s+(.+?)\s*$", re.I | re.S)
+_FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def parse_select(query):
+    """(fields, rest) of a plain `SELECT a, b FROM rest`, with the white space taken out of `rest`. None for anything
+    else (aggregates, aliases), so only a column list can ever be answered from a bulk read."""
+    m = _SELECT.match(query) if isinstance(query, str) else None
+    if not m:
+        return None
+    fields = [f.strip() for f in m.group(1).split(",")]
+    if not all(_FIELD.fullmatch(f) for f in fields):
+        return None
+    return fields, re.sub(r"\s+", "", m.group(2))
+
+
+def bulk_sources(store):
+    """Usable bulk items by name: status ok with at least one part. The latest run that has one wins."""
+    best = {}
+    for m in sorted(glob.glob(os.path.join(store, "bulk", "*", "manifest.json"))):
+        with open(m) as f:
+            items = json.load(f).get("items", [])
+        for it in items:
+            if it.get("status") == "ok" and it.get("parts"):
+                best[it["name"]] = dict(it, run=os.path.basename(os.path.dirname(m)), dir=os.path.dirname(m))
+    return best
+
+
+def bulk_call(store):
+    """A `call` that answers a plain WQL column select from the bulk reads, or returns None when none fits.
+
+    A bulk item is a set of parts, each `SELECT workdayID, <some fields> FROM <source, filter, where>`. A query fits
+    when its text after FROM equals a part's (white space aside) and the item's parts hold every field it asks for.
+    Fields from different parts are put together by workdayID, which then has to be unique and the same set in each
+    part. The answer is the whole row set in one page: `limit` is not applied, the runner reads to the end anyway."""
+    state = {"sources": None, "rows": {}}
+
+    def part_rows(it, part):
+        path = os.path.join(it["dir"], part["file"])
+        if path not in state["rows"]:
+            with gzip.open(path, "rb") as f:
+                blob = f.read()
+            if hashlib.sha256(blob).hexdigest() != part.get("sha256"):
+                raise BulkUnusable(f"{part['file']} does not match its manifest hash")
+            rows = [json.loads(line) for line in blob.decode("utf-8").splitlines() if line]
+            if part.get("total") != len(rows):
+                raise BulkUnusable(f"{part['file']} is not the whole row set")
+            state["rows"][path] = rows
+        return state["rows"][path]
+
+    def call(tool, args):
+        sel = parse_select(args.get("query")) if tool == "tenant_wql_query" else None
+        if sel is None or args.get("cursor"):
+            return None
+        fields, rest = sel
+        if state["sources"] is None:
+            state["sources"] = bulk_sources(store)
+        for name, it in sorted(state["sources"].items()):
+            where = {}  # field -> the first part of this item that has it and reads the same source, filter and where
+            for part in it["parts"]:
+                ps = parse_select(part.get("query"))
+                if ps and ps[1] == rest:
+                    for f in ps[0]:
+                        where.setdefault(f, part)
+            if not where or any(f not in where for f in fields):
+                continue
+            need = []
+            for f in fields:
+                if f != "workdayID" and where[f] not in need:
+                    need.append(where[f])
+            sets = [part_rows(it, p) for p in need or [where["workdayID"]]]
+            if len(sets) == 1:
+                merged = sets[0]
+            else:
+                by_id = []
+                for rows in sets:
+                    d = {r.get("workdayID"): r for r in rows}
+                    if None in d or len(d) != len(rows):
+                        raise BulkUnusable(f"{name}: no unique workdayID to put the parts together")
+                    by_id.append(d)
+                if any(set(d) != set(by_id[0]) for d in by_id[1:]):
+                    raise BulkUnusable(f"{name}: the parts hold different rows")
+                merged = [{k: v for d in by_id for k, v in d[r["workdayID"]].items()} for r in sets[0]]
+            rows = [{f: r[f] for f in fields if f in r} for r in merged]
+            return {"total": len(rows), "rows": rows, "next_cursor": None,
+                    "source": {"file": f"bulk/{it['run']}/{name}", "captured_at": it.get("captured_at"), "rows": len(rows)}}
+        return None
+    return call
+
+
+def store_call(store, missing=None, used=None, bulk=True):
+    """A runner `call` that answers from the store: the recorded call when there is one, else a bulk read of the same
+    source (bulk_call). Misses go to `missing` (a dict) and raise NotRecorded. `used` (a list) gets one
+    {"file", "captured_at", "rows"} per answer, so a result can say where it came from."""
+    from_bulk = bulk_call(store) if bulk else None
+
     def call(tool, args):
         k = key(tool, args)
         rec = load(store, k)
-        if rec is None:
+        if rec is not None:
+            if used is not None:
+                used.append({"file": f"calls/{k}.json", "captured_at": rec["captured_at"], "rows": rec["row_count"]})
+            return {"total": rec["total"], "rows": rec["rows"], "next_cursor": rec.get("next_cursor")}
+        ans = from_bulk(tool, args) if from_bulk else None
+        if ans is None:
             if missing is not None:
                 missing[k] = {"key": k, "tool": tool, "args": args}
             raise NotRecorded(f"{tool} {k}")
-        return {"total": rec["total"], "rows": rec["rows"], "next_cursor": rec.get("next_cursor")}
+        if used is not None:
+            used.append(ans["source"])
+        return {"total": ans["total"], "rows": ans["rows"], "next_cursor": None}
     return call
 
 
@@ -193,11 +306,14 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("put"); p.add_argument("store"); p.add_argument("tool"); p.add_argument("args")
     p.add_argument("response"); p.add_argument("--purpose")
-    for name in ("plan", "replay"):
+    for name in ("plan", "replay", "score"):
         p = sub.add_parser(name); p.add_argument("store"); p.add_argument("--as-of", default=DEFAULT_AS_OF)
         if name == "replay":
             p.add_argument("--no-network", action="store_true"); p.add_argument("--out")
             p.add_argument("--reasons", help="JSON {check_id: why it has no capture}")
+        if name == "score":
+            p.add_argument("--no-network", action="store_true"); p.add_argument("--run-id")
+            p.add_argument("--out-dir", help="default <store>/snapshots; refused inside this repository")
     for name in ("verify", "index"):
         p = sub.add_parser(name); p.add_argument("store"); p.add_argument("--out")
     a = ap.parse_args(argv)
@@ -211,6 +327,13 @@ def main(argv=None):
         return 0
     if a.cmd == "plan":
         json.dump(plan(a.store, a.as_of), sys.stdout, indent=1)
+        return 0
+    if a.cmd == "score":
+        if a.no_network:
+            _no_network()
+        import snapshot
+        paths = snapshot.write(snapshot.build(a.store, a.as_of, a.run_id), a.out_dir or os.path.join(a.store, "snapshots"))
+        print(json.dumps(paths))  # file names only: the numbers stay in the private files
         return 0
     if a.cmd == "replay":
         if a.no_network:
