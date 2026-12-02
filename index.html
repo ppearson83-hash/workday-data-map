@@ -92,7 +92,9 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .mpanel .mx{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
 .mstats{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0}.mstats b{font-size:15px}
 .kv2{display:grid;grid-template-columns:80px 1fr;gap:4px 10px}.kv2 div:nth-child(odd){color:var(--muted)}
-@media (max-width:700px){.mlegend{display:none}.mpanel{top:auto;height:45%}}
+.minsight{position:absolute;bottom:44px;right:12px;width:min(380px,calc(100% - 300px));background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:7px 11px;font-size:12px;line-height:1.5;color:var(--muted);cursor:pointer}
+.minsight b{color:var(--ink);font-weight:600;margin-right:4px}
+@media (max-width:700px){.mlegend,.minsight{display:none}.mpanel{top:auto;height:45%}}
 </style>
 </head>
 <body>

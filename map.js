@@ -45,6 +45,8 @@ const S = {
   dirty: true,
 };
 
+export const mapState = () => ({ tables: S.tables.length, layout: S.layout, sel: S.sel?.name || null, focus: S.focus?.label || null, columns: !!S.columns, k: S.cam.k });
+
 export function openMap(q, arg) {
   if (!S.ready) S.ready = init(q);
   S.ready.then(() => { resize(); if (arg) goTo(arg); });
@@ -78,6 +80,7 @@ async function init(q) {
   layout();
   fit(false);
   requestAnimationFrame(frame);
+  legend();
   // Columns and domains are only needed when zooming in or searching, so load them after the first picture.
   setTimeout(async () => {
     const cols = await q(`select table_name, column_name, field, data_type, key, ref_tables from col order by table_name, ordinal`);
@@ -226,6 +229,7 @@ function buildDom() {
     <div class="crumbs" id="mcrumbs"></div>
     <div class="mlevel" id="mlevel"></div>
     <div class="mlegend" id="mlegend"></div>
+    <div class="minsight" id="minsight"></div>
     <div class="mtip" id="mtip"></div>
     <aside class="mpanel" id="mpanel"></aside>
   </div>`;
@@ -235,6 +239,7 @@ function buildDom() {
     S.layout = l; v.querySelectorAll('#mlayout button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
     layout(); if (S.sel) flyTo(S.sel.r, 0.5); else fit(true);
   });
+  $('#minsight').addEventListener('click', () => { S.hideInsight = true; $('#minsight').style.visibility = 'hidden'; });
   $('#mover').addEventListener('change', (e) => { S.overlay = e.target.value; legend(); S.dirty = true; });
   $('#mroads').addEventListener('change', (e) => { S.roads = e.target.checked; S.dirty = true; });
   $('#mhome').addEventListener('click', () => { S.sel = null; S.focus = null; panel(); fit(true); });
@@ -254,8 +259,52 @@ function resize() {
   S.dirty = true;
 }
 
+// Insight for each colouring: what the map shows, why it matters, and what to do next.
+function insight() {
+  const T = S.tables, n = T.length, core = T.filter((t) => t.area !== 'Student');
+  const pct = (a, b) => Math.round((100 * a) / Math.max(1, b)) + '%';
+  const top = (arr, f) => arr.slice().sort((a, b) => f(b) - f(a))[0];
+  switch (S.overlay) {
+    case 'api': {
+      const none = core.filter((t) => !t.apis), big = top(none, (t) => t.inbound);
+      return [`${none.length} of ${core.length} HR, Finance, PSA, Platform and Shared tables (${pct(none.length, core.length)}) have no API operation that names them.`,
+        'A replacement system has to load and sync these tables some other way, so they are where a migration stalls.',
+        big ? `Start with the most linked one, ${big.business_object || big.name} (${big.inbound} roads in): find its operation or plan a report-based extract.` : ''];
+    }
+    case 'proc': {
+      const none = core.filter((t) => !t.procs);
+      return [`${none.length} of ${core.length} tables outside Student (${pct(none.length, core.length)}) are not touched by any of the ${S.procs.length} mapped business processes.`,
+        'Data that no process owns has no approval chain, so nobody is accountable for its changes in the blueprint.',
+        'Check the biggest red blocks first: either map the process that maintains them or mark them as setup data.'];
+    }
+    case 'sec': {
+      const none = core.filter((t) => !t.n_domains);
+      return [`${none.length} tables outside Student (${pct(none.length, core.length)}) are not secured by any domain in the catalog.`,
+        'Without a domain there is no rule for who may read the table, so a rebuild would expose it to everyone or no one.',
+        'Look up which domain secures each one in the tenant before copying its data anywhere.'];
+    }
+    case 'gaps': {
+      const red = T.filter((t) => !t.apis && !t.procs), redCore = red.filter((t) => t.area !== 'Student');
+      return [`${red.length} of ${n.toLocaleString()} tables (${pct(red.length, n)}) have neither an API nor a process. ${redCore.length} of them are outside Student.`,
+        'These are the blind spots of the map: we cannot say how data gets in, who changes it, or how to move it out.',
+        'Pick the red blocks in HR, Finance and PSA as the next knowledge base work. Student can wait because it is out of scope.'];
+    }
+    default: {
+      const hub = top(T, (t) => t.inbound), big = top(T, (t) => t.n_columns);
+      return [`${n} tables in ${S.subs.length} neighbourhoods. The busiest junction is ${hub.business_object || hub.name} with ${hub.inbound} roads in, and the biggest building is ${big.business_object || big.name} with ${big.n_columns} columns.`,
+        'The junction tables are the backbone: every module depends on them, so they have to be built first and changed with care.',
+        'Switch the colouring to Coverage gaps to see where the map is still blind.'];
+    }
+  }
+}
+
 function legend() {
   const o = OVERLAYS[S.overlay];
+  if (S.tables.length) {
+    const [found, why, next] = insight();
+    S.hideInsight = false; $('#minsight').style.visibility = S.sel || S.focus ? 'hidden' : '';
+    $('#minsight').innerHTML = `<b>What this shows</b> ${esc(found)}<br><b>Why it matters</b> ${esc(why)}${next ? `<br><b>Next</b> ${esc(next)}` : ''}`;
+  }
   $('#mlegend').innerHTML = `<b>${o.label}</b>` + o.legend().map(([c, l]) => `<div><i style="background:${c}"></i>${esc(l)}</div>`).join('') +
     `<div class="lk"><i style="background:${KEY_COLOR.PK}"></i>key <i style="background:${KEY_COLOR.FK}"></i>link <i style="background:${KEY_COLOR['FK[]']}"></i>multi-link</div>`;
 }
@@ -481,6 +530,7 @@ function showGroup(g) {
 /* ---------- side panel ---------- */
 function panel() {
   const el = $('#mpanel'), t = S.sel, f = S.focus;
+  $('#minsight').style.visibility = t || f || S.hideInsight ? 'hidden' : '';
   if (!t && !f) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   if (t) {
@@ -784,7 +834,9 @@ function hud() {
     el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') fit(true); if (c === 'd') flyTo(d.r, 0.95); if (c === 's') flyTo(s.r, 0.9); };
   }
   const lvl = t && t.r.w * k > 170 ? 4 : t ? 3 : parts.length - 1;
-  const hint = ['Scroll or pinch to zoom, drag to pan, search to fly.', 'Zoom into a neighbourhood.', 'Each block is a table, sized by its columns.', 'Keep zooming to see the columns inside.', 'Rooms are columns. Gold is the key, blue links to another table.'][lvl];
+  const hint = (galaxy
+    ? ['Scroll or pinch to zoom, drag to pan, search to fly.', 'Zoom into a star system.', 'Each planet is a table, sized by its columns.', 'Keep zooming to see the columns on its surface.', 'Each tile is a column. Gold is the key, blue links to another table.']
+    : ['Scroll or pinch to zoom, drag to pan, search to fly.', 'Zoom into a neighbourhood.', 'Each block is a table, sized by its columns.', 'Keep zooming to see the columns inside.', 'Rooms are columns. Gold is the key, blue links to another table.'])[lvl];
   const lv = `<b>${names[lvl]}</b> · ${hint}`;
   if ($('#mlevel')._h !== lv) { $('#mlevel')._h = lv; $('#mlevel').innerHTML = lv; }
 }
