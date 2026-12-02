@@ -761,7 +761,7 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-026",
@@ -895,7 +895,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-031",

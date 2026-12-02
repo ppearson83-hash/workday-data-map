@@ -215,10 +215,10 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
-| 2 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
-| 3 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | yes |
-| 4 | INT-030 Migrate people into Business Central as employees | P1 | proposed | waits on INT-029 |
+| 1 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
+| 2 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
+| 3 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | waits on FIN-016 |
+| 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
 | 5 | INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report | P1 | proposed | waits on INT-029 |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, MAP-016 |

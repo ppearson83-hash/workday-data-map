@@ -4192,7 +4192,7 @@ Personas: ceo, cfo, cio. From wishes: CEO-26. Depends on: nothing. Evidence: bac
 
 ### INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** A finance-led migration moves worker data to a new recipient, and nothing states which worker fields go, which are excluded, or which system is the HR system of record on the day finance leaves Workday. The pull request's Workday sources are still placeholders, so the scope is cheapest to fix now.
 
@@ -4329,7 +4329,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence:
 
 ### INT-030 Migrate people into Business Central as employees
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
 
