@@ -44,7 +44,7 @@
  {
   "number": 101,
   "title": "ACT-001: which agents a customer uses, delegated OAuth access and a per-person timeline",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/101"
  },
  {
@@ -60,9 +60,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
  },
  {
-  "number": 104,
-  "title": "Engine: stages as MCP tools for a signed-in caller (INT-007)",
+  "number": 107,
+  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/104"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
  }
 ]
