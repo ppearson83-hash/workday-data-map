@@ -961,6 +961,53 @@
    ],
    "depends_on": [],
    "status": "done"
+  },
+  {
+   "id": "AI-033",
+   "title": "One kill switch covers time approval by rule in both the act engine and PSA",
+   "type": "safeguard",
+   "problem": "PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.",
+   "outcome": "The PSA switched_off state is derived from AUTONOMY_OFF_R-TIME-001, so one switch stops rule approval of time everywhere.",
+   "personas": [
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Setting AUTONOMY_OFF_R-TIME-001 stops PSA rule approval of time, shown by a test.",
+    "There is no second, independent switch for the same rule.",
+    "The autonomy register names the single switch."
+   ],
+   "depends_on": [
+    "PSA-004"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "AI-034",
+   "title": "Reword enter_time's 'approved by rule' system task now that it only records submitted time",
+   "type": "safeguard",
+   "problem": "After PSA-004, enter_time in mcp/act only records submitted time and the approval happens by rule in PSA, but its system task text still says the time was approved by rule. The record misleads anyone reading the audit trail. Found in the Security review of PR #220.",
+   "outcome": "The system task text says what happened: time submitted, with approval recorded separately by the PSA rule or a person.",
+   "personas": [
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "enter_time's system task no longer claims approval.",
+    "A test checks the wording against the action taken."
+   ],
+   "depends_on": [
+    "PSA-004"
+   ],
+   "status": "proposed"
   }
  ]
 }
