@@ -1,0 +1,275 @@
+{
+ "version": "2026.12.1",
+ "consultation_text": "Fewer manager roles or posts can mean redundancies. Before any decision about individuals, check the collective consultation duty that applies (for example 20 or more proposed redundancies at one establishment within 90 days in the UK, TULRCA s.188, or the EU Collective Redundancies Directive 98/59/EC) and consult employee representatives. This plan stops at the organisation and does not name people or roles to remove.",
+ "forbidden_bps": [
+  "termination",
+  "change_job",
+  "end_additional_job",
+  "end_contingent_worker_contract",
+  "mass_operation_management",
+  "request_compensation_change",
+  "propose_compensation_change"
+ ],
+ "fixes": {
+  "ASM-ORG-01": {
+   "steps": [
+    {
+     "bp_id": "reorganization",
+     "op_id": "Human_Resources.Add_Update_Organization",
+     "object": "supervisory_organization",
+     "action": "Redesign the flagged organisations so each team has three or more direct reports: merge small teams into a neighbour or make the lead a player-coach."
+    }
+   ],
+   "consultation": true,
+   "config": []
+  },
+  "ASM-ORG-02": {
+   "steps": [
+    {
+     "bp_id": "reorganization",
+     "op_id": "Human_Resources.Add_Update_Organization",
+     "object": "supervisory_organization",
+     "action": "Remove the extra layer above managers of one, or give each a real team, by changing the organisation structure (Assign Superior)."
+    }
+   ],
+   "consultation": true,
+   "config": []
+  },
+  "ASM-ORG-03": {
+   "steps": [
+    {
+     "bp_id": "create_position",
+     "op_id": "Staffing.Create_Position",
+     "object": "supervisory_organization",
+     "action": "Where the work is not standardised, add a team-lead position inside the wide organisation to split the span."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-ORG-04": {
+   "steps": [
+    {
+     "bp_id": "reorganization",
+     "op_id": "Human_Resources.Add_Update_Organization",
+     "object": "supervisory_organization",
+     "action": "Remove a layer where a manager has only one or two managers below them, by re-parenting the organisations below."
+    }
+   ],
+   "consultation": true,
+   "config": []
+  },
+  "ASM-ORG-05": {
+   "steps": [
+    {
+     "bp_id": "reorganization",
+     "op_id": "Human_Resources.Add_Update_Organization",
+     "object": "supervisory_organization",
+     "action": "Model a span target (what-if, ASM-015), then change the organisation structure for the organisations that miss it; cost the saving as a range."
+    }
+   ],
+   "consultation": true,
+   "config": []
+  },
+  "ASM-ORG-06": {
+   "steps": [
+    {
+     "bp_id": "create_position",
+     "op_id": "Staffing.Create_Position",
+     "object": "location",
+     "action": "For single-person locations that hold a control role, create a cover position so the control has a second person."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-JA-01": {
+   "steps": [
+    {
+     "bp_id": "edit_position_restrictions",
+     "op_id": "Staffing.Edit_Position_Restrictions",
+     "object": "position_restrictions",
+     "action": "Point positions on single-incumbent profiles at the generic profile for their family and level."
+    }
+   ],
+   "config": [
+    {
+     "op": "Human_Resources.Submit_Job_Profile",
+     "what": "create or retire the job profiles themselves (a task, not a business process)"
+    }
+   ],
+   "consultation": false
+  },
+  "ASM-JA-02": {
+   "steps": [
+    {
+     "bp_id": "edit_position_restrictions",
+     "op_id": "Staffing.Edit_Position_Restrictions",
+     "object": "position_restrictions",
+     "action": "Move positions with manager or director titles on individual-contributor levels to a correctly named profile, or to a management-level profile if they manage people."
+    }
+   ],
+   "config": [
+    {
+     "op": "Human_Resources.Submit_Job_Profile",
+     "what": "rename the job profile (a task, not a business process)"
+    }
+   ],
+   "consultation": false
+  },
+  "ASM-JA-03": {
+   "steps": [
+    {
+     "bp_id": "reorganization",
+     "op_id": "Human_Resources.Add_Update_Organization",
+     "object": "supervisory_organization",
+     "action": "Fix the supervisory organisation's manager assignment where the manager flag disagrees with the reporting line, then check business process routing for the same organisations."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-JA-04": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Apply the agreed grade structure at the next compensation review. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "config": [
+    {
+     "op": "Compensation.Put_Compensation_Grade",
+     "what": "split the management level or merge grades on the profile (a task, not a business process)"
+    }
+   ],
+   "consultation": false
+  },
+  "ASM-RW-01": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Set review guidelines that move compa-ratios below 0.80 toward range over one or two cycles and hold those above 1.20. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-RW-02": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Set review guidelines for pay outside the range: move to minimum, or lump-sum only above maximum. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "config": [
+    {
+     "op": "Compensation.Put_Compensation_Grade",
+     "what": "regrade where a range is wrong rather than the pay (a task, not a business process)"
+    }
+   ],
+   "consultation": false
+  },
+  "ASM-RW-03": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Review manager pay against their reports' market rates at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-RW-04": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Budget a remediation pool for longer-serving incumbents in the flagged profiles at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-RW-05": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Use a merit matrix that gives more to high performers low in range. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-PE-01": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Explain the gap by grade mix first (ASM-PE-03); budget remediation for what is left at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-PE-02": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "For each flagged category, document the objective factors or budget remediation within six months. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-PE-03": {
+   "steps": [
+    {
+     "bp_id": "compensation_review",
+     "op_id": "Compensation.Request_Compensation_Change",
+     "object": "position",
+     "action": "Cost remediation for the unexplained gap and fund it in the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  },
+  "ASM-DQ-01": {
+   "steps": [
+    {
+     "bp_id": "edit_position_restrictions",
+     "op_id": "Staffing.Edit_Position_Restrictions",
+     "object": "position_restrictions",
+     "action": "Assign a grade profile to every position."
+    },
+    {
+     "bp_id": "change_personal_information",
+     "op_id": "Human_Resources.Change_Personal_Information",
+     "object": "person",
+     "action": "Invite workers to self-declare gender where the law allows (self-service)."
+    },
+    {
+     "bp_id": "performance_review",
+     "op_id": "Performance_Management.Start_Performance_Review",
+     "object": "performance_review",
+     "action": "Complete the outstanding performance reviews so ratings exist."
+    }
+   ],
+   "consultation": false,
+   "config": []
+  }
+ }
+}
