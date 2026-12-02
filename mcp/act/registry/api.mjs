@@ -103,7 +103,7 @@ export async function buildEvents(entries, { modules, system } = {}) {
   events.sort((a, b) => a.type.localeCompare(b.type));
   return { catalogue: 'tenant-atlas-events', version: CATALOGUE_VERSION, envelope: 'CloudEvents 1.0 (structured JSON)',
            envelope_schema: ENVELOPE, replay: 'GET /events?after=<cursor>&limit=<n>', events,
-           note: 'Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0037 refuses them from a signed-in session or a service account.' };
+           note: 'Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0036 refuses them from a signed-in session or a service account.' };
 }
 
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });

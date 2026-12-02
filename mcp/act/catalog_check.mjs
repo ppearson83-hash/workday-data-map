@@ -67,7 +67,7 @@ function baselineAt(ref) {
   } catch { return null; }   // the ref has no baseline yet (the PR that adds it)
 }
 
-// Core objects are never baselined: the core has a comment on everything (migration 0037).
+// Core objects are never baselined: the core has a comment on everything (migration 0036).
 let coreTables;
 function isCore(obj) {
   coreTables ??= new Set(fs.readFileSync(path.join(HERE, '..', '..', 'security', 'sensitivity', 'register.csv'), 'utf8')

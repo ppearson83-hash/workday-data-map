@@ -1,4 +1,4 @@
--- AI-010 shared core, migration 0037: the target system describes itself.
+-- AI-010 shared core, migration 0036: the target system describes itself.
 -- An agent grounds its SQL and its explanations in the live database catalogue instead of prompt text that goes
 -- stale. core_describe(table) reads the table and column comments from pg_catalog, the sensitivity class of every
 -- column, the effective-dating rules and the keys, and leaves out every column of a class the caller cannot read on

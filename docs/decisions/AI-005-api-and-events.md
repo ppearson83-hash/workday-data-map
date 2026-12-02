@@ -25,7 +25,7 @@ agent or an integration should meet one shape, so this record picks one and list
    - Extensions carry the business date (`effectivedate`), the actor (`actortype` person, agent, service or system;
      `actorid`, `viaagent`), the rule that completed a step (`ruleid`, `ruleversion`) and the causal chain
      (`causationid`, `correctsid`, `rescindsid`, `bpinstanceid`).
-   - Command events (`<prefix>.drafted`, `.submitted`, `.completed`) are written only by the act engine. Core 0037
+   - Command events (`<prefix>.drafted`, `.submitted`, `.completed`) are written only by the act engine. Core 0036
      refuses them from a signed-in session or a service account, so a person cannot append one that looks like a
      command outcome.
    - Every event type has a catalogue entry with a schema version, a data schema and an example. Each entry names
@@ -33,7 +33,7 @@ agent or an integration should meet one shape, so this record picks one and list
 3. **One change feed: `GET /events?after=<cursor>&limit=<n>`.**
    - `event_log` is append-only (core 0005). Its ids come from a sequence, so a transaction still in flight can hold
      a lower id than one already committed; a cursor on the id alone could move past it and miss it for good.
-   - Core 0037 records the writing transaction on every row (`event_log.txid`). The feed returns only rows written
+   - Core 0036 records the writing transaction on every row (`event_log.txid`). The feed returns only rows written
      by transactions older than every transaction still running (`pg_snapshot_xmin`), ordered by `(txid, id)`. A row
      that commits later always sorts after the cursor. A time-based settle window was rejected: `recorded_at` is the
      transaction's start time, so a long transaction could still slip behind the cursor.

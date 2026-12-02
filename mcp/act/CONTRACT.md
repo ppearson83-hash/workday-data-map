@@ -298,4 +298,4 @@ The choices, and how they settle the differences between the HR and PSA designs,
 [docs/decisions/AI-005-api-and-events.md](../../docs/decisions/AI-005-api-and-events.md).
 A new system-emitted event type needs a line in [registry/events/system.json](registry/events/system.json). The
 events test fails on any event the reference stack writes, or any blueprint SQL file or act command can write, that
-the catalogue does not list. Only the engine writes command events (core 0037 refuses them from a session).
+the catalogue does not list. Only the engine writes command events (core 0036 refuses them from a session).

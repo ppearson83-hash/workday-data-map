@@ -1,4 +1,4 @@
-"""AI-005: the event feed never skips an event that commits late with a lower id (core 0037, mcp/act/events.mjs).
+"""AI-005: the event feed never skips an event that commits late with a lower id (core 0036, mcp/act/events.mjs).
 
 event_log ids come from a sequence. A slow transaction takes an id, then a fast one takes a higher id and commits
 first. A cursor on the id alone would move past the slow event and never return it. The feed reads only rows of

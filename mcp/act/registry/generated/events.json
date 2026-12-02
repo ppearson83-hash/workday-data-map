@@ -1232,5 +1232,5 @@
       }
     }
   ],
-  "note": "Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0037 refuses them from a signed-in session or a service account."
+  "note": "Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0036 refuses them from a signed-in session or a service account."
 }

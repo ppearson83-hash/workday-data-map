@@ -4,7 +4,7 @@
 //                                                // effective dating, Workday source, and the commands that write it
 //   await catalog(db, session)                   // every table, and every write command with its routing
 //
-// The table and column text comes from the database (core_describe, core_catalog_tables; migration 0037), so a
+// The table and column text comes from the database (core_describe, core_catalog_tables; migration 0036), so a
 // comment added there changes the answer with no code or prompt change. Columns of a class the caller holds no grant
 // on are left out by the database, not here. This module adds what lives outside the database: the Workday crosswalk
 // (kb/snapshot/hr/data/target_schema_mapping.csv) and the registry's description of each command.

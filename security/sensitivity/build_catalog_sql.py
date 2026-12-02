@@ -6,7 +6,7 @@ knows the sensitivity class of every column and the describe tool can leave out 
     python3 security/sensitivity/build_catalog_sql.py --check  # exit 1 when the file is stale (run by pytest)
 
 blueprint/core/migrate.sh (and the act reference database) apply it after the migrations on every run; it replaces
-every class row. A copy of the core without migration 0037 skips it.
+every class row. A copy of the core without migration 0036 skips it.
 """
 import csv
 import json

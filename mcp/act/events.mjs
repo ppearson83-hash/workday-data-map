@@ -5,7 +5,7 @@
 //
 // The reader runs as the signed-in person (core_app with their claims), so row-level security decides which events
 // they see. The cursor is opaque: '<txid>-<id>' of the last event read, '0' for the start. event_log ids come from a
-// sequence, so a transaction still in flight can hold a lower id than one already committed. Core 0037 records the
+// sequence, so a transaction still in flight can hold a lower id than one already committed. Core 0036 records the
 // writing transaction on every row (event_log.txid); the feed returns only rows written by transactions older than
 // every transaction still running (pg_snapshot_xmin), ordered by (txid, id). A row that commits later always sorts
 // after the cursor, so reading the same cursor twice returns the same events and pages join up with no gap.

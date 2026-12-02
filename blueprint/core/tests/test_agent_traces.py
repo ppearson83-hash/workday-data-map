@@ -235,7 +235,7 @@ def test_recording_usage_says_when_the_budget_is_used_up(w):
 def test_cost_per_accepted_draft_reads_trace_and_event_log_only(w):
     rid = begin(w, process='demo/draft')
     ok(w.session(w.me, f"select core_complete_agent_run('{rid}', 10, 10, 0.5, 'drafted', 1);"))
-    # Command events come from the act engine (the owner connection); a signed-in session may not write one (0037).
+    # Command events come from the act engine (the owner connection); a signed-in session may not write one (0036).
     refused = w.session(w.me, f"select core_append_event('demo.drafted', 'person', null, current_date, '{{}}', null, null, null, null, null, null, null, 'ai011-k1', '{rid}');")
     assert refused.returncode != 0 and 'act engine only' in refused.stderr
     w.sql(f"insert into event_log (event_type, subject_type, payload, actor_person_id, via_agent, agent_run_id) values ('demo.drafted', 'person', '{{}}', '{w.me}', '{AGENT}', '{rid}');")
