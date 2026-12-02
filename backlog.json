@@ -1665,7 +1665,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -2411,7 +2411,7 @@
     "SEC-022"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6625,7 +6625,7 @@
     "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },

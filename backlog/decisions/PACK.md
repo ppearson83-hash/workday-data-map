@@ -77,7 +77,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Integration engine: product or migration tool (integration#1)
-- **Blocks 47** (3 directly: INT-002, INT-009, INT-019)
+- **Blocks 46** (2 directly: INT-009, INT-019)
 - **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The engine stays general; only priorities change.

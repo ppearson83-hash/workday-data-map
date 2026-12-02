@@ -631,7 +631,6 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "INT-002",
         "INT-009",
         "INT-019"
       ],
@@ -657,7 +656,6 @@
         "HR-015",
         "HR-016",
         "HR-018",
-        "INT-002",
         "INT-009",
         "INT-011",
         "INT-017",
@@ -684,7 +682,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 47
+      "blocks_count": 46
     },
     {
       "key": "psa#3",
