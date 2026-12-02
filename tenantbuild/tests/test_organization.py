@@ -15,12 +15,15 @@ TMPL = T.load("organization")
 HEAD = "Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Available from\n"
 
 
-def org_xml(oid, name, typ, sub, superior=None, manager=False, location=None):
+def org_xml(oid, name, typ, sub, superior=None, manager=False, location=None, staffing=None):
     sup = (f'<wd:Hierarchy_Data><wd:Superior_Organization_Reference><wd:ID wd:type="Organization_Reference_ID">{superior}</wd:ID>'
            '</wd:Superior_Organization_Reference></wd:Hierarchy_Data>') if superior else "<wd:Hierarchy_Data/>"
     mgr = '<wd:Manager_Reference><wd:ID wd:type="WID">m</wd:ID></wd:Manager_Reference>' if manager else ""
-    loc = (f'<wd:Supervisory_Data><wd:Location_Reference><wd:ID wd:type="Location_ID">{location}</wd:ID></wd:Location_Reference>'
-           '</wd:Supervisory_Data>') if location else ""
+    if staffing is None and typ == "Supervisory":
+        staffing = "Job Management"
+    model = f"<wd:Staffing_Model>{staffing}</wd:Staffing_Model>" if staffing else ""
+    loc = (f'<wd:Supervisory_Data>{model}<wd:Location_Reference><wd:ID wd:type="Location_ID">{location}</wd:ID></wd:Location_Reference>'
+           '</wd:Supervisory_Data>') if location else (f"<wd:Supervisory_Data>{model}</wd:Supervisory_Data>" if model else "")
     return (f'<wd:Organization><wd:Organization_Reference><wd:ID wd:type="Organization_Reference_ID">{oid}</wd:ID></wd:Organization_Reference>'
             f'<wd:Organization_Data><wd:Reference_ID>{oid}</wd:Reference_ID><wd:Name>{name}</wd:Name>'
             f'<wd:Organization_Type_Reference><wd:ID wd:type="Organization_Type_ID">{typ}</wd:ID></wd:Organization_Type_Reference>'
@@ -110,9 +113,13 @@ class OrgFake:
             oid = g("Organization_Reference_ID")
             sup = d.find(f".//{{{C.WD}}}Superior_Organization_Reference/{{{C.WD}}}ID")
             loc = d.find(f".//{{{C.WD}}}Primary_Business_Site_Reference/{{{C.WD}}}ID")
+            model = "Position Management" if g("Position_Management_Enabled") == "true" else "Job Management" if g("Job_Management_Enabled") == "true" else ""
+            old = self.tenant.get(oid)
+            if old is not None:   # Workday keeps the staffing model it was created with
+                model = "Job Management" if "Job Management" in old else "Position Management" if "Position Management" in old else ""
             self.tenant[oid] = org_xml(oid, g("Organization_Name"), g("Organization_Type_Name").replace(" ", "_"),
                                        g("Organization_Subtype_Name").replace(" ", "_"), sup.text if sup is not None else None,
-                                       location=loc.text if loc is not None else None)
+                                       location=loc.text if loc is not None else None, staffing=model)
             return 200, ENV.format('<wd:Organization_Reference xmlns:wd="urn:com.workday/bsvc"><wd:ID wd:type="WID">w</wd:ID>'
                                    '</wd:Organization_Reference>').encode()
         return 200, get_response(*self.tenant.values())
@@ -189,11 +196,25 @@ def test_a_superior_whose_type_is_unknown_is_refused():
     assert order == [] and "type is unknown" in rej[0]["errors"][0]
 
 
-def test_built_request_never_carries_reorg_or_staffing_fields():
-    r, _ = rows("TB_SUP_ENG,Eng,Supervisory,Department,TB_SUP_TOP,E1,TB_LON,\n")
-    body = O.build(r[0]["values"], add_only=False)
-    for bad in ("Frozen_Status", "Management_Enabled", "Container", "Manager", "Leader", "Role"):
-        assert bad not in body, bad
+def test_built_request_never_carries_reorg_or_staffing_changes():
+    r, _ = rows("TB_SUP_ENG,Eng,Supervisory,Department,TB_SUP_TOP,E1,TB_LON,\nCC,Cc,Cost centre,Cost centre,,,,\n")
+    sup, cc = r[0]["values"], r[1]["values"]
+    for body in (O.build(sup, add_only=False), O.build(cc, add_only=False), O.build(cc, add_only=True)):
+        for bad in ("Frozen_Status", "Management_Enabled", "Container", "Manager", "Leader", "Role"):
+            assert bad not in body, bad
+    # Workday needs a staffing model to create a supervisory organisation and never lets it change: sent on create only
+    created = O.build(sup, add_only=True)
+    assert created.count("Management_Enabled>true<") == 1 and "<wd:Job_Management_Enabled>true</wd:Job_Management_Enabled>" in created
+    for bad in ("Frozen_Status", "Container", "Manager", "Leader", "Role", "Position_Management"):
+        assert bad not in created, bad
+    pos = O.build({**sup, "staffing_model": "Position_Management"}, add_only=True)
+    assert "<wd:Position_Management_Enabled>true</wd:Position_Management_Enabled>" in pos and "Job_Management" not in pos
+
+
+def test_a_staffing_model_change_is_refused(tmp_path):
+    tenant = {"A": org_xml("A", "A", "Supervisory", "Department", staffing="Position Management")}
+    rc, f, s = run(tmp_path, True, tenant, "A,A,Supervisory,Department,,,,\n", update_existing=["A"])
+    assert f.calls["write"] == 0 and "staffing model" in s["items"][0]["reason"]
 
 
 def _ops(tmp_path, monkeypatch, alias, op):
