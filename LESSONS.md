@@ -210,6 +210,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
 
+## Owner decision pack (AI-029, 2026-12-02)
+- Transitive "blocks" counts are only as good as depends_on: a loop of more than 50 items made most decisions look like they blocked about 90 items until the backlog thread broke it; build_backlog.py now fails on any new loop.
+- Owner questions are plain strings with no ids, so the register matches each one by area and opening words and keeps the full text. Questions can be reordered or, once taken, removed; a reworded opening fails the build instead of pairing with the wrong default.
+- A check that reads git history needs `fetch-depth: 0` in CI, or it sees only HEAD.
+
 ## Locking down the anonymous map MCP (SEC-017)
 
 - Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
