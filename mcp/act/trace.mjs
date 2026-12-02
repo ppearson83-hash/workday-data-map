@@ -62,6 +62,17 @@ export async function checkBudget(db, session) {
   catch (e) { throw budgetError(e); }
 }
 
+const paid = (price) => Boolean(price.input_per_mtok || price.output_per_mtok);
+
+// A paid model is refused outright once the budgets allow nothing more (a 0 budget: free models only), so no
+// paid call is made at all.
+export async function checkPaidAllowed(db, session, price) {
+  if (!paid(price)) return;
+  const left = (await asSession(db, session, (tx) => tx.query('select core_model_budget_remaining() as r'))).rows[0].r;
+  if (left != null && Number(left) <= 0)
+    throw new BudgetExceeded('MODEL_BUDGET_EXCEEDED: the model budget allows no paid model spend this month; use a free model or do the task without one');
+}
+
 /** Tenant model spend this month over the tenant budget (1 = used up); null when no tenant budget is set. */
 export async function budgetUsed(db) {
   const v = (await db.query('select core_model_budget_used() as v')).rows[0].v;
@@ -71,6 +82,7 @@ export async function budgetUsed(db) {
 export async function startRun(db, session, { model, model_version, prompt_version, tool_schema_version, process, case_ref = null, price }) {
   if (!price || !Number.isFinite(price.input_per_mtok) || !Number.isFinite(price.output_per_mtok))
     throw new Error(`no price for model ${model}: a traced run needs one (0 for a free model)`);
+  await checkPaidAllowed(db, session, price);
   const t0 = Date.now();
   let run_id;
   try {
@@ -87,6 +99,7 @@ export async function startRun(db, session, { model, model_version, prompt_versi
     wrapModel(client) {
       return { ...client, messages: { ...client.messages, create: async (req) => {
         await checkBudget(db, session);
+        await checkPaidAllowed(db, session, price);
         if (overBudget) throw new BudgetExceeded('MODEL_BUDGET_EXCEEDED: a budget was used up during this run');
         const resp = await client.messages.create(req);
         // A priced model that reports no usage cannot be costed; stop rather than record it as free.

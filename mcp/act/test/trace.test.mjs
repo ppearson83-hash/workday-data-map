@@ -16,10 +16,11 @@ import { runModel } from '../../../evals/lib.mjs';
 const enterTime = REFERENCE_COMMANDS.find((c) => c.id === 'psa/enter_time');
 const base = { model: 'demo-model', model_version: 'demo-model-1', prompt_version: 'p-1', tool_schema_version: 't-1', process: 'test', price: DEMO_PRICE };
 
-async function setup() {
+async function setup({ keepShippedBudget = false } = {}) {
   const db = await openReferenceDb();
   await signInEveryone(db);
   const session = { person_id: await uid(db, 'person', 42), via_agent: AGENT };
+  if (!keepShippedBudget) await db.query(`delete from model_budget`);   // these tests set their own budgets
   return { db, session, server: createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} }) };
 }
 
@@ -38,6 +39,7 @@ function scriptedModel(answer = '{"exists": true, "ids": ["table:worker"]}') {
 test('after an eval run, the trace store has one complete trace per case, with no null model or cost', async () => {
   const db = await openReferenceDb();
   try {
+    await db.query(`delete from model_budget`);   // priced stand-in model: lift the shipped free-only budget
     const store = await openTraceStore({ db, model: 'demo-model', model_version: 'demo-model-1', prompt_version: 'map-answer-1',
       process: 'eval:map', price: DEMO_PRICE, tools: await fakeMap.listTools() });
     const cases = ['MAP-001', 'MAP-002', 'MAP-003'].map((id) => ({ id, module: 'map', question: `Which object is ${id}?`, expect: ['table:worker'] }));
@@ -95,12 +97,32 @@ test('a priced model that reports no usage is not recorded as free, and a budget
   } finally { await db.close(); }
 });
 
+test('the shipped budget allows free models only: no paid model call is made, free runs and the commands still work', async () => {
+  const { db, session } = await setup({ keepShippedBudget: true });
+  try {
+    assert.equal(Number((await db.query(`select monthly_limit from model_budget where scope = 'tenant'`)).rows[0].monthly_limit), 0);
+    let called = false;
+    const paidModel = { messages: { create: async () => { called = true; return { content: [], usage: { input_tokens: 1, output_tokens: 1 } }; } } };
+    await assert.rejects(startRun(db, session, { ...base, price: DEMO_PRICE }), (e) => e.code === 'MODEL_BUDGET_EXCEEDED' && /no paid model spend/.test(e.message));
+    const free = await startRun(db, session, { ...base, price: { input_per_mtok: 0, output_per_mtok: 0, currency: 'USD' } });
+    await free.wrapModel(standInModel()).messages.create({});
+    await free.wrapModel(standInModel()).messages.create({});
+    await free.finish('answered');
+    assert.equal(called, false);
+    assert.equal(await budgetUsed(db), 0);
+  } finally { await db.close(); }
+});
+
 test('a person budget stops that person only', async () => {
   const { db, session } = await setup();
   try {
     const other = { person_id: await uid(db, 'person', 3), via_agent: AGENT };
-    await db.query(`insert into model_budget (scope, person_id, monthly_limit) values ('person', $1, 0)`, [session.person_id]);
+    await db.query(`insert into model_budget (scope, person_id, monthly_limit) values ('person', $1, 0.001)`, [session.person_id]);
+    const mine = await startRun(db, session, base);
+    await mine.wrapModel(standInModel()).messages.create({});          // 0.0081 > 0.001
+    await mine.finish('answered');
     await assert.rejects(checkBudget(db, session), (e) => e.code === 'MODEL_BUDGET_EXCEEDED' && /person model budget/.test(e.message));
+    await assert.rejects(startRun(db, session, base), (e) => e.code === 'MODEL_BUDGET_EXCEEDED');
     await checkBudget(db, other);
     const r = await startRun(db, other, base);
     await r.finish('answered');

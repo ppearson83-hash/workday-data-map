@@ -48,6 +48,9 @@ def w():
         run(os.path.join(CORE, 'seed.sh'), '-d', name)
         w = W(name, login)
         w.sql(f"update person set auth_user_id = gen_random_uuid(); create role {login} nologin; grant core_app to {login};")
+        # The shipped policy allows free models only (0035); these tests cost runs, so they start with no budget.
+        w.shipped_budget = w.val("select monthly_limit || ' ' || currency from model_budget where scope = 'tenant'")
+        w.sql("delete from model_budget;")
         people = w.val("select string_agg(id::text, ' ' order by public_id) from person").split()
         w.me, w.other = people[0], people[1]
         yield w
@@ -62,6 +65,24 @@ def ok(r):
 
 def begin(w, person=None, process='psa/enter_time', case="null"):
     return w.last(w.session(person or w.me, f"select core_begin_agent_run('model-a', 'model-a-1', 'p1', 't1', '{process}', {case});"))
+
+
+def test_the_shipped_budget_allows_free_models_only(w):
+    # First in the file: it needs a month with no spend yet.
+    assert w.shipped_budget == '0.000000 USD'
+    w.sql("insert into model_budget (scope, monthly_limit, note) values ('tenant', 0, 'free models only');")
+    try:
+        assert w.val('select core_model_budget_used()') == '0'
+        rid = begin(w)                                         # a free model: passes, costs 0
+        ok(w.session(w.me, f"select core_complete_agent_run('{rid}', 100, 10, 0, 'answered', 1);"))
+        assert w.last(w.session(w.me, "select core_model_budget_remaining();")) == '0.000000'
+        paid = begin(w)                                        # opened while nothing is spent, then spends
+        assert w.last(w.session(w.me, f"select core_add_agent_run_usage('{paid}', 10, 10, 0.000001);")) == 'f'
+        r = w.session(w.me, "select core_begin_agent_run('m', 'v', 'p', 't', 'x');")
+        assert r.returncode != 0 and 'MODEL_BUDGET_EXCEEDED' in r.stderr
+        assert w.val('select core_model_budget_used()') == '1'
+    finally:
+        w.sql("delete from model_budget;")
 
 
 def test_a_run_is_opened_logged_and_closed_once(w):
@@ -115,7 +136,9 @@ def test_budgets_are_configuration_and_stop_model_calls(w):
     assert w.val('select core_model_budget_used()') == ''
     r = w.session(w.me, "insert into model_budget (scope, monthly_limit) values ('tenant', 0);")
     assert r.returncode != 0 and 'permission denied' in r.stderr
-    w.sql("insert into model_budget (scope, person_id, monthly_limit) values ('person', (select id from person order by public_id offset 1 limit 1), 0);")
+    w.sql("insert into model_budget (scope, person_id, monthly_limit) values ('person', (select id from person order by public_id offset 1 limit 1), 0.000001);")
+    other_run = begin(w, person=w.other)
+    ok(w.session(w.other, f"select core_complete_agent_run('{other_run}', 1, 1, 0.01, 'answered', 1);"))
     r = w.session(w.other, "select core_model_budget_check();")
     assert r.returncode != 0 and 'MODEL_BUDGET_EXCEEDED' in r.stderr and 'person model budget' in r.stderr
     r = w.session(w.other, "select core_begin_agent_run('m', 'v', 'p', 't', 'x');")
