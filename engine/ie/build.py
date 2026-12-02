@@ -5,7 +5,7 @@ import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
 from . import security as security_mod
-from . import blueprint, catalog, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, minimise, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -83,6 +83,9 @@ def resolved_mapping(spec, decisions, register=None, concepts=None, label='spec'
     if concepts is None:
         concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
     mapping = {'map': mapver.pin(), **resolve.resolve(spec, concepts, decisions)}
+    _, over = minimise.apply(mapping, decisions)     # INT-016: optional fields go blank unless a reason is named
+    if over:
+        raise DecisionMissing(f"{label}: build stopped, the mapping sends more than the supplier requires:\n- " + '\n- '.join(over))
     links, problems = register_mod.link(spec, mapping, register_mod.load(register))
     if problems:
         raise DecisionMissing(f"{label}: build stopped, decision register incomplete:\n- " + '\n- '.join(problems))
@@ -133,6 +136,9 @@ def run(folder, n_rows=6, register=None):
         raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: {e}")
     sec['apis'] = security(mapping)['apis']
     annotate_security(mapping, sec)
+    over = minimise.sensitive(mapping, load(os.path.join(folder, 'signoff.yaml'), {}))
+    if over:
+        raise DecisionMissing(f"{os.path.basename(os.path.normpath(folder))}: build stopped, sensitive optional fields need sign-off:\n- " + '\n- '.join(over))
     rdef = report_definition(spec, mapping, name)
     params = {k: v for k, v in ((decisions or {}).get('test_parameters') or {}).items()}
 
@@ -178,7 +184,8 @@ def run(folder, n_rows=6, register=None):
                 if a_ != b_:
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
-    test['validation'] = validate.validate(spec, rt)
+    test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
+    test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
 

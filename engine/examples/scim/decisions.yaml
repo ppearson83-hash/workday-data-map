@@ -1,4 +1,14 @@
-# SCIM needs no field decisions: every field resolves from the concept library. Only the security controls (SEC-023).
+# Every SCIM field resolves from the concept library. The field entries below only name why each optional field is sent
+# (INT-016); optional fields not listed go blank: employee_number (the same value as externalId) and cost_center (the
+# app grants access by department, not cost centre).
+fields:
+  given_name:   {send_reason: "Shown on the user's profile and in sharing dialogs in the app"}
+  family_name:  {send_reason: "Shown on the user's profile and in sharing dialogs in the app"}
+  display_name: {send_reason: "The name colleagues search for in the app directory"}
+  title:        {send_reason: "Shown in the app directory so colleagues can tell people with the same name apart"}
+  email_work:   {send_reason: "The app sends sign-in links and notifications to the work email"}
+  department:   {send_reason: "The app grants group access by department"}
+  manager_id:   {send_reason: "Approvals in the app route to the user's manager"}
 security:
   group: {type: unconstrained, reason: "Every worker needs an account in the target app, so the population is the whole workforce"}
   transport: {credential_owner: "Identity and access management lead (holds the app's SCIM bearer token)"}

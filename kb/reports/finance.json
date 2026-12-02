@@ -2,10 +2,10 @@
  "kb": "finance",
  "contract_version": "1.0",
  "summary": {
-  "files": 21,
+  "files": 27,
   "errors": 0,
   "warnings": 6,
-  "key_columns": 43,
+  "key_columns": 46,
   "key_rows_failing": 510,
   "coverage_gaps": 0
  },
@@ -46,23 +46,24 @@
   {
    "fact_type": "process_to_operation",
    "unit": "rows",
-   "rows": 195,
+   "rows": 270,
    "of": null,
    "by_source": {
+    "inferred": 75,
     "workday_docs": 195
    },
    "column_present": true,
-   "processes_covered": 33,
+   "processes_covered": 45,
    "processes_total": 268,
    "status": "covered"
   },
   {
    "fact_type": "table_to_process",
    "unit": "rows",
-   "rows": 362,
+   "rows": 395,
    "of": null,
    "by_source": {
-    "inferred": 362
+    "inferred": 395
    },
    "column_present": true,
    "processes_covered": 92,
@@ -172,6 +173,65 @@
    "keys": []
   },
   {
+   "path": "apis/op_bp_links.csv",
+   "format": "csv",
+   "declared_rows": 19,
+   "actual_rows": 19,
+   "declared_lines": 20,
+   "actual_lines": 20,
+   "sha256_ok": true,
+   "primary_key": [
+    "bp_id",
+    "op_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "bp_id",
+     "kind": "bp_id",
+     "multi": false,
+     "separator": null,
+     "rows": 19,
+     "rows_empty": 0,
+     "values": 19,
+     "distinct": 12,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 19,
+     "rows_empty": 0,
+     "values": 19,
+     "distinct": 19,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
    "path": "apis/op_table_map.csv",
    "format": "csv",
    "declared_rows": 452,
@@ -234,10 +294,10 @@
   {
    "path": "apis/operations.csv",
    "format": "csv",
-   "declared_rows": 1395,
-   "actual_rows": 1395,
-   "declared_lines": 1396,
-   "actual_lines": 1396,
+   "declared_rows": 1401,
+   "actual_rows": 1401,
+   "declared_lines": 1402,
+   "actual_lines": 1402,
    "sha256_ok": true,
    "primary_key": [
     "op_id"
@@ -252,10 +312,10 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 1395,
+     "rows": 1401,
      "rows_empty": 0,
-     "values": 1395,
-     "distinct": 1395,
+     "values": 1401,
+     "distinct": 1401,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "unresolved_soft_rows": 0,
@@ -272,8 +332,8 @@
      "kind": "table_id",
      "multi": true,
      "separator": " | ",
-     "rows": 1395,
-     "rows_empty": 943,
+     "rows": 1401,
+     "rows_empty": 949,
      "values": 452,
      "distinct": 188,
      "format_fail_rows": 0,
@@ -292,10 +352,10 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 1395,
-     "rows_empty": 1346,
-     "values": 49,
-     "distinct": 38,
+     "rows": 1401,
+     "rows_empty": 1334,
+     "values": 67,
+     "distinct": 49,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "unresolved_soft_rows": 0,
@@ -312,8 +372,8 @@
      "kind": "domain_id",
      "multi": true,
      "separator": " | ",
-     "rows": 1395,
-     "rows_empty": 1370,
+     "rows": 1401,
+     "rows_empty": 1376,
      "values": 31,
      "distinct": 17,
      "format_fail_rows": 0,
@@ -971,10 +1031,10 @@
   {
    "path": "finance_chain.csv",
    "format": "csv",
-   "declared_rows": 2156,
-   "actual_rows": 2156,
-   "declared_lines": 2157,
-   "actual_lines": 2157,
+   "declared_rows": 2189,
+   "actual_rows": 2189,
+   "declared_lines": 2190,
+   "actual_lines": 2190,
    "sha256_ok": true,
    "primary_key": [
     "table_id",
@@ -993,9 +1053,9 @@
      "kind": "bp_id",
      "multi": false,
      "separator": null,
-     "rows": 2156,
+     "rows": 2189,
      "rows_empty": 1794,
-     "values": 362,
+     "values": 395,
      "distinct": 92,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1013,9 +1073,9 @@
      "kind": "group_id",
      "multi": true,
      "separator": " | ",
-     "rows": 2156,
+     "rows": 2189,
      "rows_empty": 1794,
-     "values": 672,
+     "values": 748,
      "distinct": 41,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1033,10 +1093,10 @@
      "kind": "op_id",
      "multi": false,
      "separator": null,
-     "rows": 2156,
-     "rows_empty": 755,
-     "values": 1401,
-     "distinct": 1242,
+     "rows": 2189,
+     "rows_empty": 713,
+     "values": 1476,
+     "distinct": 1255,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
      "unresolved_soft_rows": 0,
@@ -1053,9 +1113,9 @@
      "kind": "domain_id",
      "multi": true,
      "separator": " | ",
-     "rows": 2156,
-     "rows_empty": 1128,
-     "values": 2461,
+     "rows": 2189,
+     "rows_empty": 1137,
+     "values": 2532,
      "distinct": 466,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1073,9 +1133,9 @@
      "kind": "table_id",
      "multi": false,
      "separator": null,
-     "rows": 2156,
-     "rows_empty": 1122,
-     "values": 1034,
+     "rows": 2189,
+     "rows_empty": 1131,
+     "values": 1058,
      "distinct": 687,
      "format_fail_rows": 0,
      "unresolved_rows": 0,
@@ -1101,6 +1161,112 @@
    "primary_key": null,
    "pk_duplicates": null,
    "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "quality/finance_coverage.csv",
+   "format": "csv",
+   "declared_rows": 726,
+   "actual_rows": 726,
+   "declared_lines": 727,
+   "actual_lines": 727,
+   "sha256_ok": true,
+   "primary_key": [
+    "object_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 726,
+     "rows_empty": 42,
+     "values": 684,
+     "distinct": 684,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "quality/finance_coverage_summary.csv",
+   "format": "csv",
+   "declared_rows": 16,
+   "actual_rows": 16,
+   "declared_lines": 17,
+   "actual_lines": 17,
+   "sha256_ok": true,
+   "primary_key": [
+    "subdomain"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": []
+  },
+  {
+   "path": "quality/finance_question_scores.csv",
+   "format": "csv",
+   "declared_rows": 44,
+   "actual_rows": 44,
+   "declared_lines": 45,
+   "actual_lines": 45,
+   "sha256_ok": true,
+   "primary_key": [
+    "q_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": []
+  },
+  {
+   "path": "quality/finance_questions.csv",
+   "format": "csv",
+   "declared_rows": 44,
+   "actual_rows": 44,
+   "declared_lines": 45,
+   "actual_lines": 45,
+   "sha256_ok": true,
+   "primary_key": [
+    "q_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": []
+  },
+  {
+   "path": "quality/known_gaps.csv",
+   "format": "csv",
+   "declared_rows": 9,
+   "actual_rows": 9,
+   "declared_lines": 10,
+   "actual_lines": 10,
+   "sha256_ok": true,
+   "primary_key": [
+    "gap_id"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
    "keys": []
   },
   {

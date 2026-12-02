@@ -51,3 +51,25 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
 - A refused post names the period and company, for example `fiscal period 2026-11 of company DEMO-US is closed for AP`.
 - People change status only through `fin_close_period(period, ledger, reason)` and `fin_reopen_period(period, ledger, reason)`. They need the `finance_controller` role for that company (scope all, or an org or org subtree that is or contains the company's own org unit, checked by `fin_controls_company`; a cost center alone is not enough), must be a signed-in person (not an agent), and a reopen from closed needs a reason (trimmed, at most 500 characters). When `period_control_setting.reopen_needs_second_person` is on, the person who closed the period cannot reopen it.
 - Every change writes an `event_log` row (`fiscal_period.reopened` or `fiscal_period.status_changed`, with the reason as rationale) and an append-only `fiscal_period_status_change` row. `v_fiscal_period_status_history` lists them with company, period, actor and time.
+
+## Posting engine, first slice (FIN-006)
+
+- One command posts a journal: `fin_post_journal(document, dry_run)`. The document is the FIN-019 journal export record (`ledger_target/journal_export.schema.json`), so a manual journal, an import and later the sub-ledger feeds (FIN-007) all send the same shape.
+- The lines come from the pure function `fin_post_plan(document, posting_rules, period_status)`. It is declared immutable and reads nothing. It returns the planned lines, the period, the totals, warnings (no memo, a closing period, an account debited and credited in one journal) and errors (unbalanced, fewer than two lines, a closed period or sub-ledger, a category with no posting rule). The command adds the chart-of-accounts checks (unknown, summary or out-of-date accounts) and a reversal check.
+- Dry-run returns that plan plus the export id and the ledger target, and writes nothing.
+- The idempotency key is `<source kind>:<source id>:v<n>`. A second post with the same key returns the first journal and posts nothing. `fin_export_id(key)` gives the same export id as `ledger_target.export_id()`.
+- The ledger target is per company (`ledger_target_setting`). Builtin writes `journal` and `journal_line`, where the FIN-018 triggers still enforce balance, open period and immutability. An external target (Business Central) queues the full export record in `journal_export_outbox` for the INT-022 sender. The caller does not change.
+- Corrections are reversals only. `fin_reverse_journal(journal, reason)` posts the swapped lines with `reverses_journal_id` set, and a journal is reversed at most once.
+- `trial_balance` is updated as lines post. `fin_rebuild_trial_balance()` throws it away and rebuilds it from the journal, with identical figures.
+- Who can post: application sessions need a signed-in person with `finance_accountant` (or `finance_controller`) for the company. An agent may dry-run but not post. A load posts as `integration` and the owner posts as `system`. A person's post is also an event in `event_log` (`journal.posted` or `journal.reversed`).
+- Safety rules from the security review:
+  - Idempotency keys and export ids are unique per company.
+  - Only `fin_reverse_journal` can set a reversal. It builds the key and mirrors the lines itself, within the same company. `fin_post_journal` refuses `reverses_export_id`, `reversal:` keys and the `reversal` source.
+  - Amounts must be finite, and `journal_line` refuses NaN.
+  - Free text is capped: memo 500, description 100, dimensions 20 pairs of 40/60 characters. `journal_source` must be on the contract's list.
+  - The outbox record is rebuilt field by field, never copied from the caller. `supersedes` must name an earlier version of the same source document in the same company.
+  - A load needs an open load batch. The batch id is stored, and the load writes an event as `finance_journal_load`.
+  - `journal_export_outbox` and `trial_balance` have row-level security on, and their rights are revoked from public.
+  - A line is limited to 1e12, and `txn_amount` gets the same finite-number checks.
+  - `supersedes` must name a lower version that no other record has superseded.
+  - People post manual, allocation and revaluation journals, and loads post manual and payroll journals. Other sub-ledger sources wait for the FIN-007 feeds.

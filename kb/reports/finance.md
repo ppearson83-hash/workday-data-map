@@ -1,6 +1,6 @@
 # KB conformance report: finance
 
-Contract version 1.0. 21 files, 43 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
+Contract version 1.0. 27 files, 46 declared key columns, 0 errors, 6 warnings, 510 failing key-column rows.
 
 **0 contract errors, 0 coverage gaps**.
 
@@ -15,8 +15,8 @@ One line per fact type. Group facts count business processes with at least one p
 | initiate groups | 92 | 268 | 0 | 92 | 0 | 0 | 0 |  | covered |
 | approve groups | 57 | 268 | 0 | 57 | 0 | 0 | 0 |  | covered |
 | view groups | 84 | 268 | 0 | 84 | 0 | 0 | 0 |  | covered |
-| process to operation | 195 |  | 0 | 195 | 0 | 0 | 0 | 33 of 268 | covered |
-| table to process | 362 |  | 0 | 0 | 0 | 362 | 0 | 92 of 268 | covered |
+| process to operation | 270 |  | 0 | 195 | 0 | 75 | 0 | 45 of 268 | covered |
+| table to process | 395 |  | 0 | 0 | 0 | 395 | 0 | 92 of 268 | covered |
 | operation to table | 452 |  | 0 | 0 | 0 | 452 | 0 |  | covered |
 | domain to group | 106 |  | 0 | 106 | 0 | 0 | 0 |  | covered |
 
@@ -31,11 +31,13 @@ None.
 | `README_FOR_AGENTS.md` | - / - | 16 | ok |  | | | | | | |
 | `ai_native_design.md` | - / - | 35 | ok |  | | | | | | |
 | `apis/apis.md` | - / - | 84 | ok |  | | | | | | |
+| `apis/op_bp_links.csv` | 19 / 19 | 20 | ok | 0 | `bp_id` | bp_id | 19 | 0 | 0 | 0 |
+|  | | | | | `op_id` | op_id | 19 | 0 | 0 | 0 |
 | `apis/op_table_map.csv` | 452 / 452 | 453 | ok | 0 | `op_id` | op_id | 452 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 452 | 0 | 0 | 0 |
-| `apis/operations.csv` | 1395 / 1395 | 1396 | ok | 0 | `op_id` | op_id | 1395 | 0 | 0 | 0 |
+| `apis/operations.csv` | 1401 / 1401 | 1402 | ok | 0 | `op_id` | op_id | 1401 | 0 | 0 | 0 |
 |  | | | | | `primary_table_ids` | table_id | 452 | 0 | 0 | 0 |
-|  | | | | | `related_bp_id` | bp_id | 49 | 0 | 0 | 0 |
+|  | | | | | `related_bp_id` | bp_id | 67 | 0 | 0 | 0 |
 |  | | | | | `security_domain` | domain_id | 25 | 0 | 7 | 0 |
 | `apis/operations_unresolved.csv` | 184 / 184 | 185 | ok | 0 | `primary_table_ids` | table_id | 34 | 0 | 0 | 0 |
 |  | | | | | `related_bp_id` | bp_id | 1 | 0 | 0 | 0 |
@@ -61,12 +63,17 @@ None.
 |  | | | | | `to_table` | table_id | 11625 | 0 | 0 | 0 |
 | `data_model/tables.csv` | 684 / 684 | 685 | ok | 0 | `security_domains` | domain_id | 683 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 684 | 0 | 0 | 0 |
-| `finance_chain.csv` | 2156 / 2156 | 2157 | ok | 0 | `bp_id` | bp_id | 362 | 0 | 0 | 0 |
-|  | | | | | `bp_initiators` | group_id | 362 | 0 | 0 | 0 |
-|  | | | | | `op_id` | op_id | 1401 | 0 | 0 | 0 |
-|  | | | | | `table_domains` | domain_id | 1028 | 0 | 0 | 0 |
-|  | | | | | `table_id` | table_id | 1034 | 0 | 0 | 0 |
+| `finance_chain.csv` | 2189 / 2189 | 2190 | ok | 0 | `bp_id` | bp_id | 395 | 0 | 0 | 0 |
+|  | | | | | `bp_initiators` | group_id | 395 | 0 | 0 | 0 |
+|  | | | | | `op_id` | op_id | 1476 | 0 | 0 | 0 |
+|  | | | | | `table_domains` | domain_id | 1052 | 0 | 0 | 0 |
+|  | | | | | `table_id` | table_id | 1058 | 0 | 0 | 0 |
 | `index.json` | - / - | 74 | ok |  | | | | | | |
+| `quality/finance_coverage.csv` | 726 / 726 | 727 | ok | 0 | `table_id` | table_id | 684 | 0 | 0 | 0 |
+| `quality/finance_coverage_summary.csv` | 16 / 16 | 17 | ok | 0 | | | | | | |
+| `quality/finance_question_scores.csv` | 44 / 44 | 45 | ok | 0 | | | | | | |
+| `quality/finance_questions.csv` | 44 / 44 | 45 | ok | 0 | | | | | | |
+| `quality/known_gaps.csv` | 9 / 9 | 10 | ok | 0 | | | | | | |
 | `security/bp_security.csv` | 268 / 268 | 269 | ok | 0 | `approving_groups` | group_id | 92 | 0 | 0 | 0 |
 |  | | | | | `bp_id` | bp_id | 268 | 0 | 0 | 0 |
 |  | | | | | `bp_policy_domain` | domain_id | 92 | 0 | 71 | 0 |

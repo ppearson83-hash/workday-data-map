@@ -1,13 +1,13 @@
 {
-  "map_version": "map-bca21afb98",
+  "map_version": "map-afa96ce69a",
   "rows": 6,
   "runtime_vs_xslt": "identical",
   "catalog_check": [],
   "blueprint_coverage": {
     "bound": 9,
-    "gap": 19,
+    "gap": 13,
     "unbound": 0,
-    "workday_sourced_fields": 28
+    "workday_sourced_fields": 22
   },
   "validation": {
     "format": "csv",
@@ -20,6 +20,48 @@
         "error": "mandatory field is blank"
       }
     ]
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [
+      {
+        "record": "detail",
+        "field_id": "forename2",
+        "name": "Forename2",
+        "was": "worker.legal_name_middle_name"
+      },
+      {
+        "record": "detail",
+        "field_id": "national_insurance_number",
+        "name": "NationalInsuranceNumber",
+        "was": "national_identifier_interface.identification_number"
+      },
+      {
+        "record": "detail",
+        "field_id": "address3",
+        "name": "Address3",
+        "was": "address.address_line_3"
+      },
+      {
+        "record": "detail",
+        "field_id": "address4",
+        "name": "Address4",
+        "was": "address.address_line_4"
+      },
+      {
+        "record": "detail",
+        "field_id": "country",
+        "name": "Country",
+        "was": "address.country_code"
+      },
+      {
+        "record": "detail",
+        "field_id": "email_address",
+        "name": "EmailAddress",
+        "was": "worker.email_primary_work"
+      }
+    ],
+    "sent_without_reason": []
   },
   "decisions": [
     {

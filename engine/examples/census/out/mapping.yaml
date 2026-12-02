@@ -1,5 +1,5 @@
 map:
-  map_version: map-bca21afb98
+  map_version: map-afa96ce69a
   built_at: '2026-12-01'
   data_files_sha256:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
@@ -306,3 +306,4 @@ fields:
   - op: number
     decimals: 2
   class: employment
+minimised: []

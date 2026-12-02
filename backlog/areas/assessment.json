@@ -487,7 +487,7 @@
     "ASM-010"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-015",
@@ -589,7 +589,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "ASM-018",

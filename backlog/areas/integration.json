@@ -408,7 +408,7 @@
     "SEC-023"
    ],
    "evidence": "ENGINE_README.md stage 6 DOCUMENT; PAPDIS_FDD.md section 4 (55 fields, 28 from Workday, 18 agreed blank)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-015",
@@ -472,7 +472,7 @@
     "SEC-004"
    ],
    "evidence": "PAPDIS_FDD.md: NationalInsuranceNumber (O), Address3/4 (O), Country (O), EmailAddress (O) sourced from Workday; ENGINE_README.md stage 5 TEST",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-017",

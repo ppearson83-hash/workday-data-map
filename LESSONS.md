@@ -416,3 +416,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - An upper bound on extract fields breaks on filtered extracts, because span counts only the reports present. Check only the lower bound.
 - Hiding a small count in one place is not enough. The same count shows up beside annotations, in per-finding notes and in summary lines, so run every count through one helper.
 - Interview answers and annotations must change the ranking, never a metric or a status. Store them with the results, and list everything they skip, so nothing disappears quietly.
+
+## Module usage and API forecast (USE, 2026-12-02)
+
+- Search the tenant's own data source catalog (`wql/v1/dataSources`, saved in the 2026-12-01 bulk store) before the docs: it turned up Workday's API Activity Report (`PCCActivityMonthlyTotalAPICount`) and Workday Usage Metrics, which no doc search had named.
+- A WQL source with required prompts answers "Parms are required" only per field, so the capture item still reads "ok" with 0 rows. Describe the source first (`describe` items in capture/bulk.py return `requiredParameters`), then pass them as `source(param = "value")`.
+- A multi-instance prompt took a single quoted id; a parenthesised list of ids was refused.
+- businessProcessTransactions with all 370 fields times out; five named fields return 60,000 rows in one run.
+- "Empty in the demo" is not "blocked": the API Activity Report, Usage Metrics and agent sessions run fine but have no rows in a demo tenant.
+- Adding a FIN row to backlog/areas/finance.json also needs a row in blueprint/finance/ledger_target/README.md (needed, reduced or not needed). blueprint/finance/tests/test_ledger_target.py compares the two lists, and the backlog-only CI job does not run it, so a status PR can pass and still turn main red. FIN-026 and FIN-027 did this on 2026-12-02.
