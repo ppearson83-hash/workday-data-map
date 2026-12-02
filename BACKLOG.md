@@ -1268,7 +1268,7 @@ Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence:
 
 ### AI-036 Python-rendered reports use the shared site header and footer
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.
 
