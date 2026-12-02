@@ -10,6 +10,7 @@ import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
 import { loadMap } from '../server.js';
 import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS } from '../ledger.js';
 import { TOOLS, _resetRateLimit } from '../server.js';
+import { ATLAS_TOOLS } from '../atlas.js';
 
 let LEDGER = memoryLedgerNamespace();
 let SESSIONS = memorySessionNamespace();
@@ -150,7 +151,7 @@ test('full sign-in: register, Workday sign-in, PKCE token, then tools; refresh w
   assert.equal(t.token_type, 'Bearer');
   assert.ok(t.refresh_token);
   const list = await mcp(t.access_token, { method: 'tools/list' });
-  assert.deepEqual(list.json.result.tools.map(x => x.name), [...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
+  assert.deepEqual(list.json.result.tools.map(x => x.name), [...ATLAS_TOOLS.map(x => x.name), ...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
   const writers = new Set(['tenant_soap_call', 'tenant_rest_write']);
   for (const tool of list.json.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, !writers.has(tool.name) && tool.name !== 'tenant_end_session', tool.name);

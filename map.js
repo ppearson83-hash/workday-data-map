@@ -136,6 +136,7 @@ async function init(q) {
     // The implementer-only component list is private: only the local viewer serves it (npm run local).
     if (location.hostname === 'localhost' && S.under) {
       try { const r = await fetch('/private/underground.json'); if (r.ok) { loadImplDetail(await r.json()); buildIndex(); S.dirty = true; } } catch {}
+      try { const r = await fetch('/private/integrations.json'); if (r.ok) { loadTenant(await r.json()); S.dirty = true; } } catch {}
     }
   }, 50);
 }
@@ -626,6 +627,28 @@ function loadUnder(u) {
     }
   }
 }
+// Local viewer only: the tenant's own integrations (INTEGRATION_INVENTORY), pinned to the stations they use.
+const snakeName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function loadTenant(d) {
+  const byOp = new Map();
+  for (const st of S.stations) for (const o of st.ops || []) if (st.kind === 'service') byOp.set(o.name, [st, o]);
+  for (const st of S.stations) { st.tenant = []; for (const o of st.ops || []) o.tenant = null; }
+  const list = (Array.isArray(d?.integrations) ? d.integrations : []).filter((i) => i && typeof i === 'object');
+  for (const i of list) {
+    const hit = new Set(), ops = new Set();
+    for (const st of S.stations) if (st.pattern && st.pattern === i.pattern) hit.add(st);
+    for (const id of Array.isArray(i.operations) ? i.operations : []) {
+      const s = String(id), dot = s.indexOf('.');
+      // 'Service.Operation' for SOAP; a bare operation name when no service is known (often REST)
+      const m = dot > 0 ? byOp.get(snakeName(s.slice(0, dot)) + '_' + snakeName(s.slice(dot + 1))) || byOp.get(s.slice(dot + 1)) : byOp.get(s) || byOp.get(snakeName(s));
+      if (m) { hit.add(m[0]); ops.add(m[1]); }
+    }
+    for (const o of ops) (o.tenant = o.tenant || []).push(i);
+    for (const st of hit) st.tenant.push(i);
+  }
+  S.tenantCount = list.length;
+}
+const tenantList = (list) => `<h4>In your tenant (${list.length}, local only)</h4>${list.slice(0, 40).map((i) => `<div>${esc(i.name || i.id)} <span class="desc">${esc(i.direction || '')}${Number(i.fields) > 0 ? ` · ${Number(i.fields)} fields` : ''}${i.last_run ? ` · last run ${esc(i.last_run)}` : ''}</span></div>`).join('')}${list.length > 40 ? '<p class="desc">…</p>' : ''}`;
 function loadImplDetail(d) {
   for (const st of S.stations) {
     const list = st.kind === 'implementer' && d[st.name];
@@ -710,7 +733,7 @@ function stationPanel(f) {
   let body = '';
   if (op) {
     body = `<h4>${st.kind === 'implementer' ? 'Component' : 'Operation'}</h4><div class="mono">${esc(op.name)}</div><p>${op.write ? 'Changes data' : 'Reads data'}${op.verb ? ` (${esc(op.verb)})` : ''}${op.fields ? ` · ${op.fields} request and response fields mapped` : st.kind === 'service' ? ' · no field detail yet' : ''}${op.load ? ` · loads with <span class="mono">${esc(op.load)}</span>` : ''}.</p>
-      <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>`;
+      <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>${op.tenant?.length ? tenantList(op.tenant) : ''}`;
   } else if (st.kind === 'service') {
     const w = st.ops.filter((o) => o.write).length, fd = st.ops.filter((o) => o.fields).length;
     body = `<div class="mstats"><span><b>${st.ops.length}</b> operations</span><span><b>${w}</b> change data</span><span><b>${st.tables.length}</b> tables</span><span><b>${fd}</b> with field detail</span>${st.impl ? `<span><b>${st.impl}</b> implementation components</span>` : ''}</div>
@@ -725,7 +748,7 @@ function stationPanel(f) {
         : '<p class="desc">The component names stay private. Counts and the tables they load are public; the local viewer lists each component.</p>'}`;
   }
   return `<button class="mx" title="Close">×</button><div class="desc">Underground · level ${l.depth} of ${S.levels.length} · ${esc(l.name)}</div><h3>${esc(st.name)}</h3>
-    <p class="desc">${esc(l.who)}</p>${body}
+    <p class="desc">${esc(l.who)}</p>${body}${!op && st.tenant?.length ? tenantList(st.tenant) : ''}
     ${ts.length ? `<h4>Buildings it reaches (${ts.length})</h4><div>${ts.slice(0, 30).map(link).join(' · ')}${ts.length > 30 ? ' …' : ''}</div>` : ''}
     <h4>How this level works</h4><p class="desc">${esc(l.how)}</p>`;
 }
@@ -777,7 +800,22 @@ function underground(ctx) {
     }
     ctx.globalAlpha = 1;
   }
+  // badges last, inside each station's top-right corner, so names and neighbours never cover them
+  for (const st of S.stations) {
+    if (!st.tenant?.length || !visible(st.r)) continue;
+    const [x, y] = toScreen(st.r.x, st.r.y), w = st.r.w * S.cam.k;
+    ctx.globalAlpha = dimSt && dimSt(st) ? 0.25 : 1;
+    tenantBadge(ctx, st.tenant.length, x, y, w);
+    ctx.globalAlpha = 1;
+  }
   links(ctx);
+}
+// A count of the tenant's integrations on this station (local viewer only).
+function tenantBadge(ctx, n, x, y, w) {
+  const r = Math.max(4, Math.min(11, 4 + Math.log2(n + 1) * 2.2, w / 2.4)), cx = x + w - r - 1, cy = y + r + 1;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = theme.accent; ctx.fill();
+  ctx.strokeStyle = theme.bg; ctx.lineWidth = 1.5; ctx.stroke();
+  if (r >= 8) label(ctx, String(n), cx, cy + r * 0.4, r * 2, r * 1.05, 700, readableOn(theme.accent), 'center');
 }
 // Platforms: a station big on screen shows its operations (or components) as a grid, like a building's rooms.
 function platforms(ctx, st, c, x, y, w, h) {
@@ -801,6 +839,7 @@ function platforms(ctx, st, c, x, y, w, h) {
     ctx.fillStyle = on ? alpha(theme.accent, 0.27) : o.tables.length ? alpha(c, 0.16) : alpha(theme.ink, 0.035);
     ctx.fillRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
     ctx.fillStyle = bar; ctx.fillRect(cx + 0.5, cy + 0.5, Math.max(2, Math.min(4, cw * 0.04)), ch - 1);
+    if (o.tenant?.length) { ctx.strokeStyle = theme.accent; ctx.lineWidth = 2; ctx.strokeRect(cx + 1.5, cy + 1.5, cw - 3, ch - 3); }
     if (fs >= 6.5) {
       label(ctx, short(st, o.name), cx + 7, cy + ch / 2 + fs / 3, cw - 12, fs, 500, theme.ink);
       if (ch > fs * 2.6) label(ctx, `${o.write ? 'changes' : 'reads'} · ${o.tables.length} table${o.tables.length === 1 ? '' : 's'}`, cx + 7, cy + ch / 2 + fs * 1.45, cw - 12, fs * 0.75, 400, theme.muted);
