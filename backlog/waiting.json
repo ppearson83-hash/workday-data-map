@@ -1,12 +1,12 @@
 [
  {
-  "title": "Add three GitHub secrets and one variable for the Business Central migration",
-  "note": "The Workday to Business Central pipeline cannot run its first load until BC_CLIENT_SECRET, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and the MIGRATE_SETTINGS variable are in the repository settings. The migration thread sent you the values and steps.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
-  "link_label": "Repository secrets"
- },
- {
   "title": "Decide whether to extend the demo tenant, which expires on 8 December 2026",
   "note": "The live tenant connection, the health checks and the migration all stop when it expires."
+ },
+ {
+  "title": "Optional: add an ANTHROPIC_API_KEY repository secret so the map evals can run against a real model",
+  "note": "The 64 golden questions pass in a scripted run. A real model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
+  "link_label": "Repository secrets"
  }
 ]

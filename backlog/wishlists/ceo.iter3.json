@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CEO-23",
+    "persona": "CEO",
+    "title": "Turn the 26 open owner decisions into a ranked decision pack with a default, a deadline and what each one blocks",
+    "story": "As a CEO, I want the 'Decisions needed from the owner' list rebuilt as a one-page pack, ranked by how many backlog items each decision blocks, each with the recommended default, the date it will be taken by default and what it costs to reverse, so that I spend twenty minutes deciding instead of being the bottleneck. What we got wrong: two decisions were written up (SEC-001, SEC-002) while 26 questions stayed open, and some were then taken 'under the owner's standing approval' (SEC-002, the tenant health weights 40/35/25) without my being shown which ones would be.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "BACKLOG.md section 'Decisions needed from the owner' (26 bullets across 9 areas, for example API style, Finance version 1 scope, first identity and payroll provider, whether the assessment is the front door); backlog/decisions/ holds only SEC-001-agent-identity.md and SEC-002-autonomy-policy.md; ITERATION_3.md says free-text depends_on values must become item ids, which is what makes 'blocks N items' countable",
+    "value": 5,
+    "why_now": "HR-001 is done and AI-002, HR-003, PSA-001 and FIN-005 start next, and several of them wait on questions nobody has put in front of me in a form I can answer.",
+    "reacts_to": "SEC-002"
+  },
+  {
+    "id": "CEO-24",
+    "persona": "CEO",
+    "title": "Make the health score, the migration and the live demo survive the demo tenant expiring on 8 December",
+    "story": "As a CEO, I want a short list of every capture we must take from the demo tenant before it expires, and a rule that the tenant health score, the migration pipeline and the demo of the live tenant server can all run from recorded captures, so that three product lines do not stop on one date that sits in a waiting list. What we got wrong: we built a live tenant server, health check packs and a migration pipeline on one borrowed tenant with a week left on it, and the only place that says so is backlog/waiting.json.",
+    "area": "tenant-health",
+    "kind": "safeguard",
+    "evidence": "backlog/waiting.json ('Decide whether to extend the demo tenant, which expires on 8 December 2026 ... the live tenant connection, the health checks and the migration all stop when it expires'); BACKLOG.md TH-003 problem statement ('The score has never been computed on real tenant data, and the demo tenant expires on 2026-12-08'); ASM-001 synthetic test tenant extract is still proposed",
+    "value": 5,
+    "why_now": "There are seven days left and TH-003, the first proof run, is still proposed.",
+    "reacts_to": "TH-003"
+  },
+  {
+    "id": "CEO-25",
+    "persona": "CEO",
+    "title": "Hold the live tenant server's write tools to the autonomy policy we just signed",
+    "story": "As a CEO, I refuse to have an assistant able to submit Hire_Employee or any Put_ or Submit_ operation on a Workday tenant with only the chat client's confirmation prompt between it and the change. I want the server itself to enforce a per-operation allow-list drawn from the autonomy policy, to refuse writes on any tenant not marked as a sandbox, and to keep a write record that names the person and lives somewhere better than hosting logs, so that the first customer who connects a real tenant cannot have pay or employment changed by a mis-read sentence. What we got wrong: SEC-002 says anything touching pay, hire, termination or bank details is human_only, and on the same day writes were switched on for every operation in the catalogue.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md (tenant_soap_call covers 'any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)', tenant_rest_write sends POST, PUT, PATCH or DELETE; the safeguard is tool annotations 'so Claude clients ask before each call'; the audit line goes to Vercel runtime logs with a session hash that 'does not name a person'); backlog/decisions/SEC-002-autonomy-policy.md human_only tier; no backlog item covers the live write tools (SEC-020 gates tenant pulls only)",
+    "value": 5,
+    "why_now": "The write tools are already live and the backlog has no item for them, so the gap is invisible to whoever picks work next.",
+    "reacts_to": "SEC-002"
+  },
+  {
+    "id": "CEO-26",
+    "persona": "CEO",
+    "title": "Decide whether we are a route to other ERPs, and put the Business Central pipeline on the adoption ladder or take it off",
+    "story": "As a CEO, I want one page that says what the Workday to Business Central migration pipeline is for (a paid service, a proof of the extractor, or a fifth rung for customers who want a commercial ERP instead of the free system), who the buyer is and how it sits beside our own Finance blueprint, so that we stop building a route to a competitor's ledger without having chosen to. What we got wrong: the pipeline is in an open pull request and no backlog item, wish or owner question mentions it.",
+    "area": "integration",
+    "kind": "explore",
+    "evidence": "backlog/open_prs.json (pull request 22, 'Workday to Business Central pipeline: core library, CLI and tests', draft); BACKLOG.md has no mention of Business Central; related items it should be reconciled with: INT-019 (engine as the migration extractor), INT-018 (second target from the same spec), FIN-019 (keep-your-ledger mode), and the open owner question 'Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?'",
+    "value": 4,
+    "why_now": "The code is about to merge, and once it is on main it becomes a product by default.",
+    "reacts_to": "CEO-16"
+  },
+  {
+    "id": "CEO-27",
+    "persona": "CEO",
+    "title": "Report 'done' honestly: unmet acceptance criteria shown on the item, and one status page that cannot go stale",
+    "story": "As a CEO, I want any item closed with an unmet acceptance criterion shown as 'done with exceptions' with the exception listed and a follow-up item id, and I want the status page generated from the same files as the backlog, so that what I tell the board matches what was built. What we got wrong: AI-017 is listed under 'Finished' while its approve and view criterion is unmet, and the status files I would read first still describe iteration 2.",
+    "area": "ai-platform",
+    "kind": "build",
+    "evidence": "backlog/ITERATION_3.md ('AI-017 ... Open gap: Finance has no documentation-sourced approve or view security groups, so that part of its acceptance criteria is unmet') against BACKLOG.md where AI-017 is in_progress; backlog/INBOX.md asks for a backlog item for that gap; backlog/workstreams.json still says the HR knowledge base is in progress with 16 validator errors although MAP-017 reports 0; backlog/status/status.json says iteration 2",
+    "value": 4,
+    "why_now": "Nine items are done and the next refresh will close more, so the meaning of 'done' has to be fixed before the count is something I quote.",
+    "reacts_to": "AI-017"
+  },
+  {
+    "id": "CEO-28",
+    "persona": "CEO",
+    "title": "Ship one thing a person can use on the shared core before starting anything else new",
+    "story": "As a CEO, I want one named end-to-end slice chosen and dated, an employee asks for leave, a manager approves it in the inbox, and the event log shows both, running on the shared core schema with seeded people, and I want a limit on work in progress until it is live, so that after three iterations I can show a buyer something other than a map and a schema. What we got wrong: 9 of 183 items are done and all of them are plumbing; nothing is done in PSA, Finance, assessment or tenant health, yet about thirty items sit in 'Do next' and the suggested first picks line is empty.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/migrations and blueprint/core/design.md (person, org_unit, employment, bitemporal assignment, event_log, bp_* tables, outbox, with next steps for AI-002 and HR-003); BACKLOG.md HR-003 (unified approvals inbox with dated delegation) and HR-005 (time off on a ledger), both proposed; BACKLOG.md 'Suggested first picks: The orchestrator's pick across all areas: .' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed)",
+    "value": 5,
+    "why_now": "HR-001 landing is the first moment a usable slice is possible, and without a named one the next iteration will widen the backlog again.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "CEO-29",
+    "persona": "CEO",
+    "title": "Write down the events that end free hosting, and price the day after",
+    "story": "As a CEO, I refuse to offer a customer a sign-in to a service running on a plan whose terms forbid commercial use and whose daily limit already held back our own merges. I want a written list of triggers (first person outside the project signs in to the live tenant server, first paid assessment, first real personal data) that each force a named paid plan, with the monthly cost of that plan in the cost model, so that 'free to run' is a claim about the customer's bill and not a constraint on ours. What we got wrong: 'hosting stays on the free plan' was recorded as a decision with no end condition.",
+    "area": "finance",
+    "kind": "safeguard",
+    "evidence": "backlog/ITERATION_3.md decisions ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (the shared core schema and Finance map MCP merges were rate limited by the free plan's daily deployment limit until 2 December); BACKLOG.md owner question 'Vercel Hobby is non-commercial only' and AI-022 problem statement ('the live URL is on a non-commercial plan'); mcp/LIVE.md (a signed-in read and write tenant server now runs on that same deployment); FIN-004 cost model is still proposed",
+    "value": 4,
+    "why_now": "The live tenant server turned a public catalogue site into a signed-in service, which is the point where the hosting terms start to matter.",
+    "reacts_to": "FIN-004"
+  }
+]
