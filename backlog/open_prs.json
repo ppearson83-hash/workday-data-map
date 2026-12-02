@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/200"
  },
  {
-  "number": 201,
-  "title": "ASM-012: rerun diffs between snapshots and between Workday releases",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/201"
- },
- {
   "number": 202,
   "title": "MAP-019: API field layer for the essential migration operations",
   "state": "Ready for review",
