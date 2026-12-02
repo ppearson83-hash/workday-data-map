@@ -80,6 +80,14 @@ def test_catalogue_is_well_formed_and_scores():
     persona = {c["id"] for p in glob.glob(os.path.join(root, "checks", "*.json")) for c in json.load(open(p))}
     covered = {s for c in checks for s in c["source_checks"]} | {d["id"] for d in cat.get("dropped", [])}
     assert persona <= covered
+    # every check says why it matters, in six non-empty fields, with an impact area from the fixed list
+    why = ("why_it_matters", "business_risk", "affected", "next_step", "source", "impact_area")
+    areas = {"Compliance", "Financial accuracy", "Payroll accuracy", "Security", "Data quality",
+             "Operational resilience", "Employee experience"}
+    for c in checks:
+        for k in why:
+            assert isinstance(c.get(k), str) and c[k].strip(), f"{c['id']} has no {k}"
+        assert c["impact_area"] in areas, f"{c['id']} impact_area {c['impact_area']!r}"
     green = {"results": {i: {"status": "green"} for i in ids}}
     assert hs.score(checks, green)["score"] == 850
 

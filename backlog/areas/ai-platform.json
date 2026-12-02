@@ -122,7 +122,7 @@
     "AI-017"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 ('keep an eval set ... run it in CI') and roadmap phase 2 exit criteria (>= 90% correct); psa-kb/README.md finding 4 (non-existent names); psa-kb/psa_chain.csv; hr-kb/data/web_services_key_ops.json; kb/kb-contract.md v1.0 (bp_id, op_id forms); finance-kb/finance_chain.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-004",
@@ -834,7 +834,7 @@
    ],
    "depends_on": [],
    "evidence": "mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-028",
