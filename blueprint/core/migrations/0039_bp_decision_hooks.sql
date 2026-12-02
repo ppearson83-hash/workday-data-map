@@ -27,13 +27,18 @@ grant select on bp_decision_hook to core_app;
 revoke insert, update, delete, truncate on bp_decision_hook from core_app;
 
 create function core_bp_decision_dispatch() returns trigger language plpgsql security definer as $$
-declare h regprocedure;
+declare h regprocedure; nsp name; fn name;
 begin
   select k.handler into h
   from bp_instance i join bp_decision_hook k on k.bp_type = i.bp_type and k.step_key = new.step_key
   where i.id = new.bp_instance_id;
   if h is not null then
-    execute format('select %s($1)', h::oid::regproc) using new.id;
+    -- Call exactly the registered function: its own schema and name, quoted, with the one uuid argument.
+    select n.nspname, p.proname into nsp, fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.oid = h;
+    if fn is null then
+      raise exception 'bp_decision_hook: the handler for % / % no longer exists', new.step_key, new.bp_instance_id;
+    end if;
+    execute format('select %I.%I($1::uuid)', nsp, fn) using new.id;
   end if;
   return new;
 end $$;
@@ -42,6 +47,24 @@ do $$ begin
   execute format('alter function core_bp_decision_dispatch() set search_path = %I, pg_temp', current_schema());
 end $$;
 revoke execute on function core_bp_decision_dispatch() from public;
+
+-- A hook must name a function of one uuid argument that returns void and runs SECURITY DEFINER: a wrong registration
+-- fails here, with a clear message, instead of at the first decision.
+create function core_bp_decision_hook_check() returns trigger language plpgsql as $$
+begin
+  if not exists (select 1 from pg_proc p where p.oid = new.handler and p.pronargs = 1
+                 and p.proargtypes[0] = 'uuid'::regtype and p.prorettype = 'void'::regtype and p.prosecdef) then
+    raise exception 'bp_decision_hook: % must take one uuid, return void and be SECURITY DEFINER', new.handler
+      using errcode = '22023';
+  end if;
+  return new;
+end $$;
+do $$ begin
+  execute format('alter function core_bp_decision_hook_check() set search_path = %I, pg_temp', current_schema());
+end $$;
+revoke execute on function core_bp_decision_hook_check() from public;
+create trigger bp_decision_hook_check before insert or update on bp_decision_hook
+  for each row execute function core_bp_decision_hook_check();
 
 create trigger bp_task_decision_hook after update of status on bp_task
   for each row when (old.status = 'open' and new.status in ('approved', 'denied', 'sent_back'))

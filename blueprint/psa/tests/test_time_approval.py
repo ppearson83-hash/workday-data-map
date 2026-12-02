@@ -344,3 +344,9 @@ def test_the_sec006_kill_switch_switches_psa_rule_completion_off(ids):
     finally:
         q("delete from autonomy_switch where scope = 'rule' and key = 'R-TIME-001'")
     assert q("select (time_policy_in_force()).switched_off") == 'f'
+
+
+def test_a_decision_hook_must_be_a_one_uuid_void_security_definer_function(ids):
+    refused(psql("insert into bp_decision_hook (bp_type, step_key, handler, purpose) "
+                 "values ('x', 'y', 'time_sheet_refresh(uuid, uuid)', 'wrong shape')"), 'must take one uuid')
+    assert q("select handler::text from bp_decision_hook where bp_type = 'psa_time_approval'").endswith('time_apply_decision(uuid)')
